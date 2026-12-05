@@ -236,7 +236,7 @@ function menuLayout(w, h) {
   const capH = portrait ? Math.min(h * 0.205, R * 0.52) : h * 0.215;
   const cx = w * (portrait ? 0.30 : 0.28), cy = h + R - capH;
   const mr = clamp(Math.min(w, h) * 0.021, 7, 20);
-  const mx = w * (portrait ? 0.83 : 0.84), my = h * (portrait ? 0.115 : 0.17);
+  const mx = w * (portrait ? 0.88 : 0.84), my = h * (portrait ? 0.255 : 0.17);   // portrait: clear of the NOVA wordmark
   return { portrait, R, cx, cy, mr, mx, my };
 }
 const MENU_NEB = { top: hex('#070b1a'), bot: hex('#04050c'), A: hex('#3d3aa6'), B: hex('#186f90'), C: hex('#c4aaff'),

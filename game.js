@@ -115,9 +115,15 @@ function resize() {
   canvas.width = Math.floor(W * DPR);
   canvas.height = Math.floor(H * DPR);
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  if (typeof heroState !== 'undefined') heroState.dirty = true;
 }
 window.addEventListener('resize', resize);
 resize();
+// canvas text uses the UI display face (Saira); ask the browser to load it early. Text drawn before it
+// lands simply uses the system fallback (FX caches font strings, so the swap happens automatically).
+const UI_FONT = "Saira, 'Segoe UI', Arial, sans-serif";
+if (typeof FX !== 'undefined') FX.FONT = UI_FONT;
+try { if (document.fonts && document.fonts.load) { document.fonts.load('800 16px Saira'); document.fonts.load('700 12px Saira'); } } catch (_) {}
 
 // ------------------------------------------------------------------ definitions
 // Every normal weapon EVOLVES (the survivors-like signature mechanic): max its
@@ -332,70 +338,223 @@ canvas.addEventListener('touchend',   e=>{e.preventDefault();pointerUp(e);},  {p
 window.addEventListener('keydown', e=>{ keys[e.key.toLowerCase()] = true; });
 window.addEventListener('keyup',   e=>{ keys[e.key.toLowerCase()] = false; });
 
-// ------------------------------------------------------------------ waves
-// Wave-based progression (Brotato-style): difficulty steps per discrete wave
-// instead of a continuous clock — easier to scale, and the basis for wave-skip.
-// Normal waves clear on a timer; every Nth wave is a BOSS wave that holds the
-// run until the boss(es) die.
-const WAVE_TIME = 20;                 // seconds per normal wave  (tuning knob)
-const BOSS_EVERY = 10;                // every Nth wave is a boss wave
+// ------------------------------------------------------------------ waves & sectors
+// ESCALATION MODEL v2 — "Sector Director".
+//  • A SECTOR is 10 waves: s = floor((w-1)/10), k = (w-1)%10. k0 = arrival (after a boss it is a
+//    SHORT, calm breather with no elites), k1..k8 = the ramp, k9 = BOSS (every 4th boss = ULTIMATE).
+//  • Every enemy stat is a pure function of the wave number — never of run history — so a
+//    wave-skip start at wave N is exactly as hard as reaching wave N naturally.
+//  • Pressure has four levers:
+//      toughness  hpMult(w)      hybrid curve: ~13%/wave early (tracks level-up power) → ~6%/wave late
+//      damage     dmgMult(w)     gentle polynomial, sized against the player's max HP
+//      density    threatRate(w)  a director spends threat points/s (each type has a cost); the budget
+//                                grows per wave, steps up through each sector, and every wave builds
+//                                from a calm start to a surge
+//      variety    one new special at a time (announced), elite affixes from sector 3, chance ↑/sector
+//    Late waves get fewer, tougher bodies (alive cap ≤ 200 on every device).
+const TUNE = Object.assign({
+  hpEarly: 0.13, hpLate: 0.058, hpKnee: 22, hpSoft: 5, hpGrace: 0.30, hpGraceTau: 3,
+  dmgA: 0.12, dmgB: 0.0008,
+  r0: 0.75, rMax: 49, rHalf: 28, rP: 1.9,
+  capBase: 60, capPerWave: 8, capMax: 200, capMaxTouch: 200,   // one gameplay cap on every device (FX scale separately)
+  bossHp: 2.2, bossEase: 0.6, ultraHp: 1.0, eliteHp: 2.2, eliteDmg: 1.2, bossAddsFill: 0.35,
+  lootW: 0.12, lootW0: 9, lootWCap: 30, lootW2: 0.05, lootW2From: 40, xpW: 0.08, xpW0: 10, xpCap: 2.6,
+  blastCap: 0.45,                       // a death blast (bomber / volatile) never takes more than 45% max HP
+  relocEvery: 0.5, relocMax: 8,
+}, (typeof window !== 'undefined' && window.NOVA_TUNE) || {});
+const WAVE_TIME = 20;                 // seconds per normal wave
+const BREATHER_TIME = 14;             // the wave right after a boss is a short breather
+const BOSS_EVERY = 10;                // every Nth wave is a boss wave (= sector length)
 const isBossWave = (w) => w % BOSS_EVERY === 0;
+const sectorOf = (w) => Math.floor((Math.max(1, w) - 1) / BOSS_EVERY);
+const waveInSector = (w) => (Math.max(1, w) - 1) % BOSS_EVERY;
+const isBreather = (w) => w > BOSS_EVERY && waveInSector(w) === 0;
+const waveDuration = (w) => isBreather(w) ? BREATHER_TIME : WAVE_TIME;
+const SECTOR_NAMES = ['Outer Rim', 'Ion Belt', 'Crimson Expanse', 'Void Reach', 'Solar Forge', 'Event Horizon'];
+const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
+function sectorName(s) {
+  const tier = Math.floor(s / SECTOR_NAMES.length) + 1;
+  return SECTOR_NAMES[s % SECTOR_NAMES.length] + (tier > 1 ? ' ' + (ROMAN[tier] || tier) : '');
+}
 function updateWaves(dt) {
   if (G.bossWave) {                   // a boss wave holds the run until it's cleared
     if (G.bossesAlive === 0) { G.bossWave = false; advanceWave(); }
     return;
   }
   G.waveT += dt;
-  if (G.waveT >= WAVE_TIME) advanceWave();
+  if (G.waveT >= waveDuration(G.wave)) advanceWave();
+}
+// per-wave XP history (save.lifeStats.xpWS = sum, xpWN = count; index = wave-1, waves 1-200) — feeds wave-skip
+function recordWaveXp(w) {
+  const L = save.lifeStats; if (!L) return;
+  if (!Array.isArray(L.xpWS) || !Array.isArray(L.xpWN)) { L.xpWS = []; L.xpWN = []; }
+  const d = Math.max(0, (G.runXp || 0) - (G.xpMark || 0)); G.xpMark = G.runXp || 0;
+  if (w < 1 || w > 200 || !isFinite(d)) return;
+  L.xpWS[w - 1] = (L.xpWS[w - 1] || 0) + d; L.xpWN[w - 1] = (L.xpWN[w - 1] || 0) + 1;
 }
 function advanceWave() {
+  recordWaveXp(G.wave);
   G.wave++; G.waveT = 0;
   G.runWaves = (G.runWaves || 0) + 1;       // waves actually played this run
   if (G.wave > G.bestWave) G.bestWave = G.wave;
   if (isBossWave(G.wave)) { G.bossWave = true; spawnBossEvent(); announceWave(G.wave, true); }
   else                    announceWave(G.wave, false);
+  prewarmBossFor(G.wave);
 }
-function announceWave(w, boss) {
+// first appearance of each threat — announced once, at a readable moment (never on a breather/boss)
+const THREAT_INFO = {
+  swarm:   ['Swarmer',  'fast and fragile — keep moving'],
+  tank:    ['Tank',     'slow, armoured bullet-sponge'],
+  dasher:  ['Dasher',   'flashes, then charges — sidestep'],
+  shooter: ['Shooter',  'fires from range — weave its bolts'],
+  splitter:['Splitter', 'bursts into swarmers on death'],
+  bomber:  ['Bomber',   'detonates on death — kill it at range'],
+  healer:  ['Healer',   'mends nearby hostiles — kill it first'],
+  brute:   ['Brute',    'elite heavy — hits like a truck'],
+};
+// keep the banner's main line inside the viewport (12px gutters): shrink its font if it would overflow
+function fitBanner(el) {
+  const m = el.firstChild; if (!m || !m.style) return;
+  m.style.fontSize = '';
+  const maxW = Math.max(120, (window.innerWidth || 360) - 24), cw = m.scrollWidth;
+  if (cw > maxW) m.style.fontSize = Math.floor(parseFloat(getComputedStyle(m).fontSize) * maxW / cw) + 'px';
+}
+function announceWave(w, boss, intro) {
+  const s = sectorOf(w), k = waveInSector(w);
+  const name = (typeof Space !== 'undefined' && Space.sectorName) ? Space.sectorName(s) : sectorName(s);
+  G.sector = s;
   const el = $('waveBanner');
   if (el) {
-    el.className = 'wave-banner' + (boss ? ' boss' : '');
-    el.innerHTML = boss ? ico('boss',20)+' WAVE '+w+' · BOSS' : 'WAVE '+w;
+    const ultra = boss && isUltraWave(w);
+    el.className = 'wave-banner' + (boss ? ' boss' : '') + (ultra ? ' ultra' : '') + (k === 0 || intro ? ' sector-intro' : '');
+    el.innerHTML = '<span class="wb-main">' + (boss ? ico('boss', 20) + ' ' : '') + 'WAVE ' + w + (ultra ? ' · ULTIMATE' : boss ? ' · BOSS' : '') + '</span>'
+                 + '<span class="wb-sub">SECTOR ' + (s + 1) + ' · ' + name.toUpperCase() + '</span>';
+    fitBanner(el);
     el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');  // restart anim
   }
   const wc = $('waveChip'); if (wc) wc.textContent = w;
+  const sn = $('sectorName'); if (sn) sn.textContent = name;
+  const chip = $('sectorChip');
+  if (typeof Space !== 'undefined' && Space.sectorAccent) {      // shared contract: accent for chip + banner
+    const acc = Space.sectorAccent(s);
+    if (chip) chip.style.setProperty('--sector-accent', acc);
+    if (el) el.style.setProperty('--sector-accent', acc);
+    const hud = $('hud'); if (hud) hud.style.setProperty('--sector-accent', acc);
+  }
+  // debut call-outs: a new enemy type or a new elite affix
+  let debut = null;
+  for (const t in ENEMY_INTRO) if (ENEMY_INTRO[t][0] === w) debut = 'NEW THREAT: <b>' + THREAT_INFO[t][0] + '</b> — ' + THREAT_INFO[t][1];
+  if (w === 2) debut = 'NEW THREAT: <b>' + THREAT_INFO.swarm[0] + '</b> — ' + THREAT_INFO.swarm[1];
+  for (const a of AFFIXES) if (a.debut === w) debut = 'ELITE AFFIX: <b>' + a.title + '</b> — ' + a.desc;
+  if (intro && w > 1) {                 // wave-skip start: one call-out listing every elite affix already active
+    const act = AFFIXES.filter(a => a.debut <= w).map(a => a.title);
+    if (act.length) debut = (debut ? debut + '<br>' : '') + 'ELITE AFFIXES ACTIVE: <b>' + act.join(', ') + '</b>';
+  }
+  if (debut && !boss) setTimeout(() => { if (G.state === 'play' || G.state === 'levelup') toast(ico('skull', 15) + ' ' + debut, 2600, true); }, 1100);
 }
 
 // ------------------------------------------------------------------ spawning
-function spawnWave(dt) {
-  G.spawnT -= dt;
-  if (G.spawnT > 0) return;
-  const w = G.wave;
-  const interval = clamp(1.5 - w*0.045, 0.22, 1.5);     // spawns quicken with the wave
-  G.spawnT = interval;
-  const cap = Math.min(320, 150 + w*9);                 // and the field gets more crowded
-  if (G.enemies.length > cap) return;
-  let budget = 1 + Math.floor(w*0.6);                   // more enemies per wave
-  if (G.bossWave) budget = Math.ceil(budget*0.5);       // boss waves spawn fewer adds
-  for (let i = 0; i < budget; i++) spawnEnemy(w);
+// Threat cost per type ≈ how much killing-power + attention it demands (base HP, speed, effect).
+const THREAT = { grunt:1, swarm:0.6, tank:3.2, shooter:2.2, dasher:1.8, splitter:3, bomber:2.2, healer:3, brute:9 };
+// density multiplier by wave-in-sector: k0 breather … k8 peak, k9 = adds during the boss fight
+const SECTOR_RAMP = [0.55, 0.80, 0.86, 0.92, 0.98, 1.04, 1.10, 1.16, 1.22, 0.50];
+function threatRate(w) {             // threat points / s: slow start, steepest through sectors 2-4, saturating late
+  const x = Math.max(0, w - 1), q = Math.pow(x, TUNE.rP);
+  return TUNE.r0 + TUNE.rMax * q / (q + Math.pow(TUNE.rHalf, TUNE.rP));
 }
-// Weighted spawn pool. Basics (grunt/swarm) dominate the opening and slowly thin out to a
-// floor (never zero). Specials are introduced ONE at a time on a complexity ramp — each enters
-// rare at its intro wave and grows more common with the wave — so early runs are almost all
-// fodder and late runs are mostly specials/elites with only a trickle of basics.
+function sectorRamp(w) {             // sector 1 is the on-ramp: no dip below 1 (its k0 is wave 1, not a breather)
+  const k = waveInSector(w);
+  return w < BOSS_EVERY ? clamp(SECTOR_RAMP[k], 1, 1.1) : SECTOR_RAMP[k];
+}
+function waveIntensity(w, t) {        // t = 0..1 through the wave: calm start → surge at the end (mean ≈ 0.96)
+  if (isBreather(w)) return 0.8 + 0.4 * t;
+  const f = (u) => 0.7 + 0.6 * Math.pow(clamp(u, 0, 1), 1.3);
+  // the last ramp wave (k8) tapers over its final 20% so the boss doesn't spawn into the sector's densest moment
+  if (waveInSector(w) === BOSS_EVERY - 2 && t > 0.8) return f(0.8) + (0.6 - f(0.8)) * clamp((t - 0.8) / 0.2, 0, 1);
+  return f(t);
+}
+function spawnRange() { return (Math.max(W, H) * 0.62 + 80) / (G.zoom || 1); }   // spawn ring, beyond the (zoom-aware) view
+// Far stragglers (the player out-ran them) are moved back onto the spawn ring AHEAD of the player, and enemies
+// stamped 2+ waves ago are re-statted to the current wave — so escalation stays visible while the field sits at
+// the alive cap (no "safe kiting" behind a stale blob) and off-screen bodies stop costing frames.
+function relocateStragglers(dt) {
+  G.relocT = (G.relocT || 0) - dt;
+  if (G.relocT > 0) return;
+  G.relocT = TUNE.relocEvery;
+  const p = G.player, w = G.wave, R = spawnRange();
+  const crowded = G.enemies.length >= aliveCap(w) * 0.9;
+  const far = crowded ? R * 1.5 : Math.hypot(W, H) / (G.zoom || 1) * 1.6;
+  const far2 = far * far, heading = p.moving ? p.face : Math.random() * TAU;
+  let n = 0;
+  for (const e of G.enemies) {
+    if (n >= TUNE.relocMax) break;
+    if (e.dead || e.boss || e.ultra) continue;
+    if (dist2(e.x, e.y, p.x, p.y) < far2) continue;
+    const ang = heading + rand(-1.22, 1.22);                       // ±70° around the travel direction
+    e.x = p.x + Math.cos(ang) * R; e.y = p.y + Math.sin(ang) * R;
+    if (e.knock) { e.knock.x = 0; e.knock.y = 0; }
+    if (e.dash) { e.dashState = 'approach'; e.dashT = 0; }
+    if ((e.w || w) <= w - 2) restatEnemy(e, w);
+    n++;
+  }
+  return n;
+}
+// re-stamp an enemy's stats to wave w, keeping its HP / shield fraction (pure function of the wave, like spawnEnemy)
+function restatEnemy(e, w) {
+  const d = E_DEF[e.type]; if (!d || d.boss) return;
+  const f = e.maxHp > 0 ? clamp(e.hp / e.maxHp, 0, 1) : 1;
+  let hp = d.hp * hpMult(w), dmg = d.dmg * dmgMult(w);
+  if (e.isChild) hp = Math.max(8, hp * 0.4);
+  if (e.affix) { hp *= TUNE.eliteHp; dmg *= TUNE.eliteDmg; }
+  e.maxHp = hp; e.hp = Math.max(1, hp * f); e.dmg = dmg;
+  e.spd = d.spd * (e.spdR || 1) * speedMult(w) * (e.affix === 'swift' ? 1.5 : 1) * (e.isChild ? 1.25 : 1);
+  e.coinV = coinValue(w); e.xp = d.xp * xpValue(w);
+  if (e.shieldMax) { const sf = clamp(e.shield / e.shieldMax, 0, 1); e.shieldMax = hp * 0.5; e.shield = e.shieldMax * sf; }
+  e.w = w;
+}
+const TOUCH_UI = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+function aliveCap(w) { return Math.min(TOUCH_UI ? TUNE.capMaxTouch : TUNE.capMax, TUNE.capBase + TUNE.capPerWave * w); }
+function spawnWave(dt) {
+  const w = G.wave;
+  // boss waves are a duel: adds only trickle in while the field is thin (a leftover blob must not
+  // shield the boss), at half the sector's rate
+  if (G.bossWave && G.enemies.length >= aliveCap(w) * TUNE.bossAddsFill) return;
+  const t = G.bossWave ? 0.5 : G.waveT / waveDuration(w);
+  const rate = threatRate(w) * sectorRamp(w) * (G.bossWave ? 1 : waveIntensity(w, t));
+  G.threat = Math.min((G.threat || 0) + rate * dt, 12 + rate);     // banked threat (bounded while capped)
+  const cap = aliveCap(w);
+  for (let n = 0; n < 24 && G.enemies.length < cap; n++) {
+    if (!G.nextType) G.nextType = enemyTypeFor(w);
+    const cost = THREAT[G.nextType] || 1;
+    if (G.threat < cost) break;
+    G.threat -= cost;
+    spawnEnemy(w, G.nextType, true);
+    G.nextType = null;
+  }
+}
+// Weighted spawn pool. Basics (grunt/swarm) dominate the opening and thin out to a floor (never
+// zero). Specials debut ONE at a time at readable moments — never on a breather or boss wave —
+// with a showcase weight in their debut wave, then grow to a cap. [intro wave, base, growth/wave, max]
+const ENEMY_INTRO = {
+  tank:     [4,  2.0, 0.40, 14],
+  dasher:   [6,  2.0, 0.45, 15],
+  shooter:  [8,  2.0, 0.38, 13],
+  splitter: [12, 2.0, 0.36, 12],
+  bomber:   [15, 2.0, 0.40, 12],
+  healer:   [18, 1.5, 0.25, 8],
+  brute:    [22, 1.2, 0.20, 6],
+};
 function enemyTypeFor(w) {
-  const pool = [['grunt', Math.max(3, 14 - w*0.45)]];
-  if (w >= 2) pool.push(['swarm', Math.max(2, 9 - w*0.25)]);
-  const add = (type, intro, base, growth) => { if (w >= intro) pool.push([type, base + (w-intro)*growth]); };
-  add('tank',     4,  2,   0.45);   // slow bullet-sponge — "some enemies take more hits"
-  add('dasher',   6,  2,   0.50);   // telegraphed charge — dodging
-  add('shooter',  8,  2,   0.40);   // ranged fire — incoming bullets
-  add('splitter', 11, 2,   0.40);   // splits on death
-  add('bomber',   14, 2,   0.45);   // detonates on death
-  add('healer',   17, 1.5, 0.30);   // heals nearby — priority target
-  add('brute',    20, 1.5, 0.50);   // recurring elite mini-boss
+  const pool = [['grunt', Math.max(2.5, 12 - (w - 1) * 0.42)]];
+  if (w >= 2) pool.push(['swarm', Math.max(1.5, 8 - (w - 2) * 0.22)]);
+  for (const type in ENEMY_INTRO) {
+    const [intro, base, growth, max] = ENEMY_INTRO[type];
+    if (w < intro) continue;
+    pool.push([type, w === intro ? base * 1.6 : Math.min(max, base + (w - intro) * growth)]);   // debut = showcase
+  }
   let total = 0; for (const e of pool) total += e[1];
-  let r = Math.random()*total;
-  for (const [type,wt] of pool) { r -= wt; if (r <= 0) return type; }
+  let r = Math.random() * total;
+  for (const [type, wt] of pool) { r -= wt; if (r <= 0) return type; }
   return 'grunt';
 }
 const E_DEF = {
@@ -410,36 +569,92 @@ const E_DEF = {
   brute:   { r:34, hp:300,  spd:33,  dmg:30, xp:8, coin:1.5,  color:'#ff4d6d', elite:true, mass:8 },
   boss:    { r:54, hp:1400, spd:46,  dmg:28, xp:40,coin:18,   color:'#ff4d6d', boss:true, mass:30 },
 };
-// HP scales EXPONENTIALLY per wave: trivial early, then runaway — you become
-// dependent on permanent + in-run upgrades to keep killing fast enough to survive.
-function difficultyScale(w) { return Math.pow(1.14, w-1) + G.bossesKilled*0.4; }
-// damage scales more gently so late-wave hits HURT but don't instantly one-shot.
-function dmgScale(w) { return Math.pow(1.09, w-1) + (w-1)*0.06; }
-function spawnEnemy(w, type) {
+// TOUGHNESS — hybrid: ~13%/wave early (the level-up power curve), bending (softplus knee ≈ wave 23)
+// to a gentle ~6%/wave exponential late (the meta/skill wall). Continuous; finite to wave ~12,000.
+function hpMult(w) {
+  const x = Math.max(0, w - 1), s = TUNE.hpSoft;
+  const sp = (v) => v > 30 ? v : Math.log1p(Math.exp(v));          // softplus, overflow-safe
+  const grace = 1 - TUNE.hpGrace * Math.exp(-x / TUNE.hpGraceTau);   // on-ramp: −30% at w1, −15% w3, −6% w6, ~0 by w14
+  return grace * Math.exp(TUNE.hpEarly * x - (TUNE.hpEarly - TUNE.hpLate) * s * (sp((x - TUNE.hpKnee) / s) - sp(-TUNE.hpKnee / s)));
+}
+// DAMAGE — gentle polynomial: late hits hurt (vs ~280 max HP mid-meta), a geared pilot isn't one-shot.
+function dmgMult(w) { const x = Math.max(0, w - 1); return 1 + TUNE.dmgA * x + TUNE.dmgB * x * x; }
+function speedMult(w) { return 1 + 0.4 * (1 - Math.exp(-Math.max(0, w - 1) / 22)); }   // → +40% max
+// LOOT — later waves have fewer, tougher kills, so each kill (and each boss) is worth more.
+// Coin value scales linearly from wave 10 (keeps coins/min ≈ the old model over waves 1-30 and makes
+// deeper sectors richer). XP per gem scales too but is CAPPED: the in-run levelling plateau (~L45-50)
+// is what lets permanent (meta) power — not just run length — decide how deep a pilot gets.
+function lootMult(w) {
+  return 1 + TUNE.lootW * clamp(w - TUNE.lootW0, 0, TUNE.lootWCap) + TUNE.lootW2 * Math.max(0, w - TUNE.lootW2From);
+}
+// coins: no on-ramp floor needed (measured: sector-1 coins/min already above OLD once the 2nd weapon is guaranteed);
+// XP keeps an on-ramp floor (sector 1 has fewer, weaker kills), continuous with the main curve at waves 10-11
+function coinValue(w) { return lootMult(w); }
+function xpValue(w)   { return Math.max(1.4 - 0.045 * (w - 1), Math.min(TUNE.xpCap, 1 + TUNE.xpW * Math.max(0, w - TUNE.xpW0))); }
+// kept for compatibility (NOVA handle, tests): stats depend on the wave only — no run history
+function difficultyScale(w) { return hpMult(w); }
+function dmgScale(w) { return dmgMult(w); }
+
+// ELITE AFFIXES — from sector 3, one new affix per sector (announced), chance grows per sector.
+const AFFIXES = [
+  { key:'armored',      debut:25, title:'Armored',      desc:'takes 40% less damage' },
+  { key:'swift',        debut:32, title:'Swift',        desc:'moves 50% faster' },
+  { key:'regenerating', debut:42, title:'Regenerating', desc:'heals itself when not under fire' },
+  { key:'shielded',     debut:52, title:'Shielded',     desc:'a barrier soaks the first hits' },
+  { key:'volatile',     debut:62, title:'Volatile',     desc:'detonates when destroyed' },
+];
+function eliteChance(w) {
+  const s = sectorOf(w), k = waveInSector(w);
+  if (w < AFFIXES[0].debut || k === 0 || k === BOSS_EVERY - 1) return 0;   // breathers & boss adds stay clean
+  return Math.min(0.2, 0.03 + 0.02 * (s - 2) + 0.002 * k);
+}
+function rollAffix(w) {
+  if (Math.random() >= eliteChance(w)) return null;
+  const open = AFFIXES.filter(a => w >= a.debut);
+  const newest = open[open.length - 1];
+  // the newest affix is featured in the sector it debuts in
+  if (sectorOf(w) === sectorOf(newest.debut) && Math.random() < 0.5) return newest.key;
+  return open[(Math.random() * open.length) | 0].key;
+}
+function applyAffix(e, key) {
+  e.affix = key; e.elite = true;
+  e.hp = e.maxHp = e.maxHp * TUNE.eliteHp; e.dmg *= TUNE.eliteDmg; e.r = Math.round(e.r * 1.12); e.mass *= 1.5;
+  if (key === 'swift') { e.spd *= 1.5; e.dashK = 0.6; e.dashCD *= 0.6; }
+  if (key === 'shielded') e.shield = e.shieldMax = e.maxHp * 0.5;
+}
+function spawnEnemy(w, type, director) {
   type = type || enemyTypeFor(w);
   const d = E_DEF[type];
   const hs = difficultyScale(w), ds = dmgScale(w);
   const ang = Math.random() * TAU;
-  const range = (Math.max(W, H) * 0.62 + 80) / G.zoom;  // spawn beyond the (zoom-aware) view
-  const speedRamp = 1 + Math.min(0.45, (w-1)*0.02);     // enemies get a bit faster too
+  const range = spawnRange();                             // spawn beyond the (zoom-aware) view
+  const spdR = type === 'boss' ? 1 : rand(0.85, 1.1);
   const e = {
     type, r:d.r, color:d.color,
     x: G.player.x + Math.cos(ang)*range,
     y: G.player.y + Math.sin(ang)*range,
     hp: d.hp * hs, maxHp: d.hp * hs,
-    spd: d.spd * (type==='boss'?1:rand(0.85,1.1)) * speedRamp,
+    spd: d.spd * spdR * speedMult(w), spdR, w,
     dmg: d.dmg * ds,
-    xp: d.xp, coin: d.coin, mass: d.mass || 1, shoots: d.shoots, boss: d.boss, elite: d.elite,
+    xp: d.xp * xpValue(w), coin: d.coin, coinV: coinValue(w), threat: THREAT[type] || 1,
+    mass: d.mass || 1, shoots: d.shoots, boss: d.boss, elite: d.elite,
     dash: d.dash, splits: d.splits, bomb: d.bomb, heals: d.heals,
     hitFlash:0, orbCD:0, novaCD:0, shootCD:rand(1,2.5), knock:{x:0,y:0}, frozen:0, hazCD:0,
     healCD:rand(2,3.5), dashState:'approach', dashCD:rand(1.5,3), dashT:0, dvx:0, dvy:0, isChild:false,
+    affix: null, sinceHit: 0,
   };
+  if (director && !d.boss && !d.elite) { const af = rollAffix(w); if (af) applyAffix(e, af); }
   G.enemies.push(e);
   return e;
 }
+// boss toughness vs a basic enemy of the same wave (×E_DEF.boss.hp): eased for the first bosses
+// (×0.65 at wave 10, ×0.82 at 20, ×0.91 at 30 …) — still a pure function of the wave
+function bossHpK(w) { return TUNE.bossHp * (1 - TUNE.bossEase * Math.exp(-(Math.max(10, w) - 10) / 15)); }
+const BOSS_HP_K = TUNE.bossHp;
+const ULTRA_HP_K = TUNE.ultraHp;      // ultimates: extra toughness on top (they already have 3000-4400 base HP ×MEGA_HP)
 function spawnBoss() {
   const b = spawnEnemy(G.wave, 'boss');
-  b.hp = b.maxHp = E_DEF.boss.hp * difficultyScale(G.wave);
+  b.hp = b.maxHp = E_DEF.boss.hp * difficultyScale(G.wave) * bossHpK(G.wave);
   G.bossesAlive++;
   G.shake = 14; SFX.boss();
   toast(ico('boss',16)+' BOSS INCOMING', 1600);
@@ -480,18 +695,31 @@ function spawnUltra(def, hs, angle) {
     y: G.player.y + Math.sin(angle)*range,
     hp: def.hp*hs*MEGA_HP, maxHp: def.hp*hs*MEGA_HP,
     spd: def.spd, dmg: def.dmg * dmgScale(G.wave) * MEGA_DMG,
-    xp:90, coin:30, mass:60, boss:true,
+    xp:90, coin:30, coinV: coinValue(G.wave), mass:60, boss:true,
     hitFlash:0, knock:{x:0,y:0}, frozen:0, hazCD:0, orbCD:0,
     atkCD: rand(2,4), spin:0, chargeT:0, spdMul:1,
   };
   G.enemies.push(e); G.bossesAlive++;
   return e;
 }
+// every (NORMAL_PER_ULTIMATE+1)th boss wave is an ULTIMATE: waves 40, 80, 120 … — indexed by the wave
+// number (not by bosses met this run), so wave-skip runs meet the same boss at the same wave.
+function isUltraWave(w) { return isBossWave(w) && (w / BOSS_EVERY) % (NORMAL_PER_ULTIMATE + 1) === 0; }
+function clearForBoss() {
+  const p = G.player, lim = spawnRange() * 1.2, lim2 = lim * lim;
+  let n = 0;
+  for (const e of G.enemies) if (!e.dead && !e.boss && !e.elite && dist2(e.x, e.y, p.x, p.y) > lim2) { e.dead = true; n++; }
+  return n;
+}
 function spawnBossEvent() {
-  const isUltra = (G.bossEvent % (NORMAL_PER_ULTIMATE + 1)) === NORMAL_PER_ULTIMATE;
-  if (isUltra) {
-    const { keys, asc } = ultraComboFor(G.ultraIndex++);
-    const hs = difficultyScale(G.wave) * (1 + asc*0.6);
+  const w = G.wave;
+  clearForBoss();
+  if (isUltraWave(w)) {
+    const u = w / (BOSS_EVERY * (NORMAL_PER_ULTIMATE + 1)) - 1;   // 0 at w40, 1 at w80, …
+    let { keys, asc } = ultraComboFor(u);
+    if (u < ULTRA_BOSSES.length) keys = [(u + (G.runSeed || 0)) % ULTRA_BOSSES.length];
+    G.ultraIndex = u + 1;
+    const hs = difficultyScale(w) * bossHpK(w) * ULTRA_HP_K * (1 + asc*0.6);
     keys.forEach((idx, k) => spawnUltra(ULTRA_BOSSES[idx], hs, (k/keys.length)*TAU + rand(-0.3,0.3)));
     const names = keys.map(i => ULTRA_BOSSES[i].name);
     const title = ico('boss',16) + (keys.length > 1 ? ' ULTIMATE: ' + names.join(' + ') : ' ULTIMATE BOSS: ' + names[0]);
@@ -507,7 +735,7 @@ function updateUltraAttack(e, p, dt, a) {
   switch (e.attack) {
     case 'summon':
       if (e.atkCD <= 0) { e.atkCD = 5;
-        for (let i = 0; i < 4; i++) { const c = spawnEnemy(G.wave, Math.random()<0.5?'grunt':'dasher');
+        for (let i = 0; i < 4 && G.enemies.length < aliveCap(G.wave); i++) { const c = spawnEnemy(G.wave, Math.random()<0.5?'grunt':'dasher');
           c.x = e.x + rand(-50,50); c.y = e.y + rand(-50,50); }
         ring(e.x, e.y, e.r+30, e.color);
       }
@@ -525,7 +753,7 @@ function updateUltraAttack(e, p, dt, a) {
       break;
     case 'drain':
       if (e.atkCD <= 0) { e.atkCD = 4;
-        e.hp = Math.min(e.maxHp, e.hp + e.maxHp*0.06); ring(e.x, e.y, e.r+20, '#34e07a');
+        e.hp = Math.min(e.maxHp, e.hp + e.maxHp*0.06); ring(e.x, e.y, e.r+20, '#34e07a'); FX.heal(e.x, e.y);
         for (let k = -1; k <= 1; k++) { const ang = a + k*0.25;
           G.ebullets.push({ x:e.x, y:e.y, vx:Math.cos(ang)*240, vy:Math.sin(ang)*240, r:8, dmg:e.dmg*0.6, life:5 }); }
       }
@@ -536,6 +764,15 @@ function updateUltraAttack(e, p, dt, a) {
 // ------------------------------------------------------------------ combat helpers
 function dealDamage(e, dmg, knockX=0, knockY=0, crit=false) {
   if (e.frozen > 0) dmg *= 1.5;          // frozen enemies take +50% (Cryo Nova shatter)
+  if (e.affix) {
+    e.sinceHit = 0;
+    if (e.affix === 'armored') dmg *= 0.6;                         // Armored elite: −40% damage taken
+    if (e.shield > 0) {                                            // Shielded elite: the barrier soaks first
+      const soak = Math.min(e.shield, dmg); e.shield -= soak; dmg -= soak;
+      if (dmg <= 0) { fxHitCol = '#7fe8ff'; fxHit(e, crit); fxHitCol = null; e.hitFlash = 0.08; spawnText(e.x, e.y - e.r, Math.round(soak), '#7fe8ff', crit); return; }
+    }
+  }
+  fxHit(e, crit);
   e.hp -= dmg; e.hitFlash = 0.08;
   if (knockX || knockY) {                 // knockback scales with the player's Knockback stat and inversely with enemy mass
     const kf = (G.player ? (G.player.knockback || 0) : 0) / (e.mass || 1);
@@ -551,7 +788,7 @@ function rollDamage(base) {
 function killEnemy(e) {
   e.dead = true;
   G.kills++;
-  if (G.goldRush > 0) G.runCoins += Math.max(1, Math.round(G.player.coinMult));   // Midas Protocol gold rush: +base gold/kill
+  if (G.goldRush > 0) G.runCoins += Math.max(1, Math.round(G.player.coinMult * coinValue(G.wave)));   // Midas Protocol gold rush: +base gold/kill
   const gemN = e.ultra ? 6 : e.boss ? 14 : e.elite ? 5 : 1;   // mega bosses pay out in coins, not XP-gem orbs
   for (let i = 0; i < gemN; i++) {
     G.gems.push({ x:e.x+rand(-e.r,e.r), y:e.y+rand(-e.r,e.r), vx:rand(-40,40), vy:rand(-40,40), xp:e.xp, r:5 });
@@ -560,7 +797,7 @@ function killEnemy(e) {
   const coinN = e.ultra ? 48 : e.boss ? 12 : e.elite ? 3 : 1;
   if (e.boss || e.elite || Math.random() < e.coin) {
     for (let i=0;i<coinN;i++)
-      G.coins.push({ x:e.x+rand(-e.r,e.r), y:e.y+rand(-e.r,e.r), vx:rand(-50,50), vy:rand(-50,50), v: e.ultra?5:e.boss?2:1, r:6 });
+      G.coins.push({ x:e.x+rand(-e.r,e.r), y:e.y+rand(-e.r,e.r), vx:rand(-50,50), vy:rand(-50,50), v: (e.ultra?5:e.boss?2:1)*(e.coinV||1), r:6 });
   }
   // splitter — bursts into fast swarmlings
   if (e.splits && !e.isChild) {
@@ -573,13 +810,18 @@ function killEnemy(e) {
   // bomber — detonates, hitting the player if caught in the blast
   if (e.bomb && !e._exploded) {
     e._exploded = true; const R = 115;
-    ring(e.x, e.y, R, '#ff8a5b'); burst(e.x, e.y, '#ffcf3a', 22); G.shake = Math.max(G.shake, 8); SFX.boss();
-    if (dist2(e.x, e.y, G.player.x, G.player.y) < R*R) hurtPlayer(e.dmg * 2.5, Math.atan2(e.y - G.player.y, e.x - G.player.x));
+    FX.explosion(e.x, e.y, '#ff8a5b', 1.8); FX.shockwave(e.x, e.y, R, '#ffcf3a'); G.shake = Math.max(G.shake, 8); SFX.boss();
+    if (dist2(e.x, e.y, G.player.x, G.player.y) < R*R)
+      hurtPlayer(Math.min(e.dmg * 2.5, G.player.maxHp * TUNE.blastCap), Math.atan2(e.y - G.player.y, e.x - G.player.x));
+  } else if (e.affix === 'volatile' && !e._exploded) {           // Volatile elite: leaves a 0.6 s fused charge
+    e._exploded = true;
+    G.hazards.push({ type:'fuse', x:e.x, y:e.y, t:0, life:0.6, fuse:0.6, radius:95, color:e.color,
+      dmg: E_DEF.bomber.dmg * TUNE.eliteDmg * 1.8 * dmgMult(G.wave) });
   }
-  burst(e.x, e.y, e.color, e.boss?26:8);
+  FX.explosion(e.x, e.y, e.color, e.ultra ? 4 : e.boss ? 2.6 : e.elite ? 1.6 : (e.type === 'swarm' || e.isChild) ? 0.6 : 1);
   if (e.boss) {
     G.bossesAlive = Math.max(0, G.bossesAlive - 1); G.bossesKilled++; G.shake = 12;
-    const bonus = Math.round((e.ultra ? 60 : 8) * G.player.coinMult);
+    const bonus = Math.round((e.ultra ? 60 : 8) * G.player.coinMult * lootMult(G.wave));
     G.runCoins += bonus;
     toast((e.ultra ? (e.name||'Ultimate')+' down!' : 'Boss down!') + ' &nbsp;+'+bonus+' '+ico('coin',14), 1500);
   }
@@ -600,6 +842,12 @@ function nearestEnemy(x, y, maxR=Infinity) {
 function fireBullet(x, y, ang, def, dmgBase, extra={}) {
   const { dmg, crit } = rollDamage(dmgBase);
   const sp = def.speed * (extra.speedMul||1);
+  const mt = muzzleT[def.name];
+  if (mt == null || G.time - mt > 0.07 || G.time < mt) {
+    muzzleT[def.name] = G.time;
+    const mo = G.player ? G.player.r * 1.05 : 14;
+    FX.muzzle(x + Math.cos(ang)*mo, y + Math.sin(ang)*mo, ang, extra.emoji ? '#ff9a3c' : def.color);
+  }
   G.bullets.push({
     x, y, vx:Math.cos(ang)*sp, vy:Math.sin(ang)*sp,
     dmg, crit, r: extra.r||6, pierce: extra.pierce||0, life: extra.life||1.6,
@@ -892,24 +1140,53 @@ function updateHazards(dt) {
         for (const e of G.enemies) { if (e.dead) continue;
           if (dist2(hz.x,hz.y,e.x,e.y) < hz.radius*hz.radius) {
             const { dmg:d, crit } = rollDamage(hz.dmg*3); dealDamage(e, d, 0, 0, crit); } }
-        burst(hz.x, hz.y, '#8a5bff', 26); ring(hz.x, hz.y, hz.radius, '#b56bff'); G.shake = 9;
+        FX.explosion(hz.x, hz.y, '#8a5bff', 2); FX.implode(hz.x, hz.y, hz.radius*0.8, '#b56bff'); FX.shockwave(hz.x, hz.y, hz.radius, '#b56bff'); G.shake = 9;
+      }
+    } else if (hz.type === 'fuse') {                               // Volatile elite charge: detonates after its fuse
+      if (hz.life <= 0 && !hz.done) { hz.done = true;
+        FX.explosion(hz.x, hz.y, '#ff8a5b', 1.8); FX.shockwave(hz.x, hz.y, hz.radius, '#ffcf3a'); G.shake = Math.max(G.shake, 8); SFX.boss();
+        if (dist2(hz.x, hz.y, p.x, p.y) < hz.radius*hz.radius)
+          hurtPlayer(Math.min(hz.dmg, p.maxHp * TUNE.blastCap), Math.atan2(hz.y - p.y, hz.x - p.x));
       }
     } else if (hz.type === 'meteor') {
       if (hz.life <= 0 && !hz.done) { hz.done = true;
         for (const e of G.enemies) { if (e.dead) continue;
           if (dist2(hz.x,hz.y,e.x,e.y) < hz.radius*hz.radius) {
             const { dmg:d, crit } = rollDamage(hz.dmg); dealDamage(e, d, 0, 0, crit); } }
-        burst(hz.x, hz.y, '#ff8a5b', 30); ring(hz.x, hz.y, hz.radius, '#ffcf3a'); G.shake = 13;
+        FX.explosion(hz.x, hz.y, '#ff8a5b', 2.4); FX.shockwave(hz.x, hz.y, hz.radius, '#ffcf3a'); G.shake = 13;
       }
     }
   }
-  G.hazards = G.hazards.filter(h => !((h.type==='blackhole'&&h.exploded) || (h.type==='meteor'&&h.done)));
+  G.hazards = G.hazards.filter(h => !((h.type==='blackhole'&&h.exploded) || ((h.type==='meteor'||h.type==='fuse')&&h.done)));
 }
 
 // ------------------------------------------------------------------ fx
-function spawnText(x,y,txt,color,big=false){ G.texts.push({x,y,txt,color,life:0.7,vy:-34,big}); }
-function burst(x,y,color,n){ for(let i=0;i<n;i++){const a=Math.random()*TAU,s=rand(40,200);G.parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:rand(0.25,0.6),color,r:rand(2,4)});} }
-function ring(x,y,radius,color){ G.parts.push({x,y,ring:true,radius:10,maxR:radius,life:0.35,color}); }
+function spawnText(x,y,txt,color,big=false){
+  if (!big && G.texts.length >= 70) return;            // readability + fill-rate cap in huge crowds (crits always show)
+  G.texts.push({x,y,txt,color,life:0.7,vy:-34,big,age:0});
+}
+// legacy effect helpers, now routed to the pooled FX engine (fx.js)
+function burst(x,y,color,n){ FX.explosion(x, y, color, n>=26 ? 2.6 : n>=20 ? 1.6 : n<=6 ? 0.6 : 1); }
+function ring(x,y,radius,color){ FX.shockwave(x, y, radius, color); }
+// hit sparks: budgeted so 300 enemies under fire never spawn thousands of sparks
+let fxHitBudget = 6, fxHitCol = null, fxHitAng = null;
+const muzzleT = {};
+function fxHit(e, crit) {
+  if (fxHitBudget < 1 || e.hitFlash > 0.05) return;    // one spark burst per enemy per flash
+  fxHitBudget -= 1;
+  const p = G.player;
+  const a = fxHitAng != null ? fxHitAng : Math.atan2(p.y - e.y, p.x - e.x);
+  FX.hit(e.x + Math.cos(a)*e.r*0.7, e.y + Math.sin(a)*e.r*0.7, crit ? '#ffcf3a' : (fxHitCol || e.color), a);
+}
+// sprite keys of the boss(es) a boss wave will bring (for background prewarming)
+function bossKeysFor(w) {
+  if (!isUltraWave(w)) return ['boss'];
+  const u = w / (BOSS_EVERY * (NORMAL_PER_ULTIMATE + 1)) - 1;
+  let keys = ultraComboFor(u).keys;
+  if (u < ULTRA_BOSSES.length) keys = [(u + (G.runSeed || 0)) % ULTRA_BOSSES.length];
+  return keys.map(i => ULTRA_BOSSES[i].sprite);
+}
+function prewarmBossFor(w) { if (isBossWave(w + 1) && Sprites.prewarm) Sprites.prewarm(bossKeysFor(w + 1)); }
 
 // ------------------------------------------------------------------ core update
 function update(dt) {
@@ -932,6 +1209,18 @@ function update(dt) {
   }
   p.x += mv.x * p.moveSpeed * dt;
   p.y += mv.y * p.moveSpeed * dt;
+  // visual roll into turns (smoothed turn rate of the facing angle) + eased engine power
+  { let dA = p.face - (p._lastFace == null ? p.face : p._lastFace); dA = Math.atan2(Math.sin(dA), Math.cos(dA)); p._lastFace = p.face;
+    const tgt = clamp(dA / Math.max(dt, 1e-4) / (TURN_RATE * 0.55), -1, 1);
+    p.bank = (p.bank || 0) + (tgt - (p.bank || 0)) * Math.min(1, dt * 10);
+    p.thr = (p.thr == null ? 0.35 : p.thr) + ((p.moving ? 1 : 0.35) - (p.thr == null ? 0.35 : p.thr)) * Math.min(1, dt * 6);
+    if (p.moving) {
+      const key = p.sprite || 'player', sz = p.r * 3.0, rot = p.face + Math.PI/2, en = (Sprites.engines && Sprites.engines(key)) || [];
+      let nx = 0, ny = 0.42;
+      if (en.length) { nx = 0; ny = 0; for (const n of en) { nx += n.x; ny += n.y; } nx /= en.length; ny /= en.length; }
+      const c = Math.cos(rot), sn = Math.sin(rot), lx = nx*sz, ly = ny*sz;
+      FX.thruster(p.x + lx*c - ly*sn, p.y + lx*sn + ly*c, p.face + Math.PI, '#ff9a3c', 0.8);
+    } }
 
   // regen + invuln + ultimate timers
   if (p.regen) p.hp = Math.min(p.maxHp, p.hp + p.regen*dt);
@@ -950,6 +1239,7 @@ function update(dt) {
   updateWaves(dt);
 
   spawnWave(dt);
+  relocateStragglers(dt);
   updateWeapons(dt);
   updateHazards(dt);
 
@@ -964,6 +1254,11 @@ function update(dt) {
       e.burnT -= dt; e.burnTick -= dt;
       if (e.burnTick <= 0) { e.burnTick = 0.5; dealDamage(e, e.burnDps*0.5); if (e.dead) continue; }
     }
+    if (e.affix) {                                           // elite affix upkeep
+      e.sinceHit = (e.sinceHit || 0) + dt;
+      if (e.affix === 'regenerating' && e.sinceHit > 1.5 && e.hp < e.maxHp) e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.05 * dt);
+      else if (e.affix === 'shielded' && e.sinceHit > 2.5 && e.shield < e.shieldMax) e.shield = Math.min(e.shieldMax, e.shield + e.shieldMax * 0.35 * dt);
+    }
     const a = Math.atan2(p.y-e.y, p.x-e.x);
     const move = (e.frozen > 0 ? 0 : 1) * slowMul;          // frozen = stopped; chrono = slowed
 
@@ -972,7 +1267,7 @@ function update(dt) {
       if (e.dashState === 'dash') {
         e.dashT -= dt;
         e.x += e.dvx*dt*slowMul; e.y += e.dvy*dt*slowMul;
-        if (e.dashT <= 0) { e.dashState = 'approach'; e.dashCD = rand(2, 3.5); }
+        if (e.dashT <= 0) { e.dashState = 'approach'; e.dashCD = rand(2, 3.5) * (e.dashK || 1); }
       } else if (e.dashState === 'telegraph') {
         e.dashT -= dt;                                       // winds up in place
         if (e.dashT <= 0 && e.frozen <= 0) { e.dashState = 'dash'; e.dashT = 0.45; const sp = 540; e.dvx = Math.cos(a)*sp; e.dvy = Math.sin(a)*sp; }
@@ -999,9 +1294,9 @@ function update(dt) {
         e.healCD = 3; let healed = false;
         for (const o of G.enemies) {
           if (o.dead || o === e || o.hp >= o.maxHp) continue;
-          if (dist2(e.x,e.y,o.x,o.y) < 170*170) { o.hp = Math.min(o.maxHp, o.hp + o.maxHp*0.12); healed = true; }
+          if (!o.boss && dist2(e.x,e.y,o.x,o.y) < 170*170) { o.hp = Math.min(o.maxHp, o.hp + o.maxHp*(o.elite ? 0.05 : 0.12)); healed = true; }
         }
-        if (healed) ring(e.x, e.y, 170, '#34e07a');
+        if (healed) { ring(e.x, e.y, 170, '#34e07a'); FX.heal(e.x, e.y); }
       }
     }
     // shooter behavior (frozen enemies can't shoot)
@@ -1015,7 +1310,7 @@ function update(dt) {
     // contact damage (dashing/charging enemies hit much harder)
     if (dist2(e.x,e.y,p.x,p.y) < (e.r+p.r)*(e.r+p.r)) {
       const cm = (e.dashState==='dash' ? 2.4 : 1) * ((e.spdMul||1) > 1 ? 1.8 : 1);
-      hurtPlayer(e.dmg*dt*1.4 * cm, Math.atan2(e.y - p.y, e.x - p.x));
+      hurtPlayer(e.dmg*dt*1.4 * cm, Math.atan2(e.y - p.y, e.x - p.x), true);   // contact = damage stream
     }
   }
 
@@ -1045,10 +1340,12 @@ function update(dt) {
       if (e.dead) continue;
       if (dist2(b.x,b.y,e.x,e.y) < (b.r+e.r)*(b.r+e.r)) {
         const _m = Math.hypot(b.vx, b.vy) || 1, _ki = KB_BASE * (b.kb || 0), kx = b.vx/_m*_ki, ky = b.vy/_m*_ki;
+        fxHitAng = Math.atan2(-b.vy, -b.vx); fxHitCol = b.emoji ? '#ff9a3c' : b.color;
         dealDamage(e, b.dmg, kx, ky, b.crit);
+        fxHitAng = null; fxHitCol = null;
         // evolved explosive rounds: detonate on first impact, splashing 60% damage
         if (b.blast) {
-          ring(b.x, b.y, b.blast, b.color); burst(b.x, b.y, b.color, 6);
+          FX.explosion(b.x, b.y, b.color, 0.9); FX.shockwave(b.x, b.y, b.blast, b.color);
           for (const o of G.enemies) {
             if (o.dead || o === e) continue;
             if (dist2(b.x,b.y,o.x,o.y) < b.blast*b.blast) dealDamage(o, b.dmg*0.6);
@@ -1079,7 +1376,7 @@ function update(dt) {
       const a = Math.atan2(p.y-g.y, p.x-g.x), pull = 320;
       g.x += Math.cos(a)*pull*dt; g.y += Math.sin(a)*pull*dt;
     }
-    if (d2 < (p.r+8)*(p.r+8)) { g.dead = true; gainXP(g.xp); }
+    if (d2 < (p.r+8)*(p.r+8)) { g.dead = true; FX.gemPop(g.x, g.y); gainXP(g.xp); }
   }
   // coins pickup
   for (const c of G.coins) {
@@ -1089,15 +1386,13 @@ function update(dt) {
       const a = Math.atan2(p.y-c.y, p.x-c.x), pull = 340;
       c.x += Math.cos(a)*pull*dt; c.y += Math.sin(a)*pull*dt;
     }
-    if (d2 < (p.r+8)*(p.r+8)) { c.dead = true; G.runCoins += c.v * p.coinMult; SFX.coin(); }
+    if (d2 < (p.r+8)*(p.r+8)) { c.dead = true; FX.coinPop(c.x, c.y); G.runCoins += c.v * p.coinMult; SFX.coin(); }
   }
 
   // particles & text
-  for (const pt of G.parts) {
-    if (pt.ring) { pt.radius += (pt.maxR-pt.radius)*Math.min(1,dt*12); pt.life-=dt; }
-    else { pt.x+=pt.vx*dt; pt.y+=pt.vy*dt; pt.vx*=0.92; pt.vy*=0.92; pt.life-=dt; }
-  }
-  for (const t of G.texts) { t.y += t.vy*dt; t.vy*=0.92; t.life-=dt; }
+  FX.update(dt);
+  fxHitBudget = Math.min(8, fxHitBudget + dt * 90);
+  for (const t of G.texts) { t.y += t.vy*dt; t.vy*=0.92; t.life-=dt; t.age = (t.age||0) + dt; }
 
   // cull
   G.enemies = G.enemies.filter(e=>!e.dead);
@@ -1105,14 +1400,13 @@ function update(dt) {
   G.ebullets= G.ebullets.filter(b=>!b.dead);
   G.gems    = G.gems.filter(g=>!g.dead);
   G.coins   = G.coins.filter(c=>!c.dead);
-  G.parts   = G.parts.filter(p=>p.life>0);
   G.texts   = G.texts.filter(t=>t.life>0);
   G.beams   = G.beams.filter(b=>b.life>0);
 
   updateHUD();
 }
 
-function hurtPlayer(amount, srcAng) {
+function hurtPlayer(amount, srcAng, dot) {
   const p = G.player;
   if (p.invuln > 0) return;
   // Aegis Shield: a charge fully blocks the hit (projectile or contact), then a brief grace window
@@ -1124,7 +1418,10 @@ function hurtPlayer(amount, srcAng) {
     return;
   }
   p.hp -= amount;
-  if (amount > 2) { p.invuln = 0.4; G.shake = Math.max(G.shake, 6); SFX.hurt(); }
+  if (dot) {                            // contact stream: no i-frames (frame-rate independent), but a hurt
+    p.dotFx = (p.dotFx || 0) + amount;  // cue every ~5% max HP so sustained contact still reads
+    if (p.dotFx >= p.maxHp * 0.05) { p.dotFx = 0; G.shake = Math.max(G.shake, 4); SFX.hurt(); }
+  } else if (amount > 2) { p.invuln = 0.4; G.shake = Math.max(G.shake, 6); SFX.hurt(); }
   if (p.hp <= 0) {
     p.hp = 0;
     // pay-to-win Guardian Angel auto-revive
@@ -1142,10 +1439,12 @@ function gainXP(n) {
   G.runXp = (G.runXp || 0) + got;          // tracks XP actually earned this run (feeds wave-skip math)
   // Crossing several thresholds at once (boss gem showers, big single gems) queues one
   // card pick PER level; they're presented one at a time so no level-up is ever skipped.
+  const lv0 = p.level;
   while (p.xp >= p.xpNext) {
     p.xp -= p.xpNext; p.level++; p.xpNext = xpForLevel(p.level);
     G.pendingLevels++;
   }
+  if (p.level > lv0) FX.levelUp(p.x, p.y);
   if (G.pendingLevels > 0 && G.state !== 'levelup') openLevelUp();
 }
 function updateHUD() {
@@ -1161,216 +1460,291 @@ function updateHUD() {
 }
 
 // ------------------------------------------------------------------ rendering
+// ---- render helpers -------------------------------------------------------------
+function rrectPath(c, x, y, w, h, r) {
+  r = Math.max(0, Math.min(r, h / 2, w / 2));
+  c.beginPath();
+  if (c.roundRect) { c.roundRect(x, y, w, h, r); return; }
+  c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
+  c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
+}
+const BIG_SHADOW = { tank:1, brute:1, splitter:1, boss:1, u_overlord:1, u_warden:1, u_colossus:1, u_leech:1 };
+// Menu hero: the equipped ship showcased inside #menuHero's rect, painted on the main canvas.
+var heroState = { rect: null, dirty: true, t: 0, key: null };
+function heroRectRefresh() {
+  const el = $('menuHero'), m = $('menu');
+  heroState.rect = null;
+  if (!el || !m || m.classList.contains('hidden')) return;
+  const r = el.getBoundingClientRect();
+  if (r.width > 8 && r.height > 8) heroState.rect = { x: r.left, y: r.top, w: r.width, h: r.height };
+}
+function drawMenuHero(t) {
+  const now = performance.now();
+  if (heroState.dirty || now - heroState.t > 400) { heroState.dirty = false; heroState.t = now; heroRectRefresh(); }
+  const r = heroState.rect; if (!r || !Sprites.drawHero) return;
+  const key = (SHIPS[save.ship] || SHIPS.vanguard).sprite;
+  // NOTE: no Sprites.prewarmHero() here: drawHero() already bakes the hi-res variant in 7 ms per-frame slices,
+  // and running both at once trips a null-callback race inside sprites.js (prewarmHero's timer step).
+  heroState.key = key;
+  const size = Math.min(r.w * 0.78, r.h * 0.74);
+  Sprites.drawHero(ctx, key, r.x + r.w / 2, r.y + r.h * 0.45, size, t);
+}
+
 function render() {
   ctx.clearRect(0,0,W,H);
-  // living starfield behind the menu and any menu-opened overlay (shops/stats/goals)
-  if (G.state === 'menu') { Space.draw(ctx, W, H, performance.now()*0.001); return; }
+  const rt = performance.now() * 0.001;              // real time: visual flicker only
+  // living backdrop + hero ship behind the menu and any menu-opened overlay (shops/stats/goals)
+  if (G.state === 'menu') { Space.draw(ctx, W, H, rt); drawMenuHero(rt); return; }
 
   let sx = 0, sy = 0;
   if (G.shake > 0) { sx = rand(-G.shake,G.shake); sy = rand(-G.shake,G.shake); }
   const ox = -G.camX + sx, oy = -G.camY + sy;
-  Space.drawPlay(ctx, W, H, G.camX, G.camY, performance.now()*0.001);   // scrolling space backdrop (screen-space)
+  Space.drawPlay(ctx, W, H, G.camX, G.camY, rt, G.sector || 0);   // parallax sector backdrop (screen-space)
 
-  const p = G.player;
+  const p = G.player, Z = G.zoom;
+  const vx0 = W/2 - W/2/Z, vx1 = W/2 + W/2/Z, vy0 = H/2 - H/2/Z, vy1 = H/2 + H/2/Z;   // visible world rect (screen units)
   // ---- world layer (zoomed around the player) ----
   ctx.save();
-  ctx.translate(W/2, H/2); ctx.scale(G.zoom, G.zoom); ctx.translate(-W/2, -H/2);
-  drawGrid(ox, oy);
+  ctx.translate(W/2, H/2); ctx.scale(Z, Z); ctx.translate(-W/2, -H/2);
 
-  // firing-range indicator — where your shots stop
-  const rr = firingRange(p);
+  // firing-range indicator: hairline + slowly drifting tick ring (where your shots stop)
+  const rr = firingRange(p), pxr = p.x+ox, pyr = p.y+oy;
   ctx.save();
-  ctx.strokeStyle = 'rgba(120,200,255,0.12)'; ctx.lineWidth = 1.5/G.zoom; ctx.setLineDash([9, 13]);
-  ctx.beginPath(); ctx.arc(p.x+ox, p.y+oy, rr, 0, TAU); ctx.stroke();
+  ctx.lineWidth = 1/Z; ctx.strokeStyle = 'rgba(150,205,255,0.07)';
+  ctx.beginPath(); ctx.arc(pxr, pyr, rr, 0, TAU); ctx.stroke();
+  const seg = rr * TAU / 72;
+  ctx.setLineDash([seg * 0.18, seg * 0.82]); ctx.lineDashOffset = -rt * 6;
+  ctx.lineWidth = 2/Z; ctx.strokeStyle = 'rgba(150,215,255,0.16)';
+  ctx.beginPath(); ctx.arc(pxr, pyr, rr, 0, TAU); ctx.stroke();
   ctx.setLineDash([]); ctx.restore();
 
-  // gems (XP)
-  for (const g of G.gems) Sprites.draw(ctx, 'gem', g.x+ox, g.y+oy, 16);
-  // coins
-  for (const c of G.coins) Sprites.draw(ctx, 'coin', c.x+ox, c.y+oy, 22);
+  FX.draw(ctx, ox, oy, 'under');                        // scorch decals + floor light
 
-  // hazards (black holes / meteors) — under enemies
+  // pickups (culled)
+  for (const g of G.gems) { const x = g.x+ox, y = g.y+oy; if (x < vx0-12 || x > vx1+12 || y < vy0-12 || y > vy1+12) continue; Sprites.draw(ctx, 'gem', x, y, 16); }
+  for (const c of G.coins) { const x = c.x+ox, y = c.y+oy; if (x < vx0-14 || x > vx1+14 || y < vy0-14 || y > vy1+14) continue; Sprites.draw(ctx, 'coin', x, y, 22); }
+
+  // hazards (black holes / meteors / volatile fuses), under enemies
   for (const hz of G.hazards) drawHazard(hz, ox, oy);
 
-  // enemy bullets
-  for (const b of G.ebullets) {
-    ctx.fillStyle = '#ff4d6d'; ctx.shadowColor='#ff4d6d'; ctx.shadowBlur=8;
-    ctx.beginPath(); ctx.arc(b.x+ox, b.y+oy, b.r, 0, TAU); ctx.fill();
-  }
-  ctx.shadowBlur = 0;
-
   // enemies
+  const bosses = [];
+  const bigShadows = G.enemies.length < 60;             // silhouette cast shadows only while the field is light
   for (const e of G.enemies) {
     const ex = e.x+ox, ey = e.y+oy, m = e.r*2;
-    if (Math.abs(ex-W/2) > W/2/G.zoom + m || Math.abs(ey-H/2) > H/2/G.zoom + m) continue;   // zoom-aware cull
+    if (ex < vx0 - m || ex > vx1 + m || ey < vy0 - m || ey > vy1 + m) continue;   // zoom-aware cull
     let rot = 0;
-    if (e.boss) rot = G.time*0.6;
+    if (e.ultra) rot = G.time*0.12;                       // slow, heavy drift: lit frames keep the light world-fixed
+    else if (e.boss) rot = G.time*0.22;
     else if (e.dash) rot = Math.atan2(p.y-e.y, p.x-e.x) + Math.PI/2;   // charger faces the player
     const sz = e.r*2.7;
-    Sprites.shadow(ctx, ex, ey + e.r*0.5, e.r*2.3, e.r*1.0);   // contact shadow grounds the enemy
+    if (BIG_SHADOW[e.type] && (e.boss || e.ultra || bigShadows)) Sprites.castShadow(ctx, e.type, ex, ey, sz, rot, 0.6);
+    else Sprites.shadow(ctx, ex, ey + e.r*0.5, e.r*2.3, e.r*1.0);   // contact shadow grounds the enemy
+    if (e.affix) drawAffixUnder(e, ex, ey, p, rt);
     Sprites.draw(ctx, e.type, ex, ey, sz, rot);
     if (e.hitFlash > 0) Sprites.drawMask(ctx, e.type, ex, ey, sz, rot, clamp(e.hitFlash/0.08,0,1)*0.85);
-    if (e.dash && e.dashState === 'telegraph') {              // wind-up warning flash
-      ctx.save(); ctx.globalAlpha = 0.35 + 0.35*Math.abs(Math.sin(G.time*38));
-      ctx.strokeStyle = '#ff4d6d'; ctx.lineWidth = 3;
+    if (e.frozen > 0) {                                   // frost: pale silhouette + thin ice rim
+      Sprites.drawMask(ctx, e.type, ex, ey, sz, rot, 0.38);
+      ctx.strokeStyle = 'rgba(200,245,255,.55)'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(ex, ey, e.r*1.05, 0, TAU); ctx.stroke();
+    }
+    if (e.burnT > 0) FX.glow(ctx, ex, ey, e.r*1.25, '#ff8a5b', 0.35 + 0.2*Math.abs(Math.sin(rt*17 + e.x)));
+    if (e.affix) drawAffixOver(e, ex, ey, rt);
+    if (e.dash && e.dashState === 'telegraph') {              // wind-up warning
+      const k = 0.5 + 0.5*Math.abs(Math.sin(G.time*38));
+      FX.glow(ctx, ex, ey, e.r*1.9, '#ff4d5e', 0.35*k);
+      ctx.save(); ctx.globalAlpha = 0.35 + 0.45*k; ctx.strokeStyle = '#ff4d5e'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(ex, ey, e.r+7, 0, TAU); ctx.stroke(); ctx.restore();
     }
-    if (e.frozen > 0) {                      // icy tint on frozen enemies
-      ctx.save(); ctx.globalAlpha = 0.5; ctx.fillStyle = '#bff6ff';
-      ctx.beginPath(); ctx.arc(ex, ey, e.r, 0, TAU); ctx.fill();
-      ctx.strokeStyle = '#eafcff'; ctx.lineWidth = 2; ctx.stroke(); ctx.restore();
-    }
-    if (e.burnT > 0) {                       // flickering ember tint on burning enemies
-      ctx.save(); ctx.globalAlpha = 0.30 + 0.15*Math.abs(Math.sin(G.time*20));
-      ctx.fillStyle = '#ff8a5b';
-      ctx.beginPath(); ctx.arc(ex, ey, e.r*0.9, 0, TAU); ctx.fill(); ctx.restore();
-    }
-    if (e.boss) drawBossBar(e, ex, ey);
+    if (e.boss) bosses.push(e);
     else if (e.elite && e.hp < e.maxHp) drawMiniBar(e, ex, ey);
   }
 
-  // player bullets
+  // enemy bullets (additive plasma orbs)
+  if (G.ebullets.length) {
+    FX.batchBegin(ctx);
+    for (const b of G.ebullets) { const x = b.x+ox, y = b.y+oy; if (x < vx0-20 || x > vx1+20 || y < vy0-20 || y > vy1+20) continue; FX.drawEnemyBullet(ctx, x, y, b.r, G.time); }
+    FX.batchEnd(ctx);
+  }
+
+  // player bolts (additive), then missiles (lit sprite + flame)
+  let anyMissile = false;
+  FX.batchBegin(ctx);
   for (const b of G.bullets) {
-    const bx=b.x+ox, by=b.y+oy;
-    if (b.emoji) { Sprites.draw(ctx, 'missile', bx, by, b.r*3.4, Math.atan2(b.vy,b.vx)+Math.PI/2); continue; }
-    ctx.fillStyle = b.crit ? '#ffcf3a' : b.color;
-    ctx.shadowColor = b.color; ctx.shadowBlur = 8;
-    ctx.beginPath(); ctx.arc(bx, by, b.r, 0, TAU); ctx.fill();
+    if (b.emoji) { anyMissile = true; continue; }
+    const bx = b.x+ox, by = b.y+oy;
+    if (bx < vx0-30 || bx > vx1+30 || by < vy0-30 || by > vy1+30) continue;
+    FX.drawBolt(ctx, bx, by, b.vx, b.vy, b.r, b.color, b.crit);
   }
-  ctx.shadowBlur = 0;
-
-  // laser beams
+  // laser / arc / chain-lightning beams
   for (const bm of G.beams) {
-    ctx.save();
-    ctx.globalAlpha = Math.max(0, bm.life/0.12);
-    ctx.strokeStyle = bm.color; ctx.lineWidth = 6; ctx.shadowColor=bm.color; ctx.shadowBlur=16;
-    ctx.beginPath(); ctx.moveTo(bm.x1+ox,bm.y1+oy); ctx.lineTo(bm.x2+ox,bm.y2+oy); ctx.stroke();
-    ctx.restore();
+    if (!bm.ml) bm.ml = Math.max(0.05, bm.life);
+    FX.drawBeam(ctx, bm.x1+ox, bm.y1+oy, bm.x2+ox, bm.y2+oy, bm.color, clamp(bm.life/bm.ml, 0, 1), bm.ml > 0.17 ? 4 : 6);
   }
-  ctx.shadowBlur = 0;
-
   // orbit orbs (evolved Halo of Ruin glows gold and bigger)
   const ow = getW(p, 'orbit'), orbGold = ow && ow.evolved;
-  for (const o of G.orbs) {
-    const oc = orbGold ? '#ffcf3a' : '#8a5bff';
-    ctx.fillStyle = oc; ctx.shadowColor = oc; ctx.shadowBlur = 12;
-    ctx.beginPath(); ctx.arc(o.x+ox, o.y+oy, orbGold ? 14 : 11, 0, TAU); ctx.fill();
+  for (const o of G.orbs) FX.drawOrb(ctx, o.x+ox, o.y+oy, orbGold ? 14 : 11, orbGold ? '#ffcf3a' : '#8a5bff', rt);
+  FX.batchEnd(ctx);
+  if (anyMissile) for (const b of G.bullets) {
+    if (!b.emoji) continue;
+    const bx = b.x+ox, by = b.y+oy;
+    if (bx < vx0-30 || bx > vx1+30 || by < vy0-30 || by > vy1+30) continue;
+    FX.drawMissileTrail(ctx, bx, by, b.vx, b.vy, b.r, '#ff9a3c');
+    Sprites.draw(ctx, 'missile', bx, by, b.r*3.4, Math.atan2(b.vy,b.vx)+Math.PI/2);
   }
-  ctx.shadowBlur = 0;
 
-  // player
-  const px = p.x+ox, py = p.y+oy;
-  // thruster flame (flickers while moving)
-  if (p.moving) {
-    ctx.save();
-    ctx.translate(px, py); ctx.rotate(p.face + Math.PI/2);
-    ctx.shadowColor = '#3df0ff'; ctx.shadowBlur = 14;
-    const fl = p.r*(0.8 + Math.random()*0.6);
-    ctx.fillStyle = 'rgba(61,240,255,'+(0.45+Math.random()*0.3).toFixed(2)+')';
-    ctx.beginPath();
-    ctx.moveTo(-p.r*0.34, p.r*0.66); ctx.lineTo(0, p.r*0.66+fl); ctx.lineTo(p.r*0.34, p.r*0.66);
-    ctx.closePath(); ctx.fill();
-    ctx.restore(); ctx.shadowBlur = 0;
-  }
-  Sprites.shadow(ctx, px, py + p.r*0.5, p.r*2.6, p.r*1.15);   // contact shadow under the ship
-  // shield ring
-  ctx.save();
-  ctx.strokeStyle = p.invuln>0 ? 'rgba(255,255,255,.85)' : 'rgba(61,240,255,.45)';
-  ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(px, py, p.r+8, 0, TAU); ctx.stroke();
-  ctx.restore();
-  Sprites.draw(ctx, p.sprite || 'player', px, py, p.r*3.0, p.face + Math.PI/2);
-  if (p.shield > 0) {                                    // shield bubble — brighter with more charges
-    ctx.save();
-    ctx.strokeStyle = 'rgba(57,227,255,' + Math.min(0.85, 0.32 + p.shield*0.16) + ')';
-    ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(px, py, p.r + 13, 0, TAU); ctx.stroke();
+  // player ship: cast shadow, amber plume under the hull, lit hull with roll into turns
+  const px = p.x+ox, py = p.y+oy, pk = p.sprite || 'player', prot = p.face + Math.PI/2, psz = p.r*3.0, bank = p.bank || 0;
+  Sprites.castShadow(ctx, pk, px, py, psz, prot, 0.55);
+  Sprites.drawThrust(ctx, pk, px, py, psz, prot, p.thr == null ? 0.35 : p.thr, rt);
+  Sprites.drawShip(ctx, pk, px, py, psz, prot, bank);
+  if (p.invuln > 0 && p.invuln < 60) Sprites.drawMask(ctx, pk, px, py, psz, prot, 0.18 + 0.22*Math.abs(Math.sin(rt*22)), bank);
+  if (p.shield > 0) {                                    // Aegis bubble: brighter with more charges
+    const a = Math.min(0.75, 0.28 + p.shield*0.14), R = p.r + 13;
+    FX.glow(ctx, px, py, R*1.5, '#5fe3ff', a*0.22);
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    ctx.strokeStyle = 'rgba(95,227,255,' + (a*0.35).toFixed(3) + ')'; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.arc(px, py, R, 0, TAU); ctx.stroke();
+    ctx.strokeStyle = 'rgba(215,248,255,' + a.toFixed(3) + ')'; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.arc(px, py, R, -2.6, 0.9); ctx.stroke();
     ctx.restore();
   }
 
-  // particles
-  for (const pt of G.parts) {
-    ctx.globalAlpha = clamp(pt.life*2,0,1);
-    if (pt.ring) {
-      ctx.strokeStyle = pt.color; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(pt.x+ox, pt.y+oy, pt.radius, 0, TAU); ctx.stroke();
-    } else {
-      ctx.fillStyle = pt.color;
-      ctx.beginPath(); ctx.arc(pt.x+ox, pt.y+oy, pt.r, 0, TAU); ctx.fill();
-    }
-  }
-  ctx.globalAlpha = 1;
+  FX.draw(ctx, ox, oy, 'over');                         // fire, flashes, sparks, shockwaves, debris, smoke
 
-  // floating text
-  for (const t of G.texts) {
-    ctx.globalAlpha = clamp(t.life*1.6,0,1);
-    ctx.fillStyle = t.color; ctx.textAlign='center';
-    ctx.font = `900 ${t.big?22:15}px Segoe UI, Arial`;
-    ctx.fillText(t.txt, t.x+ox, t.y+oy);
-  }
-  ctx.globalAlpha = 1;
+  for (const e of bosses) drawBossBar(e, e.x+ox, e.y+oy, vx0, vx1, vy0, vy1);
+  // floating damage numbers
+  for (const t of G.texts) FX.drawText(ctx, t.x+ox, t.y+oy, t.txt, t.color, t.big, clamp(t.life*1.6,0,1), t.age||0);
 
   ctx.restore();   // ---- end world layer (back to screen space) ----
 
+  FX.drawVignette(ctx, W, H, p.hp / p.maxHp, rt);     // low-HP danger vignette
   // ultimate screen-space overlays (chrono slow tint + nuke flash)
   if (G.slowT > 0) { ctx.save(); ctx.fillStyle = 'rgba(138,91,255,0.10)'; ctx.fillRect(0,0,W,H); ctx.restore(); }
   if (G.flash > 0) { ctx.save(); ctx.globalAlpha = clamp(G.flash*2.6,0,1); ctx.fillStyle = '#fff'; ctx.fillRect(0,0,W,H); ctx.restore(); ctx.globalAlpha = 1; }
 
-  // joystick
+  // joystick (graphite glass base + ice knob)
   if (input.active) {
     ctx.save();
-    ctx.strokeStyle='rgba(255,255,255,.25)'; ctx.lineWidth=3;
-    ctx.beginPath(); ctx.arc(input.sx, input.sy, 52, 0, TAU); ctx.stroke();
+    ctx.fillStyle = 'rgba(14,19,30,.35)'; ctx.strokeStyle = 'rgba(255,255,255,.16)'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(input.sx, input.sy, 52, 0, TAU); ctx.fill(); ctx.stroke();
     let dx=input.cx-input.sx, dy=input.cy-input.sy; const m=Math.hypot(dx,dy);
     if (m>52){dx=dx/m*52;dy=dy/m*52;}
-    ctx.fillStyle='rgba(61,240,255,.55)';
-    ctx.beginPath(); ctx.arc(input.sx+dx, input.sy+dy, 24, 0, TAU); ctx.fill();
+    ctx.fillStyle = 'rgba(95,227,255,.30)'; ctx.strokeStyle = 'rgba(215,248,255,.65)';
+    ctx.beginPath(); ctx.arc(input.sx+dx, input.sy+dy, 22, 0, TAU); ctx.fill(); ctx.stroke();
     ctx.restore();
+  }
+}
+// Elite affix markers: emissive only, tinted by the type's signature hue, readable at a glance.
+function drawAffixUnder(e, ex, ey, p, rt) {
+  switch (e.affix) {
+    case 'swift': {                                       // short speed streaks trailing away from the chase
+      const a = Math.atan2(e.y - p.y, e.x - p.x), c = Math.cos(a), s = Math.sin(a), nx = -s, ny = c;
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = e.color; ctx.lineCap = 'round'; ctx.lineWidth = 2;
+      for (let i = -1; i <= 1; i++) {
+        const off = i * e.r * 0.5, L = e.r * (i ? 0.9 : 1.4), st = e.r * 0.95 + ((rt * 90 + i * 17) % 10);
+        ctx.globalAlpha = i ? 0.35 : 0.55;
+        ctx.beginPath(); ctx.moveTo(ex + c*st + nx*off, ey + s*st + ny*off); ctx.lineTo(ex + c*(st+L) + nx*off, ey + s*(st+L) + ny*off); ctx.stroke();
+      }
+      ctx.restore(); break;
+    }
+    case 'regenerating': {                                // soft green pulse, stronger while actively healing
+      const active = (e.sinceHit || 0) > 1.5 && e.hp < e.maxHp;
+      FX.glow(ctx, ex, ey, e.r * 1.9, '#3ddc97', (active ? 0.42 : 0.16) * (0.75 + 0.25 * Math.sin(rt * (active ? 7 : 3))));
+      break;
+    }
+  }
+}
+function drawAffixOver(e, ex, ey, rt) {
+  switch (e.affix) {
+    case 'armored': {                                     // gunmetal hex plating ring, slowly turning
+      const R = e.r * 1.18, a0 = rt * 0.5;
+      ctx.save(); ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(176,190,212,.55)'; ctx.lineJoin = 'round';
+      ctx.beginPath();
+      for (let i = 0; i <= 6; i++) { const a = a0 + i * TAU / 6; i ? ctx.lineTo(ex + Math.cos(a)*R, ey + Math.sin(a)*R) : ctx.moveTo(ex + Math.cos(a)*R, ey + Math.sin(a)*R); }
+      ctx.stroke();
+      ctx.fillStyle = e.color;
+      for (let i = 0; i < 6; i++) { const a = a0 + i * TAU / 6; ctx.fillRect(ex + Math.cos(a)*R - 1.5, ey + Math.sin(a)*R - 1.5, 3, 3); }
+      ctx.restore(); break;
+    }
+    case 'shielded': {                                    // ice-cyan barrier bubble, alpha follows remaining barrier
+      const k = e.shieldMax ? clamp(e.shield / e.shieldMax, 0, 1) : 0;
+      if (k <= 0) break;
+      const flash = e.hitFlash > 0 ? 0.5 : 0, R = e.r * 1.28;
+      FX.glow(ctx, ex, ey, R * 1.25, '#5fe3ff', 0.12 + 0.18 * k + flash * 0.4);
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = 'rgba(140,235,255,' + (0.25 + 0.45 * k + flash).toFixed(3) + ')'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(ex, ey, R, 0, TAU); ctx.stroke(); ctx.restore();
+      break;
+    }
+    case 'volatile': {                                    // unstable orange-white core with a fuse flicker
+      const f = 0.55 + 0.45 * Math.abs(Math.sin(rt * 13 + e.y * 0.1));
+      FX.glow(ctx, ex, ey, e.r * 1.0, '#ff9a3c', 0.4 * f);
+      FX.glow(ctx, ex, ey, e.r * 0.4, '#fff1d6', 0.45 * f);
+      break;
+    }
   }
 }
 function drawHazard(hz, ox, oy) {
   const hx = hz.x+ox, hy = hz.y+oy;
   if (hz.type === 'blackhole') {
-    const pulse = 0.85 + 0.15*Math.sin(hz.t*12);
-    const g = ctx.createRadialGradient(hx, hy, 3, hx, hy, hz.radius*pulse);
-    g.addColorStop(0, 'rgba(10,0,25,.95)'); g.addColorStop(0.45, 'rgba(138,91,255,.40)'); g.addColorStop(1, 'rgba(138,91,255,0)');
-    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(hx, hy, hz.radius*pulse, 0, TAU); ctx.fill();
-    ctx.save(); ctx.translate(hx, hy); ctx.rotate(hz.t*4);
-    ctx.strokeStyle = 'rgba(200,170,255,.85)'; ctx.lineWidth = 2.5;
-    ctx.beginPath(); ctx.arc(0, 0, 12 + 4*Math.sin(hz.t*16), 0, TAU*0.7); ctx.stroke();
+    FX.drawBlackHole(ctx, hx, hy, hz.radius, hz.t, Math.min(1, Math.max(0, hz.life)*3));
+  } else if (hz.type === 'fuse') {                         // volatile-elite charge: telegraph ring collapsing to detonation
+    const k = clamp(hz.t / (hz.fuse || 0.6), 0, 1), pulse = 0.5 + 0.5 * Math.sin(hz.t * 40);
+    FX.glow(ctx, hx, hy, hz.radius * (0.6 + 0.5 * k), '#ff6a1f', 0.18 + 0.3 * k * pulse);
+    ctx.save();
+    ctx.fillStyle = 'rgba(255,106,31,' + (0.06 + 0.12 * k * pulse).toFixed(3) + ')';
+    ctx.beginPath(); ctx.arc(hx, hy, hz.radius, 0, TAU); ctx.fill();
+    ctx.setLineDash([10, 7]); ctx.lineDashOffset = -hz.t * 60;
+    ctx.strokeStyle = 'rgba(255,154,60,.85)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(hx, hy, hz.radius, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+    ctx.strokeStyle = 'rgba(255,241,214,.95)'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(hx, hy, hz.radius * (1 - k) + 6, 0, TAU); ctx.stroke();
     ctx.restore();
+    FX.glow(ctx, hx, hy, 16 + 10 * pulse, '#fff1d6', 0.7);
   } else if (hz.type === 'meteor') {
-    const k = clamp(hz.t/0.85, 0, 1);
-    ctx.strokeStyle = 'rgba(255,138,91,.85)'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.arc(hx, hy, hz.radius, 0, TAU); ctx.stroke();
-    ctx.strokeStyle = 'rgba(255,207,58,.9)'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(hx, hy, hz.radius*(1-k), 0, TAU); ctx.stroke();
-    const sx2 = hx + (1-k)*260, sy2 = hy - (1-k)*460;     // incoming streak
-    ctx.strokeStyle = 'rgba(255,190,120,.95)'; ctx.lineWidth = 5; ctx.shadowColor = '#ff8a5b'; ctx.shadowBlur = 16;
-    ctx.beginPath(); ctx.moveTo(sx2, sy2); ctx.lineTo(sx2-44, sy2+86); ctx.stroke(); ctx.shadowBlur = 0;
+    FX.drawMeteor(ctx, hx, hy, hz.radius, clamp(hz.t/0.85, 0, 1), hz.t);
   }
 }
-function drawBossBar(e, ex, ey) {
-  const w = 72, h = 6, x = ex-w/2, y = ey - e.r - 14;
-  ctx.fillStyle='rgba(0,0,0,.6)'; ctx.fillRect(x,y,w,h);
-  ctx.fillStyle='#ff4d6d'; ctx.fillRect(x,y,w*clamp(e.hp/e.maxHp,0,1),h);
+// Boss health: rounded graphite plate, gradient fill, segment ticks, ultimate name plate.
+function drawBossBar(e, ex, ey, vx0, vx1, vy0, vy1) {
+  const k = clamp(e.hp/e.maxHp, 0, 1), ult = !!e.ultra;
+  const w = clamp(e.r*2.3, 92, 176), h = ult ? 8 : 6;
+  let y = ey - e.r*1.12 - 16;
+  if (vx0 != null && vx1 - vx0 > w + 12) ex = clamp(ex, vx0 + w/2 + 6, vx1 - w/2 - 6);   // keep plate + label on screen
+  if (vy0 != null && vy1 - vy0 > 60) y = clamp(y, vy0 + 26, vy1 - 12);
+  const x = ex - w/2;
+  ctx.save();
+  ctx.fillStyle = 'rgba(5,7,13,.78)'; rrectPath(ctx, x-3, y-3, w+6, h+6, (h+6)/2); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.12)'; ctx.lineWidth = 1; ctx.stroke();
+  if (k > 0) {
+    const fw = Math.max(h, w*k), g = ctx.createLinearGradient(x, 0, x + w, 0);
+    if (ult) { g.addColorStop(0, '#ff4d8d'); g.addColorStop(1, '#ffb03a'); }
+    else     { g.addColorStop(0, '#ff4d5e'); g.addColorStop(1, '#ff9a3c'); }
+    ctx.fillStyle = g; rrectPath(ctx, x, y, fw, h, h/2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.30)'; rrectPath(ctx, x + 2, y + 1, Math.max(0, fw - 4), h*0.32, h*0.16); ctx.fill();
+  }
+  ctx.fillStyle = 'rgba(5,7,13,.55)';
+  for (let i = 1; i < 10; i++) ctx.fillRect(Math.round(x + w*i/10), y + 1, 1, h - 2);
+  const label = ult ? String(e.name || 'Ultimate').toUpperCase() : 'SECTOR BOSS';
+  ctx.font = (ult ? '700 13px ' : '700 10px ') + UI_FONT;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+  if ('letterSpacing' in ctx) ctx.letterSpacing = ult ? '2px' : '1.5px';
+  ctx.lineJoin = 'round'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(5,7,13,.85)';
+  ctx.strokeText(label, ex, y - 7);
+  ctx.fillStyle = ult ? '#ffd9a0' : 'rgba(238,242,248,.85)'; ctx.fillText(label, ex, y - 7);
+  if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+  ctx.restore();
 }
 function drawMiniBar(e, ex, ey) {
-  const w = 42, h = 4, x = ex-w/2, y = ey - e.r - 11;
-  ctx.fillStyle='rgba(0,0,0,.55)'; ctx.fillRect(x,y,w,h);
-  ctx.fillStyle='#ff8a5b'; ctx.fillRect(x,y,w*clamp(e.hp/e.maxHp,0,1),h);
+  const w = 40, h = 4, x = ex-w/2, y = ey - e.r - 11, k = clamp(e.hp/e.maxHp,0,1);
+  ctx.fillStyle = 'rgba(5,7,13,.7)'; rrectPath(ctx, x-1.5, y-1.5, w+3, h+3, 3.5); ctx.fill();
+  ctx.fillStyle = e.affix === 'shielded' && e.shield > 0 ? '#7fe8ff' : '#ff9a3c';
+  if (k > 0) { rrectPath(ctx, x, y, Math.max(h, w*k), h, 2); ctx.fill(); }
 }
 // world radius your shots reach (blaster is the reference gun)
 function firingRange(p) { return WEAPONS.blaster.speed * 0.5 * p.rangeMult; }   // short to start; range upgrades visibly widen it
-function drawGrid(ox, oy) {
-  const s = 60, Z = G.zoom;
-  const padX = (W/2)*(1/Z - 1) + s, padY = (H/2)*(1/Z - 1) + s;   // extra area revealed by zoom-out
-  const x0 = -padX, x1 = W+padX, y0 = -padY, y1 = H+padY;
-  ctx.strokeStyle = 'rgba(120,150,255,.05)'; ctx.lineWidth = 1;
-  const startX = ox + Math.ceil((x0-ox)/s)*s, startY = oy + Math.ceil((y0-oy)/s)*s;
-  ctx.beginPath();
-  for (let x = startX; x <= x1; x += s) { ctx.moveTo(x,y0); ctx.lineTo(x,y1); }
-  for (let y = startY; y <= y1; y += s) { ctx.moveTo(x0,y); ctx.lineTo(x1,y); }
-  ctx.stroke();
-}
+
 // ------------------------------------------------------------------ main loop
 // Game-speed steps: the baseline plays as "×1"; each owned tier unlocks a faster step the player
 // can switch to live (×2, ×3, …). gameSpeedSet is the chosen step (defaults to the fastest owned).
@@ -1399,11 +1773,17 @@ function frame(now) {
 requestAnimationFrame(frame);
 
 // ================================================================== UI / FLOW
-function show(id){ $(id).classList.remove('hidden'); }
-function hide(id){ $(id).classList.add('hidden'); }
-let toastT = null;
-function toast(msg, ms=1200) {
-  const el = $('toast'); el.innerHTML = msg; el.classList.remove('hidden');
+function show(id){ $(id).classList.remove('hidden'); if (id === 'menu') heroState.dirty = true; }
+function hide(id){ $(id).classList.add('hidden'); if (id === 'menu') heroState.dirty = true; }
+let toastT = null, toastPrioUntil = 0;
+function hideToast() { const el = $('toast'); clearTimeout(toastT); toastT = null; toastPrioUntil = 0; if (el) el.classList.add('hidden'); }
+function toast(msg, ms=1200, prio=false) {
+  const now = performance.now();
+  if (!prio && now < toastPrioUntil) return;          // a debut call-out is on screen
+  if (prio) toastPrioUntil = now + ms;
+  const el = $('toast'), mm = /^\s*(<svg[\s\S]*?<\/svg>)\s*([\s\S]*)$/.exec(String(msg));
+  el.innerHTML = mm ? mm[1] + '<span>' + mm[2] + '</span>' : '<span>' + msg + '</span>';
+  el.classList.remove('hidden');
   clearTimeout(toastT); toastT = setTimeout(()=>el.classList.add('hidden'), ms);
 }
 function refreshWallet() {
@@ -1415,11 +1795,18 @@ function startRun() {
   const startWave = save.skipOn === false ? 1 : clamp(save.startWave||1, 1, save.skipMax||1);
   Object.assign(G, {
     state:'play', enemies:[], bullets:[], ebullets:[], gems:[], coins:[], parts:[], texts:[], orbs:[], beams:[], hazards:[],
-    time:0, kills:0, runCoins:0, runXp:0, runWaves:0, spawnT:0, bossesKilled:0, bossesAlive:0, bossEvent:0, ultraIndex:0, revives:0, finalized:false, pendingLevels:0,
+    time:0, kills:0, runCoins:0, runXp:0, runWaves:0, spawnT:0, threat:3, nextType:null, sector:0, relocT:0, xpMark:0,
+    runSeed:(Math.random() * 4) | 0, bossesKilled:0, bossesAlive:0, bossEvent:0, ultraIndex:0, revives:0, finalized:false, pendingLevels:0,
     wave:startWave, waveT:0, bossWave:false, bestWave:startWave,
     slowT:0, flash:0, zoom:1, adRevived:false, adDoubled:false,
   });
   G.player = newPlayer();
+  FX.clear();
+  if (Sprites.prewarm) {
+    const sk = G.player.sprite || 'player';
+    Sprites.prewarm([sk, 'missile', 'dasher']);
+    if (Sprites.release) Sprites.release(Object.keys(SHIPS).map(k => SHIPS[k].sprite).filter(k => k !== sk));
+  }
   // run flags: was premium loot-crate gear deployed, and did we skip ahead? (a "clean" run is neither)
   G.skippedStart = startWave > 1;
   G.premiumUsed  = relicsActive();
@@ -1429,15 +1816,17 @@ function startRun() {
   G.camX = G.player.x - W/2; G.camY = G.player.y - H/2;
   hide('menu'); hide('gameover'); show('hud'); updateSpeedBtn();
   // skip targets (5, 10, 15…) are boss waves — start the boss event instead of silently passing it
-  if (isBossWave(startWave)) { G.bossWave = true; spawnBossEvent(); announceWave(startWave, true); }
-  else announceWave(startWave, false);
+  G.xpMark = G.runXp || 0;             // skip head-start XP is not "earned in wave N"
+  if (isBossWave(startWave)) { G.bossWave = true; spawnBossEvent(); announceWave(startWave, true, true); }
+  else announceWave(startWave, false, true);
+  prewarmBossFor(startWave);
   if (actx && actx.state==='suspended') actx.resume();
 }
 // Defeat screen (death OR surrender). Does NOT bank yet — revive can continue the run.
 function gameOver() {
   if (G.state === 'gameover') return;
   G.state = 'gameover';
-  hide('hud'); hide('pause');
+  hide('hud'); hide('pause'); hideToast();
   const earned = Math.round(G.runCoins);
   $('goTime').textContent  = mmss(G.time);
   $('goKills').textContent = G.kills;
@@ -1476,9 +1865,9 @@ function doRevive(free=false) {
   const p = G.player; p.hp = p.maxHp; p.invuln = 2.5;
   // clear nearby threats
   for (const e of G.enemies) {
-    if (dist2(e.x,e.y,p.x,p.y) < 320*320 && !e.boss) { e.dead = true; burst(e.x,e.y,e.color,6); }
+    if (dist2(e.x,e.y,p.x,p.y) < 320*320 && !e.boss) { e.dead = true; FX.explosion(e.x, e.y, e.color, 0.6); }
   }
-  ring(p.x, p.y, 320, '#3df0ff'); G.shake = 10;
+  FX.shockwave(p.x, p.y, 320, '#5fe3ff'); FX.levelUp(p.x, p.y); G.shake = 10;
   hide('gameover'); show('hud'); G.state = 'play'; SFX.level();
 }
 
@@ -1537,6 +1926,14 @@ function rollCards() {
     for (let i=0;i<bag.length;i++){ r-=bag[i].weight; if(r<=0){idx=i;break;} }
     chosen.push(bag.splice(idx,1)[0]);
   }
+  // early-weapon guarantee: still single-weapon at the 2nd/3rd level-up → swap the lightest card for a new weapon
+  if (p.weapons.length < 2 && p.level >= 3 && p.level <= 4 && chosen.length && !chosen.some(c => c.kind === 'wnew')) {
+    const opts = pool.filter(c => c.kind === 'wnew' && !WEAPONS[c.key].unique);
+    if (opts.length) {
+      let li = 0; for (let i = 1; i < chosen.length; i++) if ((chosen[i].weight || 0) < (chosen[li].weight || 0)) li = i;
+      chosen[li] = pick(opts);
+    }
+  }
   // once everything is maxed, fall back to consumable cards so there are always 3 choices
   const fillers = [{kind:'heal'},{kind:'coins'}];
   let fi = 0;
@@ -1578,7 +1975,7 @@ function applyCardEffect(c) {
   else if (c.kind === 'wlvl') getW(p, c.key).level++;
   else if (c.kind === 'overcharge') p.projMult = Math.min(2.5, p.projMult + 0.3);
   else if (c.kind === 'heal')  p.hp = Math.min(p.maxHp, p.hp + p.maxHp*0.35);
-  else if (c.kind === 'coins') G.runCoins += Math.round(8 * p.coinMult * (1 + G.bossesKilled*0.5));
+  else if (c.kind === 'coins') G.runCoins += Math.round(8 * p.coinMult * (1 + sectorOf(G.wave)*0.5));
   else { p.statLvl[c.key] = (p.statLvl[c.key]||0) + 1; STAT_UPS.find(x=>x.key===c.key).apply(p); }
 }
 function applyCard(c) {
@@ -1587,7 +1984,7 @@ function applyCard(c) {
   if (c.kind === 'evolve') {
     const d = WEAPONS[c.key];
     persist(); updateBadges();            // mastery progress recorded in applyCardEffect
-    ring(p.x, p.y, 220, d.color); G.shake = Math.max(G.shake, 8); SFX.legend();
+    FX.shockwave(p.x, p.y, 220, d.color); FX.levelUp(p.x, p.y); G.shake = Math.max(G.shake, 8); SFX.legend();
     toast(ico(d.icon,16)+' '+d.name+' evolved into <b>'+d.evolve.name+'</b>!', 2400);
   } else if (c.kind === 'wlvl') {
     const w = getW(p, c.key), d = WEAPONS[c.key];
@@ -1604,11 +2001,27 @@ function applyCard(c) {
 // Wave-skip head start: drop in at a level scaled to the wave with an auto-built
 // loadout, so a skipped run is actually playable (skipping is a fast-forward, not a
 // handicap). Permanent power still carries from meta/relics/ship as usual.
+// natural levelling curve (median measured runs: L13 at w10, L31 at w20, L42 at w30, then ~+1/wave)
+const NAT_LEVEL = [[0, 1], [10, 13], [20, 31], [30, 42]];
+function natLevelAt(w) {
+  if (w >= 30) return 42 + (w - 30);
+  for (let i = 1; i < NAT_LEVEL.length; i++) if (w <= NAT_LEVEL[i][0]) {
+    const [a, la] = NAT_LEVEL[i - 1], [b, lb] = NAT_LEVEL[i]; return la + (lb - la) * (w - a) / (b - a);
+  }
+  return 42;
+}
+function cumXpToLevel(lv) { let t = 0; const f = Math.floor(lv); for (let i = 1; i < f; i++) t += xpForLevel(i); return t + (lv - f) * xpForLevel(f); }
+function naturalWaveXp(i) { return cumXpToLevel(natLevelAt(i)) - cumXpToLevel(natLevelAt(i - 1)); }
+// 70% of the XP actually earned in each skipped wave (per-wave averages over played runs), natural curve otherwise
+function skipXpBank(w) {
+  const L = save.lifeStats || {}, S = L.xpWS || [], N = L.xpWN || [];
+  let bank = 0;
+  for (let i = 1; i < w; i++) { const n = N[i - 1] || 0; bank += n > 0 ? (S[i - 1] || 0) / n : naturalWaveXp(i); }
+  return 0.7 * bank;
+}
 function applyWaveSkip(w) {
-  const p = G.player, L = save.lifeStats;
-  // grant 70% of the average XP-per-wave you've actually earned, over every wave skipped
-  const avg = (L.totalXp || 0) / Math.max(1, L.wavesPlayed || 0);
-  let xpBank = 0.7 * avg * Math.max(0, w - 1);
+  const p = G.player;
+  let xpBank = skipXpBank(w);
   // spend that XP banking levels, keeping the remainder as progress toward the current level
   let target = 1;
   while (target < 200 && xpBank >= xpForLevel(target)) { xpBank -= xpForLevel(target); target++; }
@@ -1741,6 +2154,8 @@ function renderWaveSelect() {
   const tgl = $('skipToggle'); if (tgl) tgl.checked = on;
   wrap.classList.toggle('skip-off', !on);
   $('startWaveVal').textContent = on ? save.startWave : 1;
+  heroState.dirty = true;
+  if (on && save.startWave > 1 && typeof Space !== 'undefined' && Space.prewarm) Space.prewarm(sectorOf(save.startWave));
 }
 function cycleStartWave(dir) {
   const waves = allowedStartWaves();
@@ -1805,7 +2220,7 @@ function renderIAP() {
   for (const d of IAP_DEFS) {
     const el = document.createElement('div'); el.className='shop-item';
     el.innerHTML = `<div class="ic">${ico(d.icon,26)}</div>
-      <div class="info"><h4>${d.name} <span class="lvltag">${d.bonus||''}</span></h4><p>${fmt(d.gems)} gems</p></div>
+      <div class="info"><h4>${d.name} ${d.bonus ? `<span class="lvltag">${d.bonus}</span>` : ''}</h4><p>${fmt(d.gems)} gems</p></div>
       <button class="gemcost">${d.price}</button>`;
     el.querySelector('button').onclick = () => {
       // === REAL BILLING HOOK: replace this block with Google Play purchase ===
@@ -1857,7 +2272,7 @@ function renderHangar() {
     const btn = sel ? '<button disabled>EQUIPPED</button>'
       : owned ? '<button>EQUIP</button>'
       : `<button class="${d.cur==='gems'?'gemcost':''}">${ico(d.cur==='gems'?'gem':'coin',14)} ${fmt(d.cost)}</button>`;
-    el.innerHTML = `<canvas class="ship-cv" width="128" height="128" data-ship="${key}"></canvas>
+    el.innerHTML = `<canvas class="ship-cv" width="144" height="144" data-ship="${key}"></canvas>
       <div class="info">
         <h4>${d.name} <span class="ship-role">${d.role}</span></h4>
         <p class="ship-wpn">${ico('rocket',12)} ${WEAPONS[d.weapon].name}</p>
@@ -1877,8 +2292,10 @@ function renderHangar() {
     list.appendChild(el);
   }
   list.querySelectorAll('canvas[data-ship]').forEach(cv => {
-    const c2 = cv.getContext('2d');
-    Sprites.draw(c2, SHIPS[cv.dataset.ship].sprite, cv.width/2, cv.height/2, cv.width*0.94, 0);
+    const c2 = cv.getContext('2d'), k = SHIPS[cv.dataset.ship].sprite, cx = cv.width/2, cy = cv.height*0.48, sz = cv.width*0.9;
+    if (Sprites.castShadow) Sprites.castShadow(c2, k, cx, cy, sz, 0, 0.6);
+    if (Sprites.drawThrust) Sprites.drawThrust(c2, k, cx, cy, sz, 0, 0.55, 1.3);
+    Sprites.draw(c2, k, cx, cy, sz, 0);
   });
 }
 function updateShipTag() {
@@ -2051,7 +2468,7 @@ function showGacha(results) {
     const el = document.createElement('div');
     el.className = 'gacha-card r-'+r.rar; el.style.animationDelay = Math.min(i*0.05, 1.2)+'s';
     el.innerHTML = `<div class="ic">${ico(r.icon,30)}</div><div class="nm">${r.nm}</div>
-      <div class="rr">${RAR_LABEL[r.rar]}</div><div style="font-size:11px;color:#8a90c0">+${r.amt} ${r.stat}</div>`;
+      <div class="rr">${RAR_LABEL[r.rar]}</div><div class="g-desc">+${r.amt} ${r.stat}</div>`;
     wrap.appendChild(el);
   });
   const again = $('gachaAgain');
@@ -2277,7 +2694,7 @@ function showWeaponUnlock(key) {
   $('gachaItems').innerHTML =
     `<div class="gacha-card r-legend"><div class="ic">${ico(d.icon,40)}</div><div class="nm">${d.name}</div>
      <div class="rr">Ultimate</div>
-     <div style="font-size:11px;color:#8a90c0;max-width:150px;line-height:1.4">${d.desc}<br><b style="color:#ffcf3a">Now appears in your level-up choices.</b></div></div>`;
+     <div class="g-desc" style="max-width:150px">${d.desc}<br><b>Now appears in your level-up choices.</b></div></div>`;
   $('gachaAgain').classList.add('hidden');   // not a crate pull — no "pull again" here
   show('gachaResult');
 }
@@ -2402,7 +2819,7 @@ $('autoFiller') && ($('autoFiller').onchange = (e) => {
   if (save.autoFiller && G.state === 'levelup' && G.pendingCards.every(isFiller)) autoPickFiller();
 });
 $('reviveBtn').onclick  = () => doRevive(false);
-$('claimBtn').onclick   = () => { finalizeRun(); G.state='menu'; hide('gameover'); refreshWallet(); show('menu'); };
+$('claimBtn').onclick   = () => { finalizeRun(); G.state='menu'; hideToast(); hide('gameover'); refreshWallet(); show('menu'); };
 $('pull1').onclick      = () => doPull(1, 10);
 $('pull10').onclick     = () => doPull(10, 90);
 $('pull100')  && ($('pull100').onclick = () => doPull(100, 850));
@@ -2435,6 +2852,10 @@ window.NOVA = {
   claimQuest, claimChallenge, claimableCount, genDailyChallenges, baseStats,
   runValue, finalizeRun, ensureDaily, persist, rollCards,
   difficultyScale, dmgScale, enemyTypeFor, spawnEnemy, killEnemy, E_DEF,
+  hpMult, dmgMult, speedMult, threatRate, aliveCap, eliteChance, rollAffix, sectorOf, waveInSector, sectorName,
+  isUltraWave, isBreather, waveDuration, coinValue, xpValue, lootMult, THREAT, AFFIXES, ENEMY_INTRO, TUNE, BOSS_HP_K, ULTRA_HP_K, bossHpK,
+  waveIntensity, spawnRange, relocateStragglers, restatEnemy, clearForBoss, recordWaveXp, skipXpBank, naturalWaveXp, natLevelAt,
+  announceWave, toast, hurtPlayer, updateHazards,
   updateWaves, advanceWave, applyWaveSkip, isBossWave, allowedStartWaves,
   renderSkip, buySkip, renderWaveSelect, cycleStartWave, WAVE_TIME, BOSS_EVERY,
   spawnBossEvent, ultraComboFor, ULTRA_BOSSES, ULTRA_COMBOS,
@@ -2444,7 +2865,9 @@ window.NOVA = {
   loginDayIndex, claimDaily, playRewardedAd, adGemsLeft,
   // deterministic frame-stepping for headless tests / balance sims
   step: (dt = 0.016, n = 1) => { for (let i = 0; i < n; i++) update(dt); },
+  render, bossKeysFor,
 };
+setTimeout(() => { try { FX.prewarm(); } catch (_) {} }, 700);
 console.log('%cNOVA SURVIVOR loaded ⭐','color:#3df0ff;font-weight:bold');
 
 })();

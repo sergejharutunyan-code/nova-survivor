@@ -1468,7 +1468,7 @@ function prewarmHero(key, res, done) {
   if (nx && nx.Sn >= Sn) { if (done) (nx.cbs || (nx.cbs = [])).push(done); return; }
   const J = heroJob(key, Sn); J.cbs = done ? [done] : [];
   if (!cur || !cur.ready) HERO[key] = J; else HERO[key + '#next'] = J;
-  const step = () => { J.timer = 0; if (heroStep(J, 7)) { HERO[key] = J; delete HERO[key + '#next']; J.cbs.forEach(f => f()); J.cbs = null; } else J.timer = setTimeout(step, 16); };
+  const step = () => { J.timer = 0; if (heroStep(J, 7)) { HERO[key] = J; delete HERO[key + '#next']; const cb = J.cbs; J.cbs = null; if (cb) cb.forEach(f => f()); } else J.timer = setTimeout(step, 16); };
   J.timer = setTimeout(step, 0);
 }
 // drawHero(ctx,key,cx,cy,size,t): showcase draw for the main-menu hero stage (nose-up), with hover,
@@ -1483,7 +1483,7 @@ function drawHero(ctx, key, cx, cy, size, t) {
   let J = HERO[key];
   if (!J) J = HERO[key] = heroJob(key, want);
   else if (J.ready && J.Sn < want && !HERO[key + '#next']) prewarmHero(key, want);
-  if (!J.ready && heroStep(J, 7) && J.cbs) { J.cbs.forEach(f => f()); J.cbs = null; }
+  if (!J.ready && heroStep(J, 7) && J.cbs) { const cb = J.cbs; J.cbs = null; cb.forEach(f => f()); }
   const bob = Math.sin(t * 1.55) * size * 0.014, tilt = Math.sin(t * 0.73) * 0.018;
   castShadow(ctx, key, cx - size * 0.01, cy + size * 0.02 - bob * 0.6, size * (0.98 - bob / size * 0.8), 0, 0.85 - bob / size * 6);
   drawThrust(ctx, key, cx, cy + bob, size, tilt, 0.75 + 0.12 * Math.sin(t * 4.3), t);

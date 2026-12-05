@@ -9,6 +9,7 @@ Usage:  python3 build-standalone.py   ->   nova-survivor.html
 """
 import base64
 import pathlib
+import re
 import sys
 
 ROOT = pathlib.Path(__file__).parent
@@ -52,14 +53,25 @@ def main():
         'src="assets/icon-512.png"',
         f'src="{logo}"',
     )
+    # Inline the self-hosted @font-face woff2 files as base64 data URIs.
+    css = read("style.css")
+    fonts = []
+
+    def font_uri(m):
+        fonts.append(m.group(1))
+        return "url(" + data_uri(m.group(1), "font/woff2") + ")"
+
+    css = re.sub(r"""url\(\s*['"]?(assets/fonts/[^'")]+\.woff2)['"]?\s*\)""", font_uri, css)
+    if not fonts:
+        sys.exit("ERROR: no assets/fonts/*.woff2 url(...) found in style.css")
     html = replace_once(
         html,
         '<link rel="stylesheet" href="style.css" />',
-        "<style>\n" + read("style.css") + "\n</style>",
+        "<style>\n" + css + "\n</style>",
     )
 
     # Inline scripts, in load order. None contain "</script>" (verified).
-    for js in ("icons.js", "sprites.js", "space.js", "game.js"):
+    for js in ("icons.js", "sprites.js", "space.js", "fx.js", "game.js"):
         content = read(js)
         if "</script" in content.lower():
             sys.exit(f"ERROR: {js} contains </script> and can't be naively inlined")
@@ -67,6 +79,7 @@ def main():
 
     OUT.write_text(html, encoding="utf-8")
     kb = OUT.stat().st_size / 1024
+    print(f"Inlined fonts: {', '.join(fonts)}")
     print(f"Wrote {OUT.name}  ({kb:.0f} KB)  - open it in any browser, fully offline.")
 
 
