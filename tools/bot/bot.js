@@ -1,0 +1,79 @@
+// Headless balance run of the REAL game: node tools/bot/bot.js [--root DIR] --profile fresh|mid|strong --seed N
+//   [--dt 0.0055556] [--maxWave 50] [--maxGameTime 1500] [--start 1] [--out file.json] [--vp phone|desktop]
+//   [--policy 4] [--ship vanguard] [--skipAvgXp N] [--shots 10,20 --shotDir DIR] [--tune JSON]
+// Steps the actual update loop (NOVA.step) tick by tick with an in-page bot (bot-inpage.js).
+// Defaults: --root = this repository, --out = tools/bot/runs/run-<profile>-s<seed>.json. See README.md.
+'use strict';
+const { chromium } = require('playwright');
+const fs = require('fs'), path = require('path');
+
+const args = {};
+for (let i = 2; i < process.argv.length; i++) {
+  const a = process.argv[i];
+  if (a.startsWith('--')) { const k = a.slice(2); const v = process.argv[i + 1]; if (v === undefined || v.startsWith('--')) args[k] = true; else { args[k] = v; i++; } }
+}
+const root = path.resolve(args.root || path.join(__dirname, '..', '..'));
+const profile = args.profile || 'fresh';
+const seed = +(args.seed || 1);
+const dt = +(args.dt || (1 / 180));
+const maxWave = +(args.maxWave || 50);
+const maxGameTime = +(args.maxGameTime || 1500);
+const startWave = +(args.start || 1);
+const out = args.out || path.join(__dirname, 'runs', `run-${profile}-s${seed}.json`);
+fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true });
+const vp = args.vp === 'desktop' ? { width: 1280, height: 800 } : { width: 430, height: 880 };
+const LV = { fresh: 0, mid: 15, strong: 40 }[profile];   // coin meta-upgrade level on every track
+if (LV == null) { console.error('unknown --profile ' + profile + ' (fresh|mid|strong)'); process.exit(2); }
+const ship = args.ship || 'vanguard';
+const skipAvgXp = args.skipAvgXp ? +args.skipAvgXp : null;   // lifetime avg XP/wave for applyWaveSkip
+
+(async () => {
+  const t0 = Date.now();
+  const browser = await chromium.launch();
+  const page = await browser.newPage({ viewport: vp, deviceScaleFactor: 1 });
+  const errors = [];
+  page.on('pageerror', e => errors.push('pageerror: ' + e.message));
+  page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
+  if (args.tune) await page.addInitScript((t) => { window.NOVA_TUNE = JSON.parse(t); }, args.tune);
+  await page.addInitScript({ path: path.join(__dirname, 'bot-inpage.js') });
+  await page.goto('file://' + root + '/index.html#seed=' + seed);
+  await page.waitForTimeout(2200);
+  const daily = page.locator('#daily [data-close="daily"]').first();
+  if (await daily.isVisible().catch(() => false)) await daily.click().catch(() => {});
+  await page.evaluate(({ LV, ship, startWave, skipAvgXp }) => {
+    window.requestAnimationFrame = (cb) => { window.__frameCb = cb; return 0; };   // stop the real-time loop (keep the callback for debug renders)
+    const s = NOVA.save;
+    for (const k of ['might', 'vitality', 'swift', 'haste', 'magnet', 'greed']) s.meta[k] = LV;
+    for (const k in s.p2w) s.p2w[k] = 0;
+    for (const k in s.relics) s.relics[k] = 0;
+    s.muted = 1; s.ship = ship; if (!s.ships.includes(ship)) s.ships.push(ship);
+    if (startWave > 1) {
+      s.skipMax = startWave; s.maxWave = startWave; s.startWave = startWave; s.skipOn = true;
+      if (skipAvgXp != null) { s.lifeStats.totalXp = skipAvgXp * 100; s.lifeStats.wavesPlayed = 100; }
+    }
+  }, { LV, ship, startWave, skipAvgXp });
+  await page.click('#playBtn');
+  await page.waitForTimeout(50);
+  const waves = [];
+  let dead = false, stalled = false;
+  const start = await page.evaluate(() => ({ wave: NOVA.G.wave, level: NOVA.G.player.level, hp: NOVA.G.player.maxHp,
+    dmg: NOVA.G.player.damageMult, fire: NOVA.G.player.fireRateMult, weapons: NOVA.G.player.weapons.map(w => w.key + w.level).join(' ') }));
+  while (true) {
+    const r = await page.evaluate((o) => window.__BOT.runWave(o), { dt, maxWaveTime: 240, policy: +(args.policy || 4) });
+    waves.push(r);
+    const line = `[${profile} s${seed}] w${r.wave}${r.boss ? 'B' : ''} dur=${r.dur.toFixed(1)} kills=${r.kills} k/s=${r.killsPerSec.toFixed(2)} spawn/s=${r.spawnsPerSec.toFixed(2)} inHP/s=${r.incomingHpPerSec.toFixed(0)} effDPS=${r.effDps.toFixed(0)} sheet=${r.sheetSt.toFixed(0)}/${r.sheetCrowd.toFixed(0)} alive=${r.aliveAvg.toFixed(0)}/${r.aliveMax} hp=${(r.endHpPct*100).toFixed(0)}% min=${(r.minHpPct*100).toFixed(0)}% lvl=${r.level} coins=${r.coins.toFixed(0)} gruntTTK=${r.gruntTtk == null ? '-' : r.gruntTtk.toFixed(2)} [${r.weapons}] dmgSrc=${Object.entries(r.src).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([k,v])=>k+':'+Math.round(v)).join(',')} big=${r.bigHits} modes=${Object.entries(r.modes).map(([k,v])=>k+':'+Math.round(v/r.dur*dt*100)).join(',')} ${Math.round((Date.now() - t0) / 1000)}s`;
+    console.log(line);
+    if (args.shots && (','+args.shots+',').includes(','+r.wave+',')) {
+      await page.evaluate(() => { const G = NOVA.G, st = G.state; G.state = 'pause'; window.__frameCb && window.__frameCb(performance.now()); G.state = st; });
+      await page.screenshot({ path: (args.shotDir || path.join(__dirname, 'shots')) + `/${profile}-s${seed}-w${r.wave}.png` });
+    }
+    if (r.died) { dead = true; break; }
+    if (r.stalled) { stalled = true; break; }
+    if (r.wave >= maxWave || r.time >= maxGameTime) break;
+  }
+  const result = { tune: args.tune || null, policy: +(args.policy || 4), root, profile, LV, seed, dt, startWave, ship, start, dead, stalled, deathWave: dead ? waves[waves.length - 1].wave : null,
+                   lastWave: waves[waves.length - 1].wave, gameTime: waves[waves.length - 1].time, wallSec: (Date.now() - t0) / 1000, errors, waves };
+  fs.writeFileSync(out, JSON.stringify(result, null, 1));
+  console.log(`DONE ${profile} s${seed}: ${dead ? 'DIED at wave ' + result.deathWave : stalled ? 'STALLED at wave ' + result.lastWave : 'reached wave ' + result.lastWave} in ${result.wallSec.toFixed(0)}s wall; errors=${errors.length}`);
+  await browser.close();
+})().catch(e => { console.error('BOT FAILURE:', e.stack || e.message); process.exit(1); });
