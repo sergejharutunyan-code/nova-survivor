@@ -303,9 +303,10 @@
       <div class="set-list">
         <label class="set-row"><span class="set-txt"><b>Sound effects</b><small>Shots, hits and pickups</small></span><input type="checkbox" id="setSfx" class="set-switch" /></label>
         <label class="set-row set-range"><span class="set-txt"><b>Effects volume</b></span><input type="range" id="setSfxVol" min="0" max="100" step="5" /><output id="setSfxVolOut">80%</output></label>
-        <label class="set-row set-range" id="setMusicRow" hidden><span class="set-txt"><b>Music volume</b><small>Saved now · the soundtrack arrives in a later update</small></span><input type="range" id="setMusicVol" min="0" max="100" step="5" /><output id="setMusicVolOut">70%</output></label>
+        <label class="set-row set-range" id="setMusicRow"><span class="set-txt"><b>Music volume</b><small>Procedural soundtrack · 0% turns it off</small></span><input type="range" id="setMusicVol" min="0" max="100" step="5" /><output id="setMusicVolOut">70%</output></label>
         <label class="set-row"><span class="set-txt"><b>Reduced effects</b><small>Fewer particles, no screen shake, softer flashes</small></span><input type="checkbox" id="setReduced" class="set-switch" /></label>
         <label class="set-row"><span class="set-txt"><b>Damage numbers</b><small>Floating numbers when you hit enemies</small></span><input type="checkbox" id="setDmg" class="set-switch" /></label>
+        <div class="set-row set-gfx" id="setGfxRow"><span class="set-txt"><b>Graphics quality</b><small id="setGfxNote">Adapts to your device</small></span><div class="gfx-seg" role="radiogroup" aria-label="Graphics quality"><button type="button" role="radio" data-gfx="auto">Auto</button><button type="button" role="radio" data-gfx="high">High</button><button type="button" role="radio" data-gfx="medium">Medium</button><button type="button" role="radio" data-gfx="low">Low</button></div></div>
       </div>
       <p id="setAbout" class="set-about">NOVA SURVIVOR v2.0</p>
       <button class="btn primary" data-close="settings">Done</button>
@@ -320,6 +321,7 @@
   <script src="sprites.js"></script>
   <script src="space.js"></script>
   <script src="fx.js"></script>
+  <script src="audio.js"></script>
   <script src="game.js"></script>
 </body>
 </html>

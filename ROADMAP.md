@@ -81,22 +81,23 @@ Run-log export works (manual). A 60-wave soak shows zero console errors (bot).
 
 ## Phase 1a — A finite, winnable run  `[ ]`  (~3-5 weeks)
 
-- [ ] 1.1 A 40-wave **expedition**: four sectors, with the **ultimate boss at wave 40 as the
+- [x] 1.1 A 40-wave **expedition**: four sectors, with the **ultimate boss at wave 40 as the
       finale**. Add a victory screen and a first-clear unlock, then a choice to extract or continue
       into Endless, which keeps today's scaling.
-- [ ] 1.2 Patterned sector bosses, using lighter, telegraphed versions of the ultimate patterns: one
+- [x] 1.2 Patterned sector bosses, using lighter, telegraphed versions of the ultimate patterns: one
       per sector theme.
-- [ ] 1.3 Wave-skip tiers at sector starts (11, 21, 31), or start at any cleared sector.
-- [ ] 1.4 Retune coins per expedition and re-pace the lifetime quests (Ascendant L53, Boss Hunter 144).
-- [ ] 1.5 First-session pass:
+- [x] 1.3 Wave-skip tiers at sector starts (11, 21, 31), or start at any cleared sector.
+- [x] 1.4 Retune coins per expedition and re-pace the lifetime quests (Ascendant L53, Boss Hunter 144).
+  Done: Ascendant now ends at L45, Boss Hunter at 66 bosses, and a +50% clear bonus. COIN_YIELD is unchanged; review it in the coin-tuning step.
+- [x] 1.5 First-session pass:
       - first level-up within about 15 seconds
       - a guaranteed reward at the first boss
       - an unlock on the first death
       - a controls hint
       - no store prompt before run 3
-- [ ] 1.6 Music and reward sound, procedural with WebAudio (no assets, no build step). Tracks for the
+- [x] 1.6 Music and reward sound, procedural with WebAudio (no assets, no build step). Tracks for the
       menu, sectors, bosses and the finale; reward sounds for level-up, cache, evolution and victory.
-- [ ] 1.7 Performance safety: automatic quality steps (alive cap, effects budget) on slow devices.
+- [x] 1.7 Performance safety: automatic quality steps (alive cap, effects budget) on slow devices.
 - [ ] Later: one signature hazard or objective per sector (asteroid field, salvage, risk beacons).
 
 **Exit tests:** the median expedition lasts 12-16 minutes including bosses at real time (bot). Most

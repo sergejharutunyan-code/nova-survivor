@@ -127,7 +127,7 @@ function beep(freq, dur=0.06, type='square', vol=0.04) {
   vol *= sfxVolume();                       // Settings: effects volume (0..1)
   if (vol <= 0) return;
   try {
-    if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+    if (!actx) actx = (window.Music && Music.context && Music.context()) || new (window.AudioContext || window.webkitAudioContext)();
     if (actx.state === 'suspended') actx.resume();
     const o = actx.createOscillator(), g = actx.createGain();
     o.type = type; o.frequency.value = freq;
@@ -154,8 +154,9 @@ const SFX = {
 const canvas = $('game');
 const ctx = canvas.getContext('2d');
 let W = 0, H = 0, DPR = 1;
+let renderScale = 1;                  // auto quality (1.7): 0.75 at level 2+
 function resize() {
-  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  DPR = Math.min(window.devicePixelRatio || 1, 2) * renderScale;
   W = window.innerWidth; H = window.innerHeight;
   canvas.width = Math.floor(W * DPR);
   canvas.height = Math.floor(H * DPR);
@@ -555,7 +556,8 @@ function restatEnemy(e, w) {
   e.w = w;
 }
 const TOUCH_UI = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
-function aliveCap(w) { return Math.min(TOUCH_UI ? TUNE.capMaxTouch : TUNE.capMax, TUNE.capBase + TUNE.capPerWave * w); }
+let qTouchCap = Infinity;             // auto quality (1.7): 150 on touch devices at level 2+ (the only gameplay-visible step)
+function aliveCap(w) { return Math.min(TOUCH_UI ? Math.min(TUNE.capMaxTouch, qTouchCap) : TUNE.capMax, TUNE.capBase + TUNE.capPerWave * w); }
 function spawnWave(dt) {
   const w = G.wave;
   // boss waves are a duel: adds only trickle in while the field is thin (a leftover blob must not
@@ -702,8 +704,9 @@ function spawnBoss() {
   const b = spawnEnemy(G.wave, 'boss');
   b.hp = b.maxHp = E_DEF.boss.hp * difficultyScale(G.wave) * bossHpK(G.wave);
   G.bossesAlive++;
+  const bdef = initBossPattern(b, G.wave);                         // 1.2: telegraphed pattern per sector theme
   G.shake = 14; SFX.boss();
-  toast(ico('boss',16)+' BOSS INCOMING', 1600);
+  toast(ico('boss',16)+' '+b.bossName+' &nbsp;<small>'+bdef.hint+'</small>', 2400);
   return b;
 }
 
@@ -807,6 +810,240 @@ function updateUltraAttack(e, p, dt, a) {
   }
 }
 
+// ================================================================== SECTOR BOSS PATTERNS (Phase 1a, roadmap 1.2)
+// Every sector boss (waves 10, 20, 30, 50 ... - ultimates keep their own patterns) fights with ONE telegraphed
+// pattern picked by the sector theme (theme = sectorOf(w) % 6). They are lighter versions of the ultimate
+// mechanics. Rules:
+//  - every attack is announced by a readable telegraph of >= 0.6 s of game time (at 1.0x: 0.8-1.1 s)
+//  - damage = boss base damage x dmgMult(w) x k, and one hit never exceeds a share of max HP (<= TUNE.blastCap)
+//  - cooldowns depend on the wave only (one step faster per 6-sector loop); difficulty stays a function of the wave
+const SECTOR_BOSSES = [
+  { key:'summon', name:'Rim Marauder', hint:'calls in escorts - thin them out',           color:'#b56bff', cd:7.0, tele:1.0 },
+  { key:'radial', name:'Ion Warden',   hint:'radial volleys - slip through the gap',      color:'#3df0ff', cd:3.4, tele:0.9 },
+  { key:'charge', name:'Crimson Ram',  hint:'charges down the red lane - sidestep',       color:'#ff4d5e', cd:3.6, tele:0.9 },
+  { key:'pull',   name:'Void Maw',     hint:'gravity pull - thrust away from it',         color:'#a77bff', cd:6.5, tele:0.8 },
+  { key:'mines',  name:'Forge Tyrant', hint:'mines around you - step out of the circles', color:'#ff9a3c', cd:6.5, tele:0.4 },
+  { key:'beam',   name:'Horizon Eye',  hint:'sweeping beam - get outside the arc',        color:'#ff4d8d', cd:5.5, tele:0.9 },
+];
+// mines: the boss's 0.4 s cast is followed by each mine's own 1.1 s fuse ring, so the warning is 1.1 s
+const BP_FIRST_CD = 2.2, BP_MINE_FUSE = 1.1, BP_MINE_R = 58, BP_PULL_R = 480, BP_BEAM_LEN = 600, BP_CHARGE_SPD = 600, BP_CHARGE_T = 0.45;
+function sectorBossFor(w) { return SECTOR_BOSSES[sectorOf(w) % SECTOR_BOSSES.length]; }
+function bossAtkDmg(w, k, capFrac) {
+  const p = G.player, cap = (p ? p.maxHp : 100) * Math.min(TUNE.blastCap, capFrac == null ? TUNE.blastCap : capFrac);
+  return Math.min(E_DEF.boss.dmg * dmgMult(w) * k, cap);
+}
+function initBossPattern(e, w) {
+  const def = sectorBossFor(w), tier = Math.floor(sectorOf(w) / SECTOR_BOSSES.length);
+  e.bp = { key:def.key, def, phase:'idle', t:0, teleT:def.tele, cd:BP_FIRST_CD, cdK:1 / (1 + 0.15 * tier), tier,
+           ang:0, dir:1, hitDone:false, spots:null, gap:0, n:0 };
+  e.bossName = def.name.toUpperCase() + (tier > 0 ? ' ' + (ROMAN[tier + 1] || (tier + 1)) : '');
+  return def;
+}
+function bossPatternBeep(f, d, type, v) { try { beep(f, d, type, v); } catch (_) {} }
+function updateBossPattern(e, p, dt, a) {
+  const b = e.bp, w = e.w || G.wave;
+  b.t += dt;
+  if (b.phase === 'idle') {
+    e.spdMul = 1; e.charging = false;
+    b.cd -= dt;
+    const reach = b.key === 'charge' ? 460 : 720;                          // attack only when it can be seen (ram: close)
+    if (b.cd <= 0 && dist2(e.x, e.y, p.x, p.y) < reach * reach) {
+      b.phase = 'tele'; b.t = 0; b.teleT = b.def.tele;
+      switch (b.key) {
+        case 'summon': { const n = Math.min(5, 3 + b.tier); b.spots = [];
+          for (let i = 0; i < n; i++) { const an = a + (i - (n - 1) / 2) * 0.75, d = e.r + 80;
+            b.spots.push({ dx: Math.cos(an) * d, dy: Math.sin(an) * d }); }
+          break; }
+        case 'radial': b.n = 16; b.gap = (Math.random() * b.n) | 0; b.ang = Math.random() * TAU; break;
+        case 'charge': b.ang = a;                                              // lane is locked at wind-up start and ends just
+          b.len = clamp(Math.sqrt(dist2(e.x, e.y, p.x, p.y)) + 40, 160, BP_CHARGE_SPD * BP_CHARGE_T); break;   // past the pilot (stays in the brawl)
+        case 'beam':   b.dir = Math.random() < 0.5 ? -1 : 1; b.ang = a - b.dir * 0.95; break;
+      }
+      bossPatternBeep(b.key === 'charge' ? 140 : 300, 0.18, 'triangle', 0.035);
+    }
+    return;
+  }
+  if (b.phase === 'tele') {
+    if (b.key === 'charge') e.spdMul = 0; else if (b.key === 'beam' || b.key === 'radial') e.spdMul = 0.35;
+    if (b.t < b.teleT) return;
+    b.phase = 'act'; b.t = 0;
+    switch (b.key) {
+      case 'summon': {
+        for (const s of b.spots || []) {
+          if (G.enemies.length >= aliveCap(w)) break;
+          const c = spawnEnemy(w, w >= 20 && Math.random() < 0.35 ? 'dasher' : (Math.random() < 0.5 ? 'grunt' : 'swarm'));
+          c.x = e.x + s.dx; c.y = e.y + s.dy; ring(c.x, c.y, 34, b.def.color);
+        }
+        ring(e.x, e.y, e.r + 30, b.def.color); bossPatternBeep(520, 0.12, 'triangle', 0.035);
+        break;
+      }
+      case 'radial': {
+        const sp = 150 + 12 * b.tier, dmg = bossAtkDmg(w, 0.22, 0.2);
+        for (let i = 0; i < b.n; i++) {
+          const k = (i - b.gap + b.n) % b.n; if (k < 3) continue;              // a 3-slot gap to slip through
+          const an = b.ang + i / b.n * TAU;
+          G.ebullets.push({ x:e.x + Math.cos(an) * e.r * 0.6, y:e.y + Math.sin(an) * e.r * 0.6, vx:Math.cos(an) * sp, vy:Math.sin(an) * sp, r:8, dmg, life:5, src:e });
+        }
+        G.shake = Math.max(G.shake, 4); bossPatternBeep(200, 0.16, 'sawtooth', 0.04);
+        break;
+      }
+      case 'charge': e.charging = true; b.hitDone = false; G.shake = Math.max(G.shake, 6); ring(e.x, e.y, e.r + 20, b.def.color); bossPatternBeep(90, 0.3, 'sawtooth', 0.05); break;
+      case 'pull': ring(e.x, e.y, e.r + 40, b.def.color); bossPatternBeep(70, 0.5, 'sine', 0.06); break;
+      case 'mines': {
+        const n = 5, rot = Math.random() * TAU, dmg = bossAtkDmg(w, 0.6, 0.22);
+        const put = (x, y, snd) => G.hazards.push({ type:'bmine', x, y, t:0, life:BP_MINE_FUSE, fuse:BP_MINE_FUSE, radius:BP_MINE_R, color:b.def.color, dmg, src:e, snd });
+        put(p.x, p.y, true);
+        for (let i = 0; i < n; i++) { const an = rot + i / n * TAU; put(p.x + Math.cos(an) * 175, p.y + Math.sin(an) * 175, false); }
+        bossPatternBeep(380, 0.1, 'square', 0.03);
+        break;
+      }
+      case 'beam': b.hitDone = false; bossPatternBeep(880, 0.25, 'sawtooth', 0.03); break;
+    }
+    return;
+  }
+  // phase 'act': the sustained part of an attack
+  let done = true;
+  switch (b.key) {
+    case 'charge':
+      if (b.t < (b.len || 270) / BP_CHARGE_SPD) { done = false; e.spdMul = 0; e.x += Math.cos(b.ang) * BP_CHARGE_SPD * dt; e.y += Math.sin(b.ang) * BP_CHARGE_SPD * dt;
+        const rr = e.r + p.r;                                                  // one capped impact per charge (plus normal contact)
+        if (!b.hitDone && dist2(e.x, e.y, p.x, p.y) < rr * rr) { b.hitDone = true; rlHit('charge', e); hurtPlayer(bossAtkDmg(w, 0.7, 0.25), b.ang + Math.PI); }
+      }
+      break;
+    case 'pull':
+      if (b.t < 2.2) { done = false;
+        const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy);
+        if (d > e.r + p.r && d < BP_PULL_R) { const f = 95 * (0.55 + 0.45 * (1 - d / BP_PULL_R)) * dt; p.x += dx / d * f; p.y += dy / d * f; }
+      }
+      break;
+    case 'beam': {
+      const T = 1.7, sweep = 1.9;
+      if (b.t < T) { done = false;
+        const an = b.ang + b.dir * sweep * (b.t / T), c = Math.cos(an), s = Math.sin(an);
+        const dx = p.x - e.x, dy = p.y - e.y, along = dx * c + dy * s, perp = Math.abs(-dx * s + dy * c);
+        if (!b.hitDone && along > 0 && along < BP_BEAM_LEN && perp < 15 + p.r) {   // one hit per sweep
+          b.hitDone = true; rlHit('beam', e); hurtPlayer(bossAtkDmg(w, 0.4, 0.22), Math.atan2(-s, -c));
+        }
+      }
+      break;
+    }
+  }
+  if (done) { b.phase = 'idle'; b.t = 0; b.cd = b.def.cd * b.cdK; e.spdMul = 1; e.charging = false; }
+}
+function updateBossMine(hz, p) {
+  if (hz.life > 0 || hz.done) return;
+  hz.done = true;
+  FX.explosion(hz.x, hz.y, hz.color, 1.1); FX.shockwave(hz.x, hz.y, hz.radius, hz.color);
+  if (hz.snd) { G.shake = Math.max(G.shake, 7); bossPatternBeep(70, 0.3, 'sawtooth', 0.06); }
+  const rr = hz.radius + p.r * 0.5;
+  if (dist2(hz.x, hz.y, p.x, p.y) < rr * rr && rlHit('blast', hz.src || 'mine'))
+    hurtPlayer(Math.min(hz.dmg, p.maxHp * TUNE.blastCap), Math.atan2(hz.y - p.y, hz.x - p.x));
+}
+function drawBossMine(hz, hx, hy) {
+  const k = clamp(hz.t / (hz.fuse || 1), 0, 1), pulse = 0.5 + 0.5 * Math.sin(hz.t * (14 + 30 * k));
+  ctx.save();
+  ctx.fillStyle = 'rgba(255,90,40,' + (0.07 + 0.16 * k * pulse).toFixed(3) + ')';
+  ctx.beginPath(); ctx.arc(hx, hy, hz.radius, 0, TAU); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,170,90,.9)'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(hx, hy, hz.radius, 0, TAU); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,241,214,.95)'; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.arc(hx, hy, Math.max(4, hz.radius * (1 - k)), 0, TAU); ctx.stroke();
+  ctx.restore();
+  FX.glow(ctx, hx, hy, 12 + 8 * pulse, hz.color, 0.85);
+}
+// telegraphs + sustained attacks, drawn under the enemies (world layer; screen = world + ox/oy)
+function drawBossTelegraphs(ox, oy) {
+  for (const e of G.enemies) {
+    const b = e.bp; if (!b || e.dead) continue;
+    const ex = e.x + ox, ey = e.y + oy, col = b.def.color;
+    FX.glow(ctx, ex, ey, e.r * 2.1, col, 0.16 + (b.phase === 'tele' ? 0.22 * (0.5 + 0.5 * Math.sin(G.time * 18)) : 0));
+    if (b.phase === 'idle') continue;
+    const k = b.phase === 'tele' ? clamp(b.t / b.teleT, 0, 1) : 1;
+    ctx.save();
+    ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineCap = 'round';
+    switch (b.key) {
+      case 'summon':
+        if (b.phase === 'tele') for (const s of b.spots || []) {
+          const x = ex + s.dx, y = ey + s.dy;
+          ctx.globalAlpha = 0.25 + 0.5 * k; ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.arc(x, y, 30 * (1.4 - 0.6 * k), 0, TAU); ctx.stroke();
+          ctx.globalAlpha = 0.6; ctx.lineWidth = 1.5; ctx.setLineDash([4, 6]);
+          ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(x, y); ctx.stroke(); ctx.setLineDash([]);
+          FX.glow(ctx, x, y, 22 + 14 * k, col, 0.5 * k);
+        }
+        break;
+      case 'radial':
+        if (b.phase === 'tele') {
+          ctx.lineWidth = 3; ctx.globalAlpha = 0.25 + 0.55 * k;
+          for (let i = 0; i < b.n; i++) {
+            if ((i - b.gap + b.n) % b.n < 3) continue;
+            const an = b.ang + i / b.n * TAU, c = Math.cos(an), s = Math.sin(an), r0 = e.r * 1.05, r1 = e.r * 1.05 + 30 + 90 * k;
+            ctx.beginPath(); ctx.moveTo(ex + c * r0, ey + s * r0); ctx.lineTo(ex + c * r1, ey + s * r1); ctx.stroke();
+          }
+        }
+        break;
+      case 'charge': {
+        const L = (b.len || 270) + e.r, hw = e.r * 0.85, c = Math.cos(b.ang), s = Math.sin(b.ang);
+        if (b.phase === 'tele') {
+          ctx.translate(ex, ey); ctx.rotate(b.ang);
+          ctx.globalAlpha = 0.12; ctx.fillRect(0, -hw, L, hw * 2);
+          ctx.globalAlpha = 0.28; ctx.fillRect(0, -hw, L * k, hw * 2);
+          ctx.globalAlpha = 0.85; ctx.lineWidth = 2; ctx.setLineDash([12, 8]); ctx.lineDashOffset = -G.time * 80;
+          ctx.strokeRect(0, -hw, L, hw * 2); ctx.setLineDash([]);
+          ctx.lineWidth = 3; ctx.globalAlpha = 0.5 + 0.5 * k;
+          for (let i = 1; i <= 3; i++) { const x = L * 0.25 * i; ctx.beginPath(); ctx.moveTo(x - 14, -hw * 0.5); ctx.lineTo(x, 0); ctx.lineTo(x - 14, hw * 0.5); ctx.stroke(); }
+        } else FX.glow(ctx, ex - c * e.r, ey - s * e.r, e.r * 1.6, col, 0.5);
+        break;
+      }
+      case 'pull': {
+        if (b.phase === 'tele') {
+          ctx.lineWidth = 2.5; ctx.setLineDash([14, 10]); ctx.lineDashOffset = G.time * 60;
+          for (let j = 0; j < 3; j++) { const f = 1 - ((b.t * 1.2 + j / 3) % 1);     // dashed rings collapsing inward
+            ctx.globalAlpha = (0.2 + 0.5 * k) * f; ctx.beginPath(); ctx.arc(ex, ey, e.r + (BP_PULL_R - e.r) * f, 0, TAU); ctx.stroke(); }
+          ctx.setLineDash([]);
+          const pdx = G.player.x - e.x, pdy = G.player.y - e.y, pd = Math.hypot(pdx, pdy) || 1;
+          if (pd < BP_PULL_R) {                                                     // chevrons from the pilot toward the maw
+            const ux = -pdx / pd, uy = -pdy / pd, px0 = G.player.x + ox, py0 = G.player.y + oy;
+            ctx.lineWidth = 3; ctx.globalAlpha = 0.4 + 0.5 * k;
+            for (let j = 1; j <= 3; j++) { const d = 26 + j * 22 + ((b.t * 60) % 22), cx = px0 + ux * d, cy = py0 + uy * d;
+              ctx.beginPath(); ctx.moveTo(cx - ux * 9 - uy * 9, cy - uy * 9 + ux * 9); ctx.lineTo(cx, cy); ctx.lineTo(cx - ux * 9 + uy * 9, cy - uy * 9 - ux * 9); ctx.stroke(); }
+          }
+        } else {
+          ctx.lineWidth = 2;
+          for (let j = 0; j < 3; j++) { const f = 1 - ((b.t * 0.9 + j / 3) % 1);
+            ctx.globalAlpha = 0.45 * f; ctx.beginPath(); ctx.arc(ex, ey, e.r + (BP_PULL_R - e.r) * f, 0, TAU); ctx.stroke(); }
+          FX.glow(ctx, ex, ey, e.r * 2.6, col, 0.35);
+        }
+        break;
+      }
+      case 'mines':
+        if (b.phase === 'tele') FX.glow(ctx, ex, ey, e.r * (1.6 + k), col, 0.4 * k);
+        break;
+      case 'beam': {
+        const sweep = 1.9, a0 = b.ang, a1 = b.ang + b.dir * sweep;
+        ctx.globalAlpha = b.phase === 'tele' ? 0.06 + 0.08 * k : 0.07;
+        ctx.beginPath(); ctx.moveTo(ex, ey); ctx.arc(ex, ey, BP_BEAM_LEN, Math.min(a0, a1), Math.max(a0, a1)); ctx.closePath(); ctx.fill();
+        if (b.phase === 'tele') {
+          ctx.globalAlpha = 0.5 + 0.4 * k; ctx.lineWidth = 2; ctx.setLineDash([10, 8]);
+          ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(ex + Math.cos(a0) * BP_BEAM_LEN, ey + Math.sin(a0) * BP_BEAM_LEN); ctx.stroke(); ctx.setLineDash([]);
+          const am = a0 + b.dir * sweep * 0.5, ar = BP_BEAM_LEN * 0.82;          // sweep-direction arrow
+          ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(ex, ey, ar, Math.min(a0, am), Math.max(a0, am)); ctx.stroke();
+          const tx = ex + Math.cos(am) * ar, ty = ey + Math.sin(am) * ar, ta = am + b.dir * Math.PI / 2;
+          ctx.beginPath(); ctx.moveTo(tx + Math.cos(ta) * 14, ty + Math.sin(ta) * 14);
+          ctx.lineTo(tx + Math.cos(ta + 2.5) * 12, ty + Math.sin(ta + 2.5) * 12); ctx.moveTo(tx + Math.cos(ta) * 14, ty + Math.sin(ta) * 14);
+          ctx.lineTo(tx + Math.cos(ta - 2.5) * 12, ty + Math.sin(ta - 2.5) * 12); ctx.stroke();
+        } else {
+          const an = a0 + b.dir * sweep * clamp(b.t / 1.7, 0, 1), c = Math.cos(an), s = Math.sin(an);
+          ctx.globalAlpha = 1;
+          FX.drawBeam(ctx, ex + c * e.r * 0.7, ey + s * e.r * 0.7, ex + c * BP_BEAM_LEN, ey + s * BP_BEAM_LEN, col, 0.95, 7);
+        }
+        break;
+      }
+    }
+    ctx.restore();
+  }
+}
+
 // ------------------------------------------------------------------ combat helpers
 function dealDamage(e, dmg, knockX=0, knockY=0, crit=false) {
   if (e.frozen > 0) dmg *= 1.5;          // frozen enemies take +50% (Cryo Nova shatter)
@@ -874,6 +1111,7 @@ function killEnemy(e) {
     G.bossesAlive = Math.max(0, G.bossesAlive - 1); G.bossesKilled++; G.shake = 12;
     const bonus = Math.max(1, Math.round((e.ultra ? 60 : 8) * G.player.coinMult * lootMult(G.wave) * COIN_YIELD));
     G.runCoins += bonus;
+    SFX.bossDown();
     const keysGot = bossKeyDrop(e);                                   // earn-only Crate Keys (store pivot 0.10)
     toast((e.ultra ? (e.name||'Ultimate')+' down!' : 'Boss down!') + ' &nbsp;+'+bonus+' '+ico('coin',14) + (keysGot ? ' &nbsp;+'+keysGot+' '+ico('cratekey',14) : ''), 1500);
   }
@@ -1200,6 +1438,8 @@ function updateHazards(dt) {
         if (dist2(hz.x, hz.y, p.x, p.y) < hz.radius*hz.radius && rlHit('blast', hz.src || 'volatile'))
           hurtPlayer(Math.min(hz.dmg, p.maxHp * TUNE.blastCap), Math.atan2(hz.y - p.y, hz.x - p.x));
       }
+    } else if (hz.type === 'bmine') {                              // sector boss mine (1.2)
+      updateBossMine(hz, p);
     } else if (hz.type === 'meteor') {
       if (hz.life <= 0 && !hz.done) { hz.done = true;
         for (const e of G.enemies) { if (e.dead) continue;
@@ -1209,7 +1449,7 @@ function updateHazards(dt) {
       }
     }
   }
-  G.hazards = G.hazards.filter(h => !((h.type==='blackhole'&&h.exploded) || ((h.type==='meteor'||h.type==='fuse')&&h.done)));
+  G.hazards = G.hazards.filter(h => !((h.type==='blackhole'&&h.exploded) || ((h.type==='meteor'||h.type==='fuse'||h.type==='bmine')&&h.done)));
 }
 
 // ------------------------------------------------------------------ fx
@@ -1340,6 +1580,7 @@ function update(dt) {
 
     // ultimate boss attack patterns
     if (e.ultra && e.frozen <= 0) updateUltraAttack(e, p, dt, a);
+    else if (e.bp && e.frozen <= 0) updateBossPattern(e, p, dt, a);   // sector boss pattern (1.2)
 
     // healer — periodically restores HP to nearby enemies (prioritize killing it!)
     if (e.heals && e.frozen <= 0) {
@@ -1576,6 +1817,7 @@ function render() {
 
   // hazards (black holes / meteors / volatile fuses), under enemies
   for (const hz of G.hazards) drawHazard(hz, ox, oy);
+  drawBossTelegraphs(ox, oy);                           // sector boss telegraphs / beams (1.2)
 
   // enemies
   const bosses = [];
@@ -1752,6 +1994,8 @@ function drawHazard(hz, ox, oy) {
     ctx.beginPath(); ctx.arc(hx, hy, hz.radius * (1 - k) + 6, 0, TAU); ctx.stroke();
     ctx.restore();
     FX.glow(ctx, hx, hy, 16 + 10 * pulse, '#fff1d6', 0.7);
+  } else if (hz.type === 'bmine') {
+    drawBossMine(hz, hx, hy);
   } else if (hz.type === 'meteor') {
     FX.drawMeteor(ctx, hx, hy, hz.radius, clamp(hz.t/0.85, 0, 1), hz.t);
   }
@@ -1776,7 +2020,7 @@ function drawBossBar(e, ex, ey, vx0, vx1, vy0, vy1) {
   }
   ctx.fillStyle = 'rgba(5,7,13,.55)';
   for (let i = 1; i < 10; i++) ctx.fillRect(Math.round(x + w*i/10), y + 1, 1, h - 2);
-  const label = ult ? String(e.name || 'Ultimate').toUpperCase() : 'SECTOR BOSS';
+  const label = ult ? String(e.name || 'Ultimate').toUpperCase() : (e.bossName || 'SECTOR BOSS');
   ctx.font = (ult ? '700 13px ' : '700 10px ') + UI_FONT;
   ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
   if ('letterSpacing' in ctx) ctx.letterSpacing = ult ? '2px' : '1.5px';
@@ -1827,9 +2071,11 @@ function cycleGameSpeed() {
 let last = performance.now();
 function frame(now) {
   let dt = (now - last) / 1000; last = now;
+  const rawMs = dt * 1000, t0 = performance.now();
   dt = Math.min(dt, 0.05);
   if (G.state === 'play') update(dt * gameSpeedMult());
   render();
+  novaFrameHooks(rawMs, performance.now() - t0);     // auto quality (1.7) + music director (1.6)
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
@@ -2053,7 +2299,7 @@ function applyCard(c) {
   if (c.kind === 'evolve') {
     const d = WEAPONS[c.key];
     persist(); updateBadges();            // mastery progress recorded in applyCardEffect
-    FX.shockwave(p.x, p.y, 220, d.color); FX.levelUp(p.x, p.y); G.shake = Math.max(G.shake, 8); SFX.legend();
+    FX.shockwave(p.x, p.y, 220, d.color); FX.levelUp(p.x, p.y); G.shake = Math.max(G.shake, 8); SFX.evolve();
     toast(ico(d.icon,16)+' '+d.name+' evolved into <b>'+d.evolve.name+'</b>!', 2400);
   } else if (c.kind === 'wlvl') {
     const w = getW(p, c.key), d = WEAPONS[c.key];
@@ -2644,7 +2890,7 @@ function doPull(n) {
     results.push({ ...item, rar:tier.rar });
   }
   persist(); refreshWallet(); renderCrate();
-  if (results.some(r=>r.rar==='legend'||r.rar==='mythic')) SFX.legend(); else SFX.buy();
+  SFX.crate(Math.max(...results.map(r => ['common','rare','epic','legend','mythic'].indexOf(r.rar))));
   showGacha(results);
 }
 function showGacha(results) {
@@ -3094,6 +3340,153 @@ function dragUpdate(dt) {
   f = Math.exp(-TEXT_DECAY * d);      KD.textF  = f; KD.textS  = (1 - f) / TEXT_DECAY;
 }
 
+// ================================================================== AUTO QUALITY (Phase 1a, roadmap 1.7)
+// Measures the real frame interval (rAF to rAF) and the busy time (update + render) while a run is playing.
+// 0.5 s buckets, 3 s rolling window. Step DOWN when the 3 s average interval stays above 22 ms (< ~45 fps).
+// Step UP when frames hold ~the display rate (interval < 19 ms) and the busy time is comfortably low (< 11 ms)
+// for upWait seconds (8 s, doubling up to 120 s each time a step-up is undone within 20 s: no flapping).
+//   level 0 High     full effects
+//   level 1 Medium   particle detail x0.6, particle cap 560 (fewer sparks / debris)
+//   level 2 Low      + canvas render scale 0.75 x DPR, and on touch devices the alive cap 200 -> 150
+//   level 3 Minimal  + particle detail x0.3, particle cap 320
+// The touch alive-cap step at level 2+ is the ONLY gameplay-visible change (fewer simultaneous enemies on weak
+// phones); enemy stats stay pure functions of the wave. Settings: Auto (default) / High (0) / Medium (1) / Low (3).
+var QUALITY_LEVELS = [
+  { name:'High',    fx:1,   cap:900, scale:1,    touchCap:Infinity },
+  { name:'Medium',  fx:0.6, cap:560, scale:1,    touchCap:Infinity },
+  { name:'Low',     fx:0.6, cap:560, scale:0.75, touchCap:150 },
+  { name:'Minimal', fx:0.3, cap:320, scale:0.75, touchCap:150 },
+];
+var GFX_FIXED = { high:0, medium:1, low:3 };
+var QA = { mode:'auto', level:0, bT:0, bSum:0, bBusy:0, bN:0, win:[], clock:0, lastChange:-1e9, lastUp:-1e9, upHold:0, upWait:8,
+           warm:1, downs:0, ups:0, avgMs:0, busyMs:0, wasPlay:false };
+var Q_DOWN_MS = 22, Q_UP_MS = 19, Q_UP_BUSY = 11, Q_BUCKET = 0.5, Q_WIN = 6;
+function qualityFxMul() { return QUALITY_LEVELS[QA.level] ? QUALITY_LEVELS[QA.level].fx : 1; }
+function applyQualityLevel(level) {
+  level = clamp(level | 0, 0, QUALITY_LEVELS.length - 1);
+  const L = QUALITY_LEVELS[level], changed = level !== QA.level;
+  QA.level = level;
+  try {
+    if (typeof FX !== 'undefined') {
+      FX.detail = ((save.settings && save.settings.reducedFx) ? 0.45 : 1) * L.fx;
+      if (FX.setCap) FX.setCap(L.cap);
+    }
+  } catch (_) {}
+  qTouchCap = L.touchCap;
+  if (renderScale !== L.scale) { renderScale = L.scale; resize(); }
+  return changed;
+}
+function setQualityMode(mode) {
+  QA.mode = (mode === 'high' || mode === 'medium' || mode === 'low') ? mode : 'auto';
+  QA.win.length = 0; QA.upHold = 0; QA.upWait = 8; QA.lastChange = QA.clock;
+  applyQualityLevel(QA.mode === 'auto' ? QA.level : GFX_FIXED[QA.mode]);
+  renderGfxSeg();
+}
+// one sample per rendered frame: intervalMs = time since the previous frame, busyMs = update + render time
+function qualitySample(intervalMs, busyMs) {
+  if (!(intervalMs > 0) || intervalMs > 250) return;          // tab switch / long hitch: not a frame-rate signal
+  const s = intervalMs / 1000;
+  QA.clock += s;
+  if (QA.warm > 0) { QA.warm -= s; return; }                   // settle after (re)entering play
+  QA.bT += s; QA.bSum += intervalMs; QA.bBusy += busyMs || 0; QA.bN++;
+  if (QA.bT < Q_BUCKET) return;
+  QA.win.push([QA.bSum / QA.bN, QA.bBusy / QA.bN]); if (QA.win.length > Q_WIN) QA.win.shift();
+  QA.bT = 0; QA.bSum = 0; QA.bBusy = 0; QA.bN = 0;
+  let a = 0, b = 0; for (const w of QA.win) { a += w[0]; b += w[1]; }
+  QA.avgMs = a / QA.win.length; QA.busyMs = b / QA.win.length;
+  if (QA.mode !== 'auto' || QA.win.length < Q_WIN) return;
+  if (QA.avgMs > Q_DOWN_MS && QA.level < QUALITY_LEVELS.length - 1 && QA.clock - QA.lastChange >= 3) {
+    if (QA.clock - QA.lastUp < 20) QA.upWait = Math.min(120, QA.upWait * 2);   // the last step-up didn't hold
+    applyQualityLevel(QA.level + 1); QA.downs++;
+    QA.lastChange = QA.clock; QA.win.length = 0; QA.upHold = 0; renderGfxSeg();
+  } else if (QA.level > 0 && QA.avgMs < Q_UP_MS && QA.busyMs < Q_UP_BUSY) {
+    QA.upHold += Q_BUCKET;
+    if (QA.upHold >= QA.upWait && QA.clock - QA.lastChange >= QA.upWait) {
+      applyQualityLevel(QA.level - 1); QA.ups++;
+      QA.lastChange = QA.lastUp = QA.clock; QA.win.length = 0; QA.upHold = 0; renderGfxSeg();
+    }
+  } else QA.upHold = 0;
+}
+function qualityFrame(rawMs, busyMs) {
+  const play = G.state === 'play';
+  if (play && !QA.wasPlay) { QA.warm = 1; QA.win.length = 0; QA.bT = QA.bSum = QA.bBusy = QA.bN = 0; }
+  QA.wasPlay = play;
+  if (play) qualitySample(rawMs, busyMs);
+}
+function qualityInfo() {
+  const L = QUALITY_LEVELS[QA.level];
+  return { mode:QA.mode, level:QA.level, name:L.name, renderScale, fxDetail: (typeof FX !== 'undefined') ? FX.detail : null,
+           particleCap:L.cap, touchCap: TOUCH_UI ? Math.min(TUNE.capMaxTouch, qTouchCap) : null, avgMs:+QA.avgMs.toFixed(2),
+           busyMs:+QA.busyMs.toFixed(2), downs:QA.downs, ups:QA.ups, upWait:QA.upWait };
+}
+function renderGfxSeg() {
+  const row = $('setGfxRow'); if (!row) return;
+  const mode = QA.mode;
+  row.querySelectorAll('[data-gfx]').forEach(b => { const on = b.getAttribute('data-gfx') === mode; b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); });
+  const note = $('setGfxNote');
+  if (note) note.textContent = mode === 'auto' ? 'Adapts to your device · now ' + QUALITY_LEVELS[QA.level].name
+                                               : 'Fixed · Low also renders at a lower resolution';
+}
+(function wireQuality() {
+  const row = $('setGfxRow');
+  if (row) row.addEventListener('click', e => {
+    const b = e.target && e.target.closest ? e.target.closest('[data-gfx]') : null; if (!b) return;
+    e.preventDefault();
+    if (!save.settings) normSettingsSafe();
+    save.settings.gfx = b.getAttribute('data-gfx'); persist(); setQualityMode(save.settings.gfx);
+  });
+  ['settingsBtn', 'pauseSettingsBtn'].forEach(id => { const el = $(id); if (el) el.addEventListener('click', renderGfxSeg); });
+})();
+function normSettingsSafe() { try { normSettings(); } catch (_) { save.settings = save.settings || {}; } }
+
+// ================================================================== MUSIC DIRECTOR + REWARD SFX (Phase 1a, roadmap 1.6)
+// audio.js (window.Music) owns synthesis; game.js only says WHICH context should play. Polled once per frame so
+// every flow (menu, run start, wave-skip start, revive, sector change, boss / ultimate spawn and death, game over)
+// lands on the right context without hooks in each code path. Unknown states (e.g. a victory screen) are left
+// alone: that screen calls Music.sting('victory') / Music.play('victory') itself.
+// save.muted (the "Sound effects" switch) silences effects only; the soundtrack follows the Music volume slider.
+var MUSIC_DIR = { state:null, boss:false, ultra:false, sector:-1, hold:false };
+function musicSfx(name, arg) {
+  if (save.muted) return true;
+  try { return !!(window.Music && Music.sfx && Music.sfx(name, arg)); } catch (_) { return false; }
+}
+function audioTick() {
+  const M = window.Music; if (!M || !M.play) return;
+  const S = save.settings || {};
+  M.setLevels(S.musicVol == null ? 0.7 : S.musicVol, S.sfxVol == null ? 0.8 : S.sfxVol, !!save.muted);
+  const st = G.state, d = MUSIC_DIR, inRun = st === 'play' || st === 'levelup' || st === 'pause';
+  const victory = (M.current().name === 'victory');      // set by the victory screen: never cut it with a defeat sting
+  if (st !== d.state) {
+    if (st === 'gameover' && d.state && d.state !== 'menu' && !victory) { M.sting('defeat'); M.play('none'); }
+    if (st === 'menu') { d.sector = -1; d.boss = d.ultra = false; }
+    d.state = st; d.hold = false;                       // any state change releases a victory hold (e.g. continue into Endless)
+  } else if (victory) d.hold = true;
+  M.pause(st === 'pause');
+  M.duck(st === 'levelup' ? 0.6 : 1);
+  if (d.hold && st !== 'menu') return;
+  if (st === 'menu') { M.play('menu'); return; }
+  if (!inRun) return;
+  let boss = false, ultra = false;
+  if (G.bossesAlive > 0) for (const e of G.enemies) if (e.boss && !e.dead) { boss = true; if (e.ultra) { ultra = true; break; } }
+  const sec = G.sector || 0, theme = sec % 6;
+  if (G.wave === EXPEDITION_WAVES && !G.endless) ultra = true;   // the whole wave-40 finale gets the finale theme (1.1 x 1.6)
+  if (ultra)     { if (!d.ultra) M.sting('ultimate'); M.play('finale', theme); }
+  else if (boss) { if (!d.boss) M.sting('boss'); M.play('boss', theme); }
+  else           { if (d.sector >= 0 && sec !== d.sector) M.sting('sector'); M.play('sector', theme); }
+  d.boss = boss; d.ultra = ultra; d.sector = sec;
+}
+// richer reward sounds (fall back to the old beeps when WebAudio is unavailable)
+SFX.coin   = () => { if (!musicSfx('coin')) beep(880, 0.05, 'triangle', 0.03); };
+SFX.level  = () => { if (!musicSfx('level')) { beep(660,0.08,'square',0.05); setTimeout(()=>beep(990,0.1,'square',0.05),80); } };
+SFX.buy    = () => { if (!musicSfx('buy')) { beep(520,0.06,'triangle',0.05); setTimeout(()=>beep(780,0.08,'triangle',0.05),70); } };
+SFX.crate  = (rar) => { if (!musicSfx('crate', rar)) (rar >= 3 ? SFX.legend : SFX.buy)(); };
+SFX.evolve = () => { if (!musicSfx('evolve')) SFX.legend(); };
+SFX.bossDown = () => { if (!musicSfx('bossdown')) beep(660, 0.2, 'triangle', 0.05); };
+function novaFrameHooks(rawMs, busyMs) {
+  try { qualityFrame(rawMs, busyMs); } catch (_) {}
+  try { audioTick(); } catch (_) {}
+}
+
 // ---- 0.5 settings (persisted in save.settings; the old save.muted flag stays the mute switch)
 const SETTINGS_DEFAULTS = { sfxVol:0.8, musicVol:0.7, reducedFx:0, dmgNumbers:1 };
 function prefersReducedMotion() {
@@ -3107,17 +3500,19 @@ function normSettings() {
     musicVol:   num(raw.musicVol, SETTINGS_DEFAULTS.musicVol),
     reducedFx:  raw.reducedFx == null ? (prefersReducedMotion() ? 1 : 0) : (raw.reducedFx ? 1 : 0),
     dmgNumbers: raw.dmgNumbers == null ? 1 : (raw.dmgNumbers ? 1 : 0),
+    gfx:        ['auto', 'high', 'medium', 'low'].indexOf(raw.gfx) >= 0 ? raw.gfx : 'auto',   // 1.7 graphics quality
   };
   return save.settings;
 }
 let SET = normSettings();
 function applySettings() {
   SET = save.settings || normSettings();
-  if (typeof FX !== 'undefined') FX.detail = SET.reducedFx ? 0.45 : 1;   // fewer, lighter particles
+  if (typeof FX !== 'undefined') FX.detail = (SET.reducedFx ? 0.45 : 1) * qualityFxMul();   // fewer, lighter particles (x auto quality)
   if (SET.reducedFx) G.shake = 0;
 }
 function sfxVolume() { return SET ? SET.sfxVol : 1; }
 applySettings();
+setQualityMode(save.settings.gfx);
 function renderSettings() {
   const s = save.settings || normSettings();
   const setC = (id, v) => { const el = $(id); if (el) el.checked = !!v; };
@@ -3491,7 +3886,10 @@ function expCelebrate() {
     fitBanner(el); el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
   }
   FX.shockwave(p.x, p.y, 420, '#ffd36a'); FX.levelUp(p.x, p.y); G.shake = 10;
-  try { SFX.legend(); } catch (_) {}
+  // victory sting + theme (1.6 x 1.1): the music director holds 'victory' until G.state changes (Endless / menu)
+  let musicOk = false;
+  try { if (window.Music && Music.sting && Music.play) { Music.sting('victory'); Music.play('victory'); musicOk = true; } } catch (_) {}
+  if (!musicOk) { try { SFX.legend(); } catch (_) {} }
   let lastT = performance.now(), acc = 0, n = 0;
   const tick = (now) => {
     if (G.state !== 'victory' || expVictoryShown) return;
@@ -3725,6 +4123,14 @@ Object.assign(window.NOVA, {
   migrateSave, SAVE_KEY, SAVE_KEY_V1, SAVE_BACKUP_KEY, SPEEDS, gameSpeedMult, curSpeedIdx, cycleGameSpeed, speedTopOwned, COIN_YIELD,
   P2W_DEFS, IAP_DEFS, PASS_DEFS, iapBonusPct, gemUsd, doPull, crateOdds, grantCrateKeys, KEY_SOURCES, renderCrate,
   gemRevivesLeft, adRevivesLeft, REVIVE_CAP, isCleanLoadout, paidCombatBoostsActive, showStoreNotice, renderP2W, renderIAP,
+});
+// Phase 1a B handles (sector boss patterns 1.2, music 1.6, auto quality 1.7) - separate from the literal on purpose
+Object.assign(window.NOVA, {
+  quality: (mode) => {
+    if (mode != null) { if (!save.settings) normSettingsSafe(); save.settings.gfx = ['auto','high','medium','low'].indexOf(mode) >= 0 ? mode : 'auto'; persist(); setQualityMode(save.settings.gfx); }
+    return qualityInfo();
+  },
+  qualitySample, QUALITY_LEVELS, SECTOR_BOSSES, sectorBossFor, initBossPattern, bossAtkDmg, audioTick,
 });
 setTimeout(() => { try { FX.prewarm(); } catch (_) {} }, 700);
 console.log('%cNOVA SURVIVOR loaded ⭐','color:#3df0ff;font-weight:bold');
