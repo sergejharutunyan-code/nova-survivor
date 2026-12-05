@@ -23,8 +23,8 @@ The evidence supports the parallels with gambling at the level of presentation a
 - Sources disagree on how far the influence goes:
   - Game Developer's summary of a Game Informer interview (print only; the interview was never published online) says Galante's gambling-app background "didn't really influence the whole game's design, just the treasure chest openings." — [Game Developer](https://gamedeveloper.com/design/vampire-survivors-development-sounds-like-an-open-source-fueled-fever-dream) [press/secondary]
   - The Conversation says Galante "has applied his previous experience in the gambling industry to Vampire Survivors." — [The Conversation](https://theconversation.com/vampire-survivors-how-developers-used-gambling-psychology-to-create-a-bafta-winning-game-203613)
-  - Kotaku says the gambling experience "directly influenced the slot-machine-inspired animation that plays when you open a chest." — [Kotaku](https://kotaku.com/enter-the-gungeon-balatro-vampire-survivors-roguelikes-gambling-dodge-roll-cash-grab-2000690804)
-- Galante on gambling harms, from industry training courses: "When you go through those courses, when you find out how many people had their life ruined through gambling … that really changes something." — reported via [PC Gamer/Noclip coverage](https://pcgamer.com/vampire-survivors-saved-its-creator-from-working-on-mobile-gambling-games) [press] (verify exact wording against the Noclip documentary)
+  - Kotaku reports that the gambling experience directly influenced the slot-machine-inspired animation that plays when a chest opens. — [Kotaku](https://kotaku.com/enter-the-gungeon-balatro-vampire-survivors-roguelikes-gambling-dodge-roll-cash-grab-2000690804)
+- Galante on gambling harms: "When you go through those courses, when you find out how many people had their life ruined through gambling … that really changes something." — reported via [PC Gamer/Noclip coverage](https://pcgamer.com/vampire-survivors-saved-its-creator-from-working-on-mobile-gambling-games) [press] (verify exact wording against the Noclip documentary)
 
 **Variable-ratio reinforcement and the compulsion loop**
 - John Hopson (then at Microsoft, later Bungie's research lead) wrote in Gamasutra (2001) about reward schedules:
@@ -32,7 +32,7 @@ The evidence supports the parallels with gambling at the level of presentation a
   - Variable-ratio schedules sustain a high, steady rate of play.
   - Secondary sources credit this article with bringing the "compulsion loop" concept to games. — [GameAnalytics, "The compulsion loop explained"](https://www.gameanalytics.com/blog/the-compulsion-loop-explained) [secondary]
 - In his 2012 retrospective, Hopson noted: "People had been making games with random loot drops for years before anyone pointed out that they were creating variable ratio schedules." Behavioral game design has been called "creepy" and "freaking disturbing" and accused of promoting addiction. — [Game Developer, "10 years of behavioral game design with Bungie's research boss"](https://gamedeveloper.com/design/10-years-of-behavioral-game-design-with-bungie-s-research-boss) [press/secondary]
-- Drummond & Sauer (2018, *Nature Human Behaviour* 2:530–532) studied 22 console games from 2016–17 that contain loot boxes. Almost half met five established psychological criteria for gambling. Their central argument is that loot boxes use the variable-ratio reinforcement schedule that underpins many forms of gambling. — [Springer/Nature](https://link.springer.com/article/10.1038/s41562-018-0360-1); [Massey University release](https://www.massey.ac.nz/about/news/videogame-loot-boxes-similar-to-gambling/) [peer-reviewed]
+- Drummond & Sauer (2018, *Nature Human Behaviour* 2:530–532) studied 22 console games from 2016–17 that contain loot boxes. Almost half met five established characteristics that distinguish gambling from other risk-taking. Their central argument is that loot boxes use the variable-ratio reinforcement schedule that underpins many forms of gambling. — [Springer/Nature](https://link.springer.com/article/10.1038/s41562-018-0360-1); [Massey University release](https://www.massey.ac.nz/about/news/videogame-loot-boxes-similar-to-gambling/) [peer-reviewed]
 
 **Near-misses**
 - Clark et al. (2009, *Neuron*) used a simplified slot machine:
@@ -119,7 +119,7 @@ They serve Social and Story motivations weakly.
   - Four studies.
   - "the psychological 'pull' of games is largely due to their capacity to engender feelings of autonomy, competence, and relatedness."
   - Games can also enhance psychological wellness, "at least short-term." — [Springer PDF](https://link.springer.com/content/pdf/10.1007%2Fs11031-006-9051-8.pdf); [University of Rochester release](https://www.rochester.edu/news/printable.php?id=2719) [peer-reviewed]
-- Follow-up: Przybylski, Rigby & Ryan (2010), "A Motivational Model of Video Game Engagement," *Review of General Psychology*. — cited in the same search results as [Springer PDF](https://link.springer.com/content/pdf/10.1007%2Fs11031-006-9051-8.pdf) [peer-reviewed; not read]
+- Follow-up: Przybylski, Rigby & Ryan (2010), "A Motivational Model of Video Game Engagement," *Review of General Psychology*. — [Essex repository record](https://repository.essex.ac.uk/7228/) [peer-reviewed; not read; record identity not verified]
 
 **Harmonious vs obsessive engagement**
 - Przybylski, Weinstein, Ryan & Rigby (2009), "Having to versus Wanting to Play" (*Cyberpsychology & Behavior* 12(5):485–492):
@@ -138,7 +138,7 @@ They serve Social and Story motivations weakly.
   - Three higher-level clusters (Immersion-Creativity, Action-Social, Mastery-Achievement) that held across regions.
   - Two bridges: **Discovery** links Immersion-Creativity with Mastery-Achievement, and **Power** links Mastery-Achievement with Action-Social.
   - Derived by factor analysis and hierarchical clustering. — [Nick Yee, ironSource LevelUp](https://medium.com/ironsource-levelup/what-motivates-gamers-ccbffe9180c0); [Quantic Foundry, GMP v2 write-up](https://quanticfoundry.com/2015/07/20/how-we-developed-the-gamer-motivation-profile-v2/) [primary/industry research]
-- Sample sizes: the original analysis used more than 400,000 gamers and a 2024 report more than 520,000. — [Nick Yee, ironSource LevelUp](https://medium.com/ironsource-levelup/what-motivates-gamers-ccbffe9180c0) A 2026 overview cites more than 1.75 million participants. — [Quantic Foundry overview via Game Industry Library](https://gameindustrylibrary.com/documents/pdf-overview-of-the-key-features)
+- Sample sizes reported across Quantic Foundry materials: more than 400,000 gamers in the original analysis and more than 520,000 in a 2024 report. — [Nick Yee, ironSource LevelUp](https://medium.com/ironsource-levelup/what-motivates-gamers-ccbffe9180c0); [Quantic Foundry Insight Report](https://quanticfoundry.com/insight-report/) [verify which figure belongs to which source] A 2026 overview cites more than 1.75 million participants. — [Quantic Foundry overview via Game Industry Library](https://gameindustrylibrary.com/documents/pdf-overview-of-the-key-features)
 - Definitions:
   - **Power:** "The importance of becoming powerful within the context of the game world."
   - **Completion:** "The desire to complete every mission, get every collectible, and discover hidden things."
@@ -191,16 +191,16 @@ Practitioner consensus, which comes from industry blogs rather than research, fa
   - Some games give a feeling of advancement without changing difficulty. Its example is a hub shop where run money buys things, but not core power boosts like extra health. — [GMTK transcript (Amara)](https://amara.org/v/C3BEW); [TheTVDB listing](https://thetvdb.com/series/game-makers-toolkit/episodes/7018765) [respected design analysis]
 
 **Hades (Supergiant)**
-- Supergiant set out to make dying and restarting interesting "by focusing on story and adding more elements of permanent progression." It chose "many channels of permanent progression" plus a narrative that evolves between playthroughs. — [Tom's Guide interview](https://www.tomsguide.com/features/hades-exclusive-interview-supergiant) [designer/primary via press]
-- Greg Kasavin built Hades' narrative hooks around the same persistence structure that roguelikes use for gear. He describes *reactivity* as a core goal, creating moments "where you feel the game is paying attention." — [Game Developer](https://gamedeveloper.com/design/how-supergiant-weaves-narrative-rewards-into-i-hades-i-cycle-of-perpetual-death) [designer via press]
+- Supergiant set out to make dying and restarting interesting by focusing on story and adding more elements of permanent progression. It chose many channels of permanent progression plus a narrative that evolves between playthroughs (paraphrased from the interview). — [Tom's Guide interview](https://www.tomsguide.com/features/hades-exclusive-interview-supergiant) [designer/primary via press]
+- Greg Kasavin built Hades' narrative hooks around the same persistence structure that roguelikes use for gear. He describes *reactivity* as a core goal: moments where players feel the game is paying attention to them (paraphrase). — [Game Developer](https://gamedeveloper.com/design/how-supergiant-weaves-narrative-rewards-into-i-hades-i-cycle-of-perpetual-death) [designer via press]
 - Where other games hand out story as a reward for success, Hades uses it to reward failure. — [PC Gamer review](https://www.pcgamer.com/hades-review) [press/critic]
-- "Each death is met with a minor reward… resources which can be used to purchase upgrades — or, more tantalisingly, nuggets of court gossip." — [NPR](https://www.npr.org/2020/11/15/934539471/life-is-hellish-enough-thats-why-i-had-to-stop-playing-hades) [press/critic]
+- Each death brings a minor reward: resources to buy upgrades or, more enticingly, nuggets of court gossip from conversations with the gods (paraphrase). — [NPR](https://www.npr.org/2020/11/15/934539471/life-is-hellish-enough-thats-why-i-had-to-stop-playing-hades) [press/critic]
 - Kasavin's team asked whether death could feel like something players look forward to rather than dread. The internal label was "narrative roguelike." — [Vice](https://www.vice.com/en/article/how-hades-made-a-genre-known-for-being-impossibly-hard-accessible) [press]
 - The Hades II director, as headlined: "If you don't finish the run, it doesn't mean that you failed." — [GamesRadar](https://gamesradar.com/games/hades/hades-2-director-challenges-roguelike-convention-if-you-dont-finish-the-run-it-doesnt-mean-that-you-failed) [designer via press]
 - Kasavin cited replayability as a foremost goal, with "multiplicative design content and story that adapts to player progression" as key focuses. — quoted in [Benjamin Glover, Substack](https://benjaminglover.substack.com/p/why-hades-was-a-success) [secondary/opinion; verify against original]
 - **God Mode:**
   - Starts at 20% damage resistance and adds 2% per death, capped at 80% (reached after 30 deaths).
-  - It can be toggled without losing accumulated resistance and does not disable achievements.
+  - It does not disable achievements. Guides for Hades II report it can be toggled without losing accumulated resistance ([Vandal](https://vandal.elespanol.com/en/hades-2/god-mode-in-hades-2-how-to-enable-it-benefits-and-drawbacks.html)).
   - It is widely framed as an accessibility feature. — [Inverse interview](https://inverse.com/gaming/hades-god-mode-interview); [PC Gamer guide](https://www.pcgamer.com/au/hades-guide-tips-and-tricks); [GamesRadar](https://www.gamesradar.com/hades-god-mode-achievements); [Lords of Gaming](https://lordsofgaming.net/2020/11/hades-godmode-is-an-accessibility-feature) [press/guide]
 - One design analysis classifies Hades as combining unlocks with a permanent stat source, the Mirror of Night. — [a327ex, "Roguelite Design Analysis"](https://a327ex.com/posts/roguelite-design-analysis) [opinion/analysis]
 
@@ -211,9 +211,9 @@ Practitioner consensus, which comes from industry blogs rather than research, fa
   - Cells can only be spent at the end of a dungeon section. Dying before then loses all collected Cells.
   - New upgrades come from blueprints found in levels, which must be carried out of the level to count. — [Wikipedia: Dead Cells](https://en.wikipedia.org/wiki/Dead_Cells)
 - A Game Informer interview with Bénard describes the game as rewarding time spent with power boosts that make later runs easier. — [Game Informer](https://gameinformer.com/interview/2018/12/30/dead-cells-designer-discusses-scrapped-ideas-roguelikes-and-the-potential-for) [designer via press]
-- Steve Filby of Motion Twin (PAX East 2019): the team considered letting players lock items but rejected it because it "reduces variety and pushes players toward one build." — [The Young Folks](https://www.theyoungfolks.com/video-games/131438/dead-cells-dlc-interview-with-motion-twins-steve-filby/) [designer via press]
+- Steve Filby of Motion Twin (PAX East 2019): the team considered letting players lock items but rejected it because it would reduce variety and push players toward one build (paraphrase). — [The Young Folks](https://www.theyoungfolks.com/video-games/131438/dead-cells-dlc-interview-with-motion-twins-steve-filby/) [designer via press]
 - Bénard (in French): "La plus grosse difficulté était de ne pas lasser le joueur" ("the biggest difficulty was not to tire/bore the player"). — [CNC](https://www.cnc.fr/jeu-video/actualites/sebastien-benard-dead-cells---la-plus-grosse-difficulte-etait-de-ne-pas-lasser-le-joueur_905050) [designer via press]
-- Critique: permanent upgrades can create an awkward middle period. Players "feel too weak without upgrades but haven't played enough to unlock the substantial ones." The same critic sees this problem in Vampire Survivors. — [Kokutech blog](https://www.kokutech.com/blog/gamedev/design-patterns/flow-state/dead-cells) [opinion/blog]
+- Critique: permanent upgrades can create an awkward middle period in which players feel too weak without upgrades but have not yet unlocked the substantial ones. The same critic sees this problem in Vampire Survivors. — [Kokutech blog](https://www.kokutech.com/blog/gamedev/design-patterns/flow-state/dead-cells) [opinion/blog]
 
 **Rogue Legacy (Cellar Door Games)**
 - Cellar Door's early design notes sketch the loop as "Play -> Fun + Change -> Death -> RPG." Features unlock as the player progresses and dies. — [Cellar Door design notes](https://cellardoorgames.com/rogue-legacy-design-notes); [Game Developer](https://gamedeveloper.com/design/take-a-look-at-the-early-design-notes-that-led-to-i-rogue-legacy-i-) [designer/primary]
@@ -231,10 +231,8 @@ Practitioner consensus, which comes from industry blogs rather than research, fa
 
 **Unlocks vs stats (practitioner views)**
 - Many roguelites favor unlocks that add options (weapons, routes, characters) over flat stat increases. Flat stats compound, while unlocks that widen choice age better and keep balance manageable. — [Heroic Labs](https://heroiclabs.com/blog/what-is-meta-progression-in-games/) [industry vendor blog]
-- "Ask whether each unlock changes player behavior… if the answer is no, it's probably just filler." Permanent upgrades that are too strong undermine skill; too weak, and players feel stuck. — [Entalto Studios](https://entaltostudios.com/5-essential-tips-to-make-your-roguelite-game-work/) [studio blog/opinion]
+- Ask whether each unlock changes player behavior; if it does not, it is probably filler. Permanent upgrades that are too strong undermine skill; too weak, and players feel stuck. — [Entalto Studios](https://entaltostudios.com/5-essential-tips-to-make-your-roguelite-game-work/) [studio blog/opinion]
 - Player pushback against stat-based meta-progression as dulling challenge. — [ResetEra thread](https://www.resetera.com/threads/im-starting-to-feel-that-stat-based-meta-progression-is-starting-to-ruin-roguelites-generally-speaking.1509337/) [player opinion]
-- An academic thesis contrasts Hades 2 (heavy meta-progression) with The Binding of Isaac (minimal). — [Kammonen, BA thesis](https://www.theseus.fi/bitstream/10024/881994/2/Kammonen_Eino.pdf) [student thesis]
-
 ### Inferences
 **A useful taxonomy:**
 1. *Option unlocks* add breadth: new weapons, characters, maps, modifiers. This sustains novelty and Discovery/Completion motivation without bypassing skill.
@@ -276,7 +274,7 @@ Variety must be protected through data-driven balance and resistance to dominant
 - Sid Meier's GDC 2012 talk "Interesting Decisions" — [Game Developer](https://gamedeveloper.com/design/gdc-2012-sid-meier-on-how-to-see-games-as-sets-of-interesting-decisions); [GDC Vault](https://gdcvault.com/play/1015756/Interesting) [designer/primary]:
   - He revisited his 1989 line that a game is a series of interesting decisions.
   - He covered customization, trade-offs, and long-term vs short-term benefits.
-  - On a cut secondary tech tree in Civilization: "something that's interesting you do once doesn't mean it's something interesting to do ten times."
+  - On a cut secondary tech tree in Civilization, as reported: "something that's interesting you do once doesn't mean it's something interesting to do ten times."
 
 **Fun as learning**
 - Raph Koster, *A Theory of Fun*:
@@ -385,11 +383,11 @@ Ethical-design guidance (Hodent, the Ethical Games code) reduces to one test: do
 - Industry argument that limited-time content inflates perceived value because "if they can't get it now, they may never be able to get it." — [Game Developer](https://www.gamedeveloper.com/design/how-video-games-abuse-the-fear-of-missing-out) [opinion]
 
 **Ethical guidance**
-- Celia Hodent is a cognitive psychologist and former UX director at Epic Games (Fortnite) who has also worked at Ubisoft and LucasArts. — [Game Developer write-up of her GDC 2019 ethics talk](https://www.gamedeveloper.com/business/ethics-in-the-videogame-industry-a-mythbusting-and-scientific-approach); [Gamasutra interview](https://gamedeveloper.com/design/former-i-fortnite-i-ux-lead-digs-into-ethical-game-design); [GamesBeat op-ed, "Fun or addictive?"](https://gamesbeat.com/fun-or-addictive-addressing-warranted-concerns-while-avoiding-moral-panics-around-video-games-celia-hodent/) [expert/primary]
+- Celia Hodent (PhD in cognitive and developmental psychology) is a former UX director at Epic Games (Fortnite) who has also worked at Ubisoft and LucasArts. — [Game Developer write-up of her GDC 2019 ethics talk](https://www.gamedeveloper.com/business/ethics-in-the-videogame-industry-a-mythbusting-and-scientific-approach); [Gamasutra interview](https://gamedeveloper.com/design/former-i-fortnite-i-ux-lead-digs-into-ethical-game-design); [GamesBeat op-ed, "Fun or addictive?"](https://gamesbeat.com/fun-or-addictive-addressing-warranted-concerns-while-avoiding-moral-panics-around-video-games-celia-hodent/) [expert/primary]
   - Her GDC 2019 talk addressed addiction, loot boxes, dark patterns and violence.
   - She prefers the term "exploitative patterns": design that benefits the company at the user's expense.
   - Her test is whether a game's pressures serve gameplay and players' interests or mainly business goals.
-  - She warns that the industry and its critics use "addiction" too loosely, while also avoiding moral panic.
+  - She argues the industry talks about addiction too lightly, which shuts down more useful discussion of over-rewarding engagement. Her GamesBeat op-ed also warns against moral panics.
 - **Ethical Games:**
   - Founded by Hodent to develop an industry code of ethics. — [ACM Games](https://games.acm.org/?p=1655)
   - The first Ethical Games Conference took place on January 11–12, 2024. Partners include Thriving in Games Group (formerly the Fair Play Alliance) and KU Leuven's Digital Society Institute. — [ACM Games](https://games.acm.org/?p=1738)
@@ -543,14 +541,14 @@ These are the evidence anchors, each detailed in the section indicated:
    - Make every rung meaningfully different. Slay the Spire 2's cut from 20 marginal levels to 10 suggests fewer, weightier rungs.
    - Track streaks or bests per character for self-competition.
 9. **Make sessions mobile-native without coercion.**
-   - Use short complete runs (roughly 10–20 minutes is a common pattern, though I found no benchmark data) with pause/resume and natural stopping points.
+   - Use short complete runs (for example 10–20 minutes, an assumption to test since I retrieved no benchmark data) with pause/resume and natural stopping points.
    - No energy timers.
    - No punishing streak resets.
    - No FOMO-only content: if events exist, rotate them back.
    - Notifications should be opt-in and informational.
    - Design for "wanting to," not "having to," play.
 10. **Monetize ethically and transparently.**
-    - Follow the Vampire Survivors mobile template: free, with optional rewarded ads, a one-time premium or ad-removal purchase, and cosmetics.
+    - Follow the Vampire Survivors mobile template (free, optional rewarded ads for revives and gold, no microtransactions). Other non-exploitative additions to consider are a one-time premium or ad-removal purchase and cosmetics; these are my suggestions, not part of the Vampire Survivors model.
     - Cap rewarded-ad prompts and never interrupt a run to solicit.
     - Never sell power, pay-to-skip progression or revives in competitive modes.
     - Pay-for-advantage correlates with eroding review scores over time.
