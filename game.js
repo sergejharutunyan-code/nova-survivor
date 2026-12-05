@@ -20,11 +20,16 @@ const mmss  = (s) => Math.floor(s/60) + ':' + String(Math.floor(s%60)).padStart(
 const deepClone = (o) => (typeof structuredClone === 'function') ? structuredClone(o) : JSON.parse(JSON.stringify(o));
 
 // ------------------------------------------------------------------ save
-const SAVE_KEY = 'nova_survivor_save_v1';
+const SAVE_KEY = 'nova_survivor_save_v2';
+const SAVE_KEY_V1 = 'nova_survivor_save_v1', SAVE_BACKUP_KEY = 'nova_survivor_save_v1_backup';   // store pivot: v1 -> v2 migration
 const DEFAULT_SAVE = {
   coins: 0, gems: 25,
   meta:   { might:0, vitality:0, swift:0, greed:0, magnet:0, haste:0 },
-  p2w:    { coinDoubler:0, megaDmg:0, guardian:0, vip:0, arsenal:0, gameSpeed:0 },
+  // megaDmg/guardian/vip/arsenal/gameSpeed are RETIRED (v2 store pivot) — kept only so old saves merge; they never apply.
+  // speedPlus = owned premium Fast-Forward tiers above real time (1 = 1.33x, 2 = 1.67x)
+  p2w:    { coinDoubler:0, megaDmg:0, guardian:0, vip:0, arsenal:0, gameSpeed:0, speedPlus:0 },
+  // v2 store pivot: chosen speed index (SPEEDS, 2 = 1x real time), earn-only crate keys, passes, pending store notice
+  saveVer: 2, speedSel: 2, crateKeys: 0, adFree: 0, supporter: 0, storeNotice: null,
   relics: { dmg:0, hp:0, speed:0, firerate:0, magnet:0, xp:0, crit:0 },
   best:   { time:0, kills:0 },
   // wave progression: highest wave ever reached + the chosen / unlocked start wave
@@ -49,13 +54,22 @@ const DEFAULT_SAVE = {
   pity:   0, muted:0, useRelics:true, battleLog:[],
 };
 let save = load();
+persist();   // write the (possibly migrated) save under the v2 key right away
 function load() {
   try {
-    const raw = localStorage.getItem(SAVE_KEY);
-    if (!raw) return deepClone(DEFAULT_SAVE);
+    let raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) {
+      // first boot on v2: pick up a v1 save (kept untouched + copied to a backup key) and migrate it below
+      const v1 = localStorage.getItem(SAVE_KEY_V1);
+      if (!v1) return deepClone(DEFAULT_SAVE);
+      try { if (!localStorage.getItem(SAVE_BACKUP_KEY)) localStorage.setItem(SAVE_BACKUP_KEY, v1); } catch (_) {}
+      raw = v1;
+    }
     const s = JSON.parse(raw);
-    // merge to be forward-compatible
-    return {
+    if (!s || typeof s !== 'object') return deepClone(DEFAULT_SAVE);
+    if (!(s.saveVer >= 2)) s.saveVer = 1;            // a save without a version is v1 (DEFAULT_SAVE would mask it)
+    // merge to be forward-compatible, then run the (idempotent) version migrations
+    return migrateSave({
       ...deepClone(DEFAULT_SAVE), ...s,
       meta:      { ...DEFAULT_SAVE.meta,      ...(s.meta||{})      },
       p2w:       { ...DEFAULT_SAVE.p2w,       ...(s.p2w||{})       },
@@ -72,8 +86,37 @@ function load() {
       unlockedWeapons: Array.isArray(s.unlockedWeapons) ? s.unlockedWeapons : [],
       ships: Array.isArray(s.ships) && s.ships.length ? s.ships : ['vanguard'],
       ship:  typeof s.ship === 'string' ? s.ship : 'vanguard',
-    };
+    });
   } catch { return deepClone(DEFAULT_SAVE); }
+}
+// ---- SAVE MIGRATION v1 -> v2 (store pivot, decisions #4/#19). Idempotent: guarded by saveVer and it zeroes
+// what it refunds, so a second pass can never pay twice. Prices are the exact v1 purchase prices.
+function migrateSave(s) {
+  const num = (v) => (typeof v === 'number' && isFinite(v) && v > 0) ? Math.floor(v) : 0;
+  if (!(s.saveVer >= 2)) {
+    const p = s.p2w, lines = []; let refund = 0;
+    const add = (label, gems) => { if (gems > 0) { lines.push({ label, gems }); refund += gems; } };
+    const mega = Math.min(5, num(p.megaDmg));
+    add('Mega Damage +50%' + (mega > 1 ? ' ×' + mega : ''), mega * 80);            // flat 80 per tier
+    if (num(p.vip))      add('VIP Pass', 240);
+    if (num(p.guardian)) add('Guardian Angel', 120);
+    if (num(p.arsenal))  add('Starting Arsenal', 160);
+    // old Game Speed tiers: 60 (×2 = 0.67x) and 180 (×3 = 1x) are free now; 540 (×4) / 1620 (×5) carry over
+    const gs = Math.min(4, num(p.gameSpeed));
+    if (gs >= 1) add('Game Speed ×2 (0.67x — now free)', 60);
+    if (gs >= 2) add('Game Speed ×3 (1x real time — now free)', 180);
+    const plus = Math.max(0, gs - 2);
+    p.speedPlus = Math.max(num(p.speedPlus), plus);
+    // remembered speed: old step index == new SPEEDS index; real time is the floor for migrated saves (decision #4)
+    const oldSel = s.gameSpeedSet == null ? gs : Math.max(0, Math.min(gs, num(s.gameSpeedSet)));
+    s.speedSel = Math.max(2, Math.min(2 + p.speedPlus, oldSel));
+    p.megaDmg = 0; p.vip = 0; p.guardian = 0; p.arsenal = 0; p.gameSpeed = 0;
+    s.gems = num(s.gems) + refund;
+    const kept = plus > 0 ? ['Fast Forward ' + (plus >= 2 ? '1.33x + 1.67x' : '1.33x') + ' (your old ×4' + (plus >= 2 ? '/×5' : '') + ' speeds) — kept'] : [];
+    if (refund > 0 || kept.length) s.storeNotice = { refund, lines, kept };
+    s.saveVer = 2;
+  }
+  return s;
 }
 function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch {} }
 
@@ -226,7 +269,7 @@ const RAR_LABEL = { common:'Common', rare:'Rare', epic:'Epic', legend:'Legendary
 // survivors-like has. Each flies differently: own starting weapon + stat trade-offs.
 const SHIPS = {
   vanguard:  { name:'Vanguard',  sprite:'player',         weapon:'blaster', cost:0,    cur:null,  role:'All-Rounder',
-               desc:'Balanced strike craft. Where every legend begins.', mods:{} },
+               desc:'Balanced strike craft: no weak spot, no standout strength. Where every legend begins.', mods:{} },
   reaper:    { name:'Reaper',    sprite:'ship_reaper',    weapon:'spread',  cost:800,  cur:'coins', role:'Glass Cannon',
                desc:'Hits like a truck, folds like paper — pure aggression.', mods:{ dmg:0.15, hp:-0.20 } },
   bastion:   { name:'Bastion',   sprite:'ship_bastion',   weapon:'orbit',   cost:2500, cur:'coins', role:'Fortress',
@@ -234,7 +277,8 @@ const SHIPS = {
   specter:   { name:'Specter',   sprite:'ship_specter',   weapon:'missile', cost:800,  cur:'gems', role:'Assassin',
                desc:'Fast, surgical, deadly on the crit — but fragile.', mods:{ speed:0.15, crit:0.10, hp:-0.10 } },
   sovereign: { name:'Sovereign', sprite:'ship_sovereign', weapon:'laser',   cost:1500, cur:'gems', role:'Flagship',
-               desc:'The complete package — strong at everything, weak at nothing.', mods:{ dmg:0.10, fire:0.10, hp:0.10, speed:0.10, xp:0.10 } },
+               // sidegrade (store pivot 0.12): more firepower + faster levels, paid for with mobility and pickup reach
+               desc:'Heavy command flagship: harder-hitting guns and faster level-ups, but slow and with a short tractor beam.', mods:{ dmg:0.10, fire:0.10, xp:0.15, speed:-0.10, magnet:-0.30 } },
 };
 if (!SHIPS[save.ship] || !save.ships.includes(save.ship)) save.ship = 'vanguard';
 
@@ -259,26 +303,26 @@ function relicsActive() { return save.useRelics !== false && Object.values(save.
 function baseStats() {
   const m = save.meta, p = save.p2w;
   const r = save.useRelics === false ? { dmg:0, hp:0, speed:0, firerate:0, magnet:0, xp:0, crit:0 } : save.relics;
-  const vip = p.vip ? 1 : 0;
+  // v2 store pivot: Mega Damage, VIP, Guardian Angel and Starting Arsenal are retired and never apply (refunded on migration)
   const sh = SHIPS[save.ship] || SHIPS.vanguard, mod = sh.mods;
   return {
-    maxHp:        (100 + m.vitality*10 + r.hp*8 + vip*20) * (1 + (mod.hp||0)),
+    maxHp:        (100 + m.vitality*10 + r.hp*8) * (1 + (mod.hp||0)),
     moveSpeed:    (200 + m.swift*7 + r.speed*4) * (1 + (mod.speed||0)),
-    damageMult:   (1 + m.might*0.06 + r.dmg*0.03 + p.megaDmg*0.5 + vip*0.2) * (1 + (mod.dmg||0)),
-    fireRateMult: (1 + m.haste*0.04 + r.firerate*0.02 + vip*0.2) * (1 + (mod.fire||0)),
-    pickupRange:  75 + m.magnet*8 + r.magnet*5,
-    coinMult:     (1 + m.greed*0.06) * (p.coinDoubler?2:1) * (vip?1.2:1),
-    xpMult:       (1 + r.xp*0.02 + vip*0.2) * (1 + (mod.xp||0)),
+    damageMult:   (1 + m.might*0.06 + r.dmg*0.03) * (1 + (mod.dmg||0)),
+    fireRateMult: (1 + m.haste*0.04 + r.firerate*0.02) * (1 + (mod.fire||0)),
+    pickupRange:  (75 + m.magnet*8 + r.magnet*5) * (1 + (mod.magnet||0)),
+    coinMult:     (1 + m.greed*0.06) * (p.coinDoubler?2:1),
+    xpMult:       (1 + r.xp*0.02) * (1 + (mod.xp||0)),
     crit:         0.05 + r.crit*0.01 + (mod.crit||0),
     critMult:     2.1,
     regen:        mod.regen || 0,
-    startLevel:   p.arsenal ? 5 : 1,
+    startLevel:   1,
     sprite:       sh.sprite,
     weapon:       sh.weapon,
   };
 }
 function newPlayer() {
-  const s = baseStats(), p = save.p2w;
+  const s = baseStats();
   const player = {
     x:0, y:0, r:18, face:0, moving:false, sprite: s.sprite,
     maxHp: s.maxHp, regen: s.regen,
@@ -290,12 +334,6 @@ function newPlayer() {
     invuln: 0, guardianUsed: false,
   };
   player.hp = player.maxHp;
-  // Pay-to-win starting arsenal (never duplicates the ship's starting weapon)
-  if (p.arsenal) {
-    player.level = s.startLevel; player.xpNext = xpForLevel(s.startLevel);
-    const pool = ['spread','orbit','nova'].filter(k => !getW(player, k));
-    player.weapons.push({ key: pick(pool.length ? pool : ['missile']), level:1 });
-  }
   return player;
 }
 function getW(p, key) { return p.weapons.find(w => w.key === key); }
@@ -592,6 +630,10 @@ function lootMult(w) {
 // coins: no on-ramp floor needed (measured: sector-1 coins/min already above OLD once the 2nd weapon is guaranteed);
 // XP keeps an on-ramp floor (sector 1 has fewer, weaker kills), continuous with the main curve at waves 10-11
 function coinValue(w) { return lootMult(w); }
+// COIN_YIELD (v2 store pivot, decision #4): real time (1.0x) is now the default instead of 1/3 speed, so a run earns
+// coins ~3x faster per REAL minute. This single factor on every in-run coin source keeps coins per real minute at
+// 1.0x within ~±20% of the old default (bot-measured, mid profile, waves 1-30). Meta prices are unchanged.
+const COIN_YIELD = 0.34;
 function xpValue(w)   { return Math.max(1.4 - 0.045 * (w - 1), Math.min(TUNE.xpCap, 1 + TUNE.xpW * Math.max(0, w - TUNE.xpW0))); }
 // kept for compatibility (NOVA handle, tests): stats depend on the wave only — no run history
 function difficultyScale(w) { return hpMult(w); }
@@ -790,7 +832,7 @@ function rollDamage(base) {
 function killEnemy(e) {
   e.dead = true;
   G.kills++;
-  if (G.goldRush > 0) G.runCoins += Math.max(1, Math.round(G.player.coinMult * coinValue(G.wave)));   // Midas Protocol gold rush: +base gold/kill
+  if (G.goldRush > 0) G.runCoins += Math.max(COIN_YIELD, G.player.coinMult * coinValue(G.wave) * COIN_YIELD);   // Midas Protocol gold rush: +base gold/kill
   const gemN = e.ultra ? 6 : e.boss ? 14 : e.elite ? 5 : 1;   // mega bosses pay out in coins, not XP-gem orbs
   for (let i = 0; i < gemN; i++) {
     G.gems.push({ x:e.x+rand(-e.r,e.r), y:e.y+rand(-e.r,e.r), vx:rand(-40,40), vy:rand(-40,40), xp:e.xp, r:5 });
@@ -823,9 +865,10 @@ function killEnemy(e) {
   FX.explosion(e.x, e.y, e.color, e.ultra ? 4 : e.boss ? 2.6 : e.elite ? 1.6 : (e.type === 'swarm' || e.isChild) ? 0.6 : 1);
   if (e.boss) {
     G.bossesAlive = Math.max(0, G.bossesAlive - 1); G.bossesKilled++; G.shake = 12;
-    const bonus = Math.round((e.ultra ? 60 : 8) * G.player.coinMult * lootMult(G.wave));
+    const bonus = Math.max(1, Math.round((e.ultra ? 60 : 8) * G.player.coinMult * lootMult(G.wave) * COIN_YIELD));
     G.runCoins += bonus;
-    toast((e.ultra ? (e.name||'Ultimate')+' down!' : 'Boss down!') + ' &nbsp;+'+bonus+' '+ico('coin',14), 1500);
+    const keysGot = bossKeyDrop(e);                                   // earn-only Crate Keys (store pivot 0.10)
+    toast((e.ultra ? (e.name||'Ultimate')+' down!' : 'Boss down!') + ' &nbsp;+'+bonus+' '+ico('coin',14) + (keysGot ? ' &nbsp;+'+keysGot+' '+ico('cratekey',14) : ''), 1500);
   }
   SFX.hit();
 }
@@ -1390,7 +1433,7 @@ function update(dt) {
       const a = Math.atan2(p.y-c.y, p.x-c.x), pull = 340;
       c.x += Math.cos(a)*pull*dt; c.y += Math.sin(a)*pull*dt;
     }
-    if (d2 < (p.r+8)*(p.r+8)) { c.dead = true; FX.coinPop(c.x, c.y); G.runCoins += c.v * p.coinMult; SFX.coin(); }
+    if (d2 < (p.r+8)*(p.r+8)) { c.dead = true; FX.coinPop(c.x, c.y); G.runCoins += c.v * p.coinMult * COIN_YIELD; SFX.coin(); }
   }
 
   // particles & text
@@ -1428,12 +1471,7 @@ function hurtPlayer(amount, srcAng, dot) {
   } else if (amount > 2) { p.invuln = 0.4; G.shake = Math.max(G.shake, 6); SFX.hurt(); }
   if (p.hp <= 0) {
     p.hp = 0;
-    // pay-to-win Guardian Angel auto-revive
-    if (save.p2w.guardian && !p.guardianUsed) {
-      p.guardianUsed = true; doRevive(true);
-      toast(ico('shield',16)+' Guardian Angel saved you!', 1600); return;
-    }
-    gameOver();
+    gameOver();   // (the paid Guardian Angel auto-revive was retired in the v2 store pivot)
   }
 }
 function gainXP(n) {
@@ -1750,21 +1788,33 @@ function drawMiniBar(e, ex, ey) {
 function firingRange(p) { return WEAPONS.blaster.speed * 0.5 * p.rangeMult; }   // short to start; range upgrades visibly widen it
 
 // ------------------------------------------------------------------ main loop
-// Game-speed steps: the baseline plays as "×1"; each owned tier unlocks a faster step the player
-// can switch to live (×2, ×3, …). gameSpeedSet is the chosen step (defaults to the fastest owned).
-function curSpeedTier() {
-  const owned = save.p2w.gameSpeed || 0;
-  return clamp(save.gameSpeedSet == null ? owned : save.gameSpeedSet, 0, owned);
+// ---- GAME SPEED (v2 store pivot, decision #4) ------------------------------------------------
+// Real time (1x) is the free default for everyone. Calm 0.67x / 0.33x are free too. Only speeds ABOVE
+// real time are premium (Fast Forward tiers, save.p2w.speedPlus). save.speedSel remembers the last choice.
+const SPEEDS = [
+  { m: 1/3, label: '0.33x' }, { m: 2/3, label: '0.67x' }, { m: 1, label: '1x' },
+  { m: 4/3, label: '1.33x', premium: 1 }, { m: 5/3, label: '1.67x', premium: 2 },
+];
+const SPEED_FREE_TOP = 2;                                   // index of 1x real time
+function speedTopOwned() { return clamp(SPEED_FREE_TOP + ((save.p2w && save.p2w.speedPlus) | 0), SPEED_FREE_TOP, SPEEDS.length - 1); }
+function curSpeedIdx() {
+  const v = save.speedSel;
+  return clamp(typeof v === 'number' && isFinite(v) ? Math.round(v) : SPEED_FREE_TOP, 0, speedTopOwned());
 }
-function gameSpeedMult() { return (1 + curSpeedTier()) / 3; }
+function curSpeedTier() { return curSpeedIdx(); }           // legacy name (old step index == SPEEDS index)
+function gameSpeedMult() { return SPEEDS[curSpeedIdx()].m; }
 function updateSpeedBtn() {
   const btn = $('speedBtn'); if (!btn) return;
-  if ((save.p2w.gameSpeed || 0) <= 0) { btn.classList.add('hidden'); return; }
-  btn.classList.remove('hidden'); btn.textContent = '×' + (curSpeedTier() + 1);
+  const sp = SPEEDS[curSpeedIdx()];
+  btn.classList.remove('hidden');
+  btn.classList.toggle('calm', sp.m < 1); btn.classList.toggle('fast', sp.m > 1);
+  btn.textContent = sp.label;
+  btn.setAttribute('aria-label', 'Game speed ' + sp.label + ' (tap to change)');
 }
 function cycleGameSpeed() {
-  const owned = save.p2w.gameSpeed || 0; if (owned <= 0) return;
-  save.gameSpeedSet = (curSpeedTier() + 1) % (owned + 1); persist(); updateSpeedBtn();
+  save.speedSel = (curSpeedIdx() + 1) % (speedTopOwned() + 1);   // cycles through the speeds you own
+  persist(); updateSpeedBtn();
+  toast(ico('fastforward', 15) + ' Speed ' + SPEEDS[curSpeedIdx()].label + (gameSpeedMult() < 1 ? ' (Calm)' : gameSpeedMult() > 1 ? ' (Fast Forward)' : ' (real time)'), 900);
 }
 let last = performance.now();
 function frame(now) {
@@ -1811,9 +1861,10 @@ function startRun() {
     Sprites.prewarm([sk, 'missile', 'dasher']);
     if (Sprites.release) Sprites.release(Object.keys(SHIPS).map(k => SHIPS[k].sprite).filter(k => k !== sk));
   }
-  // run flags: was premium loot-crate gear deployed, and did we skip ahead? (a "clean" run is neither)
+  // run flags: clean loadout (isCleanLoadout: relics off + no paid combat boosts) and did we skip ahead?
+  // Purist needs both: clean AND from Wave 1.
   G.skippedStart = startWave > 1;
-  G.premiumUsed  = relicsActive();
+  G.premiumUsed  = !isCleanLoadout();
   G.cleanRun     = !G.premiumUsed && !G.skippedStart;
   G.goldRush     = 0;
   if (startWave > 1) applyWaveSkip(startWave);     // auto-leveled head start for skipped runs
@@ -1838,13 +1889,8 @@ function gameOver() {
   $('goKills').textContent = G.kills;
   const gw = $('goWave'); if (gw) gw.textContent = G.bestWave;
   $('goCoins').innerHTML = ico('coin',18)+' '+fmt(earned);
-  const cost = reviveCost();
-  $('reviveCost').textContent = cost;
-  $('reviveBtn').disabled = false;
-  $('reviveBtn').style.opacity = save.gems >= cost ? 1 : .5;
-  // one free ad-revive and one ad coin-doubler per run
-  $('adReviveBtn').style.display = G.adRevived ? 'none' : 'flex';
-  $('adDoubleBtn').style.display = G.adDoubled ? 'none' : 'flex';
+  // revives are capped per run (1 gem + 1 ad) and one ad coin-doubler per run — see renderReviveButtons()
+  renderReviveButtons();
   show('gameover');
   SFX.hurt();
 }
@@ -1865,6 +1911,7 @@ function finalizeRun() {
 function reviveCost(){ return 5 + G.revives*5; }
 function doRevive(free=false) {
   if (!free) {
+    if (gemRevivesLeft() <= 0) { toast('No gem revives left this run'); return; }
     const cost = reviveCost();
     if (save.gems < cost) { toast('Not enough '+ico('gem',13)); return; }
     save.gems -= cost; G.revives++; persist(); refreshWallet();
@@ -1982,7 +2029,7 @@ function applyCardEffect(c) {
   else if (c.kind === 'wlvl') getW(p, c.key).level++;
   else if (c.kind === 'overcharge') p.projMult = Math.min(2.5, p.projMult + 0.3);
   else if (c.kind === 'heal')  p.hp = Math.min(p.maxHp, p.hp + p.maxHp*0.35);
-  else if (c.kind === 'coins') G.runCoins += Math.round(8 * p.coinMult * (1 + sectorOf(G.wave)*0.5));
+  else if (c.kind === 'coins') G.runCoins += Math.max(1, Math.round(8 * p.coinMult * (1 + sectorOf(G.wave)*0.5) * COIN_YIELD));
   else { p.statLvl[c.key] = (p.statLvl[c.key]||0) + 1; STAT_UPS.find(x=>x.key===c.key).apply(p); }
 }
 function applyCard(c) {
@@ -2172,83 +2219,127 @@ function cycleStartWave(dir) {
   save.startWave = waves[i]; persist(); renderWaveSelect();
 }
 
+// ================================================================== STORE PIVOT (Phase 0 B — roadmap 0.8-0.14)
+// Decision #19: sell breadth, not power. Combat-power items are retired (refunded by migrateSave); what remains
+// is convenience (Fast Forward above real time), economy (×2 coins), passes and gem packs. Billing and ads stay
+// SIMULATED behind the two hooks: simulatedPurchase() and playRewardedAd().
+const RETIRED_P2W = ['Mega Damage', 'VIP Pass', 'Guardian Angel', 'Starting Arsenal'];
 const P2W_DEFS = [
-  { key:'gameSpeed',   icon:'fastforward', name:'Game Speed',         desc:'Unlock faster game speeds. Tap the in-game speed button to switch between any speed you own (×1 up to ×5) at any time. Each tier costs far more than the last.', cost:60, step:3, max:4 },
-  { key:'coinDoubler', icon:'coin', name:'×2 Coins — Forever', desc:'Permanently DOUBLE all coins earned. The classic.', cost:100,  once:true },
-  { key:'megaDmg',     icon:'skull', name:'Mega Damage +50%',   desc:'Stacks. Each tier adds +50% base damage to every run.', cost:80, max:5 },
-  { key:'guardian',    icon:'shield', name:'Guardian Angel',     desc:'Auto-revive once per run, free. Never lose to one mistake.', cost:120, once:true },
-  { key:'arsenal',     icon:'medal', name:'Starting Arsenal',   desc:'Begin every run at Level 5 with a bonus weapon equipped.', cost:160, once:true },
-  { key:'vip',         icon:'crown', name:'VIP Pass',           desc:'+20% to ALL stats forever, +20% coins, +20% XP. Whale tier.', cost:240, once:true },
+  { key:'speedPlus',   icon:'fastforward', name:'Fast Forward', cost:540, step:3, max:2,
+    desc:'Unlock speeds above real time: tier 1 adds 1.33x, tier 2 adds 1.67x. Real time (1x) and Calm 0.67x / 0.33x are always free. Switch any time with the in-run speed button.' },
+  { key:'coinDoubler', icon:'coin', name:'×2 Coins — Forever', cost:100, once:true,
+    desc:'Permanently double all coins earned. Economy only: no combat power, and your runs still count as clean.' },
 ];
+// simulated IAP — `usd` is the list price; bonus labels are COMPUTED against the smallest pack so they stay honest
+const IAP_DEFS = [
+  { gems:50,   usd:0.99,  icon:'gem',      name:'Pouch of Gems' },
+  { gems:300,  usd:4.99,  icon:'gemstack', name:'Stack of Gems' },
+  { gems:800,  usd:9.99,  icon:'vault',    name:'Vault of Gems' },
+  { gems:2000, usd:19.99, icon:'whale',    name:'Whale Hoard' },
+];
+const PASS_DEFS = [
+  { key:'adFree',    usd:3.99, icon:'ad',    name:'Ad-Free Pass',
+    desc:'Every rewarded-ad button (free gems, free revive, double coins) gives its reward instantly, with no ad. One-time purchase.' },
+  { key:'supporter', usd:4.99, icon:'crown', name:'Supporter Pack', gems:150,
+    desc:'Ad-Free Pass + 150 gems + a Supporter badge on the main menu. No combat power — just thanks for backing NOVA.' },
+];
+const usd = (v) => '$' + v.toFixed(2);
+const IAP_BASE_RATE = IAP_DEFS[0].gems / IAP_DEFS[0].usd;                                       // gems per $ of the smallest pack
+const BEST_USD_PER_GEM = Math.min(...IAP_DEFS.map(d => d.usd / d.gems));                        // best (biggest-pack) rate
+function iapBonusPct(d) { return Math.round(((d.gems / d.usd) / IAP_BASE_RATE - 1) * 100); }
+function gemUsd(g) { return '≈ ' + usd(g * BEST_USD_PER_GEM); }                                // approximate real-money equivalent
+function gemCostBtn(cost) { return `<span class="gc-row">${ico('gem',14)} ${fmt(cost)}</span><small class="usd-eq">${gemUsd(cost)}</small>`; }
+
 function renderP2W() {
-  const list = $('p2wList'); list.innerHTML = '';
+  const list = $('p2wList'); if (!list) return; list.innerHTML = '';
   for (const d of P2W_DEFS) {
-    const owned = save.p2w[d.key];
-    const maxed = d.once ? owned>=1 : owned >= d.max;
-    const cost = Math.floor(d.cost * Math.pow(d.step||1, d.once ? 0 : owned));   // tiered defs can scale exponentially
-    const tag = d.once ? (owned?'OWNED':'') : `Tier ${owned}/${d.max}`;
+    const owned = save.p2w[d.key] | 0;
+    const maxed = d.once ? owned >= 1 : owned >= d.max;
+    const cost = Math.floor(d.cost * Math.pow(d.step || 1, d.once ? 0 : owned));   // tiered defs scale exponentially
+    const tag = d.once ? (owned ? 'OWNED' : '') : `Tier ${owned}/${d.max}`;
+    let name = d.name;
+    if (d.key === 'speedPlus') name += ' ' + (maxed ? '1.67x' : SPEEDS[SPEED_FREE_TOP + owned + 1].label);
     const can = !maxed && save.gems >= cost;
-    const el = document.createElement('div'); el.className='shop-item';
+    const el = document.createElement('div'); el.className = 'shop-item';
     el.innerHTML = `<div class="ic">${ico(d.icon,26)}</div>
-      <div class="info"><h4>${d.name} ${tag?`<span class="lvltag">${tag}</span>`:''}</h4><p>${d.desc}</p></div>
-      <button class="gemcost" ${maxed||!can?'disabled':''}>${maxed?(d.once?'OWNED':'MAX'):ico('gem',14)+' '+cost}</button>`;
+      <div class="info"><h4>${name} ${tag ? `<span class="lvltag">${tag}</span>` : ''}</h4><p>${d.desc}</p></div>
+      <button class="gemcost" ${maxed || !can ? 'disabled' : ''}>${maxed ? (d.once ? 'OWNED' : 'MAX') : gemCostBtn(cost)}</button>`;
     if (!maxed) el.querySelector('button').onclick = () => {
-      if (save.gems < cost) { toast('Not enough '+ico('gem',13)+' — grab some below!'); return; }
-      save.gems -= cost; save.p2w[d.key]++;
-      if (d.key === 'gameSpeed') { save.gameSpeedSet = save.p2w.gameSpeed; updateSpeedBtn(); }   // auto-select the new top speed
+      if (save.gems < cost) { toast('Not enough ' + ico('gem',13) + ' — grab some below!'); return; }
+      save.gems -= cost; save.p2w[d.key] = owned + 1;
+      if (d.key === 'speedPlus') { save.speedSel = speedTopOwned(); updateSpeedBtn(); }   // auto-select the new top speed
       persist(); refreshWallet(); renderP2W(); SFX.buy();
-      toast(d.name+' unlocked!');
+      toast(name + ' unlocked!');
     };
     list.appendChild(el);
   }
+  const note = document.createElement('p'); note.className = 'retired-note';
+  note.innerHTML = `${ico('lock',13)} <b>Retired:</b> ${RETIRED_P2W.join(', ')}. Combat power is no longer sold; earlier purchases were refunded in gems at full price.`;
+  list.appendChild(note);
 }
-// simulated IAP
-const IAP_DEFS = [
-  { gems:50,   price:'$0.99',  icon:'gem',      name:'Pouch of Gems' },
-  { gems:300,  price:'$4.99',  icon:'gemstack', name:'Stack of Gems', bonus:'+20% bonus' },
-  { gems:800,  price:'$9.99',  icon:'vault',    name:'Vault of Gems', bonus:'+33% bonus' },
-  { gems:2000, price:'$19.99', icon:'whale',    name:'Whale Hoard',   bonus:'+60% bonus' },
-];
+// === REAL BILLING HOOK: replace the body with a Google Play / App Store purchase; call onGranted() on success ===
+function simulatedPurchase(sku, onGranted) {
+  onGranted();
+  return true;
+}
 function renderIAP() {
-  const list = $('iapList'); list.innerHTML = '';
+  const list = $('iapList'); if (!list) return; list.innerHTML = '';
+  const noAds = !!(save.adFree || save.supporter);
   // rewarded-ad freebie first — builds the daily shop-check habit
   {
     const left = adGemsLeft();
     const el = document.createElement('div'); el.className = 'shop-item';
     el.innerHTML = `<div class="ic">${ico('ad',26)}</div>
-      <div class="info"><h4>Free Gems <span class="lvltag">${left}/${FREE_GEMS_PER_DAY} today</span></h4><p>Watch a short ad for ${FREE_GEM_AMT} gems</p></div>
+      <div class="info"><h4>Free Gems <span class="lvltag">${left}/${FREE_GEMS_PER_DAY} today</span></h4><p>${noAds ? 'Ad-free: tap for' : 'Watch a short ad for'} ${FREE_GEM_AMT} gems</p></div>
       <button ${left <= 0 ? 'disabled' : ''}>${left <= 0 ? 'Tomorrow' : 'FREE'}</button>`;
     if (left > 0) el.querySelector('button').onclick = () => playRewardedAd(() => {
       save.adGems.n++; save.gems += FREE_GEM_AMT;
       persist(); refreshWallet(); renderIAP(); renderP2W(); SFX.coin();
-      toast('+'+FREE_GEM_AMT+' '+ico('gem',14)+' &nbsp;<span style="opacity:.6">(simulated ad)</span>');
+      toast('+' + FREE_GEM_AMT + ' ' + ico('gem',14) + (noAds ? '' : ' &nbsp;<span style="opacity:.6">(simulated ad)</span>'));
+    });
+    list.appendChild(el);
+  }
+  // passes (breadth, not power)
+  for (const d of PASS_DEFS) {
+    const owned = d.key === 'adFree' ? noAds : !!save.supporter;
+    const el = document.createElement('div'); el.className = 'shop-item pass-item';
+    el.innerHTML = `<div class="ic">${ico(d.icon,26)}</div>
+      <div class="info"><h4>${d.name} ${owned ? '<span class="lvltag">OWNED</span>' : ''}</h4><p>${d.desc}</p></div>
+      <button class="gemcost" ${owned ? 'disabled' : ''}>${owned ? 'OWNED' : usd(d.usd)}</button>`;
+    if (!owned) el.querySelector('button').onclick = () => simulatedPurchase(d.key, () => {
+      save.adFree = 1;
+      if (d.key === 'supporter') { save.supporter = 1; save.gems += d.gems || 0; }
+      persist(); refreshWallet(); renderIAP(); renderP2W(); updateSupporterBadge(); SFX.legend();
+      toast(d.name + ' unlocked &nbsp;<span style="opacity:.6">(simulated)</span>', 1800);
     });
     list.appendChild(el);
   }
   for (const d of IAP_DEFS) {
-    const el = document.createElement('div'); el.className='shop-item';
+    const b = iapBonusPct(d);
+    const el = document.createElement('div'); el.className = 'shop-item';
     el.innerHTML = `<div class="ic">${ico(d.icon,26)}</div>
-      <div class="info"><h4>${d.name} ${d.bonus ? `<span class="lvltag">${d.bonus}</span>` : ''}</h4><p>${fmt(d.gems)} gems</p></div>
-      <button class="gemcost">${d.price}</button>`;
-    el.querySelector('button').onclick = () => {
-      // === REAL BILLING HOOK: replace this block with Google Play purchase ===
+      <div class="info"><h4>${d.name} ${b > 0 ? `<span class="lvltag">+${b}% gems/$</span>` : ''}</h4><p>${fmt(d.gems)} gems${b > 0 ? ` · ${b}% more gems per dollar than the ${usd(IAP_DEFS[0].usd)} pouch` : ''}</p></div>
+      <button class="gemcost">${usd(d.usd)}</button>`;
+    el.querySelector('button').onclick = () => simulatedPurchase('gems_' + d.gems, () => {
       save.gems += d.gems; persist(); refreshWallet(); renderP2W(); SFX.legend();
-      toast('+'+fmt(d.gems)+' '+ico('gem',14)+' added &nbsp;<span style="opacity:.6">(simulated)</span>');
-    };
+      toast('+' + fmt(d.gems) + ' ' + ico('gem',14) + ' added &nbsp;<span style="opacity:.6">(simulated)</span>');
+    });
     list.appendChild(el);
   }
 }
 
-// ---- rewarded ads (simulated)
-// Top survivors-likes earn ~1/3 of revenue from rewarded video. These three
-// placements (free revive, double coins, daily free gems) are the standard set.
+// ---- rewarded ads (simulated). Placements: free gems (3/day), free revive (1/run), double coins (1/run).
 let adCb = null;
 function playRewardedAd(onDone) {
+  // Ad-Free Pass / Supporter Pack: the reward is granted instantly, no ad
+  if (save.adFree || save.supporter) { if (onDone) onDone(); return; }
   // === REAL AD HOOK: replace this overlay with an AdMob rewarded ad (see README) ===
   show('adOverlay'); adCb = onDone;
   const fill = $('adFill');
-  fill.style.transition = 'none'; fill.style.width = '0%';
-  requestAnimationFrame(() => { fill.style.transition = 'width 2.2s linear'; fill.style.width = '100%'; });
+  if (fill) {
+    fill.style.transition = 'none'; fill.style.width = '0%';
+    requestAnimationFrame(() => { fill.style.transition = 'width 2.2s linear'; fill.style.width = '100%'; });
+  }
   setTimeout(() => { hide('adOverlay'); const cb = adCb; adCb = null; if (cb) cb(); }, 2300);
 }
 const FREE_GEMS_PER_DAY = 3, FREE_GEM_AMT = 5;
@@ -2257,9 +2348,17 @@ function adGemsLeft() {
   if (save.adGems.date !== today) { save.adGems.date = today; save.adGems.n = 0; }
   return FREE_GEMS_PER_DAY - save.adGems.n;
 }
+// cosmetic Supporter badge on the main menu (no gameplay effect)
+function updateSupporterBadge() {
+  const host = document.querySelector('#menu .menu-callsign'); if (!host) return;
+  let b = $('supporterBadge');
+  if (!save.supporter) { if (b) b.remove(); return; }
+  if (!b) { b = document.createElement('span'); b.id = 'supporterBadge'; b.className = 'supporter-badge'; host.appendChild(b); }
+  b.innerHTML = ico('crown', 12) + ' Supporter';
+}
 
 // ---- hangar (pilot ships)
-const SHIP_MOD_LABELS = { dmg:'DMG', hp:'HULL', fire:'FIRE RATE', speed:'SPEED', crit:'CRIT', xp:'XP', regen:'REGEN' };
+const SHIP_MOD_LABELS = { dmg:'DMG', hp:'HULL', fire:'FIRE RATE', speed:'SPEED', crit:'CRIT', xp:'XP', regen:'REGEN', magnet:'PICKUP' };
 function shipModChips(mods) {
   const chips = [];
   for (const k in mods) {
@@ -2439,50 +2538,183 @@ function renderStats(mode='base') {
           const skip = r.skipped ? ` <span class="tag bl-skip">SKIP</span>` : '';
           return `<div class="comp-row c-${r.premium?'p2w':'weapon'}"><span class="nm">Wave ${r.wave} · ${mmss(r.time||0)} · ${fmt(r.kills||0)} kills</span>${tag}${skip}</div>`;
         }).join('')
-      : `<p class="empty-hint">No runs logged yet — finish a run and it'll appear here, tagged clean or premium.</p>`;
+      : `<p class="empty-hint">No runs logged yet — finish a run and it'll appear here, tagged CLEAN (crate relics off, no paid boosts) or premium.</p>`;
   }
 }
 
-// ---- gacha
+// ---- SUPPLY CRATE (store pivot 0.10): EARN-ONLY. Opened with Crate Keys earned in play — never sold for gems
+// or money. One key = one pull = one permanent stat relic. No ×100 pulls.
+const CRATE_PITY = 10;                                      // the 10th pull of a dry streak is forced to Legendary
+const KEY_SOURCES = { boss:1, ultra:3, login7:1, questEvery:2 };
+const STAT_LABEL = { dmg:'Damage', hp:'Hull', speed:'Move speed', firerate:'Fire rate', magnet:'Magnet', xp:'XP gain', crit:'Crit' };
 function rarityRoll() {
-  // pity: every 10 pulls without legend+ forces epic+; counter in save.pity
-  let total = GACHA.reduce((a,g)=>a+g.w,0), r = Math.random()*total;
+  const total = GACHA.reduce((a,g)=>a+g.w,0); let r = Math.random()*total;
   for (const g of GACHA) { r -= g.w; if (r <= 0) return g; }
   return GACHA[0];
 }
-let lastPull = { n:1, cost:10 };   // last crate pull, so the result popup can offer "Pull Again ×N"
-function doPull(n, cost) {
-  if (save.gems < cost) { toast('Not enough '+ico('gem',13)+' — get more below!'); return; }
-  lastPull = { n, cost };
-  save.gems -= cost;
+// exact odds from the GACHA weights + the pity rule as doPull implements it
+function crateOdds() {
+  const total = GACHA.reduce((a,g)=>a+g.w,0);
+  const base = GACHA.map(g => ({ rar:g.rar, p:g.w/total, items:g.items }));
+  const q = base.filter(b => b.rar === 'legend' || b.rar === 'mythic').reduce((a,b)=>a+b.p,0);
+  const myth = (base.find(b => b.rar === 'mythic') || { p:0 }).p;
+  // expected pulls per Legendary+ with a forced hit on the CRATE_PITY-th dry pull: sum_{k<PITY} (1-q)^k
+  const cycle = q > 0 ? (1 - Math.pow(1 - q, CRATE_PITY)) / q : CRATE_PITY;
+  return { base, total, legendPlusEff: 1 / cycle, mythicEff: myth };
+}
+const pctStr = (p) => (Math.round(p * 1000) / 10) + '%';
+function crateOddsHTML(compact) {
+  const o = crateOdds();
+  const dry = Math.min(save.pity | 0, CRATE_PITY - 1);
+  const pityTxt = `<b>Pity:</b> after ${CRATE_PITY-1} pulls in a row without a Legendary or Mythic, the next pull is guaranteed at least Legendary (a lower roll is upgraded to Legendary; a natural Mythic stays Mythic). Your dry streak: <b>${dry}/${CRATE_PITY-1}</b>.`;
+  if (compact) return o.base.map(b => `<span class="co-chip r-${b.rar}">${RAR_LABEL[b.rar]} ${pctStr(b.p)}</span>`).join('') + `<span class="co-pity-s">${pityTxt}</span>`;
+  const rows = o.base.map(b => {
+    const seen = {}, rel = [];
+    for (const it of b.items) { const k = it.stat + it.amt; if (!seen[k]) { seen[k] = 1; rel.push('+' + it.amt + ' ' + (STAT_LABEL[it.stat] || it.stat)); } }
+    return `<tr class="r-${b.rar}"><td class="co-r">${RAR_LABEL[b.rar]}</td><td class="co-p">${pctStr(b.p)}</td><td class="co-i">${rel.join(' · ')}</td></tr>`;
+  }).join('');
+  const sum = o.base.reduce((a,b)=>a+Math.round(b.p*1000),0) / 10;
+  return `<table class="crate-odds-t"><thead><tr><th>Rarity</th><th>Chance</th><th>Relic (one, equal odds within the rarity)</th></tr></thead>
+    <tbody>${rows}</tbody><tfoot><tr><td>Total</td><td>${sum}%</td><td></td></tr></tfoot></table>
+    <p class="co-pity">${pityTxt}</p>
+    <p class="co-eff">Including pity, about 1 pull in ${Math.round(1 / o.legendPlusEff)} is Legendary or better (Legendary ≈${pctStr(o.legendPlusEff - o.mythicEff)}, Mythic ${pctStr(o.mythicEff)}).</p>`;
+}
+function renderCrate() {
+  const k = save.crateKeys | 0;
+  const bal = $('crateKeyBal'); if (bal) bal.textContent = fmt(k);
+  const odds = $('crateOdds'); if (odds) odds.innerHTML = crateOddsHTML(false);
+  const b1 = $('pull1'), b10 = $('pull10');
+  if (b1) b1.disabled = k < 1;
+  if (b10) b10.disabled = k < 10;
+}
+function grantCrateKeys(n) {
+  n = n | 0; if (n <= 0) return 0;
+  save.crateKeys = (save.crateKeys | 0) + n; persist();
+  return n;
+}
+function bossKeyDrop(e) { return grantCrateKeys(e && e.ultra ? KEY_SOURCES.ultra : KEY_SOURCES.boss); }
+let lastPull = { n:1 };   // last crate pull, so the result popup can offer "Open again ×N"
+function doPull(n) {
+  n = n === 10 ? 10 : 1;
+  if ((save.crateKeys | 0) < n) { toast('Not enough ' + ico('cratekey',13) + ' Crate Keys — defeat bosses to earn more'); return; }
+  lastPull = { n };
+  save.crateKeys = (save.crateKeys | 0) - n;
   const results = [];
   for (let i = 0; i < n; i++) {
     let tier = rarityRoll();
-    // pity
-    if (tier.rar==='legend' || tier.rar==='mythic') save.pity = 0; else save.pity++;
-    if (save.pity >= 10) { tier = GACHA.find(g=>g.rar==='legend'); save.pity = 0; }
+    // pity (shown to the player by crateOddsHTML): CRATE_PITY-th consecutive pull without Legendary+ becomes Legendary
+    if (tier.rar==='legend' || tier.rar==='mythic') save.pity = 0; else save.pity = (save.pity | 0) + 1;
+    if (save.pity >= CRATE_PITY) { tier = GACHA.find(g=>g.rar==='legend'); save.pity = 0; }
     const item = pick(tier.items);
-    save.relics[item.stat] += item.amt;
+    save.relics[item.stat] = (save.relics[item.stat] || 0) + item.amt;
     results.push({ ...item, rar:tier.rar });
   }
-  persist(); refreshWallet();
+  persist(); refreshWallet(); renderCrate();
   if (results.some(r=>r.rar==='legend'||r.rar==='mythic')) SFX.legend(); else SFX.buy();
   showGacha(results);
 }
 function showGacha(results) {
-  $('gachaTitle').textContent = results.length>1 ? results.length+'× Pull Results!' : 'You Got…';
+  $('gachaTitle').textContent = results.length>1 ? results.length+'× Crate Results!' : 'You Got…';
   const wrap = $('gachaItems'); wrap.innerHTML='';
   results.forEach((r,i)=>{
     const el = document.createElement('div');
     el.className = 'gacha-card r-'+r.rar; el.style.animationDelay = Math.min(i*0.05, 1.2)+'s';
     el.innerHTML = `<div class="ic">${ico(r.icon,30)}</div><div class="nm">${r.nm}</div>
-      <div class="rr">${RAR_LABEL[r.rar]}</div><div class="g-desc">+${r.amt} ${r.stat}</div>`;
+      <div class="rr">${RAR_LABEL[r.rar]}</div><div class="g-desc">+${r.amt} ${STAT_LABEL[r.stat] || r.stat}</div>`;
     wrap.appendChild(el);
   });
-  const again = $('gachaAgain');
-  again.classList.remove('hidden');
-  again.innerHTML = `${ico('refresh',15)} Pull Again ×${lastPull.n} <span class="cost">${ico('gem',13)} ${lastPull.cost}</span>`;
+  const again = $('gachaAgain'), keys = save.crateKeys | 0;
+  if (again) {
+    again.classList.toggle('hidden', keys < lastPull.n);
+    again.innerHTML = `${ico('refresh',15)} Open Again ×${lastPull.n} <span class="cost">${ico('cratekey',13)} ${lastPull.n}</span>`;
+  }
+  const ol = $('gachaOddsLine'); if (ol) { ol.innerHTML = crateOddsHTML(true) + ` <span class="co-keys">${ico('cratekey',12)} ${fmt(keys)} key${keys===1?'':'s'} left</span>`; ol.classList.remove('hidden'); }
+  const c = $('gachaClose'); if (c) c.textContent = 'Awesome!';
   show('gachaResult');
+}
+function closeGachaResult() {
+  hide('gachaResult');
+  const ol = $('gachaOddsLine'); if (ol) { ol.innerHTML = ''; ol.classList.add('hidden'); }
+  const c = $('gachaClose'); if (c) c.textContent = 'Awesome!';
+}
+
+// ---- earn-only key sources outside combat: day-7 login, every 2nd lifetime-quest step. Wrapped here (not edited
+// in place) so the login / quest code stays untouched.
+{
+  const _claimDaily = claimDaily;
+  claimDaily = function () {
+    const idx = loginDayIndex(), before = save.login.streak | 0;
+    const r = _claimDaily.apply(this, arguments);
+    if (idx === 6 && (save.login.streak | 0) > before && grantCrateKeys(KEY_SOURCES.login7))
+      setTimeout(() => toast('Day 7 bonus &nbsp;+' + KEY_SOURCES.login7 + ' ' + ico('cratekey',14) + ' Crate Key', 1800), 1900);
+    return r;
+  };
+  const _claimQuest = claimQuest;
+  claimQuest = function (id) {
+    const before = (save.quests && save.quests[id]) | 0;
+    const r = _claimQuest.apply(this, arguments);
+    const after = (save.quests && save.quests[id]) | 0;
+    if (after > before && after % KEY_SOURCES.questEvery === 0 && grantCrateKeys(1))
+      setTimeout(() => toast('Quest milestone &nbsp;+1 ' + ico('cratekey',14) + ' Crate Key', 1600), 1700);
+    return r;
+  };
+}
+
+// ---- PAID REVIVES are capped per run (0.11): 1 gem revive + 1 ad revive
+const REVIVE_CAP = { gems:1, ad:1 };
+function gemRevivesLeft() { return Math.max(0, REVIVE_CAP.gems - (G.revives | 0)); }
+function adRevivesLeft()  { return G.adRevived ? 0 : REVIVE_CAP.ad; }
+function renderReviveButtons() {
+  const noAds = !!(save.adFree || save.supporter);
+  const gl = gemRevivesLeft(), al = adRevivesLeft(), cost = reviveCost();
+  const rb = $('reviveBtn');
+  if (rb) {
+    rb.style.display = gl > 0 ? 'flex' : 'none';
+    rb.disabled = false; rb.style.opacity = save.gems >= cost ? 1 : .5;
+    const rc = $('reviveCost'); if (rc) rc.textContent = cost;
+  }
+  const ab = $('adReviveBtn');
+  if (ab) { ab.style.display = al > 0 ? 'flex' : 'none'; const c = ab.querySelector('.cost'); if (c) c.textContent = noAds ? 'FREE' : 'AD'; }
+  const db = $('adDoubleBtn');
+  if (db) { db.style.display = G.adDoubled ? 'none' : 'flex'; const c = db.querySelector('.cost'); if (c) c.textContent = noAds ? 'FREE' : 'AD'; }
+  const left = $('reviveLeft');
+  if (left) left.innerHTML = (gl + al) > 0
+    ? `Revives left this run: <b>${gl}</b> gem · <b>${al}</b> ${noAds ? 'free' : 'ad'}`
+    : 'No revives left this run';
+}
+
+// ---- CLEAN RUNS (0.14, decision #15) — the ONE place that decides it.
+// Clean = crate relics switched off AND no paid combat boosts active. Gem ships, ×2 Coins and Fast Forward
+// speeds do not affect it. After the v2 pivot no combat boost is sold; legacy ones are refunded and zeroed.
+const PAID_COMBAT_KEYS = ['megaDmg', 'vip', 'guardian', 'arsenal'];
+function paidCombatBoostsActive() { const p = save.p2w || {}; return PAID_COMBAT_KEYS.filter(k => (p[k] | 0) > 0); }
+function isCleanLoadout() { return !relicsActive() && paidCombatBoostsActive().length === 0; }
+const CLEAN_RULE = 'crate relics off and no paid combat boosts; gem ships, ×2 Coins and Fast Forward are allowed';
+function applyCleanRuleText() {
+  const purist = QUEST_FIELDS.find(q => q.id === 'purist');
+  if (purist) purist.unit = 'in a clean run (crate relics off, no paid boosts), from Wave 1';
+  const lbl = document.querySelector('#relicToggle + span') || document.querySelector('.relic-toggle > span');
+  if (lbl) lbl.innerHTML = 'Deploy crate relics — switch off for a <b>CLEAN</b> run. Clean = ' + CLEAN_RULE + '.';
+}
+
+// ---- one-time "Store update" modal after the v1 -> v2 migration (reuses the reward popup)
+const commas = (v) => String(Math.round(v) || 0).replace(/\B(?=(\d{3})+(?!\d))/g, ',');   // exact, never "1.2k"
+function showStoreNotice() {
+  const n = save.storeNotice; if (!n || typeof n !== 'object') return;
+  const t = $('gachaTitle'), items = $('gachaItems'); if (!t || !items) return;
+  const lines = Array.isArray(n.lines) ? n.lines : [], kept = Array.isArray(n.kept) ? n.kept : [];
+  t.innerHTML = ico('store',24) + ' Store update';
+  items.innerHTML = `<div class="store-notice">
+    <p>NOVA no longer sells combat power, and real time (1x) is now free for everyone. Gems you spent on items that were retired or became free are back in your wallet at full price:</p>
+    ${lines.length ? `<ul>${lines.map(l => `<li><span>${l.label}</span><b>+${commas(l.gems|0)} ${ico('gem',13)}</b></li>`).join('')}</ul>
+    <p class="sn-total">Total refunded: <b>+${commas(n.refund|0)} ${ico('gem',14)}</b></p>` : ''}
+    ${kept.map(k => `<p class="sn-kept">${ico('fastforward',13)} ${k}</p>`).join('')}
+    <p class="sn-foot">Relics you already own are kept. Crates now open with Crate Keys earned in play (bosses, login day 7, quests).</p>
+  </div>`;
+  const again = $('gachaAgain'); if (again) again.classList.add('hidden');
+  const c = $('gachaClose'); if (c) c.textContent = 'Got it';
+  show('gachaResult');
+  save.storeNotice = null; persist();   // shown exactly once
 }
 
 // ================================================================== GOALS: quests + daily challenges
@@ -2629,7 +2861,7 @@ function commitRun(earned) {
   // battle log: newest first, flags whether premium loot-crate gear was deployed / wave was skipped
   save.battleLog = save.battleLog || [];
   save.battleLog.unshift({ wave:G.bestWave, time:Math.floor(G.time), kills:G.kills, coins:earned,
-                           premium:!!G.premiumUsed, skipped:!!G.skippedStart, ship:save.ship||'vanguard' });
+                           premium:!!G.premiumUsed, skipped:!!G.skippedStart, ship:save.ship||'vanguard', cy:1 });   // cy: coins already at COIN_YIELD
   if (save.battleLog.length > 20) save.battleLog.length = 20;
   // per-ship piloting stats (drives the hangar Mastery challenges)
   const ship = save.ship || 'vanguard', mk = save.mastery;
@@ -2882,6 +3114,8 @@ const DAILY_RULES = {
   waves: [0.60, 0.85, 5, 25],             // most waves actually PLAYED in one run (skip head start excluded)
   coins: [0.25, 0.75, 60, Infinity],      // best single-run coins (battle log)
 };
+// Runs logged before the v2 store pivot (no cy flag) paid ~1/COIN_YIELD more coins per run; scale them to today's yield.
+function preYieldCoins(r) { const c = +(r && r.coins) || 0; return (r && r.cy) ? c : c * COIN_YIELD; }
 function lowQuartile(a) {                      // 25th percentile (linear), needs 3+ values
   const b = a.filter(x => x != null && isFinite(x)).sort((x, y) => x - y);
   if (b.length < 3) return null;
@@ -2890,9 +3124,9 @@ function lowQuartile(a) {                      // 25th percentile (linear), need
 function recentRunQuartiles(s) {
   const log = Array.isArray(s.battleLog) ? s.battleLog : [];
   let rows = (s === save ? rlRead() : (Array.isArray(s.runLog) ? s.runLog : [])).slice(-10).filter(r => r && (+r.wp || 0) >= 1)
-    .map(r => ({ kills: +r.kills || 0, time: +r.sim || 0, level: +r.lvl || 0, waves: +r.wp || 0, coins: +r.coins || 0, bosses: +r.bosses || 0 }));
+    .map(r => ({ kills: +r.kills || 0, time: +r.sim || 0, level: +r.lvl || 0, waves: +r.wp || 0, coins: preYieldCoins(r), bosses: +r.bosses || 0 }));
   if (rows.length < 3) rows = log.slice(0, 10).filter(Boolean).map(r => ({ kills: +r.kills || 0, time: +r.time || 0, level: null,
-    waves: r.skipped ? null : Math.max(0, (+r.wave || 1) - 1), coins: +r.coins || 0, bosses: null }));
+    waves: r.skipped ? null : Math.max(0, (+r.wave || 1) - 1), coins: preYieldCoins(r), bosses: null }));
   const out = {};
   for (const k of ['kills', 'time', 'level', 'waves', 'coins', 'bosses']) out[k] = lowQuartile(rows.map(r => r[k]));
   return out;
@@ -2905,7 +3139,7 @@ function dailyTargets(s) {
     runW = 0; for (const r of log) if (r && !r.skipped) runW = Math.max(runW, (+r.wave || 1) - 1);
   }
   const best = { kills: +B.kills || 0, time: +(L.bestTime || B.time) || 0, level: +L.bestLevel || 0, waves: +runW || 0,
-                 coins: Math.max(0, ...log.slice(0, 20).map(r => +(r && r.coins) || 0)) };
+                 coins: Math.max(0, ...log.slice(0, 20).map(r => r ? preYieldCoins(r) : 0)) };
   const med = recentRunQuartiles(s), T = {};
   for (const k in DAILY_RULES) {
     const [fb, fm, lo, hi] = DAILY_RULES[k];
@@ -2998,7 +3232,7 @@ function rlFinish(earned) {
     for (const k in RL.spd) spd[k] = r1(RL.spd[k]);
     const last = RL.deaths[RL.deaths.length - 1] || { w: G.wave, k: 'unknown' };
     const rec = {
-      v: 1, ts: RL.ts, ver: GAME_VERSION, ship: RL.ship, sw: RL.sw, ew: G.bestWave, wp: G.runWaves || 0,
+      v: 1, cy: 1, ts: RL.ts, ver: GAME_VERSION, ship: RL.ship, sw: RL.sw, ew: G.bestWave, wp: G.runWaves || 0,
       dur: r1(RL.real), wall: Math.round((Date.now() - RL.ts) / 1000), sim: r1(G.time), spd,
       cause: last, deaths: RL.deaths.length, lvl: p.level || 1,
       wpn: (p.weapons || []).map(w => w.key + ':' + w.level + (w.evolved ? 'E' : '')),
@@ -3076,7 +3310,7 @@ $('hangarBtn').onclick  = () => { renderHangar(); show('hangar'); };
 $('statsBtn').onclick   = () => { renderStats('base'); show('stats'); };
 $('dailyClaim').onclick = () => claimDaily();
 $('adReviveBtn').onclick = () => {
-  if (G.adRevived) return;
+  if (G.adRevived || adRevivesLeft() <= 0) return;
   playRewardedAd(() => { G.adRevived = true; doRevive(true); toast(ico('ad',15)+' Free revive!', 1500); });
 };
 $('adDoubleBtn').onclick = () => {
@@ -3094,7 +3328,7 @@ $('relicToggle') && ($('relicToggle').onchange = (e) => { save.useRelics = e.tar
 $('waveUp')   && ($('waveUp').onclick   = () => cycleStartWave(1));
 $('waveDown') && ($('waveDown').onclick = () => cycleStartWave(-1));
 $('skipToggle') && ($('skipToggle').onchange = e => { save.skipOn = e.target.checked; persist(); renderWaveSelect(); });
-$('premiumBtn').onclick = () => { renderP2W(); renderIAP(); refreshWallet(); show('premiumshop'); };
+$('premiumBtn').onclick = () => { renderP2W(); renderCrate(); renderIAP(); refreshWallet(); show('premiumshop'); };
 $('pauseBtn').onclick   = () => pauseGame();
 $('speedBtn') && ($('speedBtn').onclick = () => cycleGameSpeed());
 updateSpeedBtn();
@@ -3116,11 +3350,10 @@ $('autoFiller') && ($('autoFiller').onchange = (e) => {
 });
 $('reviveBtn').onclick  = () => doRevive(false);
 $('claimBtn').onclick   = () => { finalizeRun(); G.state='menu'; hideToast(); hide('gameover'); refreshWallet(); show('menu'); };
-$('pull1').onclick      = () => doPull(1, 10);
-$('pull10').onclick     = () => doPull(10, 90);
-$('pull100')  && ($('pull100').onclick = () => doPull(100, 850));
-$('gachaAgain').onclick = () => doPull(lastPull.n, lastPull.cost);
-$('gachaClose').onclick = () => hide('gachaResult');
+$('pull1')  && ($('pull1').onclick  = () => doPull(1));
+$('pull10') && ($('pull10').onclick = () => doPull(10));
+$('gachaAgain').onclick = () => doPull(lastPull.n);
+$('gachaClose').onclick = () => closeGachaResult();
 document.querySelectorAll('#goals .tab').forEach(t => t.onclick = () => switchGoalTab(t.dataset.tab));
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => hide(b.dataset.close));
 window.addEventListener('keydown', e => {
@@ -3139,6 +3372,9 @@ renderWaveSelect();
 show('menu');
 // fade out the boot splash once the first frames are up
 setTimeout(() => { const sp = $('splash'); if (sp) { sp.classList.add('gone'); setTimeout(() => sp.remove(), 700); } }, 1400);
+// store pivot: clean-rule texts, supporter badge, one-time "Store update" refund notice (v1 -> v2 migration)
+applyCleanRuleText(); updateSupporterBadge();
+setTimeout(() => { try { showStoreNotice(); } catch (_) {} }, 1500);
 // daily login reward pops right after the splash (once per day)
 setTimeout(() => { if (loginDayIndex() !== null) { renderDaily(); show('daily'); } }, 1800);
 
@@ -3164,6 +3400,12 @@ window.NOVA = {
   render, bossKeysFor,
 };
 novaPhase0Exports();
+// store-pivot debug/test handles (Phase 0 B) — separate from the NOVA literal on purpose
+Object.assign(window.NOVA, {
+  migrateSave, SAVE_KEY, SAVE_KEY_V1, SAVE_BACKUP_KEY, SPEEDS, gameSpeedMult, curSpeedIdx, cycleGameSpeed, speedTopOwned, COIN_YIELD,
+  P2W_DEFS, IAP_DEFS, PASS_DEFS, iapBonusPct, gemUsd, doPull, crateOdds, grantCrateKeys, KEY_SOURCES, renderCrate,
+  gemRevivesLeft, adRevivesLeft, REVIVE_CAP, isCleanLoadout, paidCombatBoostsActive, showStoreNotice, renderP2W, renderIAP,
+});
 setTimeout(() => { try { FX.prewarm(); } catch (_) {} }, 700);
 console.log('%cNOVA SURVIVOR loaded ⭐','color:#3df0ff;font-weight:bold');
 
