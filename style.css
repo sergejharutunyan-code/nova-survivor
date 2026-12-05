@@ -751,3 +751,7 @@ h2.danger{color:#ff6b78;text-shadow:0 0 24px rgba(255,77,94,.35);}
   .btn.tile{min-height:46px;}
   .btn.tile > .i{grid-row:1 / span 2;}
 }
+/* Phase-0 review fixes */
+.set-row[hidden]{display:none;}
+.day-tile .key-bonus{display:inline-flex;align-items:center;gap:3px;font-size:10.5px;font-weight:700;color:var(--coin);}
+#reviveBtn .rv-usd{display:inline;margin-left:6px;font-size:10px;}

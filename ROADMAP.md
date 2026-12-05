@@ -23,6 +23,8 @@ analytics.
 | 2026-12-05 | Accepted with the roadmap | #2 the ultimate boss becomes the finale of every 40-wave expedition. #5 wave-skip tiers move to sector starts. #7 coins also buy options. #8 gem ships are balanced as sidegrades. #9 no ×100 pulls. #12 caches fill the late run, and auto-select is retired or repurposed. #13 rerolls cost coins or earned charges, not gems. #17 the special-weapons menu gets something to buy (Phase 3). |
 | — | Kept unchanged | #1 boss every 10th wave · #3 gradual specials · #6 minimal mega-boss gems · #10 short opening range · #11 near-zero base knockback · #14 relic toggle · #16 gold rush / Midas · #18 tiered red dots · #20 v2.0 visuals and Sector Director |
 
+> **Awaiting owner confirmation: how Phase 0 reads #15.** The build counts "paid boosts" as paid *combat* boosts. Runs stay clean with the gem-bought ×2 Coins Forever and the Fast Forward speeds, since those are economy and convenience purchases with no combat power. ×2 Coins does speed up the coin meta, though. If it should void a clean run, add `coinDoubler` to `PAID_COMBAT_KEYS` in game.js and drop "your runs still count as clean" from its shop text.
+
 ---
 
 ## Phase 0 — Repair trust, pivot the store, start measuring  `[~]`  (~2-3 weeks)

@@ -107,7 +107,7 @@
         <div><span>Kills</span><b id="goKills">0</b></div>
         <div><span>Coins earned</span><b id="goCoins">0</b></div>
       </div>
-      <button id="reviveBtn" class="btn gold big">REVIVE <span class="cost"><span class="i" data-ico="gem" data-size="14"></span> <b id="reviveCost">5</b></span></button>
+      <button id="reviveBtn" class="btn gold big">REVIVE <span class="cost"><span class="i" data-ico="gem" data-size="14"></span> <b id="reviveCost">5</b></span><small id="reviveUsd" class="usd-eq rv-usd"></small></button>
       <button id="adReviveBtn" class="btn"><span class="i" data-ico="ad"></span> Free Revive <span class="cost">AD</span></button>
       <button id="adDoubleBtn" class="btn"><span class="i" data-ico="ad"></span> Double Coins <span class="cost">AD</span></button>
       <p id="reviveLeft" class="revive-left"></p>
@@ -232,7 +232,7 @@
       <div class="gacha">
         <div class="gacha-art"><span class="i" data-ico="chest" data-size="40"></span></div>
         <p class="crate-keys"><span class="i" data-ico="cratekey" data-size="18"></span> <b id="crateKeyBal">0</b> Crate Keys</p>
-        <p class="gacha-desc">Each key opens one crate holding <b>one permanent stat relic</b> (damage, hull, move speed, fire rate, magnet, XP gain or crit). No weapons. Keys are <b>earned in play only</b>: 1 per sector boss, 3 per ultimate boss, 1 on login day 7 and 1 for every 2nd lifetime-quest step. They are never sold.</p>
+        <p class="gacha-desc">Each key opens one crate holding <b>one permanent stat relic</b> (damage, hull, move speed, fire rate, magnet, XP gain or crit). No weapons. Keys are <b>earned in play only</b>: 1 per sector boss, 3 per ultimate boss, 1 on login day 7 and 1 for every 2nd step of each quest track. They are never sold.</p>
         <div id="crateOdds" class="crate-odds"></div>
         <div class="gacha-btns">
           <button id="pull1" class="btn gold">Open ×1 <span class="cost"><span class="i" data-ico="cratekey" data-size="13"></span> 1</span></button>
@@ -280,7 +280,7 @@
       <div class="set-list">
         <label class="set-row"><span class="set-txt"><b>Sound effects</b><small>Shots, hits and pickups</small></span><input type="checkbox" id="setSfx" class="set-switch" /></label>
         <label class="set-row set-range"><span class="set-txt"><b>Effects volume</b></span><input type="range" id="setSfxVol" min="0" max="100" step="5" /><output id="setSfxVolOut">80%</output></label>
-        <label class="set-row set-range"><span class="set-txt"><b>Music volume</b><small>Saved now · the soundtrack arrives in a later update</small></span><input type="range" id="setMusicVol" min="0" max="100" step="5" /><output id="setMusicVolOut">70%</output></label>
+        <label class="set-row set-range" id="setMusicRow" hidden><span class="set-txt"><b>Music volume</b><small>Saved now · the soundtrack arrives in a later update</small></span><input type="range" id="setMusicVol" min="0" max="100" step="5" /><output id="setMusicVolOut">70%</output></label>
         <label class="set-row"><span class="set-txt"><b>Reduced effects</b><small>Fewer particles, no screen shake, softer flashes</small></span><input type="checkbox" id="setReduced" class="set-switch" /></label>
         <label class="set-row"><span class="set-txt"><b>Damage numbers</b><small>Floating numbers when you hit enemies</small></span><input type="checkbox" id="setDmg" class="set-switch" /></label>
       </div>

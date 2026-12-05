@@ -1496,7 +1496,7 @@ function updateHUD() {
   $('xpFill').style.width = clamp(p.xp/p.xpNext*100,0,100) + '%';
   $('xpText').textContent = 'Lv ' + p.level;
   $('timeText').textContent = mmss(G.time);
-  $('coinRun').textContent = fmt(G.runCoins);
+  $('coinRun').textContent = fmt(Math.round(G.runCoins));   // same rounding as game over / banked coins
   $('killText').textContent = G.kills;
   const wc = $('waveChip'); if (wc) wc.textContent = G.wave;
 }
@@ -1868,6 +1868,7 @@ function startRun() {
   G.cleanRun     = !G.premiumUsed && !G.skippedStart;
   G.goldRush     = 0;
   if (startWave > 1) applyWaveSkip(startWave);     // auto-leveled head start for skipped runs
+  G.skipLevel0 = G.player.level; G.skipWl0 = Math.max(1, ...G.player.weapons.map(w => w.level));   // dailies count only in-run gains
   G.camX = G.player.x - W/2; G.camY = G.player.y - H/2;
   hide('menu'); hide('gameover'); show('hud'); updateSpeedBtn();
   // skip targets (5, 10, 15…) are boss waves — start the boss event instead of silently passing it
@@ -2241,13 +2242,15 @@ const PASS_DEFS = [
   { key:'adFree',    usd:3.99, icon:'ad',    name:'Ad-Free Pass',
     desc:'Every rewarded-ad button (free gems, free revive, double coins) gives its reward instantly, with no ad. One-time purchase.' },
   { key:'supporter', usd:4.99, icon:'crown', name:'Supporter Pack', gems:150,
-    desc:'Ad-Free Pass + 150 gems + a Supporter badge on the main menu. No combat power — just thanks for backing NOVA.' },
+    desc:'Ad-Free Pass + 150 gems + a Supporter badge on the main menu. No combat power — just thanks for backing NOVA.',
+    upgUsd:0.99, upgDesc:'You already own the Ad-Free Pass, so this upgrade is just 150 gems + a Supporter badge on the main menu. No combat power.' },
 ];
 const usd = (v) => '$' + v.toFixed(2);
 const IAP_BASE_RATE = IAP_DEFS[0].gems / IAP_DEFS[0].usd;                                       // gems per $ of the smallest pack
 const BEST_USD_PER_GEM = Math.min(...IAP_DEFS.map(d => d.usd / d.gems));                        // best (biggest-pack) rate
 function iapBonusPct(d) { return Math.round(((d.gems / d.usd) / IAP_BASE_RATE - 1) * 100); }
-function gemUsd(g) { return '≈ ' + usd(g * BEST_USD_PER_GEM); }                                // approximate real-money equivalent
+const WORST_USD_PER_GEM = Math.max(...IAP_DEFS.map(d => d.usd / d.gems));                       // smallest-pack rate
+function gemUsd(g) { return '≈ ' + usd(g * BEST_USD_PER_GEM) + '–' + usd(g * WORST_USD_PER_GEM); }   // real-money range: biggest pack .. smallest pack
 function gemCostBtn(cost) { return `<span class="gc-row">${ico('gem',14)} ${fmt(cost)}</span><small class="usd-eq">${gemUsd(cost)}</small>`; }
 
 function renderP2W() {
@@ -2302,10 +2305,12 @@ function renderIAP() {
   // passes (breadth, not power)
   for (const d of PASS_DEFS) {
     const owned = d.key === 'adFree' ? noAds : !!save.supporter;
+    const upg = d.key === 'supporter' && !owned && !!save.adFree && d.upgUsd != null;   // already own Ad-Free: upgrade price
+    const price = upg ? d.upgUsd : d.usd;
     const el = document.createElement('div'); el.className = 'shop-item pass-item';
     el.innerHTML = `<div class="ic">${ico(d.icon,26)}</div>
-      <div class="info"><h4>${d.name} ${owned ? '<span class="lvltag">OWNED</span>' : ''}</h4><p>${d.desc}</p></div>
-      <button class="gemcost" ${owned ? 'disabled' : ''}>${owned ? 'OWNED' : usd(d.usd)}</button>`;
+      <div class="info"><h4>${d.name} ${owned ? '<span class="lvltag">OWNED</span>' : ''}</h4><p>${upg ? d.upgDesc : d.desc}</p></div>
+      <button class="gemcost" ${owned ? 'disabled' : ''}>${owned ? 'OWNED' : usd(price)}</button>`;
     if (!owned) el.querySelector('button').onclick = () => simulatedPurchase(d.key, () => {
       save.adFree = 1;
       if (d.key === 'supporter') { save.supporter = 1; save.gems += d.gems || 0; }
@@ -2378,7 +2383,8 @@ function renderHangar() {
     const el = document.createElement('div'); el.className = 'shop-item' + (sel ? ' selected-ship' : '');
     const btn = sel ? '<button disabled>EQUIPPED</button>'
       : owned ? '<button>EQUIP</button>'
-      : `<button class="${d.cur==='gems'?'gemcost':''}">${ico(d.cur==='gems'?'gem':'coin',14)} ${fmt(d.cost)}</button>`;
+      : d.cur === 'gems' ? `<button class="gemcost">${gemCostBtn(d.cost)}</button>`
+      : `<button>${ico('coin',14)} ${fmt(d.cost)}</button>`;
     el.innerHTML = `<canvas class="ship-cv" width="144" height="144" data-ship="${key}"></canvas>
       <div class="info">
         <h4>${d.name} <span class="ship-role">${d.role}</span></h4>
@@ -2428,7 +2434,7 @@ function renderDaily() {
     : 'Claim a reward each day you play — missed days never reset it';
   $('dailyGrid').innerHTML = LOGIN_REWARDS.map((r, i) => {
     const cls = i < idx ? 'past' : i === idx ? 'today' : '';
-    return `<div class="day-tile ${cls}"><span class="d">Day ${i+1}</span>${ico(r.gems?'gem':'coin',22)}<b>${r.gems||r.coins}</b></div>`;
+    return `<div class="day-tile ${cls}"><span class="d">Day ${i+1}</span>${ico(r.gems?'gem':'coin',22)}<b>${r.gems||r.coins}</b>${i === 6 ? `<small class="key-bonus">+1 ${ico('cratekey',13)} Key</small>` : ''}</div>`;
   }).join('');
 }
 function claimDaily() {
@@ -2672,6 +2678,7 @@ function renderReviveButtons() {
     rb.style.display = gl > 0 ? 'flex' : 'none';
     rb.disabled = false; rb.style.opacity = save.gems >= cost ? 1 : .5;
     const rc = $('reviveCost'); if (rc) rc.textContent = cost;
+    const ru = $('reviveUsd'); if (ru) ru.textContent = gemUsd(cost);
   }
   const ab = $('adReviveBtn');
   if (ab) { ab.style.display = al > 0 ? 'flex' : 'none'; const c = ab.querySelector('.cost'); if (c) c.textContent = noAds ? 'FREE' : 'AD'; }
@@ -2757,11 +2764,11 @@ function questRunContribution(f, earned) {
 const CHAL_POOL = [
   { id:'kills',  stat:'kills',       icon:'skull', verb:'Defeat',             unit:'enemies', base:80,  reward:12 },
   { id:'time',   stat:'time',        icon:'clock', verb:'Survive',            unit:'seconds', base:90,  reward:12 },
-  { id:'level',  stat:'level',       icon:'starburst', verb:'Reach level',        unit:'',        base:9,   reward:10 },
+  { id:'level',  stat:'level',       icon:'starburst', verb:'Reach level',        unit:'',        base:9,   reward:10, note:'skipped waves don\'t count' },
   { id:'waves',  stat:'waves',       icon:'fastforward', verb:'Clear',              unit:'waves',   base:5,   reward:12, note:'skipped waves don\'t count' },
   { id:'coins',  stat:'coins',       icon:'coin', verb:'Collect',            unit:'coins',   base:150, reward:10 },
   { id:'boss',   stat:'bosses',      icon:'boss', verb:'Kill',               unit:'boss(es)',base:1,   reward:14 },
-  { id:'weapon', stat:'weaponLevel', icon:'gun', verb:'Get a weapon to Lv', unit:'',        base:5,   reward:10 },
+  { id:'weapon', stat:'weaponLevel', icon:'gun', verb:'Get a weapon to Lv', unit:'',        base:5,   reward:10, note:'skipped waves don\'t count' },
 ];
 
 // ---- Mastery tier — one-time achievements tied to specific weapons & ships.
@@ -2833,10 +2840,11 @@ function runValue(stat) {
     case 'time':        return Math.floor(G.time);
     case 'waves':       return G.runWaves || 0;              // waves actually cleared this run (skip head start excluded)
     case 'wave':        return (G.runWaves || 0) + 1;        // legacy 'reach wave N' sets: as if started from wave 1
-    case 'coins':       return Math.floor(G.runCoins);
-    case 'level':       return G.player.level;
+    case 'coins':       return Math.round(G.runCoins);
+    case 'level':       return G.skippedStart ? 1 + Math.max(0, G.player.level - (G.skipLevel0 | 0)) : G.player.level;   // skip head start excluded
     case 'bosses':      return G.bossesKilled;
-    case 'weaponLevel': return Math.max(1, ...G.player.weapons.map(w=>w.level));
+    case 'weaponLevel': { const wl = Math.max(1, ...G.player.weapons.map(w=>w.level));
+                          return G.skippedStart ? 1 + Math.max(0, wl - (G.skipWl0 | 0)) : wl; }
   }
   return 0;
 }
@@ -3112,7 +3120,7 @@ const DAILY_RULES = {
   time:  [0.50, 0.85, 75, 480],           // longest survival (s)
   level: [0.65, 0.90, 7, 40],             // best level
   waves: [0.60, 0.85, 5, 25],             // most waves actually PLAYED in one run (skip head start excluded)
-  coins: [0.25, 0.75, 60, Infinity],      // best single-run coins (battle log)
+  coins: [0.25, 0.75, Math.round(45 * COIN_YIELD), Infinity],   // best single-run coins; floor ~15 at today's yield (~wave 7-8 fresh)
 };
 // Runs logged before the v2 store pivot (no cy flag) paid ~1/COIN_YIELD more coins per run; scale them to today's yield.
 function preYieldCoins(r) { const c = +(r && r.coins) || 0; return (r && r.cy) ? c : c * COIN_YIELD; }
@@ -3156,14 +3164,16 @@ function dailyTargets(s) {
   return T;
 }
 // Old saves keyed dailies/login/ad counters by the UTC date while the countdown used local midnight.
-// One-time switch to the local date: a key equal to TODAY'S UTC date means "already handled today",
-// so it is relabelled to today's local date (no lost and no double-claimed day). Today's old,
+// One-time switch to the local date: a key equal to TODAY'S UTC date means "already handled today".
+// West of UTC (UTC date ahead of local) it is relabelled to today's local date, so it can't be claimed twice.
+// East of UTC (local date ahead) the UTC date already equals local YESTERDAY, so it is left as is: the pilot
+// may claim on the new local day (one claim per UTC day before the switch, one per local day after). Today's old,
 // compounded challenge set is re-targeted if nothing in it was claimed yet (progress carries over).
 function dailyClockMigrate() {
   if (save.clock === 'local') return;
   try {
     const utc = new Date().toISOString().slice(0, 10), loc = todayStr();
-    if (utc !== loc) {
+    if (utc > loc) {
       if (save.daily && save.daily.date === utc) save.daily.date = loc;
       if (save.login && save.login.last === utc) save.login.last = loc;
       if (save.adGems && save.adGems.date === utc) save.adGems.date = loc;
