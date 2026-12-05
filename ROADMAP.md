@@ -1,0 +1,140 @@
+# NOVA SURVIVOR — Roadmap
+
+The plan we follow, based on the research report
+[Survivors genre depth and strategy](reports/Survivors%20genre%20depth%20and%20strategy.md).
+
+**The thesis.** Reward clocks get players to run ten. Decisions keep run ten interesting. NOVA already
+has the clocks. The plan finishes the run, gives every pick a cost, and swaps stat grinding for new
+options. It also sells breadth, not power.
+
+Legend: `[x]` done · `[~]` in progress · `[ ]` to do. Sizes are rough estimates for one developer.
+Each exit test names its data source: the bot (`tools/bot`), the local run log, playtests, or
+analytics.
+
+---
+
+## Decision log
+
+| Date | Decision | Outcome |
+|---|---|---|
+| 2026-12-05 | **#4 Default game speed** | **Real time (1.0×) becomes the free default.** Slower "Calm" speeds (0.67×, 0.33×) stay free for accessibility. Only speeds above real time may be sold. |
+| 2026-12-05 | **#19 Monetization** | **Sell breadth, not power.** Retire paid power and paid random items before real billing ships. Refund earned gems spent on retired items. Revenue comes from opt-in ads, ad removal or a supporter pack, ship and content packs priced as sidegrades, and cosmetics. |
+| 2026-12-05 | **#15 Clean runs** | **Clean = crate relics off and no paid boosts active.** Gem ships are allowed. |
+| 2026-12-05 | Accepted with the roadmap | #2 the ultimate boss becomes the finale of every 40-wave expedition. #5 wave-skip tiers move to sector starts. #7 coins also buy options. #8 gem ships are balanced as sidegrades. #9 no ×100 pulls. #12 caches fill the late run, and auto-select is retired or repurposed. #13 rerolls cost coins or earned charges, not gems. #17 the special-weapons menu gets something to buy (Phase 3). |
+| — | Kept unchanged | #1 boss every 10th wave · #3 gradual specials · #6 minimal mega-boss gems · #10 short opening range · #11 near-zero base knockback · #14 relic toggle · #16 gold rush / Midas · #18 tiered red dots · #20 v2.0 visuals and Sector Director |
+
+---
+
+## Phase 0 — Repair trust, pivot the store, start measuring  `[~]`  (~2-3 weeks)
+
+**Trust**
+- [ ] 0.1 Daily challenges scale with the player's own records instead of compounding 35% per day.
+      The weapon-level template clamps to the weapon maximum (7). The day key and the reset
+      countdown use the same clock.
+- [ ] 0.2 A missed login day pauses the streak instead of resetting it.
+- [ ] 0.3 Veteran quest credit needs a minimum wave. Wave-skip starts no longer satisfy "reach wave"
+      dailies.
+- [ ] 0.4 Knockback and drag decay use time, not frames, so the speed tier can't change physics.
+- [ ] 0.5 Settings screen with mute, music and SFX volume, reduced effects, and a damage-number toggle.
+
+**Measuring**
+- [ ] 0.6 A local run log in localStorage records end wave, duration, cause of death, cards offered and
+      taken, rerolls and purchases. An export button lets testers share it.
+- [ ] 0.7 Commit the headless bot harness to `tools/bot` so every later phase can be measured.
+
+**Store pivot (decisions #4, #19, #15)**
+- [ ] 0.8 Real time is the free default; Calm 0.67× and 0.33× are free; only tiers above real time
+      are premium. Retune coin yield and prices so meta progress per real hour stays roughly constant.
+- [ ] 0.9 Stop selling power: Mega Damage, VIP, Guardian Angel and Starting Arsenal are no longer
+      sold. Save migration v2 refunds gems at purchase price and converts owned speed tiers.
+- [ ] 0.10 Crates become earn-only, opened with keys earned in play. Odds and the pity rule are shown
+      before every pull, ×100 pulls are removed, and descriptions are honest.
+- [ ] 0.11 Paid revives are capped per run.
+- [ ] 0.12 Sovereign and the other gem ships become sidegrades, not strict upgrades.
+- [ ] 0.13 Breadth store: an ad-removal or supporter pack (billing still simulated), real-money
+      equivalents for gem packs, and honest IAP labels.
+- [ ] 0.14 Clean runs follow decision #15 in the Purist quest and the battle log.
+
+**Exit tests:** the bot replays 30 days and a median save can claim every daily (bot). Odds show
+before every pull (manual check). An old v1 save migrates with correct refunds (scripted test).
+Run-log export works (manual). A 60-wave soak shows zero console errors (bot).
+
+## Phase 1a — A finite, winnable run  `[ ]`  (~3-5 weeks)
+
+- [ ] 1.1 A 40-wave **expedition**: four sectors, with the **ultimate boss at wave 40 as the
+      finale**. Add a victory screen and a first-clear unlock, then a choice to extract or continue
+      into Endless, which keeps today's scaling.
+- [ ] 1.2 Patterned sector bosses, using lighter, telegraphed versions of the ultimate patterns: one
+      per sector theme.
+- [ ] 1.3 Wave-skip tiers at sector starts (11, 21, 31), or start at any cleared sector.
+- [ ] 1.4 Retune coins per expedition and re-pace the lifetime quests (Ascendant L53, Boss Hunter 144).
+- [ ] 1.5 First-session pass:
+      - first level-up within about 15 seconds
+      - a guaranteed reward at the first boss
+      - an unlock on the first death
+      - a controls hint
+      - no store prompt before run 3
+- [ ] 1.6 Music and reward sound, procedural with WebAudio (no assets, no build step). Tracks for the
+      menu, sectors, bosses and the finale; reward sounds for level-up, cache, evolution and victory.
+- [ ] 1.7 Performance safety: automatic quality steps (alive cap, effects budget) on slow devices.
+- [ ] Later: one signature hazard or objective per sector (asteroid field, salvage, risk beacons).
+
+**Exit tests:** the median expedition lasts 12-16 minutes including bosses at real time (bot). Most
+mid saves reach the finale (bot). Frame rate stays stable at wave 40 on a ~$150 Android phone (owner
+device test).
+
+## Phase 1b — Validate the default speed  `[ ]`  (~1 week)
+
+- [ ] Run 5-10 moderated first-session playtests at 1.0× and 0.67× on a mid-range Android phone, then
+      lock the default (playtests).
+
+## Phase 2 — Every pick costs something  `[ ]`  (~4-6 weeks core)
+
+- [ ] 2.1 Earned Banish, Skip and Lock charges. Rerolls cost coins or charges, not gems.
+- [ ] 2.2 Boss **caches** offer one of three modules with a guaranteed floor. Evolutions happen only
+      when a cache opens with the recipe met. Recipes get harder, and the codex hints at undiscovered
+      recipes instead of announcing them.
+- [ ] 2.3 Forks at weapon level 4 for Nova Pulse, Aegis Orbs and Rail Beam (two behaviours each), each
+      with its own amplifier, so Overcharge stops being Blaster-only.
+- [ ] Later: forks for all 7 weapons, elites that carry caches, "super modules" from card pairs,
+      trade-off cards (including crit damage), and a between-sector refit.
+
+**Exit tests:** a cache or real decision at least every ~90 s through wave 40 (bot, run log). No
+weapon family dominates kill share (bot). Banish and lock get used (run log).
+
+## Phase 3 — Options over numbers  `[ ]`  (~2-3 months)
+
+- [ ] 3.1 Ship rules: one rule-changing passive and a real trade-off per ship.
+- [ ] 3.2 A **per-ship Threat ladder** of 10 rungs, unlocked by clearing the expedition. Each rung
+      changes composition: earlier affixes, elite waves, a two-boss finale, two cards instead of three.
+      Rungs pay reward multipliers.
+- [ ] 3.3 A quest board that unlocks content (weapons, forks, modules, passives, mutators, cosmetics)
+      gated by feats. Target about 40 unlocks in a new player's first 20 hours.
+- [ ] 3.4 The coin shop sells options (charges, forks in the special-weapons menu), a respec, and a meta
+      toggle for ladder runs.
+- [ ] Later: a salvage beacon that banks one module per run, sector mutators, cosmetics.
+
+**Exit tests:** 5 ships × 10 rungs live. About 40 unlocks in the first 20 hours, roughly one per 30
+minutes (playtest logs).
+
+## Phase 4 — Real billing, analytics and a content calendar  `[ ]`  (~4-6 weeks, then ongoing)
+
+- [ ] 4.1 Real billing through Play Billing via a Capacitor plugin, hosted receipt validation, and
+      cloud save via Play Games saved games.
+- [ ] 4.2 Opt-in analytics with a consent prompt and a Play data-safety entry.
+- [ ] 4.3 A weekly seeded challenge with rotating modifiers, plus a shareable result code.
+- [ ] 4.4 A content drop every 2-3 months: a ship, a sector mechanic, 2-3 weapons, and the quests that
+      unlock them.
+- [ ] 4.5 Cosmetics and an evergreen season log, with no countdowns.
+
+**Exit tests:** soft-launch D1 near 26-30% and D7 measured against the 4% median and 12% top decile.
+ARPDAU and conversion for the breadth store. Store reviews free of pay-to-win complaints (analytics,
+store).
+
+## Launch track (runs in parallel)
+
+- [ ] The GitHub Pages web build serves as a free demo that links to the Play listing.
+- [ ] A Discord server or subreddit from Phase 1 to recruit playtesters and collect run logs.
+- [ ] A Play soft launch in one or two small markets after Phase 2, with analytics live.
+- [ ] A store page before global launch: short-run hook, 15-second clip, and the "no energy, no hard
+      paywall" promise.
