@@ -23,43 +23,61 @@ analytics.
 | 2026-12-05 | Accepted with the roadmap | #2 the ultimate boss becomes the finale of every 40-wave expedition. #5 wave-skip tiers move to sector starts. #7 coins also buy options. #8 gem ships are balanced as sidegrades. #9 no ×100 pulls. #12 caches fill the late run, and auto-select is retired or repurposed. #13 rerolls cost coins or earned charges, not gems. #17 the special-weapons menu gets something to buy (Phase 3). |
 | — | Kept unchanged | #1 boss every 10th wave · #3 gradual specials · #6 minimal mega-boss gems · #10 short opening range · #11 near-zero base knockback · #14 relic toggle · #16 gold rush / Midas · #18 tiered red dots · #20 v2.0 visuals and Sector Director |
 
-> **Awaiting owner confirmation: how Phase 0 reads #15.** The build counts "paid boosts" as paid *combat* boosts. Runs stay clean with the gem-bought ×2 Coins Forever and the Fast Forward speeds, since those are economy and convenience purchases with no combat power. ×2 Coins does speed up the coin meta, though. If it should void a clean run, add `coinDoubler` to `PAID_COMBAT_KEYS` in game.js and drop "your runs still count as clean" from its shop text.
+> **How #15 is implemented.** ×2 Coins is the only boost still sold, so it gets an on/off switch in Loadout,
+> like relics, and must be off for a clean run. Fast Forward does not affect clean, because faster is
+> harder, not stronger. Gem ships are allowed.
+>
+> **Open for the owner:** the Supporter Pack is offered as a $0.99 upgrade to Ad-Free owners
+> (simulated). Crate Key amounts are first-pass: 1 per sector boss, 3 per ultimate, day 7 of the
+> login cycle, and every 2nd step of each quest track.
 
 ---
 
-## Phase 0 — Repair trust, pivot the store, start measuring  `[~]`  (~2-3 weeks)
+## Phase 0 — Repair trust, pivot the store, start measuring  `[x]`  (done 2026-12-05)
 
 **Trust**
-- [ ] 0.1 Daily challenges scale with the player's own records instead of compounding 35% per day.
+- [x] 0.1 Daily challenges scale with the player's own records instead of compounding 35% per day.
       The weapon-level template clamps to the weapon maximum (7). The day key and the reset
       countdown use the same clock.
-- [ ] 0.2 A missed login day pauses the streak instead of resetting it.
-- [ ] 0.3 Veteran quest credit needs a minimum wave. Wave-skip starts no longer satisfy "reach wave"
+- [x] 0.2 A missed login day pauses the streak instead of resetting it.
+- [x] 0.3 Veteran quest credit needs a minimum wave. Wave-skip starts no longer satisfy "reach wave"
       dailies.
-- [ ] 0.4 Knockback and drag decay use time, not frames, so the speed tier can't change physics.
-- [ ] 0.5 Settings screen with mute, music and SFX volume, reduced effects, and a damage-number toggle.
+- [x] 0.4 Knockback and drag decay use time, not frames, so the speed tier can't change physics.
+- [x] 0.5 Settings screen with mute, music and SFX volume, reduced effects, and a damage-number toggle.
 
 **Measuring**
-- [ ] 0.6 A local run log in localStorage records end wave, duration, cause of death, cards offered and
+- [x] 0.6 A local run log in localStorage records end wave, duration, cause of death, cards offered and
       taken, rerolls and purchases. An export button lets testers share it.
-- [ ] 0.7 Commit the headless bot harness to `tools/bot` so every later phase can be measured.
+- [x] 0.7 Commit the headless bot harness to `tools/bot` so every later phase can be measured.
 
 **Store pivot (decisions #4, #19, #15)**
-- [ ] 0.8 Real time is the free default; Calm 0.67× and 0.33× are free; only tiers above real time
+- [x] 0.8 Real time is the free default; Calm 0.67× and 0.33× are free; only tiers above real time
       are premium. Retune coin yield and prices so meta progress per real hour stays roughly constant.
-- [ ] 0.9 Stop selling power: Mega Damage, VIP, Guardian Angel and Starting Arsenal are no longer
+- [x] 0.9 Stop selling power: Mega Damage, VIP, Guardian Angel and Starting Arsenal are no longer
       sold. Save migration v2 refunds gems at purchase price and converts owned speed tiers.
-- [ ] 0.10 Crates become earn-only, opened with keys earned in play. Odds and the pity rule are shown
+- [x] 0.10 Crates become earn-only, opened with keys earned in play. Odds and the pity rule are shown
       before every pull, ×100 pulls are removed, and descriptions are honest.
-- [ ] 0.11 Paid revives are capped per run.
-- [ ] 0.12 Sovereign and the other gem ships become sidegrades, not strict upgrades.
-- [ ] 0.13 Breadth store: an ad-removal or supporter pack (billing still simulated), real-money
+- [x] 0.11 Paid revives are capped per run.
+- [x] 0.12 Sovereign and the other gem ships become sidegrades, not strict upgrades.
+- [x] 0.13 Breadth store: an ad-removal or supporter pack (billing still simulated), real-money
       equivalents for gem packs, and honest IAP labels.
-- [ ] 0.14 Clean runs follow decision #15 in the Purist quest and the battle log.
+- [x] 0.14 Clean runs follow decision #15 in the Purist quest and the battle log.
 
 **Exit tests:** the bot replays 30 days and a median save can claim every daily (bot). Odds show
 before every pull (manual check). An old v1 save migrates with correct refunds (scripted test).
 Run-log export works (manual). A 60-wave soak shows zero console errors (bot).
+
+**Results:**
+- **Dailies:** `tools/bot/dailies.js` passes 30 of 30 days for new, fresh, mid and strong saves.
+- **Migration:** five v1 purchase mixes migrate with exact refunds, run once only, and keep a backup.
+- **Odds:** the odds and the pity rule show before every pull, and a 2M-pull simulation matches them.
+- **Knockback:** push distance is now the same at 30-120 fps and at every speed from 0.33× to 1.67×.
+- **Coins:** COIN_YIELD 0.34 keeps coins per real minute within 2% of the old ⅓-speed default over
+  waves 1-30. Coins drop as whole values, so every pickup counts.
+- **Soaks:** 30- and 60-wave soaks show 0 console errors.
+- **Reviews:** two independent reviewers found no blockers, and every finding was fixed.
+- **Deploy:** the Pages deploy now rebuilds `nova-survivor.html`, so a stale single-file build can't
+  ship.
 
 ## Phase 1a — A finite, winnable run  `[ ]`  (~3-5 weeks)
 

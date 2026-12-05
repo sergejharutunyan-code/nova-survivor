@@ -299,6 +299,7 @@ const G = {
 // Derived starting stats from all permanent sources (meta + premium + relics + ship).
 // Shared by newPlayer() and the Loadout/Stats screen so they never drift apart.
 // loot-crate relics are "premium equipment" — only deployed while the player leaves them switched on
+function coinDoublerActive() { return !!(save.p2w && save.p2w.coinDoubler) && save.useCoinDoubler !== false; }
 function relicsActive() { return save.useRelics !== false && Object.values(save.relics).some(v => v > 0); }
 function baseStats() {
   const m = save.meta, p = save.p2w;
@@ -311,7 +312,7 @@ function baseStats() {
     damageMult:   (1 + m.might*0.06 + r.dmg*0.03) * (1 + (mod.dmg||0)),
     fireRateMult: (1 + m.haste*0.04 + r.firerate*0.02) * (1 + (mod.fire||0)),
     pickupRange:  (75 + m.magnet*8 + r.magnet*5) * (1 + (mod.magnet||0)),
-    coinMult:     (1 + m.greed*0.06) * (p.coinDoubler?2:1),
+    coinMult:     (1 + m.greed*0.06) * (coinDoublerActive() ? 2 : 1),
     xpMult:       (1 + r.xp*0.02) * (1 + (mod.xp||0)),
     crit:         0.05 + r.crit*0.01 + (mod.crit||0),
     critMult:     2.1,
@@ -840,8 +841,13 @@ function killEnemy(e) {
   // coin drops (bosses & elites always drop a handful; ultimates a hoard)
   const coinN = e.ultra ? 48 : e.boss ? 12 : e.elite ? 3 : 1;
   if (e.boss || e.elite || Math.random() < e.coin) {
-    for (let i=0;i<coinN;i++)
-      G.coins.push({ x:e.x+rand(-e.r,e.r), y:e.y+rand(-e.r,e.r), vx:rand(-50,50), vy:rand(-50,50), v: (e.ultra?5:e.boss?2:1)*(e.coinV||1), r:6 });
+    // COIN_YIELD is applied here with stochastic rounding (same expected value): every coin that drops is worth
+    // at least 1, so each pickup visibly moves the counter instead of adding an invisible 0.34.
+    const per = (e.ultra?5:e.boss?2:1) * (e.coinV||1) * COIN_YIELD, base = Math.floor(per), frac = per - base;
+    for (let i=0;i<coinN;i++) {
+      const v = base + (Math.random() < frac ? 1 : 0);
+      if (v > 0) G.coins.push({ x:e.x+rand(-e.r,e.r), y:e.y+rand(-e.r,e.r), vx:rand(-50,50), vy:rand(-50,50), v, r:6 });
+    }
   }
   // splitter — bursts into fast swarmlings
   if (e.splits && !e.isChild) {
@@ -1433,7 +1439,7 @@ function update(dt) {
       const a = Math.atan2(p.y-c.y, p.x-c.x), pull = 340;
       c.x += Math.cos(a)*pull*dt; c.y += Math.sin(a)*pull*dt;
     }
-    if (d2 < (p.r+8)*(p.r+8)) { c.dead = true; FX.coinPop(c.x, c.y); G.runCoins += c.v * p.coinMult * COIN_YIELD; SFX.coin(); }
+    if (d2 < (p.r+8)*(p.r+8)) { c.dead = true; FX.coinPop(c.x, c.y); G.runCoins += c.v * p.coinMult; SFX.coin(); }
   }
 
   // particles & text
@@ -2229,7 +2235,7 @@ const P2W_DEFS = [
   { key:'speedPlus',   icon:'fastforward', name:'Fast Forward', cost:540, step:3, max:2,
     desc:'Unlock speeds above real time: tier 1 adds 1.33x, tier 2 adds 1.67x. Real time (1x) and Calm 0.67x / 0.33x are always free. Switch any time with the in-run speed button.' },
   { key:'coinDoubler', icon:'coin', name:'×2 Coins — Forever', cost:100, once:true,
-    desc:'Permanently double all coins earned. Economy only: no combat power, and your runs still count as clean.' },
+    desc:'Permanently double all coins earned. Economy only, no combat power. Switch it off in Loadout for a clean run.' },
 ];
 // simulated IAP — `usd` is the list price; bonus labels are COMPUTED against the smallest pack so they stay honest
 const IAP_DEFS = [
@@ -2533,7 +2539,7 @@ function renderStats(mode='base') {
   }
 
   // premium-relic deploy toggle reflects the saved setting
-  const rt = $('relicToggle'); if (rt) rt.checked = save.useRelics !== false;
+  const rt = $('relicToggle'); if (rt) rt.checked = save.useRelics !== false; applyCleanRuleText();
   // battle log — recent runs tagged CLEAN vs PREMIUM (loot-crate gear) and SKIP
   const log = $('battleLog');
   if (log) {
@@ -2691,17 +2697,21 @@ function renderReviveButtons() {
 }
 
 // ---- CLEAN RUNS (0.14, decision #15) — the ONE place that decides it.
-// Clean = crate relics switched off AND no paid combat boosts active. Gem ships, ×2 Coins and Fast Forward
-// speeds do not affect it. After the v2 pivot no combat boost is sold; legacy ones are refunded and zeroed.
+// Clean (owner decision #15) = crate relics switched off AND no premium-shop boost active. ×2 Coins is the one
+// boost still sold, so it has its own on/off switch (save.useCoinDoubler). Gem ships and Fast Forward speeds
+// (faster is harder, not stronger) do not affect it. Legacy combat boosts are refunded and zeroed by migrateSave.
 const PAID_COMBAT_KEYS = ['megaDmg', 'vip', 'guardian', 'arsenal'];
 function paidCombatBoostsActive() { const p = save.p2w || {}; return PAID_COMBAT_KEYS.filter(k => (p[k] | 0) > 0); }
-function isCleanLoadout() { return !relicsActive() && paidCombatBoostsActive().length === 0; }
-const CLEAN_RULE = 'crate relics off and no paid combat boosts; gem ships, ×2 Coins and Fast Forward are allowed';
+function isCleanLoadout() { return !relicsActive() && !coinDoublerActive() && paidCombatBoostsActive().length === 0; }
+const CLEAN_RULE = 'crate relics off and ×2 Coins off (no paid boosts); gem ships and Fast Forward are allowed';
 function applyCleanRuleText() {
   const purist = QUEST_FIELDS.find(q => q.id === 'purist');
   if (purist) purist.unit = 'in a clean run (crate relics off, no paid boosts), from Wave 1';
   const lbl = document.querySelector('#relicToggle + span') || document.querySelector('.relic-toggle > span');
   if (lbl) lbl.innerHTML = 'Deploy crate relics — switch off for a <b>CLEAN</b> run. Clean = ' + CLEAN_RULE + '.';
+  const ct = $('coinDoublerToggle'), row = ct && ct.closest('label');
+  if (row) row.hidden = !(save.p2w && save.p2w.coinDoubler);
+  if (ct) ct.checked = save.useCoinDoubler !== false;
 }
 
 // ---- one-time "Store update" modal after the v1 -> v2 migration (reuses the reward popup)
@@ -3335,6 +3345,7 @@ $('adDoubleBtn').onclick = () => {
 $('goalsBtn').onclick   = () => { renderGoals(); show('goals'); };
 $('metaBtn').onclick    = () => { renderMeta(); renderSkip(); renderWeaponCodex(); refreshWallet(); show('metashop'); };
 $('relicToggle') && ($('relicToggle').onchange = (e) => { save.useRelics = e.target.checked; persist(); if (G.state === 'menu') renderStats(); });
+$('coinDoublerToggle') && ($('coinDoublerToggle').onchange = (e) => { save.useCoinDoubler = e.target.checked; persist(); if (G.state === 'menu') renderStats(); });
 $('waveUp')   && ($('waveUp').onclick   = () => cycleStartWave(1));
 $('waveDown') && ($('waveDown').onclick = () => cycleStartWave(-1));
 $('skipToggle') && ($('skipToggle').onchange = e => { save.skipOn = e.target.checked; persist(); renderWaveSelect(); });

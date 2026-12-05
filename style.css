@@ -611,6 +611,7 @@ h2.danger{color:#ff6b78;text-shadow:0 0 24px rgba(255,77,94,.35);}
 .relic-toggle{display:flex;align-items:center;gap:10px;width:var(--content);font-size:12.5px;font-weight:600;color:var(--dim);cursor:pointer;line-height:1.45;text-align:left;
   padding:10px 12px;border-radius:12px;border:1px solid var(--hair);background:rgba(14,19,30,.6);}
 .relic-toggle b{color:var(--ok);}
+.relic-toggle[hidden]{display:none;}
 .relic-toggle > span{flex:1;min-width:0;}
 .bl-prem{color:var(--coin)!important;} .bl-clean{color:var(--ok)!important;} .bl-skip{color:var(--violet)!important;}
 /* ---- Phase 0: settings overlay, menu gear, run-log export ---- */
