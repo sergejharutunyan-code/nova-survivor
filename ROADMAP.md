@@ -104,6 +104,16 @@ Run-log export works (manual). A 60-wave soak shows zero console errors (bot).
 mid saves reach the finale (bot). Frame rate stays stable at wave 40 on a ~$150 Android phone (owner
 device test).
 
+**Results (bot, 12 seeds per profile, 1.0x; details in `tools/bot/README.md`, "Phase 1a tuning"):**
+- **Length:** the median mid expedition takes 14.5 minutes including bosses (15.5 for cleared runs).
+- **Finale:** 67% of mid saves reach and clear it. Strong saves clear it 100% of the time. Fresh saves
+  get past wave 10 75% of the time and never reach wave 40.
+- **Boss fights:** the median mid fight lasts 33, 69 and 57 s at waves 10, 20 and 30. The wave-40
+  ultimate lasts 81 s. Boss HP rose: `TUNE` bossHp 5.5, bossEase 0.7, ultraHp 1.7.
+- **Coins:** coins per minute over waves 1-30 are within 1% of Phase 0 on the same bot. The first level-up
+  on a fresh save comes at 13 s.
+- **Still open:** the owner's phone frame-rate test.
+
 ## Phase 1b — Validate the default speed  `[ ]`  (~1 week)
 
 - [ ] Run 5-10 moderated first-session playtests at 1.0× and 0.67× on a mid-range Android phone, then

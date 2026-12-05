@@ -23,7 +23,7 @@ function next() {
     ch.on('close', (code) => {
       running--; done++;
       let summary = '';
-      try { const r = JSON.parse(fs.readFileSync(out)); summary = r.dead ? `died w${r.deathWave}` : r.stalled ? `stalled w${r.lastWave}` : `reached w${r.lastWave}`; summary += ` (${r.wallSec.toFixed(0)}s, err=${r.errors.length})`; } catch (e) { summary = 'NO OUTPUT code=' + code; }
+      try { const r = JSON.parse(fs.readFileSync(out)); summary = r.dead ? `died w${r.deathWave}` : r.stalled ? `stalled w${r.lastWave}` : `reached w${r.lastWave}`; if (r.expedition) summary = `${r.expedition.outcome} w${r.expedition.endWave} ${(r.expedition.time / 60).toFixed(1)}min / ` + summary; summary += ` (${r.wallSec.toFixed(0)}s, err=${r.errors.length})`; } catch (e) { summary = 'NO OUTPUT code=' + code; }
       console.log(`[${done}/${jobs.length}] ${tag} ${j.p} s${j.s}: ${summary}  t=${Math.round((Date.now() - t0) / 1000)}s`);
       next();
     });

@@ -317,6 +317,8 @@
                   lifetimes: [], cards: [], modes: {}, died: false, bossHp: 0, src: {}, bigHits: 0 };
     const tracked = S.lastHp;   // Map enemy -> last seen hp
     let hpPrev = G.player.hp;
+    // boss fight clock (Phase 1a tuning): from the first tick a boss is alive until the last boss dies
+    const bf = rec.boss ? { start: null, end: null, maxHp: 0, ultra: false, name: '' } : null;
     const maxTicks = Math.round((opts.maxWaveTime || 240) / dt);
     while (rec.ticks < maxTicks) {
       if (S.tick % S.decideEvery === 0) { S.policy = opts.policy; if (opts.policy >= 2) decide2(); else decide(); }
@@ -353,9 +355,21 @@
       hpPrev = p.hp;
       if (p.hp / p.maxHp < rec.minHpPct) rec.minHpPct = p.hp / p.maxHp;
       if (G.state === 'gameover') { rec.died = true; break; }
+      if (S.firstLvlT == null && p.level > 1) S.firstLvlT = G.time;   // first level-up (roadmap 1.5: <= ~15 s)
       if (G.state === 'levelup') { resolveLevelups(rec.cards); hpPrev = G.player.hp; }
-      // wave-40 expedition finale (roadmap 1.1): record the clear and keep measuring in Endless
-      if (G.state === 'victory' && NOVA.expeditionContinue) { rec.victory = true; rec.clearTime = G.clearTime; NOVA.expeditionContinue(); hpPrev = G.player.hp; }
+      if (bf) {
+        if (G.bossesAlive > 0) {
+          if (bf.start == null) { bf.start = G.time; for (const e of G.enemies) if (e.boss && !e.dead) { bf.maxHp += e.maxHp; bf.ultra = bf.ultra || !!e.ultra; bf.name = bf.name || e.bossName || e.name || ''; } }
+        } else if (bf.start != null && bf.end == null) bf.end = G.time;
+      }
+      // wave-40 expedition finale (roadmap 1.1): EXTRACT (default) ends the run on the results screen;
+      // opts.onVictory === 'continue' goes into Endless and keeps measuring
+      if (G.state === 'victory') {
+        rec.victory = true; rec.clearTime = G.clearTime; rec.clearBonus = G.clearBonus || 0; rec.expCoins = G.runCoins;
+        if (bf && bf.end == null) bf.end = G.time;
+        if (opts.onVictory === 'continue' && NOVA.expeditionContinue) { NOVA.expeditionContinue(); hpPrev = G.player.hp; }
+        else { rec.extracted = true; if (NOVA.expeditionExtract) NOVA.expeditionExtract(); break; }
+      }
       if (G.wave !== w0) break;   // the new wave's spawns (e.g. its boss) are booked to the new wave
       // sample enemies every 3 ticks (spawn/damage bookkeeping)
       if (S.tick % 3 === 0) {
@@ -393,7 +407,9 @@
     const sd = sheetDps(p);
     const avg = (a) => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
     return {
-      wave: w0, boss: rec.boss, dur, died: rec.died, victory: !!rec.victory, clearTime: rec.clearTime, stalled: rec.ticks >= maxTicks && G.wave === w0,
+      wave: w0, boss: rec.boss, dur, died: rec.died, victory: !!rec.victory, clearTime: rec.clearTime, stalled: rec.ticks >= maxTicks && G.wave === w0 && !rec.extracted,
+      extracted: !!rec.extracted, clearBonus: rec.clearBonus || 0, expCoins: rec.expCoins == null ? null : rec.expCoins, runCoins: G.runCoins, firstLvlT: S.firstLvlT,
+      bossFight: bf && bf.start != null ? { dur: (bf.end == null ? G.time : bf.end) - bf.start, killed: bf.end != null, maxHp: bf.maxHp, ultra: bf.ultra, name: bf.name } : null,
       kills: G.kills - kills0, killsPerSec: (G.kills - kills0) / dur,
       spawned: rec.spawned, spawnsPerSec: rec.spawned / dur, spawnedHp: rec.spawnedHp, incomingHpPerSec: rec.spawnedHp / dur,
       effDps: rec.dmg / dur, healPerSec: rec.heal / dur, bossHp: rec.bossHp,

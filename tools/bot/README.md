@@ -37,8 +37,17 @@ Options: `--root DIR`, `--dt 0.0055556` (sim step, default 1/180 s), `--maxWave 
 `--start 1` (wave-skip start), `--skipAvgXp N` (lifetime average XP per wave fed to the skip head start),
 `--ship vanguard`, `--policy 4` (the tuned bot; 2 is the older fight-first policy), `--vp phone|desktop`,
 `--out FILE`, `--shots 10,20 --shotDir DIR` (screenshots at those waves), `--tune '{"capMax":150}'`
-(overrides the game's `TUNE` table through `window.NOVA_TUNE`). The seed fixes `Math.random`, so a run is
+(overrides the game's `TUNE` table through `window.NOVA_TUNE`), `--onVictory extract|continue` (what the bot
+picks on the wave-40 victory screen; default `extract` ends the run there, `continue` plays on into Endless),
+`--maxWaveTime 360` (a wave that lasts longer counts as stalled). The seed fixes `Math.random`, so a run is
 reproducible for the same game build.
+
+Every run file has an `expedition` block: `outcome` (`extracted`, `cleared` when continued, `died`, `stalled`
+or `capped`), `reachedFinale`, `time` (game seconds to the clear, or to the end of the run, boss fights
+included), `endWave`, `coins` (including the clear bonus), `clearBonus`, `firstLvlT` (game time of the first
+level-up) and `bossFights` (per boss wave: `dur` from the first tick a boss is alive until the last boss
+dies, `killed`, `maxHp`, `ultra`). Game seconds equal real seconds at the 1.0x default; time spent choosing
+cards is not included.
 
 ### Batches and analysis
 
@@ -46,7 +55,12 @@ reproducible for the same game build.
 node tools/bot/batch.js base fresh,mid,strong 1,2,3,4 90      # tag, profiles, seeds, maxWave
 node tools/bot/analyze.js base                                 # tables per profile
 node tools/bot/analyze.js base mid --json /tmp/mid.json
+node tools/bot/analyze.js base --summary                       # only the expedition summary table
 ```
+
+The expedition summary gives one row per profile: the share of runs past wave 10, reaching wave 40 and
+clearing it, median expedition length, median boss fight per boss wave, coins per minute over waves 1-30
+(runs that reached wave 30), coins per minute and per expedition, and time to the first level-up.
 
 Extra arguments after `maxWave` go to every `bot.js` (for example `--root ../other-copy --policy 2`).
 
@@ -81,3 +95,48 @@ then prints the displacement in pixels.
 ```sh
 node tools/bot/soak.js --waves 60
 ```
+
+## Phase 1a tuning
+
+Measured on the merged Phase 1a build (92d5e27) with 12 seeds per profile (`node tools/bot/batch.js <tag>
+fresh,mid,strong 1,2,...,12 50`, then `analyze.js <tag> --summary`). All runs are at 1.0x real time, extract
+at the victory screen, and have 0 console errors. Times are game time, which equals real time at 1.0x
+without card picks. "Phase 0" is commit e8d883b played by the same bot (it has no victory screen, so its row
+measures reaching wave 40).
+
+The change is three `TUNE` values: `bossHp` 2.2 → 5.5, `bossEase` 0.6 → 0.7 and `ultraHp` 1.0 → 1.7. Boss HP
+rises x1.9 at wave 10, x2.3 at waves 20-30, x2.5 at 40 and later, and the wave-40 ultimate rises x4.2.
+`bossHpK(w)` is still a pure function of the wave. Pattern damage, the victory reward (+50% of run coins, plus
+3 keys and 100 gems on the first clear) and `COIN_YIELD` are unchanged.
+
+| mid save (12 seeds) | Phase 0 | before (92d5e27) | after | target |
+|---|---|---|---|---|
+| median expedition length, min (all / cleared) | 12.1 to w40 | 12.6 / 12.6 | **14.5 / 15.5** | 12-16 |
+| reach the wave-40 finale | 67% | 58% | **67%** | most |
+| clear the finale | - | 58% | **67%** | - |
+| boss fight median, s (w10 / w20 / w30) | 10 / 5 / 3 | 18 / 24 / 13 | **33 / 69 / 57** | ~30-90 |
+| ultimate (wave 40) median, s | 13 | 18 | **81** | ~60-150 |
+| coins per minute, waves 1-30 | 239 | 238 | **236** | 199 ±20% (Phase 0 econ table) |
+| coins per expedition (all / cleared) | 6,057 | 10,144 / 10,638 | **11,522 / 12,401** | - |
+| first level-up, s | 12.4 | 9.2 | 9.2 | - |
+
+| fresh / strong (12 seeds each) | before | after | target |
+|---|---|---|---|
+| fresh: past wave 10 | 83% | **75%** | most |
+| fresh: reach wave 40 | 8% | **0%** | rarely |
+| fresh: wave-10 boss fight median, s | 38 | **59** | - |
+| fresh: first level-up median, s | 13.0 | **13.0** | <= ~15 |
+| strong: reach / clear wave 40 | 100% / 100% | **100% / 100%** | clear most |
+| strong: expedition length, min | 12.1 | **13.0** | - |
+| strong: boss fights w10 / w20 / w30 / ultimate, s | 5 / 6 / 4 / 7 | **6 / 12 / 17 / 34** | - |
+| strong: coins per expedition | 18,845 | **20,039** | - |
+
+Rounds: `bossHp` 5.5, `bossEase` 0.7 and `ultraHp` 2.0 gave a 117 s ultimate, and one of 8 mid runs stalled
+past 240 s. `ultraHp` 1.7 was kept. `bossEase` 0.75 gave mid wave-10 and wave-30 fights below 30 s without
+saving any fresh run. Spreads are wide: mid fights at wave 20 (Ion Warden) run 3-341 s, because the bot
+weaves radial volleys poorly. Fresh deaths at wave 10 come from escorts and adds while the boss is alive
+(2 of the 3 also died there before the change). Coins per minute is 1% below the same-bot Phase 0 figure.
+It is 19% above the 199 in the Phase 0 econ table, which was measured with an older bot and other seeds.
+The invulnerable 60-wave soak passes with 0 errors. Its weak auto-pick pilot needs about 3.4x more game time
+for the bosses (22,096 s instead of 6,484 s).
+

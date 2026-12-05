@@ -399,7 +399,9 @@ const TUNE = Object.assign({
   dmgA: 0.12, dmgB: 0.0008,
   r0: 0.75, rMax: 49, rHalf: 28, rP: 1.9,
   capBase: 60, capPerWave: 8, capMax: 200, capMaxTouch: 200,   // one gameplay cap on every device (FX scale separately)
-  bossHp: 2.2, bossEase: 0.6, ultraHp: 1.0, eliteHp: 2.2, eliteDmg: 1.2, bossAddsFill: 0.35,
+  // boss HP (Phase 1a tuning, bot-measured at 1.0x for a mid save): sector bosses ~30-70 s, the wave-40 finale ~60-120 s
+  // (was 2.2 / 0.6 / 1.0: 10-20 s fights). bossHpK(w) stays a pure function of the wave.
+  bossHp: 5.5, bossEase: 0.7, ultraHp: 1.7, eliteHp: 2.2, eliteDmg: 1.2, bossAddsFill: 0.35,
   lootW: 0.12, lootW0: 9, lootWCap: 30, lootW2: 0.05, lootW2From: 40, xpW: 0.08, xpW0: 10, xpCap: 2.6,
   blastCap: 0.45,                       // a death blast (bomber / volatile) never takes more than 45% max HP
   relocEvery: 0.5, relocMax: 8,

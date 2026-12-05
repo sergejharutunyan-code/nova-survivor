@@ -1,6 +1,6 @@
 // Headless balance run of the REAL game: node tools/bot/bot.js [--root DIR] --profile fresh|mid|strong --seed N
 //   [--dt 0.0055556] [--maxWave 50] [--maxGameTime 1500] [--start 1] [--out file.json] [--vp phone|desktop]
-//   [--policy 4] [--ship vanguard] [--skipAvgXp N] [--shots 10,20 --shotDir DIR] [--tune JSON]
+//   [--policy 4] [--ship vanguard] [--skipAvgXp N] [--shots 10,20 --shotDir DIR] [--tune JSON] [--onVictory extract|continue] [--maxWaveTime 360]
 // Steps the actual update loop (NOVA.step) tick by tick with an in-page bot (bot-inpage.js).
 // Defaults: --root = this repository, --out = tools/bot/runs/run-<profile>-s<seed>.json. See README.md.
 'use strict';
@@ -26,6 +26,7 @@ const LV = { fresh: 0, mid: 15, strong: 40 }[profile];   // coin meta-upgrade le
 if (LV == null) { console.error('unknown --profile ' + profile + ' (fresh|mid|strong)'); process.exit(2); }
 const ship = args.ship || 'vanguard';
 const skipAvgXp = args.skipAvgXp ? +args.skipAvgXp : null;   // lifetime avg XP/wave for applyWaveSkip
+const onVictory = args.onVictory === 'continue' ? 'continue' : 'extract';   // what the bot picks on the wave-40 victory screen
 
 (async () => {
   const t0 = Date.now();
@@ -59,7 +60,7 @@ const skipAvgXp = args.skipAvgXp ? +args.skipAvgXp : null;   // lifetime avg XP/
   const start = await page.evaluate(() => ({ wave: NOVA.G.wave, level: NOVA.G.player.level, hp: NOVA.G.player.maxHp,
     dmg: NOVA.G.player.damageMult, fire: NOVA.G.player.fireRateMult, weapons: NOVA.G.player.weapons.map(w => w.key + w.level).join(' ') }));
   while (true) {
-    const r = await page.evaluate((o) => window.__BOT.runWave(o), { dt, maxWaveTime: 240, policy: +(args.policy || 4) });
+    const r = await page.evaluate((o) => window.__BOT.runWave(o), { dt, maxWaveTime: +(args.maxWaveTime || 360), policy: +(args.policy || 4), onVictory });
     waves.push(r);
     const line = `[${profile} s${seed}] w${r.wave}${r.boss ? 'B' : ''} dur=${r.dur.toFixed(1)} kills=${r.kills} k/s=${r.killsPerSec.toFixed(2)} spawn/s=${r.spawnsPerSec.toFixed(2)} inHP/s=${r.incomingHpPerSec.toFixed(0)} effDPS=${r.effDps.toFixed(0)} sheet=${r.sheetSt.toFixed(0)}/${r.sheetCrowd.toFixed(0)} alive=${r.aliveAvg.toFixed(0)}/${r.aliveMax} hp=${(r.endHpPct*100).toFixed(0)}% min=${(r.minHpPct*100).toFixed(0)}% lvl=${r.level} coins=${r.coins.toFixed(0)} gruntTTK=${r.gruntTtk == null ? '-' : r.gruntTtk.toFixed(2)} [${r.weapons}] dmgSrc=${Object.entries(r.src).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([k,v])=>k+':'+Math.round(v)).join(',')} big=${r.bigHits} modes=${Object.entries(r.modes).map(([k,v])=>k+':'+Math.round(v/r.dur*dt*100)).join(',')} ${Math.round((Date.now() - t0) / 1000)}s`;
     console.log(line);
@@ -67,13 +68,27 @@ const skipAvgXp = args.skipAvgXp ? +args.skipAvgXp : null;   // lifetime avg XP/
       await page.evaluate(() => { const G = NOVA.G, st = G.state; G.state = 'pause'; window.__frameCb && window.__frameCb(performance.now()); G.state = st; });
       await page.screenshot({ path: (args.shotDir || path.join(__dirname, 'shots')) + `/${profile}-s${seed}-w${r.wave}.png` });
     }
+    if (r.extracted) break;   // EXTRACT at the wave-40 victory screen (default) ends the run
     if (r.died) { dead = true; break; }
     if (r.stalled) { stalled = true; break; }
     if (r.wave >= maxWave || r.time >= maxGameTime) break;
   }
-  const result = { tune: args.tune || null, policy: +(args.policy || 4), root, profile, LV, seed, dt, startWave, ship, start, dead, stalled, deathWave: dead ? waves[waves.length - 1].wave : null,
+  // expedition summary (Phase 1a): outcome, duration INCLUDING boss fights (game seconds = real seconds at 1.0x)
+  const vw = waves.find(w => w.victory), lastW = waves[waves.length - 1];
+  const expWaves = vw ? waves.slice(0, waves.indexOf(vw) + 1) : waves.filter(w => w.wave <= 40);
+  const expedition = {
+    outcome: vw ? (vw.extracted ? 'extracted' : 'cleared') : dead && lastW.wave <= 40 ? 'died' : stalled ? 'stalled' : 'capped',
+    reachedFinale: waves.some(w => w.wave >= 40), cleared: !!vw,
+    time: vw ? vw.clearTime : expWaves.reduce((a, w) => a + w.dur, 0),
+    endWave: vw ? 40 : Math.min(40, lastW.wave),
+    coins: vw ? vw.expCoins : expWaves.reduce((a, w) => a + w.coins, 0), clearBonus: vw ? vw.clearBonus : 0,
+    firstLvlT: lastW.firstLvlT,
+    bossFights: waves.filter(w => w.bossFight).map(w => Object.assign({ wave: w.wave }, w.bossFight)),
+  };
+  const result = { onVictory, expedition, tune: args.tune || null, policy: +(args.policy || 4), root, profile, LV, seed, dt, startWave, ship, start, dead, stalled, deathWave: dead ? waves[waves.length - 1].wave : null,
                    lastWave: waves[waves.length - 1].wave, cleared: waves.some(w => w.victory), clearTime: (waves.find(w => w.victory) || {}).clearTime || null, gameTime: waves[waves.length - 1].time, wallSec: (Date.now() - t0) / 1000, errors, waves };
   fs.writeFileSync(out, JSON.stringify(result, null, 1));
+  console.log(`EXPEDITION ${profile} s${seed}: ${expedition.outcome} at wave ${expedition.endWave} after ${(expedition.time / 60).toFixed(2)} min, coins ${Math.round(expedition.coins)}, first level-up ${expedition.firstLvlT == null ? '-' : expedition.firstLvlT.toFixed(1) + 's'}, bosses ${expedition.bossFights.map(b => 'w' + b.wave + ':' + b.dur.toFixed(0) + 's' + (b.killed ? '' : '!')).join(' ')}`);
   console.log(`DONE ${profile} s${seed}: ${dead ? 'DIED at wave ' + result.deathWave : stalled ? 'STALLED at wave ' + result.lastWave : 'reached wave ' + result.lastWave}${result.cleared ? ' (expedition cleared at ' + Math.round(result.clearTime) + 's)' : ''} in ${result.wallSec.toFixed(0)}s wall; errors=${errors.length}`);
   await browser.close();
 })().catch(e => { console.error('BOT FAILURE:', e.stack || e.message); process.exit(1); });

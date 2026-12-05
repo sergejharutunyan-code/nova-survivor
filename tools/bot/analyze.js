@@ -1,4 +1,4 @@
-// Aggregate bot runs: node tools/bot/analyze.js <tag> [profiles csv] [--json out.json]   (reads tools/bot/runs/)
+// Aggregate bot runs: node tools/bot/analyze.js <tag> [profiles csv] [--json out.json] [--summary]   (reads tools/bot/runs/)
 // Per profile & wave: medians over the seeds that were still alive at that wave.
 'use strict';
 const fs = require('fs'), path = require('path');
@@ -44,7 +44,9 @@ for (const prof of profiles) {
   out[prof] = res;
 }
 const f = (x, d = 0) => x == null ? '-' : (Math.abs(x) >= 1e6 ? x.toExponential(2) : x.toFixed(d));
+const quiet = process.argv.includes('--summary');
 for (const prof of Object.keys(out)) {
+  if (quiet) break;
   const r = out[prof];
   console.log(`\n### ${tag} / ${prof}: n=${r.n} end waves = ${r.deathWaves.join(', ')} (median ${r.medianEnd})`);
   console.log('econ:', r.econ.map(e => `s${e.seed}: end w${e.end}, ${e.totalCoins} coins in ${e.gameMin} game-min (${e.coinsPerGameMin}/game-min) ` + Object.entries(e.marks).map(([w, m]) => `w${w}:${m.coins}c/${m.t}s/L${m.lvl}`).join(' ')).join('\n      '));
@@ -53,5 +55,30 @@ for (const prof of Object.keys(out)) {
   for (const w of r.waves) {
     console.log(`| ${w.w}${w.boss ? 'B' : ''} | ${w.n} | ${f(w.dur, 1)} | ${f(w.killsPerSec, 2)} | ${f(w.spawnsPerSec, 2)} | ${f(w.incomingHpPerSec)} | ${f(w.effDps)} | ${f(w.sheetSt)}/${f(w.sheetCrowd)} | ${f(w.aliveAvg)}/${f(w.aliveMax)} | ${f(w.endHpPct * 100)} | ${f(w.takenPctMaxHp * 100)} | ${f(w.level)} | ${f(w.coinsPerMin, 1)} | ${f(w.gruntHp)} | ${f(w.gruntTtk, 2)} | ${f(w.avgLifetime, 1)} | ${w.deaths}${w.stalls ? '+' + w.stalls + 'S' : ''} | ${Object.entries(w.src).map(([k, v]) => k + ':' + v).join(' ')} |`);
   }
+}
+// ---- expedition summary (Phase 1a tuning): one row per profile. Times are game seconds = real seconds at 1.0x
+// (card picks excluded). Boss fight = first tick a boss is alive -> last boss dead.
+const pct = (a, n) => n ? Math.round(100 * a / n) + '%' : '-';
+const mm = (s) => s == null ? '-' : (s / 60).toFixed(1);
+const rows = [];
+for (const prof of Object.keys(out)) {
+  const files = fs.readdirSync(dir).filter(f => f.startsWith(tag + '-' + prof + '-s') && f.endsWith('.json'));
+  const runs = files.map(f => JSON.parse(fs.readFileSync(path.join(dir, f)))).filter(r => r.expedition);
+  if (!runs.length) continue;
+  const X = runs.map(r => r.expedition), n = runs.length;
+  const fights = (pred) => med([].concat(...X.map(x => x.bossFights.filter(pred).map(b => b.dur))));
+  const c30 = runs.map(r => { const w = r.waves.filter(x => x.wave <= 30); if (!w.length || r.lastWave < 30) return null; return w.reduce((a, x) => a + x.coins, 0) / w.reduce((a, x) => a + x.dur, 0) * 60; });
+  const cAll = X.map(x => x.coins / x.time * 60);
+  rows.push({ prof, n, past10: pct(X.filter(x => x.endWave > 10 || x.cleared).length, n), reach: pct(X.filter(x => x.reachedFinale).length, n), clear: pct(X.filter(x => x.cleared).length, n),
+    expMin: mm(med(X.map(x => x.time))), clrMin: mm(med(X.filter(x => x.cleared).map(x => x.time))), endW: med(X.map(x => x.endWave)),
+    b10: fights(b => b.wave === 10), b20: fights(b => b.wave === 20), b30: fights(b => b.wave === 30), b40: fights(b => b.wave === 40 && b.killed !== undefined),
+    c30: med(c30), cAll: med(cAll), coins: med(X.map(x => x.coins)), coinsClr: med(X.filter(x => x.cleared).map(x => x.coins)), lvl1: med(X.map(x => x.firstLvlT)) });
+}
+if (rows.length) {
+  console.log(`\n### ${tag}: expedition summary (medians; times in real minutes at 1.0x, boss fights in s)`);
+  console.log('| profile | n | past w10 | reach w40 | clear w40 | exp. length min (all / cleared) | end wave | boss w10 / w20 / w30 s | ultimate w40 s | coins/min w1-30 | coins/min exp. | coins/exp. (all / cleared) | 1st level-up s |');
+  console.log('|---|---|---|---|---|---|---|---|---|---|---|---|---|');
+  for (const r of rows) console.log(`| ${r.prof} | ${r.n} | ${r.past10} | ${r.reach} | ${r.clear} | ${r.expMin} / ${r.clrMin} | ${r.endW} | ${f(r.b10)} / ${f(r.b20)} / ${f(r.b30)} | ${f(r.b40)} | ${f(r.c30)} | ${f(r.cAll)} | ${f(r.coins)} / ${f(r.coinsClr)} | ${f(r.lvl1, 1)} |`);
+  out.expeditionSummary = rows;
 }
 if (ji > 0) fs.writeFileSync(process.argv[ji + 1], JSON.stringify(out, null, 1));
