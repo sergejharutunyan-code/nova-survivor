@@ -85,6 +85,54 @@ h2.danger{color:#ff6b78;text-shadow:0 0 24px rgba(255,77,94,.35);}
   padding:calc(var(--sat) + 22px) calc(var(--sar) + 16px) calc(var(--sab) + 22px) calc(var(--sal) + 16px);
   animation:screenIn .3s var(--ease);}
 @keyframes screenIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:none;}}
+/* ---- store pivot v2 (Phase 0 B): speed labels, crate odds, passes, revive cap, store notice, supporter badge ---- */
+.ic-cratekey{color:var(--coin);}
+.speed-btn{font-size:14px;min-width:52px;}
+.speed-btn.calm{color:var(--gem);}
+.speed-btn.fast{color:var(--coin);}
+.shop-item button.gemcost{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;}
+.gc-row{display:inline-flex;align-items:center;gap:4px;}
+.usd-eq{display:block;font-size:10px;font-weight:600;letter-spacing:.02em;opacity:.72;}
+.shop-item button:disabled .usd-eq{opacity:.6;}
+.retired-note{width:100%;font-size:11.5px;line-height:1.45;color:var(--faint);text-align:left;padding:2px 4px;}
+.retired-note b{color:var(--dim);}
+.pass-item{border-color:rgba(245,196,81,.28);}
+.crate-keys{display:flex;align-items:center;gap:6px;font-family:var(--font-display);font-size:15px;font-weight:700;letter-spacing:.06em;
+  text-transform:uppercase;color:var(--coin);}
+.crate-keys b{font-size:20px;}
+.crate-odds{width:100%;max-width:460px;}
+.crate-odds-t{width:100%;border-collapse:collapse;font-size:12px;text-align:left;}
+.crate-odds-t th{font-family:var(--font-display);font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);padding:4px 6px;
+  border-bottom:1px solid rgba(245,196,81,.2);}
+.crate-odds-t td{padding:5px 6px;border-bottom:1px solid var(--hair);color:#cbbd9c;vertical-align:top;}
+.crate-odds-t .co-r{font-family:var(--font-display);font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--rc);white-space:nowrap;}
+.crate-odds-t .co-p{font-variant-numeric:tabular-nums;font-weight:700;color:var(--txt);white-space:nowrap;}
+.crate-odds-t .co-i{font-size:11.5px;color:var(--dim);}
+.crate-odds-t tfoot td{border-bottom:none;font-weight:700;color:var(--dim);font-size:11px;}
+.crate-odds-t .r-mythic,.co-chip.r-mythic{--rc:var(--r-mythic);}
+.crate-odds-t tr,.co-chip{box-shadow:none!important;}
+.co-pity,.co-eff{font-size:11.5px;line-height:1.45;color:#cbbd9c;text-align:left;margin-top:8px;}
+.co-pity b{color:var(--coin);}
+.co-eff{color:var(--dim);margin-top:4px;}
+.crate-note{font-size:11px;color:var(--faint);line-height:1.4;}
+.crate-odds-line{max-width:min(560px,100%);font-size:11px;line-height:1.45;color:var(--dim);display:flex;flex-wrap:wrap;gap:4px 6px;justify-content:center;}
+.crate-odds-line.hidden{display:none;}
+.co-chip{font-family:var(--font-display);font-weight:700;letter-spacing:.04em;padding:1px 6px;border-radius:6px;color:var(--rc);border:1px solid currentColor;}
+.co-pity-s{flex-basis:100%;text-align:center;}
+.co-keys{flex-basis:100%;text-align:center;color:var(--coin);font-weight:700;}
+.revive-left{font-size:12px;color:var(--dim);text-align:center;}
+.revive-left b{color:var(--txt);}
+.store-notice{width:min(440px,100%);text-align:left;font-size:13px;line-height:1.5;color:var(--dim);display:flex;flex-direction:column;gap:8px;}
+.store-notice ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;}
+.store-notice li{display:flex;justify-content:space-between;gap:10px;padding:7px 10px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid var(--hair);color:var(--txt);}
+.store-notice li b{color:var(--gem);white-space:nowrap;font-variant-numeric:tabular-nums;}
+.store-notice .sn-total{font-family:var(--font-display);font-size:15px;letter-spacing:.05em;text-transform:uppercase;color:var(--txt);}
+.store-notice .sn-total b{color:var(--gem);}
+.store-notice .sn-kept{color:var(--coin);}
+.store-notice .sn-foot{font-size:11.5px;color:var(--faint);}
+.supporter-badge{display:inline-flex;align-items:center;gap:4px;margin-left:6px;padding:1px 7px;border-radius:6px;font-size:10px;letter-spacing:.12em;
+  color:var(--coin);border:1px solid rgba(245,196,81,.45);background:rgba(245,196,81,.10);}
+
 /* one large frosted surface per overlay (backdrop-filter is costly on Android WebView — used here only) */
 .overlay{background:linear-gradient(180deg,rgba(5,7,13,.80) 0%,rgba(8,12,20,.88) 55%,rgba(5,7,13,.94) 100%);
   -webkit-backdrop-filter:blur(10px) saturate(1.1);backdrop-filter:blur(10px) saturate(1.1);
