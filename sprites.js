@@ -1,533 +1,1542 @@
 /* =====================================================================
-   NOVA SURVIVOR — procedural sprite atlas
-   Every sprite is drawn once into an offscreen canvas (neon-vector style),
-   so the whole game ships with ZERO image files => fully offline / Android-safe.
-   Exposes window.Sprites.{ draw, drawMask }.
-   Sprites are authored "facing up" (nose toward -Y); rotate by (angle + PI/2).
+   NOVA SURVIVOR — procedural PRE-LIT sprite atlas ("baked 3D")
+   ---------------------------------------------------------------------
+   Every sprite is authored as layered material maps drawn with Canvas 2D
+   paths at bake time — ALBEDO, HEIGHT, SEAMS, MATERIAL (metal/rough/coat),
+   EMISSIVE — then shaded per pixel in JS: Sobel normals from height,
+   world-fixed key light (upper-left) + cool fill + warm rim, metal-tinted
+   studio reflections, cavity AO, soft height-field self-shadows, emissive
+   + bloom.  No image files, no network, no ctx.filter: works offline in
+   Android WebView / Safari.
+   Rotating keys get lazily baked rotation frames with the light counter-
+   rotated, so highlights stay world-fixed while the sprite turns.
+   Sprites are authored nose-up (-Y); game.js rotates by (angle + PI/2).
+   Public API at the bottom (window.Sprites).
    ===================================================================== */
 (() => {
 'use strict';
 const TAU = Math.PI * 2;
+const now = () => (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+const T_BOOT = now();
 
-// ---- offscreen factory ------------------------------------------------
-// Shapes are authored in fractions of S; a uniform 0.82 down-scale leaves a
-// padding ring so the baked neon glow (shadowBlur) never clips at the edges.
-function mk(S, drawFn) {
-  const c = document.createElement('canvas');
-  c.width = S; c.height = S;
-  const g = c.getContext('2d');
-  g.save();
-  g.translate(S/2, S/2);
-  g.scale(0.82, 0.82);
-  g.lineJoin = 'round'; g.lineCap = 'round';
-  drawFn(g, S);
-  g.restore();
-  // bake a "lit from above" sheen + lower ambient shade onto the drawn shape — cheap fake-3D volume
-  g.globalCompositeOperation = 'source-atop';
-  const lit = g.createLinearGradient(0, 0, 0, S);
-  lit.addColorStop(0,    'rgba(255,255,255,0.22)');
-  lit.addColorStop(0.45, 'rgba(255,255,255,0)');
-  lit.addColorStop(1,    'rgba(8,10,22,0.36)');
-  g.fillStyle = lit; g.fillRect(0, 0, S, S);
-  g.globalCompositeOperation = 'source-over';
-  return c;
-}
-// white silhouette (for hit-flash), preserves alpha
-function whiteMask(src) {
-  const S = src.width;
-  const c = document.createElement('canvas');
-  c.width = S; c.height = S;
-  const g = c.getContext('2d');
-  g.drawImage(src, 0, 0);
-  g.globalCompositeOperation = 'source-in';
-  g.fillStyle = '#fff';
-  g.fillRect(0, 0, S, S);
-  return c;
-}
+// ================================================================ canvases
+function newCanvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h || w; return c; }
+function ctxRF(c) { return c.getContext('2d', { willReadFrequently: true }) || c.getContext('2d'); }
+let canvasBytes = 0;                               // bookkeeping for stats()
+function outCanvas(S) { const c = newCanvas(S); canvasBytes += S * S * 4; return c; }
 
-// ---- small drawing helpers -------------------------------------------
-function glow(g, color, S, k=0.10) { g.shadowColor = color; g.shadowBlur = S*k; }
-function noglow(g) { g.shadowBlur = 0; }
-function roundRect(g, x, y, w, h, r) {
-  g.beginPath();
-  g.moveTo(x+r, y);
-  g.arcTo(x+w, y,   x+w, y+h, r);
-  g.arcTo(x+w, y+h, x,   y+h, r);
-  g.arcTo(x,   y+h, x,   y,   r);
-  g.arcTo(x,   y,   x+w, y,   r);
-  g.closePath();
-}
-function poly(g, pts) { g.beginPath(); pts.forEach((p,i)=> i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1])); g.closePath(); }
-function ngon(g, r, n, rot=0) {
-  g.beginPath();
-  for (let i=0;i<n;i++){ const a=rot+i*TAU/n; const x=Math.cos(a)*r, y=Math.sin(a)*r; i?g.lineTo(x,y):g.moveTo(x,y); }
-  g.closePath();
-}
-function starPath(g, points, outer, inner, rot=-Math.PI/2) {
-  g.beginPath();
-  for (let i=0;i<points*2;i++){ const a=rot+i*Math.PI/points; const r=i%2?inner:outer; const x=Math.cos(a)*r, y=Math.sin(a)*r; i?g.lineTo(x,y):g.moveTo(x,y); }
-  g.closePath();
-}
-
-// ---- the sprites ------------------------------------------------------
-// Player ships share one hull, recolored per pilot (see SHIPS in game.js).
-const SHIP_PALS = {
-  player:         { glow:'#3df0ff', top:'#cffaff', mid:'#3df0ff', bot:'#1b6fb8', accent:'#8a5bff', stroke:'#eafcff', canopy:'#8af2ff' },
-  ship_reaper:    { glow:'#ff4d6d', top:'#ffd0d8', mid:'#ff4d6d', bot:'#8a1030', accent:'#ffcf3a', stroke:'#ffe0e6', canopy:'#ff9bb0' },
-  ship_bastion:   { glow:'#ff8a5b', top:'#ffe0c0', mid:'#ff8a5b', bot:'#9a4a1a', accent:'#3df0ff', stroke:'#ffd2b4', canopy:'#ffd2b4' },
-  ship_specter:   { glow:'#34e07a', top:'#c4ffd9', mid:'#34e07a', bot:'#0e6b3e', accent:'#b56bff', stroke:'#e2fff0', canopy:'#a0ffce' },
-  ship_sovereign: { glow:'#ffcf3a', top:'#fff3b0', mid:'#ffcf3a', bot:'#c98a10', accent:'#ff4d6d', stroke:'#fff7d0', canopy:'#ffe79a' },
+// ================================================================ lighting rig
+// screen space: x right, y down, z toward the viewer. World-fixed.
+const V3 = (x, y, z) => { const l = Math.hypot(x, y, z) || 1; return [x / l, y / l, z / l]; };
+const RIG = {
+  key:  V3(-0.45, -0.70, 0.55), keyC: [1.00, 0.93, 0.84], keyI: 1.25,     // warm-white key, upper-left
+  fill: V3( 0.55,  0.62, 0.48), fillC: [0.34, 0.48, 0.78], fillI: 0.26,   // dim cool fill, lower-right
+  rim:  V3( 0.62,  0.66, -0.36), rimC: [1.00, 0.58, 0.28], rimI: 0.95,    // thin warm grazing rim
+  amb:  [0.034, 0.040, 0.058],
+  zen:  [0.060, 0.068, 0.092],     // studio env: reflection straight back at the camera
+  hor:  [0.190, 0.220, 0.285],     // reflection toward the horizon (grazing)
+  nad:  [0.050, 0.040, 0.036],     // reflection below the horizon
+  envK: [1.00, 0.93, 0.82],        // key light colour (softbox + sun)
+  soft: 0.95,                      // broad studio softbox around the key (gives flat metal a readable face)
+  sun:  0.30,                      // small intense source (normalised lobe)
+  ccSun: 26,                       // clear-coat glint intensity (glass / paint / chitin)
+  envF: [0.16, 0.24, 0.42],        // fill softbox radiance
 };
-// shared finishing touches so every pilot ship reads as the same family
-function hullFill(g, S, pal, lo, hi) {       // gradient body fill for the current path
-  const grad = g.createLinearGradient(0, lo, 0, hi);
-  grad.addColorStop(0, pal.top); grad.addColorStop(0.5, pal.mid); grad.addColorStop(1, pal.bot);
-  g.fillStyle = grad; g.fill();
-  g.lineWidth = S*0.022; g.strokeStyle = pal.stroke; g.stroke();
-}
-function cockpit(g, S, pal, cy=-S*0.12, rr=S*0.10) {
-  g.beginPath(); g.arc(0, cy, rr, 0, TAU);
-  const cg = g.createLinearGradient(0, cy-rr, 0, cy+rr);     // reflective glass dome
-  cg.addColorStop(0, pal.canopy); cg.addColorStop(0.5, '#0b1024'); cg.addColorStop(1, '#05060f');
-  g.fillStyle = cg; g.fill();
-  g.lineWidth=S*0.018; g.strokeStyle=pal.canopy; g.stroke();
-  g.beginPath(); g.arc(-rr*0.30, cy-rr*0.34, rr*0.42, 0, TAU); g.fillStyle='rgba(255,255,255,.92)'; g.fill();   // specular glint
-}
-function engines(g, S, xs, y=S*0.34, w=S*0.07, h=S*0.10) {
-  glow(g, '#ffcf3a', S, 0.09); g.fillStyle='#ffcf3a';
-  xs.forEach(x => { roundRect(g, x-w/2, y, w, h, S*0.02); g.fill(); });
-  noglow(g); g.fillStyle='#fff6d8';                          // hot bright core
-  xs.forEach(x => { roundRect(g, x-w*0.28, y+h*0.10, w*0.56, h*0.6, S*0.02); g.fill(); });
+// light vectors in a sprite's BODY frame for screen rotation `th` and roll `ph`
+function lightSet(th, ph) {
+  const c = Math.cos(th), s = Math.sin(th), cp = Math.cos(ph || 0), sp = Math.sin(ph || 0);
+  const tf = v => { const x = v[0] * c + v[1] * s, y = -v[0] * s + v[1] * c, z = v[2];
+    return [x * cp - z * sp, y, x * sp + z * cp]; };
+  return { k: tf(RIG.key), f: tf(RIG.fill), r: tf(RIG.rim), v: tf([0, 0, 1]) };
 }
 
-// 1) Vanguard — balanced interceptor: slim fuselage + broad swept delta wings
-function drawVanguard(g, S) {
-  const p = SHIP_PALS.player;
-  glow(g, p.glow, S, 0.08); g.fillStyle = p.accent;
-  poly(g, [[-S*0.05,-S*0.04],[-S*0.42,S*0.22],[-S*0.24,S*0.31],[-S*0.05,S*0.20]]); g.fill();
-  poly(g, [[ S*0.05,-S*0.04],[ S*0.42,S*0.22],[ S*0.24,S*0.31],[ S*0.05,S*0.20]]); g.fill();
-  noglow(g);
-  glow(g, p.glow, S, 0.11);
-  poly(g, [[0,-S*0.46],[S*0.13,-S*0.06],[S*0.11,S*0.28],[0,S*0.40],[-S*0.11,S*0.28],[-S*0.13,-S*0.06]]);
-  hullFill(g, S, p, -S*0.46, S*0.40); noglow(g);
-  cockpit(g, S, p, -S*0.12, S*0.095);
-  engines(g, S, [-S*0.06, S*0.06]);
+// roughness (0..255) -> lobe exponent 2^m (evaluated by m repeated squarings — no Math.pow per pixel),
+// capped by bake resolution so glints stay >= ~1.5px; plus normalisation and grazing-fresnel attenuation
+const LUTS = {};
+function lobeLUT(S) {
+  const cap = S >= 384 ? 9 : S >= 192 ? 7 : 6;
+  if (LUTS[cap]) return LUTS[cap];
+  const Mx = new Uint8Array(256), Nn = new Float32Array(256), F = new Float32Array(256);
+  for (let i = 0; i < 256; i++) {
+    const r = i / 255, m = Math.max(1, Math.min(cap, Math.round(1.4 + 8.6 * (1 - r)))), e = 1 << m;
+    Mx[i] = m; Nn[i] = (e + 2) / (2 * Math.PI) * RIG.sun; F[i] = (1 - r) * (1 - r);
+  }
+  return (LUTS[cap] = { M: Mx, N: Nn, F, ccM: cap, ccN: RIG.ccSun });
 }
 
-// 2) Reaper — glass cannon: needle dagger with forward-swept scythe blades
-function drawReaper(g, S) {
-  const p = SHIP_PALS.ship_reaper;
-  glow(g, p.glow, S, 0.09); g.fillStyle = p.accent;
-  poly(g, [[-S*0.07,S*0.04],[-S*0.47,-S*0.18],[-S*0.33,-S*0.30],[-S*0.10,-S*0.04]]); g.fill();
-  poly(g, [[ S*0.07,S*0.04],[ S*0.47,-S*0.18],[ S*0.33,-S*0.30],[ S*0.10,-S*0.04]]); g.fill();
-  noglow(g);
-  glow(g, p.glow, S, 0.12);
-  poly(g, [[0,-S*0.48],[S*0.08,-S*0.10],[S*0.11,S*0.26],[0,S*0.42],[-S*0.11,S*0.26],[-S*0.08,-S*0.10]]);
-  hullFill(g, S, p, -S*0.48, S*0.42); noglow(g);
-  cockpit(g, S, p, -S*0.18, S*0.07);
-  engines(g, S, [0], S*0.34, S*0.10, S*0.13);
+// ================================================================ blur (separable box, zero border, rect-restricted)
+// blurs `src` (W wide) inside rect [x0,x1]x[y0,y1] (values outside the rect are treated as 0 and left untouched).
+// Vertical passes run row-wise over a column accumulator (cache friendly).
+let ACC = new Float32Array(2048 * 3);
+function boxBlur(src, W, x0, y0, x1, y1, r, passes, tmp) {
+  r = r | 0; if (r < 1) return src;
+  const inv = 1 / (2 * r + 1), acc = ACC.length >= W ? ACC : (ACC = new Float32Array(W * 3));
+  for (let p = 0; p < passes; p++) {
+    for (let y = y0; y <= y1; y++) {
+      const row = y * W; let a = 0;
+      for (let x = x0; x <= x0 + r && x <= x1; x++) a += src[row + x];
+      for (let x = x0; x <= x1; x++) {
+        tmp[row + x] = a * inv;
+        const xa = x + r + 1; if (xa <= x1) a += src[row + xa];
+        const xr = x - r; if (xr >= x0) a -= src[row + xr];
+      }
+    }
+    for (let x = x0; x <= x1; x++) acc[x] = 0;
+    for (let y = y0; y <= y0 + r && y <= y1; y++) { const row = y * W; for (let x = x0; x <= x1; x++) acc[x] += tmp[row + x]; }
+    for (let y = y0; y <= y1; y++) {
+      const row = y * W;
+      for (let x = x0; x <= x1; x++) src[row + x] = acc[x] * inv;
+      const ya = y + r + 1; if (ya <= y1) { const ra = ya * W; for (let x = x0; x <= x1; x++) acc[x] += tmp[ra + x]; }
+      const yr = y - r; if (yr >= y0) { const rr = yr * W; for (let x = x0; x <= x1; x++) acc[x] -= tmp[rr + x]; }
+    }
+  }
+  return src;
+}
+// 3-channel interleaved variant (bloom)
+function boxBlur3(src, W, x0, y0, x1, y1, r, passes, tmp) {
+  r = r | 0; if (r < 1) return src;
+  const inv = 1 / (2 * r + 1), acc = ACC.length >= W * 3 ? ACC : (ACC = new Float32Array(W * 3));
+  const X0 = x0 * 3, X1 = x1 * 3 + 2;
+  for (let p = 0; p < passes; p++) {
+    for (let y = y0; y <= y1; y++) {
+      const row = y * W; let a0 = 0, a1 = 0, a2 = 0;
+      for (let x = x0; x <= x0 + r && x <= x1; x++) { const j = (row + x) * 3; a0 += src[j]; a1 += src[j + 1]; a2 += src[j + 2]; }
+      for (let x = x0; x <= x1; x++) {
+        const o = (row + x) * 3; tmp[o] = a0 * inv; tmp[o + 1] = a1 * inv; tmp[o + 2] = a2 * inv;
+        const xa = x + r + 1; if (xa <= x1) { const j = (row + xa) * 3; a0 += src[j]; a1 += src[j + 1]; a2 += src[j + 2]; }
+        const xr = x - r; if (xr >= x0) { const j = (row + xr) * 3; a0 -= src[j]; a1 -= src[j + 1]; a2 -= src[j + 2]; }
+      }
+    }
+    for (let j = X0; j <= X1; j++) acc[j] = 0;
+    for (let y = y0; y <= y0 + r && y <= y1; y++) { const row = y * W * 3; for (let j = X0; j <= X1; j++) acc[j] += tmp[row + j]; }
+    for (let y = y0; y <= y1; y++) {
+      const row = y * W * 3;
+      for (let j = X0; j <= X1; j++) src[row + j] = acc[j] * inv;
+      const ya = y + r + 1; if (ya <= y1) { const ra = ya * W * 3; for (let j = X0; j <= X1; j++) acc[j] += tmp[ra + j]; }
+      const yr = y - r; if (yr >= y0) { const rr = yr * W * 3; for (let j = X0; j <= X1; j++) acc[j] -= tmp[rr + j]; }
+    }
+  }
+  return src;
+}
+// pooled float scratch buffers (one shared pool covers every bake size <= 256; bigger bakes bring their own)
+let POOL = null;
+function makeBuffers(S) {
+  const N = S * S, h = (S >> 1) + 1;
+  return { S, H: new Float32Array(N), tmp: new Float32Array(N), v2: new Float32Array(h * h), b2: new Float32Array(h * h), t2: new Float32Array(h * h),
+           q1: new Float32Array(h * h * 3), q2: new Float32Array(h * h * 3), qt: new Float32Array(h * h * 3), cm: null };
+}
+let POOL_S = 256;
+function pool(S) { if (S > POOL_S) return makeBuffers(S); return POOL || (POOL = makeBuffers(POOL_S)); }
+// compact shading-input arrays; pooled (per size) for keys whose maps are not retained
+function compactArrays(S, B) {
+  const N = B ? B.H.length : S * S;
+  if (B && B.cm) { B.cm.a.fill(0); B.cm.glow.fill(0); return B.cm; }
+  const cm = { a: new Uint8Array(N), n: new Int8Array(N * 3), kd: new Uint16Array(N * 3), f0: new Uint16Array(N * 3),
+               ro: new Uint8Array(N), cc: new Uint8Array(N), H: new Float32Array(N), glow: new Uint16Array(N * 3) };
+  if (B) B.cm = cm;
+  return cm;
+}
+// pooled ImageData per size for frame shading (putImageData copies, so it is reusable)
+const IMGS = {};
+function frameImage(S) { let im = IMGS[S]; if (!im) im = IMGS[S] = new ImageData(S, S); else im.data.fill(0); return im; }
+const SRGB2LIN = new Float32Array(256); for (let i = 0; i < 256; i++) SRGB2LIN[i] = (i / 255) * (i / 255);
+
+// ================================================================ path helpers (authoring units: content box = [-1,1]^2)
+function polyP(pts, p) { p = p || new Path2D(); pts.forEach((q, i) => i ? p.lineTo(q[0], q[1]) : p.moveTo(q[0], q[1])); p.closePath(); return p; }
+function lineP(pts, p) { p = p || new Path2D(); pts.forEach((q, i) => i ? p.lineTo(q[0], q[1]) : p.moveTo(q[0], q[1])); return p; }
+const mirX = pts => pts.map(q => [-q[0], q[1]]);
+// one closed outline from its right half (listed top -> bottom, x >= 0)
+function symP(half) { return polyP(half.concat(mirX(half).reverse())); }
+// a shape and its mirror image (two separate polygons)
+function bothP(pts) { const p = polyP(pts); return polyP(mirX(pts), p); }
+function bothLine(pts, p) { p = lineP(pts, p); return lineP(mirX(pts), p); }
+function circP(x, y, r, p) { p = p || new Path2D(); p.moveTo(x + r, y); p.arc(x, y, r, 0, TAU); p.closePath(); return p; }
+function ellP(x, y, rx, ry, rot, p) { p = p || new Path2D(); p.moveTo(x + rx * Math.cos(rot || 0), y + rx * Math.sin(rot || 0)); p.ellipse(x, y, rx, ry, rot || 0, 0, TAU); p.closePath(); return p; }
+function ringP(x, y, r0, r1) { const p = new Path2D(); p.arc(x, y, r1, 0, TAU); p.closePath(); p.moveTo(x + r0, y); p.arc(x, y, r0, 0, TAU, true); p.closePath(); return p; }
+function rrectP(x, y, w, h, r, p) {
+  p = p || new Path2D(); r = Math.min(r, w / 2, h / 2);
+  p.moveTo(x + r, y); p.arcTo(x + w, y, x + w, y + h, r); p.arcTo(x + w, y + h, x, y + h, r);
+  p.arcTo(x, y + h, x, y, r); p.arcTo(x, y, x + w, y, r); p.closePath(); return p;
+}
+// smooth closed (or open) Catmull-Rom spline through points
+function smoothP(pts, closed, p) {
+  p = p || new Path2D(); const n = pts.length; closed = closed !== false;
+  const P = i => closed ? pts[(i + n) % n] : pts[Math.max(0, Math.min(n - 1, i))];
+  p.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 0; i < (closed ? n : n - 1); i++) {
+    const p0 = P(i - 1), p1 = P(i), p2 = P(i + 1), p3 = P(i + 2);
+    p.bezierCurveTo(p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6,
+                    p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6, p2[0], p2[1]);
+  }
+  if (closed) p.closePath();
+  return p;
+}
+const rot2 = (q, a) => { const c = Math.cos(a), s = Math.sin(a); return [q[0] * c - q[1] * s, q[0] * s + q[1] * c]; };
+const rotPts = (pts, a) => pts.map(q => rot2(q, a));
+// k-fold radial repeat of a polygon / smooth outline
+function radialP(pts, k, a0, smooth) { const p = new Path2D(); for (let i = 0; i < k; i++) { const r = rotPts(pts, (a0 || 0) + i * TAU / k); smooth ? smoothP(r, true, p) : polyP(r, p); } return p; }
+function starP(n, ro, ri, a0) { const pts = []; for (let i = 0; i < n * 2; i++) { const a = (a0 || 0) - Math.PI / 2 + i * Math.PI / n, r = i % 2 ? ri : ro; pts.push([Math.cos(a) * r, Math.sin(a) * r]); } return polyP(pts); }
+function ngonPts(n, r, a0) { const pts = []; for (let i = 0; i < n; i++) { const a = (a0 || 0) + i * TAU / n; pts.push([Math.cos(a) * r, Math.sin(a) * r]); } return pts; }
+
+
+// ================================================================ painter: one authoring call writes all maps
+const GRAY = v => { const g = Math.max(0, Math.min(255, Math.round(v * 255))); return 'rgb(' + g + ',0,0)'; };       // height -> R
+const SEAMC = v => { const g = Math.max(0, Math.min(255, Math.round(v * 255))); return 'rgb(0,' + g + ',0)'; };     // seam -> G
+const MATC = m => 'rgb(' + Math.round(m[0] * 255) + ',' + Math.round(m[1] * 255) + ',' + Math.round((m[2] || 0) * 255) + ')';
+// material presets: [metalness, roughness, clear-coat]
+const MAT = {
+  gun:    [0.55, 0.40, 0.00],   // gunmetal hull plating
+  ti:     [0.70, 0.30, 0.00],   // brushed titanium (lighter panels)
+  dark:   [0.45, 0.55, 0.00],   // dark machinery / recesses
+  paint:  [0.05, 0.42, 0.55],   // glossy livery paint
+  gold:   [1.00, 0.24, 0.00],
+  ivory:  [0.00, 0.36, 0.60],   // ceramic ivory panels
+  glass:  [0.00, 0.04, 0.00],
+  nozzle: [0.60, 0.30, 0.00],
+  chitin: [0.08, 0.50, 1.00],   // xeno shell — glossy coat over a rough base
+  obsid:  [0.30, 0.30, 0.90],
+  flesh:  [0.00, 0.62, 0.70],
+  bone:   [0.05, 0.45, 0.40],
+  lens:   [0.00, 0.06, 1.00],
+};
+
+const SCRATCH = {};
+function scratch(S) {
+  if (SCRATCH[S]) return SCRATCH[S];
+  const mk = () => { const c = newCanvas(S); return ctxRF(c); };
+  const A = mk(), H = mk();
+  return (SCRATCH[S] = { A, H, Q: H, M: mk(), E: mk() });      // seams live in the height canvas' G channel
 }
 
-// 3) Bastion — fortress: broad armored hex hull with heavy shoulder plates
-function drawBastion(g, S) {
-  const p = SHIP_PALS.ship_bastion;
-  glow(g, p.glow, S, 0.08); g.fillStyle = p.accent;
-  roundRect(g, -S*0.47, -S*0.08, S*0.16, S*0.38, S*0.05); g.fill();
-  roundRect(g,  S*0.31, -S*0.08, S*0.16, S*0.38, S*0.05); g.fill();
-  noglow(g);
-  glow(g, p.glow, S, 0.11);
-  poly(g, [[0,-S*0.42],[S*0.30,-S*0.20],[S*0.34,S*0.22],[0,S*0.40],[-S*0.34,S*0.22],[-S*0.30,-S*0.20]]);
-  hullFill(g, S, p, -S*0.42, S*0.40);
-  g.lineWidth=S*0.028; g.strokeStyle=p.stroke; g.stroke();
-  noglow(g);
-  g.fillStyle = p.bot; roundRect(g, -S*0.22, -S*0.30, S*0.44, S*0.13, S*0.04); g.fill();
-  cockpit(g, S, p, -S*0.02, S*0.115);
-  engines(g, S, [-S*0.15, S*0.15], S*0.34, S*0.10, S*0.10);
+function Painter(S, u) {
+  const sc = scratch(S);
+  this.S = S; this.u = u; this.fops = [];
+  this.A = sc.A; this.H = sc.H; this.Q = sc.Q; this.M = sc.M; this.E = sc.E;
+  const all = [this.A, this.H, this.M, this.E];
+  for (const g of all) {
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+    g.lineJoin = 'round'; g.lineCap = 'round';
+  }
+  this.A.clearRect(0, 0, S, S);
+  for (const g of [this.H, this.E]) { g.fillStyle = '#000'; g.fillRect(0, 0, S, S); }
+  this.M.fillStyle = MATC(MAT.gun); this.M.fillRect(0, 0, S, S);
+  for (const g of all) g.setTransform(u, 0, 0, u, S / 2, S / 2);
+}
+const PP = Painter.prototype;
+// style may be a CSS colour or fn(ctx) -> gradient/pattern
+PP._st = function (g, st) { return typeof st === 'function' ? st(g) : st; };
+// generic part. o = { c: albedo, m: material, h: height, e: emissive, a: albedo alpha }
+//   h: number (set level 0..1) | {max:v} | {add:v} | {lin:[x0,y0,x1,y1,h0,h1]} | {rad:[x,y,r,hc,he,'dome'|'cone']}
+//      | {tube:[x0,y0,x1,y1,hEdge,hTop]}   (cross-section profile between the two edge points)
+PP.part = function (path, o) {
+  if (o.c != null) { const g = this.A; g.globalAlpha = o.a == null ? 1 : o.a; g.fillStyle = this._st(g, o.c); g.fill(path); g.globalAlpha = 1; }
+  if (o.m) { this.M.fillStyle = MATC(o.m); this.M.fill(path); }
+  if (o.h != null) this._height(path, o.h);
+  if (o.e !== undefined) { const g = this.E; g.fillStyle = o.e ? this._st(g, o.e) : '#000'; g.fill(path); }
+  if (o.seam) this.seam(path, o.seam, o.seamD);
+  return this;
+};
+PP._height = function (path, h) {
+  const g = this.H;
+  if (typeof h === 'number') { g.globalCompositeOperation = 'source-over'; g.fillStyle = GRAY(h); g.fill(path); return; }
+  g.globalCompositeOperation = h.max != null ? 'lighten' : h.add != null ? 'lighter' : 'source-over';
+  if (h.max != null) g.fillStyle = GRAY(h.max);
+  else if (h.add != null) g.fillStyle = GRAY(h.add);
+  else if (h.lin) {
+    const [x0, y0, x1, y1, h0, h1] = h.lin, gr = g.createLinearGradient(x0, y0, x1, y1);
+    gr.addColorStop(0, GRAY(h0)); gr.addColorStop(1, GRAY(h1)); g.fillStyle = gr;
+  } else if (h.rad) {
+    const [x, y, r, hc, he, prof] = h.rad, gr = g.createRadialGradient(x, y, 0, x, y, r);
+    if (prof === 'cone') { gr.addColorStop(0, GRAY(hc)); gr.addColorStop(1, GRAY(he)); }
+    else for (let i = 0; i <= 8; i++) { const t = i / 8; gr.addColorStop(t, GRAY(he + (hc - he) * Math.sqrt(Math.max(0, 1 - t * t)))); }
+    g.fillStyle = gr;
+  } else if (h.tube) {
+    const [x0, y0, x1, y1, he, ht] = h.tube, gr = g.createLinearGradient(x0, y0, x1, y1);
+    for (let i = 0; i <= 10; i++) { const t = i / 10, d = t * 2 - 1; gr.addColorStop(t, GRAY(he + (ht - he) * Math.sqrt(Math.max(0, 1 - d * d)))); }
+    g.fillStyle = gr;
+  }
+  g.fill(path); g.globalCompositeOperation = 'source-over';
+};
+// engraved seam / groove (stroke into the seam map: lowers height, darkens, kills reflections)
+PP.seam = function (path, w, d) { const g = this.Q; g.globalCompositeOperation = 'lighter'; g.strokeStyle = SEAMC(d == null ? 1 : d); g.lineWidth = w || 0.022; g.stroke(path); g.globalCompositeOperation = 'source-over'; return this; };
+PP.groove = function (pts, w, d) { return this.seam(lineP(pts), w, d); };
+// recessed area (seam map fill)
+PP.recess = function (path, d) { const g = this.Q; g.globalCompositeOperation = 'lighter'; g.fillStyle = SEAMC(d == null ? 1 : d); g.fill(path); g.globalCompositeOperation = 'source-over'; return this; };
+// emissive-only light (adds, no surface)
+PP.glow = function (path, st, alpha) { const g = this.E; g.globalCompositeOperation = 'lighter'; g.globalAlpha = alpha == null ? 1 : alpha; g.fillStyle = this._st(g, st); g.fill(path); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; return this; };
+PP.glowStroke = function (path, st, w, alpha) { const g = this.E; g.globalCompositeOperation = 'lighter'; g.globalAlpha = alpha == null ? 1 : alpha; g.strokeStyle = this._st(g, st); g.lineWidth = w; g.stroke(path); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; return this; };
+// stroke decal into albedo (+ optional material)
+PP.stroke = function (path, st, w, m, alpha) { const g = this.A; g.globalAlpha = alpha == null ? 1 : alpha; g.strokeStyle = this._st(g, st); g.lineWidth = w; g.stroke(path); g.globalAlpha = 1;
+  if (m) { this.M.strokeStyle = MATC(m); this.M.lineWidth = w; this.M.stroke(path); } return this; };
+// radial glow blob helper (emissive): hot core -> colour -> transparent
+PP.hot = function (x, y, r, col, core, alpha) {
+  const g = this.E, gr = g.createRadialGradient(x, y, 0, x, y, r);
+  gr.addColorStop(0, core || '#fff4e0'); gr.addColorStop(0.35, col); gr.addColorStop(1, 'rgba(0,0,0,0)');
+  g.globalCompositeOperation = 'lighter'; g.globalAlpha = alpha == null ? 1 : alpha; g.fillStyle = gr;
+  g.fillRect(x - r, y - r, r * 2, r * 2); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; return this;
+};
+// analytic float-precision height primitives (added after the painted maps; units)
+PP.dome = function (x, y, rx, ry, h, rot, pw) { this.fops.push({ t: 0, x, y, rx, ry: ry || rx, h, rot: rot || 0, pw: pw || 0.5 }); return this; };
+PP.tube = function (x0, y0, x1, y1, r, h, pw) { this.fops.push({ t: 1, x0, y0, x1, y1, r, h, pw: pw || 0.5 }); return this; };
+PP.rivet = function (x, y, r, h) { return this.dome(x, y, r, r, h == null ? r * 0.8 : h, 0, 0.7); };
+PP.rivets = function (pts, r, h) { pts.forEach(q => this.rivet(q[0], q[1], r, h)); return this; };
+
+function applyFops(H, S, u, fops) {
+  const c = S / 2;
+  for (const f of fops) {
+    if (f.t === 0) {
+      const cx = c + f.x * u, cy = c + f.y * u, rx = f.rx * u, ry = f.ry * u, hp = f.h * u;
+      const R = Math.max(rx, ry), cs = Math.cos(f.rot), sn = Math.sin(f.rot);
+      const x0 = Math.max(0, Math.floor(cx - R)), x1 = Math.min(S - 1, Math.ceil(cx + R));
+      const y0 = Math.max(0, Math.floor(cy - R)), y1 = Math.min(S - 1, Math.ceil(cy + R));
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+        const dx = x + 0.5 - cx, dy = y + 0.5 - cy;
+        const lx = (dx * cs + dy * sn) / rx, ly = (-dx * sn + dy * cs) / ry;
+        const d2 = lx * lx + ly * ly; if (d2 >= 1) continue;
+        H[y * S + x] += hp * Math.pow(1 - d2, f.pw);
+      }
+    } else {
+      const ax = c + f.x0 * u, ay = c + f.y0 * u, bx = c + f.x1 * u, by = c + f.y1 * u, r = f.r * u, hp = f.h * u;
+      const vx = bx - ax, vy = by - ay, L2 = vx * vx + vy * vy || 1;
+      const x0 = Math.max(0, Math.floor(Math.min(ax, bx) - r)), x1 = Math.min(S - 1, Math.ceil(Math.max(ax, bx) + r));
+      const y0 = Math.max(0, Math.floor(Math.min(ay, by) - r)), y1 = Math.min(S - 1, Math.ceil(Math.max(ay, by) + r));
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+        const px = x + 0.5 - ax, py = y + 0.5 - ay;
+        let t = (px * vx + py * vy) / L2; t = t < 0 ? 0 : t > 1 ? 1 : t;
+        const dx = px - vx * t, dy = py - vy * t, d2 = (dx * dx + dy * dy) / (r * r);
+        if (d2 >= 1) continue;
+        H[y * S + x] += hp * Math.pow(1 - d2, f.pw);
+      }
+    }
+  }
 }
 
-// 4) Specter — assassin: thin swept-back arrow / flying-wing, minimal hull
-function drawSpecter(g, S) {
-  const p = SHIP_PALS.ship_specter;
-  glow(g, p.glow, S, 0.10);
-  poly(g, [[0,-S*0.48],[S*0.40,S*0.30],[S*0.13,S*0.17],[0,S*0.36],[-S*0.13,S*0.17],[-S*0.40,S*0.30]]);
-  hullFill(g, S, p, -S*0.48, S*0.36); noglow(g);
-  g.fillStyle = p.accent;
-  poly(g, [[0,-S*0.40],[S*0.05,S*0.08],[0,S*0.22],[-S*0.05,S*0.08]]); g.fill();
-  cockpit(g, S, p, -S*0.20, S*0.065);
-  engines(g, S, [-S*0.05, S*0.05], S*0.26, S*0.055, S*0.10);
+// planar facet: polygon with per-vertex heights (first 3 vertices define the plane)
+PP.facet = function (pts, hts, o) {
+  const [x1, y1] = pts[0], [x2, y2] = pts[1], [x3, y3] = pts[2], h1 = hts[0], h2 = hts[1], h3 = hts[2];
+  const det = (x2 - x1) * (y3 - y1) - (x3 - x1) * (y2 - y1);
+  let a = 0, b = 0;
+  if (Math.abs(det) > 1e-9) { a = ((h2 - h1) * (y3 - y1) - (h3 - h1) * (y2 - y1)) / det; b = ((x2 - x1) * (h3 - h1) - (x3 - x1) * (h2 - h1)) / det; }
+  const g2 = a * a + b * b;
+  let h;
+  if (g2 < 1e-9) h = h1;
+  else { const t0 = -h1 / g2, t1 = (1 - h1) / g2; h = { lin: [x1 + a * t0, y1 + b * t0, x1 + a * t1, y1 + b * t1, 0, 1] }; }
+  return this.part(polyP(pts), Object.assign({}, o, { h }));
+};
+// run fn with every map clipped to `path`
+PP.clip = function (path, fn) {
+  const all = [this.A, this.H, this.M, this.E];
+  all.forEach(g => { g.save(); g.clip(path); }); fn(this); all.forEach(g => g.restore()); return this;
+};
+// knock emissive out along a stroke (dark bars / blades over a glowing core)
+PP.occlude = function (path, w) { const g = this.E; g.strokeStyle = '#000'; g.lineWidth = w; g.stroke(path); return this; };
+PP.occludeFill = function (path) { const g = this.E; g.fillStyle = '#000'; g.fill(path); return this; };
+// gradient factories (units)
+const lg = (x0, y0, x1, y1, stops) => g => { const gr = g.createLinearGradient(x0, y0, x1, y1); stops.forEach(s => gr.addColorStop(s[0], s[1])); return gr; };
+const rg = (x, y, r1, stops, r0, x1, y1) => g => { const gr = g.createRadialGradient(x, y, r0 || 0, x1 == null ? x : x1, y1 == null ? y : y1, r1); stops.forEach(s => gr.addColorStop(s[0], s[1])); return gr; };
+// rounded-rect as polygon points (rotatable)
+function rrectPts(x, y, w, h, r, seg) {
+  seg = seg || 4; const pts = [], cs = [[x + w - r, y + r, -Math.PI / 2], [x + w - r, y + h - r, 0], [x + r, y + h - r, Math.PI / 2], [x + r, y + r, Math.PI]];
+  for (const [cx, cy, a0] of cs) for (let i = 0; i <= seg; i++) { const a = a0 + i / seg * Math.PI / 2; pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]); }
+  return pts;
 }
 
-// 5) Sovereign — flagship: regal hull crowned with prongs, ornate wings, core jewel
-function drawSovereign(g, S) {
-  const p = SHIP_PALS.ship_sovereign;
-  glow(g, p.glow, S, 0.08); g.fillStyle = p.accent;
-  poly(g, [[-S*0.08,0],[-S*0.45,S*0.08],[-S*0.40,S*0.26],[-S*0.18,S*0.30],[-S*0.08,S*0.18]]); g.fill();
-  poly(g, [[ S*0.08,0],[ S*0.45,S*0.08],[ S*0.40,S*0.26],[ S*0.18,S*0.30],[ S*0.08,S*0.18]]); g.fill();
-  noglow(g);
-  glow(g, p.glow, S, 0.12);
-  poly(g, [[0,-S*0.30],[S*0.16,-S*0.10],[S*0.14,S*0.28],[0,S*0.42],[-S*0.14,S*0.28],[-S*0.16,-S*0.10]]);
-  hullFill(g, S, p, -S*0.30, S*0.42);
-  g.lineWidth=S*0.024; g.strokeStyle=p.stroke; g.stroke();
-  noglow(g);
-  // crown prongs at the nose
-  g.fillStyle = p.top;
-  poly(g, [[0,-S*0.50],[S*0.055,-S*0.28],[-S*0.055,-S*0.28]]); g.fill();
-  poly(g, [[-S*0.17,-S*0.36],[-S*0.10,-S*0.20],[-S*0.20,-S*0.22]]); g.fill();
-  poly(g, [[ S*0.17,-S*0.36],[ S*0.10,-S*0.20],[ S*0.20,-S*0.22]]); g.fill();
-  // core jewel
-  glow(g, p.accent, S, 0.10); g.fillStyle = p.accent;
-  g.beginPath(); g.arc(0, S*0.05, S*0.06, 0, TAU); g.fill(); noglow(g);
-  cockpit(g, S, p, -S*0.10, S*0.06);
-  engines(g, S, [-S*0.11, S*0.11], S*0.36, S*0.08, S*0.10);
+// ================================================================ bake: maps -> compact shading inputs
+// def fields: S (nominal size: the content box is k*S), k (content fraction), draw(P), hs (height range, units),
+//             va/vr (volume amp/radius), sd (seam depth), eg (emissive gain), bloom [r1,w1,r2,w2] (radii in units),
+//             bw (bloom gain), ao, wear, shK (shadow length)
+// The baked canvas is PADDED around the nominal box so the bloom fades to exactly 0 well inside the canvas
+// edge (no square halo when drawn / rotated). draw() scales by rec.pad so the on-screen size is unchanged.
+// The bake is split into stages so big (hero) bakes can be spread over several frames.
+// opt: { B: float buffers, retain: keep maps (rotating keys), mask: build hit-flash mask }
+const BLOOM_DEF = [0.035, 0.60, 0.11, 0.42];
+function bloomRadii(def, u) { const bl = def.bloom || BLOOM_DEF; return [Math.max(1, Math.round(bl[0] * u / 2)), Math.max(1, Math.round(bl[2] * u / 2))]; }
+// canvas size for a nominal content box Sn: margin covers the visible bloom reach (+ a clean 4px ring), multiple of 4
+function bakeDims(def, Sn) {
+  const u = Sn * (def.k || 0.84) / 2, rr = bloomRadii(def, u);
+  const reach = def.nb ? 3 : 2 * Math.min(3 * (rr[0] + rr[1]), 2.6 * Math.hypot(rr[0], rr[1])) + 5;   // nb: no emissive -> no bloom margin
+  const m = Math.max(0, Math.ceil((u * (def.ext || 1) + reach - Sn / 2) / 4) * 4);
+  return { S: Sn + 2 * m, u, Sn };
+}
+function bakeStages(def, dims, opt) {
+  opt = opt || {};
+  const S = dims.S;
+  const C = { def, S, Sn: dims.Sn, u: dims.u, B: opt.B || pool(S), retain: !!opt.retain, wantMask: opt.mask !== false };
+  return [() => stagePaint(C), () => stageHeight(C), () => stageNormals(C), () => stageMaterials(C), () => stageBloom(C), () => C.M];
+}
+function buildMaps(def, dims, opt) { const st = bakeStages(def, dims, opt); let r; for (const f of st) r = f(); return r; }
+
+function stagePaint(C) {
+  const S = C.S, P = new Painter(S, C.u);
+  C.def.draw(P, S);
+  C.fops = P.fops;
+  if (S > POOL_S) C.dropScratch = true;
+  if (C.wantMask) {                       // white hit-flash silhouette = albedo coverage (native compositing)
+    const mc = outCanvas(S), mg = mc.getContext('2d');
+    mg.drawImage(P.A.canvas, 0, 0); mg.globalCompositeOperation = 'source-in'; mg.fillStyle = '#fff'; mg.fillRect(0, 0, S, S);
+    C.mask = mc;
+  }
+  C.A8 = P.A.getImageData(0, 0, S, S).data; C.H8 = P.H.getImageData(0, 0, S, S).data;
+  C.M8 = P.M.getImageData(0, 0, S, S).data; C.E8 = P.E.getImageData(0, 0, S, S).data;
+  if (C.dropScratch) delete SCRATCH[S];
+  const A32 = new Uint32Array(C.A8.buffer, C.A8.byteOffset, S * S), E32 = new Uint32Array(C.E8.buffer, C.E8.byteOffset, S * S);
+  let ax0 = S, ay0 = S, ax1 = -1, ay1 = -1, ex0 = S, ey0 = S, ex1 = -1, ey1 = -1;
+  for (let y = 0; y < S; y++) {
+    const row = y * S;
+    for (let x = 0; x < S; x++) {
+      if (A32[row + x] >>> 24) { if (x < ax0) ax0 = x; if (x > ax1) ax1 = x; if (y < ay0) ay0 = y; ay1 = y; }
+      if (E32[row + x] & 0xffffff) { if (x < ex0) ex0 = x; if (x > ex1) ex1 = x; if (y < ey0) ey0 = y; ey1 = y; }
+    }
+  }
+  if (ax1 < 0) { ax0 = ay0 = 0; ax1 = ay1 = 0; }
+  C.ab = [ax0, ay0, ax1, ay1]; C.eb = [ex0, ey0, ex1, ey1];
+}
+// bilinear sample of a half-res buffer `src` (width W2, valid rect [X0..X1]x[Y0..Y1]) at full-res pixel (x,y) of scale f
+function stageHeight(C) {
+  const S = C.S, u = C.u, B = C.B, A8 = C.A8, H8 = C.H8, def = C.def;
+  const [ax0, ay0, ax1, ay1] = C.ab;
+  const H = B.H, tmp = B.tmp, v2 = B.v2, t2 = B.t2, W2 = (S >> 1) + 1;
+  // --- rounded volume: blur of the silhouette, computed at half resolution
+  const rv = Math.max(1, Math.round((def.vr || 0.16) * u / 2)), mg = rv * 3 + 2;
+  const X0 = Math.max(0, (ax0 >> 1) - mg), Y0 = Math.max(0, (ay0 >> 1) - mg), X1 = Math.min(W2 - 1, (ax1 >> 1) + mg), Y1 = Math.min(W2 - 1, (ay1 >> 1) + mg);
+  for (let y = Y0; y <= Y1; y++) v2.fill(0, y * W2 + X0, y * W2 + X1 + 1);
+  for (let y = ay0; y <= ay1; y++) { const r2 = (y >> 1) * W2; for (let x = ax0; x <= ax1; x++) { const al = A8[(y * S + x) * 4 + 3]; if (al) v2[r2 + (x >> 1)] += al * (0.25 / 255); } }
+  boxBlur(v2, W2, X0, Y0, X1, Y1, rv, 3, t2);
+  const hs = (def.hs || 0.34) * u / 255, va = (def.va == null ? 0.16 : def.va) * u, sd = (def.sd || 0.05) * u / 255;
+  const hx0 = Math.max(0, ax0 - 3), hy0 = Math.max(0, ay0 - 3), hx1 = Math.min(S - 1, ax1 + 3), hy1 = Math.min(S - 1, ay1 + 3);
+  for (let y = hy0; y <= hy1; y++) H.fill(0, y * S + hx0, y * S + hx1 + 1);
+  for (let y = ay0; y <= ay1; y++) {
+    let fy = (y + 0.5) * 0.5 - 0.5; if (fy < 0) fy = 0;
+    const iy = fy | 0, ty = fy - iy, r0 = iy * W2, r1 = r0 + W2;
+    for (let x = ax0; x <= ax1; x++) {
+      const i = y * S + x; if (!A8[i * 4 + 3]) continue;
+      let fx = (x + 0.5) * 0.5 - 0.5; if (fx < 0) fx = 0;
+      const ix = fx | 0, tx = fx - ix;
+      const v = (v2[r0 + ix] * (1 - tx) + v2[r0 + ix + 1] * tx) * (1 - ty) + (v2[r1 + ix] * (1 - tx) + v2[r1 + ix + 1] * tx) * ty;
+      let t = (v - 0.5) * 2.2; t = t < 0 ? 0 : t > 1 ? 1 : t;
+      H[i] = H8[i * 4] * hs + Math.sqrt(t * (2 - t)) * va - H8[i * 4 + 1] * sd;
+    }
+  }
+  applyFops(H, S, u, C.fops);
+  C.hb = [hx0, hy0, hx1, hy1];
+  boxBlur(H, S, hx0, hy0, hx1, hy1, Math.max(1, Math.round(C.Sn / 200)), 1, tmp);
+  for (let y = hy0; y <= hy1; y++) for (let x = hx0; x <= hx1; x++) { const i = y * S + x; if (!A8[i * 4 + 3]) H[i] = 0; }
+}
+function stageNormals(C) {
+  const S = C.S, H = C.B.H, A8 = C.A8;
+  const [ax0, ay0, ax1, ay1] = C.ab;
+  const cm = C.cm = C.retain ? compactArrays(S) : compactArrays(S, C.B), n = cm.n;
+  for (let y = ay0; y <= ay1; y++) for (let x = ax0; x <= ax1; x++) {
+    const i = y * S + x;
+    if (!A8[i * 4 + 3]) continue;
+    const xm = x > 0 ? -1 : 0, xp = x < S - 1 ? 1 : 0, ym = y > 0 ? -S : 0, yp = y < S - 1 ? S : 0;
+    const gx = (H[i + ym + xp] + 2 * H[i + xp] + H[i + yp + xp]) - (H[i + ym + xm] + 2 * H[i + xm] + H[i + yp + xm]);
+    const gy = (H[i + yp + xm] + 2 * H[i + yp] + H[i + yp + xp]) - (H[i + ym + xm] + 2 * H[i + ym] + H[i + ym + xp]);
+    const nx = -gx * 0.125, ny = -gy * 0.125, l = 127 / Math.sqrt(nx * nx + ny * ny + 1);
+    n[i * 3] = nx * l; n[i * 3 + 1] = ny * l; n[i * 3 + 2] = l;
+  }
+}
+function stageMaterials(C) {
+  const S = C.S, u = C.u, B = C.B, H = B.H, A8 = C.A8, H8 = C.H8, M8 = C.M8, def = C.def;
+  const [ax0, ay0, ax1, ay1] = C.ab, [hx0, hy0, hx1, hy1] = C.hb;
+  // --- cavity reference: blurred height at half resolution
+  const b2 = B.b2, t2 = B.t2, W2 = (S >> 1) + 1;
+  const ra = Math.max(1, Math.round(0.07 * u / 2)), mg = ra * 2 + 2;
+  const X0 = Math.max(0, (hx0 >> 1) - mg), Y0 = Math.max(0, (hy0 >> 1) - mg), X1 = Math.min(W2 - 1, (hx1 >> 1) + mg), Y1 = Math.min(W2 - 1, (hy1 >> 1) + mg);
+  for (let y = Y0; y <= Y1; y++) b2.fill(0, y * W2 + X0, y * W2 + X1 + 1);
+  for (let y = hy0; y <= hy1; y++) { const r2 = (y >> 1) * W2, r = y * S; for (let x = hx0; x <= hx1; x++) b2[r2 + (x >> 1)] += H[r + x] * 0.25; }
+  boxBlur(b2, W2, X0, Y0, X1, Y1, ra, 2, t2);
+  const aoK = (def.ao == null ? 2.6 : def.ao) / u, wearK = (def.wear == null ? 1.6 : def.wear) / u;
+  const cm = C.cm, a = cm.a, kd = cm.kd, f0 = cm.f0, ro = cm.ro, cc = cm.cc, Hk = cm.H;
+  let hmax = 0;
+  for (let y = ay0; y <= ay1; y++) {
+    let fy = (y + 0.5) * 0.5 - 0.5; if (fy < 0) fy = 0;
+    const iy = fy | 0, ty = fy - iy, r0 = iy * W2, r1 = r0 + W2;
+    for (let x = ax0; x <= ax1; x++) {
+      const i = y * S + x, o = i * 4, al = A8[o + 3];
+      if (!al) continue;
+      let fx = (x + 0.5) * 0.5 - 0.5; if (fx < 0) fx = 0;
+      const ix = fx | 0, tx = fx - ix;
+      const hb = (b2[r0 + ix] * (1 - tx) + b2[r0 + ix + 1] * tx) * (1 - ty) + (b2[r1 + ix] * (1 - tx) + b2[r1 + ix + 1] * tx) * ty;
+      const h = H[i]; a[i] = al; Hk[i] = h; if (h > hmax) hmax = h;
+      const q = H8[o + 1] * (1 / 255), cav = hb - h;
+      const ao = (cav > 0 ? 1 / (1 + cav * aoK) : 1) * (1 - 0.62 * q);
+      const met = M8[o] * (1 / 255), wm = cav < 0 ? Math.min(0.35, -cav * wearK) * met * 0.6 : 0;
+      ro[i] = M8[o + 1]; cc[i] = M8[o + 2] * (1 - q);
+      const dm = (1 - met) * ao * 65535, sm = Math.sqrt(ao) * (1 - 0.5 * q) * 65535;
+      let alb = SRGB2LIN[A8[o]]; alb += (1 - alb) * wm; kd[i * 3] = alb * dm; f0[i * 3] = (0.04 + (alb - 0.04) * met) * sm;
+      alb = SRGB2LIN[A8[o + 1]]; alb += (1 - alb) * wm; kd[i * 3 + 1] = alb * dm; f0[i * 3 + 1] = (0.04 + (alb - 0.04) * met) * sm;
+      alb = SRGB2LIN[A8[o + 2]]; alb += (1 - alb) * wm; kd[i * 3 + 2] = alb * dm; f0[i * 3 + 2] = (0.04 + (alb - 0.04) * met) * sm;
+    }
+  }
+  C.hmax = hmax;
+}
+// emissive: sharp full-res term (shaded in, tonemapped) + bloom baked into a HALF-res canvas that is
+// composited natively ('lighter', bilinear 2x) on every frame — cheap and identical for all rotations.
+// Bloom = two cascaded 3-pass box blurs (~gaussian, round falloff), shown in display space with a small
+// floor subtracted (the far tails end cleanly instead of leaving a faint tinted square) and a safety window
+// that forces exactly 0 alpha in a ring along the canvas border.
+function stageBloom(C) {
+  const S = C.S, u = C.u, B = C.B, E8 = C.E8, def = C.def;
+  const [ax0, ay0, ax1, ay1] = C.ab, [ex0, ey0, ex1, ey1] = C.eb, cm = C.cm, glow = cm.glow;
+  let bloomC = null, gx0 = ax0, gy0 = ay0, gx1 = ax1, gy1 = ay1;
+  if (ex1 >= 0) {
+    const eg = def.eg || 1.7, bl = def.bloom || BLOOM_DEF;
+    const hS = S >> 1, W2 = hS + 1, q1 = B.q1, q2 = B.q2, qt = B.qt;
+    const rr = bloomRadii(def, u), r1 = rr[0], r2 = rr[1];
+    const m2 = 3 * (r1 + r2) + 2;
+    const X0 = Math.max(0, (ex0 >> 1) - m2), Y0 = Math.max(0, (ey0 >> 1) - m2), X1 = Math.min(hS - 1, (ex1 >> 1) + m2), Y1 = Math.min(hS - 1, (ey1 >> 1) + m2);
+    for (let y = Y0; y <= Y1; y++) q1.fill(0, (y * W2 + X0) * 3, (y * W2 + X1) * 3 + 3);
+    for (let y = ey0; y <= ey1; y++) {
+      const r4 = (y >> 1) * W2;
+      for (let x = ex0; x <= ex1; x++) {
+        const o = (y * S + x) * 4; if (!(E8[o] | E8[o + 1] | E8[o + 2])) continue;
+        const j = (y * S + x) * 3;
+        const r = SRGB2LIN[E8[o]] * eg, g = SRGB2LIN[E8[o + 1]] * eg, b = SRGB2LIN[E8[o + 2]] * eg;
+        glow[j] = r > 15.9 ? 65535 : r * 4096; glow[j + 1] = g > 15.9 ? 65535 : g * 4096; glow[j + 2] = b > 15.9 ? 65535 : b * 4096;
+        const hj = (r4 + (x >> 1)) * 3; q1[hj] += r * 0.25; q1[hj + 1] += g * 0.25; q1[hj + 2] += b * 0.25;
+      }
+    }
+    if (ex0 < gx0) gx0 = ex0; if (ey0 < gy0) gy0 = ey0; if (ex1 > gx1) gx1 = ex1; if (ey1 > gy1) gy1 = ey1;
+    boxBlur3(q1, W2, X0, Y0, X1, Y1, r1, 3, qt);
+    for (let y = Y0; y <= Y1; y++) { const j0 = (y * W2 + X0) * 3, j1 = (y * W2 + X1) * 3 + 3; for (let j = j0; j < j1; j++) q2[j] = q1[j]; }
+    boxBlur3(q2, W2, X0, Y0, X1, Y1, r2, 3, qt);
+    const w1 = bl[1], w2 = bl[3], bw = def.bw == null ? 0.85 : def.bw;
+    const FL = 0.035, FK = 1 / (1 - FL), EDGE = 2, RAMP = Math.max(3, hS * 0.06);
+    const bc = newCanvas(hS), bg = bc.getContext('2d'), bi = bg.createImageData(hS, hS), bd = bi.data;
+    for (let y = Y0; y <= Y1; y++) for (let x = X0; x <= X1; x++) {
+      const j = (y * W2 + x) * 3;
+      const v0 = Math.sqrt(q1[j] * w1 + q2[j] * w2) * bw, v1 = Math.sqrt(q1[j + 1] * w1 + q2[j + 1] * w2) * bw, v2 = Math.sqrt(q1[j + 2] * w1 + q2[j + 2] * w2) * bw;
+      const m = v0 > v1 ? (v0 > v2 ? v0 : v2) : (v1 > v2 ? v1 : v2);
+      if (m <= FL + 0.004) continue;
+      let k = (m - FL) * FK / m;                       // hue-preserving floor subtraction
+      const e = Math.min(x, y, hS - 1 - x, hS - 1 - y) - EDGE;
+      if (e <= 0) continue;
+      if (e < RAMP) { const w = e / RAMP; k *= w * w * (3 - 2 * w); }
+      const mk = m * k; if (mk < 0.004) continue;
+      const al = mk > 1 ? 1 : mk, inv = 255 * k / al, o = (y * hS + x) * 4;
+      bd[o] = v0 * inv; bd[o + 1] = v1 * inv; bd[o + 2] = v2 * inv; bd[o + 3] = al * 255;
+    }
+    bg.putImageData(bi, 0, 0);
+    bloomC = bc; canvasBytes += hS * hS * 4;
+  }
+  C.M = { S, Sn: C.Sn, u, a: cm.a, n: cm.n, kd: cm.kd, f0: cm.f0, ro: cm.ro, cc: cm.cc, H: cm.H, hmax: C.hmax, glow, bloomC, mask: C.mask,
+          bb: [gx0, gy0, gx1, gy1], shK: def.shK == null ? 1 : def.shK };
+  C.A8 = C.H8 = C.M8 = C.E8 = null;
 }
 
-function drawGrunt(g, S) {
-  const r = S*0.40;
-  glow(g, '#b56bff', S, 0.10);
-  ngon(g, r, 6, Math.PI/6);
-  const grad = g.createRadialGradient(0,-r*0.3,r*0.2,0,0,r);
-  grad.addColorStop(0,'#e0bcff'); grad.addColorStop(1,'#6a2fb0');
-  g.fillStyle=grad; g.fill();
-  g.lineWidth=S*0.028; g.strokeStyle='#ecd6ff'; g.stroke();
-  noglow(g);
-  // angry visor
-  g.fillStyle='#190b2c';
-  poly(g, [[-r*0.6,-S*0.05],[r*0.6,-S*0.05],[r*0.42,S*0.10],[-r*0.42,S*0.10]]); g.fill();
-  // glowing eyes
-  glow(g, '#ff4d6d', S, 0.10); g.fillStyle='#ff4d6d';
-  g.beginPath(); g.arc(-r*0.28,S*0.02,S*0.05,0,TAU); g.fill();
-  g.beginPath(); g.arc( r*0.28,S*0.02,S*0.05,0,TAU); g.fill();
-  noglow(g);
+// ================================================================ shade one frame (light given in body frame)
+function shadeInto(M, L, img, ya, yb) {
+  const S = M.S, d = img.data, a = M.a, n = M.n, kdA = M.kd, f0A = M.f0, roA = M.ro, ccA = M.cc, H = M.H, glow = M.glow;
+  const [kx, ky, kz] = L.k, [fx, fy, fz] = L.f, [rx, ry, rz] = L.r, [vx, vy, vz] = L.v;
+  const kc0 = RIG.keyC[0] * RIG.keyI, kc1 = RIG.keyC[1] * RIG.keyI, kc2 = RIG.keyC[2] * RIG.keyI;
+  const fc0 = RIG.fillC[0] * RIG.fillI, fc1 = RIG.fillC[1] * RIG.fillI, fc2 = RIG.fillC[2] * RIG.fillI;
+  const rc0 = RIG.rimC[0] * RIG.rimI, rc1 = RIG.rimC[1] * RIG.rimI, rc2 = RIG.rimC[2] * RIG.rimI;
+  const am0 = RIG.amb[0], am1 = RIG.amb[1], am2 = RIG.amb[2];
+  const z0 = RIG.zen[0], z1 = RIG.zen[1], z2 = RIG.zen[2], h0c = RIG.hor[0], h1c = RIG.hor[1], h2c = RIG.hor[2];
+  const n0 = RIG.nad[0], n1 = RIG.nad[1], n2 = RIG.nad[2];
+  const ek0 = RIG.envK[0], ek1 = RIG.envK[1], ek2 = RIG.envK[2], ef0 = RIG.envF[0], ef1 = RIG.envF[1], ef2 = RIG.envF[2];
+  const LT = lobeLUT(M.Sn || S), LOBE_M = LT.M, LOBE_N = LT.N, FRES_K = LT.F, ccM = LT.ccM, ccN = LT.ccN, SOFT = RIG.soft;
+  // height-field shadow march toward the key light
+  const lxy = Math.hypot(kx, ky) || 1e-6, sdx = kx / lxy, sdy = ky / lxy;
+  const slope = Math.max(0.25, kz / lxy) * 1.35 / (M.shK || 1), hmax = M.hmax, pen = 0.30;
+  const bx0 = M.bb[0], bx1 = M.bb[2], by0 = Math.max(M.bb[1], ya == null ? 0 : ya), by1 = Math.min(M.bb[3], yb == null ? 1e9 : yb);
+  const tm = v => v <= 0.72 ? v : 1 - 0.28 * Math.exp(-(v - 0.72) / 0.28);
+  for (let y = by0; y <= by1; y++) {
+    for (let x = bx0; x <= bx1; x++) {
+      const i = y * S + x, o = i * 4, al = a[i];
+      const g0 = glow[i * 3] * (1 / 4096), g1 = glow[i * 3 + 1] * (1 / 4096), g2 = glow[i * 3 + 2] * (1 / 4096);
+      if (!al) {
+        const gm = g0 > g1 ? (g0 > g2 ? g0 : g2) : (g1 > g2 ? g1 : g2);
+        if (gm < 0.004) continue;
+        const ga = gm > 1 ? 1 : gm, inv = 1 / ga;
+        d[o] = Math.sqrt(tm(g0 * inv)) * 255; d[o + 1] = Math.sqrt(tm(g1 * inv)) * 255; d[o + 2] = Math.sqrt(tm(g2 * inv)) * 255;
+        d[o + 3] = ga * 255;
+        continue;
+      }
+      const nx = n[i * 3] * (1 / 127), ny = n[i * 3 + 1] * (1 / 127), nz = n[i * 3 + 2] * (1 / 127);
+      // --- soft self-shadow
+      let sh = 1;
+      const hh = H[i];
+      if (hh < hmax - 0.5) {
+        let dist = 1.5;
+        for (let s = 0; s < 14; s++) {
+          const sx = (x + sdx * dist) | 0, sy = (y + sdy * dist) | 0;
+          if (sx < 0 || sy < 0 || sx >= S || sy >= S) break;
+          const ray = hh + slope * dist;
+          if (ray >= hmax) break;
+          const df = H[sy * S + sx] - ray;
+          if (df > 0) { const oc = df / (pen * dist + 0.6); if (oc >= 1) { sh = 0; break; } const v = 1 - oc; if (v < sh) sh = v; }
+          dist += 1 + dist * 0.35;
+        }
+      }
+      const ndl = nx * kx + ny * ky + nz * kz, dk = ndl > 0 ? ndl * sh : 0;
+      const ndf = nx * fx + ny * fy + nz * fz, dfl = ndf > 0 ? ndf : 0;
+      const ndv = nx * vx + ny * vy + nz * vz, nv = ndv > 0 ? ndv : 0;
+      const qx = 2 * ndv * nx - vx, qy = 2 * ndv * ny - vy, qz = 2 * ndv * nz - vz;
+      const rk = qx * kx + qy * ky + qz * kz, rf = qx * fx + qy * fy + qz * fz, rv = qx * vx + qy * vy + qz * vz;
+      const ri = roA[i];
+      let sk = 0, lk = 0, pk = 0;
+      if (rk > 0) {
+        sk = rk * Math.sqrt(rk) * SOFT;                                   // broad softbox
+        pk = rk; for (let q = LOBE_M[ri]; q > 0; q--) pk *= pk;           // sun lobe rk^(2^m)
+        lk = (pk * LOBE_N[ri] + sk) * sh;
+      }
+      const lf = rf > 0 ? rf * rf * 0.9 : 0;
+      let s0, s1, s2;
+      if (rv >= 0) { s0 = h0c + (z0 - h0c) * rv; s1 = h1c + (z1 - h1c) * rv; s2 = h2c + (z2 - h2c) * rv; }
+      else { const t = -rv; s0 = h0c + (n0 - h0c) * t; s1 = h1c + (n1 - h1c) * t; s2 = h2c + (n2 - h2c) * t; }
+      const fr = 1 - nv, fr2 = fr * fr, fres = fr2 * fr2 * fr * FRES_K[ri];
+      const nr = nx * rx + ny * ry + nz * rz, rim = nr > 0 ? nr * nr : 0;
+      const lit0 = am0 + kc0 * dk + fc0 * dfl, lit1 = am1 + kc1 * dk + fc1 * dfl, lit2 = am2 + kc2 * dk + fc2 * dfl;
+      let kd = kdA[i * 3] * (1 / 65535), f = f0A[i * 3] * (1 / 65535);
+      let c0 = kd * lit0 + (s0 + ek0 * lk + ef0 * lf) * (f + (1 - f) * fres) + rc0 * rim * (0.18 + kd + f);
+      kd = kdA[i * 3 + 1] * (1 / 65535); f = f0A[i * 3 + 1] * (1 / 65535);
+      let c1 = kd * lit1 + (s1 + ek1 * lk + ef1 * lf) * (f + (1 - f) * fres) + rc1 * rim * (0.18 + kd + f);
+      kd = kdA[i * 3 + 2] * (1 / 65535); f = f0A[i * 3 + 2] * (1 / 65535);
+      let c2 = kd * lit2 + (s2 + ek2 * lk + ef2 * lf) * (f + (1 - f) * fres) + rc2 * rim * (0.18 + kd + f);
+      const cc = ccA[i];
+      if (cc) {   // clear-coat: sharp dielectric layer (paint, chitin, lenses, glass)
+        let pc = rk > 0 ? rk : 0; for (let q = ccM; q > 0; q--) pc *= pc;
+        const lc = (pc * ccN + sk) * sh, fc = (0.04 + 0.96 * fr2 * fr2 * fr) * cc * (1 / 255);
+        c0 += (s0 + ek0 * lc + ef0 * lf) * fc; c1 += (s1 + ek1 * lc + ef1 * lf) * fc; c2 += (s2 + ek2 * lc + ef2 * lf) * fc;
+      }
+      // composite: premultiplied surface + glow
+      const af = al * (1 / 255);
+      let p0 = c0 * af + g0, p1 = c1 * af + g1, p2 = c2 * af + g2;
+      let ao = af;
+      if (af < 1) { const gm = g0 > g1 ? (g0 > g2 ? g0 : g2) : (g1 > g2 ? g1 : g2); ao = af + (1 - af) * (gm > 1 ? 1 : gm); }
+      const inv = 1 / ao;
+      d[o] = Math.sqrt(tm(p0 * inv)) * 255; d[o + 1] = Math.sqrt(tm(p1 * inv)) * 255; d[o + 2] = Math.sqrt(tm(p2 * inv)) * 255;
+      d[o + 3] = ao * 255;
+    }
+  }
+}
+function renderFrame(M, th, ph) {
+  const c = outCanvas(M.S), g = c.getContext('2d'), img = frameImage(M.S);
+  shadeInto(M, lightSet(th, ph), img);
+  g.putImageData(img, 0, 0);
+  if (M.bloomC) { g.globalCompositeOperation = 'lighter'; g.drawImage(M.bloomC, 0, 0, M.S, M.S); g.globalCompositeOperation = 'source-over'; }
+  return c;
 }
 
-function drawSwarm(g, S) {
-  glow(g, '#34e07a', S, 0.10);
-  // wings
-  g.fillStyle='#1f9e54';
-  poly(g, [[0,-S*0.05],[-S*0.40,S*0.05],[-S*0.10,S*0.18]]); g.fill();
-  poly(g, [[0,-S*0.05],[ S*0.40,S*0.05],[ S*0.10,S*0.18]]); g.fill();
-  // body
-  poly(g, [[0,-S*0.34],[S*0.16,0],[0,S*0.30],[-S*0.16,0]]);
-  const grad=g.createLinearGradient(0,-S*0.34,0,S*0.30);
-  grad.addColorStop(0,'#c4ffd9'); grad.addColorStop(1,'#1f9e54');
-  g.fillStyle=grad; g.fill();
-  g.lineWidth=S*0.022; g.strokeStyle='#e2fff0'; g.stroke();
-  noglow(g);
-  // eye
-  g.fillStyle='#052010'; g.beginPath(); g.arc(0,-S*0.05,S*0.06,0,TAU); g.fill();
-  g.fillStyle='#eafff0'; g.beginPath(); g.arc(-S*0.02,-S*0.08,S*0.025,0,TAU); g.fill();
+// ================================================================ palette
+const NOVA = { amber: '#ff9a3c', core: '#fff1d6', glass: '#5fe3ff' };
+// gunmetal hull albedo shades (lighting supplies the highs/lows)
+const HULL = { a: '#939eb1', b: '#808b9e', c: '#6d788b', d: '#4d5668', e: '#2b313d', f: '#171b23' };
+
+// ---- shared Nova Fleet pieces
+function canopy(P, x, y, rx, ry, frame) {
+  P.part(ellP(x, y, rx + frame, ry + frame), { c: HULL.e, m: MAT.dark, h: { max: 0.34 } });
+  P.part(ellP(x, y, rx, ry), { c: '#0a2430', m: MAT.lens, h: { max: 0.34 } });
+  P.dome(x, y, rx, ry, Math.min(rx, ry) * 1.1, 0, 0.5);
+  P.glow(ellP(x, y + ry * 0.12, rx * 0.84, ry * 0.84), lg(x, y - ry, x, y + ry, [[0, 'rgba(0,0,0,0)'], [0.5, 'rgba(30,120,160,0.5)'], [1, 'rgba(95,227,255,1)']]), 0.6);
+}
+function nozzle(P, x, y, r, hot) {
+  P.part(circP(x, y, r * 1.25), { c: HULL.e, m: MAT.nozzle, h: { max: 0.30 } });
+  P.part(circP(x, y, r), { c: '#2a1a12', m: MAT.dark });
+  P.recess(circP(x, y, r * 0.86), 0.9);
+  P.hot(x, y, r * (hot || 1.9), NOVA.amber, NOVA.core, 1);
+  P.part(circP(x, y, r * 0.62), { e: NOVA.core });
+}
+const runLight = (P, x, y, col, r) => P.hot(x, y, r || 0.045, col, '#f4fdff', 0.9);
+
+// ---- shared xeno pieces
+// glowing vein that sits IN a groove of the shell
+function vein(P, pts, hue, w, smooth, alpha) {
+  const path = smooth ? smoothP(pts, false) : lineP(pts);
+  P.seam(path, w * 1.9, 0.75);
+  P.stroke(path, '#0c070b', w * 1.5, MAT.dark);
+  P.glowStroke(path, hue, w, alpha == null ? 1 : alpha);
+  return path;
+}
+// glowing eye: dark socket + emissive iris + glassy dome (glint)
+function eye(P, x, y, rx, ry, hue, core, rot, hotA) {
+  P.part(ellP(x, y, rx * 1.35, ry * 1.35, rot), { c: '#0b0609', m: MAT.dark });
+  P.part(ellP(x, y, rx, ry, rot), { c: '#140a12', m: MAT.lens, e: hue });
+  P.hot(x, y, Math.max(rx, ry) * 0.75, hue, core, hotA == null ? 0.8 : hotA);
+  P.dome(x, y, rx, ry, Math.min(rx, ry) * 0.7, rot || 0, 0.5);
 }
 
-function drawTank(g, S) {
-  const w=S*0.74, h=S*0.74;
-  glow(g, '#ff8a5b', S, 0.10);
-  roundRect(g,-w/2,-h/2,w,h,S*0.14);
-  const grad=g.createLinearGradient(0,-h/2,0,h/2);
-  grad.addColorStop(0,'#5e3c2b'); grad.addColorStop(0.5,'#3a2418'); grad.addColorStop(1,'#211009');
-  g.fillStyle=grad; g.fill();
-  g.lineWidth=S*0.03; g.strokeStyle='#ff8a5b'; g.stroke();
-  noglow(g);
-  // top plate
-  g.fillStyle='#ff8a5b'; roundRect(g,-w*0.34,-h*0.42,w*0.68,h*0.16,S*0.04); g.fill();
-  // rivets
-  g.fillStyle='#ffd2b4';
-  [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([sx,sy])=>{ g.beginPath(); g.arc(sx*w*0.30,sy*h*0.30,S*0.035,0,TAU); g.fill(); });
-  // core eye
-  glow(g, '#ffcf3a', S, 0.10);
-  g.fillStyle='#ffcf3a'; g.beginPath(); g.arc(0,S*0.05,S*0.12,0,TAU); g.fill();
-  g.fillStyle='#fff7e0'; g.beginPath(); g.arc(0,S*0.05,S*0.05,0,TAU); g.fill();
-  noglow(g);
+// ================================================================ PLAYER SHIPS (Nova Fleet, gunmetal + livery)
+// ---- 1) Vanguard — balanced interceptor, swept wings, ice-cyan livery
+function drawVanguard(P) {
+  const ACC = '#5fe3ff';
+  P.part(bothP([[0.18, 0.50], [0.46, 0.70], [0.47, 0.80], [0.20, 0.78]]), { c: HULL.c, m: MAT.gun, h: { lin: [0.2, 0, 0.47, 0, 0.18, 0.07] }, seam: 0.016 });
+  const wing = [[0.14, -0.22], [0.80, 0.34], [0.93, 0.42], [0.93, 0.56], [0.22, 0.56]];
+  P.part(bothP(wing), { c: HULL.b, m: MAT.gun, h: { lin: [0.14, 0, 0.93, 0, 0.30, 0.06] }, seam: 0.018 });
+  P.part(bothP([[0.30, 0.42], [0.86, 0.47], [0.93, 0.56], [0.30, 0.56]]), { c: HULL.c, m: MAT.gun, h: { lin: [0.30, 0, 0.93, 0, 0.22, 0.04] } });
+  P.seam(bothLine([[0.30, 0.42], [0.86, 0.47]]), 0.016);
+  P.part(bothP([[0.42, 0.02], [0.66, 0.22], [0.66, 0.40], [0.42, 0.40]]), { c: '#768194' });
+  P.seam(bothP([[0.42, 0.02], [0.66, 0.22], [0.66, 0.40], [0.42, 0.40]]), 0.014);
+  P.part(bothP([[0.24, -0.10], [0.80, 0.34], [0.83, 0.38], [0.25, -0.03]]), { c: ACC, m: MAT.paint });
+  P.part(bothP([[0.88, 0.28], [0.95, 0.33], [0.96, 0.64], [0.89, 0.64]]), { c: HULL.a, m: MAT.ti, h: 0.24, seam: 0.014 });
+  P.part(bothP([[0.89, 0.28], [0.95, 0.32], [0.95, 0.38], [0.89, 0.38]]), { c: ACC, m: MAT.paint });
+  runLight(P, 0.92, 0.62, ACC); runLight(P, -0.92, 0.62, ACC);
+  for (const sx of [-1, 1]) {
+    const x0 = sx * 0.07, x1 = sx * 0.28;
+    P.part(rrectP(Math.min(x0, x1), 0.06, 0.21, 0.76, 0.07), { c: HULL.b, m: MAT.gun, h: { tube: [x0, 0, x1, 0, 0.18, 0.40] }, seam: 0.016 });
+    P.part(rrectP(sx > 0 ? 0.10 : -0.25, 0.04, 0.15, 0.12, 0.03), { c: HULL.f, m: MAT.dark, h: 0.24 });
+    P.recess(rrectP(sx > 0 ? 0.115 : -0.235, 0.05, 0.12, 0.08, 0.02), 0.9);
+    P.seam(lineP([[sx * 0.09, 0.36], [sx * 0.27, 0.36]]), 0.014);
+    P.seam(lineP([[sx * 0.09, 0.62], [sx * 0.27, 0.62]]), 0.014);
+  }
+  const fus = [[0, -1.0], [0.045, -0.90], [0.085, -0.70], [0.125, -0.44], [0.145, -0.16], [0.15, 0.20], [0.13, 0.52], [0.08, 0.70]];
+  P.part(symP(fus), { c: HULL.a, m: MAT.ti, h: { tube: [-0.15, 0, 0.15, 0, 0.24, 0.50] }, seam: 0.018 });
+  P.part(symP([[0, -1.0], [0.045, -0.90], [0.062, -0.82], [0, -0.82]]), { c: HULL.e, m: MAT.dark });
+  P.seam(lineP([[-0.07, -0.82], [0.07, -0.82]]), 0.016);
+  P.seam(lineP([[-0.14, 0.02], [0.14, 0.02]]), 0.016);
+  P.seam(lineP([[-0.14, 0.34], [0.14, 0.34]]), 0.016);
+  P.seam(bothLine([[0.075, 0.02], [0.075, 0.34]]), 0.012);
+  P.part(bothP([[0.0, -0.70], [0.085, -0.60], [0.09, -0.54], [0.0, -0.63]]), { c: ACC, m: MAT.paint });
+  P.part(symP([[0, 0.38], [0.02, 0.40], [0.02, 0.62], [0, 0.64]]), { c: ACC, m: MAT.paint });
+  canopy(P, 0, -0.40, 0.068, 0.19, 0.028);
+  P.rivets([[-0.10, 0.10], [0.10, 0.10], [-0.10, 0.26], [0.10, 0.26], [-0.075, -0.6], [0.075, -0.6]], 0.012, 0.012);
+  nozzle(P, -0.175, 0.84, 0.085); nozzle(P, 0.175, 0.84, 0.085);
 }
 
-function drawShooter(g, S) {
-  glow(g, '#3df0ff', S, 0.10);
-  // saucer disc
-  g.beginPath(); g.ellipse(0,S*0.06,S*0.42,S*0.16,0,0,TAU);
-  const grad=g.createLinearGradient(0,-S*0.1,0,S*0.22);
-  grad.addColorStop(0,'#cffaff'); grad.addColorStop(1,'#1b6fb8');
-  g.fillStyle=grad; g.fill();
-  g.lineWidth=S*0.022; g.strokeStyle='#eafcff'; g.stroke();
-  noglow(g);
-  // dome
-  g.beginPath(); g.ellipse(0,-S*0.03,S*0.20,S*0.18,0,Math.PI,0);
-  g.fillStyle='rgba(190,247,255,.9)'; g.fill();
-  g.lineWidth=S*0.02; g.strokeStyle='#eafcff'; g.stroke();
-  // rim lights
-  glow(g, '#ffcf3a', S, 0.08); g.fillStyle='#ffcf3a';
-  for (let i=-2;i<=2;i++){ g.beginPath(); g.arc(i*S*0.15,S*0.12,S*0.026,0,TAU); g.fill(); }
-  noglow(g);
-  // under-core
-  glow(g, '#ff4d6d', S, 0.10); g.fillStyle='#ff4d6d';
-  g.beginPath(); g.arc(0,S*0.16,S*0.05,0,TAU); g.fill();
-  noglow(g);
+// ---- 2) Reaper — glass cannon: needle fuselage, forward-swept scythe blades, crimson livery
+function drawReaper(P) {
+  const ACC = '#ff3b5c';
+  // scythe blades (root aft, tips sweep forward)
+  const blade = [[0.10, 0.66], [0.40, 0.62], [0.72, 0.42], [0.90, 0.06], [0.97, -0.46], [0.84, -0.20], [0.66, 0.04], [0.40, 0.20], [0.10, 0.22]];
+  P.part(smoothP(blade), { c: HULL.b, m: MAT.gun, h: { lin: [0.10, 0.4, 0.97, -0.46, 0.30, 0.05] }, seam: 0.018 });
+  P.part(smoothP(mirX(blade)), { c: HULL.b, m: MAT.gun, h: { lin: [-0.10, 0.4, -0.97, -0.46, 0.30, 0.05] }, seam: 0.018 });
+  // crimson cutting edge (inner concave edge)
+  const edge = [[0.97, -0.46], [0.84, -0.20], [0.66, 0.04], [0.40, 0.20], [0.20, 0.26], [0.22, 0.32], [0.44, 0.27], [0.70, 0.11], [0.88, -0.14]];
+  P.part(smoothP(edge), { c: ACC, m: MAT.paint });
+  P.part(smoothP(mirX(edge)), { c: ACC, m: MAT.paint });
+  P.seam(bothLine([[0.30, 0.56], [0.52, 0.30]]), 0.014); P.seam(bothLine([[0.52, 0.50], [0.74, 0.18]]), 0.014);
+  P.part(bothP([[0.50, 0.34], [0.62, 0.30], [0.60, 0.44], [0.48, 0.48]]), { c: HULL.d, m: MAT.gun, h: 0.20, seam: 0.012 });   // hardpoint
+  // canards
+  P.part(bothP([[0.06, -0.46], [0.28, -0.60], [0.30, -0.54], [0.07, -0.36]]), { c: HULL.c, m: MAT.gun, h: { lin: [0.06, 0, 0.3, 0, 0.24, 0.08] }, seam: 0.012 });
+  // wing-root boosters
+  for (const sx of [-1, 1]) P.part(rrectP(sx * 0.17 - 0.06, 0.30, 0.12, 0.40, 0.05), { c: HULL.c, m: MAT.gun, h: { tube: [sx * 0.11, 0, sx * 0.23, 0, 0.18, 0.36] }, seam: 0.012 });
+  // needle fuselage
+  const fus = [[0, -1.0], [0.035, -0.86], [0.07, -0.62], [0.10, -0.30], [0.12, 0.10], [0.125, 0.50], [0.11, 0.72], [0.07, 0.80]];
+  P.part(symP(fus), { c: HULL.a, m: MAT.ti, h: { tube: [-0.125, 0, 0.125, 0, 0.26, 0.54] }, seam: 0.018 });
+  P.part(symP([[0, -1.0], [0.035, -0.86], [0.045, -0.80], [0, -0.80]]), { c: ACC, m: MAT.paint });
+  P.part(symP([[0, -0.20], [0.03, -0.16], [0.03, 0.62], [0, 0.66]]), { c: ACC, m: MAT.paint });    // spine stripe
+  for (const y of [-0.62, 0.06, 0.40]) P.seam(lineP([[-0.12, y], [0.12, y]]), 0.014);
+  canopy(P, 0, -0.48, 0.052, 0.15, 0.024);
+  nozzle(P, 0, 0.86, 0.105, 2.0);
+  nozzle(P, -0.17, 0.72, 0.05, 1.7); nozzle(P, 0.17, 0.72, 0.05, 1.7);
 }
 
-function drawBoss(g, S) {
-  glow(g, '#ff4d6d', S, 0.10);
-  starPath(g, 10, S*0.44, S*0.30, 0);
-  const grad=g.createRadialGradient(0,0,S*0.1,0,0,S*0.44);
-  grad.addColorStop(0,'#ff8aa0'); grad.addColorStop(1,'#82102a');
-  g.fillStyle=grad; g.fill();
-  g.lineWidth=S*0.022; g.strokeStyle='#ffd2da'; g.stroke();
-  noglow(g);
-  // armor ring
-  g.beginPath(); g.arc(0,0,S*0.26,0,TAU); g.fillStyle='#290810'; g.fill();
-  g.lineWidth=S*0.03; g.strokeStyle='#ff4d6d'; g.stroke();
-  // eye core
-  glow(g, '#ffcf3a', S, 0.10);
-  g.beginPath(); g.arc(0,0,S*0.13,0,TAU);
-  const eg=g.createRadialGradient(0,0,1,0,0,S*0.13);
-  eg.addColorStop(0,'#fff7e0'); eg.addColorStop(0.6,'#ffcf3a'); eg.addColorStop(1,'#ff7a00');
-  g.fillStyle=eg; g.fill();
-  noglow(g);
-  g.fillStyle='#180400'; g.beginPath(); g.ellipse(0,0,S*0.03,S*0.08,0,0,TAU); g.fill();
+// ---- 3) Bastion — fortress: armoured brick hull, side pods with turrets, amber hazard livery
+function drawBastion(P) {
+  const ACC = '#ffb03a';
+  // side pods + pylons
+  for (const sx of [-1, 1]) {
+    P.part(rrectP(sx * 0.62 - 0.08, -0.12, 0.16, 0.38, 0.04), { c: HULL.d, m: MAT.gun, h: 0.16, seam: 0.012 });
+    const px = sx * 0.76;
+    P.part(rrectP(px - 0.16, -0.64, 0.32, 1.40, 0.15), { c: HULL.b, m: MAT.gun, h: { tube: [px - 0.16, 0, px + 0.16, 0, 0.20, 0.48] }, seam: 0.016 });
+    P.seam(lineP([[px - 0.15, -0.06], [px + 0.15, -0.06]]), 0.014); P.seam(lineP([[px - 0.15, 0.40], [px + 0.15, 0.40]]), 0.014);
+    P.part(rrectP(px - 0.16, 0.10, 0.32, 0.08, 0.02), { c: ACC, m: MAT.paint });
+    // turret: twin barrels + dome
+    P.part(rrectP(px - 0.075, -0.94, 0.045, 0.42, 0.02), { c: HULL.e, m: MAT.dark, h: { tube: [px - 0.075, 0, px - 0.03, 0, 0.40, 0.58] } });
+    P.part(rrectP(px + 0.03, -0.94, 0.045, 0.42, 0.02), { c: HULL.e, m: MAT.dark, h: { tube: [px + 0.03, 0, px + 0.075, 0, 0.40, 0.58] } });
+    P.part(circP(px, -0.40, 0.14), { c: HULL.a, m: MAT.ti, h: { max: 0.50 }, seam: 0.014 });
+    P.dome(px, -0.40, 0.14, 0.14, 0.10);
+    P.part(rrectP(px - 0.06, -0.47, 0.12, 0.035, 0.015), { c: '#0a2430', m: MAT.lens, e: '#2a90b0' });
+    nozzle(P, px, 0.80, 0.075, 1.8);
+  }
+  // main hull
+  const hull = [[0.26, -0.84], [0.48, -0.66], [0.54, -0.30], [0.56, 0.56], [0.42, 0.82]];
+  P.part(symP(hull), { c: HULL.b, m: MAT.gun, h: { tube: [-0.56, 0, 0.56, 0, 0.30, 0.52] }, seam: 0.018 });
+  // glacis plate with hazard stripes
+  const glacis = symP([[0.22, -0.82], [0.42, -0.66], [0.40, -0.48], [0.0, -0.52]]);
+  P.part(glacis, { c: HULL.a, m: MAT.ti, h: { lin: [0, -0.84, 0, -0.5, 0.48, 0.62] }, seam: 0.016 });
+  P.clip(glacis, Q => { for (let i = -6; i <= 6; i++) { const x = i * 0.12; Q.part(polyP([[x, -0.86], [x + 0.06, -0.86], [x + 0.18, -0.46], [x + 0.12, -0.46]]), { c: ACC, m: MAT.paint }); } });
+  // armour plates
+  P.part(bothP([[0.08, -0.40], [0.44, -0.40], [0.46, 0.30], [0.08, 0.30]]), { c: HULL.a, m: MAT.ti, h: 0.60, seam: 0.018 });
+  P.part(bothP([[0.08, 0.36], [0.46, 0.36], [0.44, 0.62], [0.08, 0.62]]), { c: HULL.c, m: MAT.gun, h: 0.56, seam: 0.018 });
+  for (const sx of [-1, 1]) for (let j = 0; j < 4; j++) P.seam(lineP([[sx * 0.14, 0.42 + j * 0.05], [sx * 0.40, 0.42 + j * 0.05]]), 0.012, 0.8);
+  P.part(symP([[0, -0.44], [0.05, -0.40], [0.05, 0.62], [0, 0.66]]), { c: HULL.d, m: MAT.dark, h: 0.52 });
+  P.rivets([[0.12, -0.34], [0.40, -0.34], [0.12, 0.24], [0.40, 0.24], [-0.12, -0.34], [-0.40, -0.34], [-0.12, 0.24], [-0.40, 0.24]], 0.016, 0.016);
+  // armoured cockpit visor
+  P.part(rrectP(-0.24, -0.50, 0.48, 0.10, 0.04), { c: HULL.e, m: MAT.dark, h: 0.62 });
+  P.part(rrectP(-0.20, -0.485, 0.40, 0.06, 0.025), { c: '#0a2430', m: MAT.lens, h: 0.66, e: lg(0, -0.49, 0, -0.42, [[0, '#0a3040'], [1, '#3ab8d8']]) });
+  runLight(P, 0.50, -0.62, ACC, 0.04); runLight(P, -0.50, -0.62, ACC, 0.04);
+  nozzle(P, -0.20, 0.86, 0.08, 1.8); nozzle(P, 0.20, 0.86, 0.08, 1.8);
 }
 
-function drawCoin(g, S) {
-  glow(g, '#ffcf3a', S, 0.10);
-  g.beginPath(); g.arc(0,0,S*0.40,0,TAU);
-  const grad=g.createRadialGradient(-S*0.12,-S*0.12,S*0.05,0,0,S*0.40);
-  grad.addColorStop(0,'#fff3b0'); grad.addColorStop(0.6,'#ffcf3a'); grad.addColorStop(1,'#c98a10');
-  g.fillStyle=grad; g.fill();
-  g.lineWidth=S*0.04; g.strokeStyle='#fff3b0'; g.stroke();
-  noglow(g);
-  g.lineWidth=S*0.03; g.strokeStyle='#c98a10'; g.beginPath(); g.arc(0,0,S*0.27,0,TAU); g.stroke();
-  g.fillStyle='#fff7d0'; starPath(g,5,S*0.17,S*0.075); g.fill();
+// ---- 4) Specter — stealth flying wing, sharp facets, emerald livery
+function drawSpecter(P) {
+  const ACC = '#3dffa8', G1 = '#5d6676', G2 = '#4f5868', G3 = '#434b5a', M = [0.45, 0.52, 0.10];
+  const N = [0, -0.92], R1 = [0, 0.06], R2 = [0, 0.58], S1 = [0.26, -0.08], S2 = [0.28, 0.40], T = [0.99, 0.38],
+        E1 = [0.86, 0.52], E2 = [0.62, 0.38], E3 = [0.44, 0.58], E4 = [0.22, 0.44];
+  const hN = 0.36, hR1 = 0.56, hR2 = 0.36, hS1 = 0.34, hS2 = 0.28, hT = 0.04, hE = 0.10;
+  for (const sx of [1, -1]) {
+    const m = q => [q[0] * sx, q[1]];
+    P.facet([N, R1, S1].map(m), [hN, hR1, hS1], { c: G1, m: M, seam: 0.012, seamD: 0.6 });
+    P.facet([R1, R2, S2].map(m), [hR1, hR2, hS2], { c: G2, m: M, seam: 0.012, seamD: 0.6 });
+    P.facet([R1, S2, S1].map(m), [hR1, hS2, hS1], { c: G1, m: M, seam: 0.012, seamD: 0.6 });
+    P.facet([N, S1, T].map(m), [hN, hS1, hT], { c: G2, m: M, seam: 0.012, seamD: 0.6 });
+    P.facet([S1, S2, T].map(m), [hS1, hS2, hT], { c: G3, m: M, seam: 0.012, seamD: 0.6 });
+    P.facet([S2, E4, E3].map(m), [hS2, hE + 0.06, hE], { c: G3, m: M, seam: 0.012, seamD: 0.6 });
+    P.facet([S2, E3, E2].map(m), [hS2, hE, hE], { c: G3, m: M });
+    P.facet([S2, E2, T].map(m), [hS2, hE, hT], { c: G3, m: M });
+    P.facet([E2, E1, T].map(m), [hE, hE - 0.04, hT], { c: G3, m: M });
+    P.facet([S2, E4, R2].map(m), [hS2, hE + 0.06, hR2], { c: G2, m: M, seam: 0.012, seamD: 0.6 });
+    // emerald leading-edge pinstripe + tip lights
+    P.stroke(lineP([m([0.06, -0.86]), m([0.95, 0.36])]), ACC, 0.022, MAT.paint);
+    runLight(P, sx * 0.93, 0.40, ACC, 0.04);
+    // recessed exhaust slit (dim amber, stealth)
+    const slit = polyP([m([0.08, 0.34]), m([0.22, 0.30]), m([0.24, 0.36]), m([0.10, 0.40])]);
+    P.part(slit, { c: '#1a1210', m: MAT.dark }); P.recess(slit, 0.8);
+    P.glow(slit, '#ff8a2a', 0.9); P.hot(sx * 0.16, 0.37, 0.09, NOVA.amber, NOVA.core, 0.55);
+  }
+  // faceted canopy
+  P.facet([[0, -0.60], [0.075, -0.40], [0, -0.22]], [0.50, 0.50, 0.60], { c: '#0a2430', m: MAT.lens });
+  P.facet([[0, -0.60], [-0.075, -0.40], [0, -0.22]], [0.50, 0.50, 0.60], { c: '#0c2a38', m: MAT.lens });
+  P.glow(polyP([[0, -0.50], [0.05, -0.38], [0, -0.26], [-0.05, -0.38]]), 'rgba(60,200,235,0.6)');
+  P.seam(polyP([[0, -0.60], [0.075, -0.40], [0, -0.22], [-0.075, -0.40]]), 0.014);
+  P.stroke(lineP([[0, -0.20], [0, 0.50]]), ACC, 0.018, MAT.paint);
 }
 
-function drawGem(g, S) {
-  glow(g, '#34e07a', S, 0.10);
-  poly(g, [[0,-S*0.40],[S*0.30,-S*0.10],[S*0.18,S*0.36],[-S*0.18,S*0.36],[-S*0.30,-S*0.10]]);
-  const grad=g.createLinearGradient(0,-S*0.40,0,S*0.36);
-  grad.addColorStop(0,'#c4ffd9'); grad.addColorStop(1,'#16a85a');
-  g.fillStyle=grad; g.fill();
-  g.lineWidth=S*0.03; g.strokeStyle='#eafff0'; g.stroke();
-  noglow(g);
-  g.lineWidth=S*0.02; g.strokeStyle='rgba(255,255,255,.6)';
-  g.beginPath(); g.moveTo(0,-S*0.40); g.lineTo(0,S*0.36);
-  g.moveTo(-S*0.30,-S*0.10); g.lineTo(S*0.30,-S*0.10); g.stroke();
+// ---- 5) Sovereign — flagship: long majestic hull, ivory panels, royal-gold trim, four engines
+function drawSovereign(P) {
+  const GOLD = '#ffd36b', IV = '#e9e2d2';
+  // wings + forward winglets
+  const wing = [[0.16, -0.12], [0.58, 0.20], [0.88, 0.50], [0.86, 0.62], [0.22, 0.54]];
+  P.part(bothP(wing), { c: HULL.b, m: MAT.gun, h: { lin: [0.16, 0, 0.88, 0, 0.30, 0.06] }, seam: 0.016 });
+  P.part(bothP([[0.26, 0.04], [0.56, 0.28], [0.56, 0.42], [0.26, 0.42]]), { c: IV, m: MAT.ivory, h: { lin: [0.16, 0, 0.88, 0, 0.32, 0.08] }, seam: 0.014 });
+  P.stroke(bothLine([[0.17, -0.10], [0.58, 0.21], [0.87, 0.50]]), GOLD, 0.03, MAT.gold);
+  P.part(bothP([[0.12, -0.56], [0.36, -0.42], [0.38, -0.34], [0.13, -0.38]]), { c: HULL.b, m: MAT.gun, h: { lin: [0.12, 0, 0.38, 0, 0.28, 0.10] }, seam: 0.012 });
+  P.stroke(bothLine([[0.13, -0.56], [0.37, -0.42]]), GOLD, 0.022, MAT.gold);
+  // wing nacelles
+  for (const sx of [-1, 1]) {
+    P.part(rrectP(sx * 0.56 - 0.07, 0.30, 0.14, 0.38, 0.06), { c: HULL.a, m: MAT.ti, h: { tube: [sx * 0.56 - 0.07, 0, sx * 0.56 + 0.07, 0, 0.22, 0.44] }, seam: 0.012 });
+    P.part(rrectP(sx * 0.56 - 0.07, 0.40, 0.14, 0.03, 0.01), { c: GOLD, m: MAT.gold });
+    nozzle(P, sx * 0.56, 0.70, 0.06, 1.8);
+  }
+  // hull: gunmetal keel + ivory dorsal panels + gold trim
+  const hull = [[0, -1.0], [0.05, -0.88], [0.10, -0.66], [0.15, -0.38], [0.19, -0.08], [0.21, 0.30], [0.19, 0.62], [0.13, 0.84], [0.07, 0.92]];
+  P.part(symP(hull), { c: HULL.b, m: MAT.gun, h: { tube: [-0.21, 0, 0.21, 0, 0.26, 0.50] }, seam: 0.016 });
+  const ivory = [[0, -0.90], [0.045, -0.80], [0.085, -0.60], [0.12, -0.36], [0.15, -0.08], [0.16, 0.28], [0.14, 0.58], [0.09, 0.76], [0, 0.80]];
+  P.part(symP(ivory), { c: IV, m: MAT.ivory, h: { tube: [-0.17, 0, 0.17, 0, 0.36, 0.56] }, seam: 0.016 });
+  P.stroke(symP(ivory), GOLD, 0.022, MAT.gold);
+  for (const y of [-0.62, -0.10, 0.36]) P.seam(lineP([[-0.15, y], [0.15, y]]), 0.014);
+  P.part(symP([[0, -0.06], [0.06, 0.04], [0, 0.20]]), { c: GOLD, m: MAT.gold, h: { max: 0.62 } });     // royal crest
+  P.part(symP([[0, 0.24], [0.02, 0.26], [0.02, 0.70], [0, 0.72]]), { c: GOLD, m: MAT.gold });
+  P.part(symP([[0, -1.0], [0.05, -0.88], [0.06, -0.84], [0, -0.84]]), { c: GOLD, m: MAT.gold });
+  canopy(P, 0, -0.34, 0.07, 0.15, 0.03);
+  P.rivets([[-0.12, -0.20], [0.12, -0.20], [-0.13, 0.12], [0.13, 0.12]], 0.012, 0.012);
+  nozzle(P, -0.11, 0.90, 0.07, 1.9); nozzle(P, 0.11, 0.90, 0.07, 1.9);
 }
 
-function drawMissile(g, S) {
-  glow(g, '#ff8a5b', S, 0.10);
-  roundRect(g,-S*0.12,-S*0.26,S*0.24,S*0.48,S*0.10);
-  g.fillStyle='#e2e8ff'; g.fill();
-  g.lineWidth=S*0.02; g.strokeStyle='#8a93c0'; g.stroke();
-  noglow(g);
-  // nose
-  poly(g, [[-S*0.12,-S*0.18],[0,-S*0.40],[S*0.12,-S*0.18]]); g.fillStyle='#ff4d6d'; g.fill();
-  // fins
-  g.fillStyle='#ff8a5b';
-  poly(g, [[-S*0.12,S*0.10],[-S*0.24,S*0.24],[-S*0.12,S*0.22]]); g.fill();
-  poly(g, [[ S*0.12,S*0.10],[ S*0.24,S*0.24],[ S*0.12,S*0.22]]); g.fill();
-  // flame
-  glow(g, '#ffcf3a', S, 0.10); g.fillStyle='#ffcf3a';
-  poly(g, [[-S*0.07,S*0.22],[0,S*0.42],[S*0.07,S*0.22]]); g.fill();
-  noglow(g);
+// ================================================================ HOSTILES (Xeno swarm: obsidian chitin + emissive signature)
+// ---- grunt — beetle drone, violet
+function drawGrunt(P) {
+  const hue = '#b56bff', core = '#f5ebff';
+  for (const sx of [-1, 1]) for (let j = 0; j < 3; j++) {
+    const y = -0.30 + j * 0.36, bend = (j - 1) * 0.24;
+    const pts = [[sx * 0.40, y - 0.07], [sx * 0.72, y - 0.12 + bend * 0.5], [sx * 0.98, y + bend], [sx * 0.74, y + 0.04 + bend * 0.5], [sx * 0.40, y + 0.08]];
+    P.part(smoothP(pts), { c: '#1c1424', m: MAT.chitin, h: { lin: [sx * 0.4, 0, sx * 0.98, 0, 0.26, 0.05] } });
+    P.seam(lineP([[sx * 0.66, y - 0.10 + bend * 0.45], [sx * 0.68, y + 0.06 + bend * 0.45]]), 0.02, 0.8);
+  }
+  P.part(ellP(0, 0.16, 0.58, 0.66), { c: rg(-0.25, -0.1, 0.9, [[0, '#3b2a4d'], [1, '#160f1e']]), m: MAT.chitin, h: 0.34, seam: 0.02 });
+  vein(P, [[0, -0.22], [0, 0.80]], hue, 0.035);
+  for (const sx of [-1, 1]) {
+    vein(P, [[sx * 0.14, -0.12], [sx * 0.33, 0.10], [sx * 0.36, 0.42], [sx * 0.20, 0.70]], hue, 0.018, true, 0.85);
+    P.seam(smoothP([[sx * 0.46, -0.10], [sx * 0.52, 0.22], [sx * 0.44, 0.54]], false), 0.018, 0.7);
+  }
+  const head = smoothP([[0, -0.82], [0.30, -0.74], [0.46, -0.48], [0.34, -0.24], [0, -0.18], [-0.34, -0.24], [-0.46, -0.48], [-0.30, -0.74]]);
+  P.part(head, { c: rg(-0.15, -0.6, 0.6, [[0, '#33263f'], [1, '#150e1c']]), m: MAT.chitin, h: 0.46, seam: 0.022 });
+  P.part(bothP([[0.05, -0.80], [0.20, -0.98], [0.15, -0.78]]), { c: '#2e2236', m: MAT.bone, h: 0.30 });
+  for (const sx of [-1, 1]) eye(P, sx * 0.19, -0.50, 0.11, 0.05, hue, core, sx * 0.38, 0.55);
+  P.hot(0, 0.82, 0.10, hue, core, 0.5);
 }
 
-// ---- new enemy types --------------------------------------------------
-function drawDasher(g, S) {         // fast charger — aggressive red dart (rendered facing player)
-  glow(g, '#ff4d6d', S, 0.10);
-  poly(g, [[0,-S*0.42],[S*0.30,S*0.20],[0,S*0.05],[-S*0.30,S*0.20]]);
-  const grad = g.createLinearGradient(0,-S*0.42,0,S*0.20);
-  grad.addColorStop(0,'#ffd0d8'); grad.addColorStop(1,'#b3122f');
-  g.fillStyle = grad; g.fill();
-  g.lineWidth = S*0.025; g.strokeStyle = '#ffe0e6'; g.stroke();
-  noglow(g);
-  g.strokeStyle = 'rgba(255,150,170,.85)'; g.lineWidth = S*0.03;
-  g.beginPath(); g.moveTo(-S*0.12,S*0.24); g.lineTo(-S*0.07,S*0.42);
-  g.moveTo(S*0.12,S*0.24); g.lineTo(S*0.07,S*0.42); g.moveTo(0,S*0.26); g.lineTo(0,S*0.46); g.stroke();
-  g.fillStyle = '#2a0008'; g.beginPath(); g.arc(0,-S*0.12,S*0.06,0,TAU); g.fill();
-  g.fillStyle = '#ff4d6d'; g.beginPath(); g.arc(0,-S*0.12,S*0.03,0,TAU); g.fill();
-}
-function drawBrute(g, S) {          // huge elite — maroon, horned, armored
-  glow(g, '#ff4d6d', S, 0.10);
-  g.fillStyle = '#7a0f22';
-  poly(g, [[-S*0.34,-S*0.16],[-S*0.50,-S*0.44],[-S*0.16,-S*0.30]]); g.fill();
-  poly(g, [[ S*0.34,-S*0.16],[ S*0.50,-S*0.44],[ S*0.16,-S*0.30]]); g.fill();
-  ngon(g, S*0.40, 6, Math.PI/6);
-  const grad = g.createRadialGradient(0,-S*0.1,S*0.1,0,0,S*0.42);
-  grad.addColorStop(0,'#e0556e'); grad.addColorStop(1,'#5e0a1a');
-  g.fillStyle = grad; g.fill();
-  g.lineWidth = S*0.035; g.strokeStyle = '#ffb0bf'; g.stroke();
-  noglow(g);
-  g.fillStyle = '#3a0510'; roundRect(g,-S*0.22,-S*0.04,S*0.44,S*0.22,S*0.05); g.fill();
-  glow(g, '#ffcf3a', S, 0.08); g.fillStyle = '#ffcf3a';
-  g.beginPath(); g.arc(-S*0.14,-S*0.10,S*0.055,0,TAU); g.fill();
-  g.beginPath(); g.arc( S*0.14,-S*0.10,S*0.055,0,TAU); g.fill();
-  noglow(g);
-}
-function drawBomber(g, S) {         // walking mine — spiked, blinking warning core
-  glow(g, '#ff8a5b', S, 0.10);
-  g.fillStyle = '#2a1810';
-  for (let i=0;i<8;i++){ g.save(); g.rotate(i*TAU/8); poly(g,[[-S*0.055,-S*0.30],[0,-S*0.47],[S*0.055,-S*0.30]]); g.fill(); g.restore(); }
-  g.beginPath(); g.arc(0,0,S*0.32,0,TAU);
-  const grad = g.createRadialGradient(-S*0.1,-S*0.1,S*0.04,0,0,S*0.34);
-  grad.addColorStop(0,'#5a3a2a'); grad.addColorStop(1,'#170d06');
-  g.fillStyle = grad; g.fill();
-  g.lineWidth = S*0.03; g.strokeStyle = '#ff8a5b'; g.stroke();
-  noglow(g);
-  glow(g, '#ffcf3a', S, 0.12); g.fillStyle = '#ffcf3a';
-  g.beginPath(); g.arc(0,0,S*0.13,0,TAU); g.fill();
-  g.fillStyle = '#ff4d6d'; g.beginPath(); g.arc(0,0,S*0.06,0,TAU); g.fill();
-  noglow(g);
-}
-function drawSplitter(g, S) {       // dividing cell — splits into swarmlings on death
-  glow(g, '#34e07a', S, 0.10);
-  g.beginPath(); g.arc(0,0,S*0.40,0,TAU);
-  const grad = g.createRadialGradient(-S*0.1,-S*0.1,S*0.05,0,0,S*0.42);
-  grad.addColorStop(0,'#bfffd6'); grad.addColorStop(1,'#12824a');
-  g.fillStyle = grad; g.fill();
-  g.lineWidth = S*0.03; g.strokeStyle = '#d8ffe7'; g.stroke();
-  noglow(g);
-  g.strokeStyle = 'rgba(5,40,20,.5)'; g.lineWidth = S*0.03;
-  g.beginPath(); g.moveTo(0,-S*0.36); g.lineTo(0,S*0.36); g.stroke();
-  g.fillStyle = 'rgba(6,60,30,.45)';
-  g.beginPath(); g.arc(-S*0.16,0,S*0.11,0,TAU); g.fill();
-  g.beginPath(); g.arc( S*0.16,0,S*0.11,0,TAU); g.fill();
-  g.fillStyle = '#05210f';
-  g.beginPath(); g.arc(-S*0.16,-S*0.02,S*0.04,0,TAU); g.fill();
-  g.beginPath(); g.arc( S*0.16,-S*0.02,S*0.04,0,TAU); g.fill();
-}
-function drawHealer(g, S) {         // support — heals nearby enemies; white cross + halo
-  glow(g, '#34e07a', S, 0.12);
-  g.strokeStyle = 'rgba(130,255,190,.85)'; g.lineWidth = S*0.04;
-  g.beginPath(); g.arc(0,0,S*0.42,0,TAU); g.stroke();
-  poly(g, [[0,-S*0.34],[S*0.30,0],[0,S*0.34],[-S*0.30,0]]);
-  const grad = g.createLinearGradient(0,-S*0.34,0,S*0.34);
-  grad.addColorStop(0,'#eafff2'); grad.addColorStop(1,'#1f9e54');
-  g.fillStyle = grad; g.fill();
-  g.lineWidth = S*0.025; g.strokeStyle = '#d8ffe7'; g.stroke();
-  noglow(g);
-  g.fillStyle = '#ffffff';
-  roundRect(g,-S*0.05,-S*0.18,S*0.10,S*0.36,S*0.02); g.fill();
-  roundRect(g,-S*0.18,-S*0.05,S*0.36,S*0.10,S*0.02); g.fill();
+// ---- swarm — small fast wasp, green
+function drawSwarm(P) {
+  const hue = '#34e07a', core = '#e4fff0';
+  for (const sx of [-1, 1]) {
+    const w1 = ellP(sx * 0.50, -0.16, 0.48, 0.15, sx * -0.42), w2 = ellP(sx * 0.40, 0.22, 0.36, 0.12, sx * 0.30);
+    P.part(w2, { c: '#1f3428', a: 0.92, m: [0.1, 0.25, 1], h: 0.08, seam: 0.016 });
+    P.part(w1, { c: '#243c2e', a: 0.94, m: [0.1, 0.25, 1], h: 0.10, seam: 0.016 });
+    P.glowStroke(w1, hue, 0.022, 0.42); P.glowStroke(w2, hue, 0.02, 0.32);         // lit wing membranes read at 35px
+    P.glowStroke(lineP([[sx * 0.12, -0.06], [sx * 0.86, -0.45]]), hue, 0.03, 1);
+    P.glowStroke(lineP([[sx * 0.10, 0.14], [sx * 0.70, 0.36]]), hue, 0.024, 0.85);
+  }
+  P.part(ellP(0, 0.36, 0.20, 0.42), { c: '#15211a', m: MAT.chitin, h: 0.36, seam: 0.02 });
+  for (let i = 0; i < 3; i++) { const y = 0.20 + i * 0.16; vein(P, [[-0.17, y], [0, y + 0.04], [0.17, y]], hue, 0.042, true, 1); }
+  P.part(ellP(0, -0.16, 0.17, 0.22), { c: '#1c2a22', m: MAT.chitin, h: 0.46, seam: 0.02 });
+  P.part(circP(0, -0.52, 0.15), { c: '#18241d', m: MAT.chitin, h: 0.44, seam: 0.02 });
+  P.part(bothP([[0.05, -0.62], [0.16, -0.80], [0.10, -0.62]]), { c: '#2a3a30', m: MAT.bone, h: 0.26 });
+  for (const sx of [-1, 1]) eye(P, sx * 0.08, -0.57, 0.062, 0.055, hue, core, 0, 1);
+  P.hot(0, 0.80, 0.13, hue, core, 1);
 }
 
-// ---- ULTIMATE bosses (large, ornate, distinct) ------------------------
-function drawUOverlord(g, S) {        // purple summoner — crowned eye with gear ring
-  glow(g, '#b56bff', S, 0.10);
-  starPath(g, 12, S*0.46, S*0.36, 0);
-  let grad = g.createRadialGradient(0,0,S*0.1,0,0,S*0.46);
-  grad.addColorStop(0,'#d9a8ff'); grad.addColorStop(1,'#3f1574');
-  g.fillStyle = grad; g.fill();
-  g.lineWidth = S*0.02; g.strokeStyle = '#e6c4ff'; g.stroke();
-  noglow(g);
-  g.beginPath(); g.arc(0,0,S*0.28,0,TAU); g.fillStyle = '#180a2a'; g.fill();
-  g.lineWidth = S*0.025; g.strokeStyle = '#b56bff'; g.stroke();
-  g.fillStyle = '#ffcf3a';
-  for (let i=-2;i<=2;i++){ const x=i*S*0.10; poly(g,[[x-S*0.03,-S*0.30],[x,-S*0.42],[x+S*0.03,-S*0.30]]); g.fill(); }
-  glow(g, '#ff4d6d', S, 0.12);
-  g.beginPath(); g.arc(0,S*0.02,S*0.14,0,TAU);
-  grad = g.createRadialGradient(0,S*0.02,2,0,S*0.02,S*0.14);
-  grad.addColorStop(0,'#fff'); grad.addColorStop(0.5,'#ff8aa0'); grad.addColorStop(1,'#b3122f');
-  g.fillStyle = grad; g.fill(); noglow(g);
-  g.fillStyle = '#1a0005'; g.beginPath(); g.ellipse(0,S*0.02,S*0.04,S*0.09,0,0,TAU); g.fill();
-}
-function drawUWarden(g, S) {           // cyan bullet-hell turret — octagon w/ barrels & rings
-  glow(g, '#3df0ff', S, 0.10);
-  ngon(g, S*0.44, 8, Math.PI/8);
-  const grad = g.createRadialGradient(0,0,S*0.1,0,0,S*0.44);
-  grad.addColorStop(0,'#cffaff'); grad.addColorStop(1,'#1b6fb8');
-  g.fillStyle = grad; g.fill();
-  g.lineWidth = S*0.02; g.strokeStyle = '#eafcff'; g.stroke();
-  noglow(g);
-  g.fillStyle = '#0d2a44';
-  for (let i=0;i<8;i++){ g.save(); g.rotate(i*TAU/8); roundRect(g,-S*0.035,-S*0.46,S*0.07,S*0.12,S*0.02); g.fill(); g.restore(); }
-  g.strokeStyle = 'rgba(61,240,255,.6)'; g.lineWidth = S*0.02;
-  g.beginPath(); g.arc(0,0,S*0.30,0,TAU); g.stroke();
-  g.beginPath(); g.arc(0,0,S*0.20,0,TAU); g.stroke();
-  glow(g, '#ffcf3a', S, 0.12); g.fillStyle = '#ffcf3a';
-  g.beginPath(); g.arc(0,0,S*0.10,0,TAU); g.fill(); noglow(g);
-  g.fillStyle = '#3df0ff'; g.beginPath(); g.arc(0,0,S*0.05,0,TAU); g.fill();
-}
-function drawUColossus(g, S) {         // orange charging titan — big horns, heavy armor
-  glow(g, '#ff8a5b', S, 0.10);
-  g.fillStyle = '#7a3a1a';
-  poly(g, [[-S*0.32,-S*0.20],[-S*0.52,-S*0.48],[-S*0.14,-S*0.32]]); g.fill();
-  poly(g, [[ S*0.32,-S*0.20],[ S*0.52,-S*0.48],[ S*0.14,-S*0.32]]); g.fill();
-  ngon(g, S*0.42, 6, 0);
-  const grad = g.createRadialGradient(0,-S*0.1,S*0.1,0,0,S*0.44);
-  grad.addColorStop(0,'#ffd0a0'); grad.addColorStop(1,'#8a3a14');
-  g.fillStyle = grad; g.fill();
-  g.lineWidth = S*0.03; g.strokeStyle = '#ffd0b0'; g.stroke();
-  noglow(g);
-  g.fillStyle = '#3a1c0c'; roundRect(g,-S*0.26,-S*0.06,S*0.52,S*0.26,S*0.05); g.fill();
-  g.fillStyle = '#ffae80';
-  [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([sx,sy])=>{ g.beginPath(); g.arc(sx*S*0.30,sy*S*0.26,S*0.04,0,TAU); g.fill(); });
-  glow(g, '#ff4d6d', S, 0.10); g.fillStyle = '#ff4d6d';
-  g.beginPath(); g.arc(-S*0.13,-S*0.02,S*0.06,0,TAU); g.fill();
-  g.beginPath(); g.arc( S*0.13,-S*0.02,S*0.06,0,TAU); g.fill(); noglow(g);
-}
-function drawULeech(g, S) {            // green draining organism — wavy body, pulsing core
-  glow(g, '#34e07a', S, 0.12);
-  g.beginPath();
-  for (let i=0;i<=24;i++){ const ang=i/24*TAU, rr=S*0.40+Math.sin(ang*5)*S*0.045, x=Math.cos(ang)*rr, y=Math.sin(ang)*rr; i?g.lineTo(x,y):g.moveTo(x,y); }
-  g.closePath();
-  let grad = g.createRadialGradient(0,0,S*0.05,0,0,S*0.44);
-  grad.addColorStop(0,'#bfffd6'); grad.addColorStop(1,'#0e6b3e');
-  g.fillStyle = grad; g.fill();
-  g.lineWidth = S*0.025; g.strokeStyle = '#d8ffe7'; g.stroke();
-  noglow(g);
-  g.fillStyle = 'rgba(6,60,30,.5)';
-  g.beginPath(); g.arc(-S*0.14,-S*0.06,S*0.09,0,TAU); g.fill();
-  g.beginPath(); g.arc( S*0.13,S*0.05,S*0.07,0,TAU); g.fill();
-  glow(g, '#ff4d6d', S, 0.10);
-  g.beginPath(); g.arc(0,0,S*0.13,0,TAU);
-  grad = g.createRadialGradient(0,0,2,0,0,S*0.13);
-  grad.addColorStop(0,'#fff'); grad.addColorStop(0.6,'#ff8aa0'); grad.addColorStop(1,'#8a0f25');
-  g.fillStyle = grad; g.fill(); noglow(g);
+// ---- tank — armoured crawler, orange furnace
+function drawTank(P) {
+  const hue = '#ff8a5b', core = '#fff2e4';
+  for (let i = 0; i < 4; i++) { const a = Math.PI / 4 + i * Math.PI / 2, cx = Math.cos(a) * 0.78, cy = Math.sin(a) * 0.78;
+    P.part(ellP(cx, cy, 0.22, 0.14, a), { c: '#211714', m: MAT.chitin, h: 0.20, seam: 0.02 }); }
+  P.part(rrectP(-0.76, -0.76, 1.52, 1.52, 0.36), { c: '#211611', m: MAT.obsid, h: 0.24, seam: 0.02 });
+  const tones = ['#3a2a22', '#33241d', '#2e2019', '#36271f'];
+  let q = 0;
+  for (const sy of [-1, 1]) for (const sx of [-1, 1]) {
+    const x = sx > 0 ? 0.07 : -0.69, y = sy > 0 ? 0.07 : -0.69;
+    P.part(rrectP(x, y, 0.62, 0.62, 0.24), { c: tones[q++], m: MAT.obsid, h: { rad: [sx * 0.36, sy * 0.36, 0.52, 0.56, 0.36] }, seam: 0.022 });
+    P.rivets([[sx * 0.62, sy * 0.20], [sx * 0.20, sy * 0.62], [sx * 0.56, sy * 0.56]], 0.022, 0.02);
+    for (let j = 0; j < 3; j++) { const t = 0.28 + j * 0.08; vein(P, [[sx * t, sy * 0.46], [sx * (t + 0.05), sy * 0.40]], hue, 0.016, false, 0.7); }
+  }
+  vein(P, [[0, -0.72], [0, 0.72]], hue, 0.04); vein(P, [[-0.72, 0], [0.72, 0]], hue, 0.04);
+  P.part(circP(0, 0, 0.29), { c: '#3a2a22', m: MAT.dark, h: 0.40, seam: 0.02 });
+  P.part(circP(0, 0, 0.23), { c: '#160b06', m: MAT.lens, h: 0.32, e: hue });
+  P.hot(0, 0, 0.30, hue, core, 1);
+  for (let j = -1; j <= 1; j++) { const bar = rrectP(-0.24, j * 0.10 - 0.028, 0.48, 0.056, 0.028); P.clip(circP(0, 0, 0.25), Q => Q.part(bar, { c: '#4a3a32', m: MAT.dark, h: 0.48, e: 0 })); }
 }
 
-// ---- build atlas ------------------------------------------------------
-const cache = {}, masks = {};
-const DEFS = [
-  ['player', 128, drawVanguard],
-  ['ship_reaper', 128, drawReaper],
-  ['ship_bastion', 132, drawBastion],
-  ['ship_specter', 128, drawSpecter],
-  ['ship_sovereign', 132, drawSovereign],
-  ['grunt', 128, drawGrunt], ['swarm', 128, drawSwarm],
-  ['tank', 128, drawTank], ['shooter', 128, drawShooter], ['boss', 200, drawBoss],
-  ['dasher', 128, drawDasher], ['brute', 150, drawBrute], ['bomber', 128, drawBomber],
-  ['splitter', 128, drawSplitter], ['healer', 128, drawHealer],
-  ['u_overlord', 200, drawUOverlord], ['u_warden', 200, drawUWarden],
-  ['u_colossus', 200, drawUColossus], ['u_leech', 200, drawULeech],
-  ['coin', 128, drawCoin], ['gem', 128, drawGem], ['missile', 128, drawMissile],
-];
-for (const [key, S, fn] of DEFS) { cache[key] = mk(S, fn); masks[key] = whiteMask(cache[key]); }
+// ---- shooter — trefoil gun-pod with a cyan lens
+function drawShooter(P) {
+  const hue = '#3df0ff', core = '#ecfeff';
+  for (let i = 0; i < 3; i++) {
+    const a = i * TAU / 3;
+    const pts = rotPts([[-0.15, -0.30], [-0.07, -0.80], [0, -0.98], [0.07, -0.80], [0.15, -0.30]], a);
+    const b0 = rot2([0, -0.34], a), b1 = rot2([0, -0.96], a);
+    P.part(polyP(pts), { c: lg(b0[0], b0[1], b1[0], b1[1], [[0, '#1b2a32'], [1, '#3a5260']]), m: MAT.bone, h: { lin: [b0[0], b0[1], b1[0], b1[1], 0.42, 0.10] }, seam: 0.016 });
+    const sp = rotPts([[0, -0.40], [0, -0.86]], a); vein(P, sp, hue, 0.018, false, 0.8);
+    const t = rot2([0, -0.88], a); P.part(circP(t[0], t[1], 0.05), { c: '#06161b', m: MAT.lens, e: hue }); P.hot(t[0], t[1], 0.13, hue, core, 0.9);
+  }
+  P.part(circP(0, 0, 0.58), { c: rg(-0.2, -0.2, 0.7, [[0, '#24343c'], [1, '#0e171c']]), m: MAT.chitin, h: 0.34, seam: 0.02 });
+  for (let i = 0; i < 3; i++) { const a = i * TAU / 3 + Math.PI / 3; P.seam(lineP(rotPts([[0, -0.36], [0, -0.58]], a)), 0.02); }
+  P.part(ringP(0, 0, 0.27, 0.38), { c: '#1c2a31', m: MAT.obsid, h: 0.46, seam: 0.016 });
+  P.part(circP(0, 0, 0.27), { c: '#03161c', m: MAT.lens, h: 0.40, e: rg(0, 0, 0.27, [[0, '#04232b'], [0.3, '#0c5866'], [0.62, hue], [0.85, '#b8fbff'], [1, '#0a3a44']]) });
+  P.part(circP(0, 0, 0.085), { c: '#010708', e: 0 });
+  P.dome(0, 0, 0.27, 0.27, 0.15);
+}
 
-// ---- public draw ------------------------------------------------------
+// ---- dasher — lancer arrowhead (faces the player), red
+function drawDasher(P) {
+  const hue = '#ff4d6d', core = '#ffe8ec';
+  P.part(bothP([[0.16, -0.24], [0.84, 0.68], [0.72, 0.80], [0.42, 0.52], [0.16, 0.42]]), { c: lg(0.16, 0, 0.84, 0.7, [[0, '#3c1c24'], [1, '#64343f']]), m: MAT.chitin, h: { lin: [0.16, 0, 0.84, 0.6, 0.34, 0.05] }, seam: 0.02 });
+  vein(P, [[0.22, -0.10], [0.76, 0.66]], hue, 0.024, false, 0.95); vein(P, [[-0.22, -0.10], [-0.76, 0.66]], hue, 0.024, false, 0.95);
+  P.glowStroke(bothLine([[0.17, -0.22], [0.83, 0.67]]), hue, 0.014, 0.22);          // faint lit leading edges
+  const body = [[0, -1.0], [0.10, -0.70], [0.20, -0.28], [0.22, 0.20], [0.17, 0.52], [0.09, 0.74], [0, 0.80]];
+  P.part(symP(body), { c: rg(-0.08, -0.3, 0.9, [[0, '#552a35'], [1, '#26121a']]), m: MAT.chitin, h: { tube: [-0.22, 0, 0.22, 0, 0.28, 0.60] }, seam: 0.02 });
+  for (const y of [-0.30, 0.04, 0.36]) P.seam(lineP([[-0.20, y], [0.20, y]]), 0.022);
+  vein(P, [[0, -0.30], [0, 0.56]], hue, 0.042);
+  eye(P, 0, -0.52, 0.055, 0.13, hue, core, 0, 1);
+  P.hot(-0.10, 0.80, 0.13, hue, core, 1); P.hot(0.10, 0.80, 0.13, hue, core, 1);
+}
+
+// ---- splitter — dividing cell, two nuclei, green
+function drawSplitter(P) {
+  const hue = '#34e07a', core = '#e8fff2';
+  for (const sx of [-1, 1]) for (let i = 0; i < 9; i++) {
+    const a = (sx > 0 ? -1.1 : Math.PI - 1.1) + i * 0.275, r = 0.56;
+    const cx = sx * 0.40 + Math.cos(a) * r, cy = Math.sin(a) * r;
+    P.part(circP(cx, cy, 0.05), { c: '#1f3328', m: MAT.flesh, h: 0.14 });
+  }
+  const lobes = circP(-0.40, 0, 0.56); circP(0.40, 0, 0.56, lobes);
+  P.part(lobes, { c: rg(-0.3, -0.3, 1.0, [[0, '#22382b'], [1, '#0d1811']]), m: MAT.flesh, h: 0.26 });
+  P.seam(lineP([[0, -0.46], [0, 0.46]]), 0.06, 1);
+  P.glowStroke(lineP([[0, -0.40], [0, 0.40]]), hue, 0.03, 0.9);
+  for (const sx of [-1, 1]) {
+    vein(P, [[sx * 0.14, -0.30], [sx * 0.30, -0.42], [sx * 0.56, -0.40], [sx * 0.76, -0.22]], hue, 0.014, true, 0.6);
+    vein(P, [[sx * 0.16, 0.32], [sx * 0.36, 0.44], [sx * 0.62, 0.38]], hue, 0.014, true, 0.6);
+    const cx = sx * 0.40;
+    P.part(circP(cx, -0.02, 0.27), { c: '#04120a', m: MAT.lens, h: 0.40, e: rg(cx + sx * 0.04, 0.02, 0.27, [[0, core], [0.22, hue], [0.55, '#0f5a2e'], [1, '#03140a']]) });
+    P.dome(cx, -0.02, 0.27, 0.27, 0.16);
+    P.part(ringP(cx, -0.02, 0.27, 0.31), { c: '#2a4434', m: MAT.flesh, h: 0.36 });
+  }
+}
+
+// ---- bomber — spiked mine, hazard band, orange
+function drawBomber(P) {
+  const hue = '#ff8a5b', core = '#fff1df';
+  for (let i = 0; i < 8; i++) {
+    const a = i * TAU / 8 + Math.PI / 8, pts = rotPts([[-0.10, -0.50], [0, -0.99], [0.10, -0.50]], a);
+    const b0 = rot2([0, -0.5], a), b1 = rot2([0, -0.99], a);
+    P.part(polyP(pts), { c: lg(b0[0], b0[1], b1[0], b1[1], [[0, '#2a221e'], [1, '#6a5a50']]), m: [0.5, 0.35, 0.3], h: { lin: [b0[0], b0[1], b1[0], b1[1], 0.44, 0.05] } });
+  }
+  P.part(circP(0, 0, 0.58), { c: '#261d19', m: MAT.obsid, h: { rad: [0, 0, 0.58, 0.66, 0.24] } });
+  const band = ringP(0, 0, 0.40, 0.53);
+  P.part(band, { c: '#17110d', m: MAT.paint, h: { add: 0.03 } });
+  P.clip(band, Q => { for (let i = 0; i < 16; i++) { const a = i * TAU / 16; Q.part(polyP(rotPts([[-0.05, -0.36], [0.03, -0.36], [0.09, -0.58], [0.01, -0.58]], a)), { c: '#ff9a3c', m: MAT.paint }); } });
+  P.seam(circP(0, 0, 0.40), 0.016); P.seam(circP(0, 0, 0.53), 0.016);
+  P.part(circP(0, 0, 0.27), { c: '#3a2c26', m: MAT.dark, h: 0.50 });
+  P.part(circP(0, 0, 0.21), { c: '#140a05', m: MAT.lens, h: 0.46, e: hue });
+  P.hot(0, 0, 0.24, hue, core, 1);
+  P.occlude(lineP([[-0.21, 0], [0.21, 0]]), 0.035); P.occlude(lineP([[0, -0.21], [0, 0.21]]), 0.035);
+  P.stroke(lineP([[-0.21, 0], [0.21, 0]]), '#2a1e18', 0.035, MAT.dark); P.stroke(lineP([[0, -0.21], [0, 0.21]]), '#2a1e18', 0.035, MAT.dark);
+  P.dome(0, 0, 0.21, 0.21, 0.08);
+}
+
+// ---- healer — plus-shaped support pod, cross glyph + halo, green
+function drawHealer(P) {
+  const hue = '#34e07a', core = '#effff6';
+  P.glowStroke(circP(0, 0, 0.94), hue, 0.03, 0.75);
+  for (let i = 0; i < 4; i++) {
+    const a = i * Math.PI / 2, arm = rotPts(rrectPts(-0.19, -0.84, 0.38, 0.84, 0.17), a);
+    const p0 = rot2([-0.19, -0.5], a), p1 = rot2([0.19, -0.5], a);
+    P.part(polyP(arm), { c: rg(0, 0, 0.9, [[0, '#24382c'], [1, '#101a14']]), m: MAT.chitin, h: { tube: [p0[0], p0[1], p1[0], p1[1], 0.20, 0.42] }, seam: 0.02 });
+    const t = rot2([0, -0.70], a); P.part(circP(t[0], t[1], 0.06), { c: '#06140c', m: MAT.lens, e: hue }); P.hot(t[0], t[1], 0.12, hue, core, 0.8);
+    P.seam(lineP(rotPts([[-0.17, -0.48], [0.17, -0.48]], a)), 0.018);
+  }
+  P.part(circP(0, 0, 0.36), { c: '#1e3026', m: MAT.chitin, h: { rad: [0, 0, 0.36, 0.62, 0.40] }, seam: 0.02 });
+  const cross = new Path2D(); rrectP(-0.075, -0.24, 0.15, 0.48, 0.04, cross); rrectP(-0.24, -0.075, 0.48, 0.15, 0.04, cross);
+  P.part(cross, { c: '#0a1a10', m: MAT.lens, e: hue });
+  P.hot(0, 0, 0.22, hue, core, 0.9);
+}
+
+// ---- brute — horned armoured beast, red
+function drawBrute(P) {
+  const hue = '#ff4d6d', core = '#ffe9ed';
+  for (const sx of [-1, 1]) {
+    const horn = smoothP([[sx * 0.22, -0.40], [sx * 0.40, -0.66], [sx * 0.66, -0.88], [sx * 0.96, -0.98], [sx * 0.76, -0.74], [sx * 0.56, -0.48], [sx * 0.42, -0.26]]);
+    P.part(horn, { c: lg(sx * 0.3, -0.4, sx * 0.96, -0.98, [[0, '#2a1c1e'], [0.6, '#5a4644'], [1, '#a89286']]), m: MAT.bone, h: { lin: [sx * 0.3, -0.4, sx * 0.96, -0.98, 0.56, 0.10] } });
+    for (let j = 0; j < 4; j++) { const t = 0.2 + j * 0.17; P.seam(lineP([[sx * (0.30 + t * 0.55), -0.42 - t * 0.48], [sx * (0.42 + t * 0.52), -0.30 - t * 0.48]]), 0.018, 0.7); }
+    P.part(polyP([[sx * 0.62, -0.18], [sx * 0.94, -0.30], [sx * 0.70, 0.02]]), { c: '#4a3434', m: MAT.bone, h: { lin: [sx * 0.6, -0.1, sx * 0.94, -0.3, 0.36, 0.05] } });
+  }
+  P.part(ellP(0, 0.14, 0.76, 0.74), { c: '#1f0c12', m: MAT.obsid, h: 0.26 });
+  const bands = [[-0.10, 0.20, '#3a1820'], [0.18, 0.46, '#34151c'], [0.44, 0.74, '#2c1218']];
+  P.clip(ellP(0, 0.14, 0.72, 0.70), Q => {
+    for (const [y0, y1, c] of bands) Q.part(smoothP([[-0.80, y0 + 0.10], [0, y0 - 0.06], [0.80, y0 + 0.10], [0.80, y1 + 0.08], [0, y1 - 0.06], [-0.80, y1 + 0.08]]), { c, m: MAT.obsid, h: 0.44 - y0 * 0.12, seam: 0.024 });
+  });
+  for (const y of [0.17, 0.43]) vein(P, [[-0.62, y + 0.10], [0, y - 0.05], [0.62, y + 0.10]], hue, 0.024, true, 0.9);
+  P.rivets([[-0.40, 0.02], [0.40, 0.02], [-0.30, 0.30], [0.30, 0.30], [-0.22, 0.58], [0.22, 0.58]], 0.03, 0.03);
+  const head = smoothP([[0, -0.68], [0.30, -0.60], [0.42, -0.38], [0.28, -0.14], [0, -0.10], [-0.28, -0.14], [-0.42, -0.38], [-0.30, -0.60]]);
+  P.part(head, { c: rg(-0.1, -0.5, 0.6, [[0, '#46222a'], [1, '#1c0a0f']]), m: MAT.obsid, h: 0.62, seam: 0.024 });
+  P.seam(lineP([[0, -0.66], [0, -0.48]]), 0.02);
+  for (const sx of [-1, 1]) eye(P, sx * 0.16, -0.40, 0.085, 0.045, hue, core, sx * 0.30, 0.65);
+  P.part(ellP(0, -0.22, 0.13, 0.03), { c: '#10050a', m: MAT.dark, e: hue }); P.hot(0, -0.22, 0.10, hue, core, 0.6);
+}
+
+// ---- BOSS — mothership, 6-fold (spins), red reactor
+function drawBoss(P) {
+  const hue = '#ff4d6d', core = '#fff1f3';
+  P.part(polyP(ngonPts(6, 0.80, Math.PI / 6 - Math.PI / 2 + Math.PI / 6)), { c: '#170e13', m: MAT.obsid, h: 0.14, seam: 0.02 });
+  for (let i = 0; i < 6; i++) {
+    const a = i * TAU / 6;
+    const pts = rotPts([[-0.18, -0.40], [-0.13, -0.90], [-0.05, -0.99], [0.05, -0.99], [0.13, -0.90], [0.18, -0.40], [0, -0.33]], a);
+    const p0 = rot2([-0.18, -0.66], a), p1 = rot2([0.18, -0.66], a);
+    P.part(polyP(pts), { c: lg(0, 0, rot2([0, -1], a)[0], rot2([0, -1], a)[1], [[0, '#2e1a22'], [1, '#43262f']]), m: MAT.obsid, h: { tube: [p0[0], p0[1], p1[0], p1[1], 0.24, 0.52] }, seam: 0.02 });
+    for (const r of [0.60, 0.78]) P.seam(lineP(rotPts([[-0.15, -r], [0.15, -r]], a)), 0.018);
+    vein(P, rotPts([[0, -0.44], [0, -0.92]], a), hue, 0.026);
+    const t = rot2([0, -0.94], a); P.hot(t[0], t[1], 0.09, hue, core, 0.9);
+    const v = rot2([0, -0.66], a + TAU / 12); P.part(circP(v[0], v[1], 0.035), { c: '#10060a', m: MAT.lens, e: hue }); P.hot(v[0], v[1], 0.08, hue, core, 0.7);
+  }
+  P.part(circP(0, 0, 0.47), { c: '#26161d', m: MAT.obsid, h: 0.50, seam: 0.02 });
+  for (let i = 0; i < 6; i++) P.seam(lineP(rotPts([[0, -0.30], [0, -0.47]], i * TAU / 6 + TAU / 12)), 0.02);
+  P.rivets(ngonPts(12, 0.40, 0).map(q => q), 0.018, 0.018);
+  P.part(circP(0, 0, 0.29), { c: '#3a2630', m: MAT.dark, h: 0.56, seam: 0.016 });
+  P.part(circP(0, 0, 0.24), { c: '#12060a', m: MAT.lens, h: 0.46, e: rg(0, 0, 0.24, [[0, core], [0.25, '#ffb0bd'], [0.55, hue], [1, '#4a0a18']]) });
+  for (let i = 0; i < 6; i++) { const bl = polyP(rotPts([[0.08, -0.24], [0.20, -0.14], [0.05, -0.09]], i * TAU / 6)); P.part(bl, { c: '#2a1820', m: MAT.dark, h: 0.52, e: 0 }); }
+  P.dome(0, 0, 0.24, 0.24, 0.12);
+}
+
+// ---- ULTIMATES ----------------------------------------------------------
+// u_overlord — summoner: crowned eye, spire crown, floating halo. violet, 8-fold
+function drawOverlord(P) {
+  const hue = '#b56bff', core = '#f8f0ff';
+  P.glowStroke(circP(0, 0, 0.955), hue, 0.022, 0.8);
+  for (let i = 0; i < 16; i++) { const q = rot2([0, -0.955], i * TAU / 16); P.hot(q[0], q[1], 0.04, hue, core, 0.8); }
+  for (let i = 0; i < 8; i++) {
+    const a = i * TAU / 8 + TAU / 16, pts = rotPts([[-0.06, -0.50], [0, -0.72], [0.06, -0.50]], a);
+    P.part(polyP(pts), { c: '#241a2e', m: MAT.obsid, h: { lin: [...rot2([0, -0.5], a), ...rot2([0, -0.72], a), 0.36, 0.08] } });
+  }
+  for (let i = 0; i < 8; i++) {
+    const a = i * TAU / 8, pts = rotPts([[-0.12, -0.48], [-0.05, -0.80], [0, -0.93], [0.05, -0.80], [0.12, -0.48]], a);
+    const p0 = rot2([-0.12, -0.62], a), p1 = rot2([0.12, -0.62], a);
+    P.part(polyP(pts), { c: lg(...rot2([0, -0.5], a), ...rot2([0, -0.93], a), [[0, '#221a2c'], [1, '#4a3a5c']]), m: MAT.obsid, h: { tube: [p0[0], p0[1], p1[0], p1[1], 0.20, 0.50] }, seam: 0.016 });
+    const r = rotPts([[0, -0.60], [0.035, -0.66], [0, -0.72], [-0.035, -0.66]], a);
+    P.part(polyP(r), { c: '#120a18', m: MAT.lens, e: hue }); const rc = rot2([0, -0.66], a); P.hot(rc[0], rc[1], 0.07, hue, core, 0.7);
+    const t = rot2([0, -0.90], a); P.hot(t[0], t[1], 0.06, hue, core, 0.8);
+  }
+  P.part(circP(0, 0, 0.56), { c: rg(-0.2, -0.2, 0.8, [[0, '#2e2238'], [1, '#120c18']]), m: MAT.obsid, h: 0.36, seam: 0.02 });
+  for (let i = 0; i < 8; i++) { const a = i * TAU / 8 + TAU / 16; P.seam(lineP(rotPts([[0, -0.40], [0, -0.56]], a)), 0.018); const l = rot2([0, -0.49], a); P.hot(l[0], l[1], 0.05, hue, core, 0.7); }
+  P.part(ringP(0, 0, 0.30, 0.40), { c: '#3a2c4c', m: [0.65, 0.28, 0.5], h: 0.50, seam: 0.016 });
+  P.rivets(ngonPts(16, 0.35, 0), 0.016, 0.014);
+  P.part(circP(0, 0, 0.30), { c: '#0d0614', m: MAT.lens, h: 0.44, e: rg(0, 0, 0.30, [[0, '#1a0b26'], [0.30, '#5a2a8a'], [0.60, hue], [0.82, '#e6ccff'], [1, '#2a1240']]) });
+  for (let i = 0; i < 24; i++) P.occlude(lineP(rotPts([[0, -0.11], [0, -0.27]], i * TAU / 24)), 0.008);
+  P.part(circP(0, 0, 0.09), { c: '#05020a', e: 0 });
+  P.dome(0, 0, 0.30, 0.30, 0.17);
+}
+// u_warden — turret-ring fortress, cyan, 8-fold
+function drawWarden(P) {
+  const hue = '#3df0ff', core = '#eafeff';
+  P.part(polyP(ngonPts(8, 0.94, TAU / 16)), { c: '#141e25', m: MAT.obsid, h: 0.22, seam: 0.02 });
+  P.part(polyP(ngonPts(8, 0.82, TAU / 16)), { c: '#1d2a33', m: [0.45, 0.35, 0.6], h: 0.32, seam: 0.02 });
+  for (let i = 0; i < 8; i++) {
+    const a = i * TAU / 8;
+    for (const dx of [-0.045, 0.045]) {
+      const br = rotPts([[dx - 0.024, -0.66], [dx - 0.024, -0.99], [dx + 0.024, -0.99], [dx + 0.024, -0.66]], a);
+      const p0 = rot2([dx - 0.024, -0.8], a), p1 = rot2([dx + 0.024, -0.8], a);
+      P.part(polyP(br), { c: HULL.e, m: MAT.gun, h: { tube: [p0[0], p0[1], p1[0], p1[1], 0.42, 0.56] } });
+      const m = rot2([dx, -0.98], a); P.hot(m[0], m[1], 0.06, hue, core, 0.9);
+    }
+    const tc = rot2([0, -0.70], a);
+    P.part(circP(tc[0], tc[1], 0.13), { c: '#2a3a46', m: [0.55, 0.32, 0.5], h: { max: 0.46 }, seam: 0.014 });
+    P.dome(tc[0], tc[1], 0.13, 0.13, 0.09);
+    const sl = rotPts([[-0.05, -0.76], [0.05, -0.76], [0.05, -0.74], [-0.05, -0.74]], a);
+    P.part(polyP(sl), { c: '#04141a', e: hue }); P.hot(...rot2([0, -0.75], a), 0.06, hue, core, 0.6);
+    vein(P, rotPts([[0, -0.42], [0, -0.62]], a + TAU / 16), hue, 0.02, false, 0.9);
+  }
+  P.part(ringP(0, 0, 0.30, 0.44), { c: '#1a2830', m: MAT.obsid, h: 0.48, seam: 0.018 });
+  for (let i = 0; i < 8; i++) P.seam(lineP(rotPts([[0, -0.31], [0, -0.43]], i * TAU / 8 + TAU / 16)), 0.016);
+  P.part(circP(0, 0, 0.30), { c: '#03141a', m: MAT.lens, h: 0.42, e: rg(0, 0, 0.30, [[0, core], [0.2, '#9af6ff'], [0.55, hue], [1, '#063a46']]) });
+  P.occlude(circP(0, 0, 0.13), 0.012); P.occlude(circP(0, 0, 0.21), 0.012);
+  for (let i = 0; i < 8; i++) P.occlude(lineP(rotPts([[0, -0.13], [0, -0.30]], i * TAU / 8)), 0.012);
+  P.dome(0, 0, 0.30, 0.30, 0.16);
+}
+// u_colossus — armoured juggernaut with four ram horns (pinwheel), orange, 4-fold
+function drawColossus(P) {
+  const hue = '#ff8a5b', core = '#fff2e3';
+  for (let i = 0; i < 4; i++) {
+    const a = i * TAU / 4;
+    const horn = rotPts([[-0.36, -0.46], [-0.34, -0.72], [-0.14, -0.90], [0.20, -0.97], [0.56, -0.88], [0.80, -0.70], [0.52, -0.66], [0.26, -0.60], [0.06, -0.50]], a);
+    const b0 = rot2([-0.1, -0.55], a), b1 = rot2([0.62, -0.82], a);
+    P.part(smoothP(horn), { c: lg(b0[0], b0[1], b1[0], b1[1], [[0, '#2e2019'], [0.7, '#5c4434'], [1, '#9a826c']]), m: [0.5, 0.36, 0.3], h: { lin: [b0[0], b0[1], b1[0], b1[1], 0.52, 0.10] }, seam: 0.018 });
+    for (let j = 0; j < 3; j++) { const t = 0.25 + j * 0.22; P.seam(lineP(rotPts([[-0.1 + t * 0.55, -0.50 - t * 0.38], [-0.24 + t * 0.62, -0.78 - t * 0.12]], a)), 0.018, 0.8); }
+  }
+  P.part(polyP(ngonPts(8, 0.66, TAU / 16)), { c: '#1c130f', m: MAT.obsid, h: 0.30, seam: 0.02 });
+  for (let i = 0; i < 4; i++) {
+    const a = i * TAU / 4, pl = rotPts([[-0.24, -0.30], [-0.22, -0.60], [0.22, -0.60], [0.24, -0.30], [0, -0.20]], a + TAU / 8);
+    P.part(polyP(pl), { c: '#33241c', m: [0.45, 0.4, 0.6], h: 0.48, seam: 0.022 });
+    P.rivets(rotPts([[-0.17, -0.54], [0.17, -0.54], [-0.18, -0.34], [0.18, -0.34]], a + TAU / 8), 0.022, 0.02);
+    vein(P, rotPts([[0, -0.24], [0, -0.64]], a), hue, 0.03);
+  }
+  P.part(circP(0, 0, 0.27), { c: '#3a2a22', m: MAT.dark, h: 0.52, seam: 0.018 });
+  P.part(circP(0, 0, 0.21), { c: '#140a05', m: MAT.lens, h: 0.44, e: hue });
+  P.hot(0, 0, 0.26, hue, core, 1);
+  for (const r of [0, Math.PI / 2]) { const bar = polyP(rotPts([[-0.21, -0.03], [0.21, -0.03], [0.21, 0.03], [-0.21, 0.03]], r)); P.clip(circP(0, 0, 0.22), Q => Q.part(bar, { c: '#4a3a30', m: MAT.dark, h: 0.56, e: 0 })); }
+}
+// u_leech — organic parasite: toothed maw + five curling tentacles, green, 5-fold
+function drawLeech(P) {
+  const hue = '#34e07a', core = '#eafff3';
+  for (let i = 0; i < 5; i++) {
+    const a0 = i * TAU / 5, L = [], R = [], cl = [];
+    for (let j = 0; j <= 8; j++) {
+      const t = j / 8, r = 0.46 + t * 0.52, ang = a0 + t * 0.95, w = 0.14 * (1 - t * 0.78);
+      const c = [Math.sin(ang) * r, -Math.cos(ang) * r];
+      const tx = Math.cos(ang) * 0.52 + Math.sin(ang) * 0.95 * r, ty = Math.sin(ang) * 0.52 - Math.cos(ang) * 0.95 * r;   // tangent-ish
+      const tl = Math.hypot(tx, ty) || 1, nx = -ty / tl, ny = tx / tl;
+      L.push([c[0] + nx * w, c[1] + ny * w]); R.push([c[0] - nx * w, c[1] - ny * w]); cl.push([c, w]);
+    }
+    const outline = L.concat(R.reverse());
+    P.part(smoothP(outline), { c: '#16241b', m: MAT.flesh, h: 0.18 });
+    for (let j = 0; j < cl.length - 1; j++) P.tube(cl[j][0][0], cl[j][0][1], cl[j + 1][0][0], cl[j + 1][0][1], cl[j][1] * 0.95, cl[j][1] * 0.65);
+    vein(P, cl.map(q => q[0]), hue, 0.016, true, 0.75);
+    for (let j = 1; j < 8; j += 2) { const [c, w] = cl[j]; P.part(ringP(c[0], c[1], w * 0.25, w * 0.42), { c: '#0b130e', m: MAT.flesh }); }
+  }
+  P.part(circP(0, 0, 0.58), { c: rg(-0.2, -0.2, 0.8, [[0, '#22362a'], [1, '#0c1610']]), m: MAT.flesh, h: 0.30, seam: 0.02 });
+  for (let i = 0; i < 15; i++) P.seam(smoothP(rotPts([[0, -0.40], [0.03, -0.48], [0, -0.56]], i * TAU / 15), false), 0.016, 0.7);
+  P.part(circP(0, 0, 0.36), { c: '#2c4434', m: MAT.flesh, h: 0.42, seam: 0.018 });
+  P.part(circP(0, 0, 0.30), { c: '#050a07', m: MAT.lens, h: 0.20, e: rg(0, 0, 0.30, [[0, '#000000'], [0.28, '#04140a'], [0.6, hue], [0.85, '#0c4a24'], [1, '#03100a']]) });
+  for (const [r0, r1, n, off] of [[0.30, 0.20, 15, 0], [0.22, 0.13, 15, TAU / 30]]) for (let i = 0; i < n; i++) {
+    const t = polyP(rotPts([[-0.03, -r0], [0.03, -r0], [0, -r1]], i * TAU / n + off));
+    P.part(t, { c: '#d9d0b8', m: MAT.bone, h: { lin: [...rot2([0, -r0], i * TAU / n + off), ...rot2([0, -r1], i * TAU / n + off), 0.46, 0.30] }, e: 0 });
+  }
+}
+
+// ================================================================ PICKUPS & PROJECTILES
+function drawCoin(P) {
+  P.part(circP(0, 0, 0.96), { c: '#f2b938', m: MAT.gold, h: 0.30 });
+  for (let i = 0; i < 36; i++) { const a = i * TAU / 36; P.seam(lineP([[Math.cos(a) * 0.86, Math.sin(a) * 0.86], [Math.cos(a) * 0.97, Math.sin(a) * 0.97]]), 0.04, 0.7); }
+  P.part(circP(0, 0, 0.80), { c: '#ffc845', m: MAT.gold, h: 0.40, seam: 0.03 });
+  P.part(circP(0, 0, 0.66), { c: '#e9a92c', m: MAT.gold, h: 0.26, seam: 0.02 });
+  P.part(starP(5, 0.54, 0.23), { c: '#ffd75e', m: MAT.gold, h: { rad: [0, -0.02, 0.56, 0.60, 0.32, 'cone'] } });
+}
+function drawGem(P) {
+  const O = [[0, -0.96], [0.56, -0.44], [0.56, 0.44], [0, 0.96], [-0.56, 0.44], [-0.56, -0.44]];
+  const T = [[0, -0.44], [0.25, -0.20], [0.25, 0.22], [0, 0.46], [-0.25, 0.22], [-0.25, -0.20]];
+  const tones = ['#2ee6bf', '#1fc9a6', '#12957c', '#0d7a66', '#159e84', '#27d6b4'];
+  P.part(polyP(O), { c: '#0f8a72', m: [0, 0.1, 1], h: 0.1 });
+  for (let i = 0; i < 6; i++) { const j = (i + 1) % 6; P.facet([O[i], O[j], T[j], T[i]], [0.10, 0.10, 0.62, 0.62], { c: tones[i], m: [0, 0.1, 1], seam: 0.03, seamD: 0.35 }); }
+  P.part(polyP(T), { c: '#3cf2cc', m: [0, 0.08, 1], h: 0.62, seam: 0.03, seamD: 0.35 });
+  P.glow(polyP(O), rg(0.05, 0.12, 0.9, [[0, '#d6fff6'], [0.35, '#3ff0c0'], [1, 'rgba(0,0,0,0)']]), 0.8);
+  P.glow(polyP([[0, -0.84], [-0.46, -0.40], [-0.20, -0.22], [0, -0.40]]), 'rgba(220,255,248,0.9)', 0.5);   // lit crown facet
+}
+function drawMissile(P) {
+  P.part(bothP([[0.13, 0.12], [0.44, 0.50], [0.44, 0.66], [0.13, 0.52]]), { c: HULL.c, m: MAT.gun, h: { lin: [0.13, 0, 0.44, 0, 0.36, 0.10] }, seam: 0.03 });
+  P.part(rrectP(-0.17, -0.60, 0.34, 1.12, 0.10), { c: '#b3bdcc', m: MAT.ti, h: { tube: [-0.17, 0, 0.17, 0, 0.22, 0.62] }, seam: 0.03 });
+  P.part(symP([[0, -0.99], [0.08, -0.82], [0.15, -0.64], [0.17, -0.56], [0, -0.56]]), { c: HULL.d, m: MAT.gun, h: { tube: [-0.17, 0, 0.17, 0, 0.22, 0.62] } });
+  P.part(rrectP(-0.17, -0.50, 0.34, 0.09, 0.02), { c: NOVA.amber, m: MAT.paint, e: 'rgba(255,154,60,0.55)' });
+  P.seam(lineP([[-0.16, 0.06], [0.16, 0.06]]), 0.03);
+  nozzle(P, 0, 0.56, 0.12, 1.5);
+  P.hot(0, 0.80, 0.27, NOVA.amber, NOVA.core, 1);
+}
+
+// ================================================================ atlas definition
+// S: bake px, k: content fraction, hs: height range, va/vr: rounded-volume amp/radius (units)
+// rot: rotation frames { n: frames per symmetry period, sym: k-fold symmetry, bank: roll variants (player ships) }
+// eng: engine nozzles [x, y, r] in authoring units (for thrust plumes)
+const SHIP = { S: 128, k: 0.84, hs: 0.40, va: 0.10, vr: 0.10, ao: 2.2, rot: { n: 24, bank: true } };
+const ship = (draw, eng, extra) => Object.assign({}, SHIP, { draw, eng }, extra || {});
+const DEFS = {
+  player:         ship(drawVanguard,  [[-0.175, 0.84, 0.085], [0.175, 0.84, 0.085]]),
+  ship_reaper:    ship(drawReaper,    [[0, 0.86, 0.105], [-0.17, 0.72, 0.05], [0.17, 0.72, 0.05]]),
+  ship_bastion:   ship(drawBastion,   [[-0.76, 0.80, 0.075], [0.76, 0.80, 0.075], [-0.20, 0.86, 0.08], [0.20, 0.86, 0.08]]),
+  ship_specter:   ship(drawSpecter,   [[-0.16, 0.37, 0.06], [0.16, 0.37, 0.06]], { va: 0.03, vr: 0.06 }),
+  ship_sovereign: ship(drawSovereign, [[-0.11, 0.90, 0.07], [0.11, 0.90, 0.07], [-0.56, 0.70, 0.06], [0.56, 0.70, 0.06]]),
+  grunt:      { S: 112, k: 0.80, draw: drawGrunt,    hs: 0.40, va: 0.22, vr: 0.20, eg: 1.8 },
+  swarm:      { S: 96,  k: 0.82, draw: drawSwarm,    hs: 0.40, va: 0.16, vr: 0.14, eg: 2.2 },
+  tank:       { S: 160, k: 0.82, draw: drawTank,     hs: 0.40, va: 0.20, vr: 0.18, eg: 1.7 },
+  shooter:    { S: 128, k: 0.80, draw: drawShooter,  hs: 0.40, va: 0.18, vr: 0.16, eg: 1.8 },
+  boss:       { S: 224, k: 0.86, draw: drawBoss,     hs: 0.36, va: 0.12, vr: 0.12, eg: 1.8, rot: { n: 12, sym: 6 } },
+  dasher:     { S: 112, k: 0.82, draw: drawDasher,   hs: 0.40, va: 0.12, vr: 0.12, eg: 2.1, rot: { n: 24 } },
+  brute:      { S: 192, k: 0.82, draw: drawBrute,    hs: 0.40, va: 0.22, vr: 0.18, eg: 1.8 },
+  bomber:     { S: 128, k: 0.80, draw: drawBomber,   hs: 0.40, va: 0.14, vr: 0.12, eg: 1.8 },
+  splitter:   { S: 160, k: 0.82, draw: drawSplitter, hs: 0.40, va: 0.30, vr: 0.24, eg: 1.7 },
+  healer:     { S: 128, k: 0.80, draw: drawHealer,   hs: 0.40, va: 0.16, vr: 0.14, eg: 1.8 },
+  u_overlord: { S: 256, k: 0.84, draw: drawOverlord, hs: 0.36, va: 0.10, vr: 0.10, eg: 1.8, rot: { n: 12, sym: 8 } },
+  u_warden:   { S: 256, k: 0.84, draw: drawWarden,   hs: 0.36, va: 0.10, vr: 0.10, eg: 1.8, rot: { n: 12, sym: 8 } },
+  u_colossus: { S: 256, k: 0.84, draw: drawColossus, hs: 0.36, va: 0.12, vr: 0.12, eg: 1.7, rot: { n: 12, sym: 4 } },
+  u_leech:    { S: 256, k: 0.84, draw: drawLeech,    hs: 0.36, va: 0.16, vr: 0.14, eg: 1.8, rot: { n: 12, sym: 5 } },
+  coin:       { S: 64,  k: 0.88, draw: drawCoin,     hs: 0.30, va: 0.08, vr: 0.08, ao: 1.2, nb: 1 },
+  gem:        { S: 64,  k: 0.86, draw: drawGem,      hs: 0.36, va: 0.02, vr: 0.06, eg: 1.9, ao: 1.0 },
+  missile:    { S: 64,  k: 0.84, draw: drawMissile,  hs: 0.40, va: 0.06, vr: 0.08, eg: 1.9, rot: { n: 24 }, eng: [[0, 0.56, 0.12]] },
+};
+
+// ================================================================ build
+// Only what the first seconds need bakes synchronously at load (default ship, wave-1 enemies, pickups).
+// Every other key is DEFERRED: baked in idle time shortly after boot (one key per idle callback, in the order
+// below: hangar ships, then enemies in roster order, then boss + ultimates), or synchronously on first use.
+// _cache still lists all 22 keys (deferred entries are getters that bake on access).
+const EAGER = { player: 1, grunt: 1, swarm: 1, coin: 1, gem: 1, missile: 1 };
+const DEFER_ORDER = ['ship_reaper', 'ship_bastion', 'ship_specter', 'ship_sovereign', 'tank', 'shooter', 'dasher', 'splitter',
+                     'bomber', 'healer', 'brute', 'boss', 'u_overlord', 'u_warden', 'u_colossus', 'u_leech'];
+const DEFER = {}; for (const k in DEFS) if (!EAGER[k]) DEFER[k] = 1;
+for (const k in DEFER) if (DEFER_ORDER.indexOf(k) < 0) DEFER_ORDER.push(k);
+const REC = {}, cache = {};
+let initPx = 0, mapBytes = 0, deferMs = 0;
+const mapSize = M => M.a.length * (1 + 3 + 6 + 6 + 1 + 1 + 4 + 6);
+const BAKE_LOG = {};
+for (const key in DEFS) { const d = bakeDims(DEFS[key], DEFS[key].S); if (d.S > POOL_S) POOL_S = d.S; }
+function bakeKey(key) {
+  const rec = REC[key]; if (rec.base) return rec;
+  const tk = now(), def = rec.def, dims = bakeDims(def, def.S), keep = !!def.rot && !DEFER[key];
+  const M = buildMaps(def, dims, { retain: keep });
+  const tm = now();
+  rec.S = dims.S; rec.pad = dims.S / dims.Sn;
+  const f0 = renderFrame(M, 0, 0);
+  rec.base = f0; rec.mask = M.mask; M.mask = null;
+  if (def.rot) rec.frames = [[f0], [], []];
+  if (keep) { rec.M = M; mapBytes += mapSize(M); }     // deferred rotating keys rebuild their maps on first rotated use
+  initPx += dims.S * dims.S;
+  BAKE_LOG[key] = [Math.round((tm - tk) * 10) / 10, Math.round((now() - tm) * 10) / 10];
+  if (DEFER[key]) { deferMs += now() - tk; Object.defineProperty(cache, key, { value: f0, enumerable: true, configurable: true, writable: true }); }
+  return rec;
+}
+for (const key in DEFS) {
+  const def = DEFS[key];
+  REC[key] = { key, def, S: 0, pad: 1, base: null, M: null, mask: null, shadowC: null, frames: null, sym: def.rot ? (def.rot.sym || 1) : 1 };
+  if (DEFER[key]) Object.defineProperty(cache, key, { get: () => bakeKey(key).base, enumerable: true, configurable: true });
+  else cache[key] = bakeKey(key).base;
+}
+POOL = null;
+const BAKE_MS = now() - T_BOOT;
+const idle = typeof requestIdleCallback === 'function' ? f => requestIdleCallback(f, { timeout: 1200 }) : f => setTimeout(f, 40);
+let deferDone = false;
+function deferStep() {
+  let k = null; for (const q of DEFER_ORDER) if (!REC[q].base) { k = q; break; }
+  if (!k) { POOL = null; deferDone = true; return; }
+  bakeKey(k); idle(deferStep);
+}
+setTimeout(() => idle(deferStep), 600);
+
+// ================================================================ rotation frames (lazy, time-budgeted)
+const PH_MAX = 35 * Math.PI / 180;            // roll angle at |bank| = 1
+const nFrames = (rec, lvl) => lvl ? Math.max(8, Math.round(rec.def.rot.n * 2 / 3)) : rec.def.rot.n;
+// shading maps of a rotating key (kept in memory while its frames are being produced; see release())
+function ensureMaps(rec) {
+  if (!rec.M) { const def = rec.def; rec.M = buildMaps(def, bakeDims(def, def.S), { retain: true, mask: false }); mapBytes += mapSize(rec.M); if (deferDone) POOL = null; }
+  return rec.M;
+}
+function bakeFrame(rec, lvl, j) {
+  if (!rec.base) bakeKey(rec.key);
+  const list = rec.frames[lvl === 0 ? 0 : lvl > 0 ? 1 : 2];
+  if (list[j]) return list[j];
+  const per = TAU / rec.sym, n = nFrames(rec, lvl);
+  return (list[j] = renderFrame(ensureMaps(rec), j * per / n, lvl * PH_MAX));
+}
+// release(keys): free rotation frames + shading maps of keys not needed now (e.g. unselected ships); they rebuild lazily
+function release(keys) {
+  (Array.isArray(keys) ? keys : [keys]).forEach(k => {
+    const rec = REC[k]; if (!rec || !rec.base) return;
+    if (rec.frames) { rec.frames.forEach(l => l.forEach(c => { if (c && c !== rec.base) canvasBytes -= c.width * c.height * 4; })); rec.frames = [[rec.base], [], []]; }
+    if (rec.M) { mapBytes -= mapSize(rec.M); rec.M = null; }
+  });
+}
+let budT = 0, budUsed = 0;
+// frame lit for rotation `rot` (nearest of n per symmetry period); bakes lazily within ~8ms per animation
+// frame, otherwise returns the nearest already-baked frame
+function frameOf(rec, rot, lvl) {
+  const per = TAU / rec.sym, n = nFrames(rec, lvl);
+  let r = rot % per; if (r < 0) r += per;
+  const j = Math.round(r / per * n) % n;
+  const list = rec.frames[lvl === 0 ? 0 : lvl > 0 ? 1 : 2];
+  if (list[j]) return list[j];
+  const t = now();
+  if (t - budT > 14) { budT = t; budUsed = 0; }          // new animation frame -> fresh budget
+  if (budUsed < 8) { const c = bakeFrame(rec, lvl, j); budUsed += now() - t; return c; }
+  for (let s = 1; s < n; s++) { const a = list[(j + s) % n] || list[(j - s + n) % n]; if (a) return a; }
+  return lvl ? frameOf(rec, rot, 0) : rec.base;
+}
+function reducedRot(rec, rot) { const per = TAU / rec.sym; let r = rot % per; if (r < 0) r += per; return r; }
+
+// ================================================================ public draw
+function fallback(ctx, x, y, size) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, y, size / 2, 0, TAU); ctx.fill(); }
+// blit canvas c (padded bake) for nominal `size`, rotated by r about (x,y); unrotated draws skip save/restore
+function blit(ctx, c, x, y, s, r) {
+  const h = s / 2;
+  if (!r) { ctx.drawImage(c, x - h, y - h, s, s); return; }
+  ctx.save(); ctx.translate(x, y); ctx.rotate(r); ctx.drawImage(c, -h, -h, s, s); ctx.restore();
+}
+// draw(ctx,key,x,y,size,rot): one drawImage; rotating keys pick the frame lit for `rot`
 function draw(ctx, key, x, y, size, rot) {
-  const c = cache[key];
-  if (!c) { ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(x,y,size/2,0,TAU); ctx.fill(); return; }
-  ctx.save(); ctx.translate(x, y); if (rot) ctx.rotate(rot);
-  ctx.imageSmoothingEnabled = true;
-  ctx.drawImage(c, -size/2, -size/2, size, size);
+  const rec = REC[key];
+  if (!rec) return fallback(ctx, x, y, size * 0.4);
+  if (!rec.base) bakeKey(key);
+  let c = rec.base, r = rot || 0;
+  if (r && rec.frames) { c = frameOf(rec, r, 0); r = reducedRot(rec, r); }
+  blit(ctx, c, x, y, size * rec.pad, r);
+}
+// white hit-flash silhouette (hull only, no bloom halo). Same geometry/transform as draw() for the same
+// (size, rot) — rotation frames differ only in lighting. `bank` (optional) matches drawShip's foreshortening.
+function drawMask(ctx, key, x, y, size, rot, alpha, bank) {
+  const rec = REC[key]; if (!rec) return;
+  if (!rec.base) bakeKey(key);
+  let r = rot || 0; if (r && rec.frames) r = reducedRot(rec, r);
+  const s = size * rec.pad, h = s / 2, ab = bank ? Math.min(1, Math.abs(bank)) : 0;
+  ctx.save(); ctx.globalAlpha = alpha == null ? 1 : alpha; ctx.translate(x, y); if (r) ctx.rotate(r);
+  if (ab > 0.001) ctx.scale(1 - 0.18 * ab, 1);
+  ctx.drawImage(rec.mask, -h, -h, s, s);
   ctx.restore();
 }
-function drawMask(ctx, key, x, y, size, rot, alpha) {
-  const c = masks[key]; if (!c) return;
-  ctx.save(); ctx.globalAlpha = alpha; ctx.translate(x, y); if (rot) ctx.rotate(rot);
-  ctx.imageSmoothingEnabled = true;
-  ctx.drawImage(c, -size/2, -size/2, size, size);
+// drawShip: roll into turns. bank in [-1,1] (+ = banking right / clockwise turn):
+// hull foreshortens up to 18% and the light shifts toward the raised wing (pre-lit roll frames, crossfaded)
+function drawShip(ctx, key, x, y, size, rot, bank) {
+  const rec = REC[key];
+  if (!rec) return fallback(ctx, x, y, size * 0.4);
+  if (!rec.base) bakeKey(key);
+  if (!rec.frames || !rec.def.rot.bank) return draw(ctx, key, x, y, size, rot);
+  bank = bank > 1 ? 1 : bank < -1 ? -1 : (bank || 0);
+  const r = rot || 0, ab = Math.abs(bank), base = frameOf(rec, r, 0), s = size * rec.pad, h = s / 2;
+  ctx.save(); ctx.translate(x, y); if (r) ctx.rotate(r);
+  if (ab > 0.001) ctx.scale(1 - 0.18 * ab, 1);
+  ctx.drawImage(base, -h, -h, s, s);
+  if (ab > 0.04) {
+    const bf = frameOf(rec, r, bank > 0 ? 1 : -1);
+    if (bf !== base) { ctx.globalAlpha *= Math.min(1, ab * 1.15); ctx.drawImage(bf, -h, -h, s, s); }
+  }
   ctx.restore();
 }
 
-// soft contact-shadow blob (baked once) + helper to drop it under any sprite for grounding/depth
+// ---- soft contact-shadow blob (gaussian-ish penumbra, nudged away from the key light toward lower-right)
 const SHADOW = (() => {
-  const S = 64, sc = document.createElement('canvas'); sc.width = S; sc.height = S;
-  const sg = sc.getContext('2d');
-  const gr = sg.createRadialGradient(S/2, S/2, 0, S/2, S/2, S/2);
-  gr.addColorStop(0, 'rgba(0,0,0,0.55)'); gr.addColorStop(0.55, 'rgba(0,0,0,0.26)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
-  sg.fillStyle = gr; sg.beginPath(); sg.arc(S/2, S/2, S/2, 0, TAU); sg.fill();
+  const S = 96, sc = newCanvas(S), sg = sc.getContext('2d');
+  const gr = sg.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
+  for (let i = 0; i <= 12; i++) { const t = i / 12; gr.addColorStop(t, 'rgba(2,3,8,' + (0.60 * Math.exp(-t * t * 3.4) * (1 - t * t)).toFixed(3) + ')'); }
+  sg.fillStyle = gr; sg.fillRect(0, 0, S, S);
+  canvasBytes += S * S * 4;
   return sc;
 })();
-function shadow(ctx, x, y, w, h, alpha=1) {
+function shadow(ctx, x, y, w, h, alpha) {
+  if (alpha == null) alpha = 1;
   if (alpha !== 1) { ctx.save(); ctx.globalAlpha = alpha; }
-  ctx.drawImage(SHADOW, x - w/2, y - h/2, w, h);
+  ctx.drawImage(SHADOW, x - w / 2 + w * 0.05, y - h / 2 + h * 0.06, w, h);
   if (alpha !== 1) ctx.restore();
 }
-window.Sprites = { draw, drawMask, shadow, _cache: cache };
+// ---- shape-matched cast shadow: blurred silhouette, offset toward lower-right (world), rotates with the sprite
+function makeCastShadow(rec) {
+  // half-res silhouette with its own margin so the penumbra fades to 0 inside the canvas
+  const s0 = Math.max(32, rec.S >> 1), r = Math.max(1, Math.round(s0 * 0.035)), m = 3 * r + 3, S = s0 + 2 * m;
+  const c = newCanvas(S), g = ctxRF(c);
+  g.drawImage(rec.mask, m, m, s0, s0);
+  const img = g.getImageData(0, 0, S, S), d = img.data, a = new Float32Array(S * S), tmp = new Float32Array(S * S);
+  for (let i = 0; i < S * S; i++) a[i] = d[i * 4 + 3] / 255;
+  boxBlur(a, S, 0, 0, S - 1, S - 1, r, 3, tmp);
+  for (let i = 0; i < S * S; i++) { d[i * 4] = 2; d[i * 4 + 1] = 3; d[i * 4 + 2] = 8; d[i * 4 + 3] = Math.min(255, a[i] * 170); }
+  g.putImageData(img, 0, 0); canvasBytes += S * S * 4;
+  rec.shScale = S / s0;
+  return c;
+}
+function castShadow(ctx, key, x, y, size, rot, alpha) {
+  const rec = REC[key]; if (!rec) return;
+  if (!rec.base) bakeKey(key);
+  if (!rec.shadowC) rec.shadowC = makeCastShadow(rec);
+  let r = rot || 0; if (r && rec.frames) r = reducedRot(rec, r);
+  const s = size * 1.04 * rec.pad * rec.shScale;
+  ctx.save(); if (alpha != null) ctx.globalAlpha = alpha;
+  ctx.translate(x + size * 0.045, y + size * 0.075); if (r) ctx.rotate(r);
+  ctx.drawImage(rec.shadowC, -s / 2, -s / 2, s, s);
+  ctx.restore();
+}
+
+// ---- thrust plumes at a ship's nozzles (additive amber flame; power 0..1, t seconds)
+let PLUME = null;
+function plumeCanvas() {
+  const W = 32, H = 96, c = newCanvas(W, H), g = c.getContext('2d'), img = g.createImageData(W, H), d = img.data;
+  for (let y = 0; y < H; y++) {
+    const v = y / (H - 1), wv = 0.22 + 0.78 * Math.pow(1 - v, 0.7), iv = Math.pow(1 - v, 1.6) * Math.min(1, v * 9 + 0.35);
+    for (let x = 0; x < W; x++) {
+      const u = (x + 0.5 - W / 2) / (W / 2) / wv, a = Math.exp(-u * u * 3.2) * iv, hot = Math.exp(-u * u * 9) * Math.pow(1 - v, 5);
+      const o = (y * W + x) * 4;
+      d[o] = 255; d[o + 1] = Math.min(255, 120 + 125 * hot + 40 * (1 - v)); d[o + 2] = Math.min(255, 40 + 200 * hot); d[o + 3] = Math.min(255, a * 255);
+    }
+  }
+  g.putImageData(img, 0, 0); canvasBytes += W * H * 4;
+  return c;
+}
+function drawThrust(ctx, key, x, y, size, rot, power, t) {
+  const def = DEFS[key]; if (!def || !def.eng) return;
+  power = power == null ? 1 : power; if (power <= 0.02) return;
+  if (!PLUME) PLUME = plumeCanvas();
+  const k = def.k / 2 * size; t = t || 0;
+  ctx.save(); ctx.translate(x, y); if (rot) ctx.rotate(rot);
+  ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < def.eng.length; i++) {
+    const e = def.eng[i], fl = 0.86 + 0.10 * Math.sin(t * 31 + i * 1.7) + 0.06 * Math.sin(t * 57 + i * 2.3);
+    const w = e[2] * k * 2.7, L = e[2] * k * (3.5 + 5.5 * power) * fl;
+    ctx.globalAlpha = Math.min(1, 0.45 + 0.55 * power);
+    ctx.drawImage(PLUME, e[0] * k - w / 2, e[1] * k - w * 0.12, w, L);
+  }
+  ctx.restore();
+}
+function engines(key) { const def = DEFS[key]; if (!def || !def.eng) return []; const f = def.k / 2; return def.eng.map(e => ({ x: e[0] * f, y: e[1] * f, r: e[2] * f })); }
+
+// ================================================================ HERO showcase (menu): hi-res lazily baked in slices
+// The hero bake is a separate, much larger bake (nominal box 512..704 px, ~1.25x the device pixels it is shown
+// at) so panel lines, rivets and glints stay crisp on DPR 2-3 screens. Baked in ~7 ms slices.
+const HERO = {};
+const heroResFor = need => Math.max(512, Math.min(704, Math.ceil(need * 1.25 / 64) * 64));
+function heroRes(ctx, size) {
+  let sc = 1; try { const m = ctx.getTransform(); sc = Math.hypot(m.a, m.b) || 1; } catch (e) { sc = (window.devicePixelRatio || 1); }
+  return heroResFor(size * sc);
+}
+function heroJob(key, Sn) {
+  const def = DEFS[key], dims = bakeDims(def, Sn), B = makeBuffers(dims.S);
+  return { key, Sn, S: dims.S, pad: dims.S / Sn, stages: bakeStages(def, dims, { B, retain: true, mask: false }), si: 0, row: -1, M: null, img: null, ready: false };
+}
+function heroStep(J, budget) {
+  const t0 = now();
+  while (!J.ready && now() - t0 < budget) {
+    if (J.stages) { const r = J.stages[J.si++](); if (J.si === J.stages.length) { J.M = r; J.stages = null; J.L = lightSet(0, 0); J.img = new ImageData(J.S, J.S); J.row = r.bb[1]; } continue; }
+    if (J.row <= J.M.bb[3]) { const y1 = J.row + 23; shadeInto(J.M, J.L, J.img, J.row, y1); J.row = y1 + 1; continue; }
+    heroFinish(J);
+  }
+  return J.ready;
+}
+function heroFinish(J) {
+  const S = J.S, M = J.M, N = S * S;
+  const mk = () => { const c = newCanvas(S); canvasBytes += N * 4; return c; };
+  J.base = mk(); const bgx = J.base.getContext('2d'); bgx.putImageData(J.img, 0, 0);
+  if (M.bloomC) { bgx.globalCompositeOperation = 'lighter'; bgx.drawImage(M.bloomC, 0, 0, S, S); bgx.globalCompositeOperation = 'source-over'; }
+  const gi = new ImageData(S, S), si = new ImageData(S, S), gd = gi.data, sd = si.data, G = M.glow;
+  const [bx0, by0, bx1, by1] = M.bb;
+  for (let y = by0; y <= by1; y++) for (let x = bx0; x <= bx1; x++) {
+    const i = y * S + x, o = i * 4, g0 = G[i * 3] / 4096, g1 = G[i * 3 + 1] / 4096, g2 = G[i * 3 + 2] / 4096, gm = Math.max(g0, g1, g2);
+    if (gm > 0.004) { const a = Math.min(1, gm), inv = 1 / a; gd[o] = Math.min(255, Math.sqrt(g0 * inv) * 255); gd[o + 1] = Math.min(255, Math.sqrt(g1 * inv) * 255); gd[o + 2] = Math.min(255, Math.sqrt(g2 * inv) * 255); gd[o + 3] = a * 255; }
+    const al = M.a[i];
+    if (al) {
+      const f = (M.f0[i * 3] + M.f0[i * 3 + 1] + M.f0[i * 3 + 2]) / (3 * 65535), nz = M.n[i * 3 + 2] / 127;
+      const refl = Math.min(1, (Math.sqrt(f) * 1.5 + M.cc[i] / 255 * 0.35) * (0.35 + 0.65 * nz * nz));
+      sd[o] = 255; sd[o + 1] = 246; sd[o + 2] = 228; sd[o + 3] = refl * al;
+    }
+  }
+  J.glow = mk(); const ggx = J.glow.getContext('2d'); ggx.putImageData(gi, 0, 0);
+  if (M.bloomC) { ggx.globalCompositeOperation = 'lighter'; ggx.drawImage(M.bloomC, 0, 0, S, S); ggx.globalCompositeOperation = 'source-over'; }
+  J.sheen = mk(); J.sheen.getContext('2d').putImageData(si, 0, 0);
+  J.tmp = mk(); J.tmpG = J.tmp.getContext('2d');
+  J.M = J.img = null; J.ready = true; J.bytes = 4 * N * 4; J.used = now();
+  heroEvict(J.key);
+}
+// keep at most 2 finished hero bakes (each ~4 canvases of S^2): the one just finished + the most recently drawn other
+function heroEvict(keep) {
+  const ready = Object.keys(HERO).filter(k => k.indexOf('#') < 0 && k !== keep && HERO[k].ready);
+  ready.sort((a, b) => (HERO[a].used || 0) - (HERO[b].used || 0));
+  while (ready.length > 1) { const k = ready.shift(); canvasBytes -= HERO[k].bytes || 0; delete HERO[k]; }
+}
+// prewarmHero(key, res?, done?): bake the hero variant in the background (7 ms slices on timers).
+// res = nominal bake size in px (default: right for a ~260 CSS px stage at this devicePixelRatio).
+function prewarmHero(key, res, done) {
+  if (!DEFS[key]) return;
+  if (typeof res === 'function') { done = res; res = 0; }
+  const Sn = res || heroResFor(260 * ((typeof window !== 'undefined' && window.devicePixelRatio) || 1)), cur = HERO[key];
+  if (cur && cur.Sn >= Sn) {
+    if (cur.ready) { if (done) done(); return; }
+    if (done) (cur.cbs || (cur.cbs = [])).push(done);
+    if (!cur.timer) { const step = () => { cur.timer = 0; if (heroStep(cur, 7)) { (cur.cbs || []).forEach(f => f()); cur.cbs = null; } else cur.timer = setTimeout(step, 16); }; cur.timer = setTimeout(step, 0); }
+    return;
+  }
+  const nx = HERO[key + '#next'];
+  if (nx && nx.Sn >= Sn) { if (done) (nx.cbs || (nx.cbs = [])).push(done); return; }
+  const J = heroJob(key, Sn); J.cbs = done ? [done] : [];
+  if (!cur || !cur.ready) HERO[key] = J; else HERO[key + '#next'] = J;
+  const step = () => { J.timer = 0; if (heroStep(J, 7)) { HERO[key] = J; delete HERO[key + '#next']; J.cbs.forEach(f => f()); J.cbs = null; } else J.timer = setTimeout(step, 16); };
+  J.timer = setTimeout(step, 0);
+}
+// drawHero(ctx,key,cx,cy,size,t): showcase draw for the main-menu hero stage (nose-up), with hover,
+// breathing engines, thrust plumes, a cast shadow and a periodic specular sweep. `t` in seconds.
+// `size` = nominal sprite box in the ctx's units (same meaning as draw()).
+function drawHero(ctx, key, cx, cy, size, t) {
+  const rec = REC[key];
+  if (!rec) return fallback(ctx, cx, cy, size * 0.2);
+  if (!rec.base) bakeKey(key);
+  t = t || 0;
+  const want = heroRes(ctx, size);
+  let J = HERO[key];
+  if (!J) J = HERO[key] = heroJob(key, want);
+  else if (J.ready && J.Sn < want && !HERO[key + '#next']) prewarmHero(key, want);
+  if (!J.ready && heroStep(J, 7) && J.cbs) { J.cbs.forEach(f => f()); J.cbs = null; }
+  const bob = Math.sin(t * 1.55) * size * 0.014, tilt = Math.sin(t * 0.73) * 0.018;
+  castShadow(ctx, key, cx - size * 0.01, cy + size * 0.02 - bob * 0.6, size * (0.98 - bob / size * 0.8), 0, 0.85 - bob / size * 6);
+  drawThrust(ctx, key, cx, cy + bob, size, tilt, 0.75 + 0.12 * Math.sin(t * 4.3), t);
+  ctx.save(); ctx.translate(cx, cy + bob); ctx.rotate(tilt);
+  if (!J.ready) { const s = size * rec.pad; ctx.drawImage(rec.base, -s / 2, -s / 2, s, s); ctx.restore(); return; }
+  const s = size * J.pad, h = -s / 2;
+  J.used = now();
+  ctx.drawImage(J.base, h, h, s, s);
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.globalAlpha = Math.max(0, 0.20 + 0.10 * Math.sin(t * 7.1) + 0.05 * Math.sin(t * 16.3));
+  ctx.drawImage(J.glow, h, h, s, s);
+  const ph = (t % 6) / 6;                                    // specular sweep every 6 s
+  if (ph < 0.28) {
+    const p = ph / 0.28, S = J.S, g = J.tmpG, dx = 0.86, dy = 0.5, L = S * 1.7;
+    const ax = S / 2 - dx * L / 2, ay = S / 2 - dy * L / 2;
+    g.globalCompositeOperation = 'copy'; g.globalAlpha = 1; g.drawImage(J.sheen, 0, 0);
+    g.globalCompositeOperation = 'destination-in';
+    const gr = g.createLinearGradient(ax, ay, ax + dx * L, ay + dy * L);
+    gr.addColorStop(Math.max(0, p - 0.09), 'rgba(0,0,0,0)'); gr.addColorStop(p, 'rgba(0,0,0,1)'); gr.addColorStop(Math.min(1, p + 0.09), 'rgba(0,0,0,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, S, S); g.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 0.85 * Math.sin(p * Math.PI);
+    ctx.drawImage(J.tmp, h, h, s, s);
+  }
+  ctx.restore();
+}
+
+// ================================================================ background prewarm of rotation frames
+// prewarm(keys?, done?): bake rotation frames (and deferred keys) in the background, ~6 ms per 24 ms tick.
+function prewarm(keys, done) {
+  if (typeof keys === 'function') { done = keys; keys = null; }
+  const q = [];
+  (keys || Object.keys(REC)).forEach(k => {
+    const rec = REC[k]; if (!rec || !rec.def.rot) return;
+    q.push([rec, null, 0]);
+    (rec.def.rot.bank ? [0, 1, -1] : [0]).forEach(l => { const n = nFrames(rec, l); for (let j = 0; j < n; j++) q.push([rec, l, j]); });
+  });
+  const step = () => {
+    const t0 = now();
+    while (q.length && now() - t0 < 6) { const [rec, l, j] = q.shift(); if (l === null) { if (!rec.base) bakeKey(rec.key); else ensureMaps(rec); } else bakeFrame(rec, l, j); }
+    if (q.length) setTimeout(step, 24); else if (done) done();
+  };
+  setTimeout(step, 0);
+}
+
+function stats() {
+  let frames = 0, baked = 0; for (const k in REC) { if (REC[k].base) baked++; if (REC[k].frames) REC[k].frames.forEach(l => l.forEach(c => { if (c) frames++; })); }
+  return { bakeMs: Math.round(BAKE_MS * 10) / 10, deferredMs: Math.round(deferMs * 10) / 10, initPx, keys: Object.keys(cache).length, baked, frames,
+           heroes: Object.keys(HERO).filter(k => HERO[k].ready).map(k => k + '@' + HERO[k].Sn),
+           canvasMB: Math.round(canvasBytes / 1048576 * 10) / 10, mapsMB: Math.round(mapBytes / 1048576 * 10) / 10 };
+}
+const keys = () => Object.keys(cache);
+const isRotating = key => !!(REC[key] && REC[key].def.rot);
+window.Sprites = { draw, drawMask, drawShip, drawHero, shadow, castShadow, drawThrust, engines, prewarm, prewarmHero, release,
+                   keys, isRotating, stats, _cache: cache, _log: BAKE_LOG, _bakeStages: bakeStages, _REC: REC, _DEFS: DEFS, _HERO: HERO,
+                   _buildMaps: buildMaps, _renderFrame: renderFrame, _bakeDims: bakeDims };
 })();
