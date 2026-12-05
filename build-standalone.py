@@ -71,7 +71,7 @@ def main():
     )
 
     # Inline scripts, in load order. None contain "</script>" (verified).
-    for js in ("icons.js", "sprites.js", "space.js", "fx.js", "game.js"):
+    for js in ("icons.js", "sprites.js", "space.js", "fx.js", "audio.js", "game.js"):
         content = read(js)
         if "</script" in content.lower():
             sys.exit(f"ERROR: {js} contains </script> and can't be naively inlined")

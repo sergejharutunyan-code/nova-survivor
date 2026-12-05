@@ -4,6 +4,8 @@
 // human-like priority heuristic, and recording per-wave measurements.
 (function () {
   'use strict';
+  // a sector boss winding up or running its lane charge (game.js roadmap 1.2): give it a dash-sized berth
+  const bpCharge = (e) => !!(e.charging || (e.bp && e.bp.key === 'charge' && e.bp.phase === 'tele'));
   // ---- seeded Math.random (mulberry32) so runs are reproducible; seed from location.hash (#seed=N)
   const m = /seed=(\d+)/.exec(location.hash || '');
   if (m) {
@@ -51,7 +53,7 @@
       if (e.dash && e.dashState === 'telegraph' && d < 340) { margin = 150; special = true; }
       if (e.dash && e.dashState === 'dash') { margin = 120; special = true; }
       if (e.bomb && d < 150) { margin = Math.max(margin, 105 - e.r - p.r + 25); special = true; }   // stay out of the death blast
-      if (e.boss) { margin = 70 + (e.spdMul > 1 ? 160 : 0); special = true; }
+      if (e.boss) { margin = 70 + (e.spdMul > 1 || bpCharge(e) ? 160 : 0); special = true; }
       if (e.elite) special = true;
       // an ordinary enemy straight ahead (inside the aim-assist cone) is being shot: hold fire on it
       // unless it is practically touching us
@@ -63,7 +65,7 @@
       near.push({ e, d, margin, clear });
       if (clear < margin && !inCone) danger = true;
     }
-    for (const hz of G.hazards) if (hz.type === 'fuse' && Math.hypot(hz.x - p.x, hz.y - p.y) < hz.radius + p.r + 25) danger = true;   // telegraphed volatile charge
+    for (const hz of G.hazards) if ((hz.type === 'fuse' || hz.type === 'bmine') && Math.hypot(hz.x - p.x, hz.y - p.y) < hz.radius + p.r + 25) danger = true;   // telegraphed volatile charge
     const bullets = [];
     for (const b of G.ebullets) {
       const dx = p.x - b.x, dy = p.y - b.y, d = Math.hypot(dx, dy);
@@ -183,7 +185,7 @@
         let extra = 0;
         if (e.dash && e.dashState === 'telegraph') extra = 70;
         if (e.bomb) extra = Math.max(extra, 70);
-        if (e.boss) extra = S.policy === 4 ? 30 + (e.spdMul > 1 ? 140 : 0) : 50 + (e.spdMul > 1 ? 120 : 0);
+        if (e.boss) extra = S.policy === 4 ? 30 + (e.spdMul > 1 || bpCharge(e) ? 140 : 0) : 50 + (e.spdMul > 1 ? 120 : 0);
         const c = Math.hypot(qx - ex, qy - ey) - e.r - p.r - extra;
         if (c < minClear) minClear = c;
         const dq = Math.hypot(e.x - qx, e.y - qy);
@@ -193,7 +195,7 @@
         }
         if (dq < 190) crowd += e.boss ? 4 : e.elite ? 2 : 1;
       }
-      for (const hz of G.hazards) if (hz.type === 'fuse') { const c = Math.hypot(qx - hz.x, qy - hz.y) - hz.radius - p.r - 8; if (c < minClear) minClear = c; }
+      for (const hz of G.hazards) if (hz.type === 'fuse' || hz.type === 'bmine') { const c = Math.hypot(qx - hz.x, qy - hz.y) - hz.radius - p.r - 8; if (c < minClear) minClear = c; }
       // bullets: closest approach between bullet and our moved position over the horizon
       let bulletPen = 0;
       const pvx = ux * p.moveSpeed, pvy = uy * p.moveSpeed;
@@ -324,7 +326,7 @@
       const p0 = G.player, nearB = [], nearBomb = [];
       for (const b of G.ebullets) if (Math.abs(b.x - p0.x) < 70 && Math.abs(b.y - p0.y) < 70) nearB.push(b);
       for (const e of G.enemies) if ((e.bomb || e.affix === 'volatile') && Math.abs(e.x - p0.x) < 150 && Math.abs(e.y - p0.y) < 150) nearBomb.push(e);
-      const nearFuse = G.hazards.some(h => h.type === 'fuse' && h.life <= dt * 1.5 && Math.hypot(h.x - p0.x, h.y - p0.y) < h.radius + 20);
+      const nearFuse = G.hazards.some(h => (h.type === 'fuse' || h.type === 'bmine') && h.life <= dt * 1.5 && Math.hypot(h.x - p0.x, h.y - p0.y) < h.radius + 20);
       const kb = G.kills;
       NOVA.step(dt, 1); S.tick++; rec.ticks++;
       if (G.kills > kb) S.lastKillT = G.time;

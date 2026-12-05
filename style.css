@@ -644,6 +644,14 @@ h2.danger{color:#ff6b78;text-shadow:0 0 24px rgba(255,77,94,.35);}
 .set-range input[type=range]:disabled{opacity:.4;}
 .set-range output{flex:0 0 46px;text-align:right;font-family:var(--font-display);font-weight:700;font-size:13px;color:var(--amber);}
 .set-about{font-family:var(--font-display);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);text-align:center;line-height:1.5;}
+/* ---- Phase 1a (1.7): graphics quality segmented control ---- */
+.set-gfx{flex-wrap:wrap;row-gap:8px;cursor:default;}
+.set-gfx .set-txt{flex:1 1 100%;}
+.gfx-seg{display:flex;width:100%;gap:4px;padding:3px;border-radius:11px;border:1px solid var(--hair2);background:rgba(3,5,10,.5);}
+.gfx-seg button{flex:1;min-width:0;height:32px;border:0;border-radius:8px;cursor:pointer;background:transparent;color:var(--dim);
+  font-family:var(--font-display);font-size:12.5px;font-weight:700;letter-spacing:.05em;transition:background .2s,color .2s;}
+.gfx-seg button.on{background:linear-gradient(180deg,#ffb468,#ff7a2a);color:#1a0e04;}
+.gfx-seg button:focus-visible{outline:2px solid var(--ice);outline-offset:1px;}
 .runlog-box{display:flex;flex-direction:column;align-items:stretch;gap:8px;width:var(--content);padding:12px;border-radius:12px;
   border:1px solid var(--hair);background:rgba(14,19,30,.6);text-align:left;}
 .runlog-info{font-size:12.5px;line-height:1.45;color:var(--dim);}
