@@ -51,6 +51,7 @@
         <div class="wallet">
           <span class="chip coin big"><span class="i" data-ico="coin" data-size="18"></span><b id="coinBal">0</b></span>
           <span class="chip gem big"><span class="i" data-ico="gem" data-size="18"></span><b id="gemBal">0</b></span>
+          <button id="settingsBtn" class="icon-btn" aria-label="Settings" title="Settings"><span class="i" data-ico="gear" data-size="18"></span></button>
         </div>
       </div>
       <div class="menu-stage">
@@ -181,6 +182,12 @@
       <div id="recordGrid" class="stat-grid"></div>
       <h3 class="shop-section"><span class="i" data-ico="book" data-size="15"></span> Battle Log</h3>
       <div id="battleLog" class="comp-list"></div>
+      <h3 class="shop-section"><span class="i" data-ico="graph" data-size="15"></span> Run Log · For Testers</h3>
+      <div class="runlog-box">
+        <p id="runLogInfo" class="runlog-info">No runs recorded yet. Finish a run first.</p>
+        <button id="runLogExport" class="btn small"><span class="i" data-ico="book" data-size="15"></span> Export run log</button>
+        <textarea id="runLogText" class="runlog-text hidden" readonly spellcheck="false" aria-label="Run log JSON"></textarea>
+      </div>
       <button class="btn close" data-close="stats"><span class="i" data-ico="back" data-size="16"></span> Back</button>
     </div>
 
@@ -256,7 +263,25 @@
       <button id="resumeBtn" class="btn primary big"><span class="i" data-ico="play"></span> Resume</button>
       <button id="pauseStatsBtn" class="btn"><span class="i" data-ico="stats"></span> Stats</button>
       <button id="pauseGoalsBtn" class="btn"><span class="i" data-ico="quests"></span> Missions <span id="pauseGoalsBadge" class="badge hidden"></span></button>
+      <button id="pauseSettingsBtn" class="btn"><span class="i" data-ico="gear"></span> Settings</button>
       <button id="quitBtn" class="btn danger-btn"><span class="i" data-ico="flag"></span> End Run (counts as defeat)</button>
+      </div>
+    </div>
+
+    <!-- ===== Settings (menu gear + pause) ===== -->
+    <div id="settings" class="screen overlay hidden">
+      <div class="modal-card settings-card">
+      <p class="eyebrow">Options</p>
+      <h2>Settings</h2>
+      <div class="set-list">
+        <label class="set-row"><span class="set-txt"><b>Sound effects</b><small>Shots, hits and pickups</small></span><input type="checkbox" id="setSfx" class="set-switch" /></label>
+        <label class="set-row set-range"><span class="set-txt"><b>Effects volume</b></span><input type="range" id="setSfxVol" min="0" max="100" step="5" /><output id="setSfxVolOut">80%</output></label>
+        <label class="set-row set-range"><span class="set-txt"><b>Music volume</b><small>Saved now · the soundtrack arrives in a later update</small></span><input type="range" id="setMusicVol" min="0" max="100" step="5" /><output id="setMusicVolOut">70%</output></label>
+        <label class="set-row"><span class="set-txt"><b>Reduced effects</b><small>Fewer particles, no screen shake, softer flashes</small></span><input type="checkbox" id="setReduced" class="set-switch" /></label>
+        <label class="set-row"><span class="set-txt"><b>Damage numbers</b><small>Floating numbers when you hit enemies</small></span><input type="checkbox" id="setDmg" class="set-switch" /></label>
+      </div>
+      <p id="setAbout" class="set-about">NOVA SURVIVOR v2.0</p>
+      <button class="btn primary" data-close="settings">Done</button>
       </div>
     </div>
 

@@ -1,0 +1,407 @@
+// In-page balance bot for NOVA SURVIVOR. Injected with page.addInitScript (runs before game.js).
+// Drives the REAL update loop via NOVA.step(dt,1) one tick at a time, steering with synthetic
+// keydown/keyup events (the game's own `keys` listener), auto-resolving level-ups with a
+// human-like priority heuristic, and recording per-wave measurements.
+(function () {
+  'use strict';
+  // ---- seeded Math.random (mulberry32) so runs are reproducible; seed from location.hash (#seed=N)
+  const m = /seed=(\d+)/.exec(location.hash || '');
+  if (m) {
+    let a = (+m[1]) >>> 0;
+    Math.random = function () { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  }
+  const TAU = Math.PI * 2;
+  const DIRS = [];
+  for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; DIRS.push([Math.round(Math.cos(a)), Math.round(Math.sin(a))]); }
+  // DIRS: (1,0) (1,1) (0,1) (-1,1) (-1,0) (-1,-1) (0,-1) (1,-1)
+  const S = { down: {}, moveX: 0, moveY: 0, mode: 'idle', decideEvery: 6, tick: 0, hardBase: 20, hardK: 0.35, roomK: 1, aggrBase: 0.55, aggrK: 0.9,
+              cards: [], lastHp: new Map(), seen: new WeakSet(), coinSeen: new WeakSet(), firstHit: new WeakMap(), born: new WeakMap() };
+  function key(k, on) {
+    if (!!S.down[k] === on) return;
+    S.down[k] = on;
+    window.dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { key: k }));
+  }
+  function setMove(dx, dy) {
+    S.moveX = dx; S.moveY = dy;
+    key('d', dx > 0); key('a', dx < 0); key('s', dy > 0); key('w', dy < 0);
+  }
+  function dirToward(dx, dy) {          // best of the 8 key directions toward (dx,dy)
+    const a = Math.atan2(dy, dx); const i = ((Math.round(a / (TAU / 8)) % 8) + 8) % 8; return DIRS[i];
+  }
+  function firingRange(p) { return 520 * 0.5 * p.rangeMult; }
+
+  // Fight-first policy (what a decent player does in a facing-aimed shooter): hold position and
+  // keep the ship pointed at the best target in range; evade only on IMMINENT contact (enemy within
+  // ~0.35s of travel, a dasher lining up, a dying bomber, an incoming bullet); collect pickups when
+  // the area is calm; otherwise close the distance to the nearest enemy.
+  function decide() {
+    const G = NOVA.G, p = G.player, R = firingRange(p);
+    let danger = false, nearest = null, nd = Infinity;
+    const near = [];
+    // aggression scales with health: healthy pilots trade a little contact damage for shooting time
+    const hpPct = p.hp / p.maxHp, k = S.aggrBase + S.aggrK * (1 - hpPct);
+    for (const e of G.enemies) {
+      if (e.dead) continue;
+      const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy);
+      if (d < nd) { nd = d; nearest = e; }
+      if (d > 600) continue;
+      const clear = d - e.r - p.r;
+      let margin = (S.hardBase + (e.spd || 50) * (e.spdMul || 1) * S.hardK) * k;
+      let special = false;
+      if (e.dash && e.dashState === 'telegraph' && d < 340) { margin = 150; special = true; }
+      if (e.dash && e.dashState === 'dash') { margin = 120; special = true; }
+      if (e.bomb && d < 150) { margin = Math.max(margin, 105 - e.r - p.r + 25); special = true; }   // stay out of the death blast
+      if (e.boss) { margin = 70 + (e.spdMul > 1 ? 160 : 0); special = true; }
+      if (e.elite) special = true;
+      // an ordinary enemy straight ahead (inside the aim-assist cone) is being shot: hold fire on it
+      // unless it is practically touching us
+      let inCone = false;
+      if (!special) {
+        let da = Math.atan2(dy, dx) - p.face; while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU;
+        inCone = Math.abs(da) < 0.5 && clear > 6;
+      }
+      near.push({ e, d, margin, clear });
+      if (clear < margin && !inCone) danger = true;
+    }
+    for (const hz of G.hazards) if (hz.type === 'fuse' && Math.hypot(hz.x - p.x, hz.y - p.y) < hz.radius + p.r + 25) danger = true;   // telegraphed volatile charge
+    const bullets = [];
+    for (const b of G.ebullets) {
+      const dx = p.x - b.x, dy = p.y - b.y, d = Math.hypot(dx, dy);
+      if (d > 260) continue;
+      const vm = Math.hypot(b.vx, b.vy) || 1;
+      const along = (b.vx * dx + b.vy * dy) / vm;            // distance along the bullet path to closest approach
+      if (along <= 0) continue;
+      const miss = Math.abs((b.vx * dy - b.vy * dx) / vm);   // perpendicular miss distance
+      if (miss < b.r + p.r + 10) { bullets.push(b); if (along / vm < 0.45) danger = true; }
+    }
+    // RETREAT persists until there is room to turn around and shoot: every nearby enemy must be
+    // farther than its hard margin + the distance it closes while we turn (~0.3s at both speeds).
+    if (!danger && S.mode === 'evade') {
+      for (const it of near) {
+        const roomNeeded = it.margin + ((it.e.spd || 50) * (it.e.spdMul || 1) + p.moveSpeed * 0.5) * 0.3 * S.roomK * k;
+        if (it.clear < roomNeeded) { danger = true; break; }
+      }
+    }
+    if (danger) {
+      // evaluate the 8 key directions: clearance after a short horizon, enemies advancing toward us
+      const L = p.moveSpeed * 0.25;
+      let best = null, bs = -Infinity;
+      for (const [ux0, uy0] of DIRS) {
+        const n = Math.hypot(ux0, uy0), ux = ux0 / n, uy = uy0 / n;
+        const qx = p.x + ux * L, qy = p.y + uy * L;
+        let minClear = Infinity, crowd = 0;
+        for (const it of near) {
+          const e = it.e;
+          let ex = e.x, ey = e.y;
+          if (e.dash && e.dashState === 'dash') { ex += e.dvx * 0.25; ey += e.dvy * 0.25; }
+          else { const a = Math.atan2(qy - ey, qx - ex); const sp = (e.spd || 50) * (e.spdMul || 1) * 0.25; ex += Math.cos(a) * sp; ey += Math.sin(a) * sp; }
+          const c = Math.hypot(qx - ex, qy - ey) - e.r - p.r - it.margin * 0.5;
+          if (c < minClear) minClear = c;
+          if (Math.hypot(qx - e.x, qy - e.y) < 220) crowd += e.boss ? 6 : e.elite ? 2 : 1;
+        }
+        let bulletPen = 0;
+        for (const b of bullets) {
+          // distance from the moved point to the bullet's path over the next 0.5s
+          const bx2 = b.x + b.vx * 0.5, by2 = b.y + b.vy * 0.5;
+          const vx = bx2 - b.x, vy = by2 - b.y, l2 = vx * vx + vy * vy || 1;
+          let t = ((qx - b.x) * vx + (qy - b.y) * vy) / l2; t = t < 0 ? 0 : t > 1 ? 1 : t;
+          const dd = Math.hypot(qx - (b.x + vx * t), qy - (b.y + vy * t));
+          if (dd < b.r + p.r + 14) bulletPen += 120;
+        }
+        // small inertia bonus: keep running the same way instead of jittering between directions
+        const keep = (ux0 === S.moveX && uy0 === S.moveY) ? 12 : 0;
+        const s = Math.min(minClear, 220) - crowd * 4 - bulletPen + keep;
+        if (s > bs) { bs = s; best = [ux0, uy0]; }
+      }
+      S.mode = 'evade'; setMove(best[0], best[1]); return;
+    }
+    // ---- best target in range: close AND already near our heading (minimise turning)
+    let tgt = null, ts = Infinity;
+    for (const it of near) {
+      if (it.d > R * 0.97) continue;
+      let da = Math.atan2(it.e.y - p.y, it.e.x - p.x) - p.face; while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU;
+      const s = it.d / R + Math.abs(da) / Math.PI * 0.9 - (it.e.heals ? 0.25 : 0);
+      if (s < ts) { ts = s; tgt = it; }
+    }
+    // ---- calm moment: collect pickups that are not next to enemies
+    let pk = null, pd = 380;
+    if (G.gems.length + G.coins.length) {
+      const consider = (o) => {
+        const d = Math.hypot(o.x - p.x, o.y - p.y); if (d >= pd) return;
+        for (const it of near) if (Math.hypot(o.x - it.e.x, o.y - it.e.y) < it.e.r + 70 + it.margin) return;
+        pd = d; pk = o;
+      };
+      for (const g of G.gems) consider(g);
+      for (const c of G.coins) consider(c);
+    }
+    if (pk && (!tgt || pd < 110 || nd > R * 0.8)) {
+      S.mode = 'collect'; const dv = dirToward(pk.x - p.x, pk.y - p.y); setMove(dv[0], dv[1]); return;
+    }
+    if (tgt) {
+      const tx = tgt.e.x - p.x, ty = tgt.e.y - p.y;
+      let da = Math.atan2(ty, tx) - p.face; while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU;
+      if (Math.abs(da) > 0.45) { S.mode = 'turn'; const dv = dirToward(tx, ty); setMove(dv[0], dv[1]); return; }
+      S.mode = 'aim'; setMove(0, 0); return;
+    }
+    if (!nearest) { S.mode = 'idle'; setMove(0, 0); return; }
+    S.mode = 'approach'; const dv = dirToward(nearest.x - p.x, nearest.y - p.y); setMove(dv[0], dv[1]);
+  }
+
+  // Policy 2 ("weave"): one-step lookahead over {hold, 8 directions}. Each option is scored by
+  // targets inside the aim cone of the resulting heading (the blaster/scatter only fire ahead),
+  // predicted clearance from enemies after ~0.3s (enemies advance toward us), incoming-bullet
+  // intercepts (relative motion), crowding, pickups outside the magnet radius, and a closing bonus
+  // when nothing is in range. Produces the weave-and-shoot motion of a decent human pilot.
+  function decide2() {
+    const G = NOVA.G, p = G.player, R = firingRange(p);
+    const hpPct = p.hp / p.maxHp, k = S.aggrBase + S.aggrK * (1 - hpPct);
+    const attract = Math.sqrt(2.4) * p.pickupRange;
+    const near = []; let nearest = null, nd = Infinity, boss = null, bd = Infinity;
+    for (const e of G.enemies) {
+      if (e.dead) continue;
+      const d = Math.hypot(e.x - p.x, e.y - p.y);
+      if (d < nd) { nd = d; nearest = e; }
+      if (e.boss && d < bd) { bd = d; boss = e; }
+      if (d < 720) near.push(e);
+    }
+    const H = 0.3;
+    // anti "flee-loop": a pilot who has not killed anything for 4 s while a pack chases him turns and
+    // shoots (the bot otherwise kites a capped blob forever at full HP and 0 kills)
+    const starving = S.policy === 4 && (G.time - (S.lastKillT || 0)) > 4 && near.length >= 6;
+    const tW = starving ? 45 : 20, cW = starving ? 0.45 : 1;
+    let best = [0, 0], bs = -Infinity, bestTargets = 0;
+    for (let oi = 0; oi < 9; oi++) {
+      const o = oi === 0 ? [0, 0] : DIRS[oi - 1];
+      const moving = oi !== 0, n = Math.hypot(o[0], o[1]) || 1, ux = o[0] / n, uy = o[1] / n;
+      const face = moving ? Math.atan2(uy, ux) : p.face;
+      const qx = p.x + ux * p.moveSpeed * H, qy = p.y + uy * p.moveSpeed * H;
+      let minClear = 400, targets = 0, crowd = 0;
+      for (const e of near) {
+        let ex = e.x, ey = e.y;
+        if (e.dash && e.dashState === 'dash') { ex += e.dvx * H; ey += e.dvy * H; }
+        else if (!(e.frozen > 0)) { const a = Math.atan2(qy - ey, qx - ex); const sp = (e.spd || 50) * (e.spdMul || 1) * H; ex += Math.cos(a) * sp; ey += Math.sin(a) * sp; }
+        let extra = 0;
+        if (e.dash && e.dashState === 'telegraph') extra = 70;
+        if (e.bomb) extra = Math.max(extra, 70);
+        if (e.boss) extra = S.policy === 4 ? 30 + (e.spdMul > 1 ? 140 : 0) : 50 + (e.spdMul > 1 ? 120 : 0);
+        const c = Math.hypot(qx - ex, qy - ey) - e.r - p.r - extra;
+        if (c < minClear) minClear = c;
+        const dq = Math.hypot(e.x - qx, e.y - qy);
+        if (dq < R * 0.95) {
+          let da = Math.atan2(e.y - qy, e.x - qx) - face; while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU;
+          if (Math.abs(da) < 0.55) targets += e.boss ? (S.policy === 4 ? 6 : 3) : e.elite ? 2 : 1;
+        }
+        if (dq < 190) crowd += e.boss ? 4 : e.elite ? 2 : 1;
+      }
+      for (const hz of G.hazards) if (hz.type === 'fuse') { const c = Math.hypot(qx - hz.x, qy - hz.y) - hz.radius - p.r - 8; if (c < minClear) minClear = c; }
+      // bullets: closest approach between bullet and our moved position over the horizon
+      let bulletPen = 0;
+      const pvx = ux * p.moveSpeed, pvy = uy * p.moveSpeed;
+      for (const b of G.ebullets) {
+        const rx = b.x - p.x, ry = b.y - p.y; if (rx * rx + ry * ry > 300 * 300) continue;
+        const vx = b.vx - pvx, vy = b.vy - pvy, v2 = vx * vx + vy * vy || 1;
+        let t = -(rx * vx + ry * vy) / v2; t = t < 0 ? 0 : t > 0.6 ? 0.6 : t;
+        const cx = rx + vx * t, cy = ry + vy * t;
+        if (cx * cx + cy * cy < (b.r + p.r + 8) ** 2) bulletPen += 160 * (1 - t);
+      }
+      // pickups beyond the magnet's reach, roughly ahead
+      let pick = 0;
+      const xpHungry = S.policy === 4 && p.level < 20;   // early levels are the whole game: hunt XP like a human
+      if (moving && xpHungry && (G.gems.length || G.coins.length)) {
+        const scan4 = (arr, wt) => { for (const g of arr) { const dx = g.x - p.x, dy = g.y - p.y, d = Math.hypot(dx, dy);
+          if (d < attract * 0.5 || d > 560) continue;
+          let da = Math.atan2(dy, dx) - face; while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU;
+          if (Math.abs(da) < 0.5) pick += wt * (1.2 - d / 700); } };
+        scan4(G.gems, 1); scan4(G.coins, 0.5);
+      } else if (moving && (G.gems.length || G.coins.length)) {
+        const scan = (arr) => { for (const g of arr) { const dx = g.x - p.x, dy = g.y - p.y, d = Math.hypot(dx, dy);
+          if (d < attract * 0.85 || d > 420) continue;
+          let da = Math.atan2(dy, dx) - face; while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU;
+          if (Math.abs(da) < 0.4) pick++; } };
+        scan(G.gems); scan(G.coins);
+      }
+      let s;
+      if (xpHungry) {
+        const clearScore = minClear < 0 ? minClear * 8 : Math.min(minClear, 110) * 0.45 * cW;
+        s = clearScore * (0.6 + k) + Math.min(targets, 4) * tW + Math.min(pick, 10) * 6 * (0.4 + 0.6 * hpPct) - crowd * 1.5 - bulletPen;
+      } else if (S.policy === 3) {
+        // policy 3 ("commit"): clearance is a SAFETY CONSTRAINT, not a goal — no reward for extra room
+        // beyond a margin that widens as HP drops; firing solutions dominate (a human turns and shoots
+        // into a chasing pack instead of fleeing forever).
+        const safe = 26 + 70 * (1 - hpPct);
+        const clearScore = minClear < 0 ? minClear * 8 : minClear < safe ? (minClear - safe) * 1.3 : 0;
+        s = clearScore + Math.min(targets, 5) * 22 + Math.min(pick, 8) * 3.5 - crowd * 1.2 - bulletPen;
+      } else {
+        const clearScore = minClear < 0 ? minClear * 8 : Math.min(minClear, 110) * 0.45 * cW;
+        s = clearScore * (0.6 + k) + Math.min(targets, 4) * tW + Math.min(pick, 8) * 3.5 - crowd * 1.5 - bulletPen;
+      }
+      if (!targets && nearest && moving) {               // nothing to shoot: close in on the nearest enemy
+        let da = Math.atan2(nearest.y - p.y, nearest.x - p.x) - face; while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU;
+        if (Math.abs(da) < 0.5 && nd > R * 0.8) s += 14;
+      }
+      if (S.policy === 4 && boss && moving && bd > R * 0.8) {   // a boss holds the wave: go and fight it
+        let da = Math.atan2(boss.y - p.y, boss.x - p.x) - face; while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU;
+        if (Math.abs(da) < 0.5) s += 16;
+      }
+      if (o[0] === S.moveX && o[1] === S.moveY) s += 5;   // inertia
+      if (!moving && targets) s += 6;                     // holding still keeps the aim steady
+      if (s > bs) { bs = s; best = o; bestTargets = targets; }
+    }
+    S.mode = best[0] || best[1] ? (bestTargets ? 'weave' : 'move') : (bestTargets ? 'aim' : 'idle');
+    if (S.policy === 4 && p.level < 20 && !bestTargets && nd > R * 1.1 && G.gems.length) {
+      // calm: nothing in range — sweep up the nearest XP gem that is not next to an enemy
+      let g0 = null, gd = 700;
+      for (const g of G.gems) { const d = Math.hypot(g.x - p.x, g.y - p.y); if (d >= gd || d < attract * 0.4) continue;
+        let ok = true; for (const e of near) if (Math.hypot(g.x - e.x, g.y - e.y) < e.r + 90) { ok = false; break; }
+        if (ok) { gd = d; g0 = g; } }
+      if (g0) { const dv = dirToward(g0.x - p.x, g0.y - p.y); S.mode = 'collect'; setMove(dv[0], dv[1]); return; }
+    }
+    setMove(best[0], best[1]);
+  }
+
+  // ---- level-up heuristic (human-like): evolutions > weapon levels > new weapons (up to 5) > core stats
+  const STAT_PRI = { proj: 44, dmg: 42, fire: 40, haste2: 34, crit: 31, hp: 30, range: 27, regen: 24, speed: 18, xp: 16, magnet: 14, knock: 6 };
+  const WPN_PRI = { blaster: 52, spread: 50, missile: 50, laser: 49, nova: 47, orbit: 47, shield: 36 };
+  function scoreCard(c, p) {
+    const hpPct = p.hp / p.maxHp;
+    switch (c.kind) {
+      case 'evolve': return 100;
+      case 'overcharge': return 58;
+      case 'wlvl': return (WPN_PRI[c.key] || 45) + (NOVA.WEAPONS[c.key].unique ? 4 : 0);
+      case 'wnew': return p.weapons.length < 5 ? (p.weapons.length < 3 ? 53 : 48) + (NOVA.WEAPONS[c.key].unique ? 6 : 0) - (c.key === 'shield' ? 14 : 0) : 12;
+      case 'stat': return (c.key === 'hp' && hpPct < 0.5 ? 56 : STAT_PRI[c.key] || 10)
+                         + ((c.key === 'proj' && p.weapons.some(w => w.key === 'blaster' && w.level >= 7)) ? 20 : 0);   // evolve catalyst
+      case 'heal': return hpPct < 0.6 ? 80 : 1;
+      case 'coins': return 2;
+    }
+    return 0;
+  }
+  function resolveLevelups(log) {
+    const G = NOVA.G; let guard = 0;
+    while (G.state === 'levelup' && guard++ < 50) {
+      const p = G.player; let best = G.pendingCards[0], bs = -1;
+      for (const c of G.pendingCards) { const s = scoreCard(c, p); if (s > bs) { bs = s; best = c; } }
+      log.push(best.kind + (best.key ? ':' + best.key : ''));
+      NOVA.applyCard(best);
+    }
+  }
+
+  function sheetDps(p) {
+    const W = NOVA.WEAPONS; let st = 0, crowd = 0;
+    const critF = 1 + Math.min(1, p.crit) * (p.critMult - 1);
+    for (const w of p.weapons) {
+      const def = W[w.key], lvl = w.level, evo = w.evolved && def.evolve ? def.evolve.dmgMul : 1;
+      const ndmg = def.dmg * (1 + (lvl - 1) * 0.16) * p.damageMult * evo, dmg = def.dmg * (1 + (lvl - 1) * 0.35) * p.damageMult * evo;
+      const rate = p.fireRateMult / (def.cd || 1);
+      const pc = def.unique ? 1 : NOVA.projCount(w, p);
+      switch (w.key) {
+        case 'blaster': crowd += pc * ndmg * rate; st += Math.min(pc, 3) * ndmg * rate; break;
+        case 'spread': crowd += (pc + 2) * ndmg * rate; st += Math.min(pc + 2, 4) * ndmg * rate; break;
+        case 'missile': { const want = pc + (w.evolved ? 2 : 0); crowd += want * ndmg * 1.1 * rate; st += want * ndmg * 1.1 * rate; break; }
+        case 'orbit': { const n = 2 + Math.floor(lvl * 0.8) + (w.evolved ? 3 : 0); const d = 18 * (1 + (lvl - 1) * 0.3) * p.damageMult * (w.evolved ? 2 : 1); crowd += n * d * 1.2; st += d * 1.2; break; }
+        case 'nova': crowd += dmg * rate * 5; st += dmg * rate; break;
+        case 'laser': crowd += dmg * 1.2 * rate * 4 * (w.evolved ? 3 : 1); st += dmg * 1.2 * rate; break;
+      }
+    }
+    return { st: st * critF, crowd: crowd * critF };
+  }
+
+  // run until the wave number changes (or death / tick budget); returns the per-wave record
+  function runWave(opts) {
+    const G = NOVA.G, dt = opts.dt;
+    const w0 = G.wave, t0 = G.time, kills0 = G.kills, coins0 = G.runCoins, xp0 = G.runXp || 0, lvl0 = G.player.level;
+    const rec = { wave: w0, boss: !!G.bossWave, ticks: 0, spawned: 0, spawnedHp: 0, byType: {}, dmg: 0, heal: 0,
+                  taken: 0, minHpPct: 1, aliveSum: 0, aliveMax: 0, samples: 0, coinDrops: 0, gruntTtk: [], gruntHp: 0,
+                  lifetimes: [], cards: [], modes: {}, died: false, bossHp: 0, src: {}, bigHits: 0 };
+    const tracked = S.lastHp;   // Map enemy -> last seen hp
+    let hpPrev = G.player.hp;
+    const maxTicks = Math.round((opts.maxWaveTime || 240) / dt);
+    while (rec.ticks < maxTicks) {
+      if (S.tick % S.decideEvery === 0) { S.policy = opts.policy; if (opts.policy >= 2) decide2(); else decide(); }
+      S.modeCount = S.modeCount || {};
+      rec.modes[S.mode] = (rec.modes[S.mode] || 0) + 1;
+      // pre-tick snapshot for damage attribution
+      const p0 = G.player, nearB = [], nearBomb = [];
+      for (const b of G.ebullets) if (Math.abs(b.x - p0.x) < 70 && Math.abs(b.y - p0.y) < 70) nearB.push(b);
+      for (const e of G.enemies) if ((e.bomb || e.affix === 'volatile') && Math.abs(e.x - p0.x) < 150 && Math.abs(e.y - p0.y) < 150) nearBomb.push(e);
+      const nearFuse = G.hazards.some(h => h.type === 'fuse' && h.life <= dt * 1.5 && Math.hypot(h.x - p0.x, h.y - p0.y) < h.radius + 20);
+      const kb = G.kills;
+      NOVA.step(dt, 1); S.tick++; rec.ticks++;
+      if (G.kills > kb) S.lastKillT = G.time;
+      const p = G.player;
+      if (p.hp < hpPrev) {
+        const loss = hpPrev - p.hp;
+        rec.taken += loss;
+        let src = null;
+        if (nearFuse) src = 'fuse';
+        else if (nearBomb.some(e => e.dead)) src = 'bomb';
+        else if (nearB.some(b => b.dead && b.life > 0)) src = 'bullet';
+        else {
+          let worst = null;
+          for (const e of G.enemies) {
+            if (e.dead) continue;
+            const rr = e.r + p.r; if (Math.abs(e.x - p.x) > rr || Math.abs(e.y - p.y) > rr) continue;
+            if ((e.x - p.x) ** 2 + (e.y - p.y) ** 2 < rr * rr && (!worst || e.dmg > worst.dmg)) worst = e;
+          }
+          src = worst ? (worst.dashState === 'dash' ? 'dash' : worst.ultra ? 'ultra' : worst.boss ? 'boss' : 'c_' + worst.type) : 'other';
+        }
+        rec.src[src] = (rec.src[src] || 0) + loss;
+        if (loss > 2) rec.bigHits++;
+      }
+      hpPrev = p.hp;
+      if (p.hp / p.maxHp < rec.minHpPct) rec.minHpPct = p.hp / p.maxHp;
+      if (G.state === 'gameover') { rec.died = true; break; }
+      if (G.state === 'levelup') { resolveLevelups(rec.cards); hpPrev = G.player.hp; }
+      if (G.wave !== w0) break;   // the new wave's spawns (e.g. its boss) are booked to the new wave
+      // sample enemies every 3 ticks (spawn/damage bookkeeping)
+      if (S.tick % 3 === 0) {
+        const cur = new Set();
+        for (const e of G.enemies) {
+          cur.add(e);
+          if (!S.seen.has(e)) {
+            S.seen.add(e); S.born.set(e, G.time);
+            rec.spawned++; rec.spawnedHp += e.maxHp; rec.byType[e.type] = (rec.byType[e.type] || 0) + 1; if (e.affix) rec.byType['@' + e.affix] = (rec.byType['@' + e.affix] || 0) + 1;
+            if (e.type === 'grunt' && !rec.gruntHp) rec.gruntHp = e.maxHp;
+            if (e.boss) rec.bossHp += e.maxHp;
+            tracked.set(e, e.hp);
+          } else {
+            const last = tracked.get(e);
+            if (e.hp < last) { rec.dmg += last - e.hp; if (!S.firstHit.has(e)) S.firstHit.set(e, G.time); }
+            else if (e.hp > last) rec.heal += e.hp - last;
+            tracked.set(e, e.hp);
+          }
+        }
+        for (const [e, last] of tracked) {
+          if (!cur.has(e)) {
+            rec.dmg += Math.max(0, last); tracked.delete(e);
+            const fh = S.firstHit.has(e) ? S.firstHit.get(e) : G.time;
+            if (e.type === 'grunt') rec.gruntTtk.push(G.time - fh);
+            rec.lifetimes.push(G.time - (S.born.get(e) || G.time));
+          }
+        }
+        for (const c of G.coins) if (!S.coinSeen.has(c)) { S.coinSeen.add(c); rec.coinDrops += c.v; }
+        rec.aliveSum += G.enemies.length; rec.samples++;
+        if (G.enemies.length > rec.aliveMax) rec.aliveMax = G.enemies.length;
+      }
+      if (G.wave !== w0) break;
+    }
+    const p = G.player, dur = G.time - t0;
+    const sd = sheetDps(p);
+    const avg = (a) => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+    return {
+      wave: w0, boss: rec.boss, dur, died: rec.died, stalled: rec.ticks >= maxTicks && G.wave === w0,
+      kills: G.kills - kills0, killsPerSec: (G.kills - kills0) / dur,
+      spawned: rec.spawned, spawnsPerSec: rec.spawned / dur, spawnedHp: rec.spawnedHp, incomingHpPerSec: rec.spawnedHp / dur,
+      effDps: rec.dmg / dur, healPerSec: rec.heal / dur, bossHp: rec.bossHp,
+      takenPerSec: rec.taken / dur, takenPctMaxHp: rec.taken / p.maxHp, minHpPct: rec.minHpPct, endHpPct: p.hp / p.maxHp, maxHp: p.maxHp,
+      aliveAvg: rec.aliveSum / Math.max(1, rec.samples), aliveMax: rec.aliveMax,
+      coins: G.runCoins - coins0, coinsPerMin: (G.runCoins - coins0) / dur * 60, coinDrops: rec.coinDrops,
+      xp: (G.runXp || 0) - xp0, level: p.level, levelsGained: p.level - lvl0,
+      gruntHp: rec.gruntHp, gruntTtk: avg(rec.gruntTtk), gruntKills: rec.gruntTtk.length, avgLifetime: avg(rec.lifetimes),
+      sheetSt: sd.st, sheetCrowd: sd.crowd, damageMult: p.damageMult, fireRateMult: p.fireRateMult,
+      weapons: p.weapons.map(w => w.key + (w.evolved ? '*' : '') + w.level).join(' '), cards: rec.cards.join(','),
+      byType: rec.byType, modes: rec.modes, time: G.time, src: rec.src, bigHits: rec.bigHits,
+    };
+  }
+  window.__BOT = { S, decide, runWave, sheetDps, scoreCard, setMove };
+})();
