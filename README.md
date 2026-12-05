@@ -3,11 +3,11 @@
 A hyper-addictive, **from-scratch** HTML5 auto-survivor (the Vampire Survivors / Survivor.io formula)
 with roguelite level-ups, meta progression, and a **full pay-to-win economy**.
 
-- **Zero asset loading** — every sprite is **drawn procedurally** into an offscreen canvas at startup
-  (see [sprites.js](sprites.js)), so the whole game ships with **no image files** and runs **fully
-  offline**. Perfect for wrapping into an Android APK.
+- **Zero art downloads** — every sprite is **generated procedurally** at startup and *pre-lit*
+  like a 3D render (see [sprites.js](sprites.js)), so the game ships with **no image files** (only
+  two small self-hosted fonts) and runs **fully offline**. Perfect for wrapping into an Android APK.
 
-![sprite atlas](sprite-preview.png)
+![NOVA SURVIVOR v2.0: main menu, a sector boss fight, and a Crimson Expanse wave](showcase.jpg)
 
 - **Touch-first** — floating joystick + auto-firing weapons (also playable with WASD/mouse).
 - **Built-in monetization hooks** — premium gems, gacha crate, IAP tiers, revives, and stacking
@@ -16,23 +16,81 @@ with roguelite level-ups, meta progression, and a **full pay-to-win economy**.
 ```
 platform/
 ├── index.html            # shell + all UI screens + boot splash
-├── style.css             # premium glassmorphic theme + micro-interactions
+├── style.css             # design tokens, fonts, every screen + HUD
 ├── icons.js              # custom inline-SVG icon set (replaces all emoji)
-├── sprites.js            # procedural sprite atlas (no image files)
-├── space.js              # living parallax starfield + nebula background
-├── game.js               # the entire engine + game + economy
+├── sprites.js            # procedural pre-lit sprite atlas (no image files)
+├── space.js              # cinematic menu backdrop + six sector backgrounds
+├── fx.js                 # pooled VFX library (explosions, bolts, beams, damage numbers)
+├── game.js               # the entire engine + game + economy + Sector Director
 ├── build-standalone.py   # bundles everything into one offline nova-survivor.html
 ├── nova-survivor.html    # generated single-file build (open anywhere, no server)
 ├── .github/workflows/    # GitHub Pages auto-deploy on push to main
 ├── manifest.json         # PWA manifest
-├── assets/               # app icon, splash, favicon (icon.png, splash.png …)
+├── assets/               # app icon, splash, favicon; fonts/ (Saira + Manrope woff2, OFL)
 ├── package.json          # dev server + capacitor scripts
 ├── capacitor.config.json # Android wrapper config
-├── *-preview.png         # rendered art references
+├── *-preview.png         # rendered art references (+ showcase.jpg)
 └── README.md
 ```
 
 ---
+
+## ✨ v2.0: the premium overhaul
+
+**Graphics & "3D" sprites** ([sprites.js](sprites.js)). Each sprite is built from albedo, height,
+material and emissive maps. Normals are derived from the height map and lit per pixel (diffuse +
+specular + environment reflection + ambient occlusion + emissive bloom) under one **world-fixed
+key light** from the upper-left. Rotating sprites use pre-lit frames, so highlights stay put while a
+ship turns, and the player's ship **banks into turns** with pre-lit roll frames. Ships have amber
+thrusters and shape-matched cast shadows. The main menu shows a **hi-res hero bake** of your
+equipped ship on a holo pedestal. Bakes are spread over idle time (~80 ms at boot).
+
+![sprite atlas](sprite-preview.png)
+
+**Cinematic space** ([space.js](space.js)). The menu backdrop is a nebula with an ice-giant planet,
+a moon and sun glare, with slow drift and pointer parallax. Gameplay runs across **six sector
+themes** with parallax layers and crossfades, kept low-contrast so enemies and bullets stand out:
+Outer Rim, Ion Belt, Crimson Expanse, Void Reach, Solar Forge and Event Horizon.
+
+![sector themes](play-bg-preview.png)
+
+**Effects** ([fx.js](fx.js), `window.FX`). Pooled particles drawn from cached additive glow
+textures: layered explosions (flash, fireball, shockwave, debris, embers, smoke) scaled from
+swarmers up to mega bosses, hit sparks, muzzle flashes, thruster trails, plasma bolts and beams,
+damage numbers and a low-HP danger vignette. Effects have per-frame budgets and nothing uses
+`shadowBlur` at runtime.
+
+**Menu, fonts & colour** ([style.css](style.css), [index.html](index.html)). Self-hosted
+**Saira** (display; variable width + weight) and **Manrope** (text), both SIL OFL
+([assets/fonts/OFL.txt](assets/fonts/OFL.txt)). A tokenised palette: ink and graphite glass, an
+"ignition amber" call to action, ice-cyan accents, and a gold-foil premium store. The main menu
+has a live hero-ship stage, a 2×2 tile grid and a two-column desktop layout, and fits a 360×640
+screen without scrolling. Every screen and the HUD are restyled, including a sector chip and a
+two-line wave banner tinted by the sector.
+
+**Logical difficulty escalation: the "Sector Director".** Every stat is a pure function of the
+wave number, so a run that starts at wave 21 is exactly as hard as reaching wave 21 naturally.
+- **Sectors of 10 waves**, each with its own name, backdrop and intro banner. Wave 10, 20, 30… is
+  the sector boss, and the wave right after a boss is a short **breather**.
+- **Pressure grows in several ways, not only HP:** a calm-to-surge intensity curve inside each
+  wave, a ramp across the sector, a threat-point spawn budget (tougher enemy types cost more), and
+  an alive cap of 200 that favours fewer, tougher enemies late.
+- **Enemy HP** follows a hybrid curve: polynomial early, then a gentle exponential that tracks
+  measured player power. **Enemy damage** is targeted against player max HP: late hits hurt, but an
+  upgraded pilot isn't one-shot. Blasts are capped at 45% of max HP.
+- **Elite affixes from sector 3**, one new affix per sector, each announced. Armored (wave 25),
+  Swift (32), Regenerating (42), Shielded (52) and Volatile (62) elites have visible markers. Elite
+  chance grows per sector.
+- **New enemy types** debut one at a time with a "NEW THREAT" call-out.
+- **Fairness fixes:** contact damage is now a steady stream that no longer collapses at high
+  waves or varies with frame rate, and bosses are immune to healer pulses. A blaster-only pilot is
+  offered a second weapon early. Enemies left far behind are moved back in front of you, so
+  kiting a stuck crowd no longer stalls a run.
+- Ultimate bosses land on every 4th boss wave (40, 80, 120…) with big loot.
+- Measured with a real-game bot against the old model: fresh pilots now clear the first boss
+  **8/8** (was 3/8), and median end waves rose from 10 / 33.5 / 41 to **16.5 / 51 / 70** for fresh /
+  mid / strong saves, while coins per minute over waves 1-30 stayed within about ±25% of the old
+  economy.
 
 ## ▶ Run it (web)
 
@@ -65,7 +123,7 @@ JS/CSS into **`nova-survivor.html`**, one fully-offline file you can open direct
 3. **Weapon EVOLUTIONS** — max a weapon **and** own its catalyst stat → a special EVOLVE card
    transforms it into a far stronger form (the genre's signature "aha" moment).
 4. **Death is progress** — every run banks 🪙 coins → permanent **Upgrades** (meta shop).
-5. **The wall** — difficulty ramps exponentially; a **boss every 10th wave**, plus a rare **mega-boss** roughly every 4th boss. You *can* push further with money.
+5. **The wall** — difficulty escalates sector by sector (see the Sector Director above); a **boss every 10th wave**, plus a rare **mega-boss** on every 4th boss wave. You *can* push further with money.
 6. **Pay-to-win** — 💎 gems buy: **Game Speed** (the base game runs slow — pay to speed it up and
    switch speeds live mid-run), ×2 coins forever, +50% damage stacks, auto-revive, VIP (+20% all),
    a starting arsenal, run revives, card rerolls, and a **gacha crate** of permanent relics
@@ -82,23 +140,26 @@ but spending is always faster. That gap *is* the business model.
 Difficulty no longer rides a raw clock — runs advance through discrete **waves** (Brotato-style),
 which makes enemy scaling far easier to tune and unlocks the **wave-skip** meta feature:
 
-- **Each wave** steps enemy HP/damage, spawn rate, and the enemy mix up by a fixed amount
-  (`difficultyScale(wave)`, `dmgScale(wave)`, `enemyTypeFor(wave)`). Normal waves last
-  `WAVE_TIME` seconds; **every 10th wave is a BOSS wave** that holds the run until it's cleared
-  (and roughly every 4th boss is a rare, far tougher **mega-boss** event with a big loot payout).
+- **Each wave** sets enemy HP and damage, the spawn budget and the enemy mix as pure functions of
+  the wave number (`hpMult(wave)`, `dmgMult(wave)`, `threatRate(wave)`, `enemyTypeFor(wave)`; v2.0
+  Sector Director). Normal waves last `WAVE_TIME` seconds, post-boss breathers `BREATHER_TIME`.
+  **Every 10th wave is a BOSS wave** that holds the run until it's cleared. Every 4th boss wave
+  (40, 80, …) is a rare, far tougher **mega-boss** event with a big loot payout.
 - **Wave Skip (meta upgrade, coins).** A single tiered upgrade unlocks later **post-boss** start
   waves (6, 11, 16, …), each **gated behind actually reaching that wave** (`save.maxWave`). A
   **start-wave selector** on the main menu lets you pick any unlocked wave before pressing PLAY.
 - **Skipping is a head start with a cost.** Start-wave tiers are the post-boss waves (6, 11, 16, …).
   A skipped run drops you in with an **auto-built loadout** (`applyWaveSkip`) banked from **70% of
-  your lifetime average XP-per-wave** times the waves skipped — a discount, not free power. A
+  the average XP you actually earned in each skipped wave** across your runs (waves you've never
+  played use the natural levelling curve). That makes it a discount, not free power. A
   **checkbox on the menu** switches skipping off to run from Wave 1 anytime. Permanent power
   (meta / relics / ship) carries as always.
 - Survival time is still tracked (HUD timer, "survive X seconds" challenges) — waves just drive the
   difficulty and the new **Reach Wave N** daily challenge.
 
-Tuning knobs: `WAVE_TIME`, `BOSS_EVERY`, `difficultyScale`, `dmgScale`, `enemyTypeFor`,
-`SKIP_STEP`, `skipTierCost()`, `NORMAL_PER_ULTIMATE`.
+Tuning knobs: `TUNE`, `WAVE_TIME`, `BREATHER_TIME`, `BOSS_EVERY`, `hpMult`, `dmgMult`,
+`threatRate`, `aliveCap`, `eliteChance`, `AFFIXES`, `enemyTypeFor`, `SKIP_STEP`, `skipTierCost()`,
+`NORMAL_PER_ULTIMATE`.
 
 Enemies are introduced **one type at a time on a complexity ramp** (basics dominate early and thin
 out to a floor; specials enter rare and grow more common), tuned in `enemyTypeFor()`.
@@ -288,13 +349,15 @@ Keep the grant inside the reward callback so closing the ad early grants nothing
 | Enemy types & behaviors | `E_DEF`, `enemyTypeFor()`, `killEnemy()` |
 | Wave engine (timing, boss waves) | `WAVE_TIME`, `BOSS_EVERY`, `updateWaves()`, `advanceWave()` |
 | Wave-skip tiers (cost, gating, start-wave selector) | `SKIP_STEP`, `skipTierCost()`, `renderSkip()`, `applyWaveSkip()` |
-| Difficulty curve (per-wave exponential) | `difficultyScale()`, `dmgScale()`, `spawnWave()` |
+| Difficulty (Sector Director) | `TUNE`, `hpMult()`, `dmgMult()`, `threatRate()`, `aliveCap()`, `spawnWave()`, `sectorOf()`, `SECTOR_NAMES`, `BREATHER_TIME` |
+| Elite affixes | `AFFIXES`, `eliteChance()`, `rollAffix()`, `dealDamage()` |
+| Debut call-outs & wave banner | `THREAT_INFO`, `announceWave()` |
 | Ultimate bosses (roster, attacks, combos) | `ULTRA_BOSSES`, `updateUltraAttack()`, `ultraComboFor()`, `NORMAL_PER_ULTIMATE` |
 | Boss cadence | `BOSS_EVERY` (every Nth wave is a boss wave) |
 | Game speed (slow base + premium tiers) | `gameSpeedMult()`, `GAME_SPEED_BASE`, `cycleGameSpeed()`, `P2W_DEFS` `gameSpeed` |
 | Knockback + enemy mass | `WEAPONS` `kb`, `KB_BASE`, `E_DEF` `mass`, `dealDamage()`, STAT_UP `knock` |
 | Aegis Shield | `updateShield()`, `shieldArc()`, `hurtPlayer()` |
-| XP curve / skip XP | `xpForLevel()`, `applyWaveSkip()` (70% of lifetime avg XP/wave) |
+| XP curve / skip XP | `xpForLevel()`, `applyWaveSkip()` (70% of avg XP earned per skipped wave) |
 | Records & battle log | `renderStats()`, `commitRun()`, `save.battleLog` |
 | Premium-gear clean-run flag | `relicsActive()`, `save.useRelics`, quest `purist` |
 | Meta (coin) shop | `META_DEFS` |
@@ -306,9 +369,11 @@ Keep the grant inside the reward callback so closing the ad early grants nothing
 | Daily challenges (pool, difficulty creep) | `CHAL_POOL`, `genDailyChallenges()` |
 | Mastery challenges (weapon & ship achievements) | `MASTERY_DEFS`, `renderMastery()`, per-ship tracking in `commitRun()` |
 | Ultimate weapons (mechanics & scaling) | `WEAPONS` `unique:true`, `uniqueFire()` |
-| Sprite art (shapes/colors) | [sprites.js](sprites.js) `draw*` functions |
+| Sprite art (shapes, materials, lighting) | [sprites.js](sprites.js) `DEFS` |
+| Backgrounds & sector themes | [space.js](space.js) `SECTORS` |
+| Visual effects | [fx.js](fx.js) (`FX.explosion`, `FX.drawBolt`, …) |
 | UI icons (add/restyle) | [icons.js](icons.js) `P` map + `.ic-<name>` colors in CSS |
-| Theme (colors, glass, glow) | [style.css](style.css) `:root` tokens |
+| Theme (colors, fonts, glass) | [style.css](style.css) `:root` tokens (`--font-display`, `--font-text`, …) |
 
 Reset your save anytime from the browser console:
 ```js
@@ -319,10 +384,13 @@ localStorage.removeItem('nova_survivor_save_v1'); location.reload();
 
 ## ⚖️ Note on monetization & sprites
 
-- **Sprites:** all art is **generated procedurally** in [sprites.js](sprites.js) (neon-vector shapes
-  drawn into offscreen canvases once at load) — no licensing, no downloads, zero weight, crisp at any
-  resolution. To use bitmap art instead (e.g. CC0 sheets from Kenney.nl / OpenGameArt), load the
+- **Sprites:** all art is **generated procedurally** in [sprites.js](sprites.js). Material maps are
+  lit per pixel into offscreen canvases at load, so there's no licensing, no downloads and almost no
+  weight. To use bitmap art instead (e.g. CC0 sheets from Kenney.nl / OpenGameArt), load the
   images and swap the `Sprites.draw(...)` calls in `game.js` for `ctx.drawImage` of your atlas.
+- **Fonts:** Saira and Manrope are self-hosted under the SIL Open Font License 1.1 (see
+  [assets/fonts/OFL.txt](assets/fonts/OFL.txt)); `build-standalone.py` inlines them into the
+  single-file build.
 - **Pay-to-win** mechanics are powerful and, in real products, are regulated in many markets
   (loot-box odds disclosure, spending limits, age ratings). If you ship this commercially, disclose
   gacha odds and follow Google Play's real-money / loot-box policies.
