@@ -5,13 +5,13 @@ Research date: 2026-12-05. **How this was researched, and what that means for ac
 ## 1. Which mobile survivors-likes are the biggest (downloads/revenue)?
 
 ### Takeaway
-Habby dominates the genre. Survivor!.io is the revenue leader: launched mid-2022, about $628m lifetime gross IAP by mid-2024 (AppMagic), over $182m in 2023 alone (Sensor Tower), and still about $5m/month in late 2025. Archero 2 (global launch 7 Jan 2025) grossed about $176m in 2025 (over $200m including soft launch) and was one of 2025's top-10 new mobile games. Habby's adjacent roguelite Capybara Go! passed $100m within months. Premium or "fair" survivors-likes on mobile (Vampire Survivors, Brotato, Magic Survival) reached millions of downloads but earn a small fraction of that revenue.
+Habby dominates the genre. Survivor!.io is the revenue leader: launched mid-2022, about $628m lifetime gross IAP by 2024 (AppMagic, quoted at Capybara Go's soft launch), over $182m in 2023 alone (Sensor Tower), and still about $5m/month in late 2025. Archero 2 (global launch 7 Jan 2025) grossed about $176m in 2025 (over $200m including soft launch) and was one of 2025's top-10 new mobile games. Habby's adjacent roguelite Capybara Go! passed $100m within months. Premium or "fair" survivors-likes on mobile (Vampire Survivors, Brotato, Magic Survival) reached millions of downloads but earn a small fraction of that revenue.
 
 ### Cited Findings
 **Survivor!.io (Habby; F2P, IAP + rewarded ads)**
 - Early growth was driven by TikTok. The game passed $15m in IAP revenue and 12m downloads in its first weeks (Aug 2022, AppMagic). — [mobilegamer.biz](https://mobilegamer.biz/tiktok-drives-habbys-survivor-io-past-15m-iap-revenue-12m-downloads/); [Axios, 2022-08-26](https://www.axios.com/2022/08/26/survivorio-habby-tiktok-ios-android)
 - About two months after release it passed $75m from 37m downloads (AppMagic). — [mobilegamer.biz](https://mobilegamer.biz/two-months-in-survivor-io-passes-75m-from-37m-downloads/)
-- A Jan 2023 case study claimed more than 50m downloads and more than $100m revenue "over the previous few months". Another source cites nearly 69m first-year downloads. These figures don't line up exactly with the trackers'. — [Apptamin case study](https://www.apptamin.com/?p=23973)
+- A Jan 2023 case study claimed more than 50m downloads and more than $100m revenue "over the previous few months". This doesn't line up exactly with the tracker figures. — [Apptamin case study](https://www.apptamin.com/?p=23973)
 - Sensor Tower named Survivor!.io the top-earning hybridcasual game of 2023, with more than $182m, inside a hybridcasual segment worth more than $1.4bn in 2023. — [Sensor Tower blog: The hybridcasual gaming market of 2023](https://sensortower.com/blog/the-hybridcasual-gaming-market-of-2023)
 - By mid-2024, "industry trackers" put it past $500m lifetime IAP revenue, still generating $5-6m/month. A Sept 2025 piece says it still pulls in about $5m/month "three years later". — [Global Games Forum](https://www.globalgamesforum.com/news/how-survivor.io-continues-to-pull-in-5-million-a-month-three-years-later); [WN Hub](https://wnhub.io/news/finance/item-43301)
 - AppMagic figures quoted at Capybara Go's 2024 soft launch: Survivor!.io $628.4m lifetime player spending, Archero $359.1m, and Habby above $1bn total. — [PocketGamer.biz](https://www.pocketgamer.biz/after-1bn-in-player-spending-hybridcasual-specialist-habby-soft-launches-text-based-idle-rpg-capybara-go)
@@ -56,7 +56,7 @@ Habby dominates the genre. Survivor!.io is the revenue leader: launched mid-2022
 - Hybridcasual as a whole is growing:
   - Sensor Tower credited it with about +30% YoY revenue growth in 2023 (State of Gaming 2024), while the overall mobile games market was about $53bn, down 2%. — [Game World Observer on Sensor Tower 2024 report](https://gameworldobserver.com/2024/04/08/state-of-mobile-gaming-2024-sensor-tower-report)
   - Sensor Tower reported +37% hybridcasual IAP revenue in its 2025 report. — [Sensor Tower](https://sensortower.com/blog/state-of-mobile-gaming-2025)
-- Tracker "survival" categories are dominated by 4X games, not survivors-likes. Sensor Tower's 2025 recap names Last War: Survival and Whiteout Survival as the two highest-grossing mobile games of 2025. — [Outlook Respawn on Sensor Tower report](https://respawn.outlookindia.com/amp/story/gaming/gaming-news/mobile-games-82-billion-revenue-2025-sensor-tower-report)
+- Tracker "survival" categories are dominated by 4X games, not survivors-likes. Sensor Tower's 2025 recap names Last War: Survival and Whiteout Survival as the two highest-grossing mobile games of 2025. — [Outlook Respawn on Sensor Tower report](https://respawn.outlookindia.com/amp/story/gaming/gaming-news/mobile-games-82-billion-revenue-2025-sensor-tower-report). Other trackers rank 2025 differently: separate coverage is headlined "Honor of Kings tops highest-grossing mobile games of 2025" ([Outlook Respawn](https://respawn.outlookindia.com/amp/story/gaming/gaming-news/honor-of-kings-tops-highest-grossing-mobile-games-of-2025)). I didn't check these rankings further.
 
 ### Inferences
 - Revenue in this genre is concentrated in F2P hybrid-casual titles with a deep RPG meta (gear, merge, gacha, passes). Premium or optional-ad versions of the same core loop reach millions of players, but revenue is orders of magnitude lower: VS mobile is roughly $100K/month by one estimate vs Survivor!.io's roughly $5m/month.
@@ -68,6 +68,7 @@ Habby dominates the genre. Survivor!.io is the revenue leader: launched mid-2022
 - No reliable download/revenue data found for Brotato mobile, 20 Minutes Till Dawn mobile or Zombie Waves (beyond AppGoblin).
 - No confirmation found of official mobile releases for Soulstone Survivors or HoloCure. These weren't searched in depth because of the budget, so treat them as unknown.
 - No 2026 revenue figures found for Survivor!.io, Archero 2 or Capybara Go!.
+- A "nearly 69m first-year downloads" figure for Survivor!.io appeared in search summaries without a clear source, so it's left out.
 
 ## 2. How do the leaders structure progression and rewards?
 
@@ -98,7 +99,7 @@ Monetization features unlock gradually as each new loop opens, so players are "h
   - Talent Cards (passive stat boosts) unlock after Chapter 1 and are drawn gacha-style with Gold. — [Pro Game Guides](https://progameguides.com/archero-2/archero-2-beginners-guide/)
 - An r/ArcheroV2 player described the intended rhythm: "just use my 30 energy and then I'll open it tomorrow". Another replied that played like that, "the game is good". — [Reddit r/ArcheroV2 (via redlib mirror), Apr 2025](https://redlib.hackliberty.org/r/ArcheroV2/comments/1jx0uvl/to_many_people_complain_about_this_game)
 - In original Archero App Store reviews, players asked for faster energy recharge ("like 3 mins"). The developer replied that the energy system "is related to the game balance". — [App Store (Archero)](https://apps.apple.com/ph/app/archero/id1453651052)
-- Survivor!.io: clearing Chapter 1 unlocks Chapter 2, Patrol (AFK rewards) and the Carnival mode. Each chapter clear grants rewards, including weapons. — [AppGamer](https://www.appgamer.com/survivorio/chapter-1-wild-streets); [Pocket Gamer guide](https://Pocketgamer.com/survivor-io/guide/)
+- Survivor!.io: clearing Chapter 1 unlocks Chapter 2, Patrol (AFK rewards) and the Carnival feature. Each chapter clear grants rewards, including weapons. — [AppGamer](https://www.appgamer.com/survivorio/chapter-1-wild-streets); [Pocket Gamer guide](https://Pocketgamer.com/survivor-io/guide/)
 
 **Offline/idle rewards**
 - Survivor!.io Patrol:
