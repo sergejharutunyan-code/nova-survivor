@@ -151,10 +151,26 @@ which makes enemy scaling far easier to tune and unlocks the **wave-skip** meta 
   Sector Director). Normal waves last `WAVE_TIME` seconds, post-boss breathers `BREATHER_TIME`.
   **Every 10th wave is a BOSS wave** that holds the run until it's cleared. Every 4th boss wave
   (40, 80, …) is a rare, far tougher **mega-boss** event with a big loot payout.
-- **Wave Skip (meta upgrade, coins).** A single tiered upgrade unlocks later **post-boss** start
-  waves (6, 11, 16, …), each **gated behind actually reaching that wave** (`save.maxWave`). A
-  **start-wave selector** on the main menu lets you pick any unlocked wave before pressing PLAY.
-- **Skipping is a head start with a cost.** Start-wave tiers are the post-boss waves (6, 11, 16, …).
+- **A run is a 40-wave expedition (Phase 1a).** Sectors 1-4 end in sector bosses at waves 10/20/30;
+  the **ultimate boss at wave 40 is the finale**. Beating it freezes the action, plays a short
+  celebration and opens the **Expedition Complete** screen: run stats, a clear bonus (+50% of the
+  run's coins), a one-time **first-clear reward** (3 Crate Keys + 100 gems) and two choices:
+  **Extract** (bank everything) or **Continue into Endless** (wave 41+, today's scaling, an ultimate
+  every 40 waves; the run ends on death or surrender as before). The HUD shows `WAVE 12 /40`, or
+  `47 · ENDLESS`. Records: clears (total, clean, per ship), best clear time and fastest clear per
+  ship (Wave-1 starts only), best Endless wave. The run log and battle log store the outcome
+  (`extracted`, `endless`, `fell`, `surrender`).
+- **First session.** The first level-up comes at about 13 s at 1x (level 1 needs 8 XP), a controls
+  hint shows until the first move, the first-ever boss kill pays a bonus Crate Key, the first run's
+  end tops coins up to afford a first Might level and puts a dot on Upgrades, and gem revives / gem
+  rerolls stay hidden for the first two runs.
+- **Wave Skip (meta upgrade, coins).** A single tiered upgrade unlocks the **sector starts**
+  (waves 11, 21, 31) for 150 / 550 / 2,000 coins, each **gated behind actually reaching that wave**
+  (`save.maxWave`). A **start-wave selector** on the main menu lets you pick any unlocked start
+  before pressing PLAY. The expedition still ends at wave 40. Saves that owned the old 5-wave tiers
+  keep the highest sector start at or below their old maximum and get every retired tier refunded
+  at its old price (`expSkipMigrate`, runs once).
+- **Skipping is a head start with a cost.** Start-wave tiers are the sector starts (11, 21, 31).
   A skipped run drops you in with an **auto-built loadout** (`applyWaveSkip`) banked from **70% of
   the average XP you actually earned in each skipped wave** across your runs (waves you've never
   played use the natural levelling curve). That makes it a discount, not free power. A
@@ -164,7 +180,7 @@ which makes enemy scaling far easier to tune and unlocks the **wave-skip** meta 
   difficulty and the new **Reach Wave N** daily challenge.
 
 Tuning knobs: `TUNE`, `WAVE_TIME`, `BREATHER_TIME`, `BOSS_EVERY`, `hpMult`, `dmgMult`,
-`threatRate`, `aliveCap`, `eliteChance`, `AFFIXES`, `enemyTypeFor`, `SKIP_STEP`, `skipTierCost()`,
+`threatRate`, `aliveCap`, `eliteChance`, `AFFIXES`, `enemyTypeFor`, `SKIP_STARTS`, `skipTierCost()`, `EXPEDITION_WAVES`, `EXP_CLEAR_BONUS`,
 `NORMAL_PER_ULTIMATE`.
 
 Enemies are introduced **one type at a time on a complexity ramp** (basics dominate early and thin
@@ -364,7 +380,7 @@ Keep the grant inside the reward callback so closing the ad early grants nothing
 | Level-up stat cards | `STAT_UPS` |
 | Enemy types & behaviors | `E_DEF`, `enemyTypeFor()`, `killEnemy()` |
 | Wave engine (timing, boss waves) | `WAVE_TIME`, `BOSS_EVERY`, `updateWaves()`, `advanceWave()` |
-| Wave-skip tiers (cost, gating, start-wave selector) | `SKIP_STEP`, `skipTierCost()`, `renderSkip()`, `applyWaveSkip()` |
+| Wave-skip tiers (cost, gating, start-wave selector) | `SKIP_STARTS`, `skipTierCost()`, `renderSkip()`, `applyWaveSkip()`, `expSkipMigrate()` |
 | Difficulty (Sector Director) | `TUNE`, `hpMult()`, `dmgMult()`, `threatRate()`, `aliveCap()`, `spawnWave()`, `sectorOf()`, `SECTOR_NAMES`, `BREATHER_TIME` |
 | Elite affixes | `AFFIXES`, `eliteChance()`, `rollAffix()`, `dealDamage()` |
 | Debut call-outs & wave banner | `THREAT_INFO`, `announceWave()` |

@@ -338,7 +338,7 @@ function newPlayer() {
   return player;
 }
 function getW(p, key) { return p.weapons.find(w => w.key === key); }
-function xpForLevel(lv) { return Math.floor(6 + 4*(lv-1) + 5*Math.pow(1.16, lv-1)); }   // exponential: each level needs ~16% more than the last
+function xpForLevel(lv) { return lv <= 1 ? 8 : Math.floor(6 + 4*(lv-1) + 5*Math.pow(1.16, lv-1)); }   // exponential: each level needs ~16% more than the last; L1 needs 8 (not 11) so the first level-up lands ≈ 13-15 s in at 1x (roadmap 1.5)
 
 // ------------------------------------------------------------------ input (floating joystick + keyboard)
 const input = { active:false, sx:0, sy:0, cx:0, cy:0, kx:0, ky:0 };
@@ -419,7 +419,7 @@ function sectorName(s) {
 }
 function updateWaves(dt) {
   if (G.bossWave) {                   // a boss wave holds the run until it's cleared
-    if (G.bossesAlive === 0) { G.bossWave = false; advanceWave(); }
+    if (G.bossesAlive === 0) { G.bossWave = false; expBossWaveCleared(); if (G.state === 'victory') return; advanceWave(); }   // expedition hook (1.1/1.5)
     return;
   }
   G.waveT += dt;
@@ -468,12 +468,13 @@ function announceWave(w, boss, intro) {
   if (el) {
     const ultra = boss && isUltraWave(w);
     el.className = 'wave-banner' + (boss ? ' boss' : '') + (ultra ? ' ultra' : '') + (k === 0 || intro ? ' sector-intro' : '');
-    el.innerHTML = '<span class="wb-main">' + (boss ? ico('boss', 20) + ' ' : '') + 'WAVE ' + w + (ultra ? ' · ULTIMATE' : boss ? ' · BOSS' : '') + '</span>'
+    el.innerHTML = '<span class="wb-main">' + (boss ? ico('boss', 20) + ' ' : '') + 'WAVE ' + w + expBannerSuffix(w, boss, ultra) + '</span>'
                  + '<span class="wb-sub">SECTOR ' + (s + 1) + ' · ' + name.toUpperCase() + '</span>';
     fitBanner(el);
     el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');  // restart anim
   }
   const wc = $('waveChip'); if (wc) wc.textContent = w;
+  expHudTick();
   const sn = $('sectorName'); if (sn) sn.textContent = name;
   const chip = $('sectorChip');
   if (typeof Space !== 'undefined' && Space.sectorAccent) {      // shared contract: accent for chip + banner
@@ -1505,6 +1506,7 @@ function updateHUD() {
   $('coinRun').textContent = fmt(Math.round(G.runCoins));   // same rounding as game over / banked coins
   $('killText').textContent = G.kills;
   const wc = $('waveChip'); if (wc) wc.textContent = G.wave;
+  expHudTick();                                  // expedition progress + controls hint (1.1/1.5)
 }
 
 // ------------------------------------------------------------------ rendering
@@ -1852,13 +1854,14 @@ function refreshWallet() {
 }
 
 function startRun() {
-  const startWave = save.skipOn === false ? 1 : clamp(save.startWave||1, 1, save.skipMax||1);
+  const startWave = save.skipOn === false ? 1 : allowedStartWaves().filter(w => w <= (save.startWave || 1)).pop() || 1;   // sector starts only (1.3)
   Object.assign(G, {
     state:'play', enemies:[], bullets:[], ebullets:[], gems:[], coins:[], parts:[], texts:[], orbs:[], beams:[], hazards:[],
     time:0, kills:0, runCoins:0, runXp:0, runWaves:0, spawnT:0, threat:3, nextType:null, sector:0, relocT:0, xpMark:0,
     runSeed:(Math.random() * 4) | 0, bossesKilled:0, bossesAlive:0, bossEvent:0, ultraIndex:0, revives:0, finalized:false, pendingLevels:0,
     wave:startWave, waveT:0, bossWave:false, bestWave:startWave,
     slowT:0, flash:0, zoom:1, adRevived:false, adDoubled:false,
+    endless:false, cleared:false, extracted:false, clearTime:null, clearBonus:0, outcome:null,   // 1.1 expedition
   });
   G.player = newPlayer();
   FX.clear();
@@ -1884,6 +1887,7 @@ function startRun() {
   prewarmBossFor(startWave);
   if (actx && actx.state==='suspended') actx.resume();
   rlStart(startWave);
+  expRunStart();                                 // expedition flags + first-run controls hint (1.1/1.5)
 }
 // Defeat screen (death OR surrender). Does NOT bank yet — revive can continue the run.
 function gameOver() {
@@ -1898,6 +1902,7 @@ function gameOver() {
   $('goCoins').innerHTML = ico('coin',18)+' '+fmt(earned);
   // revives are capped per run (1 gem + 1 ad) and one ad coin-doubler per run — see renderReviveButtons()
   renderReviveButtons();
+  expResultsText();                              // YOU FELL / ENDLESS - reached wave N (1.1)
   show('gameover');
   SFX.hurt();
 }
@@ -1909,8 +1914,10 @@ function finalizeRun() {
   save.coins += earned;
   if (G.time > save.best.time) save.best.time = G.time;
   if (G.kills > save.best.kills) save.best.kills = G.kills;
+  G.outcome = expOutcome();                      // extracted / endless / fell / surrender (1.1)
   commitRun(earned);
   rlFinish(earned);
+  expRunEnd(earned);                             // records + first-death unlock (1.1/1.5)
   persist(); refreshWallet(); updateBadges();
   const ready = claimableCount();
   if (ready > 0) toast(ico('quests',16)+' '+ready+' reward'+(ready>1?'s':'')+' ready to claim!', 2000);
@@ -1938,7 +1945,7 @@ function rerollCost() { return 1 << Math.min(G.rerolls || 0, 8); }   // escalate
 function updateRerollBtn() {
   const btn = $('rerollBtn'); if (!btn) return;
   const cost = rerollCost(), v = $('rerollCostVal'); if (v) v.textContent = cost;
-  btn.style.display = save.gems >= cost ? 'flex' : 'none';
+  btn.style.display = save.gems >= cost && !earlyRuns() ? 'flex' : 'none';   // 1.5: no gem spend prompts in the first two runs
 }
 function autoPickFiller() {
   const p = G.player;
@@ -2160,14 +2167,18 @@ function renderMeta() {
   }
 }
 
-// ---- wave-skip upgrade — buy the right to start runs at a later wave.
-// Each tier is GATED behind having actually reached that wave (save.maxWave).
-const SKIP_STEP = 5;                                   // start-wave tiers: 5, 10, 15, …
-function skipTierCost(w) { const tier = Math.max(1, Math.round((w - 1) / SKIP_STEP)); return Math.floor(150 * Math.pow(1.7, tier - 1)); }
-function allowedStartWaves() {                          // [1, 6, 11, … up to what's unlocked] — the wave AFTER a boss
-  const arr = [1];
-  for (let w = SKIP_STEP + 1; w <= (save.skipMax||1); w += SKIP_STEP) arr.push(w);
-  return arr;
+// ---- wave-skip upgrade (roadmap 1.3) — buy the right to start runs at a SECTOR START (11, 21, 31).
+// Each tier is GATED behind having actually reached that wave (save.maxWave). Prices follow one exponential
+// tier formula, 150·3.65^(tier−1) rounded to 10 → 150 / 550 / 2,000 coins: about what a median (mid) pilot
+// earns in the waves the tier skips (W1-20 ≈ 450-550, W1-30 ≈ 2,150 coins in bot runs), so a tier costs
+// roughly one run's income from the skipped stretch. Old 5-wave tiers are migrated by expSkipMigrate().
+const SKIP_STARTS = [11, 21, 31];                      // the arrival wave of sectors 2, 3 and 4
+function skipTierCost(w) {
+  const tier = Math.max(1, SKIP_STARTS.indexOf(w) + 1 || SKIP_STARTS.filter(x => x <= w).length || 1);
+  return Math.round(150 * Math.pow(3.65, tier - 1) / 10) * 10;
+}
+function allowedStartWaves() {                          // [1, 11, 21, 31 up to what's unlocked] — the wave AFTER a boss
+  return [1].concat(SKIP_STARTS.filter(w => w <= (save.skipMax || 1)));
 }
 // ---- special-weapons codex (Upgrades screen): which unique weapons exist & how to unlock each
 function renderWeaponCodex() {
@@ -2187,23 +2198,32 @@ function renderWeaponCodex() {
 }
 function renderSkip() {
   const list = $('skipList'); if (!list) return;
-  const cur = save.skipMax || 1, next = cur + SKIP_STEP;
+  const cur = save.skipMax || 1, next = SKIP_STARTS.find(w => w > cur);
+  const curTxt = cur > 1 ? 'Sector ' + (sectorOf(cur) + 1) + ' · W' + cur : 'Wave 1';
+  if (!next) {
+    list.innerHTML = `<div class="shop-item"><div class="ic">${ico('fastforward',26)}</div>
+      <div class="info"><h4>Wave Skip <span class="lvltag">Start: ${curTxt}</span></h4>
+      <p>Every sector start is unlocked. Pick your start on the menu; a skipped run grants <b>70% of your average XP-per-wave</b> for the waves skipped. The expedition still ends at Wave 40.</p></div>
+      <button disabled>${ico('trophy',13)} MAX</button></div>`;
+    return;
+  }
   const reached = (save.maxWave||1) >= next, cost = skipTierCost(next), can = reached && save.coins >= cost;
   const btn = !reached
     ? `<button disabled>${ico('lock',13)} Reach W${next}</button>`
     : `<button data-skip="${next}" ${can?'':'disabled'}>${ico('coin',14)} ${fmt(cost)}</button>`;
   list.innerHTML = `<div class="shop-item"><div class="ic">${ico('fastforward',26)}</div>
-    <div class="info"><h4>Wave Skip <span class="lvltag">Start: Wave ${cur}</span></h4>
-    <p>Unlock the next post-boss start wave (&rarr; Wave ${next}), then choose it on the menu. A skipped run grants <b>70% of your average XP-per-wave</b> across the waves skipped — and you can switch skipping off anytime.</p></div>${btn}</div>`;
+    <div class="info"><h4>Wave Skip <span class="lvltag">Start: ${curTxt}</span></h4>
+    <p>Unlock the next sector start (&rarr; Sector ${sectorOf(next) + 1}, Wave ${next}), then choose it on the menu. A skipped run grants <b>70% of your average XP-per-wave</b> across the waves skipped. The expedition still ends at Wave 40, and you can switch skipping off anytime.</p></div>${btn}</div>`;
   list.querySelectorAll('[data-skip]').forEach(b => b.onclick = () => buySkip(+b.dataset.skip));
 }
 function buySkip(w) {
+  if (!SKIP_STARTS.includes(w)) return;
   const cost = skipTierCost(w);
   if ((save.maxWave||1) < w) { toast('Reach wave '+w+' first'); return; }
   if (save.coins < cost)     { toast('Not enough '+ico('coin',13)); return; }
   save.coins -= cost; save.skipMax = Math.max(save.skipMax||1, w); save.startWave = w; save.skipOn = true;
   persist(); refreshWallet(); renderSkip(); renderWaveSelect(); SFX.buy();
-  toast(ico('fastforward',15)+' Wave '+w+' unlocked — set as your start wave', 1900);
+  toast(ico('fastforward',15)+' Sector '+(sectorOf(w)+1)+' start (Wave '+w+') unlocked — set as your start', 1900);
 }
 // menu control to choose which unlocked wave to start the next run at
 function renderWaveSelect() {
@@ -2216,6 +2236,7 @@ function renderWaveSelect() {
   const tgl = $('skipToggle'); if (tgl) tgl.checked = on;
   wrap.classList.toggle('skip-off', !on);
   $('startWaveVal').textContent = on ? save.startWave : 1;
+  const ss = $('startSectorVal'); if (ss) ss.textContent = 'Sector ' + (sectorOf(on ? save.startWave : 1) + 1);
   heroState.dirty = true;
   if (on && save.startWave > 1 && typeof Space !== 'undefined' && Space.prewarm) Space.prewarm(sectorOf(save.startWave));
 }
@@ -2532,6 +2553,7 @@ function renderStats(mode='base') {
       ['boss','Bosses Slain',       fmt(L.bosses||0)],
       ['coin','Lifetime Coins',     fmt(L.coins||0)],
       ['refresh','Runs Played',     fmt(L.runs||0)],
+      ...expRecordCards(),                        // 1.1 expedition clears + best clear time
     ];
     recGrid.innerHTML = recs.map(([ic,l,v]) =>
       `<div class="stat-card"><div class="ic">${ico(ic,22)}</div><div class="sc-meta"><span>${l}</span><b>${v}</b></div></div>`
@@ -2547,7 +2569,7 @@ function renderStats(mode='base') {
     log.innerHTML = rows.length
       ? rows.map(r => {
           const tag = r.premium ? `<span class="tag bl-prem">PREMIUM</span>` : `<span class="tag bl-clean">CLEAN</span>`;
-          const skip = r.skipped ? ` <span class="tag bl-skip">SKIP</span>` : '';
+          const skip = (r.skipped ? ` <span class="tag bl-skip">SKIP</span>` : '') + expLogTag(r);
           return `<div class="comp-row c-${r.premium?'p2w':'weapon'}"><span class="nm">Wave ${r.wave} · ${mmss(r.time||0)} · ${fmt(r.kills||0)} kills</span>${tag}${skip}</div>`;
         }).join('')
       : `<p class="empty-hint">No runs logged yet — finish a run and it'll appear here, tagged CLEAN (crate relics off, no paid boosts) or premium.</p>`;
@@ -2681,7 +2703,7 @@ function renderReviveButtons() {
   const gl = gemRevivesLeft(), al = adRevivesLeft(), cost = reviveCost();
   const rb = $('reviveBtn');
   if (rb) {
-    rb.style.display = gl > 0 ? 'flex' : 'none';
+    rb.style.display = gl > 0 && !earlyRuns() ? 'flex' : 'none';   // 1.5: no gem offers during the first two runs
     rb.disabled = false; rb.style.opacity = save.gems >= cost ? 1 : .5;
     const rc = $('reviveCost'); if (rc) rc.textContent = cost;
     const ru = $('reviveUsd'); if (ru) ru.textContent = gemUsd(cost);
@@ -2691,7 +2713,8 @@ function renderReviveButtons() {
   const db = $('adDoubleBtn');
   if (db) { db.style.display = G.adDoubled ? 'none' : 'flex'; const c = db.querySelector('.cost'); if (c) c.textContent = noAds ? 'FREE' : 'AD'; }
   const left = $('reviveLeft');
-  if (left) left.innerHTML = (gl + al) > 0
+  if (left) left.innerHTML = earlyRuns() ? (al > 0 ? `Revives left this run: <b>${al}</b> ${noAds ? 'free' : 'ad'}` : 'No revives left this run')
+    : (gl + al) > 0
     ? `Revives left this run: <b>${gl}</b> gem · <b>${al}</b> ${noAds ? 'free' : 'ad'}`
     : 'No revives left this run';
 }
@@ -2748,12 +2771,17 @@ function questSteps(base, mult, count) {
 // agg 'max'  => each step needs a single run (after activation) to hit the target
 // Progress only counts AFTER a track unlocks — nothing earned beforehand carries over.
 // The final step of every trail unlocks that track's ULTIMATE weapon.
+// Roadmap 1.4 re-pace for 40-wave expeditions (rewards unchanged: 22, 20, … 6 gems per step).
+// Ascendant ends at L45 (bots: mid L42 at W30, L46 at W35, L49-50 at W40) instead of L53, which only an Endless run
+// reached. Boss Hunter totals 66 bosses (≈17 full clears at 4 bosses each) instead of 144 (36 clears).
+const EXP_ASCEND_STEPS = [5, 7, 9, 12, 15, 19, 24, 30, 37, 45].map((t, i) => ({ target: t, reward: Math.max(6, 22 - i*2) }));
+const EXP_BOSS_STEPS   = [1, 2, 3, 4, 5, 6, 8, 10, 12, 15].map((t, i) => ({ target: t, reward: Math.max(6, 22 - i*2) }));
 const QUEST_FIELDS = [
   { id:'slayer',   icon:'skull', name:'Slayer',      stat:'kills',     agg:'sum', verb:'Defeat',      unit:'enemies',      unlockAt:0,  weapon:'tempest',     steps:questSteps(25,  1.5,  12) },
   { id:'survivor', icon:'clock', name:'Survivor',    stat:'bestTime',  agg:'max', verb:'Survive',     unit:'s in a run',   unlockAt:0,  weapon:'chrono',      steps:questSteps(30,  1.35, 10) },
   { id:'tycoon',   icon:'coin', name:'Tycoon',      stat:'coins',     agg:'sum', verb:'Earn',        unit:'coins',        unlockAt:3,  weapon:'meteor',      steps:questSteps(150, 1.5,  12) },
-  { id:'ascend',   icon:'starburst', name:'Ascendant',   stat:'bestLevel', agg:'max', verb:'Reach level', unit:'in one run',   unlockAt:6,  weapon:'singularity', steps:questSteps(5,   1.3,  10) },
-  { id:'boss',     icon:'boss', name:'Boss Hunter', stat:'bosses',    agg:'sum', verb:'Slay',        unit:'bosses',       unlockAt:9,  weapon:'annihilate',  steps:questSteps(1,   1.55, 10) },
+  { id:'ascend',   icon:'starburst', name:'Ascendant',   stat:'bestLevel', agg:'max', verb:'Reach level', unit:'in one run',   unlockAt:6,  weapon:'singularity', steps:EXP_ASCEND_STEPS },
+  { id:'boss',     icon:'boss', name:'Boss Hunter', stat:'bosses',    agg:'sum', verb:'Slay',        unit:'bosses',       unlockAt:9,  weapon:'annihilate',  steps:EXP_BOSS_STEPS },
   { id:'veteran',  icon:'medal', name:'Veteran',     stat:'runs',      agg:'sum', verb:'Complete',    unit:'runs of 4+ waves', unlockAt:12, weapon:'cryo',        steps:questSteps(3,   1.4,  10) },
   { id:'purist',   icon:'shield', name:'Purist',      stat:'cleanWave', agg:'max', verb:'Reach wave',  unit:'with NO premium gear, from Wave 1', unlockAt:3, weapon:'goldrush',
     steps:[{target:8,reward:22},{target:12,reward:20},{target:16,reward:18},{target:20,reward:16},{target:25,reward:30}] },
@@ -2879,7 +2907,8 @@ function commitRun(earned) {
   // battle log: newest first, flags whether premium loot-crate gear was deployed / wave was skipped
   save.battleLog = save.battleLog || [];
   save.battleLog.unshift({ wave:G.bestWave, time:Math.floor(G.time), kills:G.kills, coins:earned,
-                           premium:!!G.premiumUsed, skipped:!!G.skippedStart, ship:save.ship||'vanguard', cy:1 });   // cy: coins already at COIN_YIELD
+                           premium:!!G.premiumUsed, skipped:!!G.skippedStart, ship:save.ship||'vanguard', cy:1,   // cy: coins already at COIN_YIELD
+                           out:G.outcome||'fell', cleared:G.cleared?1:0 });   // 1.1 expedition outcome
   if (save.battleLog.length > 20) save.battleLog.length = 20;
   // per-ship piloting stats (drives the hangar Mastery challenges)
   const ship = save.ship || 'vanguard', mk = save.mastery;
@@ -3260,6 +3289,7 @@ function rlFinish(earned) {
       rev: { gem: G.revives || 0, ad: G.adRevived ? 1 : 0, guardian: p.guardianUsed ? 1 : 0 }, adx2: G.adDoubled ? 1 : 0,
       gems: save.gems - RL.gems0, coins: earned | 0, kills: G.kills | 0, bosses: G.bossesKilled | 0,
       relics: RL.relics, clean: G.cleanRun ? 1 : 0, skip: G.skippedStart ? 1 : 0, q: runQualifies() ? 1 : 0,
+      out: G.outcome || 'fell', cleared: G.cleared ? 1 : 0, clearT: G.clearTime != null ? r1(G.clearTime) : undefined,   // 1.1 expedition outcome
     };
     const arr = rlRead(); arr.push(rec);
     while (arr.length > RUNLOG_MAX) arr.shift();
@@ -3324,6 +3354,273 @@ function novaPhase0Exports() {
   NOVA.KNOCK = { KNOCK_DECAY, ITEM_DECAY, TEXT_DECAY, KB_BASE, QUALIFY_WAVES };
 }
 
+// ================================================================== PHASE 1a · EXPEDITION + FIRST SESSION (roadmap 1.1, 1.3-1.5)
+// A run is a 40-wave EXPEDITION: sectors 1-4, sector bosses at 10/20/30 and the ultimate (isUltraWave) at 40 as the
+// finale. Clearing wave 40 freezes the action (not a death), celebrates, then #victory offers EXTRACT (bank, results
+// read EXPEDITION COMPLETE) or CONTINUE INTO ENDLESS (wave 41+, today's scaling, an ultimate every 40 waves; the run
+// then ends on death/surrender as before). Endless is offered on every clear; the first clear pays FIRST_CLEAR.
+// Hooks elsewhere: updateWaves → expBossWaveCleared · announceWave → expBannerSuffix · updateHUD/announceWave →
+// expHudTick · startRun → expRunStart · gameOver → expResultsText · finalizeRun → expOutcome + expRunEnd ·
+// commitRun/rlFinish store G.outcome · renderStats → expRecordCards/expLogTag · renderReviveButtons/updateRerollBtn →
+// earlyRuns · claimBtn → expMenuRefresh · metaBtn → expClearUpgradeDot · wave skip (1.3) lives in SHOPS.
+const EXPEDITION_WAVES = 40;
+const EXP_CLEAR_BONUS = 0.5;                  // clearing pays +50% of the coins earned this run (skip starts earn less)
+const FIRST_CLEAR = { keys: 3, gems: 100 };   // first-ever clear (also marks Endless as unlocked in the save)
+const FIRST_BOSS_KEYS = 1;                    // 1.5: bonus Crate Key at the first-ever boss kill
+const EARLY_RUNS = 2;                         // 1.5: no gem offers / premium nudges before run 3
+
+function earlyRuns() { return ((save.lifeStats && save.lifeStats.runs) | 0) < EARLY_RUNS; }
+// New save fields are NOT in DEFAULT_SAVE on purpose: the load() merge would hand an old save "fresh" defaults.
+// Here a missing block is derived from the save's history instead (idempotent; runs at boot).
+function expNorm() {
+  const L = save.lifeStats || {};
+  if (!save.fs || typeof save.fs !== 'object') {
+    const vet = (L.runs | 0) > 0;
+    save.fs = { boss: (L.bosses | 0) > 0 ? 1 : 0, death: vet ? 1 : 0, hint: vet ? 1 : 0, dot: 0 };
+  }
+  const e = (save.exp && typeof save.exp === 'object') ? save.exp : {};
+  const n = (v) => (typeof v === 'number' && isFinite(v) && v > 0) ? v : 0;
+  const ship = {};
+  if (e.ship && typeof e.ship === 'object') for (const k in e.ship) { const r = e.ship[k] || {}; ship[k] = { clears: n(r.clears) | 0, best: n(r.best) }; }
+  save.exp = { clears: n(e.clears) | 0, cleanClears: n(e.cleanClears) | 0, firstClear: n(e.firstClear), bestTime: n(e.bestTime),
+               endlessBest: n(e.endlessBest) | 0, ship };
+}
+// 1.3 migration: old 5-wave skip tiers (6, 11, 16, 21, 26, 31, 36, …; bought in order, so skipMax = all tiers up to it)
+// map to the highest sector start <= the old max. Every owned tier that no longer exists (6, 16, 26, 36+) is refunded
+// at its exact old price, so "only W6 owned" gets its 150 coins back. Guarded by skipV, so it runs once.
+function expSkipMigrate() {
+  if (save.skipV === 2) return;
+  const old = Math.max(1, Math.floor(+save.skipMax || 1));
+  if (old > 1) {
+    const oldCost = (w) => Math.floor(150 * Math.pow(1.7, Math.max(1, Math.round((w - 1) / 5)) - 1));
+    let refund = 0;
+    for (let w = 6; w <= old && w <= 1000; w += 5) if (!SKIP_STARTS.includes(w)) refund += oldCost(w);
+    const keep = SKIP_STARTS.filter(w => w <= old).pop() || 1;
+    const sw = Math.floor(+save.startWave || 1);
+    save.skipMax = keep;
+    save.startWave = [1].concat(SKIP_STARTS).filter(w => w <= Math.min(sw, keep)).pop() || 1;
+    save.coins = (+save.coins || 0) + refund;
+    save.skipNotice = { from: old, to: keep, refund };
+  }
+  save.skipV = 2; persist();
+}
+expNorm();
+expSkipMigrate();
+setTimeout(() => {                          // one-time note about the skip migration
+  const n = save.skipNotice; if (!n || typeof n !== 'object') return;
+  save.skipNotice = null; persist();
+  toast(ico('fastforward', 15) + ' Wave Skip now starts at sector starts. ' + (n.to > 1 ? 'You keep <b>Wave ' + n.to + '</b>.' : '')
+        + (n.refund > 0 ? ' Refunded <b>+' + fmt(n.refund) + '</b> ' + ico('coin', 13) + ' for retired tiers.' : ''), 4200, true);
+  refreshWallet(); renderWaveSelect();
+}, 2600);
+
+// ---- HUD: expedition progress ("12 /40", "47 · ENDLESS") + the first-run controls hint
+let expHudLast = '';
+function expHudTick() {
+  if (!G.player) return;
+  const txt = G.endless ? '· ENDLESS' : '/' + EXPEDITION_WAVES;
+  if (txt !== expHudLast) {
+    expHudLast = txt;
+    const el = $('waveOf'); if (el) el.textContent = txt;
+    const chip = el && el.closest ? el.closest('.chip') : null; if (chip) chip.classList.toggle('endless', !!G.endless);
+  }
+  if (G.player.moving && save.fs && !save.fs.hint && G.state === 'play') {    // the hint goes on the first movement
+    save.fs.hint = 1; persist();
+    const h = $('ctrlHint'); if (h) h.classList.add('hidden');
+  }
+}
+function expBannerSuffix(w, boss, ultra) {
+  if (ultra && w === EXPEDITION_WAVES && !G.endless) return ' · FINALE';
+  if (ultra) return ' · ULTIMATE';
+  if (boss) return ' · BOSS';
+  return G.endless ? ' · ENDLESS' : '';
+}
+let expVictoryShown = false, expCelebT = null;
+function expRunStart() {
+  expVictoryShown = false; clearTimeout(expCelebT); expCelebT = null; expHudLast = '';
+  const h = $('ctrlHint'); if (h) h.classList.toggle('hidden', !(save.fs && !save.fs.hint));
+  const v = $('victory'); if (v) v.classList.add('hidden');
+  expHudTick();
+}
+
+// ---- boss wave cleared: first-ever boss reward (1.5) and the expedition finale (1.1)
+function expBossWaveCleared() {
+  if (save.fs && !save.fs.boss && G.bossesKilled > 0) {
+    save.fs.boss = 1;
+    const k = grantCrateKeys(FIRST_BOSS_KEYS); persist();
+    const p = G.player; if (p) { FX.levelUp(p.x, p.y); FX.shockwave(p.x, p.y, 260, '#ffd36a'); }
+    setTimeout(() => { if (G.state === 'play' || G.state === 'levelup')
+      toast(ico('cratekey', 16) + ' FIRST BOSS DOWN! Bonus <b>+' + k + ' Crate Key</b> — each key opens a Supply Crate', 2800, true); }, 1500);
+  }
+  if (G.wave === EXPEDITION_WAVES && !G.endless && !G.cleared) expVictory();
+}
+function expVictory() {
+  const p = G.player;
+  G.cleared = true; G.clearTime = G.time; G.state = 'victory';
+  p.invuln = Math.max(p.invuln || 0, 1e6);                 // nothing can hurt the ship during the freeze
+  // the field is cleared: hostiles burst, shots and hazards vanish, the boss hoard is banked
+  let fx = 0;
+  for (const e of G.enemies) if (!e.dead) { e.dead = true; if (fx++ < 24) FX.explosion(e.x, e.y, e.color, 0.7); }
+  G.enemies = []; G.ebullets = []; G.hazards = [];
+  let hoard = 0; for (const c of G.coins) hoard += c.v * p.coinMult;
+  G.coins = []; G.runCoins += hoard;
+  G.heldGems = G.gems; G.gems = [];                         // XP waits for Endless (no level-up over the victory screen)
+  const bonus = Math.max(1, Math.round(G.runCoins * EXP_CLEAR_BONUS));
+  G.runCoins += bonus; G.clearBonus = bonus;
+  // records (for the future Threat ladder): clears total / clean / per ship, best clear time (Wave-1 starts only)
+  const X = save.exp, ship = save.ship || 'vanguard';
+  const sh = X.ship[ship] || (X.ship[ship] = { clears: 0, best: 0 });
+  X.clears++; sh.clears++;
+  if (G.cleanRun) X.cleanClears++;
+  const rec = { first: !X.firstClear, best: false, shipBest: false };
+  if (!G.skippedStart) {
+    if (!X.bestTime || G.time < X.bestTime) { X.bestTime = G.time; rec.best = true; }
+    if (!sh.best || G.time < sh.best) { sh.best = G.time; rec.shipBest = true; }
+  }
+  if (rec.first) { X.firstClear = Date.now(); grantCrateKeys(FIRST_CLEAR.keys); save.gems += FIRST_CLEAR.gems; }
+  G.victoryRec = rec;
+  persist(); refreshWallet(); hideToast();
+  expCelebrate();
+}
+function expCelebrate() {
+  const p = G.player, colors = ['#ffd36a', '#5fe3ff', '#ff6bd0', '#3ddc97', '#ffffff'];
+  const el = $('waveBanner');
+  if (el) {
+    el.className = 'wave-banner ultra sector-intro';
+    el.innerHTML = '<span class="wb-main">' + ico('trophy', 20) + ' EXPEDITION COMPLETE</span><span class="wb-sub">ALL 4 SECTORS CLEARED</span>';
+    fitBanner(el); el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+  }
+  FX.shockwave(p.x, p.y, 420, '#ffd36a'); FX.levelUp(p.x, p.y); G.shake = 10;
+  try { SFX.legend(); } catch (_) {}
+  let lastT = performance.now(), acc = 0, n = 0;
+  const tick = (now) => {
+    if (G.state !== 'victory' || expVictoryShown) return;
+    const dt = Math.min(0.05, Math.max(0, (now - lastT) / 1000)); lastT = now; acc += dt;
+    FX.update(dt);
+    if (G.shake > 0) G.shake = Math.max(0, G.shake - dt * 30);
+    if (acc > 0.17 && n < 12) { acc = 0; n++; const a = Math.random() * TAU, r = 70 + Math.random() * 170;
+      FX.explosion(p.x + Math.cos(a) * r, p.y + Math.sin(a) * r, colors[n % colors.length], 1.2); }
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+  clearTimeout(expCelebT);
+  expCelebT = setTimeout(expShowVictory, prefersReducedMotion() ? 700 : 2400);   // timer, so it works without rAF too
+}
+function expShowVictory() {
+  if (G.state !== 'victory' || expVictoryShown) return;
+  expVictoryShown = true;
+  hide('hud'); hideToast();
+  const p = G.player, rec = G.victoryRec || {}, set = (id, v) => { const el = $(id); if (el) el.innerHTML = v; };
+  set('vTime', mmss(G.time)); set('vKills', fmt(G.kills)); set('vLevel', p.level);
+  set('vCoins', ico('coin', 18) + ' ' + fmt(Math.round(G.runCoins)));
+  set('vWeapons', p.weapons.map(w => { const d = WEAPONS[w.key] || {};
+    return `<span class="v-wpn${w.evolved ? ' evo' : ''}" title="${d.name || w.key}">${ico(d.icon || 'gun', 18)}<i>${w.evolved ? 'EVO' : 'L' + w.level}</i></span>`; }).join(''));
+  const shipName = SHIPS[save.ship] ? SHIPS[save.ship].name : 'Ship';
+  set('vTags', (G.premiumUsed ? '<span class="tag bl-prem">PREMIUM</span>' : '<span class="tag bl-clean">CLEAN</span>')
+             + (G.skippedStart ? ' <span class="tag bl-skip">SKIP</span>' : '')
+             + ' <span class="tag bl-ship">' + shipName + '</span>');
+  const X = save.exp, rw = [];
+  rw.push(`<li><span>Expedition bonus <small>+${Math.round(EXP_CLEAR_BONUS * 100)}% of run coins</small></span><b class="c">+${fmt(G.clearBonus)} ${ico('coin', 14)}</b></li>`);
+  if (rec.first) rw.push(`<li class="first"><span>FIRST CLEAR! <small>Endless unlocked</small></span><b>+${FIRST_CLEAR.keys} ${ico('cratekey', 14)} +${FIRST_CLEAR.gems} ${ico('gem', 14)}</b></li>`);
+  else if (rec.best) rw.push(`<li><span>New best clear time</span><b>${mmss(G.time)}</b></li>`);
+  else if (rec.shipBest) rw.push(`<li><span>Fastest clear in the ${shipName}</span><b>${mmss(G.time)}</b></li>`);
+  rw.push(`<li class="dim"><span>Expeditions cleared</span><b>${fmt(X.clears)}</b></li>`);
+  set('vRewards', rw.join(''));
+  show('victory');
+}
+// EXTRACT: bank everything — the results screen (#gameover, reused) reads EXPEDITION COMPLETE, no revive offers
+function expExtract() {
+  if (G.state !== 'victory') return;
+  expVictoryShown = true; clearTimeout(expCelebT);
+  G.extracted = true; G.state = 'gameover';
+  hide('victory'); hide('hud'); hideToast();
+  const gt = $('goTime'); if (gt) gt.textContent = mmss(G.time);
+  const gk = $('goKills'); if (gk) gk.textContent = G.kills;
+  const gc = $('goCoins'); if (gc) gc.innerHTML = ico('coin', 18) + ' ' + fmt(Math.round(G.runCoins));
+  renderReviveButtons();
+  expResultsText();
+  show('gameover');
+}
+// CONTINUE INTO ENDLESS: wave 41+, same pure-function scaling, ultimates every 40 waves; ends on death/surrender
+function expContinue() {
+  if (G.state !== 'victory') return;
+  expVictoryShown = true; clearTimeout(expCelebT);
+  hide('victory'); show('hud');
+  G.endless = true; G.state = 'play';
+  if (G.heldGems) { G.gems = G.gems.concat(G.heldGems); G.heldGems = null; }
+  const p = G.player; p.invuln = 2.5; p.hp = p.maxHp;       // a refit between the finale and Endless
+  advanceWave();
+  last = performance.now();
+}
+function expResultsText() {
+  const card = document.querySelector('#gameover .go-card'); if (!card) return;
+  const eb = card.querySelector('.eyebrow'), h = card.querySelector('h2');
+  const win = !!G.extracted, endless = !win && !!G.endless;
+  if (eb) {
+    eb.textContent = win ? 'Extraction complete · run report' : endless ? 'Expedition complete · endless run' : 'Hull breach · run report';
+    eb.classList.toggle('danger-eyebrow', !win && !endless); eb.classList.toggle('win-eyebrow', win || endless);
+  }
+  if (h) {
+    h.innerHTML = win ? 'EXPEDITION COMPLETE' : endless ? 'ENDLESS<small class="go-sub">Reached wave ' + G.bestWave + '</small>' : 'YOU FELL';
+    h.classList.toggle('danger', !win && !endless); h.classList.toggle('win', win || endless);
+  }
+  const gw = $('goWave'); if (gw) gw.textContent = (win || endless) ? G.bestWave : G.bestWave + ' / ' + EXPEDITION_WAVES;
+  if (win) {                                           // nothing to revive after an extraction
+    for (const id of ['reviveBtn', 'adReviveBtn']) { const b = $(id); if (b) b.style.display = 'none'; }
+    const l = $('reviveLeft'); if (l) l.textContent = '';
+  }
+}
+function expOutcome() {
+  if (G.extracted) return 'extracted';
+  if (G.endless) return 'endless';
+  return (G.player && G.player.hp <= 0) ? 'fell' : 'surrender';
+}
+// run end: Endless record + the first-run "death is progress" unlock (1.5)
+function expRunEnd() {
+  if (G.endless) save.exp.endlessBest = Math.max(save.exp.endlessBest | 0, G.bestWave | 0);
+  if (save.fs && !save.fs.death) {
+    save.fs.death = 1; save.fs.dot = 1;
+    const might = META_DEFS.find(d => d.key === 'might'), need = might ? metaCost(might) : 30;
+    const top = Math.max(0, need - Math.floor(save.coins || 0));
+    save.coins = (save.coins || 0) + top;
+    setTimeout(() => toast(ico('upgrades', 16) + ' Salvage' + (top ? ' <b>+' + top + '</b> ' + ico('coin', 14) : '')
+      + ' · buy a permanent power-up in <b>Upgrades</b>', 3400, true), 2100);
+  }
+}
+function expMenuRefresh() {
+  const b = $('metaBadge'); if (b) b.classList.toggle('hidden', !(save.fs && save.fs.dot));
+}
+function expClearUpgradeDot() { if (save.fs && save.fs.dot) { save.fs.dot = 0; persist(); } expMenuRefresh(); }
+function expRecordCards() {
+  const X = save.exp || {};
+  return [['trophy', 'Expeditions', fmt(X.clears || 0)], ['flag', 'Best Clear', X.bestTime ? mmss(X.bestTime) : '—']];
+}
+function expLogTag(r) {
+  if (!r) return '';
+  if (r.out === 'extracted') return ' <span class="tag bl-clear">CLEARED</span>';
+  if (r.out === 'endless') return ' <span class="tag bl-clear">ENDLESS W' + (r.wave | 0) + '</span>';
+  return '';
+}
+(function wireExpedition() {
+  const on = (id, fn) => { const el = $(id); if (el) el.addEventListener('click', fn); };
+  on('vExtract', expExtract);
+  on('vEndless', expContinue);
+})();
+function novaPhase1aExports() {
+  if (!window.NOVA) return;
+  // a frozen victory screen is not simulated (headless bots call NOVA.expeditionContinue / Extract)
+  NOVA.step = (dt = 0.016, n = 1) => { for (let i = 0; i < n; i++) { if (G.state === 'victory') break; update(dt); } };
+  NOVA.expedition = { WAVES: EXPEDITION_WAVES, CLEAR_BONUS: EXP_CLEAR_BONUS, FIRST_CLEAR, FIRST_BOSS_KEYS, SKIP_STARTS };
+  NOVA.expeditionExtract = expExtract;
+  NOVA.expeditionContinue = expContinue;
+  NOVA.expShowVictory = expShowVictory;
+  NOVA.expSkipMigrate = expSkipMigrate;
+  NOVA.expNorm = expNorm;
+  NOVA.skipTierCost = skipTierCost;
+  NOVA.xpForLevel = xpForLevel;
+  NOVA.earlyRuns = earlyRuns;
+}
+
 // ================================================================== wire up
 $('playBtn').onclick    = () => { startRun(); };
 $('hangarBtn').onclick  = () => { renderHangar(); show('hangar'); };
@@ -3343,7 +3640,7 @@ $('adDoubleBtn').onclick = () => {
   });
 };
 $('goalsBtn').onclick   = () => { renderGoals(); show('goals'); };
-$('metaBtn').onclick    = () => { renderMeta(); renderSkip(); renderWeaponCodex(); refreshWallet(); show('metashop'); };
+$('metaBtn').onclick    = () => { expClearUpgradeDot(); renderMeta(); renderSkip(); renderWeaponCodex(); refreshWallet(); show('metashop'); };
 $('relicToggle') && ($('relicToggle').onchange = (e) => { save.useRelics = e.target.checked; persist(); if (G.state === 'menu') renderStats(); });
 $('coinDoublerToggle') && ($('coinDoublerToggle').onchange = (e) => { save.useCoinDoubler = e.target.checked; persist(); if (G.state === 'menu') renderStats(); });
 $('waveUp')   && ($('waveUp').onclick   = () => cycleStartWave(1));
@@ -3370,7 +3667,7 @@ $('autoFiller') && ($('autoFiller').onchange = (e) => {
   if (save.autoFiller && G.state === 'levelup' && G.pendingCards.every(isFiller)) autoPickFiller();
 });
 $('reviveBtn').onclick  = () => doRevive(false);
-$('claimBtn').onclick   = () => { finalizeRun(); G.state='menu'; hideToast(); hide('gameover'); refreshWallet(); show('menu'); };
+$('claimBtn').onclick   = () => { finalizeRun(); G.state='menu'; hideToast(); hide('gameover'); refreshWallet(); show('menu'); expMenuRefresh(); };
 $('pull1')  && ($('pull1').onclick  = () => doPull(1));
 $('pull10') && ($('pull10').onclick = () => doPull(10));
 $('gachaAgain').onclick = () => doPull(lastPull.n);
@@ -3390,6 +3687,7 @@ refreshWallet();
 updateBadges();
 updateShipTag();
 renderWaveSelect();
+expMenuRefresh();
 show('menu');
 // fade out the boot splash once the first frames are up
 setTimeout(() => { const sp = $('splash'); if (sp) { sp.classList.add('gone'); setTimeout(() => sp.remove(), 700); } }, 1400);
@@ -3421,6 +3719,7 @@ window.NOVA = {
   render, bossKeysFor,
 };
 novaPhase0Exports();
+novaPhase1aExports();
 // store-pivot debug/test handles (Phase 0 B) — separate from the NOVA literal on purpose
 Object.assign(window.NOVA, {
   migrateSave, SAVE_KEY, SAVE_KEY_V1, SAVE_BACKUP_KEY, SPEEDS, gameSpeedMult, curSpeedIdx, cycleGameSpeed, speedTopOwned, COIN_YIELD,

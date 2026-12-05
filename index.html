@@ -32,7 +32,7 @@
           <div class="bar xp"><div id="xpFill" class="fill"></div><span id="xpText">Lv 1</span></div>
         </div>
         <div class="hud-stats">
-          <span class="chip wave"><span class="i" data-ico="fastforward" data-size="14"></span><span class="lbl">Wave</span><b id="waveChip">1</b></span>
+          <span class="chip wave"><span class="i" data-ico="fastforward" data-size="14"></span><span class="lbl">Wave</span><b id="waveChip">1</b><small id="waveOf" class="wave-of">/40</small></span>
           <span class="chip time"><span class="i" data-ico="clock" data-size="14"></span><b id="timeText">0:00</b></span>
           <span class="chip coin"><span class="i" data-ico="coin" data-size="14"></span><b id="coinRun">0</b></span>
           <span class="chip kill"><span class="i" data-ico="skull" data-size="14"></span><b id="killText">0</b></span>
@@ -40,6 +40,8 @@
         </div>
       </div>
       <div id="waveBanner" class="wave-banner"></div>
+      <!-- first-run controls hint (roadmap 1.5): game.js hides it on the first movement -->
+      <div id="ctrlHint" class="ctrl-hint hidden" aria-live="polite"><span class="ch-ico i" data-ico="target" data-size="22"></span><b><span class="hint-touch">Touch &amp; drag anywhere to steer</span><span class="hint-keys">Steer with WASD or the arrow keys</span></b><small>Weapons fire on their own · grab the XP gems to level up</small></div>
       <button id="speedBtn" class="round-btn speed-btn" aria-label="Game speed">1x</button>
       <button id="pauseBtn" class="round-btn" aria-label="Pause"><span class="i" data-ico="pause"></span></button>
     </div>
@@ -67,7 +69,7 @@
           <label class="ws-toggle"><input type="checkbox" id="skipToggle" checked /> <span>Skip</span></label>
           <div class="ws-stepper">
             <button id="waveDown" class="ws-btn" aria-label="Earlier start wave"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg></button>
-            <span class="ws-label">Start · Wave <b id="startWaveVal">1</b></span>
+            <span class="ws-label">Start · Wave <b id="startWaveVal">1</b> <small id="startSectorVal" class="ws-sector">Sector 1</small></span>
             <button id="waveUp" class="ws-btn" aria-label="Later start wave"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 6l6 6-6 6"/></svg></button>
           </div>
         </div>
@@ -77,7 +79,7 @@
             <button id="hangarBtn" class="btn tile"><span class="i" data-ico="rocket" data-size="20"></span><span class="t-label">Hangar</span><span id="shipTag" class="lvltag"></span></button>
             <button id="goalsBtn" class="btn tile"><span class="i" data-ico="quests" data-size="20"></span><span class="t-label">Missions</span><span class="t-sub">Daily · Lifetime</span><span id="goalsBadge" class="badge hidden"></span></button>
             <button id="statsBtn" class="btn tile"><span class="i" data-ico="stats" data-size="20"></span><span class="t-label">Loadout</span><span class="t-sub">Stats · Records</span></button>
-            <button id="metaBtn" class="btn tile"><span class="i" data-ico="upgrades" data-size="20"></span><span class="t-label">Upgrades</span><span class="t-sub">Permanent</span></button>
+            <button id="metaBtn" class="btn tile"><span class="i" data-ico="upgrades" data-size="20"></span><span class="t-label">Upgrades</span><span class="t-sub">Permanent</span><span id="metaBadge" class="badge hidden">!</span></button>
           </div>
           <button id="premiumBtn" class="btn gold store-bar"><span class="i" data-ico="store" data-size="20"></span><span class="sb-text"><span class="sb-label">Premium Store</span><span class="sb-sub">Passes · Speed · Crates · Gems</span></span><span class="sb-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 6l6 6-6 6"/></svg></span></button>
         </div>
@@ -112,6 +114,26 @@
       <button id="adDoubleBtn" class="btn"><span class="i" data-ico="ad"></span> Double Coins <span class="cost">AD</span></button>
       <p id="reviveLeft" class="revive-left"></p>
       <button id="claimBtn" class="btn primary">Collect &amp; Continue</button>
+      </div>
+    </div>
+
+    <!-- ===== Expedition complete (roadmap 1.1): shown after the wave-40 finale ===== -->
+    <div id="victory" class="screen overlay hidden">
+      <div class="modal-card v-card">
+      <p class="eyebrow win-eyebrow">Sector IV cleared · finale</p>
+      <h2 class="win"><span class="i" data-ico="trophy" data-size="26"></span> EXPEDITION COMPLETE</h2>
+      <div id="vTags" class="v-tags"></div>
+      <div class="go-stats v-stats">
+        <div><span>Time</span><b id="vTime">0:00</b></div>
+        <div><span>Kills</span><b id="vKills">0</b></div>
+        <div><span>Coins</span><b id="vCoins">0</b></div>
+        <div><span>Level</span><b id="vLevel">1</b></div>
+      </div>
+      <div id="vWeapons" class="v-weapons"></div>
+      <ul id="vRewards" class="v-rewards"></ul>
+      <button id="vExtract" class="btn primary big"><span class="i" data-ico="flag" data-size="18"></span> EXTRACT <small>bank everything</small></button>
+      <button id="vEndless" class="btn v-endless"><span class="i" data-ico="fastforward" data-size="18"></span> CONTINUE INTO ENDLESS</button>
+      <p class="v-note">Endless keeps today's scaling, with an Ultimate every 40 waves. Your coins are banked when the run ends.</p>
       </div>
     </div>
 

@@ -72,8 +72,8 @@ const skipAvgXp = args.skipAvgXp ? +args.skipAvgXp : null;   // lifetime avg XP/
     if (r.wave >= maxWave || r.time >= maxGameTime) break;
   }
   const result = { tune: args.tune || null, policy: +(args.policy || 4), root, profile, LV, seed, dt, startWave, ship, start, dead, stalled, deathWave: dead ? waves[waves.length - 1].wave : null,
-                   lastWave: waves[waves.length - 1].wave, gameTime: waves[waves.length - 1].time, wallSec: (Date.now() - t0) / 1000, errors, waves };
+                   lastWave: waves[waves.length - 1].wave, cleared: waves.some(w => w.victory), clearTime: (waves.find(w => w.victory) || {}).clearTime || null, gameTime: waves[waves.length - 1].time, wallSec: (Date.now() - t0) / 1000, errors, waves };
   fs.writeFileSync(out, JSON.stringify(result, null, 1));
-  console.log(`DONE ${profile} s${seed}: ${dead ? 'DIED at wave ' + result.deathWave : stalled ? 'STALLED at wave ' + result.lastWave : 'reached wave ' + result.lastWave} in ${result.wallSec.toFixed(0)}s wall; errors=${errors.length}`);
+  console.log(`DONE ${profile} s${seed}: ${dead ? 'DIED at wave ' + result.deathWave : stalled ? 'STALLED at wave ' + result.lastWave : 'reached wave ' + result.lastWave}${result.cleared ? ' (expedition cleared at ' + Math.round(result.clearTime) + 's)' : ''} in ${result.wallSec.toFixed(0)}s wall; errors=${errors.length}`);
   await browser.close();
 })().catch(e => { console.error('BOT FAILURE:', e.stack || e.message); process.exit(1); });

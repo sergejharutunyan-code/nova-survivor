@@ -352,6 +352,8 @@
       if (p.hp / p.maxHp < rec.minHpPct) rec.minHpPct = p.hp / p.maxHp;
       if (G.state === 'gameover') { rec.died = true; break; }
       if (G.state === 'levelup') { resolveLevelups(rec.cards); hpPrev = G.player.hp; }
+      // wave-40 expedition finale (roadmap 1.1): record the clear and keep measuring in Endless
+      if (G.state === 'victory' && NOVA.expeditionContinue) { rec.victory = true; rec.clearTime = G.clearTime; NOVA.expeditionContinue(); hpPrev = G.player.hp; }
       if (G.wave !== w0) break;   // the new wave's spawns (e.g. its boss) are booked to the new wave
       // sample enemies every 3 ticks (spawn/damage bookkeeping)
       if (S.tick % 3 === 0) {
@@ -389,7 +391,7 @@
     const sd = sheetDps(p);
     const avg = (a) => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
     return {
-      wave: w0, boss: rec.boss, dur, died: rec.died, stalled: rec.ticks >= maxTicks && G.wave === w0,
+      wave: w0, boss: rec.boss, dur, died: rec.died, victory: !!rec.victory, clearTime: rec.clearTime, stalled: rec.ticks >= maxTicks && G.wave === w0,
       kills: G.kills - kills0, killsPerSec: (G.kills - kills0) / dur,
       spawned: rec.spawned, spawnsPerSec: rec.spawned / dur, spawnedHp: rec.spawnedHp, incomingHpPerSec: rec.spawnedHp / dur,
       effDps: rec.dmg / dur, healPerSec: rec.heal / dur, bossHp: rec.bossHp,
