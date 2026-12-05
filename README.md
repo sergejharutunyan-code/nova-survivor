@@ -1,7 +1,8 @@
 # ⭐ NOVA SURVIVOR — Idle Galaxy Defender
 
 A hyper-addictive, **from-scratch** HTML5 auto-survivor (the Vampire Survivors / Survivor.io formula)
-with roguelite level-ups, meta progression, and a **full pay-to-win economy**.
+with roguelite level-ups, meta progression, and a **fair, breadth-first premium store**
+(no paid power, no paid random items). The plan we follow is in [ROADMAP.md](ROADMAP.md).
 
 - **Zero art downloads** — every sprite is **generated procedurally** at startup and *pre-lit*
   like a 3D render (see [sprites.js](sprites.js)), so the game ships with **no image files** (only
@@ -10,8 +11,10 @@ with roguelite level-ups, meta progression, and a **full pay-to-win economy**.
 ![NOVA SURVIVOR v2.0: main menu, a sector boss fight, and a Crimson Expanse wave](showcase.jpg)
 
 - **Touch-first** — floating joystick + auto-firing weapons (also playable with WASD/mouse).
-- **Built-in monetization hooks** — premium gems, gacha crate, IAP tiers, revives, and stacking
-  permanent boosts. The IAP "purchase" is simulated; a one-line hook shows where real billing goes.
+- **Built-in monetization hooks**: premium gems, gem packs, an Ad-free pass, a Supporter Pack, ships
+  priced as sidegrades, Fast Forward speeds and capped revives. Crates are **earn-only**, and their
+  odds are shown before every pull. The IAP "purchase" is simulated, and one hook
+  (`simulatedPurchase`) shows where real billing goes.
 
 ```
 platform/
@@ -124,16 +127,19 @@ JS/CSS into **`nova-survivor.html`**, one fully-offline file you can open direct
    transforms it into a far stronger form (the genre's signature "aha" moment).
 4. **Death is progress** — every run banks 🪙 coins → permanent **Upgrades** (meta shop).
 5. **The wall** — difficulty escalates sector by sector (see the Sector Director above); a **boss every 10th wave**, plus a rare **mega-boss** on every 4th boss wave. You *can* push further with money.
-6. **Pay-to-win** — 💎 gems buy: **Game Speed** (the base game runs slow — pay to speed it up and
-   switch speeds live mid-run), ×2 coins forever, +50% damage stacks, auto-revive, VIP (+20% all),
-   a starting arsenal, run revives, card rerolls, and a **gacha crate** of permanent relics
-   (Common → Mythic, with pity at 10 pulls). Crate "equipment" (relics) can be **toggled off** to run *clean*.
+6. **A fair premium store** (v2.0 store pivot). 💎 gems buy **Fast Forward** speeds above real time,
+   ×2 coins forever, ships balanced as sidegrades, card rerolls, and up to one gem revive per run.
+   An **Ad-free pass** and a **Supporter Pack** are the money purchases. Nothing that raises combat
+   power is sold. **Supply crates** of permanent stat relics (Common → Mythic, 10-pull pity) open
+   only with **Crate Keys** earned from sector bosses, ultimates, day 7 of the login cycle and quest
+   steps. The full odds are shown before every pull. Relics can be **toggled off**: a *clean* run means
+   relics off and no paid boosts.
 7. **Come back tomorrow** — daily login streak (7-day escalating rewards), daily challenges,
    and daily free-gem ads form the habit loop.
 8. **Missions, three tiers deep** — short-term, long-term, and identity goals, each paying gems.
 
-All progress saves to `localStorage`. Gems are also earnable slowly so it's fun without paying —
-but spending is always faster. That gap *is* the business model.
+All progress saves to `localStorage`. Everything that affects a fight is earned in play; money buys
+convenience, breadth and support.
 
 ### 🌊 Wave-based progression (v1.3)
 
@@ -164,12 +170,15 @@ Tuning knobs: `TUNE`, `WAVE_TIME`, `BREATHER_TIME`, `BOSS_EVERY`, `hpMult`, `dmg
 Enemies are introduced **one type at a time on a complexity ramp** (basics dominate early and thin
 out to a floor; specials enter rare and grow more common), tuned in `enemyTypeFor()`.
 
-### ⏩ Game speed (premium)
+### ⏩ Game speed
 
-By default the simulation runs at **⅓ speed** (the action is dense). The premium **Game Speed**
-upgrade (`P2W_DEFS`, exponential gem price) unlocks faster steps you can **switch between live** with
-the in-run speed button — ×1 up to ×5. Everything scales off `gameSpeedMult()`, so the slow-down is
-uniform while rendering stays smooth.
+**Real time (1×) is the free default.** Two free **Calm** speeds, 0.67× and 0.33×, suit players who
+want a slower pace or need it for accessibility. The premium **Fast Forward** tiers, 1.33× and 1.67×,
+are the only speeds sold, and you can **switch between owned speeds live** with the in-run speed button.
+Everything scales off `gameSpeedMult()` (`SPEEDS`). Knockback and drift decay over time, not per
+frame, so physics feels the same at every speed and frame rate. A single `COIN_YIELD` constant keeps
+coins per *real* minute at 1× equal to what the old ⅓-speed default paid; the bot measured +2% over
+waves 1-30.
 
 ### 🎯 Missions — the 3-tier challenge system (v1.2)
 
@@ -231,11 +240,18 @@ Max the weapon's level, hold ≥1 stack of the catalyst, and the EVOLVE card app
 - **Meta (coin) upgrades are limitless** (smaller per-level effect, exponential price) — buy in bulk
   with **×1 / ×10 / ×100 / MAX**.
 - **Exponential XP curve** (`xpForLevel`) so leveling decelerates the higher you climb; a **skipped
-  wave** banks 70% of your lifetime average XP-per-wave.
+  wave** banks 70% of the average XP you actually earned in that wave.
 - **Reroll** cost escalates each consecutive use within a level (1 → 2 → 4 → 8 💎); when only filler
   cards remain you can **auto-pick** them.
-- **Gacha** crate supports **×1 / ×10 / ×100** pulls; **per-tab Mission badges** show which of Daily /
-  Lifetime / Mastery has something to claim.
+- **Supply crates** open with earned keys in **×1 / ×10** pulls, with odds and pity shown first.
+  **Per-tab Mission badges** show which of Daily, Lifetime or Mastery has something to claim.
+- **Fair dailies.** Daily-challenge targets follow your own records, they don't compound day after day,
+  and the reset uses your local midnight. A **missed login day pauses** the 7-day cycle instead of
+  resetting it.
+- **Settings** (menu gear, or from pause): sound on/off, effects and music volume, reduced effects, and
+  damage numbers on/off.
+- **Run log** (Stats screen → *Export run log*): the last 100 runs as JSON for playtest analysis, also
+  available as `NOVA.runLog()`.
 
 ### 🚀 Pilot ships (v1.1)
 
@@ -354,16 +370,22 @@ Keep the grant inside the reward callback so closing the ad early grants nothing
 | Debut call-outs & wave banner | `THREAT_INFO`, `announceWave()` |
 | Ultimate bosses (roster, attacks, combos) | `ULTRA_BOSSES`, `updateUltraAttack()`, `ultraComboFor()`, `NORMAL_PER_ULTIMATE` |
 | Boss cadence | `BOSS_EVERY` (every Nth wave is a boss wave) |
-| Game speed (slow base + premium tiers) | `gameSpeedMult()`, `GAME_SPEED_BASE`, `cycleGameSpeed()`, `P2W_DEFS` `gameSpeed` |
+| Game speed (free 1× default, Calm and Fast Forward tiers) | `SPEEDS`, `gameSpeedMult()`, `cycleGameSpeed()`, `P2W_DEFS` `speedPlus` |
+| Coin yield per real minute | `COIN_YIELD` |
 | Knockback + enemy mass | `WEAPONS` `kb`, `KB_BASE`, `E_DEF` `mass`, `dealDamage()`, STAT_UP `knock` |
 | Aegis Shield | `updateShield()`, `shieldArc()`, `hurtPlayer()` |
 | XP curve / skip XP | `xpForLevel()`, `applyWaveSkip()` (70% of avg XP earned per skipped wave) |
 | Records & battle log | `renderStats()`, `commitRun()`, `save.battleLog` |
-| Premium-gear clean-run flag | `relicsActive()`, `save.useRelics`, quest `purist` |
+| Clean-run rule (relics off, no paid boosts) | `isCleanLoadout()`, `relicsActive()`, `save.useRelics`, quest `purist` |
+| Daily challenges and login streak | `dailyTargets()`, `genDailyChallenges()`, `loginDayIndex()` |
+| Settings and run log | `save.settings`, `NOVA.runLog()` (localStorage `nova_runlog_v1`) |
+| Save versioning and migration | `SAVE_KEY` (v2), `migrateSave()`, backup key `nova_survivor_save_v1_backup` |
+| Headless test bot (balance, dailies, soak, knockback) | [tools/bot/](tools/bot/) |
 | Meta (coin) shop | `META_DEFS` |
-| Pay-to-win shop | `P2W_DEFS` |
+| Premium store (Fast Forward, ×2 coins, passes) | `P2W_DEFS`, `simulatedPurchase()` |
 | IAP gem packs | `IAP_DEFS` |
-| Gacha pool / rarity weights / pity | `GACHA`, `doPull()` |
+| Supply crate (earn-only keys, odds, pity) | `GACHA`, `CRATE_PITY`, `doPull()`, `save.crateKeys` |
+| Revive limits | `REVIVE_CAP` |
 | Starting gems / economy | `DEFAULT_SAVE` |
 | Lifetime quest tracks (chains, gates, ultimate unlocks) | `QUEST_FIELDS`, `questSteps()` |
 | Daily challenges (pool, difficulty creep) | `CHAL_POOL`, `genDailyChallenges()` |
@@ -391,8 +413,9 @@ localStorage.removeItem('nova_survivor_save_v1'); location.reload();
 - **Fonts:** Saira and Manrope are self-hosted under the SIL Open Font License 1.1 (see
   [assets/fonts/OFL.txt](assets/fonts/OFL.txt)); `build-standalone.py` inlines them into the
   single-file build.
-- **Pay-to-win** mechanics are powerful and, in real products, are regulated in many markets
-  (loot-box odds disclosure, spending limits, age ratings). If you ship this commercially, disclose
-  gacha odds and follow Google Play's real-money / loot-box policies.
+- **Store policy:** randomized rewards are earn-only, and their odds and pity rule are shown before
+  every pull. Nothing sold changes combat power. In many markets paid random items mean odds-disclosure
+  laws and higher age ratings (for example PEGI 16 from June 2026); keep it that way when real billing
+  ships. See [ROADMAP.md](ROADMAP.md) for the decision log.
 
 Built from scratch. MIT licensed. Have fun — and go easy on the whales. 🐳
