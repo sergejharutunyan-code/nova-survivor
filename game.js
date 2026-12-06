@@ -1059,6 +1059,7 @@ function drawBossTelegraphs(ox, oy) {
 // ------------------------------------------------------------------ combat helpers
 function dealDamage(e, dmg, knockX=0, knockY=0, crit=false) {
   if (e.frozen > 0) dmg *= 1.5;          // frozen enemies take +50% (Cryo Nova shatter)
+  if (e.sunderT > 0) dmg *= phase2SunderAmp(e);   // Sunder Pulse fork: +20% from every source (PHASE 2 · B)
   if (e.affix) {
     e.sinceHit = 0;
     if (e.affix === 'armored') dmg *= 0.6;                         // Armored elite: −40% damage taken
@@ -1078,7 +1079,9 @@ function dealDamage(e, dmg, knockX=0, knockY=0, crit=false) {
 }
 function rollDamage(base) {
   const crit = Math.random() < Math.min(1, G.player.crit);
-  return { dmg: base * (crit ? G.player.critMult : 1), crit };
+  // Lethal Focus (PHASE 2 · B): critMult already holds +0.35/stack; non-crit hits lose 5% per stack
+  const lf = (G.player.statLvl && G.player.statLvl.critdmg) || 0;
+  return { dmg: base * (crit ? G.player.critMult : (lf ? 1 - 0.05*lf : 1)), crit };
 }
 function killEnemy(e) {
   e.dead = true;
@@ -1211,7 +1214,7 @@ function fireWeapon(w, def, p) {
         const base = pellets > 1 ? (i/(pellets-1) - 0.5) * arc : 0;
         const off = base + rand(-0.06, 0.06);        // organic scatter, not a neat fan
         // shares the blaster's range (the ring); pellets knock enemies back
-        fireBullet(p.x, p.y, p.face+off, def, ndmg, { r:5, life: firingRange(p)/def.speed, blast: w.evolved?70:0 });
+        fireBullet(p.x, p.y, p.face+off, def, ndmg, { r:5, life: firingRange(p)/def.speed, blast: w.evolved?70*(p.areaMult||1):0 });
       }
       SFX.shoot(); break;
     }
@@ -1225,51 +1228,13 @@ function fireWeapon(w, def, p) {
         const a = (p.face + Math.PI) + (launch > 1 ? (i/(launch-1) - 0.5) * arc : 0) + rand(-0.1, 0.1);
         const spin = (Math.random() < 0.5 ? -1 : 1) * rand(3.5, 5.5);   // twirl direction
         fireBullet(p.x, p.y, a, def, ndmg*1.1,
-          { homing:true, r:7, life:3.8*p.rangeMult, pierce:1, emoji:'missile', blast: w.evolved?90:0, twirl: rand(0.5, 0.9), spin });
+          { homing:true, r:7, life:3.8*p.rangeMult, pierce:1, emoji:'missile', blast: w.evolved?90*(p.areaMult||1):0, twirl: rand(0.5, 0.9), spin });
       }
       if (launch > 0) SFX.shoot();
       break;
     }
-    case 'nova': {
-      const base = firingRange(p) * 0.75;   // 3/4 of the blaster's range
-      let radius = base;
-      // Solar Flare: no permanent widen — instead every 7th pulse erupts at 3× the distance
-      if (w.evolved) { w._pulse = (w._pulse || 0) + 1; if (w._pulse % 7 === 0) radius = base * 3; }
-      ring(p.x, p.y, radius, w.evolved ? '#ff8a5b' : def.color);
-      for (const e of G.enemies) {
-        if (e.dead) continue;
-        if (dist2(p.x,p.y,e.x,e.y) < radius*radius) {
-          const a = Math.atan2(e.y-p.y, e.x-p.x);
-          const { dmg:d, crit } = rollDamage(dmg);
-          dealDamage(e, d, Math.cos(a)*KB_BASE*def.kb, Math.sin(a)*KB_BASE*def.kb, crit);
-          // evolved: Solar Flare ignites everything it touches
-          if (w.evolved && !e.dead) { e.burnT = 3; e.burnDps = dmg*0.25; e.burnTick = 0.5; }
-        }
-      }
-      G.shake = Math.max(G.shake, 4); break;
-    }
-    case 'laser': {
-      // evolved: Prism Array lances the 3 nearest targets at once
-      const lr = firingRange(p) * 3;                 // Rail Beam reaches 3x the plasma range
-      const targets = w.evolved
-        ? nearestEnemies(p.x, p.y, 3).filter(e => dist2(p.x, p.y, e.x, e.y) <= lr*lr)
-        : [nearestEnemy(p.x, p.y, lr)].filter(Boolean);
-      if (!targets.length) { w._cd = 0.2; break; }
-      for (const target of targets) {
-        const ang = Math.atan2(target.y-p.y, target.x-p.x);
-        const len = lr, ex = p.x+Math.cos(ang)*len, ey = p.y+Math.sin(ang)*len;
-        G.beams.push({ x1:p.x, y1:p.y, x2:ex, y2:ey, life:0.12, color:def.color });
-        const thick = 16 + lvl*3;
-        for (const e of G.enemies) {
-          if (e.dead) continue;
-          if (pointSegDist2(e.x, e.y, p.x, p.y, ex, ey) < (thick+e.r)*(thick+e.r)) {
-            const { dmg:d, crit } = rollDamage(dmg*1.2);
-            dealDamage(e, d, Math.cos(ang)*KB_BASE*def.kb, Math.sin(ang)*KB_BASE*def.kb, crit);
-          }
-        }
-      }
-      SFX.shoot(); break;
-    }
+    case 'nova': phase2NovaFire(w, def, p, dmg); break;     // forks + amplifier: PHASE 2 · B region
+    case 'laser': phase2LaserFire(w, def, p, dmg); break;   // forks + amplifier: PHASE 2 · B region
   }
 }
 // nearest living enemy within a cone (±maxAng radians) of the facing direction
@@ -1295,17 +1260,19 @@ function nearestEnemies(x, y, n) {
 function updateOrbs(dt) {
   const p = G.player, w = getW(p, 'orbit');
   if (!w) { G.orbs.length = 0; return; }
-  // evolved Halo of Ruin: +3 orbs, wider ring, faster spin, double damage
-  const count = 2 + Math.floor(w.level*0.8) + (w.evolved ? 3 : 0);
-  const radius = firingRange(p) * 0.5 * (w.evolved ? (2 + Math.sin(G.time * 1.2)) : 1);   // base half-range; Halo of Ruin breathes 1×→3×
-  if (G.orbs.length !== count) {
-    G.orbs = Array.from({length:count}, (_,i)=>({ a:(i/count)*TAU }));
-  }
-  const dmg = WEAPONS.orbit.dmg * (1+(w.level-1)*0.3) * p.damageMult * (w.evolved ? 2 : 1);
+  // evolved Halo of Ruin: +3 orbs, wider ring, faster spin, double damage. Forks / Orb Lattice: PHASE 2 · B region
+  const f = phase2Fork(w), count = phase2OrbCount(w, p);
+  const radius = firingRange(p) * 0.5 * (p.areaMult || 1) * (w.evolved ? (2 + Math.sin(G.time * 1.2)) : 1);   // base half-range; Halo of Ruin breathes 1×→3×
+  if (G.orbs.length !== count || G.orbs._fork !== (w.fork || '')) G.orbs = phase2OrbLayout(w, count);
+  const dmg = WEAPONS.orbit.dmg * (1+(w.level-1)*0.3) * p.damageMult * (w.evolved ? 2 : 1)
+            * (1 + 0.08 * phase2Amp(p, 'ampOrbit')) * (f && f.dmgMul ? f.dmgMul : 1);
+  const spin = (w.evolved ? 3.4 : 2.4) * p.fireRateMult * (f && f.spinMul ? f.spinMul : 1);   // Fire Rate spins the orbs faster
   for (const o of G.orbs) {
-    o.a += dt * (w.evolved ? 3.4 : 2.4) * p.fireRateMult;   // Fire Rate spins the orbs faster
-    o.x = p.x + Math.cos(o.a)*radius;
-    o.y = p.y + Math.sin(o.a)*radius;
+    o.a += dt * spin * (o.outer ? -f.outerSpin : 1);       // Twin Orbit: outer ring counter-rotates at 0.8×
+    const r = o.outer ? radius * f.outerR : radius;
+    o.x = p.x + Math.cos(o.a)*r;
+    o.y = p.y + Math.sin(o.a)*r;
+    if (f && f.id === 'bulwark') phase2OrbBlock(o, f, dt);
   }
   for (const e of G.enemies) {
     if (e.dead) continue;
@@ -1347,6 +1314,187 @@ function shieldArc(p, ang) {                                  // evolved Riposte
     if (pointSegDist2(b.x, b.y, p.x, p.y, ex, ey) < (b.r + 24)*(b.r + 24) && Math.random() < 0.25) b.dead = true;
   }
 }
+// ===== PHASE 2 · B =====  forks, amplifiers and the crit card (roadmap 2.3, docs/phase2-weighted-picks.md §3)
+// Forks: at weapon level FORK_LEVEL, Nova Pulse / Aegis Orbs / Rail Beam pick 1 of 2 permanent behaviours
+// (w.fork = fork id). Every multiplier stacks multiplicatively with level, damageMult, amplifier and evolution.
+// Builder A's level-up flow calls phase2ForkOffers / applyForkCard / phase2AmpCards (guarded by typeof).
+const FORK_LEVEL = 4;
+const PHASE2_FORKS = {
+  nova: [
+    { id:'overpressure', title:'Overpressure', tags:['AREA'], color:'#ff7a3d',
+      desc:'Bigger, slower blasts: +25% radius, +45% damage, 40% longer cooldown.',
+      radiusMul:1.25, dmgMul:1.45, cdMul:1.40, kbMul:1.5 },
+    { id:'sunder', title:'Sunder Pulse', tags:['SUPPORT','BOSS'], color:'#b06bff',
+      desc:'Hit enemies take +20% damage from everything and slow 25% for 2 s.',
+      sunderT:2.0, sunderAmp:1.2, sunderSlow:0.75 },
+  ],
+  orbit: [
+    { id:'bulwark', title:'Bulwark Ring', tags:['GUARD'], color:'#7fe8ff',
+      desc:'Orbs block enemy shots they touch. +25% orb damage, slower spin.',
+      dmgMul:1.25, spinMul:0.85, blockCD:0.5 },
+    { id:'twin', title:'Twin Orbit', tags:['AREA'], color:'#ff5bd8',
+      desc:'+1 orb. Half your orbs ride a counter-spinning outer ring. Orb damage −28%.',
+      extraOrbs:1, outerR:1.8, outerSpin:0.8, dmgMul:0.72 },   // dmgMul tuned from 1.0 by the §3.3 bench (crowd ×1.84 measured)
+  ],
+  laser: [
+    { id:'lance', title:'Piercing Lance', tags:['AREA','BEAM'], color:'#c6ff4a',
+      desc:'A 60% wider beam with +15% damage, 25% longer cooldown.',
+      widthMul:1.6, dmgMul:1.15, cdMul:1.25 },                  // dmgMul tuned from 1.30 by the §3.3 bench (crowd ×1.53 measured)
+    { id:'chain', title:'Chain Arc', tags:['BOSS'], color:'#3df0ff',
+      desc:'Hits the nearest foe for +60% damage, then arcs to 6 more (70% each). 20% faster.',
+      dmgMul:1.6, arcs:6, arcsPrism:3, arcFrac:0.7, arcRange:160, cdMul:0.80 },
+  ],
+};
+function phase2Fork(w) {                                    // the fork def a weapon picked, or null
+  if (!w || !w.fork) return null;
+  const list = PHASE2_FORKS[w.key];
+  return (list && list.find(f => f.id === w.fork)) || null;
+}
+function phase2Amp(p, key) { return (p && p.statLvl && p.statLvl[key]) || 0; }   // amplifier stacks
+function phase2ForkOffers(p) {
+  if (!p || !p.weapons) return [];
+  const w = p.weapons.find(x => PHASE2_FORKS[x.key] && x.level >= FORK_LEVEL && !x.fork);
+  if (!w) return [];
+  return PHASE2_FORKS[w.key].map((f, i) => ({
+    kind:'fork', key:w.key, fork:f.id, icon:WEAPONS[w.key].icon, title:f.title, desc:f.desc,
+    tag:'FORK · ' + (i + 1) + ' OF 2', tags:f.tags.slice(), weight:0,
+  }));
+}
+function applyForkCard(card) {
+  const p = G.player, w = card && p ? getW(p, card.key) : null;
+  if (!w || w.fork) return;
+  const f = (PHASE2_FORKS[w.key] || []).find(x => x.id === card.fork);
+  if (!f) return;
+  w.fork = f.id;
+  if (w.key === 'orbit') G.orbs.length = 0;                // rebuild the ring layout on the next tick
+  FX.shockwave(p.x, p.y, 120, f.color); FX.levelUp(p.x, p.y);
+  spawnText(p.x, p.y - p.r - 18, f.title.toUpperCase(), f.color, true);
+}
+function phase2AmpCards() {                                 // STAT_UPS-shaped; A pushes them into STAT_UPS once
+  return [
+    { key:'ampNova',  icon:'nova',  title:'Pulse Capacitor', desc:'+8% Nova Pulse damage', apply:p=>{}, max:5,
+      req:p=>!!getW(p,'nova'),  weight:3, tags:['AREA'], amp:'nova' },
+    { key:'ampOrbit', icon:'orbit', title:'Orb Lattice', desc:'+8% orb damage, +1 orb at 2 and 4 stacks', apply:p=>{}, max:5,
+      req:p=>!!getW(p,'orbit'), weight:3, tags:['AREA'], amp:'orbit' },
+    { key:'ampLaser', icon:'beam',  title:'Rail Coil', desc:'+12% Rail Beam damage, +2 px beam width', apply:p=>{}, max:5,
+      req:p=>!!getW(p,'laser'), weight:3, tags:['BEAM'], amp:'laser' },
+    { key:'critdmg', icon:'starburst', title:'Lethal Focus', desc:'+35% crit damage; non-crit hits −5%', apply:p=>{ p.critMult += 0.35; }, max:4,
+      req:p=>p.crit >= 0.15 - 1e-9, weight:2, tags:['CRIT'] },
+  ];
+}
+// Nova Pulse (fireWeapon 'nova' case): forks + Pulse Capacitor
+function phase2NovaFire(w, def, p, dmg) {
+  const f = phase2Fork(w), op = f && f.id === 'overpressure', sun = f && f.id === 'sunder';
+  const base = firingRange(p) * 0.75 * (p.areaMult || 1);    // 3/4 of the blaster's range
+  let radius = base * (op ? f.radiusMul : 1);
+  // Solar Flare: no permanent widen — instead every 7th pulse erupts at 3× the distance
+  if (w.evolved) { w._pulse = (w._pulse || 0) + 1; if (w._pulse % 7 === 0) radius *= 3; }
+  dmg *= (1 + 0.08 * phase2Amp(p, 'ampNova')) * (op ? f.dmgMul : 1);
+  const kb = def.kb * (op ? f.kbMul : 1);
+  if (op) w._cd *= f.cdMul;
+  if (op) {                                                 // thick double front in hot orange
+    FX.shockwave(p.x, p.y, radius, f.color); FX.shockwave(p.x, p.y, radius * 0.86, w.evolved ? '#ff8a5b' : '#ffcf3a');
+    FX.explosion(p.x, p.y, f.color, 0.8);
+  } else if (sun) {                                         // violet ring that collapses back in
+    FX.shockwave(p.x, p.y, radius, f.color); FX.implode(p.x, p.y, radius * 0.7, '#e0b8ff');
+  } else ring(p.x, p.y, radius, w.evolved ? '#ff8a5b' : def.color);
+  for (const e of G.enemies) {
+    if (e.dead) continue;
+    if (dist2(p.x,p.y,e.x,e.y) < radius*radius) {
+      const a = Math.atan2(e.y-p.y, e.x-p.x);
+      const { dmg:d, crit } = rollDamage(dmg);
+      dealDamage(e, d, Math.cos(a)*KB_BASE*kb, Math.sin(a)*KB_BASE*kb, crit);
+      // evolved: Solar Flare ignites everything it touches
+      if (w.evolved && !e.dead) { e.burnT = 3; e.burnDps = dmg*0.25; e.burnTick = 0.5; }
+      if (sun && !e.dead) e.sunderT = f.sunderT;             // applied after the hit: the next pulse benefits
+    }
+  }
+  G.shake = Math.max(G.shake, op ? 6 : 4);
+}
+// Rail Beam (fireWeapon 'laser' case): forks + Rail Coil
+function phase2LaserFire(w, def, p, dmg) {
+  const f = phase2Fork(w), lance = f && f.id === 'lance', chain = f && f.id === 'chain';
+  const lr = firingRange(p) * 3;                            // Rail Beam reaches 3x the plasma range
+  // evolved: Prism Array lances the 3 nearest targets at once
+  const targets = w.evolved
+    ? nearestEnemies(p.x, p.y, 3).filter(e => dist2(p.x, p.y, e.x, e.y) <= lr*lr)
+    : [nearestEnemy(p.x, p.y, lr)].filter(Boolean);
+  if (!targets.length) { w._cd = 0.2; return; }
+  if (f) w._cd *= f.cdMul;
+  const amp = phase2Amp(p, 'ampLaser');
+  const hitDmg = dmg * 1.2 * (1 + 0.12 * amp) * (f ? f.dmgMul : 1);
+  const thick = (16 + w.level*3 + 2*amp) * (lance ? f.widthMul : 1);
+  if (chain) {                                              // stop at the target, then arc through the crowd
+    const hit = new Set(), arcs = w.evolved ? f.arcsPrism : f.arcs;
+    for (const target of targets) {
+      if (hit.has(target)) continue;
+      hit.add(target);
+      const ang = Math.atan2(target.y-p.y, target.x-p.x);
+      G.beams.push({ x1:p.x, y1:p.y, x2:target.x, y2:target.y, life:0.14, color:def.color, w:7 });
+      const r0 = rollDamage(hitDmg);
+      dealDamage(target, r0.dmg, Math.cos(ang)*KB_BASE*def.kb, Math.sin(ang)*KB_BASE*def.kb, r0.crit);
+      let from = target;
+      for (let i = 0; i < arcs; i++) {
+        let best = null, bd = f.arcRange * f.arcRange;
+        for (const e of G.enemies) { if (e.dead || hit.has(e)) continue;
+          const d = dist2(from.x, from.y, e.x, e.y); if (d < bd) { bd = d; best = e; } }
+        if (!best) break;
+        hit.add(best);
+        G.beams.push({ x1:from.x, y1:from.y, x2:best.x, y2:best.y, life:0.18, color:f.color });   // Tempest-style arc
+        FX.hit(best.x, best.y, f.color, Math.atan2(best.y - from.y, best.x - from.x));
+        const r = rollDamage(hitDmg * f.arcFrac);
+        dealDamage(best, r.dmg, 0, 0, r.crit);
+        from = best;
+      }
+    }
+    SFX.shoot(); return;
+  }
+  for (const target of targets) {
+    const ang = Math.atan2(target.y-p.y, target.x-p.x);
+    const ex = p.x+Math.cos(ang)*lr, ey = p.y+Math.sin(ang)*lr;
+    G.beams.push({ x1:p.x, y1:p.y, x2:ex, y2:ey, life:lance ? 0.16 : 0.12, color:lance ? f.color : def.color, w:lance ? 11 : 0 });
+    for (const e of G.enemies) {
+      if (e.dead) continue;
+      if (pointSegDist2(e.x, e.y, p.x, p.y, ex, ey) < (thick+e.r)*(thick+e.r)) {
+        const { dmg:d, crit } = rollDamage(hitDmg);
+        dealDamage(e, d, Math.cos(ang)*KB_BASE*def.kb, Math.sin(ang)*KB_BASE*def.kb, crit);
+      }
+    }
+  }
+  SFX.shoot();
+}
+// Aegis Orbs layout: count, per-orb ring and colour (called from updateOrbs)
+function phase2OrbCount(w, p) {
+  const f = phase2Fork(w), lat = phase2Amp(p, 'ampOrbit');
+  return 2 + Math.floor(w.level*0.8) + (w.evolved ? 3 : 0) + (lat >= 4 ? 2 : lat >= 2 ? 1 : 0) + (f && f.id === 'twin' ? f.extraOrbs : 0);
+}
+function phase2OrbLayout(w, count) {
+  const f = phase2Fork(w), twin = f && f.id === 'twin', bul = f && f.id === 'bulwark';
+  const inner = twin ? Math.ceil(count / 2) : count, outer = count - inner;
+  const orbs = Array.from({length:count}, (_, i) => {
+    const out = twin && (i % 2 === 1), j = twin ? Math.floor(i / 2) : i, n = out ? outer : inner;
+    const col = w.evolved ? (out ? '#ff9a3c' : bul ? '#fff1a8' : '#ffcf3a') : (out ? f.color : bul ? f.color : '#8a5bff');
+    return { a:(j / n) * TAU + (out ? Math.PI / n : 0), outer:out, blockCD:0, col, sz:bul ? (w.evolved ? 15 : 13) : (w.evolved ? 14 : 11) };
+  });
+  orbs._fork = w.fork || '';
+  return orbs;
+}
+function phase2OrbBlock(o, f, dt) {                          // Bulwark Ring: each orb deletes 1 enemy shot per 0.5 s
+  o.blockCD -= dt;
+  if (o.blockCD > 0) return;
+  for (const b of G.ebullets) {
+    if (b.dead) continue;
+    if (dist2(o.x, o.y, b.x, b.y) < (b.r + 18) * (b.r + 18)) {
+      b.dead = true; o.blockCD = f.blockCD;
+      FX.hit(b.x, b.y, f.color, Math.atan2(b.y - o.y, b.x - o.x)); FX.sparkle(b.x, b.y, '#ffffff');
+      return;
+    }
+  }
+}
+// Sunder Pulse debuff: +20% damage taken from every source, move ×0.75 (non-boss)
+function phase2SunderAmp(e) { return e.sunderT > 0 ? PHASE2_FORKS.nova[1].sunderAmp : 1; }
+function phase2SunderSlow(e) { return e.sunderT > 0 && !e.boss ? PHASE2_FORKS.nova[1].sunderSlow : 1; }
+// ===== end PHASE 2 · B =====
 function pointSegDist2(px,py,ax,ay,bx,by){
   const dx=bx-ax, dy=by-ay; const l2=dx*dx+dy*dy;
   let t = l2 ? ((px-ax)*dx+(py-ay)*dy)/l2 : 0; t=clamp(t,0,1);
@@ -1555,6 +1703,7 @@ function update(dt) {
     if (e.dead) continue;
     e.hitFlash = Math.max(0, e.hitFlash - dt);
     if (e.frozen > 0) e.frozen -= dt;
+    if (e.sunderT > 0) e.sunderT -= dt;                     // Sunder Pulse debuff timer (PHASE 2 · B)
     // burn DoT (Solar Flare) — ticks every half second
     if (e.burnT > 0) {
       e.burnT -= dt; e.burnTick -= dt;
@@ -1566,7 +1715,7 @@ function update(dt) {
       else if (e.affix === 'shielded' && e.sinceHit > 2.5 && e.shield < e.shieldMax) e.shield = Math.min(e.shieldMax, e.shield + e.shieldMax * 0.35 * dt);
     }
     const a = Math.atan2(p.y-e.y, p.x-e.x);
-    const move = (e.frozen > 0 ? 0 : 1) * slowMul;          // frozen = stopped; chrono = slowed
+    const move = (e.frozen > 0 ? 0 : 1) * slowMul * phase2SunderSlow(e);   // frozen = stopped; chrono / Sunder = slowed
 
     if (e.dash) {
       // charger: approach -> wind-up (telegraph) -> high-speed dash
@@ -1853,6 +2002,11 @@ function render() {
       ctx.beginPath(); ctx.arc(ex, ey, e.r*1.05, 0, TAU); ctx.stroke();
     }
     if (e.burnT > 0) FX.glow(ctx, ex, ey, e.r*1.25, '#ff8a5b', 0.35 + 0.2*Math.abs(Math.sin(rt*17 + e.x)));
+    if (e.sunderT > 0) {                                  // Sunder Pulse: violet tint + cracked rim
+      FX.glow(ctx, ex, ey, e.r*1.4, '#b06bff', 0.45);
+      ctx.save(); ctx.globalAlpha = Math.min(1, e.sunderT) * 0.8; ctx.strokeStyle = '#c99bff'; ctx.lineWidth = 2; ctx.setLineDash([4, 3]);
+      ctx.beginPath(); ctx.arc(ex, ey, e.r*1.12, 0, TAU); ctx.stroke(); ctx.restore();
+    }
     if (e.affix) drawAffixOver(e, ex, ey, rt);
     if (e.dash && e.dashState === 'telegraph') {              // wind-up warning
       const k = 0.5 + 0.5*Math.abs(Math.sin(G.time*38));
@@ -1883,11 +2037,11 @@ function render() {
   // laser / arc / chain-lightning beams
   for (const bm of G.beams) {
     if (!bm.ml) bm.ml = Math.max(0.05, bm.life);
-    FX.drawBeam(ctx, bm.x1+ox, bm.y1+oy, bm.x2+ox, bm.y2+oy, bm.color, clamp(bm.life/bm.ml, 0, 1), bm.ml > 0.17 ? 4 : 6);
+    FX.drawBeam(ctx, bm.x1+ox, bm.y1+oy, bm.x2+ox, bm.y2+oy, bm.color, clamp(bm.life/bm.ml, 0, 1), bm.w || (bm.ml > 0.17 ? 4 : 6));
   }
   // orbit orbs (evolved Halo of Ruin glows gold and bigger)
   const ow = getW(p, 'orbit'), orbGold = ow && ow.evolved;
-  for (const o of G.orbs) FX.drawOrb(ctx, o.x+ox, o.y+oy, orbGold ? 14 : 11, orbGold ? '#ffcf3a' : '#8a5bff', rt);
+  for (const o of G.orbs) FX.drawOrb(ctx, o.x+ox, o.y+oy, o.sz || (orbGold ? 14 : 11), o.col || (orbGold ? '#ffcf3a' : '#8a5bff'), rt);   // o.col / o.sz: PHASE 2 · B forks
   FX.batchEnd(ctx);
   if (anyMissile) for (const b of G.bullets) {
     if (!b.emoji) continue;
@@ -4198,6 +4352,9 @@ Object.assign(window.NOVA, {
   },
   qualitySample, QUALITY_LEVELS, SECTOR_BOSSES, sectorBossFor, initBossPattern, bossAtkDmg, audioTick,
 });
+// Phase 2 B handles (forks, amplifiers, crit card) - separate assignment on purpose
+window.NOVA.p2b = { FORKS: PHASE2_FORKS, FORK_LEVEL, dmgBy: () => G.dmgBy, killBy: () => G.killBy,
+  phase2ForkOffers, applyForkCard, phase2AmpCards };
 setTimeout(() => { try { FX.prewarm(); } catch (_) {} }, 700);
 console.log('%cNOVA SURVIVOR loaded ⭐','color:#3df0ff;font-weight:bold');
 
