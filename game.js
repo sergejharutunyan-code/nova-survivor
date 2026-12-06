@@ -3973,7 +3973,7 @@ function p2UpdateLuUi() {
   set('rerollCostVal', ch.reroll > 0 ? ch.reroll + ' ' + ico('power', 12) : fmt(cost) + ' ' + ico('coin', 12));
   btn('rerollBtn', 0, ch.reroll > 0 || G.runCoins >= cost, false);
   const rb = $('rerollBtn'); if (rb) rb.setAttribute('aria-label', ch.reroll > 0 ? 'Reroll, 1 charge' : 'Reroll for ' + cost + ' coins');
-  const hint = G.luMode === 'banish' ? 'Tap a card to banish it for this run'
+  const hint = fork ? '' : G.luMode === 'banish' ? 'Tap a card to banish it for this run'
              : G.luMode === 'lock'   ? 'Tap a card to carry it into your next level-up'
              : armed ? 'Tap Skip again: +25% HP, +' + p2CoinUnit() + ' coins'
              : G.locked ? 'Locked card returns in your next level-up' : '';

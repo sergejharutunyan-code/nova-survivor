@@ -64,6 +64,24 @@ clearing it, median expedition length, median boss fight per boss wave, coins pe
 
 Extra arguments after `maxWave` go to every `bot.js` (for example `--root ../other-copy --policy 2`).
 
+### Phase 2 (weighted picks)
+
+The in-page bot plays every choice screen through `NOVA.p2` (spec `docs/phase2-weighted-picks.md`, 8.3):
+it banishes offers scoring below 15, rerolls hands whose best card scores below 20 (a charge, else coins
+when the cost is at most 8% of run coins, at most 2 per level-up), skips hands below 12, locks a runner-up
+scoring 50 or more, takes fork `seed % 2`, and scores cache options (evolution 100, then a module priority
+list, +10 for a tag that fits the build, Salvage below 15). Every run file gets a `p2` block: the final
+`NOVA.p2.state()`, `killBy` / `dmgBy`, and `rec`, the run-log v2 record (the bot calls `finalizeRun` at the
+end). `soak.js` takes cache option 0 and fork card 0.
+
+```sh
+node tools/bot/batch.js p2 mid 1,2,3,4,5,6,7,8 50 --ships vanguard,reaper,bastion,specter,sovereign --dt 0.0166667
+node tools/bot/analyze.js p2 mid --summary --p2      # exit tests 8.1 (decision gaps), 8.2 (kill share), 8.4 (charges)
+```
+
+`--ships a,b,c` runs every ship for every seed (files `<tag>-<profile>-s<seed>-<ship>.json`). Kill share
+needs Builder B's `G.killBy`; without it the 8.2 rows read N/A.
+
 ### Daily-challenge exit test
 
 ```sh
