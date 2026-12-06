@@ -21,15 +21,13 @@ analytics.
 | 2026-12-05 | **#19 Monetization** | **Sell breadth, not power.** Retire paid power and paid random items before real billing ships. Refund earned gems spent on retired items. Revenue comes from opt-in ads, ad removal or a supporter pack, ship and content packs priced as sidegrades, and cosmetics. |
 | 2026-12-05 | **#15 Clean runs** | **Clean = crate relics off and no paid boosts active.** Gem ships are allowed. |
 | 2026-12-05 | Accepted with the roadmap | #2 the ultimate boss becomes the finale of every 40-wave expedition. #5 wave-skip tiers move to sector starts. #7 coins also buy options. #8 gem ships are balanced as sidegrades. #9 no ×100 pulls. #12 caches fill the late run, and auto-select is retired or repurposed. #13 rerolls cost coins or earned charges, not gems. #17 the special-weapons menu gets something to buy (Phase 3). |
+| 2026-12-06 | Owner sign-off on Phase 0 choices | The Supporter Pack is a **$0.99 upgrade** for Ad-Free owners (simulated). **Crate Keys** come from: 1 per sector boss, 3 per ultimate, day 7 of the login cycle, and every 2nd step of each quest track (first-pass, tuned later with data). **Sovereign** keeps its new trade-offs; existing owners get no refund. |
 | — | Kept unchanged | #1 boss every 10th wave · #3 gradual specials · #6 minimal mega-boss gems · #10 short opening range · #11 near-zero base knockback · #14 relic toggle · #16 gold rush / Midas · #18 tiered red dots · #20 v2.0 visuals and Sector Director |
 
 > **How #15 is implemented.** ×2 Coins is the only boost still sold, so it gets an on/off switch in Loadout,
 > like relics, and must be off for a clean run. Fast Forward does not affect clean, because faster is
 > harder, not stronger. Gem ships are allowed.
->
-> **Open for the owner:** the Supporter Pack is offered as a $0.99 upgrade to Ad-Free owners
-> (simulated). Crate Key amounts are first-pass: 1 per sector boss, 3 per ultimate, day 7 of the
-> login cycle, and every 2nd step of each quest track.
+
 
 ---
 
