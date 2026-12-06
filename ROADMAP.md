@@ -77,7 +77,7 @@ Run-log export works (manual). A 60-wave soak shows zero console errors (bot).
 - **Deploy:** the Pages deploy now rebuilds `nova-survivor.html`, so a stale single-file build can't
   ship.
 
-## Phase 1a — A finite, winnable run  `[ ]`  (~3-5 weeks)
+## Phase 1a — A finite, winnable run  `[x]`  (done 2026-12-06; owner phone test pending)
 
 - [x] 1.1 A 40-wave **expedition**: four sectors, with the **ultimate boss at wave 40 as the
       finale**. Add a victory screen and a first-clear unlock, then a choice to extract or continue

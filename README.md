@@ -24,6 +24,8 @@ platform/
 ├── sprites.js            # procedural pre-lit sprite atlas (no image files)
 ├── space.js              # cinematic menu backdrop + six sector backgrounds
 ├── fx.js                 # pooled VFX library (explosions, bolts, beams, damage numbers)
+├── audio.js              # procedural WebAudio soundtrack + reward SFX (no audio files)
+├── tools/bot/            # headless real-game bot: balance runs, dailies, soak, knockback
 ├── game.js               # the entire engine + game + economy + Sector Director
 ├── build-standalone.py   # bundles everything into one offline nova-survivor.html
 ├── nova-survivor.html    # generated single-file build (open anywhere, no server)
@@ -153,7 +155,7 @@ which makes enemy scaling far easier to tune and unlocks the **wave-skip** meta 
   (40, 80, …) is a rare, far tougher **mega-boss** event with a big loot payout.
 - **A run is a 40-wave expedition (Phase 1a).** Sectors 1-4 end in sector bosses at waves 10/20/30;
   the **ultimate boss at wave 40 is the finale**. Beating it freezes the action, plays a short
-  celebration and opens the **Expedition Complete** screen: run stats, a clear bonus (+50% of the
+  celebration and opens the **Expedition Complete** screen: run stats, a clear bonus (+10% of the
   run's coins), a one-time **first-clear reward** (3 Crate Keys + 100 gems) and two choices:
   **Extract** (bank everything) or **Continue into Endless** (wave 41+, today's scaling, an ultimate
   every 40 waves; the run ends on death or surrender as before). The HUD shows `WAVE 12 /40`, or
@@ -268,6 +270,19 @@ Max the weapon's level, hold ≥1 stack of the catalyst, and the EVOLVE card app
   damage numbers on/off.
 - **Run log** (Stats screen → *Export run log*): the last 100 runs as JSON for playtest analysis, also
   available as `NOVA.runLog()`.
+- **Sector bosses with attack patterns.** Each sector theme has its own boss and telegraphed attack:
+  - **Rim Marauder** calls in escorts.
+  - **Ion Warden** fires radial volleys with a gap.
+  - **Crimson Ram** charges down a marked lane.
+  - **Void Maw** pulls you in with gravity.
+  - **Forge Tyrant** lays mines around you.
+  - **Horizon Eye** sweeps a beam.
+
+  Every telegraph lasts at least 1 s of game time, which is still 0.6 s of real time at 1.67× (`SECTOR_BOSSES`).
+- **Procedural soundtrack.** [audio.js](audio.js) synthesizes menu, sector, boss, finale and victory
+  music, plus reward sounds, with WebAudio (no audio files). Volume and mute live in Settings.
+- **Automatic graphics quality.** The game watches frame time and steps effects and render scale
+  down on slow devices. You can set Settings → Graphics quality to Auto, High, Medium or Low.
 
 ### 🚀 Pilot ships (v1.1)
 
