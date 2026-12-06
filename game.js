@@ -395,7 +395,7 @@ window.addEventListener('keyup',   e=>{ keys[e.key.toLowerCase()] = false; });
 //  • Every enemy stat is a pure function of the wave number — never of run history — so a
 //    wave-skip start at wave N is exactly as hard as reaching wave N naturally.
 //  • Pressure has four levers:
-//      toughness  hpMult(w)      hybrid curve: ~13%/wave early (tracks level-up power) → ~6%/wave late
+//      toughness  hpMult(w)      hybrid curve: ~12.5%/wave early → ~1%/wave late (w23-40) → ~6%/wave in Endless (w41+)
 //      damage     dmgMult(w)     gentle polynomial, sized against the player's max HP
 //      density    threatRate(w)  a director spends threat points/s (each type has a cost); the budget
 //                                grows per wave, steps up through each sector, and every wave builds
@@ -403,13 +403,15 @@ window.addEventListener('keyup',   e=>{ keys[e.key.toLowerCase()] = false; });
 //      variety    one new special at a time (announced), elite affixes from sector 3, chance ↑/sector
 //    Late waves get fewer, tougher bodies (alive cap ≤ 200 on every device).
 const TUNE = Object.assign({
-  hpEarly: 0.13, hpLate: 0.058, hpKnee: 22, hpSoft: 5, hpGrace: 0.30, hpGraceTau: 3,
+  // Phase 2 retune (after the pierce fix, spec §10; bot-measured at dt 1/60, mid 70% clear): was hpEarly 0.13, hpLate
+  // 0.058, bossHp 5.5, ultraHp 1.7. hpEndless restores the old ~6%/wave growth past the wave-40 finale only.
+  hpEarly: 0.125, hpLate: 0.01, hpEndless: 0.048, hpEndFrom: 40, hpKnee: 22, hpSoft: 5, hpGrace: 0.30, hpGraceTau: 3,
   dmgA: 0.12, dmgB: 0.0008,
   r0: 0.75, rMax: 49, rHalf: 28, rP: 1.9,
   capBase: 60, capPerWave: 8, capMax: 200, capMaxTouch: 200,   // one gameplay cap on every device (FX scale separately)
   // boss HP (Phase 1a tuning, bot-measured at 1.0x for a mid save): sector bosses ~30-70 s, the wave-40 finale ~60-120 s
   // (was 2.2 / 0.6 / 1.0: 10-20 s fights). bossHpK(w) stays a pure function of the wave.
-  bossHp: 5.5, bossEase: 0.7, ultraHp: 1.7, eliteHp: 2.2, eliteDmg: 1.2, bossAddsFill: 0.35,
+  bossHp: 3.0, bossEase: 0.7, ultraHp: 1.1, eliteHp: 2.2, eliteDmg: 1.2, bossAddsFill: 0.35,
   lootW: 0.12, lootW0: 9, lootWCap: 30, lootW2: 0.05, lootW2From: 40, xpW: 0.08, xpW0: 10, xpCap: 2.6,
   blastCap: 0.45,                       // a death blast (bomber / volatile) never takes more than 45% max HP
   relocEvery: 0.5, relocMax: 8,
@@ -624,12 +626,13 @@ const E_DEF = {
   boss:    { r:54, hp:1400, spd:46,  dmg:28, xp:40,coin:18,   color:'#ff4d6d', boss:true, mass:30 },
 };
 // TOUGHNESS — hybrid: ~13%/wave early (the level-up power curve), bending (softplus knee ≈ wave 23)
-// to a gentle ~6%/wave exponential late (the meta/skill wall). Continuous; finite to wave ~12,000.
+// to ~1%/wave through the expedition, then ~6%/wave past wave 40 (Endless, hpEndless). Continuous; finite to wave ~12,000.
 function hpMult(w) {
   const x = Math.max(0, w - 1), s = TUNE.hpSoft;
   const sp = (v) => v > 30 ? v : Math.log1p(Math.exp(v));          // softplus, overflow-safe
   const grace = 1 - TUNE.hpGrace * Math.exp(-x / TUNE.hpGraceTau);   // on-ramp: −30% at w1, −15% w3, −6% w6, ~0 by w14
-  return grace * Math.exp(TUNE.hpEarly * x - (TUNE.hpEarly - TUNE.hpLate) * s * (sp((x - TUNE.hpKnee) / s) - sp(-TUNE.hpKnee / s)));
+  return grace * Math.exp(TUNE.hpEarly * x - (TUNE.hpEarly - TUNE.hpLate) * s * (sp((x - TUNE.hpKnee) / s) - sp(-TUNE.hpKnee / s))
+                         + TUNE.hpEndless * Math.max(0, w - TUNE.hpEndFrom));
 }
 // DAMAGE — gentle polynomial: late hits hurt (vs ~280 max HP mid-meta), a geared pilot isn't one-shot.
 function dmgMult(w) { const x = Math.max(0, w - 1); return 1 + TUNE.dmgA * x + TUNE.dmgB * x * x; }
@@ -1063,6 +1066,10 @@ function drawBossTelegraphs(ox, oy) {
 }
 
 // ------------------------------------------------------------------ combat helpers
+// Damage attribution (spec §6.2): DSRC names the weapon dealing the current hit; dealDamage books it into
+// G.dmgBy / G.killBy (run-log v2 kill share). Set around each damage call, reset to null afterwards.
+let DSRC = null;
+function setDmgSrc(k) { DSRC = k; }
 function dealDamage(e, dmg, knockX=0, knockY=0, crit=false) {
   if (e.frozen > 0) dmg *= 1.5;          // frozen enemies take +50% (Cryo Nova shatter)
   if (e.sunderT > 0) dmg *= phase2SunderAmp(e);   // Sunder Pulse fork: +20% from every source (PHASE 2 · B)
@@ -1075,13 +1082,17 @@ function dealDamage(e, dmg, knockX=0, knockY=0, crit=false) {
     }
   }
   fxHit(e, crit);
+  if (G.dmgBy && dmg > 0) { const k = DSRC || 'other'; G.dmgBy[k] = (G.dmgBy[k] || 0) + Math.min(Math.max(0, e.hp), dmg); }
   e.hp -= dmg; e.hitFlash = 0.08;
   if (knockX || knockY) {                 // knockback scales with the player's Knockback stat and inversely with enemy mass
     const kf = (G.player ? (G.player.knockback || 0) : 0) / (e.mass || 1);
     e.knock.x += knockX * kf; e.knock.y += knockY * kf;
   }
   spawnText(e.x, e.y - e.r, Math.round(dmg), crit ? '#ffcf3a' : '#ffffff', crit);
-  if (e.hp <= 0) killEnemy(e);
+  if (e.hp <= 0) {
+    if (!e.dead && G.killBy) { const k = DSRC || 'other'; G.killBy[k] = (G.killBy[k] || 0) + 1; }
+    killEnemy(e);
+  }
 }
 function rollDamage(base) {
   const crit = Math.random() < Math.min(1, G.player.crit);
@@ -1167,6 +1178,7 @@ function fireBullet(x, y, ang, def, dmgBase, extra={}) {
     dmg, crit, r: extra.r||6, pierce: extra.pierce||0, life: extra.life||1.6,
     color: def.color, homing: extra.homing||false, emoji: extra.emoji,
     blast: extra.blast||0, kb: (def.kb != null ? def.kb : 1), twirl: extra.twirl || 0, spin: extra.spin || 0,
+    src: DSRC,
   });
 }
 function updateWeapons(dt) {
@@ -1179,7 +1191,7 @@ function updateWeapons(dt) {
     if (w._cd > 0) continue;
     // Ultimates ignore fire-rate scaling; their cooldown shrinks with their OWN level instead.
     w._cd = def.unique ? def.cd * Math.max(0.5, 1 - (w.level-1)*0.08) : def.cd / p.fireRateMult;
-    fireWeapon(w, def, p);
+    DSRC = w.key; fireWeapon(w, def, p); DSRC = null;   // attribution (spec §6.2), ultimates included
   }
   updateOrbs(dt); updateShield(dt);
 }
@@ -1291,7 +1303,7 @@ function updateOrbs(dt) {
       if (dist2(o.x,o.y,e.x,e.y) < (18+e.r)*(18+e.r)) {
         const a = Math.atan2(e.y-p.y, e.x-p.x);
         const { dmg:d, crit } = rollDamage(dmg);
-        dealDamage(e, d, Math.cos(a)*KB_BASE*WEAPONS.orbit.kb, Math.sin(a)*KB_BASE*WEAPONS.orbit.kb, crit);
+        DSRC = 'orbit'; dealDamage(e, d, Math.cos(a)*KB_BASE*WEAPONS.orbit.kb, Math.sin(a)*KB_BASE*WEAPONS.orbit.kb, crit); DSRC = null;
         e.orbCD = 0.28; break;
       }
     }
@@ -1316,7 +1328,7 @@ function shieldArc(p, ang) {                                  // evolved Riposte
   for (const e of G.enemies) {
     if (e.dead) continue;
     if (pointSegDist2(e.x, e.y, p.x, p.y, ex, ey) < (20 + e.r)*(20 + e.r)) {
-      const { dmg:d, crit } = rollDamage(admg); dealDamage(e, d, 0, 0, crit);
+      const { dmg:d, crit } = rollDamage(admg); DSRC = 'shield'; dealDamage(e, d, 0, 0, crit); DSRC = null;
     }
   }
   for (const b of G.ebullets) {                              // 25% chance to delete enemy shots in the arc's path
@@ -1716,7 +1728,7 @@ function update(dt) {
     // burn DoT (Solar Flare) — ticks every half second
     if (e.burnT > 0) {
       e.burnT -= dt; e.burnTick -= dt;
-      if (e.burnTick <= 0) { e.burnTick = 0.5; dealDamage(e, e.burnDps*0.5); if (e.dead) continue; }
+      if (e.burnTick <= 0) { e.burnTick = 0.5; DSRC = 'nova'; dealDamage(e, e.burnDps*0.5); DSRC = null; if (e.dead) continue; }
     }
     if (e.affix) {                                           // elite affix upkeep
       e.sinceHit = (e.sinceHit || 0) + dt;
@@ -1804,6 +1816,9 @@ function update(dt) {
     for (const e of G.enemies) {
       if (e.dead) continue;
       if (dist2(b.x,b.y,e.x,e.y) < (b.r+e.r)*(b.r+e.r)) {
+        // pierce fix (spec §6.1): a bullet hits each enemy at most once, independent of the frame rate
+        if (b.hitSet && b.hitSet.has(e)) continue; (b.hitSet || (b.hitSet = new Set())).add(e);
+        DSRC = b.src || null;
         const _m = Math.hypot(b.vx, b.vy) || 1, _ki = KB_BASE * (b.kb || 0), kx = b.vx/_m*_ki, ky = b.vy/_m*_ki;
         fxHitAng = Math.atan2(-b.vy, -b.vx); fxHitCol = b.emoji ? '#ff9a3c' : b.color;
         dealDamage(e, b.dmg, kx, ky, b.crit);
@@ -1815,8 +1830,9 @@ function update(dt) {
             if (o.dead || o === e) continue;
             if (dist2(b.x,b.y,o.x,o.y) < b.blast*b.blast) dealDamage(o, b.dmg*0.6);
           }
-          b.dead = true; break;
+          DSRC = null; b.dead = true; break;
         }
+        DSRC = null;
         if (b.pierce > 0) { b.pierce--; } else { b.dead = true; break; }
       }
     }
@@ -2291,7 +2307,7 @@ function startRun() {
   const startWave = save.skipOn === false ? 1 : allowedStartWaves().filter(w => w <= (save.startWave || 1)).pop() || 1;   // sector starts only (1.3)
   Object.assign(G, {
     state:'play', enemies:[], bullets:[], ebullets:[], gems:[], coins:[], parts:[], texts:[], orbs:[], beams:[], hazards:[],
-    time:0, kills:0, runCoins:0, runXp:0, runWaves:0, spawnT:0, threat:3, nextType:null, sector:0, relocT:0, xpMark:0,
+    time:0, kills:0, dmgBy:{}, killBy:{}, runCoins:0, runXp:0, runWaves:0, spawnT:0, threat:3, nextType:null, sector:0, relocT:0, xpMark:0,
     runSeed:(Math.random() * 4) | 0, bossesKilled:0, bossesAlive:0, bossEvent:0, ultraIndex:0, revives:0, finalized:false, pendingLevels:0,
     wave:startWave, waveT:0, bossWave:false, bestWave:startWave,
     slowT:0, flash:0, zoom:1, adRevived:false, adDoubled:false,

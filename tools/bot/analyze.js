@@ -116,7 +116,7 @@ if (process.argv.includes('--p2')) {
     const clears = runs.filter(r => r.expedition && r.expedition.cleared).length;
     const P = (x) => x == null ? '-' : Math.round(x * 100) + '%';
     const gm = fin.length ? gapMedFin : gapMed;
-    console.log(`\n### ${tag} / ${prof}: Phase 2 exit tests (n=${n}, reached w40 ${fin.length}, cleared ${clears} = ${P(clears / n)}; no kill data = Builder B's G.killBy not merged yet)`);
+    console.log(`\n### ${tag} / ${prof}: Phase 2 exit tests (n=${n}, reached w40 ${fin.length}, cleared ${clears} = ${P(clears / n)}; 8.2 rows read N/A when no run has kill data)`);
     console.log('| test | value | target | pass |');
     console.log('|---|---|---|---|');
     console.log(`| 8.1 max gap <= 90 s (runs reaching w40) | ${gapOk}/${fin.length} = ${P(fin.length ? gapOk / fin.length : null)} | >= 80% | ${fin.length && gapOk / fin.length >= 0.8 ? 'PASS' : 'FAIL'} |`);

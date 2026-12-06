@@ -80,7 +80,7 @@ node tools/bot/analyze.js p2 mid --summary --p2      # exit tests 8.1 (decision 
 ```
 
 `--ships a,b,c` runs every ship for every seed (files `<tag>-<profile>-s<seed>-<ship>.json`). Kill share
-needs Builder B's `G.killBy`; without it the 8.2 rows read N/A.
+comes from `G.killBy` (damage attribution, spec 6.2); runs without it read N/A.
 
 ### Daily-challenge exit test
 
@@ -164,3 +164,25 @@ It is 19% above the 199 in the Phase 0 econ table, which was measured with an ol
 The invulnerable 60-wave soak passes with 0 errors. Its weak auto-pick pilot needs about 3.4x more game time
 for the bosses (22,096 s instead of 6,484 s).
 
+
+## Phase 2 tuning
+
+After merging Phase 2 (A: charges, caches, modules; B: forks, amplifiers) the merge added the pierce fix (spec 6.1:
+a bullet hits each enemy once, so damage no longer depends on the frame rate) and damage attribution (spec 6.2:
+`G.dmgBy` / `G.killBy`). The pierce fix removed most of the late-run damage, so only wave-pure `TUNE` constants were
+retuned (spec section 10). All rows: 5 ships (vanguard, reaper, bastion, specter, sovereign), `--dt 0.0166667`.
+
+| build | profile | n | past w10 | clear w40 | exp. length min (cleared) | boss w10 / w20 / w30 s | finale s |
+|---|---|---|---|---|---|---|---|
+| merged, no pierce fix (old TUNE) | mid | 20 | 100% | 40% | 14.6 | 22 / 33 / 34 | 98 |
+| pierce fix, old TUNE | mid | 20 | 100% | 0% | - | 23 / 55 / 93 | 360 (stalled) |
+| pierce fix, old TUNE | strong | 20 | 100% | 50% | 15.5 | 8 / 17 / 42 | 308 |
+| pierce fix, new TUNE | mid (seeds 1-8) | 40 | 100% | 63% | 14.0 | 16 / 24 / 29 | 74 |
+| pierce fix, new TUNE | fresh | 20 | 100% | 0% | - | 38 / - / - | - |
+| pierce fix, new TUNE | strong | 20 | 100% | 100% | 12.8 | 3 / 7 / 14 | 37 |
+
+New values: `hpEarly` 0.13 → 0.125, `hpLate` 0.058 → 0.01, `bossHp` 5.5 → 3.0, `ultraHp` 1.7 → 1.1, plus
+`hpEndless` 0.048 from `hpEndFrom` 40, which puts the old ~6%/wave toughness growth back past the finale so Endless
+still escalates. Phase 1a targets met: mid clears 55-75%, fresh past w10 ≥ 70%, strong clears ≥ 90%, expedition
+12-16 min. Exit test 8.2b (Nova Pulse and Aegis Orbs at ≥ 0.6× the top gun's kill share when owned) still fails:
+11-13% against a 24% bar (40 mid runs). That is weapon balance, outside a wave-constant retune.
