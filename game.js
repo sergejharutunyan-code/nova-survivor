@@ -192,7 +192,7 @@ const WEAPONS = {
              evolve:{ name:'Supernova Burst', stat:'dmg', statName:'Amplify', dmgMul:1.6,
                       desc:'Every pellet detonates on impact, blasting everything nearby.' } },
   missile: { name:'Homing Swarm', icon:'rocket', desc:'Launches seeking micro-missiles that fan out, then chase enemies down.',
-             cd:1.15, dmg:18, speed:300, pierce:0, color:'#ff8a5b', max:7, normal:true, kb:0,
+             cd:1.15, dmg:14, speed:300, pierce:0, color:'#ff8a5b', max:7, normal:true, kb:0,   // dmg 18 -> 14 in the Phase 2 tuning (top kill share when owned)
              evolve:{ name:'Dragonfire Swarm', stat:'fire', statName:'Rapid Fire', dmgMul:1.7,
                       desc:'+2 missiles with explosive warheads that erupt on impact.' } },
   orbit:   { name:'Aegis Orbs', icon:'orbit', desc:'Energy orbs circle you, smashing anything they touch.',
@@ -1283,10 +1283,10 @@ function updateOrbs(dt) {
   if (!w) { G.orbs.length = 0; return; }
   // evolved Halo of Ruin: +3 orbs, wider ring, faster spin, double damage. Forks / Orb Lattice: PHASE 2 · B region
   const f = phase2Fork(w), count = phase2OrbCount(w, p);
-  const radius = firingRange(p) * 0.5 * (p.areaMult || 1) * (w.evolved ? (2 + Math.sin(G.time * 1.2)) : 1);   // base half-range; Halo of Ruin breathes 1×→3×
+  const radius = firingRange(p) * 0.6 * (p.areaMult || 1) * (1 + 0.06 * phase2Amp(p, 'ampOrbit')) * (w.evolved ? (2 + Math.sin(G.time * 1.2)) : 1);   // 0.6 of range (0.5 before the Phase 2 tuning); Halo of Ruin breathes 1×→3×
   if (G.orbs.length !== count || G.orbs._fork !== (w.fork || '')) G.orbs = phase2OrbLayout(w, count);
   const dmg = WEAPONS.orbit.dmg * (1+(w.level-1)*0.3) * p.damageMult * (w.evolved ? 2 : 1)
-            * (1 + 0.08 * phase2Amp(p, 'ampOrbit')) * (f && f.dmgMul ? f.dmgMul : 1);
+            * (1 + 0.12 * phase2Amp(p, 'ampOrbit')) * (f && f.dmgMul ? f.dmgMul : 1);
   const spin = (w.evolved ? 3.4 : 2.4) * p.fireRateMult * (f && f.spinMul ? f.spinMul : 1);   // Fire Rate spins the orbs faster
   for (const o of G.orbs) {
     o.a += dt * spin * (o.outer ? -f.outerSpin : 1);       // Twin Orbit: outer ring counter-rotates at 0.8×
@@ -1343,27 +1343,27 @@ const FORK_LEVEL = 4;
 const PHASE2_FORKS = {
   nova: [
     { id:'overpressure', title:'Overpressure', tags:['AREA'], color:'#ff7a3d',
-      desc:'Bigger, slower blasts: +25% radius, +45% damage, 40% longer cooldown.',
-      radiusMul:1.25, dmgMul:1.45, cdMul:1.40, kbMul:1.5 },
+      desc:'Bigger, slower blasts: +35% radius, +60% damage, 40% longer cooldown.',
+      radiusMul:1.35, dmgMul:1.6, cdMul:1.40, kbMul:1.5 },
     { id:'sunder', title:'Sunder Pulse', tags:['SUPPORT','BOSS'], color:'#b06bff',
-      desc:'Hit enemies take +20% damage from everything and slow 25% for 2 s.',
-      sunderT:2.0, sunderAmp:1.2, sunderSlow:0.75 },
+      desc:'20% faster pulses. Hit enemies take +20% damage from everything and slow 25% for 2 s.',
+      sunderT:2.0, sunderAmp:1.2, sunderSlow:0.75, cdMul:0.8 },
   ],
   orbit: [
     { id:'bulwark', title:'Bulwark Ring', tags:['GUARD'], color:'#7fe8ff',
-      desc:'Orbs block enemy shots they touch. +25% orb damage, slower spin.',
-      dmgMul:1.25, spinMul:0.85, blockCD:0.5 },
+      desc:'Orbs block enemy shots they touch. +50% orb damage, slower spin.',
+      dmgMul:1.5, spinMul:0.85, blockCD:0.5 },
     { id:'twin', title:'Twin Orbit', tags:['AREA'], color:'#ff5bd8',
-      desc:'+1 orb. Half your orbs ride a counter-spinning outer ring. Orb damage −28%.',
-      extraOrbs:1, outerR:1.8, outerSpin:0.8, dmgMul:0.72 },   // dmgMul tuned from 1.0 by the §3.3 bench (crowd ×1.84 measured)
+      desc:'+1 orb. Half your orbs ride a counter-spinning outer ring. Orb damage −10%.',
+      extraOrbs:1, outerR:1.8, outerSpin:0.8, dmgMul:0.9 },   // dmgMul: 1.0 spec, 0.72 after the §3.3 bench, 0.9 after the Phase 2 kill-share tuning
   ],
   laser: [
     { id:'lance', title:'Piercing Lance', tags:['AREA','BEAM'], color:'#c6ff4a',
       desc:'A 60% wider beam with +15% damage, 25% longer cooldown.',
       widthMul:1.6, dmgMul:1.15, cdMul:1.25 },                  // dmgMul tuned from 1.30 by the §3.3 bench (crowd ×1.53 measured)
     { id:'chain', title:'Chain Arc', tags:['BOSS'], color:'#3df0ff',
-      desc:'Hits the nearest foe for +60% damage, then arcs to 6 more (70% each). 20% faster.',
-      dmgMul:1.6, arcs:6, arcsPrism:3, arcFrac:0.7, arcRange:160, cdMul:0.80 },
+      desc:'Hits the nearest foe for +60% damage, then arcs to 6 more (60% each). 20% faster.',
+      dmgMul:1.6, arcs:6, arcsPrism:3, arcFrac:0.6, arcRange:160, cdMul:0.80 },   // arcFrac 0.7 -> 0.6 in the Phase 2 tuning (laser 40% pooled kills on strong)
   ],
 };
 function phase2Fork(w) {                                    // the fork def a weapon picked, or null
@@ -1393,9 +1393,9 @@ function applyForkCard(card) {
 }
 function phase2AmpCards() {                                 // STAT_UPS-shaped; A pushes them into STAT_UPS once
   return [
-    { key:'ampNova',  icon:'nova',  title:'Pulse Capacitor', desc:'+8% Nova Pulse damage', apply:p=>{}, max:5,
+    { key:'ampNova',  icon:'nova',  title:'Pulse Capacitor', desc:'+12% Nova Pulse damage, +6% pulse radius', apply:p=>{}, max:5,
       req:p=>!!getW(p,'nova'),  weight:3, tags:['AREA'], amp:'nova' },
-    { key:'ampOrbit', icon:'orbit', title:'Orb Lattice', desc:'+8% orb damage, +1 orb at 2 and 4 stacks', apply:p=>{}, max:5,
+    { key:'ampOrbit', icon:'orbit', title:'Orb Lattice', desc:'+12% orb damage, +6% ring radius, +1 orb at 2 and 4 stacks', apply:p=>{}, max:5,
       req:p=>!!getW(p,'orbit'), weight:3, tags:['AREA'], amp:'orbit' },
     { key:'ampLaser', icon:'beam',  title:'Rail Coil', desc:'+12% Rail Beam damage, +2 px beam width', apply:p=>{}, max:5,
       req:p=>!!getW(p,'laser'), weight:3, tags:['BEAM'], amp:'laser' },
@@ -1407,12 +1407,12 @@ function phase2AmpCards() {                                 // STAT_UPS-shaped; 
 function phase2NovaFire(w, def, p, dmg) {
   const f = phase2Fork(w), op = f && f.id === 'overpressure', sun = f && f.id === 'sunder';
   const base = firingRange(p) * 0.75 * (p.areaMult || 1);    // 3/4 of the blaster's range
-  let radius = base * (op ? f.radiusMul : 1);
+  let radius = base * (op ? f.radiusMul : 1) * (1 + 0.06 * phase2Amp(p, 'ampNova'));
   // Solar Flare: no permanent widen — instead every 7th pulse erupts at 3× the distance
   if (w.evolved) { w._pulse = (w._pulse || 0) + 1; if (w._pulse % 7 === 0) radius *= 3; }
-  dmg *= (1 + 0.08 * phase2Amp(p, 'ampNova')) * (op ? f.dmgMul : 1);
+  dmg *= (1 + 0.12 * phase2Amp(p, 'ampNova')) * (op ? f.dmgMul : 1);
   const kb = def.kb * (op ? f.kbMul : 1);
-  if (op) w._cd *= f.cdMul;
+  if (f && f.cdMul) w._cd *= f.cdMul;
   if (op) {                                                 // thick double front in hot orange
     FX.shockwave(p.x, p.y, radius, f.color); FX.shockwave(p.x, p.y, radius * 0.86, w.evolved ? '#ff8a5b' : '#ffcf3a');
     FX.explosion(p.x, p.y, f.color, 0.8);

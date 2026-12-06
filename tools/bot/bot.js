@@ -1,5 +1,5 @@
 // Headless balance run of the REAL game: node tools/bot/bot.js [--root DIR] --profile fresh|mid|strong --seed N
-//   [--dt 0.0055556] [--maxWave 50] [--maxGameTime 1500] [--start 1] [--out file.json] [--vp phone|desktop]
+//   [--dt 0.0166667] [--maxWave 50] [--maxGameTime 1500] [--start 1] [--out file.json] [--vp phone|desktop]
 //   [--policy 4] [--ship vanguard] [--skipAvgXp N] [--shots 10,20 --shotDir DIR] [--tune JSON] [--onVictory extract|continue] [--maxWaveTime 360]
 // Steps the actual update loop (NOVA.step) tick by tick with an in-page bot (bot-inpage.js).
 // Defaults: --root = this repository, --out = tools/bot/runs/run-<profile>-s<seed>.json. See README.md.
@@ -15,7 +15,7 @@ for (let i = 2; i < process.argv.length; i++) {
 const root = path.resolve(args.root || path.join(__dirname, '..', '..'));
 const profile = args.profile || 'fresh';
 const seed = +(args.seed || 1);
-const dt = +(args.dt || (1 / 180));
+const dt = +(args.dt || (1 / 60));   // 1/60 s = a 60 Hz phone (Phase 2 measurement standard; 1/180 overstated frame-dependent damage)
 const maxWave = +(args.maxWave || 50);
 const maxGameTime = +(args.maxGameTime || 1500);
 const startWave = +(args.start || 1);

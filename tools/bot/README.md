@@ -33,7 +33,8 @@ to `tools/bot/runs/`, which git ignores.
 node tools/bot/bot.js --profile mid --seed 3 --maxWave 30
 ```
 
-Options: `--root DIR`, `--dt 0.0055556` (sim step, default 1/180 s), `--maxWave 50`, `--maxGameTime 1500`,
+Options: `--root DIR`, `--dt 0.0166667` (sim step, default 1/60 s = a 60 Hz phone; the Phase 2 measurement standard. Phase 0 / 1a
+tables used 1/180 s, which overstated frame-dependent damage before the pierce fix), `--maxWave 50`, `--maxGameTime 1500`,
 `--start 1` (wave-skip start), `--skipAvgXp N` (lifetime average XP per wave fed to the skip head start),
 `--ship vanguard`, `--policy 4` (the tuned bot; 2 is the older fight-first policy), `--vp phone|desktop`,
 `--out FILE`, `--shots 10,20 --shotDir DIR` (screenshots at those waves), `--tune '{"capMax":150}'`
@@ -75,7 +76,7 @@ list, +10 for a tag that fits the build, Salvage below 15). Every run file gets 
 end). `soak.js` takes cache option 0 and fork card 0.
 
 ```sh
-node tools/bot/batch.js p2 mid 1,2,3,4,5,6,7,8 50 --ships vanguard,reaper,bastion,specter,sovereign --dt 0.0166667
+node tools/bot/batch.js p2 mid 1,2,3,4,5,6,7,8 40 --ships vanguard,reaper,bastion,specter,sovereign   # dt 1/60 by default
 node tools/bot/analyze.js p2 mid --summary --p2      # exit tests 8.1 (decision gaps), 8.2 (kill share), 8.4 (charges)
 ```
 
@@ -186,3 +187,54 @@ New values: `hpEarly` 0.13 → 0.125, `hpLate` 0.058 → 0.01, `bossHp` 5.5 → 
 still escalates. Phase 1a targets met: mid clears 55-75%, fresh past w10 ≥ 70%, strong clears ≥ 90%, expedition
 12-16 min. Exit test 8.2b (Nova Pulse and Aegis Orbs at ≥ 0.6× the top gun's kill share when owned) still fails:
 11-13% against a 24% bar (40 mid runs). That is weapon balance, outside a wave-constant retune.
+
+### Phase 2 exit-test tuning (weapon / fork / amplifier numbers)
+
+The merge left exit test 8.2b failing (Nova Pulse and Aegis Orbs far below 0.6x the top gun's share when owned).
+This pass changed only fork, amplifier and weapon numbers, no `TUNE` constant, no charge source and no cache odds.
+Every row: real game, 1.0x, `--dt 0.0166667` (now the default), 5 ships per seed, 0 console errors, maxWave 40.
+"Before" is b1314e4 (seeds 1-8). "After" mid is seeds 1-16 (n=80); fresh and strong are seeds 1-8 (n=40 each).
+
+Changes (in `game.js`): Homing Swarm damage 18 -> 14. Aegis Orbs ring 0.5 -> 0.6 of the firing range. Pulse
+Capacitor / Orb Lattice +8% -> +12% damage per stack, plus +6% radius per stack. Overpressure +25% / +45% ->
++35% radius / +60% damage. Sunder Pulse gains 20% faster pulses. Bulwark Ring orb damage x1.25 -> x1.5. Twin
+Orbit orb damage x0.72 -> x0.9. Chain Arc arcs deal 70% -> 60%.
+
+| mid (exit-test sweep) | before (n=40) | after (n=80) | target |
+|---|---|---|---|
+| 8.1 runs reaching w40 with max gap <= 90 s | 29/29 | 66/67 (99%) | >= 80% |
+| 8.1 max gap, median / worst run, s | 53 / 90 | 49-55 / 102 | ~90 |
+| 8.1 median gap, s | 14.3 | 14.2 | <= 45 |
+| decisions per run / caches per run (median) | 51 / 6 | 51 / 6 | - |
+| 8.2a top pooled kill share | missile 32% | laser 25%, missile 24% | <= 40% |
+| share when owned: blaster / missile (bar = 0.6x max) | 24% / 43% (bar 26%) | 20-25% / 29% (bar 17-18%) | - |
+| 8.2b share when owned: nova / orbit / laser | 15% / 15% / 36% | 20-21% / 21-22% / 33% | >= bar |
+| 8.4 runs with >= 1 Banish / Lock | 100% / 100% | 100% / 98% | >= 90% |
+| Banish / Lock / charge rerolls per run (mean) | 3.3 / 3.0 / 0.1 | 3.5 / 3.3 / 0.15 | - |
+| runs with >= 1 Skip / coin reroll | 0% / 0% | 0% / 0% | info |
+| reach / clear the w40 finale | 73% / 63% | 84% / 72.5% | most / 55-75% |
+| expedition length, min (all / cleared) | 13.9 / 14.3 | 14.2 / 14.3 | 12-16 |
+| boss fights w10 / w20 / w30, finale, s | 15 / 28 / 35, 91 | 14 / 24 / 33, 82 | - |
+| coins/min over the expedition (median per run) | 612 | 618-631 | Phase 1a 545 +-15% |
+| coins/min, cleared runs pooled | 661 | 660-698 | - |
+
+| fresh / strong (n=40 each) | before | after |
+|---|---|---|
+| fresh: past w10 / reach w40 | 90% / 0% | 90% / 0% |
+| fresh: median run length, min | 5.3 | 5.2 |
+| strong: clear w40 / length, min | 100% / 12.7 | 100% / 12.6 |
+| strong: top pooled kill share | laser 40% | laser 37% |
+| strong: nova / orbit share when owned (bar) | 9% / 6% (26%) | 18% / 15% (21%) |
+
+Rounds: (1) the interrupted attempt's patch (Swarm 15, amplifiers +12% and radius, stronger Overpressure /
+Bulwark / Twin / Sunder at 25% faster) plus Chain Arc 60%: mid clear rose to 75% and orbit missed the bar (19% vs
+20%). (2) Swarm 14, Sunder 20% faster, orb ring 0.6x: every mid gate passes on both seed halves. (3) Rail Beam
+damage 34 -> 31 did not lower the clear rate (71% over 80 runs) and pushed Nova to the bar exactly (20% vs 20%),
+so it was reverted; the shipped numbers are round 2.
+
+Coins: Phase 1a's 545/min was measured at 1/180 s. The Phase 1a build (e6baaf1) on this bot at 1/60 s clears
+only 28% of mid runs and earns 296/min (620/min in cleared runs), so the whole-run median mostly tracks the clear
+rate. Per cleared run Phase 2 earns within ~10% of Phase 1a at the same step; the whole-run median sits at +13-16%
+of the 545 reference. The bot never skips (its rule is "best offer < 12") and almost never rerolls, so the Skip
+and reroll costs need human run logs. Strong saves still miss 8.2b (not gated: the spec gates the mid sweep).
+

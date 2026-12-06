@@ -125,19 +125,38 @@ device test).
 - [ ] Run 5-10 moderated first-session playtests at 1.0× and 0.67× on a mid-range Android phone, then
       lock the default (playtests).
 
-## Phase 2 — Every pick costs something  `[ ]`  (~4-6 weeks core)
+## Phase 2 — Every pick costs something  `[x]`  (core done 2026-12-06; playtester run logs pending)
 
-- [ ] 2.1 Earned Banish, Skip and Lock charges. Rerolls cost coins or charges, not gems.
-- [ ] 2.2 Boss **caches** offer one of three modules with a guaranteed floor. Evolutions happen only
+- [x] 2.1 Earned Banish, Skip and Lock charges. Rerolls cost coins or charges, not gems.
+- [x] 2.2 Boss **caches** offer one of three modules with a guaranteed floor. Evolutions happen only
       when a cache opens with the recipe met. Recipes get harder, and the codex hints at undiscovered
       recipes instead of announcing them.
-- [ ] 2.3 Forks at weapon level 4 for Nova Pulse, Aegis Orbs and Rail Beam (two behaviours each), each
+- [x] 2.3 Forks at weapon level 4 for Nova Pulse, Aegis Orbs and Rail Beam (two behaviours each), each
       with its own amplifier, so Overcharge stops being Blaster-only.
 - [ ] Later: forks for all 7 weapons, elites that carry caches, "super modules" from card pairs,
       trade-off cards (including crit damage), and a between-sector refit.
 
 **Exit tests:** a cache or real decision at least every ~90 s through wave 40 (bot, run log). No
 weapon family dominates kill share (bot). Banish and lock get used (run log).
+
+**Results (bot, real game, 1.0x, 1/60 s step = a 60 Hz phone, 5 ships per seed; mid n=80, fresh / strong n=40;
+spec `docs/phase2-weighted-picks.md`; details in `tools/bot/README.md`, "Phase 2 tuning"):**
+- **Merge fixes:** a bullet hits each enemy once (the pierce fix; damage no longer depends on frame rate) and
+  damage / kills are attributed per weapon. The pierce fix was a big hidden nerf, so the wave-pure `TUNE` was
+  retuned (hpEarly 0.125, hpLate 0.01, bossHp 3.0, ultraHp 1.1, plus hpEndless 0.048 past wave 40). The bot now
+  measures at 1/60 s by default.
+- **Decision cadence:** 66 of 67 mid runs that reach wave 40 have no gap over 90 s between real decisions
+  (worst 102 s); the median gap is 14 s, with 51 decisions and 6 caches per run. PASS.
+- **Kill share:** no weapon takes over 25% of pooled mid kills. When owned at L4+, Nova Pulse takes 20-21% and
+  Aegis Orbs 21-22% against a bar of 17-18% (0.6x Homing Swarm's 29%). PASS. To get there: Homing Swarm damage
+  18 -> 14, bigger orb ring, stronger nova / orb amplifiers and forks, weaker Chain Arc arcs. Strong saves still
+  lean on Rail Beam (37% pooled), which the spec does not gate.
+- **Charges:** the bot uses Banish in 100% and Lock in 98% of mid runs (about 3.5 and 3.3 per run). It never
+  skips and seldom rerolls, so the human exit test (run logs from 5+ playtesters) is still open.
+- **Difficulty and economy:** mid expeditions last 14.2 minutes. 84% reach the finale and 72.5% clear it (63%
+  before this tuning; target 55-75%). Fresh saves get past wave 10 90% of the time; strong saves clear 100% in
+  12.6 minutes. Mid coins/min over the whole expedition is 618-631 against Phase 1a's 545 measured at 1/180 s
+  (+13-16%); per cleared run it is within ~10% of Phase 1a at the same step.
 
 ## Phase 3 — Options over numbers  `[ ]`  (~2-3 months)
 
