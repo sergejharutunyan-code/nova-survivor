@@ -1,4 +1,5 @@
-// Aggregate bot runs: node tools/bot/analyze.js <tag> [profiles csv] [--json out.json] [--summary]   (reads tools/bot/runs/)
+// Aggregate bot runs: node tools/bot/analyze.js <tag> [profiles csv] [--json out.json] [--summary] [--p2]   (reads tools/bot/runs/)
+// --p2: the Phase 2 exit tests (spec 8.1 decision gaps, 8.2 kill share, 8.4 charge usage), forks, caches, clear rate.
 // Per profile & wave: medians over the seeds that were still alive at that wave.
 'use strict';
 const fs = require('fs'), path = require('path');
@@ -80,5 +81,55 @@ if (rows.length) {
   console.log('|---|---|---|---|---|---|---|---|---|---|---|---|---|');
   for (const r of rows) console.log(`| ${r.prof} | ${r.n} | ${r.past10} | ${r.reach} | ${r.clear} | ${r.expMin} / ${r.clrMin} | ${r.endW} | ${f(r.b10)} / ${f(r.b20)} / ${f(r.b30)} | ${f(r.b40)} | ${f(r.c30)} | ${f(r.cAll)} | ${f(r.coins)} / ${f(r.coinsClr)} | ${f(r.lvl1, 1)} |`);
   out.expeditionSummary = rows;
+}
+// ---- Phase 2 exit tests (docs/phase2-weighted-picks.md section 8), from each run file's p2.rec (run log v2)
+if (process.argv.includes('--p2')) {
+  const WK = ['blaster', 'spread', 'missile', 'orbit', 'nova', 'laser', 'shield'];
+  for (const prof of profiles) {
+    const files = fs.readdirSync(dir).filter(f => f.startsWith(tag + '-' + prof + '-s') && f.endsWith('.json'));
+    const runs = files.map(f => JSON.parse(fs.readFileSync(path.join(dir, f)))).filter(r => r.p2 && r.p2.rec && r.p2.rec.v >= 2);
+    if (!runs.length) { console.log(`\n### ${tag} / ${prof}: no Phase 2 run records (p2.rec)`); continue; }
+    const recs = runs.map(r => r.p2.rec), n = recs.length;
+    // 8.1 decision gaps: runs that reached w40
+    const fin = runs.filter(r => r.expedition && r.expedition.reachedFinale).map(r => r.p2.rec);
+    const gapOk = fin.filter(r => r.gapMax <= 90).length;
+    const gapMed = med(recs.map(r => r.gapMed)), gapMedFin = med(fin.map(r => r.gapMed));
+    // 8.2 kill share (weapons only: 'other' and 'module' excluded)
+    const pooled = {}; let tot = 0;
+    const owned = {}; for (const k of WK) owned[k] = [];
+    for (const r of recs) {
+      const kill = r.kill || {}; let rt = 0;
+      for (const k of WK) { rt += kill[k] || 0; pooled[k] = (pooled[k] || 0) + (kill[k] || 0); }
+      tot += rt;
+      const lv = {}; for (const w of r.wpn || []) { const m = /^(\w+):(\d+)/.exec(w); if (m) lv[m[1]] = +m[2]; }
+      if (rt > 0) for (const k of WK) if ((lv[k] || 0) >= 4) owned[k].push((kill[k] || 0) / rt);
+    }
+    const share = (k) => tot ? pooled[k] / tot : 0, mean = (a) => a.length ? sum(a) / a.length : null;
+    const top = WK.slice().sort((a, b) => share(b) - share(a))[0];
+    const ref = Math.max(mean(owned.blaster) || 0, mean(owned.missile) || 0);
+    const bOk = ['nova', 'orbit', 'laser'].map(k => ({ k, v: mean(owned[k]), ok: mean(owned[k]) != null && ref > 0 && mean(owned[k]) >= 0.6 * ref }));
+    // 8.4 charges, forks, caches, clears
+    const used = (key) => recs.filter(r => r.ch && r.ch[key] >= 1).length;
+    const forks = {}; for (const r of recs) for (const fk of r.fork || []) forks[fk[0] + '.' + fk[1]] = (forks[fk[0] + '.' + fk[1]] || 0) + 1;
+    const caches = recs.map(r => (r.cache || []).length), salv = recs.reduce((a, r) => a + (r.cache || []).filter(c => c[3] === 'salvage').length, 0);
+    const evo = recs.reduce((a, r) => a + (r.cache || []).filter(c => typeof c[3] === 'number' && String(c[2][c[3]]).startsWith('ev.')).length, 0);
+    const clears = runs.filter(r => r.expedition && r.expedition.cleared).length;
+    const P = (x) => x == null ? '-' : Math.round(x * 100) + '%';
+    const gm = fin.length ? gapMedFin : gapMed;
+    console.log(`\n### ${tag} / ${prof}: Phase 2 exit tests (n=${n}, reached w40 ${fin.length}, cleared ${clears} = ${P(clears / n)}; no kill data = Builder B's G.killBy not merged yet)`);
+    console.log('| test | value | target | pass |');
+    console.log('|---|---|---|---|');
+    console.log(`| 8.1 max gap <= 90 s (runs reaching w40) | ${gapOk}/${fin.length} = ${P(fin.length ? gapOk / fin.length : null)} | >= 80% | ${fin.length && gapOk / fin.length >= 0.8 ? 'PASS' : 'FAIL'} |`);
+    console.log(`| 8.1 median gap s (all / w40 runs) | ${f(gapMed, 1)} / ${f(gapMedFin, 1)} | <= 45 | ${gm != null && gm <= 45 ? 'PASS' : 'FAIL'} |`);
+    console.log(`| 8.2a top pooled kill share | ${tot ? top + ' ' + P(share(top)) : 'no data'} | <= 40% | ${!tot ? 'N/A' : share(top) <= 0.4 ? 'PASS' : 'FAIL'} |`);
+    for (const b of bOk) console.log(`| 8.2b ${b.k} share when owned (L>=4) | ${P(b.v)} (${owned[b.k].length} runs) | >= 0.6 x max(blaster, missile) = ${P(0.6 * ref)} | ${!tot ? 'N/A' : b.ok ? 'PASS' : 'FAIL'} |`);
+    console.log(`| 8.4 runs with >= 1 Banish / Lock | ${P(used('b') / n)} / ${P(used('l') / n)} | >= 90% each | ${used('b') / n >= 0.9 && used('l') / n >= 0.9 ? 'PASS' : 'FAIL'} |`);
+    console.log(`| runs with >= 1 Skip / charge reroll / coin reroll | ${P(used('s') / n)} / ${P(used('rc') / n)} / ${P(used('rcoin') / n)} | info | |`);
+    console.log('pooled kill share: ' + WK.map(k => k + ' ' + P(share(k))).join(', '));
+    console.log('share when owned:  ' + WK.map(k => k + ' ' + P(mean(owned[k])) + ' (' + owned[k].length + ')').join(', '));
+    console.log(`caches per run: median ${med(caches)} (min ${Math.min(...caches)}, max ${Math.max(...caches)}), evolutions taken ${evo}, salvaged ${salv}; decisions per run median ${med(recs.map(r => r.dec))}`);
+    console.log('fork picks: ' + (Object.entries(forks).map(([k, v]) => k + ' ' + v).join(', ') || '-'));
+    out['p2_' + prof] = { n, finale: fin.length, clears, gapOk, gapMed, gapMedFin, pooled, owned: Object.fromEntries(WK.map(k => [k, mean(owned[k])])), forks, caches };
+  }
 }
 if (ji > 0) fs.writeFileSync(process.argv[ji + 1], JSON.stringify(out, null, 1));

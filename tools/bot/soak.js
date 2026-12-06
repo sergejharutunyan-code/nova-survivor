@@ -28,7 +28,8 @@ const waves = +(args.waves || 60), seed = +(args.seed || 7), dt = +(args.dt || 1
       const G = NOVA.G; let n = 0, nan = 0, maxAlive = 0, cleared = window.__cleared || 0;
       while (n++ < 6000 && G.wave < waves) {
         if (G.state === 'levelup' && G.pendingCards.length) NOVA.applyCard(G.pendingCards[0]);
-        if (G.state === 'victory' && NOVA.expeditionContinue) { cleared = cleared || G.wave; NOVA.expeditionContinue(); }   // 1.1 finale → Endless
+        if (G.state === 'cache' && NOVA.p2) NOVA.p2.pickCache(0);                  // Phase 2 caches (fork mode = card 0 above)
+        if (G.state === 'victory' && NOVA.expeditionContinue) { cleared = cleared || G.wave; NOVA.expeditionContinue(); if (G.state === 'cache' && NOVA.p2) NOVA.p2.pickCache(0); }   // 1.1 finale → Endless (+ finale cache)
         G.player.invuln = 1; G.player.hp = G.player.maxHp;
         NOVA.step(dt, 1);
         if (G.enemies.length > maxAlive) maxAlive = G.enemies.length;
@@ -43,7 +44,7 @@ const waves = +(args.waves || 60), seed = +(args.seed || 7), dt = +(args.dt || 1
   const end = await page.evaluate(() => { NOVA.finalizeRun(); const l = NOVA.runLog(); return { n: l.length, last: l[l.length - 1] }; });
   const ok = !errors.length && !res.nan && res.wave >= waves && end.n === before + 1;
   console.log(`soak ${ok ? 'PASS' : 'FAIL'}: wave ${res.wave} (expedition cleared at ${res.cleared || '-'}) game ${Math.round(res.time)}s kills ${res.kills} level ${res.level} maxAlive ${res.maxAlive} nan ${res.nan} ` +
-    `runlog +${end.n - before} (ew ${end.last && end.last.ew}, ${end.last && end.last.lu.length} level-ups) errors ${errors.length} wall ${Math.round((Date.now() - t0) / 1000)}s`);
+    `runlog +${end.n - before} (ew ${end.last && end.last.ew}, ${end.last && end.last.lu.length} level-ups, ${end.last && end.last.cache ? end.last.cache.length : 0} caches, v${end.last && end.last.v}) errors ${errors.length} wall ${Math.round((Date.now() - t0) / 1000)}s`);
   if (errors.length) console.log(errors.slice(0, 10).join('\n'));
   await browser.close();
   process.exit(ok ? 0 : 1);

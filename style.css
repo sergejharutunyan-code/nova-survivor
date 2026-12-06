@@ -458,7 +458,6 @@ h2.danger{color:#ff6b78;text-shadow:0 0 24px rgba(255,77,94,.35);}
 .card[data-rar="evolve"]::after,.card[data-rar="legend"]::after{content:"";position:absolute;top:0;left:-70%;width:45%;height:100%;pointer-events:none;
   background:linear-gradient(100deg,transparent,rgba(255,255,255,.10),transparent);transform:skewX(-18deg);animation:cardSheen 3.2s var(--ease) .6s infinite;}
 @keyframes cardSheen{0%{left:-70%;}35%,100%{left:140%;}}
-#rerollBtn .cost{color:var(--gem);}
 .auto-pick{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;color:var(--dim);cursor:pointer;}
 /* phones: horizontal cards so three fit without scrolling */
 @media (max-width:640px){
@@ -471,6 +470,89 @@ h2.danger{color:#ff6b78;text-shadow:0 0 24px rgba(255,77,94,.35);}
   .card h3{grid-area:h3;font-size:16px;}
   .card p{grid-area:p;font-size:12.5px;line-height:1.38;}
 }
+
+/* =====================================================================
+   PHASE 2 · A — level-up action row, card kinds, fork mode, cache screen, codex hints, pause modules
+   ===================================================================== */
+.ic-ban{color:var(--danger);}
+/* level-up cards: rarity is gone; data-kind says what a card is */
+.card[data-kind="new"]{--rc:var(--amber);}
+.card[data-kind="new"] .lvl{background:rgba(255,154,60,.12);border-color:rgba(255,154,60,.3);}
+.card[data-kind="ult"]{--rc:var(--r-legend);border-color:rgba(255,176,58,.5);background:linear-gradient(180deg,rgba(48,36,18,.9),rgba(14,13,14,.94));}
+.card[data-kind="ult"] .lvl{background:rgba(255,176,58,.14);border-color:rgba(255,176,58,.36);}
+.card[data-kind="amp"]{--rc:var(--violet);}
+.card[data-kind="amp"] .lvl{background:rgba(169,139,255,.12);border-color:rgba(169,139,255,.32);}
+.card[data-kind="fork"]{--rc:var(--ok);border-color:rgba(61,220,151,.45);background:linear-gradient(180deg,rgba(14,40,32,.92),rgba(10,14,16,.94));}
+.card[data-kind="fork"] .lvl{background:rgba(61,220,151,.12);border-color:rgba(61,220,151,.34);}
+.card[data-kind="locked"]{--rc:var(--ice);border-color:rgba(95,227,255,.55);box-shadow:0 0 0 1px rgba(95,227,255,.25),0 10px 30px rgba(95,227,255,.14);}
+.card[data-kind="evolve"]{--rc:var(--r-mythic);border-color:rgba(255,77,141,.55);
+  background:linear-gradient(180deg,rgba(48,16,34,.9),rgba(14,10,16,.94));box-shadow:inset 0 1px 0 rgba(255,170,210,.14),0 12px 38px rgba(255,77,141,.2);}
+.card[data-kind="evolve"] .ic{background:radial-gradient(120% 120% at 50% 15%,rgba(255,77,141,.3),rgba(255,77,141,.05));border-color:rgba(255,77,141,.45);}
+.card[data-kind="evolve"] .lvl{background:rgba(255,77,141,.14);border-color:rgba(255,77,141,.38);color:#ff9cc4;}
+.card .chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px;}
+.tag-chip{font-style:normal;font-family:var(--font-display);font-size:9px;font-weight:700;letter-spacing:.12em;padding:1px 6px;border-radius:5px;
+  color:var(--dim);background:rgba(255,255,255,.05);border:1px solid var(--hair2);display:inline-flex;align-items:center;gap:3px;}
+.tag-chip.lock-chip{color:var(--ice);border-color:rgba(95,227,255,.4);}
+.card .trade{font-style:normal;color:#ff8a8a;white-space:nowrap;}
+.card.is-locked{border-color:rgba(95,227,255,.6);}
+/* banish / lock target modes */
+.card.pick-banish{outline:2px dashed rgba(255,77,94,.85);outline-offset:-3px;animation:none;}
+.card.pick-banish::after{content:"⊘";position:absolute;top:6px;right:9px;font-size:16px;color:var(--danger);}
+.card.pick-lock{outline:2px solid rgba(95,227,255,.85);outline-offset:-3px;animation:none;}
+.card.pick-lock::after{content:"";position:absolute;top:8px;right:10px;width:10px;height:8px;border:2px solid var(--ice);border-radius:2px;}
+/* 4-button action row, one-thumb reachable at the bottom of the overlay */
+.lu-actions{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:min(440px,100%);}
+.lu-act{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:52px;padding:6px 2px;border-radius:12px;
+  background:rgba(255,255,255,.045);border:1px solid var(--hair2);color:var(--txt);font:inherit;cursor:pointer;transition:transform .12s var(--ease),box-shadow .2s,opacity .2s;}
+.lu-act b{font-family:var(--font-display);font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;}
+.lu-act em{font-style:normal;font-family:var(--font-display);font-size:11px;font-weight:700;display:inline-flex;align-items:center;gap:3px;
+  padding:0 7px;border-radius:7px;background:rgba(0,0,0,.3);color:var(--coin);}
+.lu-act:active{transform:scale(.96);}
+.lu-act:disabled{opacity:.4;cursor:default;}
+.lu-act.on{border-color:var(--ice);box-shadow:0 0 0 1px var(--ice),0 0 18px rgba(95,227,255,.35);}
+#banishBtn.on{border-color:var(--danger);box-shadow:0 0 0 1px var(--danger),0 0 18px rgba(255,77,94,.35);}
+.lu-hint{min-height:16px;font-size:12px;color:var(--dim);text-align:center;margin:0;}
+/* cache screen: gold frame, chest title, floor pill, cards flip in face-up */
+#cache{gap:10px;}
+#cache::before{content:"";position:absolute;inset:max(8px,var(--sat)) 8px max(8px,var(--sab)) 8px;border:1.5px solid rgba(255,211,106,.5);border-radius:22px;
+  box-shadow:inset 0 0 40px rgba(255,176,58,.12),0 0 24px rgba(255,176,58,.10);pointer-events:none;}
+.cache-h{display:flex;align-items:center;gap:10px;font-size:clamp(28px,8vw,40px);font-weight:800;letter-spacing:.14em;color:var(--coin);}
+.cache-floor{font-family:var(--font-display);font-size:11px;font-weight:800;letter-spacing:.16em;padding:4px 12px;border-radius:999px;
+  color:#2a1a00;background:var(--foil);box-shadow:0 4px 16px rgba(255,176,58,.25);margin:0;}
+.cache-bonus{font-size:12.5px;color:var(--ok);font-weight:600;text-align:center;margin:0;}
+.cache-card{animation:cacheFlip .5s var(--ease) both;transform-origin:50% 50%;}
+@keyframes cacheFlip{0%{opacity:0;transform:perspective(600px) rotateY(90deg);filter:brightness(.2);}60%{opacity:1;filter:brightness(1.3);}100%{opacity:1;transform:none;filter:none;}}
+.card[data-rar="common"]{--rc:var(--r-common);}
+.card[data-rar="rare"]{--rc:var(--r-rare);border-color:rgba(77,163,255,.45);}
+.card[data-rar="rare"] .lvl{background:rgba(77,163,255,.12);border-color:rgba(77,163,255,.36);}
+.card[data-rar="epic"]{--rc:var(--r-epic);border-color:rgba(176,107,255,.55);background:linear-gradient(180deg,rgba(36,18,52,.92),rgba(13,10,18,.94));
+  box-shadow:0 12px 34px rgba(176,107,255,.18);}
+.card[data-rar="epic"] .lvl{background:rgba(176,107,255,.14);border-color:rgba(176,107,255,.4);}
+@media (max-height:700px){
+  #levelup .eyebrow,#cache .eyebrow{display:none;}
+  #levelup h2,.cache-h{font-size:26px;}
+  #levelup,#cache{gap:8px;}
+}
+/* codex: silhouettes for undiscovered evolutions / modules */
+.evo-row{align-items:center;}
+.evo-arrow{color:var(--faint);font-size:14px;margin:0 -4px;}
+.evo-ic{display:flex;align-items:center;justify-content:center;width:40px;height:40px;flex:0 0 auto;border-radius:12px;border:1px solid var(--hair2);color:var(--r-mythic);}
+.evo-sil svg{filter:brightness(0);opacity:.55;}
+.evo-ic.evo-sil{background:rgba(255,255,255,.06);}
+.evo-clue{font-style:italic;}
+.evo-cat{display:inline-flex;vertical-align:middle;}
+.codex-count{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-radius:13px;background:rgba(255,255,255,.03);border:1px solid var(--hair);font-size:13px;}
+.codex-mods{display:flex;flex-wrap:wrap;gap:6px;}
+.codex-mod{display:inline-flex;width:28px;height:28px;align-items:center;justify-content:center;border-radius:8px;background:rgba(255,255,255,.05);}
+/* pause: charges + modules */
+.pause-p2{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%;margin-bottom:4px;}
+.p2-charges{display:flex;gap:14px;justify-content:center;}
+.p2-charges span{display:inline-flex;align-items:center;gap:4px;font-family:var(--font-display);font-weight:700;}
+.p2-mods{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;}
+.p2-mod{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;padding:3px 8px;border-radius:8px;border:1px solid var(--hair2);background:rgba(255,255,255,.04);}
+.p2-mod[data-rar="rare"]{border-color:rgba(77,163,255,.45);} .p2-mod[data-rar="epic"]{border-color:rgba(176,107,255,.55);}
+.p2-mod.used{opacity:.4;filter:grayscale(1);}
+.p2-none{font-size:12px;color:var(--faint);margin:0;}
 
 /* =====================================================================
    GAME OVER / PAUSE / DAILY / AD

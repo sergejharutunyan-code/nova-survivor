@@ -8,6 +8,7 @@
   const bpCharge = (e) => !!(e.charging || (e.bp && e.bp.key === 'charge' && e.bp.phase === 'tele'));
   // ---- seeded Math.random (mulberry32) so runs are reproducible; seed from location.hash (#seed=N)
   const m = /seed=(\d+)/.exec(location.hash || '');
+  const SEED = m ? +m[1] : 0;                    // Phase 2: fork choice = seed % 2, so a sweep exercises both forks
   if (m) {
     let a = (+m[1]) >>> 0;
     Math.random = function () { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -261,30 +262,91 @@
     setMove(best[0], best[1]);
   }
 
-  // ---- level-up heuristic (human-like): evolutions > weapon levels > new weapons (up to 5) > core stats
+  // ---- level-up heuristic (human-like): weapon levels > new weapons (up to 5) > core stats; evolutions come from caches
   const STAT_PRI = { proj: 44, dmg: 42, fire: 40, haste2: 34, crit: 31, hp: 30, range: 27, regen: 24, speed: 18, xp: 16, magnet: 14, knock: 6 };
   const WPN_PRI = { blaster: 52, spread: 50, missile: 50, laser: 49, nova: 47, orbit: 47, shield: 36 };
+  const AMP_W = { ampNova: 'nova', ampOrbit: 'orbit', ampLaser: 'laser' };
   function scoreCard(c, p) {
     const hpPct = p.hp / p.maxHp;
     switch (c.kind) {
       case 'evolve': return 100;
+      case 'fork': return 90;
       case 'overcharge': return 58;
       case 'wlvl': return (WPN_PRI[c.key] || 45) + (NOVA.WEAPONS[c.key].unique ? 4 : 0);
       case 'wnew': return p.weapons.length < 5 ? (p.weapons.length < 3 ? 53 : 48) + (NOVA.WEAPONS[c.key].unique ? 6 : 0) - (c.key === 'shield' ? 14 : 0) : 12;
-      case 'stat': return (c.key === 'hp' && hpPct < 0.5 ? 56 : STAT_PRI[c.key] || 10)
-                         + ((c.key === 'proj' && p.weapons.some(w => w.key === 'blaster' && w.level >= 7)) ? 20 : 0);   // evolve catalyst
+      case 'stat': {
+        if (AMP_W[c.key]) { const w = p.weapons.find(x => x.key === AMP_W[c.key]); return 46 + (w && w.level >= 4 ? 6 : 0); }
+        if (c.key === 'critdmg') return p.crit >= 0.3 ? 38 : 8;
+        return (c.key === 'hp' && hpPct < 0.5 ? 56 : STAT_PRI[c.key] || 10)
+             + ((c.key === 'proj' && p.weapons.some(w => w.key === 'blaster' && w.level >= 7)) ? 20 : 0);   // evolve catalyst
+      }
       case 'heal': return hpPct < 0.6 ? 80 : 1;
+      case 'charge': return 4;
       case 'coins': return 2;
     }
     return 0;
   }
-  function resolveLevelups(log) {
+  const banishable = (c) => c && (c.kind === 'wnew' || c.kind === 'wlvl' || c.kind === 'stat' || c.kind === 'overcharge');
+  const cid = (c) => c.kind + (c.key ? ':' + c.key : '') + (c.fork ? '.' + c.fork : '');
+  function argmax(a) { let b = 0; for (let i = 1; i < a.length; i++) if (a[i] > a[b]) b = i; return b; }
+  // Phase 2 policy (spec 8.3): banish duds, reroll weak hands (charge, else coins <= 8% of run coins, max 2),
+  // skip hopeless hands, lock a strong runner-up, forks by seed parity
+  function resolveLevelup(log) {
+    const G = NOVA.G, P2 = NOVA.p2, p = G.player;
+    if (G.pickMode === 'fork') { const c = G.pendingCards[Math.min(G.pendingCards.length - 1, SEED % 2)]; log.push('fork:' + c.key + '.' + c.fork); NOVA.applyCard(c); return; }
+    if (!P2) { const sc = G.pendingCards.map(c => scoreCard(c, p)); const b = G.pendingCards[argmax(sc)]; log.push(cid(b)); NOVA.applyCard(b); return; }
+    let st = P2.state(), rr = 0;
+    for (let g = 0; g < 8; g++) {
+      const sc = G.pendingCards.map(c => scoreCard(c, p));
+      if (st.charges.banish > 0) {
+        let lo = -1; for (let i = 0; i < sc.length; i++) if (banishable(G.pendingCards[i]) && sc[i] < 15 && (lo < 0 || sc[i] < sc[lo])) lo = i;
+        if (lo >= 0) { const id = cid(G.pendingCards[lo]); if (P2.banish(lo)) { log.push('B:' + id); st = P2.state(); continue; } }
+      }
+      if (sc[argmax(sc)] < 20 && rr < 2 && (st.charges.reroll > 0 || st.rerollCost <= 0.08 * G.runCoins)) {
+        if (P2.reroll()) { rr++; log.push(st.charges.reroll > 0 ? 'R' : 'C'); st = P2.state(); continue; }
+      }
+      break;
+    }
+    const sc = G.pendingCards.map(c => scoreCard(c, p)), bi = argmax(sc), best = G.pendingCards[bi];
+    if (sc[bi] < 12 && st.charges.skip > 0 && P2.skip()) { log.push('S'); return; }
+    if (st.charges.lock > 0 && !st.locked) {
+      let si = -1; for (let i = 0; i < sc.length; i++) if (i !== bi && banishable(G.pendingCards[i]) && (si < 0 || sc[i] > sc[si])) si = i;
+      const c2 = si >= 0 ? G.pendingCards[si] : null;
+      if (c2 && sc[si] >= 50 && (c2.kind !== best.kind || c2.key !== best.key) && P2.lock(si)) log.push('L:' + cid(c2));
+    }
+    log.push(cid(best));
+    NOVA.applyCard(best);
+  }
+  // caches (spec 8.3): evolution 100, then module priority (+10 for a tag that fits the build); salvage below 15
+  const MOD_PRI = { twincore: 70, resonance: 66, phoenix: 64, chain: 62, glass: 60, lattice: 58, feed: 56, optics: 50, adrenal: 50,
+                    capacitor: 48, bounty: 40, salvage: 38, lens: 36, plating: 34, dampers: 32, tractor: 20 };
+  const FAMILY = { blaster: 'GUN', spread: 'GUN', missile: 'GUN', nova: 'AREA', orbit: 'AREA', laser: 'BEAM' };
+  function scoreCache(c, p) {
+    if (c.kind === 'evolve') return 100;
+    if (c.kind === 'module') {
+      let s = MOD_PRI[c.key] != null ? MOD_PRI[c.key] : 30;
+      if (c.key === 'twincore' && p.weapons.length < 5) s = 10;
+      if (c.key === 'glass' && p.maxHp <= 300) s = 10;
+      const fam = new Set(p.weapons.map(w => FAMILY[w.key]).filter(Boolean)); if (p.crit >= 0.15) fam.add('CRIT');
+      if ((c.tags || []).some(t => fam.has(t))) s += 10;
+      return s;
+    }
+    if (c.kind === 'heal') return p.hp / p.maxHp < 0.6 ? 70 : 3;
+    if (c.kind === 'charge') return 25;
+    return 5;
+  }
+  function resolveCache(log) {
+    const G = NOVA.G, p = G.player, cards = G.cacheCards || [];
+    const sc = cards.map(c => scoreCache(c, p)), bi = cards.length ? argmax(sc) : -1;
+    const i = bi < 0 || sc[bi] < 15 ? -1 : bi;
+    log.push('cache' + G.cacheSrc + ':' + (i < 0 ? 'salvage' : cid(cards[i])));
+    NOVA.p2.pickCache(i);
+  }
+  function resolveLevelups(log) {                // every choice screen: level-ups, fork mode, caches
     const G = NOVA.G; let guard = 0;
-    while (G.state === 'levelup' && guard++ < 50) {
-      const p = G.player; let best = G.pendingCards[0], bs = -1;
-      for (const c of G.pendingCards) { const s = scoreCard(c, p); if (s > bs) { bs = s; best = c; } }
-      log.push(best.kind + (best.key ? ':' + best.key : ''));
-      NOVA.applyCard(best);
+    while ((G.state === 'levelup' || G.state === 'cache') && guard++ < 60) {
+      if (G.state === 'cache') { if (NOVA.p2) resolveCache(log); else break; }
+      else resolveLevelup(log);
     }
   }
 
@@ -356,7 +418,7 @@
       if (p.hp / p.maxHp < rec.minHpPct) rec.minHpPct = p.hp / p.maxHp;
       if (G.state === 'gameover') { rec.died = true; break; }
       if (S.firstLvlT == null && p.level > 1) S.firstLvlT = G.time;   // first level-up (roadmap 1.5: <= ~15 s)
-      if (G.state === 'levelup') { resolveLevelups(rec.cards); hpPrev = G.player.hp; }
+      if (G.state === 'levelup' || G.state === 'cache') { resolveLevelups(rec.cards); hpPrev = G.player.hp; }
       if (bf) {
         if (G.bossesAlive > 0) {
           if (bf.start == null) { bf.start = G.time; for (const e of G.enemies) if (e.boss && !e.dead) { bf.maxHp += e.maxHp; bf.ultra = bf.ultra || !!e.ultra; bf.name = bf.name || e.bossName || e.name || ''; } }
@@ -367,7 +429,7 @@
       if (G.state === 'victory') {
         rec.victory = true; rec.clearTime = G.clearTime; rec.clearBonus = G.clearBonus || 0; rec.expCoins = G.runCoins;
         if (bf && bf.end == null) bf.end = G.time;
-        if (opts.onVictory === 'continue' && NOVA.expeditionContinue) { NOVA.expeditionContinue(); hpPrev = G.player.hp; }
+        if (opts.onVictory === 'continue' && NOVA.expeditionContinue) { NOVA.expeditionContinue(); resolveLevelups(rec.cards); hpPrev = G.player.hp; }   // finale cache
         else { rec.extracted = true; if (NOVA.expeditionExtract) NOVA.expeditionExtract(); break; }
       }
       if (G.wave !== w0) break;   // the new wave's spawns (e.g. its boss) are booked to the new wave
@@ -423,5 +485,5 @@
       byType: rec.byType, modes: rec.modes, time: G.time, src: rec.src, bigHits: rec.bigHits,
     };
   }
-  window.__BOT = { S, decide, runWave, sheetDps, scoreCard, setMove };
+  window.__BOT = { S, decide, runWave, sheetDps, scoreCard, scoreCache, resolveLevelups, setMove };
 })();

@@ -27,6 +27,7 @@ const P = {
   store:'<path d="M5.5 8h13l-1 11h-11z" fill="currentColor" opacity=".14"/><path d="M5.5 8h13l-1 11h-11z"/><path d="M9 8a3 3 0 0 1 6 0"/>',
   refresh:'<path d="M19.5 9A7.2 7.2 0 1 0 20.4 14"/><path d="M20.6 4.4V9h-4.5"/>',
   lock:'<rect x="5.5" y="10.5" width="13" height="9" rx="2.2" fill="currentColor" opacity=".14"/><rect x="5.5" y="10.5" width="13" height="9" rx="2.2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/>',
+  ban:'<circle cx="12" cy="12" r="8" fill="currentColor" opacity=".14"/><circle cx="12" cy="12" r="8"/><path d="M6.4 6.4l11.2 11.2"/>',   // Phase 2: Banish (circle + slash)
   flag:'<path d="M6 21V4M6 5h11l-2.2 3.3L17 11.6H6"/>',
   power:'<path d="M13 3L5.5 13H10l-1 8 8.5-11H13z" fill="currentColor" opacity=".2"/><path d="M13 3L5.5 13H10l-1 8 8.5-11H13z"/>',
   clock:'<circle cx="12" cy="12" r="8.3" fill="currentColor" opacity=".12"/><circle cx="12" cy="12" r="8.3"/><path d="M12 7.4V12l3.2 2"/>',

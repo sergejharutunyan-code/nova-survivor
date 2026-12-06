@@ -85,10 +85,18 @@ const onVictory = args.onVictory === 'continue' ? 'continue' : 'extract';   // w
     firstLvlT: lastW.firstLvlT,
     bossFights: waves.filter(w => w.bossFight).map(w => Object.assign({ wave: w.wave }, w.bossFight)),
   };
-  const result = { onVictory, expedition, tune: args.tune || null, policy: +(args.policy || 4), root, profile, LV, seed, dt, startWave, ship, start, dead, stalled, deathWave: dead ? waves[waves.length - 1].wave : null,
+  // Phase 2 block: charges / mods at the end, the run-log record (finalizeRun writes it) and kill / damage by weapon
+  const p2 = await page.evaluate(() => {
+    const G = NOVA.G, out = { state: NOVA.p2 ? NOVA.p2.state() : null, killBy: G.killBy || null, dmgBy: G.dmgBy || null, rec: null };
+    try { NOVA.finalizeRun(); const l = NOVA.runLog(); out.rec = l[l.length - 1] || null; } catch (e) { out.err = String(e && e.message || e); }
+    if (out.state) out.state.cache = null;
+    return out;
+  }).catch(e => ({ err: String(e.message) }));
+  const result = { onVictory, expedition, p2, tune: args.tune || null, policy: +(args.policy || 4), root, profile, LV, seed, dt, startWave, ship, start, dead, stalled, deathWave: dead ? waves[waves.length - 1].wave : null,
                    lastWave: waves[waves.length - 1].wave, cleared: waves.some(w => w.victory), clearTime: (waves.find(w => w.victory) || {}).clearTime || null, gameTime: waves[waves.length - 1].time, wallSec: (Date.now() - t0) / 1000, errors, waves };
   fs.writeFileSync(out, JSON.stringify(result, null, 1));
   console.log(`EXPEDITION ${profile} s${seed}: ${expedition.outcome} at wave ${expedition.endWave} after ${(expedition.time / 60).toFixed(2)} min, coins ${Math.round(expedition.coins)}, first level-up ${expedition.firstLvlT == null ? '-' : expedition.firstLvlT.toFixed(1) + 's'}, bosses ${expedition.bossFights.map(b => 'w' + b.wave + ':' + b.dur.toFixed(0) + 's' + (b.killed ? '' : '!')).join(' ')}`);
+  if (p2 && p2.rec) { const r = p2.rec; console.log(`P2 ${profile} s${seed}: charges b${r.ch ? r.ch.b : '-'} l${r.ch ? r.ch.l : '-'} s${r.ch ? r.ch.s : '-'} rc${r.ch ? r.ch.rc : '-'} coin${r.ch ? r.ch.rcoin : '-'}, caches ${r.cache ? r.cache.length : 0}, forks ${(r.fork || []).map(f => f[0] + '.' + f[1]).join(' ') || '-'}, mods ${(r.mods || []).join(' ') || '-'}, decisions ${r.dec} gapMax ${r.gapMax}s gapMed ${r.gapMed}s`); }
   console.log(`DONE ${profile} s${seed}: ${dead ? 'DIED at wave ' + result.deathWave : stalled ? 'STALLED at wave ' + result.lastWave : 'reached wave ' + result.lastWave}${result.cleared ? ' (expedition cleared at ' + Math.round(result.clearTime) + 's)' : ''} in ${result.wallSec.toFixed(0)}s wall; errors=${errors.length}`);
   await browser.close();
 })().catch(e => { console.error('BOT FAILURE:', e.stack || e.message); process.exit(1); });
