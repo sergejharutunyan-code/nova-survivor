@@ -81,12 +81,13 @@ Run-log export works (manual). A 60-wave soak shows zero console errors (bot).
 
 - [x] 1.1 A 40-wave **expedition**: four sectors, with the **ultimate boss at wave 40 as the
       finale**. Add a victory screen and a first-clear unlock, then a choice to extract or continue
-      into Endless, which keeps today's scaling.
+      into Endless, which keeps today's scaling (Endless boss HP uses the Phase 0 curve x1.5, not the
+      expedition retune; still a pure function of the wave).
 - [x] 1.2 Patterned sector bosses, using lighter, telegraphed versions of the ultimate patterns: one
       per sector theme.
 - [x] 1.3 Wave-skip tiers at sector starts (11, 21, 31), or start at any cleared sector.
 - [x] 1.4 Retune coins per expedition and re-pace the lifetime quests (Ascendant L53, Boss Hunter 144).
-  Done: Ascendant now ends at L45, Boss Hunter at 66 bosses, and a +50% clear bonus. COIN_YIELD is unchanged; review it in the coin-tuning step.
+  Done: Ascendant now ends at L45, Boss Hunter at 66 bosses, and a +10% clear bonus (was +50%, which lifted whole-expedition coins/min ~50% over Phase 0). COIN_YIELD is unchanged; review it in the coin-tuning step.
 - [x] 1.5 First-session pass:
       - first level-up within about 15 seconds
       - a guaranteed reward at the first boss
@@ -110,6 +111,13 @@ device test).
   ultimate lasts 81 s. Boss HP rose: `TUNE` bossHp 5.5, bossEase 0.7, ultraHp 1.7.
 - **Coins:** coins per minute over waves 1-30 are within 1% of Phase 0 on the same bot. The first level-up
   on a fresh save comes at 13 s.
+- **Coins over the whole expedition (tracked target: mid within ~15% of Phase 0):** with the +50% clear bonus,
+  mid earned 742/min vs 489 (+52%). With +10% the same runs give about 545/min (+11%); strong saves stay ~+25%
+  higher because the longer ultimate drops a bigger hoard.
+- **Review fixes:** boss telegraphs are now >= 1.0 s of game time (>= 0.6 s real at 1.67x); the Crimson Ram
+  really stands still while winding up. Both make sector bosses slightly easier: median mid boss fights at
+  waves 10/20/30 fell to about 22-33 / 33-61 / 13-22 s. Mid finale clear rate over 24 seeds: 63% vs 75% before
+  the fixes; the extra deaths are swarm waves 24-30 with weak builds, not bosses (seed divergence).
 - **Still open:** the owner's phone frame-rate test.
 
 ## Phase 1b — Validate the default speed  `[ ]`  (~1 week)

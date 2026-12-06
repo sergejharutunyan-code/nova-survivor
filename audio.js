@@ -87,16 +87,20 @@ Music.duck = function (k) { k = +k; duckK = isFinite(k) ? Math.max(0, Math.min(1
 
 // ------------------------------------------------------------------ unlock on the first gesture
 var GESTURES = ['pointerdown', 'touchstart', 'touchend', 'mousedown', 'keydown', 'click'];
+// WebKit (iOS) also reports 'interrupted' after a call / Siri / lock: anything but running or closed is resumable
+function needsResume(c) { return !!c && c.state !== 'running' && c.state !== 'closed'; }
+Music.needsResume = needsResume;
 function unlock() {
   var c = ensureCtx(); if (!c) return;
-  try { if (c.state === 'suspended' && c.resume) c.resume(); } catch (e) {}
+  var was = c.state;
+  try { if (needsResume(c) && c.resume && !hidden) { c.resume(); if (unlocked && was !== 'running') resync(); } } catch (e) {}
   if (!unlocked) {
     unlocked = true;
     try { var b = c.createBuffer(1, 1, 22050), s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start(0); } catch (e) {}   // iOS unlock
     if (want.name && !cur) startTrack(want.name, want.theme);
   }
   ensureTimer();
-  if (c.state === 'running') GESTURES.forEach(function (ev) { window.removeEventListener(ev, unlock, true); });
+  // listeners stay attached: a later tap must be able to revive a context iOS interrupted (cost: one state check)
 }
 GESTURES.forEach(function (ev) { window.addEventListener(ev, unlock, true); });
 document.addEventListener('visibilitychange', function () {
@@ -104,7 +108,7 @@ document.addEventListener('visibilitychange', function () {
   if (!ctx) return;
   try {
     if (hidden) { if (ctx.suspend && ctx.state === 'running') ctx.suspend(); }
-    else if (unlocked && ctx.resume && ctx.state === 'suspended') { ctx.resume(); resync(); }
+    else if (unlocked && ctx.resume && needsResume(ctx)) { ctx.resume(); resync(); }
   } catch (e) {}
   applyLevels(true); ensureTimer();
 });
@@ -351,7 +355,7 @@ Music.sting = function (name) {
 var coinT = 0, coinN = 0;
 Music.sfx = function (name, arg) {
   var c = ensureCtx(); if (!c || !sfxBus || sfxMuted || sfxVol <= 0) return false;
-  try { if (c.state === 'suspended' && c.resume) c.resume(); } catch (e) {}
+  try { if (needsResume(c) && c.resume && !hidden) c.resume(); } catch (e) {}
   var t = c.currentTime + 0.005, o = sfxBus, i;
   st.sfx++;
   switch (name) {

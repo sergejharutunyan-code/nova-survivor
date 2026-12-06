@@ -106,8 +106,14 @@ measures reaching wave 40).
 
 The change is three `TUNE` values: `bossHp` 2.2 → 5.5, `bossEase` 0.6 → 0.7 and `ultraHp` 1.0 → 1.7. Boss HP
 rises x1.9 at wave 10, x2.3 at waves 20-30, x2.5 at 40 and later, and the wave-40 ultimate rises x4.2.
-`bossHpK(w)` is still a pure function of the wave. Pattern damage, the victory reward (+50% of run coins, plus
+`bossHpK(w)` is still a pure function of the wave. Pattern damage, the victory reward (then +50% of run coins, plus
 3 keys and 100 gems on the first clear) and `COIN_YIELD` are unchanged.
+
+Review follow-up: the clear bonus is now +10% (the +50% lifted mid coins/min over the whole expedition from 489 to
+742; +10% gives about 545). Endless (wave 41+) boss HP uses the Phase 0 curve x1.5 and ultimates x1.0 there, so
+the retune applies to the expedition only. Sector-boss telegraphs are >= 1.0 s of game time, and `spdMul = 0`
+now really stops a boss (it used to fall back to 1). Re-measured mid seeds 13-24: this build 75% clear, the
+previous build 83%; seeds 1-12: 50% vs 67% (deaths in swarm waves 24-30, not boss fights).
 
 | mid save (12 seeds) | Phase 0 | before (92d5e27) | after | target |
 |---|---|---|---|---|

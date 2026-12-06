@@ -122,13 +122,15 @@ function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save));
 
 // ------------------------------------------------------------------ audio (tiny synth, lazy)
 let actx = null;
+// any state but running/closed is resumable (iOS WebKit uses 'interrupted' after calls / Siri / lock)
+function audioNeedsResume(c) { return !!c && c.state !== 'running' && c.state !== 'closed' && !document.hidden; }
 function beep(freq, dur=0.06, type='square', vol=0.04) {
   if (save.muted) return;
   vol *= sfxVolume();                       // Settings: effects volume (0..1)
   if (vol <= 0) return;
   try {
     if (!actx) actx = (window.Music && Music.context && Music.context()) || new (window.AudioContext || window.webkitAudioContext)();
-    if (actx.state === 'suspended') actx.resume();
+    if (audioNeedsResume(actx)) actx.resume();
     const o = actx.createOscillator(), g = actx.createGain();
     o.type = type; o.frequency.value = freq;
     g.gain.value = vol;
@@ -363,7 +365,7 @@ function pointerDown(e) {
   if (G.state !== 'play') return;
   const t = e.touches ? e.touches[0] : e;
   input.active = true; input.sx = input.cx = t.clientX; input.sy = input.cy = t.clientY;
-  if (actx && actx.state === 'suspended') actx.resume();
+  if (audioNeedsResume(actx)) actx.resume();
 }
 function pointerMove(e) {
   if (!input.active) return;
@@ -699,9 +701,16 @@ function spawnEnemy(w, type, director) {
 }
 // boss toughness vs a basic enemy of the same wave (×E_DEF.boss.hp): eased for the first bosses
 // (×0.65 at wave 10, ×0.82 at 20, ×0.91 at 30 …) — still a pure function of the wave
-function bossHpK(w) { return TUNE.bossHp * (1 - TUNE.bossEase * Math.exp(-(Math.max(10, w) - 10) / 15)); }
+// Endless (wave 41+) keeps the Phase 0 curve (2.2 / 0.6, ultimates x1.0) times a flat x1.5, so post-expedition
+// bosses do not carry the 2.5x expedition retune into the long tail. Still a pure function of the wave.
+const ENDLESS_BOSS_FROM = 41, ENDLESS_BOSS_K = 1.5;
+function bossHpK(w) {
+  if (w >= ENDLESS_BOSS_FROM) return ENDLESS_BOSS_K * 2.2 * (1 - 0.6 * Math.exp(-(w - 10) / 15));
+  return TUNE.bossHp * (1 - TUNE.bossEase * Math.exp(-(Math.max(10, w) - 10) / 15));
+}
 const BOSS_HP_K = TUNE.bossHp;
 const ULTRA_HP_K = TUNE.ultraHp;      // ultimates: extra toughness on top (they already have 3000-4400 base HP ×MEGA_HP)
+function ultraHpK(w) { return w >= ENDLESS_BOSS_FROM ? 1 : ULTRA_HP_K; }
 function spawnBoss() {
   const b = spawnEnemy(G.wave, 'boss');
   b.hp = b.maxHp = E_DEF.boss.hp * difficultyScale(G.wave) * bossHpK(G.wave);
@@ -770,7 +779,7 @@ function spawnBossEvent() {
     let { keys, asc } = ultraComboFor(u);
     if (u < ULTRA_BOSSES.length) keys = [(u + (G.runSeed || 0)) % ULTRA_BOSSES.length];
     G.ultraIndex = u + 1;
-    const hs = difficultyScale(w) * bossHpK(w) * ULTRA_HP_K * (1 + asc*0.6);
+    const hs = difficultyScale(w) * bossHpK(w) * ultraHpK(w) * (1 + asc*0.6);
     keys.forEach((idx, k) => spawnUltra(ULTRA_BOSSES[idx], hs, (k/keys.length)*TAU + rand(-0.3,0.3)));
     const names = keys.map(i => ULTRA_BOSSES[i].name);
     const title = ico('boss',16) + (keys.length > 1 ? ' ULTIMATE: ' + names.join(' + ') : ' ULTIMATE BOSS: ' + names[0]);
@@ -816,16 +825,17 @@ function updateUltraAttack(e, p, dt, a) {
 // Every sector boss (waves 10, 20, 30, 50 ... - ultimates keep their own patterns) fights with ONE telegraphed
 // pattern picked by the sector theme (theme = sectorOf(w) % 6). They are lighter versions of the ultimate
 // mechanics. Rules:
-//  - every attack is announced by a readable telegraph of >= 0.6 s of game time (at 1.0x: 0.8-1.1 s)
+//  - every attack is announced by a readable telegraph of >= 1.0 s of game time, so it still lasts >= 0.6 s of
+//    real time at the premium 1.67x Fast Forward (telegraphs stay in game time: difficulty = f(wave) only)
 //  - damage = boss base damage x dmgMult(w) x k, and one hit never exceeds a share of max HP (<= TUNE.blastCap)
 //  - cooldowns depend on the wave only (one step faster per 6-sector loop); difficulty stays a function of the wave
 const SECTOR_BOSSES = [
   { key:'summon', name:'Rim Marauder', hint:'calls in escorts - thin them out',           color:'#b56bff', cd:7.0, tele:1.0 },
-  { key:'radial', name:'Ion Warden',   hint:'radial volleys - slip through the gap',      color:'#3df0ff', cd:3.4, tele:0.9 },
-  { key:'charge', name:'Crimson Ram',  hint:'charges down the red lane - sidestep',       color:'#ff4d5e', cd:3.6, tele:0.9 },
-  { key:'pull',   name:'Void Maw',     hint:'gravity pull - thrust away from it',         color:'#a77bff', cd:6.5, tele:0.8 },
+  { key:'radial', name:'Ion Warden',   hint:'radial volleys - slip through the gap',      color:'#3df0ff', cd:3.4, tele:1.0 },
+  { key:'charge', name:'Crimson Ram',  hint:'charges down the red lane - sidestep',       color:'#ff4d5e', cd:3.6, tele:1.0 },
+  { key:'pull',   name:'Void Maw',     hint:'gravity pull - thrust away from it',         color:'#a77bff', cd:6.5, tele:1.0 },
   { key:'mines',  name:'Forge Tyrant', hint:'mines around you - step out of the circles', color:'#ff9a3c', cd:6.5, tele:0.4 },
-  { key:'beam',   name:'Horizon Eye',  hint:'sweeping beam - get outside the arc',        color:'#ff4d8d', cd:5.5, tele:0.9 },
+  { key:'beam',   name:'Horizon Eye',  hint:'sweeping beam - get outside the arc',        color:'#ff4d8d', cd:5.5, tele:1.0 },
 ];
 // mines: the boss's 0.4 s cast is followed by each mine's own 1.1 s fuse ring, so the warning is 1.1 s
 const BP_FIRST_CD = 2.2, BP_MINE_FUSE = 1.1, BP_MINE_R = 58, BP_PULL_R = 480, BP_BEAM_LEN = 600, BP_CHARGE_SPD = 600, BP_CHARGE_T = 0.45;
@@ -1574,7 +1584,7 @@ function update(dt) {
       }
       e.x += e.knock.x*KD.knockS; e.y += e.knock.y*KD.knockS;
     } else {
-      const sp = e.spd * (e.spdMul || 1);                 // ultimate chargers lunge fast
+      const sp = e.spd * (e.spdMul == null ? 1 : e.spdMul);              // ultimate chargers lunge fast
       e.x += Math.cos(a)*sp*dt*move + e.knock.x*KD.knockS;
       e.y += Math.sin(a)*sp*dt*move + e.knock.y*KD.knockS;
     }
@@ -2093,6 +2103,14 @@ function toast(msg, ms=1200, prio=false) {
   if (prio) toastPrioUntil = now + ms;
   const el = $('toast'), mm = /^\s*(<svg[\s\S]*?<\/svg>)\s*([\s\S]*)$/.exec(String(msg));
   el.innerHTML = mm ? mm[1] + '<span>' + mm[2] + '</span>' : '<span>' + msg + '</span>';
+  // placement: on the menu the toast goes to the top (it would cover the tiles it points to); in a run it lifts
+  // above the first-run controls hint while that card is up
+  const vis = (id) => { const x = $(id); return !!x && !x.classList.contains('hidden'); };
+  const onMenu = vis('menu') && !vis('hud');
+  let modal = false; if (onMenu) document.querySelectorAll('.screen.overlay').forEach(o => { if (!o.classList.contains('hidden')) modal = true; });
+  el.classList.toggle('top', onMenu && modal);                      // above a popup's card
+  el.classList.toggle('top-menu', onMenu && !modal);                // over the logo, below the wallet bar
+  el.classList.toggle('above-hint', vis('hud') && vis('ctrlHint'));
   el.classList.remove('hidden');
   clearTimeout(toastT); toastT = setTimeout(()=>el.classList.add('hidden'), ms);
 }
@@ -2133,7 +2151,7 @@ function startRun() {
   if (isBossWave(startWave)) { G.bossWave = true; spawnBossEvent(); announceWave(startWave, true, true); }
   else announceWave(startWave, false, true);
   prewarmBossFor(startWave);
-  if (actx && actx.state==='suspended') actx.resume();
+  if (audioNeedsResume(actx)) actx.resume();
   rlStart(startWave);
   expRunStart();                                 // expedition flags + first-run controls hint (1.1/1.5)
 }
@@ -2160,6 +2178,7 @@ function finalizeRun() {
   G.finalized = true;
   const earned = Math.round(G.runCoins);
   save.coins += earned;
+  save.pendingRun = null;                        // the victory-screen safety bank is now superseded
   if (G.time > save.best.time) save.best.time = G.time;
   if (G.kills > save.best.kills) save.best.kills = G.kills;
   G.outcome = expOutcome();                      // extracted / endless / fell / surrender (1.1)
@@ -3379,10 +3398,24 @@ function applyQualityLevel(level) {
   return changed;
 }
 function setQualityMode(mode) {
+  const prev = QA.mode;
   QA.mode = (mode === 'high' || mode === 'medium' || mode === 'low') ? mode : 'auto';
   QA.win.length = 0; QA.upHold = 0; QA.upWait = 8; QA.lastChange = QA.clock;
-  applyQualityLevel(QA.mode === 'auto' ? QA.level : GFX_FIXED[QA.mode]);
+  // back to Auto from a fixed level: start at High and let the step-down logic find the device's level
+  applyQualityLevel(QA.mode === 'auto' ? (prev === 'auto' ? QA.level : 0) : GFX_FIXED[QA.mode]);
   renderGfxSeg();
+}
+// The display's own cadence: the smallest 0.5 s bucket average of the last 60 s (reset on window resize /
+// visibility change). A phone capped at 30 Hz (iOS Low Power Mode, Android battery saver) has period ~33 ms
+// and is NOT slow; a device that drops from its 16.7 ms cadence to 30 ms is.
+var Q_PERIOD_WIN = 60, Q_HEAVY_FRAC = 0.6, Q_HEAVY_MS = 14;
+QA.pHist = []; QA.period = 0;
+function qualityResetPeriod() { QA.pHist.length = 0; QA.period = 0; }
+function qualityPeriod(avg) {
+  const h = QA.pHist; h.push([QA.clock, avg]);
+  while (h.length && QA.clock - h[0][0] > Q_PERIOD_WIN) h.shift();
+  let m = Infinity; for (const x of h) if (x[1] < m) m = x[1];
+  return (QA.period = m);
 }
 // one sample per rendered frame: intervalMs = time since the previous frame, busyMs = update + render time
 function qualitySample(intervalMs, busyMs) {
@@ -3392,16 +3425,24 @@ function qualitySample(intervalMs, busyMs) {
   if (QA.warm > 0) { QA.warm -= s; return; }                   // settle after (re)entering play
   QA.bT += s; QA.bSum += intervalMs; QA.bBusy += busyMs || 0; QA.bN++;
   if (QA.bT < Q_BUCKET) return;
-  QA.win.push([QA.bSum / QA.bN, QA.bBusy / QA.bN]); if (QA.win.length > Q_WIN) QA.win.shift();
+  const bAvg = QA.bSum / QA.bN;
+  QA.win.push([bAvg, QA.bBusy / QA.bN]); if (QA.win.length > Q_WIN) QA.win.shift();
   QA.bT = 0; QA.bSum = 0; QA.bBusy = 0; QA.bN = 0;
+  const period = qualityPeriod(bAvg);
   let a = 0, b = 0; for (const w of QA.win) { a += w[0]; b += w[1]; }
   QA.avgMs = a / QA.win.length; QA.busyMs = b / QA.win.length;
   if (QA.mode !== 'auto' || QA.win.length < Q_WIN) return;
-  if (QA.avgMs > Q_DOWN_MS && QA.level < QUALITY_LEVELS.length - 1 && QA.clock - QA.lastChange >= 3) {
+  // DOWN: frames are slow AND either the CPU is really loaded, or the cadence fell well below what this
+  // display showed recently (GPU-bound drops). A steady refresh cap with spare time per frame never steps down.
+  const heavy = QA.busyMs > Q_HEAVY_FRAC * QA.avgMs || QA.busyMs > Q_HEAVY_MS;
+  const dropped = QA.avgMs > Math.max(Q_DOWN_MS, period * 1.25);
+  // UP: frames hold the display's own cadence (or ~60 fps) with comfortable busy time
+  const atCadence = QA.avgMs < Q_UP_MS || QA.avgMs <= period * 1.1;
+  if (QA.avgMs > Q_DOWN_MS && (heavy || dropped) && QA.level < QUALITY_LEVELS.length - 1 && QA.clock - QA.lastChange >= 3) {
     if (QA.clock - QA.lastUp < 20) QA.upWait = Math.min(120, QA.upWait * 2);   // the last step-up didn't hold
     applyQualityLevel(QA.level + 1); QA.downs++;
     QA.lastChange = QA.clock; QA.win.length = 0; QA.upHold = 0; renderGfxSeg();
-  } else if (QA.level > 0 && QA.avgMs < Q_UP_MS && QA.busyMs < Q_UP_BUSY) {
+  } else if (QA.level > 0 && atCadence && QA.busyMs < Q_UP_BUSY) {
     QA.upHold += Q_BUCKET;
     if (QA.upHold >= QA.upWait && QA.clock - QA.lastChange >= QA.upWait) {
       applyQualityLevel(QA.level - 1); QA.ups++;
@@ -3409,6 +3450,10 @@ function qualitySample(intervalMs, busyMs) {
     }
   } else QA.upHold = 0;
 }
+try {
+  window.addEventListener('resize', qualityResetPeriod);
+  document.addEventListener('visibilitychange', qualityResetPeriod);
+} catch (_) {}
 function qualityFrame(rawMs, busyMs) {
   const play = G.state === 'play';
   if (play && !QA.wasPlay) { QA.warm = 1; QA.win.length = 0; QA.bT = QA.bSum = QA.bBusy = QA.bN = 0; }
@@ -3419,7 +3464,7 @@ function qualityInfo() {
   const L = QUALITY_LEVELS[QA.level];
   return { mode:QA.mode, level:QA.level, name:L.name, renderScale, fxDetail: (typeof FX !== 'undefined') ? FX.detail : null,
            particleCap:L.cap, touchCap: TOUCH_UI ? Math.min(TUNE.capMaxTouch, qTouchCap) : null, avgMs:+QA.avgMs.toFixed(2),
-           busyMs:+QA.busyMs.toFixed(2), downs:QA.downs, ups:QA.ups, upWait:QA.upWait };
+           busyMs:+QA.busyMs.toFixed(2), periodMs:+(isFinite(QA.period) ? QA.period : 0).toFixed(2), downs:QA.downs, ups:QA.ups, upWait:QA.upWait };
 }
 function renderGfxSeg() {
   const row = $('setGfxRow'); if (!row) return;
@@ -3761,7 +3806,8 @@ function novaPhase0Exports() {
 // commitRun/rlFinish store G.outcome · renderStats → expRecordCards/expLogTag · renderReviveButtons/updateRerollBtn →
 // earlyRuns · claimBtn → expMenuRefresh · metaBtn → expClearUpgradeDot · wave skip (1.3) lives in SHOPS.
 const EXPEDITION_WAVES = 40;
-const EXP_CLEAR_BONUS = 0.5;                  // clearing pays +50% of the coins earned this run (skip starts earn less)
+const EXP_CLEAR_BONUS = 0.1;                  // clearing pays +10% of the coins earned this run (skip starts earn less;
+                                              // 0.5 lifted whole-expedition coins/min ~50% over Phase 0)
 const FIRST_CLEAR = { keys: 3, gems: 100 };   // first-ever clear (also marks Endless as unlocked in the save)
 const FIRST_BOSS_KEYS = 1;                    // 1.5: bonus Crate Key at the first-ever boss kill
 const EARLY_RUNS = 2;                         // 1.5: no gem offers / premium nudges before run 3
@@ -3803,6 +3849,21 @@ function expSkipMigrate() {
 }
 expNorm();
 expSkipMigrate();
+// a cleared expedition whose results screen never got its Collect (app killed / reloaded on the victory screen)
+let expRecovered = 0;
+(function expBankPending() {
+  const r = save.pendingRun;
+  if (r && typeof r === 'object') {
+    const c = Math.round(+r.coins);
+    if (isFinite(c) && c > 0) { save.coins = (+save.coins || 0) + c; expRecovered = c; }
+    const t = +r.time; if (isFinite(t) && save.best && t > (save.best.time || 0)) save.best.time = t;
+  }
+  if (r !== undefined && r !== null) { save.pendingRun = null; persist(); }
+})();
+if (expRecovered > 0) setTimeout(() => {
+  toast(ico('coin', 15) + ' Banked <b>+' + fmt(expRecovered) + '</b> ' + ico('coin', 13) + ' from your last expedition clear.', 3600, true);
+  refreshWallet();
+}, save.skipNotice ? 7200 : 2600);
 setTimeout(() => {                          // one-time note about the skip migration
   const n = save.skipNotice; if (!n || typeof n !== 'object') return;
   save.skipNotice = null; persist();
@@ -3876,6 +3937,9 @@ function expVictory() {
   }
   if (rec.first) { X.firstClear = Date.now(); grantCrateKeys(FIRST_CLEAR.keys); save.gems += FIRST_CLEAR.gems; }
   G.victoryRec = rec;
+  // the clear is recorded now, so the run's coins must survive an app kill on the victory screen:
+  // a pending bank is stored with it and cleared by finalizeRun (banked at the next boot if it is still there)
+  save.pendingRun = { coins: Math.max(0, Math.round(G.runCoins)), time: G.time, ts: Date.now() };
   persist(); refreshWallet(); hideToast();
   expCelebrate();
 }

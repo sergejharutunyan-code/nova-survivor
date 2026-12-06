@@ -493,6 +493,65 @@ h2.danger{color:#ff6b78;text-shadow:0 0 24px rgba(255,77,94,.35);}
 .go-stats b{font-family:var(--font-display);font-size:24px;font-weight:700;letter-spacing:.02em;display:inline-flex;align-items:center;gap:6px;justify-content:center;}
 #goCoins{color:var(--coin);}
 #reviveBtn .cost{color:#13394a;background:rgba(255,255,255,.35);}
+/* ---- Phase 1a (roadmap 1.1/1.3/1.5): expedition victory, results titles, HUD progress, controls hint, upgrade dot ---- */
+h2.win{color:#ffd36a;text-shadow:0 0 26px rgba(255,190,80,.4);display:flex;flex-direction:column;align-items:center;gap:2px;}
+h2.win .sic{color:#ffd36a;}
+.win-eyebrow{color:#ffd36a;}
+h2 .go-sub{display:block;font-size:.46em;letter-spacing:.2em;color:var(--dim);font-weight:600;margin-top:4px;}
+#victory{z-index:28;}
+.v-card{gap:11px;border-color:rgba(255,211,106,.35);
+  box-shadow:inset 0 1px 0 rgba(255,240,200,.12),0 0 0 1px rgba(255,211,106,.08),0 24px 70px rgba(0,0,0,.55),0 0 60px rgba(255,190,80,.10);}
+.v-card h2{font-size:clamp(25px,7.4vw,36px);line-height:1.05;}
+.v-tags{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;}
+.v-tags .tag{font-family:var(--font-display);font-size:11px;font-weight:700;letter-spacing:.14em;padding:3px 9px;border-radius:999px;
+  border:1px solid var(--hair2);background:rgba(255,255,255,.04);margin:0;}
+.bl-clear{color:#ffd36a!important;} .bl-ship{color:var(--ice)!important;}
+.v-stats{margin:0;}
+.v-stats b{font-size:22px;}
+#vCoins{color:var(--coin);}
+.v-weapons{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;}
+.v-wpn{display:inline-flex;align-items:center;gap:4px;padding:4px 8px 4px 6px;border-radius:10px;border:1px solid var(--hair);
+  background:rgba(255,255,255,.035);color:var(--ice);}
+.v-wpn i{font-style:normal;font-family:var(--font-display);font-size:11px;font-weight:700;color:var(--dim);letter-spacing:.06em;}
+.v-wpn.evo{border-color:rgba(255,176,58,.45);color:var(--r-legend);} .v-wpn.evo i{color:var(--r-legend);}
+.v-rewards{list-style:none;width:100%;display:flex;flex-direction:column;gap:6px;}
+.v-rewards li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;border-radius:12px;text-align:left;
+  background:rgba(255,211,106,.06);border:1px solid rgba(255,211,106,.18);font-size:13px;font-weight:600;}
+.v-rewards li small{display:block;font-size:11px;color:var(--dim);font-weight:500;}
+.v-rewards li b{font-family:var(--font-display);font-size:15px;font-weight:700;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;}
+.v-rewards li b.c{color:var(--coin);}
+.v-rewards li.first{background:linear-gradient(90deg,rgba(255,176,58,.18),rgba(255,107,208,.10));border-color:rgba(255,176,58,.5);}
+.v-rewards li.first > span{color:#ffd36a;letter-spacing:.06em;}
+.v-rewards li.dim{background:rgba(255,255,255,.03);border-color:var(--hair);color:var(--dim);}
+#vExtract small{font-size:11px;font-weight:700;opacity:.7;letter-spacing:.06em;margin-left:4px;}
+.v-endless{border-color:rgba(95,227,255,.4);color:var(--ice);}
+.v-note{font-size:11.5px;color:var(--faint);line-height:1.45;max-width:340px;}
+.wave-of{font-family:var(--font-display);font-size:.8em;font-weight:600;color:var(--dim);margin-left:1px;letter-spacing:.04em;}
+.chip.endless .wave-of{color:var(--ice);letter-spacing:.1em;}
+.ctrl-hint{position:absolute;left:50%;bottom:calc(var(--sab) + 13%);transform:translateX(-50%);z-index:14;pointer-events:none;
+  width:min(420px,calc(100vw - 32px));box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center;padding:14px 16px;border-radius:16px;
+  background:rgba(8,12,19,.78);border:1px solid var(--hair2);box-shadow:0 12px 30px rgba(0,0,0,.4);animation:hintPulse 2.2s var(--ease) infinite;}
+.ctrl-hint .ch-ico .sic{color:var(--amber);}
+.ctrl-hint b{font-family:var(--font-display);font-size:16px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--txt);}
+.ctrl-hint small{font-size:12px;color:var(--dim);line-height:1.4;}
+.ctrl-hint.hidden{display:none;}
+.toast.above-hint{bottom:calc(var(--sab) + 13% + 128px);}
+.toast.top{top:calc(var(--sat) + 10px);bottom:auto;}
+.toast.top-menu{top:calc(var(--sat) + 70px);bottom:auto;}
+@keyframes hintPulse{0%,100%{box-shadow:0 12px 30px rgba(0,0,0,.4),0 0 0 0 rgba(255,154,60,.0);}50%{box-shadow:0 12px 30px rgba(0,0,0,.4),0 0 0 6px rgba(255,154,60,.14);}}
+#metaBadge{position:absolute;top:8px;right:8px;margin:0;}
+.ws-sector{font-size:.72em;color:var(--faint);letter-spacing:.12em;margin-left:2px;}
+@media (max-width:370px){ .ws-sector{display:none;} }
+@media (max-height:860px){ .v-card{gap:9px;padding-top:20px;padding-bottom:16px;} .v-card h2 > .i{display:none;} .v-stats div{padding:9px 6px;} }
+@media (max-height:700px){
+  .v-card{gap:7px;padding:16px 14px 14px;} .v-card h2{font-size:24px;}
+  .v-stats{grid-template-columns:repeat(4,1fr);gap:6px;} .v-stats div{padding:7px 4px;gap:2px;}
+  .v-stats span{font-size:9px;letter-spacing:.1em;} .v-stats b{font-size:16px;gap:3px;} .v-stats b .sic{width:13px;height:13px;}
+  .v-rewards{gap:5px;} .v-rewards li{padding:7px 10px;font-size:12.5px;} .v-note{display:none;}
+  #victory .btn{padding:11px 14px;}
+}
+@media (max-width:400px){ #vExtract small{display:none;} }
+.wave-of{margin-left:-3px;}
 .pause-card{gap:10px;}
 .pause-card h2{font-size:clamp(28px,8vw,38px);margin-bottom:6px;}
 .daily-card{width:min(460px,100%);}
@@ -655,6 +714,14 @@ h2.danger{color:#ff6b78;text-shadow:0 0 24px rgba(255,77,94,.35);}
 .set-range input[type=range]:disabled{opacity:.4;}
 .set-range output{flex:0 0 46px;text-align:right;font-family:var(--font-display);font-weight:700;font-size:13px;color:var(--amber);}
 .set-about{font-family:var(--font-display);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);text-align:center;line-height:1.5;}
+/* ---- Phase 1a (1.7): graphics quality segmented control ---- */
+.set-gfx{flex-wrap:wrap;row-gap:8px;cursor:default;}
+.set-gfx .set-txt{flex:1 1 100%;}
+.gfx-seg{display:flex;width:100%;gap:4px;padding:3px;border-radius:11px;border:1px solid var(--hair2);background:rgba(3,5,10,.5);}
+.gfx-seg button{flex:1;min-width:0;height:32px;border:0;border-radius:8px;cursor:pointer;background:transparent;color:var(--dim);
+  font-family:var(--font-display);font-size:12.5px;font-weight:700;letter-spacing:.05em;transition:background .2s,color .2s;}
+.gfx-seg button.on{background:linear-gradient(180deg,#ffb468,#ff7a2a);color:#1a0e04;}
+.gfx-seg button:focus-visible{outline:2px solid var(--ice);outline-offset:1px;}
 .runlog-box{display:flex;flex-direction:column;align-items:stretch;gap:8px;width:var(--content);padding:12px;border-radius:12px;
   border:1px solid var(--hair);background:rgba(14,19,30,.6);text-align:left;}
 .runlog-info{font-size:12.5px;line-height:1.45;color:var(--dim);}
@@ -790,7 +857,7 @@ h2.danger{color:#ff6b78;text-shadow:0 0 24px rgba(255,77,94,.35);}
           <div class="bar xp"><div id="xpFill" class="fill"></div><span id="xpText">Lv 1</span></div>
         </div>
         <div class="hud-stats">
-          <span class="chip wave"><span class="i" data-ico="fastforward" data-size="14"></span><span class="lbl">Wave</span><b id="waveChip">1</b></span>
+          <span class="chip wave"><span class="i" data-ico="fastforward" data-size="14"></span><span class="lbl">Wave</span><b id="waveChip">1</b><small id="waveOf" class="wave-of">/40</small></span>
           <span class="chip time"><span class="i" data-ico="clock" data-size="14"></span><b id="timeText">0:00</b></span>
           <span class="chip coin"><span class="i" data-ico="coin" data-size="14"></span><b id="coinRun">0</b></span>
           <span class="chip kill"><span class="i" data-ico="skull" data-size="14"></span><b id="killText">0</b></span>
@@ -798,6 +865,8 @@ h2.danger{color:#ff6b78;text-shadow:0 0 24px rgba(255,77,94,.35);}
         </div>
       </div>
       <div id="waveBanner" class="wave-banner"></div>
+      <!-- first-run controls hint (roadmap 1.5): game.js hides it on the first movement -->
+      <div id="ctrlHint" class="ctrl-hint hidden" aria-live="polite"><span class="ch-ico i" data-ico="target" data-size="22"></span><b><span class="hint-touch">Touch &amp; drag to steer</span><span class="hint-keys">Steer with WASD / arrows</span></b><small>Weapons fire on their own · grab the XP gems to level up</small></div>
       <button id="speedBtn" class="round-btn speed-btn" aria-label="Game speed">1x</button>
       <button id="pauseBtn" class="round-btn" aria-label="Pause"><span class="i" data-ico="pause"></span></button>
     </div>
@@ -825,7 +894,7 @@ h2.danger{color:#ff6b78;text-shadow:0 0 24px rgba(255,77,94,.35);}
           <label class="ws-toggle"><input type="checkbox" id="skipToggle" checked /> <span>Skip</span></label>
           <div class="ws-stepper">
             <button id="waveDown" class="ws-btn" aria-label="Earlier start wave"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg></button>
-            <span class="ws-label">Start · Wave <b id="startWaveVal">1</b></span>
+            <span class="ws-label">Start · Wave <b id="startWaveVal">1</b> <small id="startSectorVal" class="ws-sector">Sector 1</small></span>
             <button id="waveUp" class="ws-btn" aria-label="Later start wave"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 6l6 6-6 6"/></svg></button>
           </div>
         </div>
@@ -835,7 +904,7 @@ h2.danger{color:#ff6b78;text-shadow:0 0 24px rgba(255,77,94,.35);}
             <button id="hangarBtn" class="btn tile"><span class="i" data-ico="rocket" data-size="20"></span><span class="t-label">Hangar</span><span id="shipTag" class="lvltag"></span></button>
             <button id="goalsBtn" class="btn tile"><span class="i" data-ico="quests" data-size="20"></span><span class="t-label">Missions</span><span class="t-sub">Daily · Lifetime</span><span id="goalsBadge" class="badge hidden"></span></button>
             <button id="statsBtn" class="btn tile"><span class="i" data-ico="stats" data-size="20"></span><span class="t-label">Loadout</span><span class="t-sub">Stats · Records</span></button>
-            <button id="metaBtn" class="btn tile"><span class="i" data-ico="upgrades" data-size="20"></span><span class="t-label">Upgrades</span><span class="t-sub">Permanent</span></button>
+            <button id="metaBtn" class="btn tile"><span class="i" data-ico="upgrades" data-size="20"></span><span class="t-label">Upgrades</span><span class="t-sub">Permanent</span><span id="metaBadge" class="badge hidden">!</span></button>
           </div>
           <button id="premiumBtn" class="btn gold store-bar"><span class="i" data-ico="store" data-size="20"></span><span class="sb-text"><span class="sb-label">Premium Store</span><span class="sb-sub">Passes · Speed · Crates · Gems</span></span><span class="sb-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 6l6 6-6 6"/></svg></span></button>
         </div>
@@ -870,6 +939,26 @@ h2.danger{color:#ff6b78;text-shadow:0 0 24px rgba(255,77,94,.35);}
       <button id="adDoubleBtn" class="btn"><span class="i" data-ico="ad"></span> Double Coins <span class="cost">AD</span></button>
       <p id="reviveLeft" class="revive-left"></p>
       <button id="claimBtn" class="btn primary">Collect &amp; Continue</button>
+      </div>
+    </div>
+
+    <!-- ===== Expedition complete (roadmap 1.1): shown after the wave-40 finale ===== -->
+    <div id="victory" class="screen overlay hidden">
+      <div class="modal-card v-card">
+      <p class="eyebrow win-eyebrow">Sector IV cleared · finale</p>
+      <h2 class="win"><span class="i" data-ico="trophy" data-size="26"></span> EXPEDITION COMPLETE</h2>
+      <div id="vTags" class="v-tags"></div>
+      <div class="go-stats v-stats">
+        <div><span>Time</span><b id="vTime">0:00</b></div>
+        <div><span>Kills</span><b id="vKills">0</b></div>
+        <div><span>Coins</span><b id="vCoins">0</b></div>
+        <div><span>Level</span><b id="vLevel">1</b></div>
+      </div>
+      <div id="vWeapons" class="v-weapons"></div>
+      <ul id="vRewards" class="v-rewards"></ul>
+      <button id="vExtract" class="btn primary big"><span class="i" data-ico="flag" data-size="18"></span> EXTRACT <small>bank everything</small></button>
+      <button id="vEndless" class="btn v-endless"><span class="i" data-ico="fastforward" data-size="18"></span> CONTINUE INTO ENDLESS</button>
+      <p class="v-note">Endless keeps today's scaling, with an Ultimate every 40 waves. Your coins are banked when the run ends.</p>
       </div>
     </div>
 
@@ -1039,9 +1128,10 @@ h2.danger{color:#ff6b78;text-shadow:0 0 24px rgba(255,77,94,.35);}
       <div class="set-list">
         <label class="set-row"><span class="set-txt"><b>Sound effects</b><small>Shots, hits and pickups</small></span><input type="checkbox" id="setSfx" class="set-switch" /></label>
         <label class="set-row set-range"><span class="set-txt"><b>Effects volume</b></span><input type="range" id="setSfxVol" min="0" max="100" step="5" /><output id="setSfxVolOut">80%</output></label>
-        <label class="set-row set-range" id="setMusicRow" hidden><span class="set-txt"><b>Music volume</b><small>Saved now · the soundtrack arrives in a later update</small></span><input type="range" id="setMusicVol" min="0" max="100" step="5" /><output id="setMusicVolOut">70%</output></label>
+        <label class="set-row set-range" id="setMusicRow"><span class="set-txt"><b>Music volume</b><small>Procedural soundtrack · 0% turns it off</small></span><input type="range" id="setMusicVol" min="0" max="100" step="5" /><output id="setMusicVolOut">70%</output></label>
         <label class="set-row"><span class="set-txt"><b>Reduced effects</b><small>Fewer particles, no screen shake, softer flashes</small></span><input type="checkbox" id="setReduced" class="set-switch" /></label>
         <label class="set-row"><span class="set-txt"><b>Damage numbers</b><small>Floating numbers when you hit enemies</small></span><input type="checkbox" id="setDmg" class="set-switch" /></label>
+        <div class="set-row set-gfx" id="setGfxRow"><span class="set-txt"><b>Graphics quality</b><small id="setGfxNote">Adapts to your device</small></span><div class="gfx-seg" role="radiogroup" aria-label="Graphics quality"><button type="button" role="radio" data-gfx="auto">Auto</button><button type="button" role="radio" data-gfx="high">High</button><button type="button" role="radio" data-gfx="medium">Medium</button><button type="button" role="radio" data-gfx="low">Low</button></div></div>
       </div>
       <p id="setAbout" class="set-about">NOVA SURVIVOR v2.0</p>
       <button class="btn primary" data-close="settings">Done</button>
@@ -4231,6 +4321,420 @@ window.FX = FX;
 
 </script>
   <script>
+/* audio.js - NOVA SURVIVOR procedural soundtrack + reward sounds  ->  window.Music
+ *
+ * No audio files and no build step: every note is synthesised with WebAudio at play time.
+ *   - contexts: 'menu', 'sector' (6 themes: key / tempo / timbre per sector theme), 'boss', 'finale', 'victory',
+ *     'none' (silence). Switching context crossfades (~1.5 s).
+ *   - lookahead scheduler (a 40 ms timer schedules ~0.2 s ahead on the audio clock), 16 steps per bar
+ *   - percussion from ONE cached noise buffer; a handful of short-lived oscillator nodes per beat
+ *   - starts on the first user gesture (autoplay policy) and resumes a suspended AudioContext
+ *   - pauses with the game (Music.pause(true)) and suspends while the page is hidden
+ *
+ * API (all calls are safe before the first gesture and on browsers without WebAudio - they no-op):
+ *   Music.play(name, theme)   switch context: 'menu' | 'sector' | 'boss' | 'finale' | 'victory' | 'none';
+ *                             theme = sector theme index (0-5, used by 'sector'; boss/finale take it as a tint)
+ *   Music.sting(name)         one-shot over the music: 'victory' | 'defeat' | 'boss' | 'sector' | 'ultimate'
+ *   Music.sfx(name, arg)      reward sounds: 'level' | 'coin' | 'crate' (arg = rarity 0-4) | 'evolve' | 'bossdown' | 'buy'
+ *   Music.pause(bool)         pause / resume the soundtrack (game pause)
+ *   Music.duck(k)             0..1 music level multiplier (e.g. 0.6 on the level-up screen), smoothed
+ *   Music.setLevels(musicVol, sfxVol, sfxMuted)   0..1 volumes; called every frame by game.js (cheap, change-only)
+ *   Music.context()           the shared AudioContext (created lazily; game.js beeps reuse it)
+ *   Music.current()           { name, theme } of the playing context
+ *   Music.stats()             { state, unlocked, ticks, tickMsAvg, tickMsMax, nodes, ... } for tests
+ */
+(function () {
+'use strict';
+var AC = window.AudioContext || window.webkitAudioContext;
+var Music = { available: !!AC };
+window.Music = Music;
+
+var ctx = null, musicBus = null, sfxBus = null, echoIn = null, noiseBuf = null;
+var musicVol = 0.7, sfxVol = 0.8, sfxMuted = false, duckK = 1, paused = false, hidden = false, unlocked = false;
+var want = { name: null, theme: 0 };         // desired context (remembered before the first gesture)
+var cur = null, fading = [];                 // playing track + tracks fading out
+var timer = null;
+var LOOKAHEAD = 0.2, TICK_MS = 40;
+var st = { ticks: 0, tickMs: 0, tickMax: 0, nodes: 0, stings: 0, sfx: 0, switches: 0 };
+var now = (window.performance && performance.now) ? function () { return performance.now(); } : function () { return Date.now(); };
+
+// ------------------------------------------------------------------ context + graph
+function ensureCtx() {
+  if (!AC) return null;
+  if (ctx) return ctx;
+  try { ctx = new AC(); } catch (e) { ctx = null; return null; }
+  try {
+    var comp = ctx.createDynamicsCompressor ? ctx.createDynamicsCompressor() : null;
+    musicBus = ctx.createGain(); musicBus.gain.value = 0;
+    sfxBus = ctx.createGain(); sfxBus.gain.value = sfxVol;
+    if (comp) {
+      comp.threshold.value = -16; comp.knee.value = 12; comp.ratio.value = 3; comp.attack.value = 0.01; comp.release.value = 0.25;
+      musicBus.connect(comp); comp.connect(ctx.destination);
+    } else musicBus.connect(ctx.destination);
+    sfxBus.connect(ctx.destination);
+    // one shared feedback echo for lead/arp voices (cheap "space")
+    echoIn = ctx.createGain(); echoIn.gain.value = 0.22;
+    var dl = ctx.createDelay ? ctx.createDelay(1) : ctx.createDelayNode(1), fb = ctx.createGain(), lp = ctx.createBiquadFilter();
+    dl.delayTime.value = 0.27; fb.gain.value = 0.32; lp.type = 'lowpass'; lp.frequency.value = 2400;
+    echoIn.connect(dl); dl.connect(lp); lp.connect(fb); fb.connect(dl); lp.connect(musicBus);
+    // cached noise (1 s, mono) for every percussion hit and whoosh
+    var n = ctx.sampleRate | 0; noiseBuf = ctx.createBuffer(1, n, ctx.sampleRate);
+    var d = noiseBuf.getChannelData(0); for (var i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+  } catch (e) { /* partial graph: sounds that need missing pieces simply no-op */ }
+  applyLevels(true);
+  return ctx;
+}
+Music.context = ensureCtx;
+
+function musicTarget() { return paused || hidden ? 0 : musicVol * musicVol * 0.55 * duckK; }
+var lastLv = '';
+function applyLevels(force) {
+  if (!ctx || !musicBus) return;
+  var key = musicTarget().toFixed(3) + '|' + (sfxMuted ? 0 : sfxVol).toFixed(3);
+  if (!force && key === lastLv) return; lastLv = key;
+  var t = ctx.currentTime;
+  try {
+    musicBus.gain.cancelScheduledValues(t); musicBus.gain.setTargetAtTime(musicTarget(), t, 0.08);
+    sfxBus.gain.cancelScheduledValues(t); sfxBus.gain.setTargetAtTime(sfxMuted ? 0 : sfxVol, t, 0.03);
+  } catch (e) {}
+}
+Music.setLevels = function (mv, sv, muted) {
+  mv = +mv; sv = +sv;
+  if (isFinite(mv)) musicVol = Math.max(0, Math.min(1, mv));
+  if (isFinite(sv)) sfxVol = Math.max(0, Math.min(1, sv));
+  sfxMuted = !!muted;
+  applyLevels(false);
+  ensureTimer();
+};
+Music.duck = function (k) { k = +k; duckK = isFinite(k) ? Math.max(0, Math.min(1, k)) : 1; applyLevels(false); };
+
+// ------------------------------------------------------------------ unlock on the first gesture
+var GESTURES = ['pointerdown', 'touchstart', 'touchend', 'mousedown', 'keydown', 'click'];
+// WebKit (iOS) also reports 'interrupted' after a call / Siri / lock: anything but running or closed is resumable
+function needsResume(c) { return !!c && c.state !== 'running' && c.state !== 'closed'; }
+Music.needsResume = needsResume;
+function unlock() {
+  var c = ensureCtx(); if (!c) return;
+  var was = c.state;
+  try { if (needsResume(c) && c.resume && !hidden) { c.resume(); if (unlocked && was !== 'running') resync(); } } catch (e) {}
+  if (!unlocked) {
+    unlocked = true;
+    try { var b = c.createBuffer(1, 1, 22050), s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start(0); } catch (e) {}   // iOS unlock
+    if (want.name && !cur) startTrack(want.name, want.theme);
+  }
+  ensureTimer();
+  // listeners stay attached: a later tap must be able to revive a context iOS interrupted (cost: one state check)
+}
+GESTURES.forEach(function (ev) { window.addEventListener(ev, unlock, true); });
+document.addEventListener('visibilitychange', function () {
+  hidden = !!document.hidden;
+  if (!ctx) return;
+  try {
+    if (hidden) { if (ctx.suspend && ctx.state === 'running') ctx.suspend(); }
+    else if (unlocked && ctx.resume && needsResume(ctx)) { ctx.resume(); resync(); }
+  } catch (e) {}
+  applyLevels(true); ensureTimer();
+});
+
+// ------------------------------------------------------------------ synthesis primitives
+var A4 = 440;
+function hz(m) { return A4 * Math.pow(2, (m - 69) / 12); }
+function env(g, t, vol, a, hold, r) {           // attack / hold / exponential release on a GainNode
+  var p = g.gain; p.setValueAtTime(0.0001, t); p.linearRampToValueAtTime(vol, t + a);
+  if (hold > 0) p.setValueAtTime(vol, t + a + hold);
+  p.exponentialRampToValueAtTime(0.0001, t + a + hold + r);
+}
+// one voice: oscillator(s) -> optional lowpass (with optional sweep) -> gain -> dest (+ optional echo send)
+function tone(dest, t, midi, dur, o) {
+  if (!ctx) return;
+  o = o || {};
+  var vol = o.vol == null ? 0.1 : o.vol, a = o.a == null ? 0.005 : o.a, r = o.r == null ? 0.12 : o.r, end = t + a + dur + r + 0.02;
+  var g = ctx.createGain(), node = g, f = null;
+  if (o.cut) {
+    f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = o.q || 0.8;
+    f.frequency.setValueAtTime(o.cut, t);
+    if (o.cutTo) f.frequency.exponentialRampToValueAtTime(Math.max(40, o.cutTo), t + (o.sweep || dur + r));
+    f.connect(g); node = f;
+  }
+  var waves = o.wave2 ? [o.wave || 'sawtooth', o.wave2] : [o.wave || 'triangle'];
+  for (var i = 0; i < waves.length; i++) {
+    var os = ctx.createOscillator(); os.type = waves[i];
+    var fr = o.hz || hz(midi + (i ? (o.oct2 || 0) : 0));
+    os.frequency.setValueAtTime(fr, t);
+    if (o.slideTo) os.frequency.exponentialRampToValueAtTime(o.slideTo, t + (o.slideT || dur));
+    if (o.det) os.detune.value = i ? -o.det : o.det;
+    os.connect(node); os.start(t); os.stop(end); st.nodes++;
+  }
+  env(g, t, vol / waves.length * (o.wave2 ? 1.4 : 1), a, dur, r);
+  g.connect(dest);
+  if (o.echo && echoIn) { var s = ctx.createGain(); s.gain.value = o.echo; g.connect(s); s.connect(echoIn); }
+}
+function noise(dest, t, dur, vol, type, freq, q, freqTo) {
+  if (!ctx || !noiseBuf) return;
+  var s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+  s.buffer = noiseBuf; f.type = type || 'highpass'; f.frequency.setValueAtTime(freq || 6000, t); f.Q.value = q || 0.7;
+  if (freqTo) f.frequency.exponentialRampToValueAtTime(freqTo, t + dur);
+  s.connect(f); f.connect(g); g.connect(dest);
+  env(g, t, vol, 0.002, 0, dur);
+  s.start(t, Math.random() * 0.7, dur + 0.05); st.nodes++;
+}
+function kick(dest, t, vol) {
+  if (!ctx) return;
+  var o = ctx.createOscillator(), g = ctx.createGain();
+  o.type = 'sine'; o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.13);
+  o.connect(g); g.connect(dest); env(g, t, vol, 0.003, 0.02, 0.2); o.start(t); o.stop(t + 0.3); st.nodes++;
+}
+function snare(dest, t, vol) { noise(dest, t, 0.16, vol, 'bandpass', 1900, 0.9); tone(dest, t, 0, 0.02, { hz: 185, wave: 'triangle', vol: vol * 0.5, r: 0.08 }); }
+function hat(dest, t, vol, open) { noise(dest, t, open ? 0.14 : 0.035, vol, 'highpass', 7200, 0.7); }
+
+// ------------------------------------------------------------------ tracks
+// scales (semitones) and per-context definitions. prog = chord roots as scale degrees, one per bar.
+var SC = {
+  minor: [0, 2, 3, 5, 7, 8, 10], dorian: [0, 2, 3, 5, 7, 9, 10], phryg: [0, 1, 3, 5, 7, 8, 10],
+  harm: [0, 2, 3, 5, 7, 8, 11], major: [0, 2, 4, 5, 7, 9, 11], mixo: [0, 2, 4, 5, 7, 9, 10], lyd: [0, 2, 4, 6, 7, 9, 11],
+};
+// pattern strings: 16 steps; bass chars: x=root o=octave 5=fifth 3=third .=rest ; drums: x=hit, X=accent, o=open hat
+var SECTOR_TRACKS = [
+  { // 0 Outer Rim - steady, hopeful synthwave
+    bpm: 112, root: 45, scale: 'minor', prog: [0, 5, 3, 4], bassW: 'sawtooth', bassCut: 520, bass: 'x..x..x.x..x.o..',
+    padW: 'triangle', padVol: 0.05, arpW: 'triangle', arp: 'x.x.x.x.x.x.x.x.', arpOct: 2, arpVol: 0.045,
+    k: 'x.......x.......', s: '....x.......x...', h: '..x...x...x...x.' },
+  { // 1 Ion Belt - bright, electric, quicker arps
+    bpm: 120, root: 50, scale: 'dorian', prog: [0, 3, 6, 4], bassW: 'square', bassCut: 700, bass: 'x.x.x.x.o.x.x.5.',
+    padW: 'sine', padVol: 0.05, arpW: 'square', arp: 'xxxxxxxxxxxxxxxx', arpOct: 2, arpVol: 0.026, arpCut: 2600,
+    k: 'x...x...x...x...', s: '....x.......x...', h: 'xxxxxxxxxxxxxxxx' },
+  { // 2 Crimson Expanse - heavy half-time, phrygian
+    bpm: 100, root: 43, scale: 'phryg', prog: [0, 1, 0, 6], bassW: 'sawtooth', bassCut: 380, bass: 'x.....xx..x...5.',
+    padW: 'sawtooth', padVol: 0.035, padCut: 900, arpW: 'triangle', arp: 'x...x...x..x.x..', arpOct: 1, arpVol: 0.05,
+    k: 'x.....x...x.....', s: '........x.......', h: '..x...x...x...xo' },
+  { // 3 Void Reach - sparse, eerie, wide pads
+    bpm: 92, root: 42, scale: 'harm', prog: [0, 5, 1, 4], bassW: 'sine', bassCut: 0, bass: 'x.......x.....5.',
+    padW: 'sawtooth', padVol: 0.04, padCut: 700, arpW: 'sine', arp: 'x.....x.....x...', arpOct: 3, arpVol: 0.05,
+    k: 'x...............', s: '........x.......', h: '....x.......x...' },
+  { // 4 Solar Forge - driving, bright mixolydian
+    bpm: 126, root: 43, scale: 'mixo', prog: [0, 6, 3, 4], bassW: 'sawtooth', bassCut: 640, bass: 'xoxoxoxoxoxoxoxo',
+    padW: 'triangle', padVol: 0.04, arpW: 'triangle', arp: 'x.xx.xx.x.xx.xx.', arpOct: 2, arpVol: 0.04,
+    k: 'x...x...x...x...', s: '....x.......x...', h: '..o...o...o...o.' },
+  { // 5 Event Horizon - fast, tense harmonic minor
+    bpm: 132, root: 46, scale: 'harm', prog: [0, 5, 3, 4], bassW: 'triangle', bassCut: 0, bass: 'x.xox.xox.xox.xo',
+    padW: 'sawtooth', padVol: 0.03, padCut: 1200, arpW: 'square', arp: 'x.xxx.xxx.xxx.xx', arpOct: 2, arpVol: 0.024, arpCut: 2200,
+    k: 'x..x..x.x..x..x.', s: '....x.......x...', h: 'x.x.x.x.x.x.x.x.' },
+];
+var TRACKS = {
+  menu: { bpm: 84, root: 45, scale: 'lyd', prog: [0, 4, 5, 3], bassW: 'sine', bassCut: 0, bass: 'x...............',
+    padW: 'triangle', padVol: 0.06, padBars: 1, arpW: 'sine', arp: 'x..x..x...x..x..', arpOct: 2, arpVol: 0.045,
+    k: '', s: '', h: '' },
+  boss: { bpm: 138, root: 40, scale: 'phryg', prog: [0, 0, 1, 0], bassW: 'sawtooth', bassCut: 600, bass: 'xxoxxxoxxxoxxxox',
+    padW: 'sawtooth', padVol: 0.03, padCut: 1000, arpW: 'square', arp: 'x..x..x.x..x..x.', arpOct: 1, arpVol: 0.03, arpCut: 1800,
+    k: 'x.x.x.x.x.x.x.x.', s: '....X.......X..x', h: 'xxxxxxxxxxxxxxxx' },
+  finale: { bpm: 146, root: 38, scale: 'harm', prog: [0, 5, 6, 4], bassW: 'sawtooth', bassCut: 700, bass: 'xoxoxoxoxoxoxoxo',
+    padW: 'sawtooth', padVol: 0.035, padCut: 1400, arpW: 'square', arp: 'xxxxxxxxxxxxxxxx', arpOct: 2, arpVol: 0.022, arpCut: 2400,
+    lead: [7, -1, -1, 9, 7, -1, 4, -1, 6, -1, -1, 7, 4, -1, 2, -1], leadW: 'sawtooth', leadVol: 0.035,
+    k: 'x...x...x...x.x.', s: '....X.......X...', h: 'x.xox.xox.xox.xo' },
+  victory: { bpm: 100, root: 48, scale: 'major', prog: [0, 4, 5, 3], bassW: 'triangle', bassCut: 0, bass: 'x...x...x...x.5.',
+    padW: 'triangle', padVol: 0.055, arpW: 'triangle', arp: 'x.x.x.x.x.x.x.x.', arpOct: 2, arpVol: 0.045,
+    k: 'x.......x.......', s: '....x.......x...', h: '..x...x...x...x.' },
+};
+function trackDef(name, theme) {
+  if (name === 'sector') { var th = ((theme | 0) % 6 + 6) % 6; return SECTOR_TRACKS[th]; }
+  return TRACKS[name] || null;
+}
+function chordMidi(def, degree, idx) {     // scale degree + chord tone idx (0=root,1=third,2=fifth,3=octave...)
+  var s = SC[def.scale] || SC.minor, d = degree + idx * 2, oct = Math.floor(d / 7);
+  return def.root + s[((d % 7) + 7) % 7] + 12 * oct;
+}
+function startTrack(name, theme) {
+  if (!ctx) return;
+  var def = trackDef(name, theme), t = ctx.currentTime;
+  if (cur) {                                  // crossfade out
+    try { cur.g.gain.cancelScheduledValues(t); cur.g.gain.setValueAtTime(cur.g.gain.value, t); cur.g.gain.linearRampToValueAtTime(0.0001, t + 1.3); } catch (e) {}
+    cur.until = t + 1.35; fading.push(cur); cur = null;
+  }
+  if (!def) { ensureTimer(); return; }
+  var g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(1, t + 1.5); g.connect(musicBus);
+  cur = { name: name, theme: theme | 0, def: def, g: g, step: 0, bar: 0, nextT: t + 0.08, spb: 60 / def.bpm / 4 };
+  st.switches++;
+  ensureTimer();
+}
+function resync() { if (ctx && cur) cur.nextT = Math.max(cur.nextT, ctx.currentTime + 0.05); }
+
+function scheduleStep(tr, t) {
+  var d = tr.def, i = tr.step & 15, bar = tr.bar, deg = d.prog[bar % d.prog.length], out = tr.g, spb = tr.spb;
+  var c;
+  // pad: a soft chord at the top of every bar (or every padBars)
+  if (i === 0 && d.padW && (bar % (d.padBars || 1)) === 0) {
+    var len = spb * 16 * (d.padBars || 1);
+    for (var k = 0; k < 3; k++) tone(out, t, chordMidi(d, deg, k) + 12, len * 0.8, { wave: d.padW, vol: d.padVol, a: 0.25, r: len * 0.35, cut: d.padCut || 1600, det: 6 });
+  }
+  // bass
+  c = d.bass.charAt(i);
+  if (c && c !== '.') {
+    var m = chordMidi(d, deg, 0) - 12 + (c === 'o' ? 12 : c === '5' ? 7 : c === '3' ? (SC[d.scale][2] || 3) : 0);
+    tone(out, t, m, spb * 0.75, { wave: d.bassW, vol: 0.12, r: 0.06, cut: d.bassCut || 0, cutTo: d.bassCut ? d.bassCut * 0.45 : 0, q: 2 });
+  }
+  // arp (chord tones cycling, skipped every 8th bar for breathing room)
+  c = d.arp.charAt(i);
+  if (c && c !== '.' && (bar % 8) !== 7) {
+    var seq = [0, 1, 2, 3, 2, 1], n = chordMidi(d, deg, seq[tr.step % seq.length]) + 12 * ((d.arpOct || 2) - 1);
+    tone(out, t, n, spb * 0.5, { wave: d.arpW, vol: d.arpVol, r: 0.1, cut: d.arpCut || 0, echo: 0.6 });
+  }
+  // lead melody (finale)
+  if (d.lead && bar % 4 >= 2) {
+    var ld = d.lead[i];
+    if (ld >= 0) tone(out, t, chordMidi(d, ld, 0) + 24, spb * 1.6, { wave: d.leadW, vol: d.leadVol, a: 0.01, r: 0.18, cut: 2600, echo: 0.5, det: 8 });
+  }
+  // drums
+  if (d.k.charAt(i) === 'x') kick(out, t, 0.32);
+  c = d.s.charAt(i); if (c === 'x' || c === 'X') snare(out, t, c === 'X' ? 0.16 : 0.1);
+  c = d.h.charAt(i); if (c === 'x' || c === 'o') hat(out, t, (i % 4 === 2 ? 0.05 : 0.03), c === 'o');
+  // a little fill every 8 bars
+  if ((bar % 8) === 7 && i >= 12 && d.s) snare(out, t, 0.05 + 0.02 * (i - 12));
+}
+
+function tick() {
+  if (!ctx) return;
+  var t0 = now(), t = ctx.currentTime;
+  if (!paused && !hidden && cur) {
+    if (cur.nextT < t - 0.25) cur.nextT = t + 0.05;          // fell behind (tab throttled): skip ahead, don't burst
+    var guard = 0;
+    while (cur.nextT < t + LOOKAHEAD && guard++ < 16) {
+      try { scheduleStep(cur, cur.nextT); } catch (e) {}
+      cur.nextT += cur.spb; cur.step++; if ((cur.step & 15) === 0) cur.bar++;
+    }
+  }
+  for (var i = fading.length - 1; i >= 0; i--) if (t > fading[i].until) { try { fading[i].g.disconnect(); } catch (e) {} fading.splice(i, 1); }
+  var ms = now() - t0; st.ticks++; st.tickMs += ms; if (ms > st.tickMax) st.tickMax = ms;
+  ensureTimer();
+}
+function ensureTimer() {
+  var need = !!ctx && unlocked && !hidden && ((cur && !paused) || fading.length > 0);
+  if (need && !timer) timer = setInterval(tick, TICK_MS);
+  else if (!need && timer) { clearInterval(timer); timer = null; }
+}
+
+// ------------------------------------------------------------------ public: contexts, pause
+Music.play = function (name, theme) {
+  name = name || 'none'; theme = theme | 0;
+  if (want.name === name && (name !== 'sector' || want.theme === theme) && (cur || name === 'none' || !unlocked)) return;
+  want.name = name; want.theme = theme;
+  if (!ctx || !unlocked) return;              // starts on the first gesture
+  startTrack(name, theme);
+};
+Music.stop = function () { Music.play('none'); };
+Music.current = function () { return { name: want.name, theme: want.theme, playing: cur ? cur.name : null }; };
+Music.pause = function (on) {
+  on = !!on; if (on === paused) return;
+  paused = on; applyLevels(true);
+  if (!on) resync();
+  ensureTimer();
+};
+Music.isPaused = function () { return paused; };
+
+// ------------------------------------------------------------------ stings (one-shots on the music bus)
+function stingOut(t, len) {
+  var g = ctx.createGain(); g.gain.value = 1; g.connect(musicBus);
+  if (cur) { try { var p = cur.g.gain; p.cancelScheduledValues(t); p.setValueAtTime(p.value, t); p.linearRampToValueAtTime(0.35, t + 0.08); p.setValueAtTime(0.35, t + len); p.linearRampToValueAtTime(1, t + len + 0.8); } catch (e) {} }
+  return g;
+}
+Music.sting = function (name) {
+  var c = ctx; if (!c || !unlocked || paused) return;
+  var t = c.currentTime + 0.03, g, i;
+  st.stings++;
+  switch (name) {
+    case 'victory': {
+      g = stingOut(t, 2.2);
+      var up = [60, 64, 67, 72, 76, 79];
+      for (i = 0; i < up.length; i++) tone(g, t + i * 0.09, up[i], 0.12, { wave: 'triangle', vol: 0.12, r: 0.25, echo: 0.5 });
+      [60, 64, 67, 72].forEach(function (m) { tone(g, t + 0.6, m, 1.0, { wave: 'sawtooth', vol: 0.07, a: 0.04, r: 0.9, cut: 2400, cutTo: 900, det: 7 }); });
+      tone(g, t + 0.6, 48, 1.0, { wave: 'triangle', vol: 0.16, r: 0.8 });
+      kick(g, t + 0.6, 0.4); noise(g, t + 0.6, 1.2, 0.05, 'highpass', 6000);
+      break;
+    }
+    case 'defeat': {
+      g = stingOut(t, 2.0);
+      var dn = [67, 63, 60, 55];
+      for (i = 0; i < dn.length; i++) tone(g, t + i * 0.22, dn[i], 0.22, { wave: 'triangle', vol: 0.1, r: 0.35, echo: 0.4 });
+      [43, 46, 50].forEach(function (m) { tone(g, t + 0.9, m, 0.9, { wave: 'sawtooth', vol: 0.06, a: 0.1, r: 1.0, cut: 900, cutTo: 160 }); });
+      break;
+    }
+    case 'boss': case 'ultimate': {
+      g = stingOut(t, 1.4);
+      var low = name === 'ultimate' ? 26 : 31;
+      tone(g, t, low, 1.1, { wave: 'sawtooth', wave2: 'square', oct2: 12, vol: 0.14, a: 0.25, r: 0.6, cut: 200, cutTo: 1400, sweep: 1.0, det: 10 });
+      noise(g, t, 1.2, 0.05, 'bandpass', 300, 1.2, 3000);
+      kick(g, t + 1.1, 0.5); noise(g, t + 1.1, 0.4, 0.08, 'lowpass', 1800);
+      if (name === 'ultimate') tone(g, t + 1.1, low + 13, 0.6, { wave: 'sawtooth', vol: 0.08, r: 0.6, cut: 1600, cutTo: 300 });
+      break;
+    }
+    case 'sector': {
+      g = stingOut(t, 0.8);
+      [69, 76, 81].forEach(function (m, k) { tone(g, t + k * 0.08, m, 0.1, { wave: 'sine', vol: 0.08, r: 0.4, echo: 0.6 }); });
+      break;
+    }
+  }
+};
+
+// ------------------------------------------------------------------ reward SFX (sfx bus, effects volume)
+var coinT = 0, coinN = 0;
+Music.sfx = function (name, arg) {
+  var c = ensureCtx(); if (!c || !sfxBus || sfxMuted || sfxVol <= 0) return false;
+  try { if (needsResume(c) && c.resume && !hidden) c.resume(); } catch (e) {}
+  var t = c.currentTime + 0.005, o = sfxBus, i;
+  st.sfx++;
+  switch (name) {
+    case 'coin': {                          // soft two-partial ping; a quick pickup streak climbs a pentatonic ladder
+      var w = now();
+      if (w - coinT < 45) return true;      // throttle (boss showers): at most ~22 pings/s
+      coinN = w - coinT < 380 ? Math.min(coinN + 1, 9) : 0; coinT = w;
+      var lad = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21], m = 84 + lad[coinN];
+      tone(o, t, m, 0.03, { wave: 'sine', vol: 0.05, r: 0.09 });
+      tone(o, t + 0.012, m + 7, 0.02, { wave: 'triangle', vol: 0.025, r: 0.07 });
+      return true;
+    }
+    case 'level': {                         // bright rising triad + sparkle
+      [72, 76, 79, 84].forEach(function (mm, k) { tone(o, t + k * 0.055, mm, 0.05, { wave: 'triangle', vol: 0.11, r: 0.18 }); tone(o, t + k * 0.055, mm + 12, 0.03, { wave: 'sine', vol: 0.04, r: 0.12 }); });
+      noise(o, t + 0.15, 0.25, 0.03, 'highpass', 8000);
+      return true;
+    }
+    case 'buy': {
+      tone(o, t, 76, 0.04, { wave: 'triangle', vol: 0.09, r: 0.1 }); tone(o, t + 0.06, 83, 0.06, { wave: 'triangle', vol: 0.09, r: 0.14 });
+      return true;
+    }
+    case 'crate': {                         // whoosh, then a pop chord that grows with rarity (0 common .. 4 mythic)
+      var rar = Math.max(0, Math.min(4, arg | 0));
+      noise(o, t, 0.3, 0.07, 'bandpass', 400, 1.4, 4000);
+      var pop = t + 0.28, ch = [72, 76, 79, 84, 88, 91];
+      for (i = 0; i < 3 + rar; i++) tone(o, pop + i * 0.045, ch[i], 0.08 + rar * 0.03, { wave: 'triangle', vol: 0.09, r: 0.25 + rar * 0.1 });
+      if (rar >= 2) noise(o, pop, 0.5 + rar * 0.15, 0.03 + rar * 0.01, 'highpass', 7500);
+      if (rar >= 3) tone(o, pop, 60, 0.5, { wave: 'sawtooth', vol: 0.06, a: 0.02, r: 0.6, cut: 2400, cutTo: 600, det: 9 });
+      return true;
+    }
+    case 'evolve': {                        // filter-sweep rise into a major-7 bloom
+      tone(o, t, 48, 0.45, { wave: 'sawtooth', wave2: 'sawtooth', oct2: 7, vol: 0.09, a: 0.05, r: 0.2, cut: 300, cutTo: 4000, sweep: 0.45, det: 12 });
+      [72, 76, 79, 83, 88].forEach(function (mm, k) { tone(o, t + 0.42 + k * 0.05, mm, 0.12, { wave: 'triangle', vol: 0.09, r: 0.4 }); });
+      noise(o, t + 0.42, 0.6, 0.035, 'highpass', 7000);
+      return true;
+    }
+    case 'bossdown': {                      // boom + triumphant fifth
+      kick(o, t, 0.55); noise(o, t, 0.5, 0.12, 'lowpass', 2200, 0.7, 200);
+      [55, 62, 67, 74].forEach(function (mm, k) { tone(o, t + 0.12 + k * 0.07, mm, 0.25, { wave: 'triangle', vol: 0.09, r: 0.45 }); });
+      tone(o, t + 0.4, 43, 0.4, { wave: 'sawtooth', vol: 0.06, r: 0.5, cut: 1200, cutTo: 300 });
+      return true;
+    }
+  }
+  return false;
+};
+
+Music.stats = function () {
+  return { available: !!AC, state: ctx ? ctx.state : 'none', unlocked: unlocked, paused: paused, hidden: hidden,
+    playing: cur ? cur.name : null, theme: cur ? cur.theme : null, fading: fading.length, ticks: st.ticks,
+    tickMsAvg: st.ticks ? +(st.tickMs / st.ticks).toFixed(3) : 0, tickMsMax: +st.tickMax.toFixed(3), nodes: st.nodes,
+    stings: st.stings, sfx: st.sfx, switches: st.switches, musicGain: musicBus ? +musicBus.gain.value.toFixed(3) : 0 };
+};
+})();
+
+</script>
+  <script>
 /* =====================================================================
    NOVA SURVIVOR — Idle Galaxy Defender
    A single-file HTML5 auto-survivor with roguelite upgrades + P2W economy.
@@ -4355,13 +4859,15 @@ function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save));
 
 // ------------------------------------------------------------------ audio (tiny synth, lazy)
 let actx = null;
+// any state but running/closed is resumable (iOS WebKit uses 'interrupted' after calls / Siri / lock)
+function audioNeedsResume(c) { return !!c && c.state !== 'running' && c.state !== 'closed' && !document.hidden; }
 function beep(freq, dur=0.06, type='square', vol=0.04) {
   if (save.muted) return;
   vol *= sfxVolume();                       // Settings: effects volume (0..1)
   if (vol <= 0) return;
   try {
-    if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
-    if (actx.state === 'suspended') actx.resume();
+    if (!actx) actx = (window.Music && Music.context && Music.context()) || new (window.AudioContext || window.webkitAudioContext)();
+    if (audioNeedsResume(actx)) actx.resume();
     const o = actx.createOscillator(), g = actx.createGain();
     o.type = type; o.frequency.value = freq;
     g.gain.value = vol;
@@ -4387,8 +4893,9 @@ const SFX = {
 const canvas = $('game');
 const ctx = canvas.getContext('2d');
 let W = 0, H = 0, DPR = 1;
+let renderScale = 1;                  // auto quality (1.7): 0.75 at level 2+
 function resize() {
-  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  DPR = Math.min(window.devicePixelRatio || 1, 2) * renderScale;
   W = window.innerWidth; H = window.innerHeight;
   canvas.width = Math.floor(W * DPR);
   canvas.height = Math.floor(H * DPR);
@@ -4571,7 +5078,7 @@ function newPlayer() {
   return player;
 }
 function getW(p, key) { return p.weapons.find(w => w.key === key); }
-function xpForLevel(lv) { return Math.floor(6 + 4*(lv-1) + 5*Math.pow(1.16, lv-1)); }   // exponential: each level needs ~16% more than the last
+function xpForLevel(lv) { return lv <= 1 ? 8 : Math.floor(6 + 4*(lv-1) + 5*Math.pow(1.16, lv-1)); }   // exponential: each level needs ~16% more than the last; L1 needs 8 (not 11) so the first level-up lands ≈ 13-15 s in at 1x (roadmap 1.5)
 
 // ------------------------------------------------------------------ input (floating joystick + keyboard)
 const input = { active:false, sx:0, sy:0, cx:0, cy:0, kx:0, ky:0 };
@@ -4595,7 +5102,7 @@ function pointerDown(e) {
   if (G.state !== 'play') return;
   const t = e.touches ? e.touches[0] : e;
   input.active = true; input.sx = input.cx = t.clientX; input.sy = input.cy = t.clientY;
-  if (actx && actx.state === 'suspended') actx.resume();
+  if (audioNeedsResume(actx)) actx.resume();
 }
 function pointerMove(e) {
   if (!input.active) return;
@@ -4631,7 +5138,9 @@ const TUNE = Object.assign({
   dmgA: 0.12, dmgB: 0.0008,
   r0: 0.75, rMax: 49, rHalf: 28, rP: 1.9,
   capBase: 60, capPerWave: 8, capMax: 200, capMaxTouch: 200,   // one gameplay cap on every device (FX scale separately)
-  bossHp: 2.2, bossEase: 0.6, ultraHp: 1.0, eliteHp: 2.2, eliteDmg: 1.2, bossAddsFill: 0.35,
+  // boss HP (Phase 1a tuning, bot-measured at 1.0x for a mid save): sector bosses ~30-70 s, the wave-40 finale ~60-120 s
+  // (was 2.2 / 0.6 / 1.0: 10-20 s fights). bossHpK(w) stays a pure function of the wave.
+  bossHp: 5.5, bossEase: 0.7, ultraHp: 1.7, eliteHp: 2.2, eliteDmg: 1.2, bossAddsFill: 0.35,
   lootW: 0.12, lootW0: 9, lootWCap: 30, lootW2: 0.05, lootW2From: 40, xpW: 0.08, xpW0: 10, xpCap: 2.6,
   blastCap: 0.45,                       // a death blast (bomber / volatile) never takes more than 45% max HP
   relocEvery: 0.5, relocMax: 8,
@@ -4652,7 +5161,7 @@ function sectorName(s) {
 }
 function updateWaves(dt) {
   if (G.bossWave) {                   // a boss wave holds the run until it's cleared
-    if (G.bossesAlive === 0) { G.bossWave = false; advanceWave(); }
+    if (G.bossesAlive === 0) { G.bossWave = false; expBossWaveCleared(); if (G.state === 'victory') return; advanceWave(); }   // expedition hook (1.1/1.5)
     return;
   }
   G.waveT += dt;
@@ -4701,12 +5210,13 @@ function announceWave(w, boss, intro) {
   if (el) {
     const ultra = boss && isUltraWave(w);
     el.className = 'wave-banner' + (boss ? ' boss' : '') + (ultra ? ' ultra' : '') + (k === 0 || intro ? ' sector-intro' : '');
-    el.innerHTML = '<span class="wb-main">' + (boss ? ico('boss', 20) + ' ' : '') + 'WAVE ' + w + (ultra ? ' · ULTIMATE' : boss ? ' · BOSS' : '') + '</span>'
+    el.innerHTML = '<span class="wb-main">' + (boss ? ico('boss', 20) + ' ' : '') + 'WAVE ' + w + expBannerSuffix(w, boss, ultra) + '</span>'
                  + '<span class="wb-sub">SECTOR ' + (s + 1) + ' · ' + name.toUpperCase() + '</span>';
     fitBanner(el);
     el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');  // restart anim
   }
   const wc = $('waveChip'); if (wc) wc.textContent = w;
+  expHudTick();
   const sn = $('sectorName'); if (sn) sn.textContent = name;
   const chip = $('sectorChip');
   if (typeof Space !== 'undefined' && Space.sectorAccent) {      // shared contract: accent for chip + banner
@@ -4787,7 +5297,8 @@ function restatEnemy(e, w) {
   e.w = w;
 }
 const TOUCH_UI = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
-function aliveCap(w) { return Math.min(TOUCH_UI ? TUNE.capMaxTouch : TUNE.capMax, TUNE.capBase + TUNE.capPerWave * w); }
+let qTouchCap = Infinity;             // auto quality (1.7): 150 on touch devices at level 2+ (the only gameplay-visible step)
+function aliveCap(w) { return Math.min(TOUCH_UI ? Math.min(TUNE.capMaxTouch, qTouchCap) : TUNE.capMax, TUNE.capBase + TUNE.capPerWave * w); }
 function spawnWave(dt) {
   const w = G.wave;
   // boss waves are a duel: adds only trickle in while the field is thin (a leftover blob must not
@@ -4927,15 +5438,23 @@ function spawnEnemy(w, type, director) {
 }
 // boss toughness vs a basic enemy of the same wave (×E_DEF.boss.hp): eased for the first bosses
 // (×0.65 at wave 10, ×0.82 at 20, ×0.91 at 30 …) — still a pure function of the wave
-function bossHpK(w) { return TUNE.bossHp * (1 - TUNE.bossEase * Math.exp(-(Math.max(10, w) - 10) / 15)); }
+// Endless (wave 41+) keeps the Phase 0 curve (2.2 / 0.6, ultimates x1.0) times a flat x1.5, so post-expedition
+// bosses do not carry the 2.5x expedition retune into the long tail. Still a pure function of the wave.
+const ENDLESS_BOSS_FROM = 41, ENDLESS_BOSS_K = 1.5;
+function bossHpK(w) {
+  if (w >= ENDLESS_BOSS_FROM) return ENDLESS_BOSS_K * 2.2 * (1 - 0.6 * Math.exp(-(w - 10) / 15));
+  return TUNE.bossHp * (1 - TUNE.bossEase * Math.exp(-(Math.max(10, w) - 10) / 15));
+}
 const BOSS_HP_K = TUNE.bossHp;
 const ULTRA_HP_K = TUNE.ultraHp;      // ultimates: extra toughness on top (they already have 3000-4400 base HP ×MEGA_HP)
+function ultraHpK(w) { return w >= ENDLESS_BOSS_FROM ? 1 : ULTRA_HP_K; }
 function spawnBoss() {
   const b = spawnEnemy(G.wave, 'boss');
   b.hp = b.maxHp = E_DEF.boss.hp * difficultyScale(G.wave) * bossHpK(G.wave);
   G.bossesAlive++;
+  const bdef = initBossPattern(b, G.wave);                         // 1.2: telegraphed pattern per sector theme
   G.shake = 14; SFX.boss();
-  toast(ico('boss',16)+' BOSS INCOMING', 1600);
+  toast(ico('boss',16)+' '+b.bossName+' &nbsp;<small>'+bdef.hint+'</small>', 2400);
   return b;
 }
 
@@ -4997,7 +5516,7 @@ function spawnBossEvent() {
     let { keys, asc } = ultraComboFor(u);
     if (u < ULTRA_BOSSES.length) keys = [(u + (G.runSeed || 0)) % ULTRA_BOSSES.length];
     G.ultraIndex = u + 1;
-    const hs = difficultyScale(w) * bossHpK(w) * ULTRA_HP_K * (1 + asc*0.6);
+    const hs = difficultyScale(w) * bossHpK(w) * ultraHpK(w) * (1 + asc*0.6);
     keys.forEach((idx, k) => spawnUltra(ULTRA_BOSSES[idx], hs, (k/keys.length)*TAU + rand(-0.3,0.3)));
     const names = keys.map(i => ULTRA_BOSSES[i].name);
     const title = ico('boss',16) + (keys.length > 1 ? ' ULTIMATE: ' + names.join(' + ') : ' ULTIMATE BOSS: ' + names[0]);
@@ -5036,6 +5555,241 @@ function updateUltraAttack(e, p, dt, a) {
           G.ebullets.push({ x:e.x, y:e.y, vx:Math.cos(ang)*240, vy:Math.sin(ang)*240, r:8, dmg:e.dmg*0.6, life:5, src:e }); }
       }
       break;
+  }
+}
+
+// ================================================================== SECTOR BOSS PATTERNS (Phase 1a, roadmap 1.2)
+// Every sector boss (waves 10, 20, 30, 50 ... - ultimates keep their own patterns) fights with ONE telegraphed
+// pattern picked by the sector theme (theme = sectorOf(w) % 6). They are lighter versions of the ultimate
+// mechanics. Rules:
+//  - every attack is announced by a readable telegraph of >= 1.0 s of game time, so it still lasts >= 0.6 s of
+//    real time at the premium 1.67x Fast Forward (telegraphs stay in game time: difficulty = f(wave) only)
+//  - damage = boss base damage x dmgMult(w) x k, and one hit never exceeds a share of max HP (<= TUNE.blastCap)
+//  - cooldowns depend on the wave only (one step faster per 6-sector loop); difficulty stays a function of the wave
+const SECTOR_BOSSES = [
+  { key:'summon', name:'Rim Marauder', hint:'calls in escorts - thin them out',           color:'#b56bff', cd:7.0, tele:1.0 },
+  { key:'radial', name:'Ion Warden',   hint:'radial volleys - slip through the gap',      color:'#3df0ff', cd:3.4, tele:1.0 },
+  { key:'charge', name:'Crimson Ram',  hint:'charges down the red lane - sidestep',       color:'#ff4d5e', cd:3.6, tele:1.0 },
+  { key:'pull',   name:'Void Maw',     hint:'gravity pull - thrust away from it',         color:'#a77bff', cd:6.5, tele:1.0 },
+  { key:'mines',  name:'Forge Tyrant', hint:'mines around you - step out of the circles', color:'#ff9a3c', cd:6.5, tele:0.4 },
+  { key:'beam',   name:'Horizon Eye',  hint:'sweeping beam - get outside the arc',        color:'#ff4d8d', cd:5.5, tele:1.0 },
+];
+// mines: the boss's 0.4 s cast is followed by each mine's own 1.1 s fuse ring, so the warning is 1.1 s
+const BP_FIRST_CD = 2.2, BP_MINE_FUSE = 1.1, BP_MINE_R = 58, BP_PULL_R = 480, BP_BEAM_LEN = 600, BP_CHARGE_SPD = 600, BP_CHARGE_T = 0.45;
+function sectorBossFor(w) { return SECTOR_BOSSES[sectorOf(w) % SECTOR_BOSSES.length]; }
+function bossAtkDmg(w, k, capFrac) {
+  const p = G.player, cap = (p ? p.maxHp : 100) * Math.min(TUNE.blastCap, capFrac == null ? TUNE.blastCap : capFrac);
+  return Math.min(E_DEF.boss.dmg * dmgMult(w) * k, cap);
+}
+function initBossPattern(e, w) {
+  const def = sectorBossFor(w), tier = Math.floor(sectorOf(w) / SECTOR_BOSSES.length);
+  e.bp = { key:def.key, def, phase:'idle', t:0, teleT:def.tele, cd:BP_FIRST_CD, cdK:1 / (1 + 0.15 * tier), tier,
+           ang:0, dir:1, hitDone:false, spots:null, gap:0, n:0 };
+  e.bossName = def.name.toUpperCase() + (tier > 0 ? ' ' + (ROMAN[tier + 1] || (tier + 1)) : '');
+  return def;
+}
+function bossPatternBeep(f, d, type, v) { try { beep(f, d, type, v); } catch (_) {} }
+function updateBossPattern(e, p, dt, a) {
+  const b = e.bp, w = e.w || G.wave;
+  b.t += dt;
+  if (b.phase === 'idle') {
+    e.spdMul = 1; e.charging = false;
+    b.cd -= dt;
+    const reach = b.key === 'charge' ? 460 : 720;                          // attack only when it can be seen (ram: close)
+    if (b.cd <= 0 && dist2(e.x, e.y, p.x, p.y) < reach * reach) {
+      b.phase = 'tele'; b.t = 0; b.teleT = b.def.tele;
+      switch (b.key) {
+        case 'summon': { const n = Math.min(5, 3 + b.tier); b.spots = [];
+          for (let i = 0; i < n; i++) { const an = a + (i - (n - 1) / 2) * 0.75, d = e.r + 80;
+            b.spots.push({ dx: Math.cos(an) * d, dy: Math.sin(an) * d }); }
+          break; }
+        case 'radial': b.n = 16; b.gap = (Math.random() * b.n) | 0; b.ang = Math.random() * TAU; break;
+        case 'charge': b.ang = a;                                              // lane is locked at wind-up start and ends just
+          b.len = clamp(Math.sqrt(dist2(e.x, e.y, p.x, p.y)) + 40, 160, BP_CHARGE_SPD * BP_CHARGE_T); break;   // past the pilot (stays in the brawl)
+        case 'beam':   b.dir = Math.random() < 0.5 ? -1 : 1; b.ang = a - b.dir * 0.95; break;
+      }
+      bossPatternBeep(b.key === 'charge' ? 140 : 300, 0.18, 'triangle', 0.035);
+    }
+    return;
+  }
+  if (b.phase === 'tele') {
+    if (b.key === 'charge') e.spdMul = 0; else if (b.key === 'beam' || b.key === 'radial') e.spdMul = 0.35;
+    if (b.t < b.teleT) return;
+    b.phase = 'act'; b.t = 0;
+    switch (b.key) {
+      case 'summon': {
+        for (const s of b.spots || []) {
+          if (G.enemies.length >= aliveCap(w)) break;
+          const c = spawnEnemy(w, w >= 20 && Math.random() < 0.35 ? 'dasher' : (Math.random() < 0.5 ? 'grunt' : 'swarm'));
+          c.x = e.x + s.dx; c.y = e.y + s.dy; ring(c.x, c.y, 34, b.def.color);
+        }
+        ring(e.x, e.y, e.r + 30, b.def.color); bossPatternBeep(520, 0.12, 'triangle', 0.035);
+        break;
+      }
+      case 'radial': {
+        const sp = 150 + 12 * b.tier, dmg = bossAtkDmg(w, 0.22, 0.2);
+        for (let i = 0; i < b.n; i++) {
+          const k = (i - b.gap + b.n) % b.n; if (k < 3) continue;              // a 3-slot gap to slip through
+          const an = b.ang + i / b.n * TAU;
+          G.ebullets.push({ x:e.x + Math.cos(an) * e.r * 0.6, y:e.y + Math.sin(an) * e.r * 0.6, vx:Math.cos(an) * sp, vy:Math.sin(an) * sp, r:8, dmg, life:5, src:e });
+        }
+        G.shake = Math.max(G.shake, 4); bossPatternBeep(200, 0.16, 'sawtooth', 0.04);
+        break;
+      }
+      case 'charge': e.charging = true; b.hitDone = false; G.shake = Math.max(G.shake, 6); ring(e.x, e.y, e.r + 20, b.def.color); bossPatternBeep(90, 0.3, 'sawtooth', 0.05); break;
+      case 'pull': ring(e.x, e.y, e.r + 40, b.def.color); bossPatternBeep(70, 0.5, 'sine', 0.06); break;
+      case 'mines': {
+        const n = 5, rot = Math.random() * TAU, dmg = bossAtkDmg(w, 0.6, 0.22);
+        const put = (x, y, snd) => G.hazards.push({ type:'bmine', x, y, t:0, life:BP_MINE_FUSE, fuse:BP_MINE_FUSE, radius:BP_MINE_R, color:b.def.color, dmg, src:e, snd });
+        put(p.x, p.y, true);
+        for (let i = 0; i < n; i++) { const an = rot + i / n * TAU; put(p.x + Math.cos(an) * 175, p.y + Math.sin(an) * 175, false); }
+        bossPatternBeep(380, 0.1, 'square', 0.03);
+        break;
+      }
+      case 'beam': b.hitDone = false; bossPatternBeep(880, 0.25, 'sawtooth', 0.03); break;
+    }
+    return;
+  }
+  // phase 'act': the sustained part of an attack
+  let done = true;
+  switch (b.key) {
+    case 'charge':
+      if (b.t < (b.len || 270) / BP_CHARGE_SPD) { done = false; e.spdMul = 0; e.x += Math.cos(b.ang) * BP_CHARGE_SPD * dt; e.y += Math.sin(b.ang) * BP_CHARGE_SPD * dt;
+        const rr = e.r + p.r;                                                  // one capped impact per charge (plus normal contact)
+        if (!b.hitDone && dist2(e.x, e.y, p.x, p.y) < rr * rr) { b.hitDone = true; rlHit('charge', e); hurtPlayer(bossAtkDmg(w, 0.7, 0.25), b.ang + Math.PI); }
+      }
+      break;
+    case 'pull':
+      if (b.t < 2.2) { done = false;
+        const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy);
+        if (d > e.r + p.r && d < BP_PULL_R) { const f = 95 * (0.55 + 0.45 * (1 - d / BP_PULL_R)) * dt; p.x += dx / d * f; p.y += dy / d * f; }
+      }
+      break;
+    case 'beam': {
+      const T = 1.7, sweep = 1.9;
+      if (b.t < T) { done = false;
+        const an = b.ang + b.dir * sweep * (b.t / T), c = Math.cos(an), s = Math.sin(an);
+        const dx = p.x - e.x, dy = p.y - e.y, along = dx * c + dy * s, perp = Math.abs(-dx * s + dy * c);
+        if (!b.hitDone && along > 0 && along < BP_BEAM_LEN && perp < 15 + p.r) {   // one hit per sweep
+          b.hitDone = true; rlHit('beam', e); hurtPlayer(bossAtkDmg(w, 0.4, 0.22), Math.atan2(-s, -c));
+        }
+      }
+      break;
+    }
+  }
+  if (done) { b.phase = 'idle'; b.t = 0; b.cd = b.def.cd * b.cdK; e.spdMul = 1; e.charging = false; }
+}
+function updateBossMine(hz, p) {
+  if (hz.life > 0 || hz.done) return;
+  hz.done = true;
+  FX.explosion(hz.x, hz.y, hz.color, 1.1); FX.shockwave(hz.x, hz.y, hz.radius, hz.color);
+  if (hz.snd) { G.shake = Math.max(G.shake, 7); bossPatternBeep(70, 0.3, 'sawtooth', 0.06); }
+  const rr = hz.radius + p.r * 0.5;
+  if (dist2(hz.x, hz.y, p.x, p.y) < rr * rr && rlHit('blast', hz.src || 'mine'))
+    hurtPlayer(Math.min(hz.dmg, p.maxHp * TUNE.blastCap), Math.atan2(hz.y - p.y, hz.x - p.x));
+}
+function drawBossMine(hz, hx, hy) {
+  const k = clamp(hz.t / (hz.fuse || 1), 0, 1), pulse = 0.5 + 0.5 * Math.sin(hz.t * (14 + 30 * k));
+  ctx.save();
+  ctx.fillStyle = 'rgba(255,90,40,' + (0.07 + 0.16 * k * pulse).toFixed(3) + ')';
+  ctx.beginPath(); ctx.arc(hx, hy, hz.radius, 0, TAU); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,170,90,.9)'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(hx, hy, hz.radius, 0, TAU); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,241,214,.95)'; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.arc(hx, hy, Math.max(4, hz.radius * (1 - k)), 0, TAU); ctx.stroke();
+  ctx.restore();
+  FX.glow(ctx, hx, hy, 12 + 8 * pulse, hz.color, 0.85);
+}
+// telegraphs + sustained attacks, drawn under the enemies (world layer; screen = world + ox/oy)
+function drawBossTelegraphs(ox, oy) {
+  for (const e of G.enemies) {
+    const b = e.bp; if (!b || e.dead) continue;
+    const ex = e.x + ox, ey = e.y + oy, col = b.def.color;
+    FX.glow(ctx, ex, ey, e.r * 2.1, col, 0.16 + (b.phase === 'tele' ? 0.22 * (0.5 + 0.5 * Math.sin(G.time * 18)) : 0));
+    if (b.phase === 'idle') continue;
+    const k = b.phase === 'tele' ? clamp(b.t / b.teleT, 0, 1) : 1;
+    ctx.save();
+    ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineCap = 'round';
+    switch (b.key) {
+      case 'summon':
+        if (b.phase === 'tele') for (const s of b.spots || []) {
+          const x = ex + s.dx, y = ey + s.dy;
+          ctx.globalAlpha = 0.25 + 0.5 * k; ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.arc(x, y, 30 * (1.4 - 0.6 * k), 0, TAU); ctx.stroke();
+          ctx.globalAlpha = 0.6; ctx.lineWidth = 1.5; ctx.setLineDash([4, 6]);
+          ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(x, y); ctx.stroke(); ctx.setLineDash([]);
+          FX.glow(ctx, x, y, 22 + 14 * k, col, 0.5 * k);
+        }
+        break;
+      case 'radial':
+        if (b.phase === 'tele') {
+          ctx.lineWidth = 3; ctx.globalAlpha = 0.25 + 0.55 * k;
+          for (let i = 0; i < b.n; i++) {
+            if ((i - b.gap + b.n) % b.n < 3) continue;
+            const an = b.ang + i / b.n * TAU, c = Math.cos(an), s = Math.sin(an), r0 = e.r * 1.05, r1 = e.r * 1.05 + 30 + 90 * k;
+            ctx.beginPath(); ctx.moveTo(ex + c * r0, ey + s * r0); ctx.lineTo(ex + c * r1, ey + s * r1); ctx.stroke();
+          }
+        }
+        break;
+      case 'charge': {
+        const L = (b.len || 270) + e.r, hw = e.r * 0.85, c = Math.cos(b.ang), s = Math.sin(b.ang);
+        if (b.phase === 'tele') {
+          ctx.translate(ex, ey); ctx.rotate(b.ang);
+          ctx.globalAlpha = 0.12; ctx.fillRect(0, -hw, L, hw * 2);
+          ctx.globalAlpha = 0.28; ctx.fillRect(0, -hw, L * k, hw * 2);
+          ctx.globalAlpha = 0.85; ctx.lineWidth = 2; ctx.setLineDash([12, 8]); ctx.lineDashOffset = -G.time * 80;
+          ctx.strokeRect(0, -hw, L, hw * 2); ctx.setLineDash([]);
+          ctx.lineWidth = 3; ctx.globalAlpha = 0.5 + 0.5 * k;
+          for (let i = 1; i <= 3; i++) { const x = L * 0.25 * i; ctx.beginPath(); ctx.moveTo(x - 14, -hw * 0.5); ctx.lineTo(x, 0); ctx.lineTo(x - 14, hw * 0.5); ctx.stroke(); }
+        } else FX.glow(ctx, ex - c * e.r, ey - s * e.r, e.r * 1.6, col, 0.5);
+        break;
+      }
+      case 'pull': {
+        if (b.phase === 'tele') {
+          ctx.lineWidth = 2.5; ctx.setLineDash([14, 10]); ctx.lineDashOffset = G.time * 60;
+          for (let j = 0; j < 3; j++) { const f = 1 - ((b.t * 1.2 + j / 3) % 1);     // dashed rings collapsing inward
+            ctx.globalAlpha = (0.2 + 0.5 * k) * f; ctx.beginPath(); ctx.arc(ex, ey, e.r + (BP_PULL_R - e.r) * f, 0, TAU); ctx.stroke(); }
+          ctx.setLineDash([]);
+          const pdx = G.player.x - e.x, pdy = G.player.y - e.y, pd = Math.hypot(pdx, pdy) || 1;
+          if (pd < BP_PULL_R) {                                                     // chevrons from the pilot toward the maw
+            const ux = -pdx / pd, uy = -pdy / pd, px0 = G.player.x + ox, py0 = G.player.y + oy;
+            ctx.lineWidth = 3; ctx.globalAlpha = 0.4 + 0.5 * k;
+            for (let j = 1; j <= 3; j++) { const d = 26 + j * 22 + ((b.t * 60) % 22), cx = px0 + ux * d, cy = py0 + uy * d;
+              ctx.beginPath(); ctx.moveTo(cx - ux * 9 - uy * 9, cy - uy * 9 + ux * 9); ctx.lineTo(cx, cy); ctx.lineTo(cx - ux * 9 + uy * 9, cy - uy * 9 - ux * 9); ctx.stroke(); }
+          }
+        } else {
+          ctx.lineWidth = 2;
+          for (let j = 0; j < 3; j++) { const f = 1 - ((b.t * 0.9 + j / 3) % 1);
+            ctx.globalAlpha = 0.45 * f; ctx.beginPath(); ctx.arc(ex, ey, e.r + (BP_PULL_R - e.r) * f, 0, TAU); ctx.stroke(); }
+          FX.glow(ctx, ex, ey, e.r * 2.6, col, 0.35);
+        }
+        break;
+      }
+      case 'mines':
+        if (b.phase === 'tele') FX.glow(ctx, ex, ey, e.r * (1.6 + k), col, 0.4 * k);
+        break;
+      case 'beam': {
+        const sweep = 1.9, a0 = b.ang, a1 = b.ang + b.dir * sweep;
+        ctx.globalAlpha = b.phase === 'tele' ? 0.06 + 0.08 * k : 0.07;
+        ctx.beginPath(); ctx.moveTo(ex, ey); ctx.arc(ex, ey, BP_BEAM_LEN, Math.min(a0, a1), Math.max(a0, a1)); ctx.closePath(); ctx.fill();
+        if (b.phase === 'tele') {
+          ctx.globalAlpha = 0.5 + 0.4 * k; ctx.lineWidth = 2; ctx.setLineDash([10, 8]);
+          ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(ex + Math.cos(a0) * BP_BEAM_LEN, ey + Math.sin(a0) * BP_BEAM_LEN); ctx.stroke(); ctx.setLineDash([]);
+          const am = a0 + b.dir * sweep * 0.5, ar = BP_BEAM_LEN * 0.82;          // sweep-direction arrow
+          ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(ex, ey, ar, Math.min(a0, am), Math.max(a0, am)); ctx.stroke();
+          const tx = ex + Math.cos(am) * ar, ty = ey + Math.sin(am) * ar, ta = am + b.dir * Math.PI / 2;
+          ctx.beginPath(); ctx.moveTo(tx + Math.cos(ta) * 14, ty + Math.sin(ta) * 14);
+          ctx.lineTo(tx + Math.cos(ta + 2.5) * 12, ty + Math.sin(ta + 2.5) * 12); ctx.moveTo(tx + Math.cos(ta) * 14, ty + Math.sin(ta) * 14);
+          ctx.lineTo(tx + Math.cos(ta - 2.5) * 12, ty + Math.sin(ta - 2.5) * 12); ctx.stroke();
+        } else {
+          const an = a0 + b.dir * sweep * clamp(b.t / 1.7, 0, 1), c = Math.cos(an), s = Math.sin(an);
+          ctx.globalAlpha = 1;
+          FX.drawBeam(ctx, ex + c * e.r * 0.7, ey + s * e.r * 0.7, ex + c * BP_BEAM_LEN, ey + s * BP_BEAM_LEN, col, 0.95, 7);
+        }
+        break;
+      }
+    }
+    ctx.restore();
   }
 }
 
@@ -5106,6 +5860,7 @@ function killEnemy(e) {
     G.bossesAlive = Math.max(0, G.bossesAlive - 1); G.bossesKilled++; G.shake = 12;
     const bonus = Math.max(1, Math.round((e.ultra ? 60 : 8) * G.player.coinMult * lootMult(G.wave) * COIN_YIELD));
     G.runCoins += bonus;
+    SFX.bossDown();
     const keysGot = bossKeyDrop(e);                                   // earn-only Crate Keys (store pivot 0.10)
     toast((e.ultra ? (e.name||'Ultimate')+' down!' : 'Boss down!') + ' &nbsp;+'+bonus+' '+ico('coin',14) + (keysGot ? ' &nbsp;+'+keysGot+' '+ico('cratekey',14) : ''), 1500);
   }
@@ -5432,6 +6187,8 @@ function updateHazards(dt) {
         if (dist2(hz.x, hz.y, p.x, p.y) < hz.radius*hz.radius && rlHit('blast', hz.src || 'volatile'))
           hurtPlayer(Math.min(hz.dmg, p.maxHp * TUNE.blastCap), Math.atan2(hz.y - p.y, hz.x - p.x));
       }
+    } else if (hz.type === 'bmine') {                              // sector boss mine (1.2)
+      updateBossMine(hz, p);
     } else if (hz.type === 'meteor') {
       if (hz.life <= 0 && !hz.done) { hz.done = true;
         for (const e of G.enemies) { if (e.dead) continue;
@@ -5441,7 +6198,7 @@ function updateHazards(dt) {
       }
     }
   }
-  G.hazards = G.hazards.filter(h => !((h.type==='blackhole'&&h.exploded) || ((h.type==='meteor'||h.type==='fuse')&&h.done)));
+  G.hazards = G.hazards.filter(h => !((h.type==='blackhole'&&h.exploded) || ((h.type==='meteor'||h.type==='fuse'||h.type==='bmine')&&h.done)));
 }
 
 // ------------------------------------------------------------------ fx
@@ -5564,7 +6321,7 @@ function update(dt) {
       }
       e.x += e.knock.x*KD.knockS; e.y += e.knock.y*KD.knockS;
     } else {
-      const sp = e.spd * (e.spdMul || 1);                 // ultimate chargers lunge fast
+      const sp = e.spd * (e.spdMul == null ? 1 : e.spdMul);              // ultimate chargers lunge fast
       e.x += Math.cos(a)*sp*dt*move + e.knock.x*KD.knockS;
       e.y += Math.sin(a)*sp*dt*move + e.knock.y*KD.knockS;
     }
@@ -5572,6 +6329,7 @@ function update(dt) {
 
     // ultimate boss attack patterns
     if (e.ultra && e.frozen <= 0) updateUltraAttack(e, p, dt, a);
+    else if (e.bp && e.frozen <= 0) updateBossPattern(e, p, dt, a);   // sector boss pattern (1.2)
 
     // healer — periodically restores HP to nearby enemies (prioritize killing it!)
     if (e.heals && e.frozen <= 0) {
@@ -5738,6 +6496,7 @@ function updateHUD() {
   $('coinRun').textContent = fmt(Math.round(G.runCoins));   // same rounding as game over / banked coins
   $('killText').textContent = G.kills;
   const wc = $('waveChip'); if (wc) wc.textContent = G.wave;
+  expHudTick();                                  // expedition progress + controls hint (1.1/1.5)
 }
 
 // ------------------------------------------------------------------ rendering
@@ -5807,6 +6566,7 @@ function render() {
 
   // hazards (black holes / meteors / volatile fuses), under enemies
   for (const hz of G.hazards) drawHazard(hz, ox, oy);
+  drawBossTelegraphs(ox, oy);                           // sector boss telegraphs / beams (1.2)
 
   // enemies
   const bosses = [];
@@ -5983,6 +6743,8 @@ function drawHazard(hz, ox, oy) {
     ctx.beginPath(); ctx.arc(hx, hy, hz.radius * (1 - k) + 6, 0, TAU); ctx.stroke();
     ctx.restore();
     FX.glow(ctx, hx, hy, 16 + 10 * pulse, '#fff1d6', 0.7);
+  } else if (hz.type === 'bmine') {
+    drawBossMine(hz, hx, hy);
   } else if (hz.type === 'meteor') {
     FX.drawMeteor(ctx, hx, hy, hz.radius, clamp(hz.t/0.85, 0, 1), hz.t);
   }
@@ -6007,7 +6769,7 @@ function drawBossBar(e, ex, ey, vx0, vx1, vy0, vy1) {
   }
   ctx.fillStyle = 'rgba(5,7,13,.55)';
   for (let i = 1; i < 10; i++) ctx.fillRect(Math.round(x + w*i/10), y + 1, 1, h - 2);
-  const label = ult ? String(e.name || 'Ultimate').toUpperCase() : 'SECTOR BOSS';
+  const label = ult ? String(e.name || 'Ultimate').toUpperCase() : (e.bossName || 'SECTOR BOSS');
   ctx.font = (ult ? '700 13px ' : '700 10px ') + UI_FONT;
   ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
   if ('letterSpacing' in ctx) ctx.letterSpacing = ult ? '2px' : '1.5px';
@@ -6058,9 +6820,11 @@ function cycleGameSpeed() {
 let last = performance.now();
 function frame(now) {
   let dt = (now - last) / 1000; last = now;
+  const rawMs = dt * 1000, t0 = performance.now();
   dt = Math.min(dt, 0.05);
   if (G.state === 'play') update(dt * gameSpeedMult());
   render();
+  novaFrameHooks(rawMs, performance.now() - t0);     // auto quality (1.7) + music director (1.6)
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
@@ -6076,6 +6840,14 @@ function toast(msg, ms=1200, prio=false) {
   if (prio) toastPrioUntil = now + ms;
   const el = $('toast'), mm = /^\s*(<svg[\s\S]*?<\/svg>)\s*([\s\S]*)$/.exec(String(msg));
   el.innerHTML = mm ? mm[1] + '<span>' + mm[2] + '</span>' : '<span>' + msg + '</span>';
+  // placement: on the menu the toast goes to the top (it would cover the tiles it points to); in a run it lifts
+  // above the first-run controls hint while that card is up
+  const vis = (id) => { const x = $(id); return !!x && !x.classList.contains('hidden'); };
+  const onMenu = vis('menu') && !vis('hud');
+  let modal = false; if (onMenu) document.querySelectorAll('.screen.overlay').forEach(o => { if (!o.classList.contains('hidden')) modal = true; });
+  el.classList.toggle('top', onMenu && modal);                      // above a popup's card
+  el.classList.toggle('top-menu', onMenu && !modal);                // over the logo, below the wallet bar
+  el.classList.toggle('above-hint', vis('hud') && vis('ctrlHint'));
   el.classList.remove('hidden');
   clearTimeout(toastT); toastT = setTimeout(()=>el.classList.add('hidden'), ms);
 }
@@ -6085,13 +6857,14 @@ function refreshWallet() {
 }
 
 function startRun() {
-  const startWave = save.skipOn === false ? 1 : clamp(save.startWave||1, 1, save.skipMax||1);
+  const startWave = save.skipOn === false ? 1 : allowedStartWaves().filter(w => w <= (save.startWave || 1)).pop() || 1;   // sector starts only (1.3)
   Object.assign(G, {
     state:'play', enemies:[], bullets:[], ebullets:[], gems:[], coins:[], parts:[], texts:[], orbs:[], beams:[], hazards:[],
     time:0, kills:0, runCoins:0, runXp:0, runWaves:0, spawnT:0, threat:3, nextType:null, sector:0, relocT:0, xpMark:0,
     runSeed:(Math.random() * 4) | 0, bossesKilled:0, bossesAlive:0, bossEvent:0, ultraIndex:0, revives:0, finalized:false, pendingLevels:0,
     wave:startWave, waveT:0, bossWave:false, bestWave:startWave,
     slowT:0, flash:0, zoom:1, adRevived:false, adDoubled:false,
+    endless:false, cleared:false, extracted:false, clearTime:null, clearBonus:0, outcome:null,   // 1.1 expedition
   });
   G.player = newPlayer();
   FX.clear();
@@ -6115,8 +6888,9 @@ function startRun() {
   if (isBossWave(startWave)) { G.bossWave = true; spawnBossEvent(); announceWave(startWave, true, true); }
   else announceWave(startWave, false, true);
   prewarmBossFor(startWave);
-  if (actx && actx.state==='suspended') actx.resume();
+  if (audioNeedsResume(actx)) actx.resume();
   rlStart(startWave);
+  expRunStart();                                 // expedition flags + first-run controls hint (1.1/1.5)
 }
 // Defeat screen (death OR surrender). Does NOT bank yet — revive can continue the run.
 function gameOver() {
@@ -6131,6 +6905,7 @@ function gameOver() {
   $('goCoins').innerHTML = ico('coin',18)+' '+fmt(earned);
   // revives are capped per run (1 gem + 1 ad) and one ad coin-doubler per run — see renderReviveButtons()
   renderReviveButtons();
+  expResultsText();                              // YOU FELL / ENDLESS - reached wave N (1.1)
   show('gameover');
   SFX.hurt();
 }
@@ -6140,10 +6915,13 @@ function finalizeRun() {
   G.finalized = true;
   const earned = Math.round(G.runCoins);
   save.coins += earned;
+  save.pendingRun = null;                        // the victory-screen safety bank is now superseded
   if (G.time > save.best.time) save.best.time = G.time;
   if (G.kills > save.best.kills) save.best.kills = G.kills;
+  G.outcome = expOutcome();                      // extracted / endless / fell / surrender (1.1)
   commitRun(earned);
   rlFinish(earned);
+  expRunEnd(earned);                             // records + first-death unlock (1.1/1.5)
   persist(); refreshWallet(); updateBadges();
   const ready = claimableCount();
   if (ready > 0) toast(ico('quests',16)+' '+ready+' reward'+(ready>1?'s':'')+' ready to claim!', 2000);
@@ -6171,7 +6949,7 @@ function rerollCost() { return 1 << Math.min(G.rerolls || 0, 8); }   // escalate
 function updateRerollBtn() {
   const btn = $('rerollBtn'); if (!btn) return;
   const cost = rerollCost(), v = $('rerollCostVal'); if (v) v.textContent = cost;
-  btn.style.display = save.gems >= cost ? 'flex' : 'none';
+  btn.style.display = save.gems >= cost && !earlyRuns() ? 'flex' : 'none';   // 1.5: no gem spend prompts in the first two runs
 }
 function autoPickFiller() {
   const p = G.player;
@@ -6279,7 +7057,7 @@ function applyCard(c) {
   if (c.kind === 'evolve') {
     const d = WEAPONS[c.key];
     persist(); updateBadges();            // mastery progress recorded in applyCardEffect
-    FX.shockwave(p.x, p.y, 220, d.color); FX.levelUp(p.x, p.y); G.shake = Math.max(G.shake, 8); SFX.legend();
+    FX.shockwave(p.x, p.y, 220, d.color); FX.levelUp(p.x, p.y); G.shake = Math.max(G.shake, 8); SFX.evolve();
     toast(ico(d.icon,16)+' '+d.name+' evolved into <b>'+d.evolve.name+'</b>!', 2400);
   } else if (c.kind === 'wlvl') {
     const w = getW(p, c.key), d = WEAPONS[c.key];
@@ -6393,14 +7171,18 @@ function renderMeta() {
   }
 }
 
-// ---- wave-skip upgrade — buy the right to start runs at a later wave.
-// Each tier is GATED behind having actually reached that wave (save.maxWave).
-const SKIP_STEP = 5;                                   // start-wave tiers: 5, 10, 15, …
-function skipTierCost(w) { const tier = Math.max(1, Math.round((w - 1) / SKIP_STEP)); return Math.floor(150 * Math.pow(1.7, tier - 1)); }
-function allowedStartWaves() {                          // [1, 6, 11, … up to what's unlocked] — the wave AFTER a boss
-  const arr = [1];
-  for (let w = SKIP_STEP + 1; w <= (save.skipMax||1); w += SKIP_STEP) arr.push(w);
-  return arr;
+// ---- wave-skip upgrade (roadmap 1.3) — buy the right to start runs at a SECTOR START (11, 21, 31).
+// Each tier is GATED behind having actually reached that wave (save.maxWave). Prices follow one exponential
+// tier formula, 150·3.65^(tier−1) rounded to 10 → 150 / 550 / 2,000 coins: about what a median (mid) pilot
+// earns in the waves the tier skips (W1-20 ≈ 450-550, W1-30 ≈ 2,150 coins in bot runs), so a tier costs
+// roughly one run's income from the skipped stretch. Old 5-wave tiers are migrated by expSkipMigrate().
+const SKIP_STARTS = [11, 21, 31];                      // the arrival wave of sectors 2, 3 and 4
+function skipTierCost(w) {
+  const tier = Math.max(1, SKIP_STARTS.indexOf(w) + 1 || SKIP_STARTS.filter(x => x <= w).length || 1);
+  return Math.round(150 * Math.pow(3.65, tier - 1) / 10) * 10;
+}
+function allowedStartWaves() {                          // [1, 11, 21, 31 up to what's unlocked] — the wave AFTER a boss
+  return [1].concat(SKIP_STARTS.filter(w => w <= (save.skipMax || 1)));
 }
 // ---- special-weapons codex (Upgrades screen): which unique weapons exist & how to unlock each
 function renderWeaponCodex() {
@@ -6420,23 +7202,32 @@ function renderWeaponCodex() {
 }
 function renderSkip() {
   const list = $('skipList'); if (!list) return;
-  const cur = save.skipMax || 1, next = cur + SKIP_STEP;
+  const cur = save.skipMax || 1, next = SKIP_STARTS.find(w => w > cur);
+  const curTxt = cur > 1 ? 'Sector ' + (sectorOf(cur) + 1) + ' · W' + cur : 'Wave 1';
+  if (!next) {
+    list.innerHTML = `<div class="shop-item"><div class="ic">${ico('fastforward',26)}</div>
+      <div class="info"><h4>Wave Skip <span class="lvltag">Start: ${curTxt}</span></h4>
+      <p>Every sector start is unlocked. Pick your start on the menu; a skipped run grants <b>70% of your average XP-per-wave</b> for the waves skipped. The expedition still ends at Wave 40.</p></div>
+      <button disabled>${ico('trophy',13)} MAX</button></div>`;
+    return;
+  }
   const reached = (save.maxWave||1) >= next, cost = skipTierCost(next), can = reached && save.coins >= cost;
   const btn = !reached
     ? `<button disabled>${ico('lock',13)} Reach W${next}</button>`
     : `<button data-skip="${next}" ${can?'':'disabled'}>${ico('coin',14)} ${fmt(cost)}</button>`;
   list.innerHTML = `<div class="shop-item"><div class="ic">${ico('fastforward',26)}</div>
-    <div class="info"><h4>Wave Skip <span class="lvltag">Start: Wave ${cur}</span></h4>
-    <p>Unlock the next post-boss start wave (&rarr; Wave ${next}), then choose it on the menu. A skipped run grants <b>70% of your average XP-per-wave</b> across the waves skipped — and you can switch skipping off anytime.</p></div>${btn}</div>`;
+    <div class="info"><h4>Wave Skip <span class="lvltag">Start: ${curTxt}</span></h4>
+    <p>Unlock the next sector start (&rarr; Sector ${sectorOf(next) + 1}, Wave ${next}), then choose it on the menu. A skipped run grants <b>70% of your average XP-per-wave</b> across the waves skipped. The expedition still ends at Wave 40, and you can switch skipping off anytime.</p></div>${btn}</div>`;
   list.querySelectorAll('[data-skip]').forEach(b => b.onclick = () => buySkip(+b.dataset.skip));
 }
 function buySkip(w) {
+  if (!SKIP_STARTS.includes(w)) return;
   const cost = skipTierCost(w);
   if ((save.maxWave||1) < w) { toast('Reach wave '+w+' first'); return; }
   if (save.coins < cost)     { toast('Not enough '+ico('coin',13)); return; }
   save.coins -= cost; save.skipMax = Math.max(save.skipMax||1, w); save.startWave = w; save.skipOn = true;
   persist(); refreshWallet(); renderSkip(); renderWaveSelect(); SFX.buy();
-  toast(ico('fastforward',15)+' Wave '+w+' unlocked — set as your start wave', 1900);
+  toast(ico('fastforward',15)+' Sector '+(sectorOf(w)+1)+' start (Wave '+w+') unlocked — set as your start', 1900);
 }
 // menu control to choose which unlocked wave to start the next run at
 function renderWaveSelect() {
@@ -6449,6 +7240,7 @@ function renderWaveSelect() {
   const tgl = $('skipToggle'); if (tgl) tgl.checked = on;
   wrap.classList.toggle('skip-off', !on);
   $('startWaveVal').textContent = on ? save.startWave : 1;
+  const ss = $('startSectorVal'); if (ss) ss.textContent = 'Sector ' + (sectorOf(on ? save.startWave : 1) + 1);
   heroState.dirty = true;
   if (on && save.startWave > 1 && typeof Space !== 'undefined' && Space.prewarm) Space.prewarm(sectorOf(save.startWave));
 }
@@ -6765,6 +7557,7 @@ function renderStats(mode='base') {
       ['boss','Bosses Slain',       fmt(L.bosses||0)],
       ['coin','Lifetime Coins',     fmt(L.coins||0)],
       ['refresh','Runs Played',     fmt(L.runs||0)],
+      ...expRecordCards(),                        // 1.1 expedition clears + best clear time
     ];
     recGrid.innerHTML = recs.map(([ic,l,v]) =>
       `<div class="stat-card"><div class="ic">${ico(ic,22)}</div><div class="sc-meta"><span>${l}</span><b>${v}</b></div></div>`
@@ -6780,7 +7573,7 @@ function renderStats(mode='base') {
     log.innerHTML = rows.length
       ? rows.map(r => {
           const tag = r.premium ? `<span class="tag bl-prem">PREMIUM</span>` : `<span class="tag bl-clean">CLEAN</span>`;
-          const skip = r.skipped ? ` <span class="tag bl-skip">SKIP</span>` : '';
+          const skip = (r.skipped ? ` <span class="tag bl-skip">SKIP</span>` : '') + expLogTag(r);
           return `<div class="comp-row c-${r.premium?'p2w':'weapon'}"><span class="nm">Wave ${r.wave} · ${mmss(r.time||0)} · ${fmt(r.kills||0)} kills</span>${tag}${skip}</div>`;
         }).join('')
       : `<p class="empty-hint">No runs logged yet — finish a run and it'll appear here, tagged CLEAN (crate relics off, no paid boosts) or premium.</p>`;
@@ -6855,7 +7648,7 @@ function doPull(n) {
     results.push({ ...item, rar:tier.rar });
   }
   persist(); refreshWallet(); renderCrate();
-  if (results.some(r=>r.rar==='legend'||r.rar==='mythic')) SFX.legend(); else SFX.buy();
+  SFX.crate(Math.max(...results.map(r => ['common','rare','epic','legend','mythic'].indexOf(r.rar))));
   showGacha(results);
 }
 function showGacha(results) {
@@ -6914,7 +7707,7 @@ function renderReviveButtons() {
   const gl = gemRevivesLeft(), al = adRevivesLeft(), cost = reviveCost();
   const rb = $('reviveBtn');
   if (rb) {
-    rb.style.display = gl > 0 ? 'flex' : 'none';
+    rb.style.display = gl > 0 && !earlyRuns() ? 'flex' : 'none';   // 1.5: no gem offers during the first two runs
     rb.disabled = false; rb.style.opacity = save.gems >= cost ? 1 : .5;
     const rc = $('reviveCost'); if (rc) rc.textContent = cost;
     const ru = $('reviveUsd'); if (ru) ru.textContent = gemUsd(cost);
@@ -6924,7 +7717,8 @@ function renderReviveButtons() {
   const db = $('adDoubleBtn');
   if (db) { db.style.display = G.adDoubled ? 'none' : 'flex'; const c = db.querySelector('.cost'); if (c) c.textContent = noAds ? 'FREE' : 'AD'; }
   const left = $('reviveLeft');
-  if (left) left.innerHTML = (gl + al) > 0
+  if (left) left.innerHTML = earlyRuns() ? (al > 0 ? `Revives left this run: <b>${al}</b> ${noAds ? 'free' : 'ad'}` : 'No revives left this run')
+    : (gl + al) > 0
     ? `Revives left this run: <b>${gl}</b> gem · <b>${al}</b> ${noAds ? 'free' : 'ad'}`
     : 'No revives left this run';
 }
@@ -6981,12 +7775,17 @@ function questSteps(base, mult, count) {
 // agg 'max'  => each step needs a single run (after activation) to hit the target
 // Progress only counts AFTER a track unlocks — nothing earned beforehand carries over.
 // The final step of every trail unlocks that track's ULTIMATE weapon.
+// Roadmap 1.4 re-pace for 40-wave expeditions (rewards unchanged: 22, 20, … 6 gems per step).
+// Ascendant ends at L45 (bots: mid L42 at W30, L46 at W35, L49-50 at W40) instead of L53, which only an Endless run
+// reached. Boss Hunter totals 66 bosses (≈17 full clears at 4 bosses each) instead of 144 (36 clears).
+const EXP_ASCEND_STEPS = [5, 7, 9, 12, 15, 19, 24, 30, 37, 45].map((t, i) => ({ target: t, reward: Math.max(6, 22 - i*2) }));
+const EXP_BOSS_STEPS   = [1, 2, 3, 4, 5, 6, 8, 10, 12, 15].map((t, i) => ({ target: t, reward: Math.max(6, 22 - i*2) }));
 const QUEST_FIELDS = [
   { id:'slayer',   icon:'skull', name:'Slayer',      stat:'kills',     agg:'sum', verb:'Defeat',      unit:'enemies',      unlockAt:0,  weapon:'tempest',     steps:questSteps(25,  1.5,  12) },
   { id:'survivor', icon:'clock', name:'Survivor',    stat:'bestTime',  agg:'max', verb:'Survive',     unit:'s in a run',   unlockAt:0,  weapon:'chrono',      steps:questSteps(30,  1.35, 10) },
   { id:'tycoon',   icon:'coin', name:'Tycoon',      stat:'coins',     agg:'sum', verb:'Earn',        unit:'coins',        unlockAt:3,  weapon:'meteor',      steps:questSteps(150, 1.5,  12) },
-  { id:'ascend',   icon:'starburst', name:'Ascendant',   stat:'bestLevel', agg:'max', verb:'Reach level', unit:'in one run',   unlockAt:6,  weapon:'singularity', steps:questSteps(5,   1.3,  10) },
-  { id:'boss',     icon:'boss', name:'Boss Hunter', stat:'bosses',    agg:'sum', verb:'Slay',        unit:'bosses',       unlockAt:9,  weapon:'annihilate',  steps:questSteps(1,   1.55, 10) },
+  { id:'ascend',   icon:'starburst', name:'Ascendant',   stat:'bestLevel', agg:'max', verb:'Reach level', unit:'in one run',   unlockAt:6,  weapon:'singularity', steps:EXP_ASCEND_STEPS },
+  { id:'boss',     icon:'boss', name:'Boss Hunter', stat:'bosses',    agg:'sum', verb:'Slay',        unit:'bosses',       unlockAt:9,  weapon:'annihilate',  steps:EXP_BOSS_STEPS },
   { id:'veteran',  icon:'medal', name:'Veteran',     stat:'runs',      agg:'sum', verb:'Complete',    unit:'runs of 4+ waves', unlockAt:12, weapon:'cryo',        steps:questSteps(3,   1.4,  10) },
   { id:'purist',   icon:'shield', name:'Purist',      stat:'cleanWave', agg:'max', verb:'Reach wave',  unit:'with NO premium gear, from Wave 1', unlockAt:3, weapon:'goldrush',
     steps:[{target:8,reward:22},{target:12,reward:20},{target:16,reward:18},{target:20,reward:16},{target:25,reward:30}] },
@@ -7112,7 +7911,8 @@ function commitRun(earned) {
   // battle log: newest first, flags whether premium loot-crate gear was deployed / wave was skipped
   save.battleLog = save.battleLog || [];
   save.battleLog.unshift({ wave:G.bestWave, time:Math.floor(G.time), kills:G.kills, coins:earned,
-                           premium:!!G.premiumUsed, skipped:!!G.skippedStart, ship:save.ship||'vanguard', cy:1 });   // cy: coins already at COIN_YIELD
+                           premium:!!G.premiumUsed, skipped:!!G.skippedStart, ship:save.ship||'vanguard', cy:1,   // cy: coins already at COIN_YIELD
+                           out:G.outcome||'fell', cleared:G.cleared?1:0 });   // 1.1 expedition outcome
   if (save.battleLog.length > 20) save.battleLog.length = 20;
   // per-ship piloting stats (drives the hangar Mastery challenges)
   const ship = save.ship || 'vanguard', mk = save.mastery;
@@ -7298,6 +8098,179 @@ function dragUpdate(dt) {
   f = Math.exp(-TEXT_DECAY * d);      KD.textF  = f; KD.textS  = (1 - f) / TEXT_DECAY;
 }
 
+// ================================================================== AUTO QUALITY (Phase 1a, roadmap 1.7)
+// Measures the real frame interval (rAF to rAF) and the busy time (update + render) while a run is playing.
+// 0.5 s buckets, 3 s rolling window. Step DOWN when the 3 s average interval stays above 22 ms (< ~45 fps).
+// Step UP when frames hold ~the display rate (interval < 19 ms) and the busy time is comfortably low (< 11 ms)
+// for upWait seconds (8 s, doubling up to 120 s each time a step-up is undone within 20 s: no flapping).
+//   level 0 High     full effects
+//   level 1 Medium   particle detail x0.6, particle cap 560 (fewer sparks / debris)
+//   level 2 Low      + canvas render scale 0.75 x DPR, and on touch devices the alive cap 200 -> 150
+//   level 3 Minimal  + particle detail x0.3, particle cap 320
+// The touch alive-cap step at level 2+ is the ONLY gameplay-visible change (fewer simultaneous enemies on weak
+// phones); enemy stats stay pure functions of the wave. Settings: Auto (default) / High (0) / Medium (1) / Low (3).
+var QUALITY_LEVELS = [
+  { name:'High',    fx:1,   cap:900, scale:1,    touchCap:Infinity },
+  { name:'Medium',  fx:0.6, cap:560, scale:1,    touchCap:Infinity },
+  { name:'Low',     fx:0.6, cap:560, scale:0.75, touchCap:150 },
+  { name:'Minimal', fx:0.3, cap:320, scale:0.75, touchCap:150 },
+];
+var GFX_FIXED = { high:0, medium:1, low:3 };
+var QA = { mode:'auto', level:0, bT:0, bSum:0, bBusy:0, bN:0, win:[], clock:0, lastChange:-1e9, lastUp:-1e9, upHold:0, upWait:8,
+           warm:1, downs:0, ups:0, avgMs:0, busyMs:0, wasPlay:false };
+var Q_DOWN_MS = 22, Q_UP_MS = 19, Q_UP_BUSY = 11, Q_BUCKET = 0.5, Q_WIN = 6;
+function qualityFxMul() { return QUALITY_LEVELS[QA.level] ? QUALITY_LEVELS[QA.level].fx : 1; }
+function applyQualityLevel(level) {
+  level = clamp(level | 0, 0, QUALITY_LEVELS.length - 1);
+  const L = QUALITY_LEVELS[level], changed = level !== QA.level;
+  QA.level = level;
+  try {
+    if (typeof FX !== 'undefined') {
+      FX.detail = ((save.settings && save.settings.reducedFx) ? 0.45 : 1) * L.fx;
+      if (FX.setCap) FX.setCap(L.cap);
+    }
+  } catch (_) {}
+  qTouchCap = L.touchCap;
+  if (renderScale !== L.scale) { renderScale = L.scale; resize(); }
+  return changed;
+}
+function setQualityMode(mode) {
+  const prev = QA.mode;
+  QA.mode = (mode === 'high' || mode === 'medium' || mode === 'low') ? mode : 'auto';
+  QA.win.length = 0; QA.upHold = 0; QA.upWait = 8; QA.lastChange = QA.clock;
+  // back to Auto from a fixed level: start at High and let the step-down logic find the device's level
+  applyQualityLevel(QA.mode === 'auto' ? (prev === 'auto' ? QA.level : 0) : GFX_FIXED[QA.mode]);
+  renderGfxSeg();
+}
+// The display's own cadence: the smallest 0.5 s bucket average of the last 60 s (reset on window resize /
+// visibility change). A phone capped at 30 Hz (iOS Low Power Mode, Android battery saver) has period ~33 ms
+// and is NOT slow; a device that drops from its 16.7 ms cadence to 30 ms is.
+var Q_PERIOD_WIN = 60, Q_HEAVY_FRAC = 0.6, Q_HEAVY_MS = 14;
+QA.pHist = []; QA.period = 0;
+function qualityResetPeriod() { QA.pHist.length = 0; QA.period = 0; }
+function qualityPeriod(avg) {
+  const h = QA.pHist; h.push([QA.clock, avg]);
+  while (h.length && QA.clock - h[0][0] > Q_PERIOD_WIN) h.shift();
+  let m = Infinity; for (const x of h) if (x[1] < m) m = x[1];
+  return (QA.period = m);
+}
+// one sample per rendered frame: intervalMs = time since the previous frame, busyMs = update + render time
+function qualitySample(intervalMs, busyMs) {
+  if (!(intervalMs > 0) || intervalMs > 250) return;          // tab switch / long hitch: not a frame-rate signal
+  const s = intervalMs / 1000;
+  QA.clock += s;
+  if (QA.warm > 0) { QA.warm -= s; return; }                   // settle after (re)entering play
+  QA.bT += s; QA.bSum += intervalMs; QA.bBusy += busyMs || 0; QA.bN++;
+  if (QA.bT < Q_BUCKET) return;
+  const bAvg = QA.bSum / QA.bN;
+  QA.win.push([bAvg, QA.bBusy / QA.bN]); if (QA.win.length > Q_WIN) QA.win.shift();
+  QA.bT = 0; QA.bSum = 0; QA.bBusy = 0; QA.bN = 0;
+  const period = qualityPeriod(bAvg);
+  let a = 0, b = 0; for (const w of QA.win) { a += w[0]; b += w[1]; }
+  QA.avgMs = a / QA.win.length; QA.busyMs = b / QA.win.length;
+  if (QA.mode !== 'auto' || QA.win.length < Q_WIN) return;
+  // DOWN: frames are slow AND either the CPU is really loaded, or the cadence fell well below what this
+  // display showed recently (GPU-bound drops). A steady refresh cap with spare time per frame never steps down.
+  const heavy = QA.busyMs > Q_HEAVY_FRAC * QA.avgMs || QA.busyMs > Q_HEAVY_MS;
+  const dropped = QA.avgMs > Math.max(Q_DOWN_MS, period * 1.25);
+  // UP: frames hold the display's own cadence (or ~60 fps) with comfortable busy time
+  const atCadence = QA.avgMs < Q_UP_MS || QA.avgMs <= period * 1.1;
+  if (QA.avgMs > Q_DOWN_MS && (heavy || dropped) && QA.level < QUALITY_LEVELS.length - 1 && QA.clock - QA.lastChange >= 3) {
+    if (QA.clock - QA.lastUp < 20) QA.upWait = Math.min(120, QA.upWait * 2);   // the last step-up didn't hold
+    applyQualityLevel(QA.level + 1); QA.downs++;
+    QA.lastChange = QA.clock; QA.win.length = 0; QA.upHold = 0; renderGfxSeg();
+  } else if (QA.level > 0 && atCadence && QA.busyMs < Q_UP_BUSY) {
+    QA.upHold += Q_BUCKET;
+    if (QA.upHold >= QA.upWait && QA.clock - QA.lastChange >= QA.upWait) {
+      applyQualityLevel(QA.level - 1); QA.ups++;
+      QA.lastChange = QA.lastUp = QA.clock; QA.win.length = 0; QA.upHold = 0; renderGfxSeg();
+    }
+  } else QA.upHold = 0;
+}
+try {
+  window.addEventListener('resize', qualityResetPeriod);
+  document.addEventListener('visibilitychange', qualityResetPeriod);
+} catch (_) {}
+function qualityFrame(rawMs, busyMs) {
+  const play = G.state === 'play';
+  if (play && !QA.wasPlay) { QA.warm = 1; QA.win.length = 0; QA.bT = QA.bSum = QA.bBusy = QA.bN = 0; }
+  QA.wasPlay = play;
+  if (play) qualitySample(rawMs, busyMs);
+}
+function qualityInfo() {
+  const L = QUALITY_LEVELS[QA.level];
+  return { mode:QA.mode, level:QA.level, name:L.name, renderScale, fxDetail: (typeof FX !== 'undefined') ? FX.detail : null,
+           particleCap:L.cap, touchCap: TOUCH_UI ? Math.min(TUNE.capMaxTouch, qTouchCap) : null, avgMs:+QA.avgMs.toFixed(2),
+           busyMs:+QA.busyMs.toFixed(2), periodMs:+(isFinite(QA.period) ? QA.period : 0).toFixed(2), downs:QA.downs, ups:QA.ups, upWait:QA.upWait };
+}
+function renderGfxSeg() {
+  const row = $('setGfxRow'); if (!row) return;
+  const mode = QA.mode;
+  row.querySelectorAll('[data-gfx]').forEach(b => { const on = b.getAttribute('data-gfx') === mode; b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); });
+  const note = $('setGfxNote');
+  if (note) note.textContent = mode === 'auto' ? 'Adapts to your device · now ' + QUALITY_LEVELS[QA.level].name
+                                               : 'Fixed · Low also renders at a lower resolution';
+}
+(function wireQuality() {
+  const row = $('setGfxRow');
+  if (row) row.addEventListener('click', e => {
+    const b = e.target && e.target.closest ? e.target.closest('[data-gfx]') : null; if (!b) return;
+    e.preventDefault();
+    if (!save.settings) normSettingsSafe();
+    save.settings.gfx = b.getAttribute('data-gfx'); persist(); setQualityMode(save.settings.gfx);
+  });
+  ['settingsBtn', 'pauseSettingsBtn'].forEach(id => { const el = $(id); if (el) el.addEventListener('click', renderGfxSeg); });
+})();
+function normSettingsSafe() { try { normSettings(); } catch (_) { save.settings = save.settings || {}; } }
+
+// ================================================================== MUSIC DIRECTOR + REWARD SFX (Phase 1a, roadmap 1.6)
+// audio.js (window.Music) owns synthesis; game.js only says WHICH context should play. Polled once per frame so
+// every flow (menu, run start, wave-skip start, revive, sector change, boss / ultimate spawn and death, game over)
+// lands on the right context without hooks in each code path. Unknown states (e.g. a victory screen) are left
+// alone: that screen calls Music.sting('victory') / Music.play('victory') itself.
+// save.muted (the "Sound effects" switch) silences effects only; the soundtrack follows the Music volume slider.
+var MUSIC_DIR = { state:null, boss:false, ultra:false, sector:-1, hold:false };
+function musicSfx(name, arg) {
+  if (save.muted) return true;
+  try { return !!(window.Music && Music.sfx && Music.sfx(name, arg)); } catch (_) { return false; }
+}
+function audioTick() {
+  const M = window.Music; if (!M || !M.play) return;
+  const S = save.settings || {};
+  M.setLevels(S.musicVol == null ? 0.7 : S.musicVol, S.sfxVol == null ? 0.8 : S.sfxVol, !!save.muted);
+  const st = G.state, d = MUSIC_DIR, inRun = st === 'play' || st === 'levelup' || st === 'pause';
+  const victory = (M.current().name === 'victory');      // set by the victory screen: never cut it with a defeat sting
+  if (st !== d.state) {
+    if (st === 'gameover' && d.state && d.state !== 'menu' && !victory) { M.sting('defeat'); M.play('none'); }
+    if (st === 'menu') { d.sector = -1; d.boss = d.ultra = false; }
+    d.state = st; d.hold = false;                       // any state change releases a victory hold (e.g. continue into Endless)
+  } else if (victory) d.hold = true;
+  M.pause(st === 'pause');
+  M.duck(st === 'levelup' ? 0.6 : 1);
+  if (d.hold && st !== 'menu') return;
+  if (st === 'menu') { M.play('menu'); return; }
+  if (!inRun) return;
+  let boss = false, ultra = false;
+  if (G.bossesAlive > 0) for (const e of G.enemies) if (e.boss && !e.dead) { boss = true; if (e.ultra) { ultra = true; break; } }
+  const sec = G.sector || 0, theme = sec % 6;
+  if (G.wave === EXPEDITION_WAVES && !G.endless) ultra = true;   // the whole wave-40 finale gets the finale theme (1.1 x 1.6)
+  if (ultra)     { if (!d.ultra) M.sting('ultimate'); M.play('finale', theme); }
+  else if (boss) { if (!d.boss) M.sting('boss'); M.play('boss', theme); }
+  else           { if (d.sector >= 0 && sec !== d.sector) M.sting('sector'); M.play('sector', theme); }
+  d.boss = boss; d.ultra = ultra; d.sector = sec;
+}
+// richer reward sounds (fall back to the old beeps when WebAudio is unavailable)
+SFX.coin   = () => { if (!musicSfx('coin')) beep(880, 0.05, 'triangle', 0.03); };
+SFX.level  = () => { if (!musicSfx('level')) { beep(660,0.08,'square',0.05); setTimeout(()=>beep(990,0.1,'square',0.05),80); } };
+SFX.buy    = () => { if (!musicSfx('buy')) { beep(520,0.06,'triangle',0.05); setTimeout(()=>beep(780,0.08,'triangle',0.05),70); } };
+SFX.crate  = (rar) => { if (!musicSfx('crate', rar)) (rar >= 3 ? SFX.legend : SFX.buy)(); };
+SFX.evolve = () => { if (!musicSfx('evolve')) SFX.legend(); };
+SFX.bossDown = () => { if (!musicSfx('bossdown')) beep(660, 0.2, 'triangle', 0.05); };
+function novaFrameHooks(rawMs, busyMs) {
+  try { qualityFrame(rawMs, busyMs); } catch (_) {}
+  try { audioTick(); } catch (_) {}
+}
+
 // ---- 0.5 settings (persisted in save.settings; the old save.muted flag stays the mute switch)
 const SETTINGS_DEFAULTS = { sfxVol:0.8, musicVol:0.7, reducedFx:0, dmgNumbers:1 };
 function prefersReducedMotion() {
@@ -7311,17 +8284,19 @@ function normSettings() {
     musicVol:   num(raw.musicVol, SETTINGS_DEFAULTS.musicVol),
     reducedFx:  raw.reducedFx == null ? (prefersReducedMotion() ? 1 : 0) : (raw.reducedFx ? 1 : 0),
     dmgNumbers: raw.dmgNumbers == null ? 1 : (raw.dmgNumbers ? 1 : 0),
+    gfx:        ['auto', 'high', 'medium', 'low'].indexOf(raw.gfx) >= 0 ? raw.gfx : 'auto',   // 1.7 graphics quality
   };
   return save.settings;
 }
 let SET = normSettings();
 function applySettings() {
   SET = save.settings || normSettings();
-  if (typeof FX !== 'undefined') FX.detail = SET.reducedFx ? 0.45 : 1;   // fewer, lighter particles
+  if (typeof FX !== 'undefined') FX.detail = (SET.reducedFx ? 0.45 : 1) * qualityFxMul();   // fewer, lighter particles (x auto quality)
   if (SET.reducedFx) G.shake = 0;
 }
 function sfxVolume() { return SET ? SET.sfxVol : 1; }
 applySettings();
+setQualityMode(save.settings.gfx);
 function renderSettings() {
   const s = save.settings || normSettings();
   const setC = (id, v) => { const el = $(id); if (el) el.checked = !!v; };
@@ -7493,6 +8468,7 @@ function rlFinish(earned) {
       rev: { gem: G.revives || 0, ad: G.adRevived ? 1 : 0, guardian: p.guardianUsed ? 1 : 0 }, adx2: G.adDoubled ? 1 : 0,
       gems: save.gems - RL.gems0, coins: earned | 0, kills: G.kills | 0, bosses: G.bossesKilled | 0,
       relics: RL.relics, clean: G.cleanRun ? 1 : 0, skip: G.skippedStart ? 1 : 0, q: runQualifies() ? 1 : 0,
+      out: G.outcome || 'fell', cleared: G.cleared ? 1 : 0, clearT: G.clearTime != null ? r1(G.clearTime) : undefined,   // 1.1 expedition outcome
     };
     const arr = rlRead(); arr.push(rec);
     while (arr.length > RUNLOG_MAX) arr.shift();
@@ -7557,6 +8533,295 @@ function novaPhase0Exports() {
   NOVA.KNOCK = { KNOCK_DECAY, ITEM_DECAY, TEXT_DECAY, KB_BASE, QUALIFY_WAVES };
 }
 
+// ================================================================== PHASE 1a · EXPEDITION + FIRST SESSION (roadmap 1.1, 1.3-1.5)
+// A run is a 40-wave EXPEDITION: sectors 1-4, sector bosses at 10/20/30 and the ultimate (isUltraWave) at 40 as the
+// finale. Clearing wave 40 freezes the action (not a death), celebrates, then #victory offers EXTRACT (bank, results
+// read EXPEDITION COMPLETE) or CONTINUE INTO ENDLESS (wave 41+, today's scaling, an ultimate every 40 waves; the run
+// then ends on death/surrender as before). Endless is offered on every clear; the first clear pays FIRST_CLEAR.
+// Hooks elsewhere: updateWaves → expBossWaveCleared · announceWave → expBannerSuffix · updateHUD/announceWave →
+// expHudTick · startRun → expRunStart · gameOver → expResultsText · finalizeRun → expOutcome + expRunEnd ·
+// commitRun/rlFinish store G.outcome · renderStats → expRecordCards/expLogTag · renderReviveButtons/updateRerollBtn →
+// earlyRuns · claimBtn → expMenuRefresh · metaBtn → expClearUpgradeDot · wave skip (1.3) lives in SHOPS.
+const EXPEDITION_WAVES = 40;
+const EXP_CLEAR_BONUS = 0.1;                  // clearing pays +10% of the coins earned this run (skip starts earn less;
+                                              // 0.5 lifted whole-expedition coins/min ~50% over Phase 0)
+const FIRST_CLEAR = { keys: 3, gems: 100 };   // first-ever clear (also marks Endless as unlocked in the save)
+const FIRST_BOSS_KEYS = 1;                    // 1.5: bonus Crate Key at the first-ever boss kill
+const EARLY_RUNS = 2;                         // 1.5: no gem offers / premium nudges before run 3
+
+function earlyRuns() { return ((save.lifeStats && save.lifeStats.runs) | 0) < EARLY_RUNS; }
+// New save fields are NOT in DEFAULT_SAVE on purpose: the load() merge would hand an old save "fresh" defaults.
+// Here a missing block is derived from the save's history instead (idempotent; runs at boot).
+function expNorm() {
+  const L = save.lifeStats || {};
+  if (!save.fs || typeof save.fs !== 'object') {
+    const vet = (L.runs | 0) > 0;
+    save.fs = { boss: (L.bosses | 0) > 0 ? 1 : 0, death: vet ? 1 : 0, hint: vet ? 1 : 0, dot: 0 };
+  }
+  const e = (save.exp && typeof save.exp === 'object') ? save.exp : {};
+  const n = (v) => (typeof v === 'number' && isFinite(v) && v > 0) ? v : 0;
+  const ship = {};
+  if (e.ship && typeof e.ship === 'object') for (const k in e.ship) { const r = e.ship[k] || {}; ship[k] = { clears: n(r.clears) | 0, best: n(r.best) }; }
+  save.exp = { clears: n(e.clears) | 0, cleanClears: n(e.cleanClears) | 0, firstClear: n(e.firstClear), bestTime: n(e.bestTime),
+               endlessBest: n(e.endlessBest) | 0, ship };
+}
+// 1.3 migration: old 5-wave skip tiers (6, 11, 16, 21, 26, 31, 36, …; bought in order, so skipMax = all tiers up to it)
+// map to the highest sector start <= the old max. Every owned tier that no longer exists (6, 16, 26, 36+) is refunded
+// at its exact old price, so "only W6 owned" gets its 150 coins back. Guarded by skipV, so it runs once.
+function expSkipMigrate() {
+  if (save.skipV === 2) return;
+  const old = Math.max(1, Math.floor(+save.skipMax || 1));
+  if (old > 1) {
+    const oldCost = (w) => Math.floor(150 * Math.pow(1.7, Math.max(1, Math.round((w - 1) / 5)) - 1));
+    let refund = 0;
+    for (let w = 6; w <= old && w <= 1000; w += 5) if (!SKIP_STARTS.includes(w)) refund += oldCost(w);
+    const keep = SKIP_STARTS.filter(w => w <= old).pop() || 1;
+    const sw = Math.floor(+save.startWave || 1);
+    save.skipMax = keep;
+    save.startWave = [1].concat(SKIP_STARTS).filter(w => w <= Math.min(sw, keep)).pop() || 1;
+    save.coins = (+save.coins || 0) + refund;
+    save.skipNotice = { from: old, to: keep, refund };
+  }
+  save.skipV = 2; persist();
+}
+expNorm();
+expSkipMigrate();
+// a cleared expedition whose results screen never got its Collect (app killed / reloaded on the victory screen)
+let expRecovered = 0;
+(function expBankPending() {
+  const r = save.pendingRun;
+  if (r && typeof r === 'object') {
+    const c = Math.round(+r.coins);
+    if (isFinite(c) && c > 0) { save.coins = (+save.coins || 0) + c; expRecovered = c; }
+    const t = +r.time; if (isFinite(t) && save.best && t > (save.best.time || 0)) save.best.time = t;
+  }
+  if (r !== undefined && r !== null) { save.pendingRun = null; persist(); }
+})();
+if (expRecovered > 0) setTimeout(() => {
+  toast(ico('coin', 15) + ' Banked <b>+' + fmt(expRecovered) + '</b> ' + ico('coin', 13) + ' from your last expedition clear.', 3600, true);
+  refreshWallet();
+}, save.skipNotice ? 7200 : 2600);
+setTimeout(() => {                          // one-time note about the skip migration
+  const n = save.skipNotice; if (!n || typeof n !== 'object') return;
+  save.skipNotice = null; persist();
+  toast(ico('fastforward', 15) + ' Wave Skip now starts at sector starts. ' + (n.to > 1 ? 'You keep <b>Wave ' + n.to + '</b>.' : '')
+        + (n.refund > 0 ? ' Refunded <b>+' + fmt(n.refund) + '</b> ' + ico('coin', 13) + ' for retired tiers.' : ''), 4200, true);
+  refreshWallet(); renderWaveSelect();
+}, 2600);
+
+// ---- HUD: expedition progress ("12 /40", "47 · ENDLESS") + the first-run controls hint
+let expHudLast = '';
+function expHudTick() {
+  if (!G.player) return;
+  const txt = G.endless ? '· ENDLESS' : '/' + EXPEDITION_WAVES;
+  if (txt !== expHudLast) {
+    expHudLast = txt;
+    const el = $('waveOf'); if (el) el.textContent = txt;
+    const chip = el && el.closest ? el.closest('.chip') : null; if (chip) chip.classList.toggle('endless', !!G.endless);
+  }
+  if (G.player.moving && save.fs && !save.fs.hint && G.state === 'play') {    // the hint goes on the first movement
+    save.fs.hint = 1; persist();
+    const h = $('ctrlHint'); if (h) h.classList.add('hidden');
+  }
+}
+function expBannerSuffix(w, boss, ultra) {
+  if (ultra && w === EXPEDITION_WAVES && !G.endless) return ' · FINALE';
+  if (ultra) return ' · ULTIMATE';
+  if (boss) return ' · BOSS';
+  return G.endless ? ' · ENDLESS' : '';
+}
+let expVictoryShown = false, expCelebT = null;
+function expRunStart() {
+  expVictoryShown = false; clearTimeout(expCelebT); expCelebT = null; expHudLast = '';
+  const h = $('ctrlHint'); if (h) h.classList.toggle('hidden', !(save.fs && !save.fs.hint));
+  const v = $('victory'); if (v) v.classList.add('hidden');
+  expHudTick();
+}
+
+// ---- boss wave cleared: first-ever boss reward (1.5) and the expedition finale (1.1)
+function expBossWaveCleared() {
+  if (save.fs && !save.fs.boss && G.bossesKilled > 0) {
+    save.fs.boss = 1;
+    const k = grantCrateKeys(FIRST_BOSS_KEYS); persist();
+    const p = G.player; if (p) { FX.levelUp(p.x, p.y); FX.shockwave(p.x, p.y, 260, '#ffd36a'); }
+    setTimeout(() => { if (G.state === 'play' || G.state === 'levelup')
+      toast(ico('cratekey', 16) + ' FIRST BOSS DOWN! Bonus <b>+' + k + ' Crate Key</b> — each key opens a Supply Crate', 2800, true); }, 1500);
+  }
+  if (G.wave === EXPEDITION_WAVES && !G.endless && !G.cleared) expVictory();
+}
+function expVictory() {
+  const p = G.player;
+  G.cleared = true; G.clearTime = G.time; G.state = 'victory';
+  p.invuln = Math.max(p.invuln || 0, 1e6);                 // nothing can hurt the ship during the freeze
+  // the field is cleared: hostiles burst, shots and hazards vanish, the boss hoard is banked
+  let fx = 0;
+  for (const e of G.enemies) if (!e.dead) { e.dead = true; if (fx++ < 24) FX.explosion(e.x, e.y, e.color, 0.7); }
+  G.enemies = []; G.ebullets = []; G.hazards = [];
+  let hoard = 0; for (const c of G.coins) hoard += c.v * p.coinMult;
+  G.coins = []; G.runCoins += hoard;
+  G.heldGems = G.gems; G.gems = [];                         // XP waits for Endless (no level-up over the victory screen)
+  const bonus = Math.max(1, Math.round(G.runCoins * EXP_CLEAR_BONUS));
+  G.runCoins += bonus; G.clearBonus = bonus;
+  // records (for the future Threat ladder): clears total / clean / per ship, best clear time (Wave-1 starts only)
+  const X = save.exp, ship = save.ship || 'vanguard';
+  const sh = X.ship[ship] || (X.ship[ship] = { clears: 0, best: 0 });
+  X.clears++; sh.clears++;
+  if (G.cleanRun) X.cleanClears++;
+  const rec = { first: !X.firstClear, best: false, shipBest: false };
+  if (!G.skippedStart) {
+    if (!X.bestTime || G.time < X.bestTime) { X.bestTime = G.time; rec.best = true; }
+    if (!sh.best || G.time < sh.best) { sh.best = G.time; rec.shipBest = true; }
+  }
+  if (rec.first) { X.firstClear = Date.now(); grantCrateKeys(FIRST_CLEAR.keys); save.gems += FIRST_CLEAR.gems; }
+  G.victoryRec = rec;
+  // the clear is recorded now, so the run's coins must survive an app kill on the victory screen:
+  // a pending bank is stored with it and cleared by finalizeRun (banked at the next boot if it is still there)
+  save.pendingRun = { coins: Math.max(0, Math.round(G.runCoins)), time: G.time, ts: Date.now() };
+  persist(); refreshWallet(); hideToast();
+  expCelebrate();
+}
+function expCelebrate() {
+  const p = G.player, colors = ['#ffd36a', '#5fe3ff', '#ff6bd0', '#3ddc97', '#ffffff'];
+  const el = $('waveBanner');
+  if (el) {
+    el.className = 'wave-banner ultra sector-intro';
+    el.innerHTML = '<span class="wb-main">' + ico('trophy', 20) + ' EXPEDITION COMPLETE</span><span class="wb-sub">ALL 4 SECTORS CLEARED</span>';
+    fitBanner(el); el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+  }
+  FX.shockwave(p.x, p.y, 420, '#ffd36a'); FX.levelUp(p.x, p.y); G.shake = 10;
+  // victory sting + theme (1.6 x 1.1): the music director holds 'victory' until G.state changes (Endless / menu)
+  let musicOk = false;
+  try { if (window.Music && Music.sting && Music.play) { Music.sting('victory'); Music.play('victory'); musicOk = true; } } catch (_) {}
+  if (!musicOk) { try { SFX.legend(); } catch (_) {} }
+  let lastT = performance.now(), acc = 0, n = 0;
+  const tick = (now) => {
+    if (G.state !== 'victory' || expVictoryShown) return;
+    const dt = Math.min(0.05, Math.max(0, (now - lastT) / 1000)); lastT = now; acc += dt;
+    FX.update(dt);
+    if (G.shake > 0) G.shake = Math.max(0, G.shake - dt * 30);
+    if (acc > 0.17 && n < 12) { acc = 0; n++; const a = Math.random() * TAU, r = 70 + Math.random() * 170;
+      FX.explosion(p.x + Math.cos(a) * r, p.y + Math.sin(a) * r, colors[n % colors.length], 1.2); }
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+  clearTimeout(expCelebT);
+  expCelebT = setTimeout(expShowVictory, prefersReducedMotion() ? 700 : 2400);   // timer, so it works without rAF too
+}
+function expShowVictory() {
+  if (G.state !== 'victory' || expVictoryShown) return;
+  expVictoryShown = true;
+  hide('hud'); hideToast();
+  const p = G.player, rec = G.victoryRec || {}, set = (id, v) => { const el = $(id); if (el) el.innerHTML = v; };
+  set('vTime', mmss(G.time)); set('vKills', fmt(G.kills)); set('vLevel', p.level);
+  set('vCoins', ico('coin', 18) + ' ' + fmt(Math.round(G.runCoins)));
+  set('vWeapons', p.weapons.map(w => { const d = WEAPONS[w.key] || {};
+    return `<span class="v-wpn${w.evolved ? ' evo' : ''}" title="${d.name || w.key}">${ico(d.icon || 'gun', 18)}<i>${w.evolved ? 'EVO' : 'L' + w.level}</i></span>`; }).join(''));
+  const shipName = SHIPS[save.ship] ? SHIPS[save.ship].name : 'Ship';
+  set('vTags', (G.premiumUsed ? '<span class="tag bl-prem">PREMIUM</span>' : '<span class="tag bl-clean">CLEAN</span>')
+             + (G.skippedStart ? ' <span class="tag bl-skip">SKIP</span>' : '')
+             + ' <span class="tag bl-ship">' + shipName + '</span>');
+  const X = save.exp, rw = [];
+  rw.push(`<li><span>Expedition bonus <small>+${Math.round(EXP_CLEAR_BONUS * 100)}% of run coins</small></span><b class="c">+${fmt(G.clearBonus)} ${ico('coin', 14)}</b></li>`);
+  if (rec.first) rw.push(`<li class="first"><span>FIRST CLEAR! <small>Endless unlocked</small></span><b>+${FIRST_CLEAR.keys} ${ico('cratekey', 14)} +${FIRST_CLEAR.gems} ${ico('gem', 14)}</b></li>`);
+  else if (rec.best) rw.push(`<li><span>New best clear time</span><b>${mmss(G.time)}</b></li>`);
+  else if (rec.shipBest) rw.push(`<li><span>Fastest clear in the ${shipName}</span><b>${mmss(G.time)}</b></li>`);
+  rw.push(`<li class="dim"><span>Expeditions cleared</span><b>${fmt(X.clears)}</b></li>`);
+  set('vRewards', rw.join(''));
+  show('victory');
+}
+// EXTRACT: bank everything — the results screen (#gameover, reused) reads EXPEDITION COMPLETE, no revive offers
+function expExtract() {
+  if (G.state !== 'victory') return;
+  expVictoryShown = true; clearTimeout(expCelebT);
+  G.extracted = true; G.state = 'gameover';
+  hide('victory'); hide('hud'); hideToast();
+  const gt = $('goTime'); if (gt) gt.textContent = mmss(G.time);
+  const gk = $('goKills'); if (gk) gk.textContent = G.kills;
+  const gc = $('goCoins'); if (gc) gc.innerHTML = ico('coin', 18) + ' ' + fmt(Math.round(G.runCoins));
+  renderReviveButtons();
+  expResultsText();
+  show('gameover');
+}
+// CONTINUE INTO ENDLESS: wave 41+, same pure-function scaling, ultimates every 40 waves; ends on death/surrender
+function expContinue() {
+  if (G.state !== 'victory') return;
+  expVictoryShown = true; clearTimeout(expCelebT);
+  hide('victory'); show('hud');
+  G.endless = true; G.state = 'play';
+  if (G.heldGems) { G.gems = G.gems.concat(G.heldGems); G.heldGems = null; }
+  const p = G.player; p.invuln = 2.5; p.hp = p.maxHp;       // a refit between the finale and Endless
+  advanceWave();
+  last = performance.now();
+}
+function expResultsText() {
+  const card = document.querySelector('#gameover .go-card'); if (!card) return;
+  const eb = card.querySelector('.eyebrow'), h = card.querySelector('h2');
+  const win = !!G.extracted, endless = !win && !!G.endless;
+  if (eb) {
+    eb.textContent = win ? 'Extraction complete · run report' : endless ? 'Expedition complete · endless run' : 'Hull breach · run report';
+    eb.classList.toggle('danger-eyebrow', !win && !endless); eb.classList.toggle('win-eyebrow', win || endless);
+  }
+  if (h) {
+    h.innerHTML = win ? 'EXPEDITION COMPLETE' : endless ? 'ENDLESS<small class="go-sub">Reached wave ' + G.bestWave + '</small>' : 'YOU FELL';
+    h.classList.toggle('danger', !win && !endless); h.classList.toggle('win', win || endless);
+  }
+  const gw = $('goWave'); if (gw) gw.textContent = (win || endless) ? G.bestWave : G.bestWave + ' / ' + EXPEDITION_WAVES;
+  if (win) {                                           // nothing to revive after an extraction
+    for (const id of ['reviveBtn', 'adReviveBtn']) { const b = $(id); if (b) b.style.display = 'none'; }
+    const l = $('reviveLeft'); if (l) l.textContent = '';
+  }
+}
+function expOutcome() {
+  if (G.extracted) return 'extracted';
+  if (G.endless) return 'endless';
+  return (G.player && G.player.hp <= 0) ? 'fell' : 'surrender';
+}
+// run end: Endless record + the first-run "death is progress" unlock (1.5)
+function expRunEnd() {
+  if (G.endless) save.exp.endlessBest = Math.max(save.exp.endlessBest | 0, G.bestWave | 0);
+  if (save.fs && !save.fs.death) {
+    save.fs.death = 1; save.fs.dot = 1;
+    const might = META_DEFS.find(d => d.key === 'might'), need = might ? metaCost(might) : 30;
+    const top = Math.max(0, need - Math.floor(save.coins || 0));
+    save.coins = (save.coins || 0) + top;
+    setTimeout(() => toast(ico('upgrades', 16) + ' Salvage' + (top ? ' <b>+' + top + '</b> ' + ico('coin', 14) : '')
+      + ' · buy a permanent power-up in <b>Upgrades</b>', 3400, true), 2100);
+  }
+}
+function expMenuRefresh() {
+  const b = $('metaBadge'); if (b) b.classList.toggle('hidden', !(save.fs && save.fs.dot));
+}
+function expClearUpgradeDot() { if (save.fs && save.fs.dot) { save.fs.dot = 0; persist(); } expMenuRefresh(); }
+function expRecordCards() {
+  const X = save.exp || {};
+  return [['trophy', 'Expeditions', fmt(X.clears || 0)], ['flag', 'Best Clear', X.bestTime ? mmss(X.bestTime) : '—']];
+}
+function expLogTag(r) {
+  if (!r) return '';
+  if (r.out === 'extracted') return ' <span class="tag bl-clear">CLEARED</span>';
+  if (r.out === 'endless') return ' <span class="tag bl-clear">ENDLESS W' + (r.wave | 0) + '</span>';
+  return '';
+}
+(function wireExpedition() {
+  const on = (id, fn) => { const el = $(id); if (el) el.addEventListener('click', fn); };
+  on('vExtract', expExtract);
+  on('vEndless', expContinue);
+})();
+function novaPhase1aExports() {
+  if (!window.NOVA) return;
+  // a frozen victory screen is not simulated (headless bots call NOVA.expeditionContinue / Extract)
+  NOVA.step = (dt = 0.016, n = 1) => { for (let i = 0; i < n; i++) { if (G.state === 'victory') break; update(dt); } };
+  NOVA.expedition = { WAVES: EXPEDITION_WAVES, CLEAR_BONUS: EXP_CLEAR_BONUS, FIRST_CLEAR, FIRST_BOSS_KEYS, SKIP_STARTS };
+  NOVA.expeditionExtract = expExtract;
+  NOVA.expeditionContinue = expContinue;
+  NOVA.expShowVictory = expShowVictory;
+  NOVA.expSkipMigrate = expSkipMigrate;
+  NOVA.expNorm = expNorm;
+  NOVA.skipTierCost = skipTierCost;
+  NOVA.xpForLevel = xpForLevel;
+  NOVA.earlyRuns = earlyRuns;
+}
+
 // ================================================================== wire up
 $('playBtn').onclick    = () => { startRun(); };
 $('hangarBtn').onclick  = () => { renderHangar(); show('hangar'); };
@@ -7576,7 +8841,7 @@ $('adDoubleBtn').onclick = () => {
   });
 };
 $('goalsBtn').onclick   = () => { renderGoals(); show('goals'); };
-$('metaBtn').onclick    = () => { renderMeta(); renderSkip(); renderWeaponCodex(); refreshWallet(); show('metashop'); };
+$('metaBtn').onclick    = () => { expClearUpgradeDot(); renderMeta(); renderSkip(); renderWeaponCodex(); refreshWallet(); show('metashop'); };
 $('relicToggle') && ($('relicToggle').onchange = (e) => { save.useRelics = e.target.checked; persist(); if (G.state === 'menu') renderStats(); });
 $('coinDoublerToggle') && ($('coinDoublerToggle').onchange = (e) => { save.useCoinDoubler = e.target.checked; persist(); if (G.state === 'menu') renderStats(); });
 $('waveUp')   && ($('waveUp').onclick   = () => cycleStartWave(1));
@@ -7603,7 +8868,7 @@ $('autoFiller') && ($('autoFiller').onchange = (e) => {
   if (save.autoFiller && G.state === 'levelup' && G.pendingCards.every(isFiller)) autoPickFiller();
 });
 $('reviveBtn').onclick  = () => doRevive(false);
-$('claimBtn').onclick   = () => { finalizeRun(); G.state='menu'; hideToast(); hide('gameover'); refreshWallet(); show('menu'); };
+$('claimBtn').onclick   = () => { finalizeRun(); G.state='menu'; hideToast(); hide('gameover'); refreshWallet(); show('menu'); expMenuRefresh(); };
 $('pull1')  && ($('pull1').onclick  = () => doPull(1));
 $('pull10') && ($('pull10').onclick = () => doPull(10));
 $('gachaAgain').onclick = () => doPull(lastPull.n);
@@ -7623,6 +8888,7 @@ refreshWallet();
 updateBadges();
 updateShipTag();
 renderWaveSelect();
+expMenuRefresh();
 show('menu');
 // fade out the boot splash once the first frames are up
 setTimeout(() => { const sp = $('splash'); if (sp) { sp.classList.add('gone'); setTimeout(() => sp.remove(), 700); } }, 1400);
@@ -7654,11 +8920,20 @@ window.NOVA = {
   render, bossKeysFor,
 };
 novaPhase0Exports();
+novaPhase1aExports();
 // store-pivot debug/test handles (Phase 0 B) — separate from the NOVA literal on purpose
 Object.assign(window.NOVA, {
   migrateSave, SAVE_KEY, SAVE_KEY_V1, SAVE_BACKUP_KEY, SPEEDS, gameSpeedMult, curSpeedIdx, cycleGameSpeed, speedTopOwned, COIN_YIELD,
   P2W_DEFS, IAP_DEFS, PASS_DEFS, iapBonusPct, gemUsd, doPull, crateOdds, grantCrateKeys, KEY_SOURCES, renderCrate,
   gemRevivesLeft, adRevivesLeft, REVIVE_CAP, isCleanLoadout, paidCombatBoostsActive, showStoreNotice, renderP2W, renderIAP,
+});
+// Phase 1a B handles (sector boss patterns 1.2, music 1.6, auto quality 1.7) - separate from the literal on purpose
+Object.assign(window.NOVA, {
+  quality: (mode) => {
+    if (mode != null) { if (!save.settings) normSettingsSafe(); save.settings.gfx = ['auto','high','medium','low'].indexOf(mode) >= 0 ? mode : 'auto'; persist(); setQualityMode(save.settings.gfx); }
+    return qualityInfo();
+  },
+  qualitySample, QUALITY_LEVELS, SECTOR_BOSSES, sectorBossFor, initBossPattern, bossAtkDmg, audioTick,
 });
 setTimeout(() => { try { FX.prewarm(); } catch (_) {} }, 700);
 console.log('%cNOVA SURVIVOR loaded ⭐','color:#3df0ff;font-weight:bold');
