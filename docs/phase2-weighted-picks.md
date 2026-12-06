@@ -121,7 +121,7 @@ time, which is a real trade against banked meta coins.
 
 ### 1.3 Banish, Lock and Skip
 
-**Card identity.** These use the existing `cardId(c)` (L3683): `wn.laser`, `wl.laser`, `st.knock`, `oc`, and the
+**Card identity.** These use the existing `cardId(c)` (L3682): `wn.laser`, `wl.laser`, `st.knock`, `oc`, and the
 new `fk.nova.sunder` and `md.glass` (CARD_ABBR additions in 7.2).
 
 **Banish** (one charge). Tap **Banish**: the button lights and the hint reads "Tap a card to banish it for this
@@ -665,7 +665,7 @@ section 3.3 table with a ±25% verdict.
 | `index.html` (`#levelup`, `#cache`, `#evoCodex`), `style.css`, `icons.js` (`ban`) | – |
 
 New code goes in marked regions: `// ===== PHASE 2 · A =====` just before the Phase 1a block (L3799), and
-`// ===== PHASE 2 · B =====` right after `updateShield` (L1333). Edits elsewhere are kept to the functions listed
+`// ===== PHASE 2 · B =====` right after `shieldArc` (L1335-1346). Edits elsewhere are kept to the functions listed
 above.
 
 ### 9.2 Calls between the builders (A always guards with `typeof`)
