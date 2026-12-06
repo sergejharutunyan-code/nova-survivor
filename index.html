@@ -91,11 +91,26 @@
     <!-- ===== Level-up card picker ===== -->
     <div id="levelup" class="screen overlay hidden">
       <p class="eyebrow">Systems upgrade</p>
-      <h2>LEVEL UP!</h2>
-      <p class="sub">Choose your power</p>
+      <h2 id="luTitle">LEVEL UP!</h2>
+      <p class="sub" id="luSub">Choose your power</p>
       <div id="cards" class="cards"></div>
-      <button id="rerollBtn" class="btn small"><span class="i" data-ico="refresh" data-size="15"></span> Reroll <span class="cost"><span class="i" data-ico="gem" data-size="13"></span> <b id="rerollCostVal">1</b></span></button>
-      <label id="autoFillerRow" class="auto-pick hidden"><input type="checkbox" id="autoFiller" /> Auto-pick filler cards from now on</label>
+      <div id="luActions" class="lu-actions">
+        <button id="banishBtn" class="lu-act" data-act="banish"><span class="i" data-ico="ban" data-size="18"></span><b>Banish</b><em id="banishN">1</em></button>
+        <button id="lockBtn"   class="lu-act" data-act="lock"><span class="i" data-ico="lock" data-size="18"></span><b>Lock</b><em id="lockN">1</em></button>
+        <button id="skipBtn"   class="lu-act" data-act="skip"><span class="i" data-ico="fastforward" data-size="18"></span><b>Skip</b><em id="skipN">1</em></button>
+        <button id="rerollBtn" class="lu-act" data-act="reroll"><span class="i" data-ico="refresh" data-size="18"></span><b>Reroll</b><em id="rerollCostVal">1</em></button>
+      </div>
+      <p id="luHint" class="lu-hint"></p>
+    </div>
+
+    <!-- ===== Phase 2 cache screen (sector cache / supply pod / finale cache) ===== -->
+    <div id="cache" class="screen overlay hidden">
+      <p class="eyebrow" id="cacheSrc">Sector cache</p>
+      <h2 class="cache-h"><span class="i" data-ico="chest" data-size="30"></span> CACHE</h2>
+      <p id="cacheFloor" class="cache-floor">★ RARE+ GUARANTEED</p>
+      <div id="cacheCards" class="cards cache-cards"></div>
+      <p id="cacheBonus" class="cache-bonus">+1 Banish · +1 Lock · +1 Skip · +1 Reroll</p>
+      <button id="cacheSalvage" class="btn small ghost">Salvage for <b id="cacheSalvageVal">0</b> coins</button>
     </div>
 
     <!-- ===== Game over ===== -->
@@ -186,6 +201,9 @@
 
       <h3 class="shop-section"><span class="i" data-ico="beam" data-size="15"></span> Special Weapons · unlocked via Missions</h3>
       <div id="weaponCodex" class="shop-list"></div>
+
+      <h3 class="shop-section"><span class="i" data-ico="starburst" data-size="15"></span> Evolution Codex · recipes found in caches</h3>
+      <div id="evoCodex" class="shop-list"></div>
 
       <button class="btn close" data-close="metashop"><span class="i" data-ico="back" data-size="16"></span> Back</button>
     </div>
@@ -287,6 +305,7 @@
       <div class="modal-card pause-card">
       <p class="eyebrow">Run suspended</p>
       <h2>Paused</h2>
+      <div id="pauseP2" class="pause-p2"></div>
       <button id="resumeBtn" class="btn primary big"><span class="i" data-ico="play"></span> Resume</button>
       <button id="pauseStatsBtn" class="btn"><span class="i" data-ico="stats"></span> Stats</button>
       <button id="pauseGoalsBtn" class="btn"><span class="i" data-ico="quests"></span> Missions <span id="pauseGoalsBadge" class="badge hidden"></span></button>
