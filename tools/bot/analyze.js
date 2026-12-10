@@ -81,6 +81,15 @@ if (rows.length) {
   console.log('|---|---|---|---|---|---|---|---|---|---|---|---|---|');
   for (const r of rows) console.log(`| ${r.prof} | ${r.n} | ${r.past10} | ${r.reach} | ${r.clear} | ${r.expMin} / ${r.clrMin} | ${r.endW} | ${f(r.b10)} / ${f(r.b20)} / ${f(r.b30)} | ${f(r.b40)} | ${f(r.c30)} | ${f(r.cAll)} | ${f(r.coins)} / ${f(r.coinsClr)} | ${f(r.lvl1, 1)} |`);
   out.expeditionSummary = rows;
+  // finale length per ultimate: a self-healing outlier (the Phase 2 Leech stall) shows up here
+  for (const prof of Object.keys(out)) {
+    const files = fs.readdirSync(dir).filter(f => f.startsWith(tag + '-' + prof + '-s') && f.endsWith('.json'));
+    const by = {};
+    for (const f of files) { const r = JSON.parse(fs.readFileSync(path.join(dir, f))); if (!r.expedition) continue;
+      for (const b of r.expedition.bossFights) if (b.wave === 40 && b.name) (by[b.name] = by[b.name] || []).push(b); }
+    const names = Object.keys(by); if (!names.length) continue;
+    console.log(`${prof} finale by ultimate: ` + names.map(k => { const d = by[k].map(b => b.dur); return `${k} n${d.length} med ${f(med(d))}s max ${f(Math.max(...d))}s unkilled ${by[k].filter(b => !b.killed).length}`; }).join(' | '));
+  }
 }
 // ---- Phase 2 exit tests (docs/phase2-weighted-picks.md section 8), from each run file's p2.rec (run log v2)
 if (process.argv.includes('--p2')) {

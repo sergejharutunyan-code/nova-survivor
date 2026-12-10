@@ -266,6 +266,16 @@
   const STAT_PRI = { proj: 44, dmg: 42, fire: 40, haste2: 34, crit: 31, hp: 30, range: 27, regen: 24, speed: 18, xp: 16, magnet: 14, knock: 6 };
   const WPN_PRI = { blaster: 52, spread: 50, missile: 50, laser: 49, nova: 47, orbit: 47, shield: 36 };
   const AMP_W = { ampNova: 'nova', ampOrbit: 'orbit', ampLaser: 'laser' };
+  // follows the codex: near-max weapons pull their recipe stat (until r.n stacks) and their partner weapon
+  function recipeBonus(c, p) {
+    const R = (NOVA.p2 && NOVA.p2.EVO_RECIPES) || {}; let b = 0;
+    for (const w of p.weapons) {
+      const r = R[w.key], def = NOVA.WEAPONS[w.key]; if (!r || w.evolved || !def || w.level < def.max - 2) continue;
+      if (c.kind === 'stat' && c.key === r.stat && ((p.statLvl && p.statLvl[r.stat]) || 0) < r.n) b += 15;
+      if (c.kind === 'wnew' && c.key === r.partner) b += 25;
+    }
+    return b;
+  }
   function scoreCard(c, p) {
     const hpPct = p.hp / p.maxHp;
     switch (c.kind) {
@@ -273,12 +283,12 @@
       case 'fork': return 90;
       case 'overcharge': return 58;
       case 'wlvl': return (WPN_PRI[c.key] || 45) + (NOVA.WEAPONS[c.key].unique ? 4 : 0);
-      case 'wnew': return p.weapons.length < 5 ? (p.weapons.length < 3 ? 53 : 48) + (NOVA.WEAPONS[c.key].unique ? 6 : 0) - (c.key === 'shield' ? 14 : 0) : 12;
+      case 'wnew': return (p.weapons.length < 5 ? (p.weapons.length < 3 ? 53 : 48) + (NOVA.WEAPONS[c.key].unique ? 6 : 0) - (c.key === 'shield' ? 14 : 0) : 12) + recipeBonus(c, p);
       case 'stat': {
         if (AMP_W[c.key]) { const w = p.weapons.find(x => x.key === AMP_W[c.key]); return 46 + (w && w.level >= 4 ? 6 : 0); }
         if (c.key === 'critdmg') return p.crit >= 0.3 ? 38 : 8;
         return (c.key === 'hp' && hpPct < 0.5 ? 56 : STAT_PRI[c.key] || 10)
-             + ((c.key === 'proj' && p.weapons.some(w => w.key === 'blaster' && w.level >= 7)) ? 20 : 0);   // evolve catalyst
+             + recipeBonus(c, p);   // evolve catalyst
       }
       case 'heal': return hpPct < 0.6 ? 80 : 1;
       case 'charge': return 4;

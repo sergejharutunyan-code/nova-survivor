@@ -469,7 +469,6 @@ h2.danger{color:#ff6b78;text-shadow:0 0 24px rgba(255,77,94,.35);}
 .card[data-rar="evolve"]::after,.card[data-rar="legend"]::after{content:"";position:absolute;top:0;left:-70%;width:45%;height:100%;pointer-events:none;
   background:linear-gradient(100deg,transparent,rgba(255,255,255,.10),transparent);transform:skewX(-18deg);animation:cardSheen 3.2s var(--ease) .6s infinite;}
 @keyframes cardSheen{0%{left:-70%;}35%,100%{left:140%;}}
-#rerollBtn .cost{color:var(--gem);}
 .auto-pick{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;color:var(--dim);cursor:pointer;}
 /* phones: horizontal cards so three fit without scrolling */
 @media (max-width:640px){
@@ -482,6 +481,91 @@ h2.danger{color:#ff6b78;text-shadow:0 0 24px rgba(255,77,94,.35);}
   .card h3{grid-area:h3;font-size:16px;}
   .card p{grid-area:p;font-size:12.5px;line-height:1.38;}
 }
+
+/* =====================================================================
+   PHASE 2 · A — level-up action row, card kinds, fork mode, cache screen, codex hints, pause modules
+   ===================================================================== */
+.ic-ban{color:var(--danger);}
+/* level-up cards: rarity is gone; data-kind says what a card is */
+.card[data-kind="new"]{--rc:var(--amber);}
+.card[data-kind="new"] .lvl{background:rgba(255,154,60,.12);border-color:rgba(255,154,60,.3);}
+.card[data-kind="ult"]{--rc:var(--r-legend);border-color:rgba(255,176,58,.5);background:linear-gradient(180deg,rgba(48,36,18,.9),rgba(14,13,14,.94));}
+.card[data-kind="ult"] .lvl{background:rgba(255,176,58,.14);border-color:rgba(255,176,58,.36);}
+.card[data-kind="amp"]{--rc:var(--violet);}
+.card[data-kind="amp"] .lvl{background:rgba(169,139,255,.12);border-color:rgba(169,139,255,.32);}
+.card[data-kind="fork"]{--rc:var(--ok);border-color:rgba(61,220,151,.45);background:linear-gradient(180deg,rgba(14,40,32,.92),rgba(10,14,16,.94));}
+.card[data-kind="fork"] .lvl{background:rgba(61,220,151,.12);border-color:rgba(61,220,151,.34);}
+.card[data-kind="locked"]{--rc:var(--ice);border-color:rgba(95,227,255,.55);box-shadow:0 0 0 1px rgba(95,227,255,.25),0 10px 30px rgba(95,227,255,.14);}
+.card[data-kind="evolve"]{--rc:var(--r-mythic);border-color:rgba(255,77,141,.55);
+  background:linear-gradient(180deg,rgba(48,16,34,.9),rgba(14,10,16,.94));box-shadow:inset 0 1px 0 rgba(255,170,210,.14),0 12px 38px rgba(255,77,141,.2);}
+.card[data-kind="evolve"] .ic{background:radial-gradient(120% 120% at 50% 15%,rgba(255,77,141,.3),rgba(255,77,141,.05));border-color:rgba(255,77,141,.45);}
+.card[data-kind="evolve"] .lvl{background:rgba(255,77,141,.14);border-color:rgba(255,77,141,.38);color:#ff9cc4;}
+.card .chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px;}
+.tag-chip{font-style:normal;font-family:var(--font-display);font-size:9px;font-weight:700;letter-spacing:.12em;padding:1px 6px;border-radius:5px;
+  color:var(--dim);background:rgba(255,255,255,.05);border:1px solid var(--hair2);display:inline-flex;align-items:center;gap:3px;}
+.tag-chip.lock-chip{color:var(--ice);border-color:rgba(95,227,255,.4);}
+.card .trade{font-style:normal;color:#ff8a8a;white-space:nowrap;}
+.card.is-locked{border-color:rgba(95,227,255,.6);}
+/* banish / lock target modes */
+.card.pick-banish{outline:2px dashed rgba(255,77,94,.85);outline-offset:-3px;animation:none;}
+.card.pick-banish::after{content:"⊘";position:absolute;top:6px;right:9px;font-size:16px;color:var(--danger);}
+.card.pick-lock{outline:2px solid rgba(95,227,255,.85);outline-offset:-3px;animation:none;}
+.card.pick-lock::after{content:"";position:absolute;top:8px;right:10px;width:10px;height:8px;border:2px solid var(--ice);border-radius:2px;}
+/* 4-button action row, one-thumb reachable at the bottom of the overlay */
+.lu-actions{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:min(440px,100%);}
+.lu-act{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:52px;padding:6px 2px;border-radius:12px;
+  background:rgba(255,255,255,.045);border:1px solid var(--hair2);color:var(--txt);font:inherit;cursor:pointer;transition:transform .12s var(--ease),box-shadow .2s,opacity .2s;}
+.lu-act b{font-family:var(--font-display);font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;}
+.lu-act em{font-style:normal;font-family:var(--font-display);font-size:11px;font-weight:700;display:inline-flex;align-items:center;gap:3px;
+  padding:0 7px;border-radius:7px;background:rgba(0,0,0,.3);color:var(--coin);}
+.lu-act:active{transform:scale(.96);}
+.lu-act:disabled{opacity:.4;cursor:default;}
+.lu-act.unaff{opacity:.45;}
+.lu-act em .luBal{font-size:9px;font-weight:600;opacity:.7;margin-left:1px;}
+.lu-act.on{border-color:var(--ice);box-shadow:0 0 0 1px var(--ice),0 0 18px rgba(95,227,255,.35);}
+#banishBtn.on{border-color:var(--danger);box-shadow:0 0 0 1px var(--danger),0 0 18px rgba(255,77,94,.35);}
+.lu-hint{min-height:16px;font-size:12px;color:var(--dim);text-align:center;margin:0;}
+/* cache screen: gold frame, chest title, floor pill, cards flip in face-up */
+#cache{gap:10px;}
+#cache::before{content:"";position:absolute;inset:max(8px,var(--sat)) 8px max(8px,var(--sab)) 8px;border:1.5px solid rgba(255,211,106,.5);border-radius:22px;
+  box-shadow:inset 0 0 40px rgba(255,176,58,.12),0 0 24px rgba(255,176,58,.10);pointer-events:none;}
+.cache-h{display:flex;align-items:center;gap:10px;font-size:clamp(28px,8vw,40px);font-weight:800;letter-spacing:.14em;color:var(--coin);}
+.cache-floor{font-family:var(--font-display);font-size:11px;font-weight:800;letter-spacing:.16em;padding:4px 12px;border-radius:999px;
+  color:#2a1a00;background:var(--foil);box-shadow:0 4px 16px rgba(255,176,58,.25);margin:0;}
+.cache-bonus{font-size:12.5px;color:var(--ok);font-weight:600;text-align:center;margin:0;}
+.cache-card{animation:cacheFlip .5s var(--ease) both;transform-origin:50% 50%;}
+@keyframes cacheFlip{0%{opacity:0;transform:perspective(600px) rotateY(90deg);filter:brightness(.2);}60%{opacity:1;filter:brightness(1.3);}100%{opacity:1;transform:none;filter:none;}}
+.card[data-rar="common"]{--rc:var(--r-common);}
+.card[data-rar="rare"]{--rc:var(--r-rare);border-color:rgba(77,163,255,.45);}
+.card[data-rar="rare"] .lvl{background:rgba(77,163,255,.12);border-color:rgba(77,163,255,.36);}
+.card[data-rar="epic"]{--rc:var(--r-epic);border-color:rgba(176,107,255,.55);background:linear-gradient(180deg,rgba(36,18,52,.92),rgba(13,10,18,.94));
+  box-shadow:0 12px 34px rgba(176,107,255,.18);}
+.card[data-rar="epic"] .lvl{background:rgba(176,107,255,.14);border-color:rgba(176,107,255,.4);}
+@media (max-height:700px){
+  #levelup .eyebrow,#cache .eyebrow{display:none;}
+  #levelup h2,.cache-h{font-size:26px;}
+  #levelup,#cache{gap:8px;}
+}
+/* codex: silhouettes for undiscovered evolutions / modules */
+.evo-row{align-items:center;}
+.evo-arrow{color:var(--faint);font-size:14px;margin:0 -4px;}
+.evo-ic{display:flex;align-items:center;justify-content:center;width:40px;height:40px;flex:0 0 auto;border-radius:12px;border:1px solid var(--hair2);color:var(--r-mythic);}
+.evo-sil svg{filter:brightness(0);opacity:.55;}
+.evo-ic.evo-sil{background:rgba(255,255,255,.06);}
+.evo-clue{font-style:italic;}
+.evo-cat{display:inline-flex;vertical-align:middle;}
+.codex-count{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-radius:13px;background:rgba(255,255,255,.03);border:1px solid var(--hair);font-size:13px;}
+.codex-mods{display:flex;flex-wrap:wrap;gap:6px;}
+.codex-mod{display:inline-flex;width:28px;height:28px;align-items:center;justify-content:center;border-radius:8px;background:rgba(255,255,255,.05);}
+/* pause: charges + modules */
+.pause-p2{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%;margin-bottom:4px;}
+.p2-charges{display:flex;gap:14px;justify-content:center;}
+.p2-charges span{display:inline-flex;align-items:center;gap:4px;font-family:var(--font-display);font-weight:700;}
+.p2-mods{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;}
+.p2-mod{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;padding:3px 8px;border-radius:8px;border:1px solid var(--hair2);background:rgba(255,255,255,.04);}
+.p2-mod[data-rar="rare"]{border-color:rgba(77,163,255,.45);} .p2-mod[data-rar="epic"]{border-color:rgba(176,107,255,.55);}
+.p2-mod.used{opacity:.4;filter:grayscale(1);}
+.p2-none{font-size:12px;color:var(--faint);margin:0;}
 
 /* =====================================================================
    GAME OVER / PAUSE / DAILY / AD
@@ -916,11 +1000,26 @@ h2 .go-sub{display:block;font-size:.46em;letter-spacing:.2em;color:var(--dim);fo
     <!-- ===== Level-up card picker ===== -->
     <div id="levelup" class="screen overlay hidden">
       <p class="eyebrow">Systems upgrade</p>
-      <h2>LEVEL UP!</h2>
-      <p class="sub">Choose your power</p>
+      <h2 id="luTitle">LEVEL UP!</h2>
+      <p class="sub" id="luSub">Choose your power</p>
       <div id="cards" class="cards"></div>
-      <button id="rerollBtn" class="btn small"><span class="i" data-ico="refresh" data-size="15"></span> Reroll <span class="cost"><span class="i" data-ico="gem" data-size="13"></span> <b id="rerollCostVal">1</b></span></button>
-      <label id="autoFillerRow" class="auto-pick hidden"><input type="checkbox" id="autoFiller" /> Auto-pick filler cards from now on</label>
+      <div id="luActions" class="lu-actions">
+        <button id="banishBtn" class="lu-act" data-act="banish"><span class="i" data-ico="ban" data-size="18"></span><b>Banish</b><em id="banishN">1</em></button>
+        <button id="lockBtn"   class="lu-act" data-act="lock"><span class="i" data-ico="lock" data-size="18"></span><b>Lock</b><em id="lockN">1</em></button>
+        <button id="skipBtn"   class="lu-act" data-act="skip"><span class="i" data-ico="fastforward" data-size="18"></span><b>Skip</b><em id="skipN">1</em></button>
+        <button id="rerollBtn" class="lu-act" data-act="reroll"><span class="i" data-ico="refresh" data-size="18"></span><b>Reroll</b><em id="rerollCostVal">1</em></button>
+      </div>
+      <p id="luHint" class="lu-hint"></p>
+    </div>
+
+    <!-- ===== Phase 2 cache screen (sector cache / supply pod / finale cache) ===== -->
+    <div id="cache" class="screen overlay hidden">
+      <p class="eyebrow" id="cacheSrc">Sector cache</p>
+      <h2 class="cache-h"><span class="i" data-ico="chest" data-size="30"></span> CACHE</h2>
+      <p id="cacheFloor" class="cache-floor">★ RARE+ GUARANTEED</p>
+      <div id="cacheCards" class="cards cache-cards"></div>
+      <p id="cacheBonus" class="cache-bonus">+1 Banish · +1 Lock · +1 Skip · +1 Reroll</p>
+      <button id="cacheSalvage" class="btn small ghost">Salvage for <b id="cacheSalvageVal">0</b> coins</button>
     </div>
 
     <!-- ===== Game over ===== -->
@@ -1011,6 +1110,9 @@ h2 .go-sub{display:block;font-size:.46em;letter-spacing:.2em;color:var(--dim);fo
 
       <h3 class="shop-section"><span class="i" data-ico="beam" data-size="15"></span> Special Weapons · unlocked via Missions</h3>
       <div id="weaponCodex" class="shop-list"></div>
+
+      <h3 class="shop-section"><span class="i" data-ico="starburst" data-size="15"></span> Evolution Codex · recipes found in caches</h3>
+      <div id="evoCodex" class="shop-list"></div>
 
       <button class="btn close" data-close="metashop"><span class="i" data-ico="back" data-size="16"></span> Back</button>
     </div>
@@ -1112,6 +1214,7 @@ h2 .go-sub{display:block;font-size:.46em;letter-spacing:.2em;color:var(--dim);fo
       <div class="modal-card pause-card">
       <p class="eyebrow">Run suspended</p>
       <h2>Paused</h2>
+      <div id="pauseP2" class="pause-p2"></div>
       <button id="resumeBtn" class="btn primary big"><span class="i" data-ico="play"></span> Resume</button>
       <button id="pauseStatsBtn" class="btn"><span class="i" data-ico="stats"></span> Stats</button>
       <button id="pauseGoalsBtn" class="btn"><span class="i" data-ico="quests"></span> Missions <span id="pauseGoalsBadge" class="badge hidden"></span></button>
@@ -1172,6 +1275,7 @@ const P = {
   store:'<path d="M5.5 8h13l-1 11h-11z" fill="currentColor" opacity=".14"/><path d="M5.5 8h13l-1 11h-11z"/><path d="M9 8a3 3 0 0 1 6 0"/>',
   refresh:'<path d="M19.5 9A7.2 7.2 0 1 0 20.4 14"/><path d="M20.6 4.4V9h-4.5"/>',
   lock:'<rect x="5.5" y="10.5" width="13" height="9" rx="2.2" fill="currentColor" opacity=".14"/><rect x="5.5" y="10.5" width="13" height="9" rx="2.2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/>',
+  ban:'<circle cx="12" cy="12" r="8" fill="currentColor" opacity=".14"/><circle cx="12" cy="12" r="8"/><path d="M6.4 6.4l11.2 11.2"/>',   // Phase 2: Banish (circle + slash)
   flag:'<path d="M6 21V4M6 5h11l-2.2 3.3L17 11.6H6"/>',
   power:'<path d="M13 3L5.5 13H10l-1 8 8.5-11H13z" fill="currentColor" opacity=".2"/><path d="M13 3L5.5 13H10l-1 8 8.5-11H13z"/>',
   clock:'<circle cx="12" cy="12" r="8.3" fill="currentColor" opacity=".12"/><circle cx="12" cy="12" r="8.3"/><path d="M12 7.4V12l3.2 2"/>',
@@ -4788,6 +4892,8 @@ const DEFAULT_SAVE = {
   adGems: { date:'', n:0 },
   // mastery tier — lifetime weapon-evolution + per-ship piloting achievements
   mastery: { evolved:[], shipKills:{}, shipRuns:{}, shipBestTime:{}, shipBestLevel:{}, claimed:{} },
+  // Phase 2: module keys taken, fork ids taken ('nova.sunder'), weapon keys ever maxed (codex hints)
+  codex: { mods:[], forks:[], maxed:[] },
   pity:   0, muted:0, useRelics:true, battleLog:[],
 };
 let save = load();
@@ -4821,6 +4927,9 @@ function load() {
       mastery:   { ...deepClone(DEFAULT_SAVE.mastery), ...(s.mastery||{}),
                    evolved: Array.isArray(s.mastery&&s.mastery.evolved) ? s.mastery.evolved : [] },
       unlockedWeapons: Array.isArray(s.unlockedWeapons) ? s.unlockedWeapons : [],
+      codex:     { mods:  Array.isArray(s.codex&&s.codex.mods)   ? s.codex.mods   : [],      // Phase 2 (old saves: empty)
+                   forks: Array.isArray(s.codex&&s.codex.forks)  ? s.codex.forks  : [],
+                   maxed: Array.isArray(s.codex&&s.codex.maxed)  ? s.codex.maxed  : [] },
       ships: Array.isArray(s.ships) && s.ships.length ? s.ships : ['vanguard'],
       ship:  typeof s.ship === 'string' ? s.ship : 'vanguard',
     });
@@ -4912,8 +5021,8 @@ try { if (document.fonts && document.fonts.load) { document.fonts.load('800 16px
 
 // ------------------------------------------------------------------ definitions
 // Every normal weapon EVOLVES (the survivors-like signature mechanic): max its
-// level AND own at least one stack of its catalyst stat, and a special EVOLVE
-// card appears at level-up that transforms it into a far stronger form.
+// level, own its recipe's catalyst stacks (EVO_RECIPES: x3/x4, some need a partner
+// weapon), and the evolution is offered in a sector or finale cache (Phase 2).
 const WEAPONS = {
   blaster: { name:'Plasma Blaster', icon:'gun', desc:'Fires a fan of bolts ahead — snaps onto enemies in your sights. More bolts as it levels.',
              cd:0.55, dmg:12, speed:520, pierce:0, color:'#3df0ff', max:7, normal:true, kb:1,
@@ -4924,7 +5033,7 @@ const WEAPONS = {
              evolve:{ name:'Supernova Burst', stat:'dmg', statName:'Amplify', dmgMul:1.6,
                       desc:'Every pellet detonates on impact, blasting everything nearby.' } },
   missile: { name:'Homing Swarm', icon:'rocket', desc:'Launches seeking micro-missiles that fan out, then chase enemies down.',
-             cd:1.15, dmg:18, speed:300, pierce:0, color:'#ff8a5b', max:7, normal:true, kb:0,
+             cd:1.15, dmg:14, speed:300, pierce:0, color:'#ff8a5b', max:7, normal:true, kb:0,   // dmg 18 -> 14 in the Phase 2 tuning (top kill share when owned)
              evolve:{ name:'Dragonfire Swarm', stat:'fire', statName:'Rapid Fire', dmgMul:1.7,
                       desc:'+2 missiles with explosive warheads that erupt on impact.' } },
   orbit:   { name:'Aegis Orbs', icon:'orbit', desc:'Energy orbs circle you, smashing anything they touch.',
@@ -4932,7 +5041,7 @@ const WEAPONS = {
              evolve:{ name:'Halo of Ruin', stat:'speed', statName:'Thrusters', dmgMul:2.0,
                       desc:'+3 golden blades on a wider, faster, far deadlier halo.' } },
   nova:    { name:'Nova Pulse', icon:'nova', desc:'Periodic shockwave damaging everything around you.',
-             cd:2.2, dmg:30, color:'#ff4d6d', max:7, kb:2,
+             cd:2.2, dmg:33, color:'#ff4d6d', max:7, kb:2,
              evolve:{ name:'Solar Flare', stat:'hp', statName:'Reinforce', dmgMul:1.7,
                       desc:'A wider shockwave that sets every enemy it touches ablaze.' } },
   laser:   { name:'Rail Beam', icon:'beam', desc:'Instant piercing beam through a whole line of enemies.',
@@ -4971,7 +5080,7 @@ const STAT_UPS = [
   { key:'speed',  icon:'boot', title:'Thrusters',   desc:'+12% move speed',       apply:p=>p.moveSpeed*=1.12,                                   max:8 },
   { key:'hp',     icon:'heart', title:'Reinforce',  desc:'+30 max HP & heal',     apply:p=>{p.maxHp+=30;p.hp=Math.min(p.maxHp,p.hp+30);},       max:12 },
   { key:'regen',  icon:'heartplus', title:'Nanobots', desc:'+0.8 HP/sec regen',   apply:p=>p.regen+=0.8,                                        max:8 },
-  { key:'proj',   icon:'plus', title:'Multishot',   desc:'+1 projectile (all guns)', apply:p=>p.projBonus+=1,                                   max:5 },
+  { key:'proj',   icon:'plus', title:'Multishot',   desc:'+1 projectile (Blaster, Scatter, Swarm)', apply:p=>p.projBonus+=1,                                   max:5 },
   { key:'range',  icon:'range', title:'Targeting Array', desc:'+20% firing range', apply:p=>p.rangeMult+=0.20,                                   max:6 },
   { key:'knock',  icon:'power', title:'Knockback',       desc:'+0.3 knockback force — shove enemies back', apply:p=>p.knockback+=0.3,             max:8 },
   { key:'magnet', icon:'magnet', title:'Magnet',     desc:'+45% pickup range',    apply:p=>p.pickupRange*=1.45,                                 max:5 },
@@ -5073,6 +5182,7 @@ function newPlayer() {
     level: 1, xp: 0, xpNext: xpForLevel(1),
     weapons: [{ key: s.weapon, level:1 }],
     invuln: 0, guardianUsed: false,
+    mods: [], areaMult: 1, slotCap: 6, phoenixUsed: false,     // Phase 2 modules (2.2)
   };
   player.hp = player.maxHp;
   return player;
@@ -5126,7 +5236,7 @@ window.addEventListener('keyup',   e=>{ keys[e.key.toLowerCase()] = false; });
 //  • Every enemy stat is a pure function of the wave number — never of run history — so a
 //    wave-skip start at wave N is exactly as hard as reaching wave N naturally.
 //  • Pressure has four levers:
-//      toughness  hpMult(w)      hybrid curve: ~13%/wave early (tracks level-up power) → ~6%/wave late
+//      toughness  hpMult(w)      hybrid curve: ~12.5%/wave early → ~1%/wave late (w23-40) → ~6%/wave in Endless (w41+)
 //      damage     dmgMult(w)     gentle polynomial, sized against the player's max HP
 //      density    threatRate(w)  a director spends threat points/s (each type has a cost); the budget
 //                                grows per wave, steps up through each sector, and every wave builds
@@ -5134,13 +5244,15 @@ window.addEventListener('keyup',   e=>{ keys[e.key.toLowerCase()] = false; });
 //      variety    one new special at a time (announced), elite affixes from sector 3, chance ↑/sector
 //    Late waves get fewer, tougher bodies (alive cap ≤ 200 on every device).
 const TUNE = Object.assign({
-  hpEarly: 0.13, hpLate: 0.058, hpKnee: 22, hpSoft: 5, hpGrace: 0.30, hpGraceTau: 3,
+  // Phase 2 retune (after the pierce fix, spec §10; bot-measured at dt 1/60, mid 70% clear): was hpEarly 0.13, hpLate
+  // 0.058, bossHp 5.5, ultraHp 1.7. hpEndless restores the old ~6%/wave growth past the wave-40 finale only.
+  hpEarly: 0.125, hpLate: 0.01, hpEndless: 0.048, hpEndFrom: 40, hpKnee: 22, hpSoft: 5, hpGrace: 0.30, hpGraceTau: 3,
   dmgA: 0.12, dmgB: 0.0008,
   r0: 0.75, rMax: 49, rHalf: 28, rP: 1.9,
   capBase: 60, capPerWave: 8, capMax: 200, capMaxTouch: 200,   // one gameplay cap on every device (FX scale separately)
   // boss HP (Phase 1a tuning, bot-measured at 1.0x for a mid save): sector bosses ~30-70 s, the wave-40 finale ~60-120 s
   // (was 2.2 / 0.6 / 1.0: 10-20 s fights). bossHpK(w) stays a pure function of the wave.
-  bossHp: 5.5, bossEase: 0.7, ultraHp: 1.7, eliteHp: 2.2, eliteDmg: 1.2, bossAddsFill: 0.35,
+  bossHp: 3.0, bossEase: 0.7, ultraHp: 1.1, eliteHp: 2.2, eliteDmg: 1.2, bossAddsFill: 0.35,
   lootW: 0.12, lootW0: 9, lootWCap: 30, lootW2: 0.05, lootW2From: 40, xpW: 0.08, xpW0: 10, xpCap: 2.6,
   blastCap: 0.45,                       // a death blast (bomber / volatile) never takes more than 45% max HP
   relocEvery: 0.5, relocMax: 8,
@@ -5161,11 +5273,11 @@ function sectorName(s) {
 }
 function updateWaves(dt) {
   if (G.bossWave) {                   // a boss wave holds the run until it's cleared
-    if (G.bossesAlive === 0) { G.bossWave = false; expBossWaveCleared(); if (G.state === 'victory') return; advanceWave(); }   // expedition hook (1.1/1.5)
+    if (G.bossesAlive === 0) { G.bossWave = false; p2BossWaveCleared(G.wave); expBossWaveCleared(); if (G.state === 'victory') return; advanceWave(); p2WaveStarted(G.wave); }   // expedition hook (1.1/1.5) + Phase 2 caches
     return;
   }
   G.waveT += dt;
-  if (G.waveT >= waveDuration(G.wave)) advanceWave();
+  if (G.waveT >= waveDuration(G.wave)) { advanceWave(); p2WaveStarted(G.wave); }   // Phase 2: supply pods
 }
 // per-wave XP history (save.lifeStats.xpWS = sum, xpWN = count; index = wave-1, waves 1-200) — feeds wave-skip
 function recordWaveXp(w) {
@@ -5355,12 +5467,13 @@ const E_DEF = {
   boss:    { r:54, hp:1400, spd:46,  dmg:28, xp:40,coin:18,   color:'#ff4d6d', boss:true, mass:30 },
 };
 // TOUGHNESS — hybrid: ~13%/wave early (the level-up power curve), bending (softplus knee ≈ wave 23)
-// to a gentle ~6%/wave exponential late (the meta/skill wall). Continuous; finite to wave ~12,000.
+// to ~1%/wave through the expedition, then ~6%/wave past wave 40 (Endless, hpEndless). Continuous; finite to wave ~12,000.
 function hpMult(w) {
   const x = Math.max(0, w - 1), s = TUNE.hpSoft;
   const sp = (v) => v > 30 ? v : Math.log1p(Math.exp(v));          // softplus, overflow-safe
   const grace = 1 - TUNE.hpGrace * Math.exp(-x / TUNE.hpGraceTau);   // on-ramp: −30% at w1, −15% w3, −6% w6, ~0 by w14
-  return grace * Math.exp(TUNE.hpEarly * x - (TUNE.hpEarly - TUNE.hpLate) * s * (sp((x - TUNE.hpKnee) / s) - sp(-TUNE.hpKnee / s)));
+  return grace * Math.exp(TUNE.hpEarly * x - (TUNE.hpEarly - TUNE.hpLate) * s * (sp((x - TUNE.hpKnee) / s) - sp(-TUNE.hpKnee / s))
+                         + TUNE.hpEndless * Math.max(0, w - TUNE.hpEndFrom));
 }
 // DAMAGE — gentle polynomial: late hits hurt (vs ~280 max HP mid-meta), a geared pilot isn't one-shot.
 function dmgMult(w) { const x = Math.max(0, w - 1); return 1 + TUNE.dmgA * x + TUNE.dmgB * x * x; }
@@ -5550,7 +5663,12 @@ function updateUltraAttack(e, p, dt, a) {
       break;
     case 'drain':
       if (e.atkCD <= 0) { e.atkCD = 4;
-        e.hp = Math.min(e.maxHp, e.hp + e.maxHp*0.06); ring(e.x, e.y, e.r+20, '#34e07a'); FX.heal(e.x, e.y);
+        // self-limiting: heals at most half the damage taken since the last drain (never out-heals any build),
+        // and the 6% cap fades to 1.5% over two minutes of fight
+        e.drainN = (e.drainN || 0) + 1;
+        const lost = Math.max(0, (e.drainHp != null ? e.drainHp : e.hp) - e.hp);
+        e.hp = Math.min(e.maxHp, e.hp + Math.min(e.maxHp*0.06*Math.max(0.25, 1 - e.drainN/30), lost*0.5));
+        e.drainHp = e.hp; ring(e.x, e.y, e.r+20, '#34e07a'); FX.heal(e.x, e.y);
         for (let k = -1; k <= 1; k++) { const ang = a + k*0.25;
           G.ebullets.push({ x:e.x, y:e.y, vx:Math.cos(ang)*240, vy:Math.sin(ang)*240, r:8, dmg:e.dmg*0.6, life:5, src:e }); }
       }
@@ -5794,8 +5912,13 @@ function drawBossTelegraphs(ox, oy) {
 }
 
 // ------------------------------------------------------------------ combat helpers
+// Damage attribution (spec §6.2): DSRC names the weapon dealing the current hit; dealDamage books it into
+// G.dmgBy / G.killBy (run-log v2 kill share). Set around each damage call, reset to null afterwards.
+let DSRC = null;
+function setDmgSrc(k) { DSRC = k; }
 function dealDamage(e, dmg, knockX=0, knockY=0, crit=false) {
   if (e.frozen > 0) dmg *= 1.5;          // frozen enemies take +50% (Cryo Nova shatter)
+  if (e.sunderT > 0) dmg *= phase2SunderAmp(e);   // Sunder Pulse fork: +20% from every source (PHASE 2 · B)
   if (e.affix) {
     e.sinceHit = 0;
     if (e.affix === 'armored') dmg *= 0.6;                         // Armored elite: −40% damage taken
@@ -5805,17 +5928,23 @@ function dealDamage(e, dmg, knockX=0, knockY=0, crit=false) {
     }
   }
   fxHit(e, crit);
+  if (G.dmgBy && dmg > 0) { const k = DSRC || 'other'; G.dmgBy[k] = (G.dmgBy[k] || 0) + Math.min(Math.max(0, e.hp), dmg); }
   e.hp -= dmg; e.hitFlash = 0.08;
   if (knockX || knockY) {                 // knockback scales with the player's Knockback stat and inversely with enemy mass
     const kf = (G.player ? (G.player.knockback || 0) : 0) / (e.mass || 1);
     e.knock.x += knockX * kf; e.knock.y += knockY * kf;
   }
   spawnText(e.x, e.y - e.r, Math.round(dmg), crit ? '#ffcf3a' : '#ffffff', crit);
-  if (e.hp <= 0) killEnemy(e);
+  if (e.hp <= 0) {
+    if (!e.dead && G.killBy) { const k = DSRC || 'other'; G.killBy[k] = (G.killBy[k] || 0) + 1; }
+    killEnemy(e);
+  }
 }
 function rollDamage(base) {
   const crit = Math.random() < Math.min(1, G.player.crit);
-  return { dmg: base * (crit ? G.player.critMult : 1), crit };
+  // Lethal Focus (PHASE 2 · B): critMult already holds +0.35/stack; non-crit hits lose 5% per stack
+  const lf = (G.player.statLvl && G.player.statLvl.critdmg) || 0;
+  return { dmg: base * (crit ? G.player.critMult : (lf ? 1 - 0.05*lf : 1)), crit };
 }
 function killEnemy(e) {
   e.dead = true;
@@ -5826,7 +5955,8 @@ function killEnemy(e) {
     G.gems.push({ x:e.x+rand(-e.r,e.r), y:e.y+rand(-e.r,e.r), vx:rand(-40,40), vy:rand(-40,40), xp:e.xp, r:5 });
   }
   // coin drops (bosses & elites always drop a handful; ultimates a hoard)
-  const coinN = e.ultra ? 48 : e.boss ? 12 : e.elite ? 3 : 1;
+  let coinN = e.ultra ? 48 : e.boss ? 12 : e.elite ? 3 : 1;
+  if ((e.boss || e.elite) && G.player.mods && G.player.mods.includes('bounty')) coinN = Math.round(coinN * 1.5);   // Phase 2 Bounty Uplink
   if (e.boss || e.elite || Math.random() < e.coin) {
     // COIN_YIELD is applied here with stochastic rounding (same expected value): every coin that drops is worth
     // at least 1, so each pickup visibly moves the counter instead of adding an invisible 0.34.
@@ -5858,12 +5988,14 @@ function killEnemy(e) {
   FX.explosion(e.x, e.y, e.color, e.ultra ? 4 : e.boss ? 2.6 : e.elite ? 1.6 : (e.type === 'swarm' || e.isChild) ? 0.6 : 1);
   if (e.boss) {
     G.bossesAlive = Math.max(0, G.bossesAlive - 1); G.bossesKilled++; G.shake = 12;
+    G.p2BossX = e.x; G.p2BossY = e.y;                                 // Phase 2: the sector cache drops at the last boss's death point
     const bonus = Math.max(1, Math.round((e.ultra ? 60 : 8) * G.player.coinMult * lootMult(G.wave) * COIN_YIELD));
     G.runCoins += bonus;
     SFX.bossDown();
     const keysGot = bossKeyDrop(e);                                   // earn-only Crate Keys (store pivot 0.10)
     toast((e.ultra ? (e.name||'Ultimate')+' down!' : 'Boss down!') + ' &nbsp;+'+bonus+' '+ico('coin',14) + (keysGot ? ' &nbsp;+'+keysGot+' '+ico('cratekey',14) : ''), 1500);
   }
+  p2OnKill(e);                                                        // Phase 2: Chain Reactor module
   SFX.hit();
 }
 
@@ -5892,6 +6024,7 @@ function fireBullet(x, y, ang, def, dmgBase, extra={}) {
     dmg, crit, r: extra.r||6, pierce: extra.pierce||0, life: extra.life||1.6,
     color: def.color, homing: extra.homing||false, emoji: extra.emoji,
     blast: extra.blast||0, kb: (def.kb != null ? def.kb : 1), twirl: extra.twirl || 0, spin: extra.spin || 0,
+    src: DSRC,
   });
 }
 function updateWeapons(dt) {
@@ -5904,7 +6037,7 @@ function updateWeapons(dt) {
     if (w._cd > 0) continue;
     // Ultimates ignore fire-rate scaling; their cooldown shrinks with their OWN level instead.
     w._cd = def.unique ? def.cd * Math.max(0.5, 1 - (w.level-1)*0.08) : def.cd / p.fireRateMult;
-    fireWeapon(w, def, p);
+    DSRC = w.key; fireWeapon(w, def, p); DSRC = null;   // attribution (spec §6.2), ultimates included
   }
   updateOrbs(dt); updateShield(dt);
 }
@@ -5948,7 +6081,7 @@ function fireWeapon(w, def, p) {
         const base = pellets > 1 ? (i/(pellets-1) - 0.5) * arc : 0;
         const off = base + rand(-0.06, 0.06);        // organic scatter, not a neat fan
         // shares the blaster's range (the ring); pellets knock enemies back
-        fireBullet(p.x, p.y, p.face+off, def, ndmg, { r:5, life: firingRange(p)/def.speed, blast: w.evolved?70:0 });
+        fireBullet(p.x, p.y, p.face+off, def, ndmg, { r:5, life: firingRange(p)/def.speed, blast: w.evolved?70*(p.areaMult||1):0 });
       }
       SFX.shoot(); break;
     }
@@ -5962,51 +6095,13 @@ function fireWeapon(w, def, p) {
         const a = (p.face + Math.PI) + (launch > 1 ? (i/(launch-1) - 0.5) * arc : 0) + rand(-0.1, 0.1);
         const spin = (Math.random() < 0.5 ? -1 : 1) * rand(3.5, 5.5);   // twirl direction
         fireBullet(p.x, p.y, a, def, ndmg*1.1,
-          { homing:true, r:7, life:3.8*p.rangeMult, pierce:1, emoji:'missile', blast: w.evolved?90:0, twirl: rand(0.5, 0.9), spin });
+          { homing:true, r:7, life:3.8*p.rangeMult, pierce:1, emoji:'missile', blast: w.evolved?90*(p.areaMult||1):0, twirl: rand(0.5, 0.9), spin });
       }
       if (launch > 0) SFX.shoot();
       break;
     }
-    case 'nova': {
-      const base = firingRange(p) * 0.75;   // 3/4 of the blaster's range
-      let radius = base;
-      // Solar Flare: no permanent widen — instead every 7th pulse erupts at 3× the distance
-      if (w.evolved) { w._pulse = (w._pulse || 0) + 1; if (w._pulse % 7 === 0) radius = base * 3; }
-      ring(p.x, p.y, radius, w.evolved ? '#ff8a5b' : def.color);
-      for (const e of G.enemies) {
-        if (e.dead) continue;
-        if (dist2(p.x,p.y,e.x,e.y) < radius*radius) {
-          const a = Math.atan2(e.y-p.y, e.x-p.x);
-          const { dmg:d, crit } = rollDamage(dmg);
-          dealDamage(e, d, Math.cos(a)*KB_BASE*def.kb, Math.sin(a)*KB_BASE*def.kb, crit);
-          // evolved: Solar Flare ignites everything it touches
-          if (w.evolved && !e.dead) { e.burnT = 3; e.burnDps = dmg*0.25; e.burnTick = 0.5; }
-        }
-      }
-      G.shake = Math.max(G.shake, 4); break;
-    }
-    case 'laser': {
-      // evolved: Prism Array lances the 3 nearest targets at once
-      const lr = firingRange(p) * 3;                 // Rail Beam reaches 3x the plasma range
-      const targets = w.evolved
-        ? nearestEnemies(p.x, p.y, 3).filter(e => dist2(p.x, p.y, e.x, e.y) <= lr*lr)
-        : [nearestEnemy(p.x, p.y, lr)].filter(Boolean);
-      if (!targets.length) { w._cd = 0.2; break; }
-      for (const target of targets) {
-        const ang = Math.atan2(target.y-p.y, target.x-p.x);
-        const len = lr, ex = p.x+Math.cos(ang)*len, ey = p.y+Math.sin(ang)*len;
-        G.beams.push({ x1:p.x, y1:p.y, x2:ex, y2:ey, life:0.12, color:def.color });
-        const thick = 16 + lvl*3;
-        for (const e of G.enemies) {
-          if (e.dead) continue;
-          if (pointSegDist2(e.x, e.y, p.x, p.y, ex, ey) < (thick+e.r)*(thick+e.r)) {
-            const { dmg:d, crit } = rollDamage(dmg*1.2);
-            dealDamage(e, d, Math.cos(ang)*KB_BASE*def.kb, Math.sin(ang)*KB_BASE*def.kb, crit);
-          }
-        }
-      }
-      SFX.shoot(); break;
-    }
+    case 'nova': phase2NovaFire(w, def, p, dmg); break;     // forks + amplifier: PHASE 2 · B region
+    case 'laser': phase2LaserFire(w, def, p, dmg); break;   // forks + amplifier: PHASE 2 · B region
   }
 }
 // nearest living enemy within a cone (±maxAng radians) of the facing direction
@@ -6032,17 +6127,19 @@ function nearestEnemies(x, y, n) {
 function updateOrbs(dt) {
   const p = G.player, w = getW(p, 'orbit');
   if (!w) { G.orbs.length = 0; return; }
-  // evolved Halo of Ruin: +3 orbs, wider ring, faster spin, double damage
-  const count = 2 + Math.floor(w.level*0.8) + (w.evolved ? 3 : 0);
-  const radius = firingRange(p) * 0.5 * (w.evolved ? (2 + Math.sin(G.time * 1.2)) : 1);   // base half-range; Halo of Ruin breathes 1×→3×
-  if (G.orbs.length !== count) {
-    G.orbs = Array.from({length:count}, (_,i)=>({ a:(i/count)*TAU }));
-  }
-  const dmg = WEAPONS.orbit.dmg * (1+(w.level-1)*0.3) * p.damageMult * (w.evolved ? 2 : 1);
+  // evolved Halo of Ruin: +3 orbs, wider ring, faster spin, double damage. Forks / Orb Lattice: PHASE 2 · B region
+  const f = phase2Fork(w), count = phase2OrbCount(w, p);
+  const radius = firingRange(p) * 0.6 * (p.areaMult || 1) * (1 + 0.06 * phase2Amp(p, 'ampOrbit')) * (w.evolved ? (2 + Math.sin(G.time * 1.2)) : 1);   // 0.6 of range (0.5 before the Phase 2 tuning); Halo of Ruin breathes 1×→3×
+  if (G.orbs.length !== count || G.orbs._fork !== (w.fork || '')) G.orbs = phase2OrbLayout(w, count);
+  const dmg = WEAPONS.orbit.dmg * (1+(w.level-1)*0.3) * p.damageMult * (w.evolved ? 2 : 1)
+            * (1 + 0.12 * phase2Amp(p, 'ampOrbit')) * (f && f.dmgMul ? f.dmgMul : 1);
+  const spin = (w.evolved ? 3.4 : 2.4) * p.fireRateMult * (f && f.spinMul ? f.spinMul : 1);   // Fire Rate spins the orbs faster
   for (const o of G.orbs) {
-    o.a += dt * (w.evolved ? 3.4 : 2.4) * p.fireRateMult;   // Fire Rate spins the orbs faster
-    o.x = p.x + Math.cos(o.a)*radius;
-    o.y = p.y + Math.sin(o.a)*radius;
+    o.a += dt * spin * (o.outer ? -f.outerSpin : 1);       // Twin Orbit: outer ring counter-rotates at 0.8×
+    const r = o.outer ? radius * f.outerR : radius;
+    o.x = p.x + Math.cos(o.a)*r;
+    o.y = p.y + Math.sin(o.a)*r;
+    if (f && f.id === 'bulwark') phase2OrbBlock(o, f, dt);
   }
   for (const e of G.enemies) {
     if (e.dead) continue;
@@ -6052,7 +6149,7 @@ function updateOrbs(dt) {
       if (dist2(o.x,o.y,e.x,e.y) < (18+e.r)*(18+e.r)) {
         const a = Math.atan2(e.y-p.y, e.x-p.x);
         const { dmg:d, crit } = rollDamage(dmg);
-        dealDamage(e, d, Math.cos(a)*KB_BASE*WEAPONS.orbit.kb, Math.sin(a)*KB_BASE*WEAPONS.orbit.kb, crit);
+        DSRC = 'orbit'; dealDamage(e, d, Math.cos(a)*KB_BASE*WEAPONS.orbit.kb, Math.sin(a)*KB_BASE*WEAPONS.orbit.kb, crit); DSRC = null;
         e.orbCD = 0.28; break;
       }
     }
@@ -6077,13 +6174,194 @@ function shieldArc(p, ang) {                                  // evolved Riposte
   for (const e of G.enemies) {
     if (e.dead) continue;
     if (pointSegDist2(e.x, e.y, p.x, p.y, ex, ey) < (20 + e.r)*(20 + e.r)) {
-      const { dmg:d, crit } = rollDamage(admg); dealDamage(e, d, 0, 0, crit);
+      const { dmg:d, crit } = rollDamage(admg); DSRC = 'shield'; dealDamage(e, d, 0, 0, crit); DSRC = null;
     }
   }
   for (const b of G.ebullets) {                              // 25% chance to delete enemy shots in the arc's path
     if (pointSegDist2(b.x, b.y, p.x, p.y, ex, ey) < (b.r + 24)*(b.r + 24) && Math.random() < 0.25) b.dead = true;
   }
 }
+// ===== PHASE 2 · B =====  forks, amplifiers and the crit card (roadmap 2.3, docs/phase2-weighted-picks.md §3)
+// Forks: at weapon level FORK_LEVEL, Nova Pulse / Aegis Orbs / Rail Beam pick 1 of 2 permanent behaviours
+// (w.fork = fork id). Every multiplier stacks multiplicatively with level, damageMult, amplifier and evolution.
+// Builder A's level-up flow calls phase2ForkOffers / applyForkCard / phase2AmpCards (guarded by typeof).
+const FORK_LEVEL = 4;
+const PHASE2_FORKS = {
+  nova: [
+    { id:'overpressure', title:'Overpressure', tags:['AREA'], color:'#ff7a3d',
+      desc:'Bigger, slower blasts: +35% radius, +60% damage, 40% longer cooldown.',
+      radiusMul:1.35, dmgMul:1.6, cdMul:1.40, kbMul:1.5 },
+    { id:'sunder', title:'Sunder Pulse', tags:['SUPPORT','BOSS'], color:'#b06bff',
+      desc:'20% faster pulses. Hit enemies take +20% damage from everything and slow 25% for 2 s.',
+      sunderT:2.0, sunderAmp:1.2, sunderSlow:0.75, cdMul:0.8 },
+  ],
+  orbit: [
+    { id:'bulwark', title:'Bulwark Ring', tags:['GUARD'], color:'#7fe8ff',
+      desc:'Orbs block enemy shots they touch. +50% orb damage, slower spin.',
+      dmgMul:1.5, spinMul:0.85, blockCD:0.5 },
+    { id:'twin', title:'Twin Orbit', tags:['AREA'], color:'#ff5bd8',
+      desc:'+1 orb. Half your orbs ride a counter-spinning outer ring. Orb damage −10%.',
+      extraOrbs:1, outerR:1.8, outerSpin:0.8, dmgMul:0.9 },   // dmgMul: 1.0 spec, 0.72 after the §3.3 bench, 0.9 after the Phase 2 kill-share tuning
+  ],
+  laser: [
+    { id:'lance', title:'Piercing Lance', tags:['AREA','BEAM'], color:'#c6ff4a',
+      desc:'A 60% wider beam with +15% damage, 25% longer cooldown.',
+      widthMul:1.6, dmgMul:1.15, cdMul:1.25 },                  // dmgMul tuned from 1.30 by the §3.3 bench (crowd ×1.53 measured)
+    { id:'chain', title:'Chain Arc', tags:['BOSS'], color:'#3df0ff',
+      desc:'Hits the nearest foe for +60% damage, then arcs to 6 more (60% each). 20% faster.',
+      dmgMul:1.6, arcs:6, arcsPrism:3, arcFrac:0.6, arcRange:160, cdMul:0.80 },   // arcFrac 0.7 -> 0.6 in the Phase 2 tuning (laser 40% pooled kills on strong)
+  ],
+};
+function phase2Fork(w) {                                    // the fork def a weapon picked, or null
+  if (!w || !w.fork) return null;
+  const list = PHASE2_FORKS[w.key];
+  return (list && list.find(f => f.id === w.fork)) || null;
+}
+function phase2Amp(p, key) { return (p && p.statLvl && p.statLvl[key]) || 0; }   // amplifier stacks
+function phase2ForkOffers(p) {
+  if (!p || !p.weapons) return [];
+  const w = p.weapons.find(x => PHASE2_FORKS[x.key] && x.level >= FORK_LEVEL && !x.fork);
+  if (!w) return [];
+  return PHASE2_FORKS[w.key].map((f, i) => ({
+    kind:'fork', key:w.key, fork:f.id, icon:WEAPONS[w.key].icon, title:f.title, desc:f.desc,
+    tag:'FORK · ' + (i + 1) + ' OF 2', tags:f.tags.slice(), weight:0,
+  }));
+}
+function applyForkCard(card) {
+  const p = G.player, w = card && p ? getW(p, card.key) : null;
+  if (!w || w.fork) return;
+  const f = (PHASE2_FORKS[w.key] || []).find(x => x.id === card.fork);
+  if (!f) return;
+  w.fork = f.id;
+  if (w.key === 'orbit') G.orbs.length = 0;                // rebuild the ring layout on the next tick
+  FX.shockwave(p.x, p.y, 120, f.color); FX.levelUp(p.x, p.y);
+  spawnText(p.x, p.y - p.r - 18, f.title.toUpperCase(), f.color, true);
+}
+function phase2AmpCards() {                                 // STAT_UPS-shaped; A pushes them into STAT_UPS once
+  return [
+    { key:'ampNova',  icon:'nova',  title:'Pulse Capacitor', desc:'+12% Nova Pulse damage, +6% pulse radius', apply:p=>{}, max:5,
+      req:p=>!!getW(p,'nova'),  weight:3, tags:['AREA'], amp:'nova' },
+    { key:'ampOrbit', icon:'orbit', title:'Orb Lattice', desc:'+12% orb damage, +6% ring radius, +1 orb at 2 and 4 stacks', apply:p=>{}, max:5,
+      req:p=>!!getW(p,'orbit'), weight:3, tags:['AREA'], amp:'orbit' },
+    { key:'ampLaser', icon:'beam',  title:'Rail Coil', desc:'+12% Rail Beam damage, +2 px beam width', apply:p=>{}, max:5,
+      req:p=>!!getW(p,'laser'), weight:3, tags:['BEAM'], amp:'laser' },
+    { key:'critdmg', icon:'starburst', title:'Lethal Focus', desc:'+35% crit damage; non-crit hits −5%', apply:p=>{ p.critMult += 0.35; }, max:4,
+      req:p=>p.crit >= 0.15 - 1e-9, weight:2, tags:['CRIT'] },
+  ];
+}
+// Nova Pulse (fireWeapon 'nova' case): forks + Pulse Capacitor
+function phase2NovaFire(w, def, p, dmg) {
+  const f = phase2Fork(w), op = f && f.id === 'overpressure', sun = f && f.id === 'sunder';
+  const base = firingRange(p) * 0.75 * (p.areaMult || 1);    // 3/4 of the blaster's range
+  let radius = base * (op ? f.radiusMul : 1) * (1 + 0.06 * phase2Amp(p, 'ampNova'));
+  // Solar Flare: no permanent widen — instead every 7th pulse erupts at 3× the distance
+  if (w.evolved) { w._pulse = (w._pulse || 0) + 1; if (w._pulse % 7 === 0) radius *= 3; }
+  dmg *= (1 + 0.12 * phase2Amp(p, 'ampNova')) * (op ? f.dmgMul : 1);
+  const kb = def.kb * (op ? f.kbMul : 1);
+  if (f && f.cdMul) w._cd *= f.cdMul;
+  if (op) {                                                 // thick double front in hot orange
+    FX.shockwave(p.x, p.y, radius, f.color); FX.shockwave(p.x, p.y, radius * 0.86, w.evolved ? '#ff8a5b' : '#ffcf3a');
+    FX.explosion(p.x, p.y, f.color, 0.8);
+  } else if (sun) {                                         // violet ring that collapses back in
+    FX.shockwave(p.x, p.y, radius, f.color); FX.implode(p.x, p.y, radius * 0.7, '#e0b8ff');
+  } else ring(p.x, p.y, radius, w.evolved ? '#ff8a5b' : def.color);
+  for (const e of G.enemies) {
+    if (e.dead) continue;
+    if (dist2(p.x,p.y,e.x,e.y) < radius*radius) {
+      const a = Math.atan2(e.y-p.y, e.x-p.x);
+      const { dmg:d, crit } = rollDamage(dmg);
+      dealDamage(e, d, Math.cos(a)*KB_BASE*kb, Math.sin(a)*KB_BASE*kb, crit);
+      // evolved: Solar Flare ignites everything it touches
+      if (w.evolved && !e.dead) { e.burnT = 3; e.burnDps = dmg*0.25; e.burnTick = 0.5; }
+      if (sun && !e.dead) e.sunderT = f.sunderT;             // applied after the hit: the next pulse benefits
+    }
+  }
+  G.shake = Math.max(G.shake, op ? 6 : 4);
+}
+// Rail Beam (fireWeapon 'laser' case): forks + Rail Coil
+function phase2LaserFire(w, def, p, dmg) {
+  const f = phase2Fork(w), lance = f && f.id === 'lance', chain = f && f.id === 'chain';
+  const lr = firingRange(p) * 3;                            // Rail Beam reaches 3x the plasma range
+  // evolved: Prism Array lances the 3 nearest targets at once
+  const targets = w.evolved
+    ? nearestEnemies(p.x, p.y, 3).filter(e => dist2(p.x, p.y, e.x, e.y) <= lr*lr)
+    : [nearestEnemy(p.x, p.y, lr)].filter(Boolean);
+  if (!targets.length) { w._cd = 0.2; return; }
+  if (f) w._cd *= f.cdMul;
+  const amp = phase2Amp(p, 'ampLaser');
+  const hitDmg = dmg * 1.2 * (1 + 0.12 * amp) * (f ? f.dmgMul : 1);
+  const thick = (16 + w.level*3 + 2*amp) * (lance ? f.widthMul : 1);
+  if (chain) {                                              // stop at the target, then arc through the crowd
+    const hit = new Set(), arcs = w.evolved ? f.arcsPrism : f.arcs;
+    for (const target of targets) {
+      if (hit.has(target)) continue;
+      hit.add(target);
+      const ang = Math.atan2(target.y-p.y, target.x-p.x);
+      G.beams.push({ x1:p.x, y1:p.y, x2:target.x, y2:target.y, life:0.14, color:def.color, w:7 });
+      const r0 = rollDamage(hitDmg);
+      dealDamage(target, r0.dmg, Math.cos(ang)*KB_BASE*def.kb, Math.sin(ang)*KB_BASE*def.kb, r0.crit);
+      let from = target;
+      for (let i = 0; i < arcs; i++) {
+        let best = null, bd = f.arcRange * f.arcRange;
+        for (const e of G.enemies) { if (e.dead || hit.has(e)) continue;
+          const d = dist2(from.x, from.y, e.x, e.y); if (d < bd) { bd = d; best = e; } }
+        if (!best) break;
+        hit.add(best);
+        G.beams.push({ x1:from.x, y1:from.y, x2:best.x, y2:best.y, life:0.18, color:f.color });   // Tempest-style arc
+        FX.hit(best.x, best.y, f.color, Math.atan2(best.y - from.y, best.x - from.x));
+        const r = rollDamage(hitDmg * f.arcFrac);
+        dealDamage(best, r.dmg, 0, 0, r.crit);
+        from = best;
+      }
+    }
+    SFX.shoot(); return;
+  }
+  for (const target of targets) {
+    const ang = Math.atan2(target.y-p.y, target.x-p.x);
+    const ex = p.x+Math.cos(ang)*lr, ey = p.y+Math.sin(ang)*lr;
+    G.beams.push({ x1:p.x, y1:p.y, x2:ex, y2:ey, life:lance ? 0.16 : 0.12, color:lance ? f.color : def.color, w:lance ? 11 : 0 });
+    for (const e of G.enemies) {
+      if (e.dead) continue;
+      if (pointSegDist2(e.x, e.y, p.x, p.y, ex, ey) < (thick+e.r)*(thick+e.r)) {
+        const { dmg:d, crit } = rollDamage(hitDmg);
+        dealDamage(e, d, Math.cos(ang)*KB_BASE*def.kb, Math.sin(ang)*KB_BASE*def.kb, crit);
+      }
+    }
+  }
+  SFX.shoot();
+}
+// Aegis Orbs layout: count, per-orb ring and colour (called from updateOrbs)
+function phase2OrbCount(w, p) {
+  const f = phase2Fork(w), lat = phase2Amp(p, 'ampOrbit');
+  return 2 + Math.floor(w.level*0.8) + (w.evolved ? 3 : 0) + (lat >= 4 ? 2 : lat >= 2 ? 1 : 0) + (f && f.id === 'twin' ? f.extraOrbs : 0);
+}
+function phase2OrbLayout(w, count) {
+  const f = phase2Fork(w), twin = f && f.id === 'twin', bul = f && f.id === 'bulwark';
+  const inner = twin ? Math.ceil(count / 2) : count, outer = count - inner;
+  const orbs = Array.from({length:count}, (_, i) => {
+    const out = twin && (i % 2 === 1), j = twin ? Math.floor(i / 2) : i, n = out ? outer : inner;
+    const col = w.evolved ? (out ? '#ff9a3c' : bul ? '#fff1a8' : '#ffcf3a') : (out ? f.color : bul ? f.color : '#8a5bff');
+    return { a:(j / n) * TAU + (out ? Math.PI / n : 0), outer:out, blockCD:0, col, sz:bul ? (w.evolved ? 15 : 13) : (w.evolved ? 14 : 11) };
+  });
+  orbs._fork = w.fork || '';
+  return orbs;
+}
+function phase2OrbBlock(o, f, dt) {                          // Bulwark Ring: each orb deletes 1 enemy shot per 0.5 s
+  o.blockCD -= dt;
+  if (o.blockCD > 0) return;
+  for (const b of G.ebullets) {
+    if (b.dead) continue;
+    if (dist2(o.x, o.y, b.x, b.y) < (b.r + 18) * (b.r + 18)) {
+      b.dead = true; o.blockCD = f.blockCD;
+      FX.hit(b.x, b.y, f.color, Math.atan2(b.y - o.y, b.x - o.x)); FX.sparkle(b.x, b.y, '#ffffff');
+      return;
+    }
+  }
+}
+// Sunder Pulse debuff: +20% damage taken from every source, move ×0.75 (non-boss)
+function phase2SunderAmp(e) { return e.sunderT > 0 ? PHASE2_FORKS.nova[1].sunderAmp : 1; }
+function phase2SunderSlow(e) { return e.sunderT > 0 && !e.boss ? PHASE2_FORKS.nova[1].sunderSlow : 1; }
+// ===== end PHASE 2 · B =====
 function pointSegDist2(px,py,ax,ay,bx,by){
   const dx=bx-ax, dy=by-ay; const l2=dx*dx+dy*dy;
   let t = l2 ? ((px-ax)*dx+(py-ay)*dy)/l2 : 0; t=clamp(t,0,1);
@@ -6292,10 +6570,11 @@ function update(dt) {
     if (e.dead) continue;
     e.hitFlash = Math.max(0, e.hitFlash - dt);
     if (e.frozen > 0) e.frozen -= dt;
+    if (e.sunderT > 0) e.sunderT -= dt;                     // Sunder Pulse debuff timer (PHASE 2 · B)
     // burn DoT (Solar Flare) — ticks every half second
     if (e.burnT > 0) {
       e.burnT -= dt; e.burnTick -= dt;
-      if (e.burnTick <= 0) { e.burnTick = 0.5; dealDamage(e, e.burnDps*0.5); if (e.dead) continue; }
+      if (e.burnTick <= 0) { e.burnTick = 0.5; DSRC = 'nova'; dealDamage(e, e.burnDps*0.5); DSRC = null; if (e.dead) continue; }
     }
     if (e.affix) {                                           // elite affix upkeep
       e.sinceHit = (e.sinceHit || 0) + dt;
@@ -6303,7 +6582,7 @@ function update(dt) {
       else if (e.affix === 'shielded' && e.sinceHit > 2.5 && e.shield < e.shieldMax) e.shield = Math.min(e.shieldMax, e.shield + e.shieldMax * 0.35 * dt);
     }
     const a = Math.atan2(p.y-e.y, p.x-e.x);
-    const move = (e.frozen > 0 ? 0 : 1) * slowMul;          // frozen = stopped; chrono = slowed
+    const move = (e.frozen > 0 ? 0 : 1) * slowMul * phase2SunderSlow(e);   // frozen = stopped; chrono / Sunder = slowed
 
     if (e.dash) {
       // charger: approach -> wind-up (telegraph) -> high-speed dash
@@ -6383,6 +6662,9 @@ function update(dt) {
     for (const e of G.enemies) {
       if (e.dead) continue;
       if (dist2(b.x,b.y,e.x,e.y) < (b.r+e.r)*(b.r+e.r)) {
+        // pierce fix (spec §6.1): a bullet hits each enemy at most once, independent of the frame rate
+        if (b.hitSet && b.hitSet.has(e)) continue; (b.hitSet || (b.hitSet = new Set())).add(e);
+        DSRC = b.src || null;
         const _m = Math.hypot(b.vx, b.vy) || 1, _ki = KB_BASE * (b.kb || 0), kx = b.vx/_m*_ki, ky = b.vy/_m*_ki;
         fxHitAng = Math.atan2(-b.vy, -b.vx); fxHitCol = b.emoji ? '#ff9a3c' : b.color;
         dealDamage(e, b.dmg, kx, ky, b.crit);
@@ -6394,8 +6676,9 @@ function update(dt) {
             if (o.dead || o === e) continue;
             if (dist2(b.x,b.y,o.x,o.y) < b.blast*b.blast) dealDamage(o, b.dmg*0.6);
           }
-          b.dead = true; break;
+          DSRC = null; b.dead = true; break;
         }
+        DSRC = null;
         if (b.pierce > 0) { b.pierce--; } else { b.dead = true; break; }
       }
     }
@@ -6433,6 +6716,8 @@ function update(dt) {
     if (d2 < (p.r+8)*(p.r+8)) { c.dead = true; FX.coinPop(c.x, c.y); G.runCoins += c.v * p.coinMult; SFX.coin(); }
   }
 
+  p2UpdateCaches(dt);                     // Phase 2: cache pickups + Chain Reactor queue
+
   // particles & text
   FX.update(dt);
   fxHitBudget = Math.min(8, fxHitBudget + dt * 90);
@@ -6467,6 +6752,7 @@ function hurtPlayer(amount, srcAng, dot) {
     if (p.dotFx >= p.maxHp * 0.05) { p.dotFx = 0; G.shake = Math.max(G.shake, 4); SFX.hurt(); }
   } else if (amount > 2) { p.invuln = 0.4; G.shake = Math.max(G.shake, 6); SFX.hurt(); }
   if (p.hp <= 0) {
+    if (p2Phoenix(p)) return;            // Phase 2: Phoenix Matrix module (once per run)
     p.hp = 0;
     gameOver();   // (the paid Guardian Angel auto-revive was retired in the v2 store pivot)
   }
@@ -6484,7 +6770,7 @@ function gainXP(n) {
     G.pendingLevels++;
   }
   if (p.level > lv0) FX.levelUp(p.x, p.y);
-  if (G.pendingLevels > 0 && G.state !== 'levelup') openLevelUp();
+  if (G.pendingLevels > 0 && G.state !== 'levelup' && G.state !== 'cache') openLevelUp();
 }
 function updateHUD() {
   const p = G.player;
@@ -6563,6 +6849,7 @@ function render() {
   // pickups (culled)
   for (const g of G.gems) { const x = g.x+ox, y = g.y+oy; if (x < vx0-12 || x > vx1+12 || y < vy0-12 || y > vy1+12) continue; Sprites.draw(ctx, 'gem', x, y, 16); }
   for (const c of G.coins) { const x = c.x+ox, y = c.y+oy; if (x < vx0-14 || x > vx1+14 || y < vy0-14 || y > vy1+14) continue; Sprites.draw(ctx, 'coin', x, y, 22); }
+  p2DrawCaches(ox, oy, rt);                                     // Phase 2 cache pickups
 
   // hazards (black holes / meteors / volatile fuses), under enemies
   for (const hz of G.hazards) drawHazard(hz, ox, oy);
@@ -6570,6 +6857,7 @@ function render() {
 
   // enemies
   const bosses = [];
+  const sunderRims = FX.detail >= 0.6 ? [] : null;   // dashed Sunder rims, stroked as one path after the loop
   const bigShadows = G.enemies.length < 60;             // silhouette cast shadows only while the field is light
   for (const e of G.enemies) {
     const ex = e.x+ox, ey = e.y+oy, m = e.r*2;
@@ -6590,6 +6878,10 @@ function render() {
       ctx.beginPath(); ctx.arc(ex, ey, e.r*1.05, 0, TAU); ctx.stroke();
     }
     if (e.burnT > 0) FX.glow(ctx, ex, ey, e.r*1.25, '#ff8a5b', 0.35 + 0.2*Math.abs(Math.sin(rt*17 + e.x)));
+    if (e.sunderT > 0) {                                  // Sunder Pulse: violet tint + cracked rim
+      FX.glow(ctx, ex, ey, e.r*1.4, '#b06bff', 0.45);
+      if (sunderRims) sunderRims.push(ex, ey, e.r*1.12);
+    }
     if (e.affix) drawAffixOver(e, ex, ey, rt);
     if (e.dash && e.dashState === 'telegraph') {              // wind-up warning
       const k = 0.5 + 0.5*Math.abs(Math.sin(G.time*38));
@@ -6599,6 +6891,11 @@ function render() {
     }
     if (e.boss) bosses.push(e);
     else if (e.elite && e.hp < e.maxHp) drawMiniBar(e, ex, ey);
+  }
+  if (sunderRims && sunderRims.length) {
+    ctx.save(); ctx.globalAlpha = 0.8; ctx.strokeStyle = '#c99bff'; ctx.lineWidth = 2; ctx.setLineDash([4, 3]); ctx.beginPath();
+    for (let i = 0; i < sunderRims.length; i += 3) { ctx.moveTo(sunderRims[i] + sunderRims[i+2], sunderRims[i+1]); ctx.arc(sunderRims[i], sunderRims[i+1], sunderRims[i+2], 0, TAU); }
+    ctx.stroke(); ctx.restore();
   }
 
   // enemy bullets (additive plasma orbs)
@@ -6620,11 +6917,11 @@ function render() {
   // laser / arc / chain-lightning beams
   for (const bm of G.beams) {
     if (!bm.ml) bm.ml = Math.max(0.05, bm.life);
-    FX.drawBeam(ctx, bm.x1+ox, bm.y1+oy, bm.x2+ox, bm.y2+oy, bm.color, clamp(bm.life/bm.ml, 0, 1), bm.ml > 0.17 ? 4 : 6);
+    FX.drawBeam(ctx, bm.x1+ox, bm.y1+oy, bm.x2+ox, bm.y2+oy, bm.color, clamp(bm.life/bm.ml, 0, 1), bm.w || (bm.ml > 0.17 ? 4 : 6));
   }
   // orbit orbs (evolved Halo of Ruin glows gold and bigger)
   const ow = getW(p, 'orbit'), orbGold = ow && ow.evolved;
-  for (const o of G.orbs) FX.drawOrb(ctx, o.x+ox, o.y+oy, orbGold ? 14 : 11, orbGold ? '#ffcf3a' : '#8a5bff', rt);
+  for (const o of G.orbs) FX.drawOrb(ctx, o.x+ox, o.y+oy, o.sz || (orbGold ? 14 : 11), o.col || (orbGold ? '#ffcf3a' : '#8a5bff'), rt);   // o.col / o.sz: PHASE 2 · B forks
   FX.batchEnd(ctx);
   if (anyMissile) for (const b of G.bullets) {
     if (!b.emoji) continue;
@@ -6658,6 +6955,7 @@ function render() {
   for (const t of G.texts) FX.drawText(ctx, t.x+ox, t.y+oy, t.txt, t.color, t.big, clamp(t.life*1.6,0,1), t.age||0);
 
   ctx.restore();   // ---- end world layer (back to screen space) ----
+  p2DrawCacheArrows(ox, oy, rt);                                // Phase 2: edge chevrons toward off-screen caches
 
   FX.drawVignette(ctx, W, H, p.hp / p.maxHp, rt);     // low-HP danger vignette
   // ultimate screen-space overlays (chrono slow tint + nuke flash)
@@ -6860,7 +7158,7 @@ function startRun() {
   const startWave = save.skipOn === false ? 1 : allowedStartWaves().filter(w => w <= (save.startWave || 1)).pop() || 1;   // sector starts only (1.3)
   Object.assign(G, {
     state:'play', enemies:[], bullets:[], ebullets:[], gems:[], coins:[], parts:[], texts:[], orbs:[], beams:[], hazards:[],
-    time:0, kills:0, runCoins:0, runXp:0, runWaves:0, spawnT:0, threat:3, nextType:null, sector:0, relocT:0, xpMark:0,
+    time:0, kills:0, dmgBy:{}, killBy:{}, runCoins:0, runXp:0, runWaves:0, spawnT:0, threat:3, nextType:null, sector:0, relocT:0, xpMark:0,
     runSeed:(Math.random() * 4) | 0, bossesKilled:0, bossesAlive:0, bossEvent:0, ultraIndex:0, revives:0, finalized:false, pendingLevels:0,
     wave:startWave, waveT:0, bossWave:false, bestWave:startWave,
     slowT:0, flash:0, zoom:1, adRevived:false, adDoubled:false,
@@ -6879,6 +7177,7 @@ function startRun() {
   G.premiumUsed  = !isCleanLoadout();
   G.cleanRun     = !G.premiumUsed && !G.skippedStart;
   G.goldRush     = 0;
+  p2RunStart();                                    // Phase 2: charges, banish list, caches
   if (startWave > 1) applyWaveSkip(startWave);     // auto-leveled head start for skipped runs
   G.skipLevel0 = G.player.level; G.skipWl0 = Math.max(1, ...G.player.weapons.map(w => w.level));   // dailies count only in-run gains
   G.camX = G.player.x - W/2; G.camY = G.player.y - H/2;
@@ -6943,61 +7242,60 @@ function doRevive(free=false) {
   hide('gameover'); show('hud'); G.state = 'play'; SFX.level();
 }
 
-// ---- level up
-const isFiller = (c) => c.kind === 'heal' || c.kind === 'coins';
-function rerollCost() { return 1 << Math.min(G.rerolls || 0, 8); }   // escalates each consecutive reroll: 1, 2, 4, 8…
-function updateRerollBtn() {
-  const btn = $('rerollBtn'); if (!btn) return;
-  const cost = rerollCost(), v = $('rerollCostVal'); if (v) v.textContent = cost;
-  btn.style.display = save.gems >= cost && !earlyRuns() ? 'flex' : 'none';   // 1.5: no gem spend prompts in the first two runs
-}
-function autoPickFiller() {
-  const p = G.player;
-  applyCard((p.hp < p.maxHp - 0.5) ? { kind:'heal' } : { kind:'coins' });
-}
+// ---- level up (Phase 2 · A, roadmap 2.1): Banish / Lock / Skip / Reroll charges, coin rerolls (never gems),
+// fork mode, filler cards repurposed (the auto-pick filler toggle is retired, #12). Charge state + caches: PHASE 2 · A.
+const isFiller = (c) => !!c && (c.kind === 'heal' || c.kind === 'coins' || c.kind === 'charge');
+const GUN_KEYS = ['blaster', 'spread', 'missile'];
 function openLevelUp() {
   G.state = 'levelup';
-  G.rerolls = 0;                                  // reroll cost resets every new level
-  G.pendingCards = rollCards();
-  // everything maxed + opted in → silently auto-resolve filler-only level-ups
-  if (save.autoFiller && G.pendingCards.every(isFiller)) { autoPickFiller(); return; }
+  G.pickMode = 'level'; G.luMode = null; G.skipArm = 0;
+  G.rerolls = 0; G.coinRerolls = 0; G.luActs = '';  // reroll escalation resets every new level
+  // a card locked in the previous level-up fills slot 1 (the charge was spent when it was locked)
+  const lk = G.locked; G.locked = null; G.lockShown = null;
+  if (lk) {
+    if (p2CardValid(lk)) G.lockShown = lk;
+    else { grantCharges({ lock: 1 }); toast(ico('lock', 14) + ' Lock refunded', 1300); }
+  }
+  G.pendingCards = p2DealHand();
   renderCards();
   show('levelup'); hide('hud'); SFX.level();
-  updateRerollBtn();
 }
-function rollCards() {
-  const p = G.player, pool = [];
-  // weapon level-ups
+// the pool every level-up draws from (banished cards, frozen weapons and the slot cap are excluded)
+function cardPool(p) {
+  const pool = [], B = G.banished || new Set();
   for (const w of p.weapons) {
-    const def = WEAPONS[w.key];
-    if (w.level < def.max) pool.push({ kind:'wlvl', key:w.key, weight:3 });
-    // EVOLUTION — maxed weapon + at least one stack of its catalyst stat
-    if (def.evolve && !w.evolved && w.level >= def.max && (p.statLvl[def.evolve.stat]||0) >= 1)
-      pool.push({ kind:'evolve', key:w.key, weight:8 });
+    if (w.level < WEAPONS[w.key].max && !B.has('wl.' + w.key)) pool.push({ kind:'wlvl', key:w.key, weight:3 });
   }
-  // new weapons (ultimates only appear once unlocked via quests)
-  if (p.weapons.length < 6) {
+  // new weapons (ultimates only appear once unlocked via quests); Twin Core lowers the slot cap to 5
+  if (p.weapons.length < (p.slotCap || 6)) {
     for (const k of WEAPON_KEYS) {
-      if (getW(p,k)) continue;
+      if (getW(p,k) || B.has('wn.' + k)) continue;
       const def = WEAPONS[k];
       if (def.unique && !save.unlockedWeapons.includes(k)) continue;
       pool.push({ kind:'wnew', key:k, weight: def.unique ? 4 : 2 });   // bias unlocked ultimates
     }
   }
-  // stats — only offered until they hit their natural cap (max stacks)
-  for (const s of STAT_UPS) if ((p.statLvl[s.key]||0) < s.max) pool.push({ kind:'stat', key:s.key, weight:2 });
-  // OVERCHARGE — unlocked once the Plasma Blaster is fully upgraded; multiplies projectiles 1 → 2.5
-  const blaster = getW(p, 'blaster');
-  if (blaster && blaster.level >= WEAPONS.blaster.max && p.projMult < 2.5)
+  // stats (amplifiers and Lethal Focus included) — only offered until their natural cap, and when eligible
+  for (const s of STAT_UPS) {
+    if ((p.statLvl[s.key]||0) < s.max && (!s.req || s.req(p)) && !B.has('st.' + s.key)) pool.push({ kind:'stat', key:s.key, weight: s.weight || 2 });
+  }
+  // OVERCHARGE — unlocked once ANY gun (Blaster, Scatter, Swarm) is fully upgraded; multiplies projectiles 1 → 2.5
+  if (p.projMult < 2.5 && !B.has('oc') && p.weapons.some(w => GUN_KEYS.includes(w.key) && w.level >= WEAPONS[w.key].max))
     pool.push({ kind:'overcharge', weight:4 });
-
+  return pool;
+}
+const FILLERS = () => [{ kind:'heal' }, { kind:'charge', icon:'chest', title:'Supply Cache', desc:'+1 Reroll, +1 Banish', tag:'SUPPLY' }, { kind:'coins' }];
+function weightedTake(bag) {
+  let total = bag.reduce((a,c)=>a+c.weight,0), r = Math.random()*total, idx = 0;
+  for (let i=0;i<bag.length;i++){ r-=bag[i].weight; if(r<=0){idx=i;break;} }
+  return bag.splice(idx,1)[0];
+}
+// exclude: optional Set of cardId()s that must not be dealt (the locked card, the offers already on screen)
+function rollCards(exclude) {
+  const p = G.player, pool = cardPool(p).filter(c => !exclude || !exclude.has(cardId(c)));
   const chosen = [];
   const bag = pool.slice();
-  while (chosen.length < 3 && bag.length) {
-    let total = bag.reduce((a,c)=>a+c.weight,0), r = Math.random()*total, idx=0;
-    for (let i=0;i<bag.length;i++){ r-=bag[i].weight; if(r<=0){idx=i;break;} }
-    chosen.push(bag.splice(idx,1)[0]);
-  }
+  while (chosen.length < 3 && bag.length) chosen.push(weightedTake(bag));
   // early-weapon guarantee: still single-weapon at the 2nd/3rd level-up → swap the lightest card for a new weapon
   if (p.weapons.length < 2 && p.level >= 3 && p.level <= 4 && chosen.length && !chosen.some(c => c.kind === 'wnew')) {
     const opts = pool.filter(c => c.kind === 'wnew' && !WEAPONS[c.key].unique);
@@ -7006,68 +7304,99 @@ function rollCards() {
       chosen[li] = pick(opts);
     }
   }
-  // once everything is maxed, fall back to consumable cards so there are always 3 choices
-  const fillers = [{kind:'heal'},{kind:'coins'}];
-  let fi = 0;
-  while (chosen.length < 3) chosen.push(fillers[fi++ % fillers.length]);
+  // fewer than 3 cards left in the pool: top up with Repair Kit, Supply Cache, Windfall (in that order)
+  for (const f of FILLERS()) { if (chosen.length >= 3) break; if (!exclude || !exclude.has(cardId(f))) chosen.push(f); }
+  while (chosen.length < 3) chosen.push({ kind:'coins' });
   return chosen;
 }
+// a hand for this level-up: the locked card (if any) keeps slot 1 through rerolls
+function p2DealHand() {
+  const lk = G.lockShown;
+  if (!lk) return rollCards();
+  const hand = rollCards(new Set([cardId(lk)]));
+  hand.pop(); hand.unshift(lk);
+  return hand;
+}
+// "MAX LEVEL" tag of the card that maxes a weapon: hints the evolution only once it has been discovered
+function p2MaxTag(key) {
+  const d = WEAPONS[key];
+  if (!d.evolve || !EVO_RECIPES[key]) return 'MAX LEVEL';
+  const r = EVO_RECIPES[key], st = STAT_UPS.find(s => s.key === r.stat);
+  return save.mastery.evolved.includes(key)
+    ? 'MAX · EVOLVE: ' + (st ? st.title : d.evolve.statName).toUpperCase() + ' ×' + r.n + (r.partner && WEAPONS[r.partner] ? ' + ' + WEAPONS[r.partner].name.toUpperCase() : '') + ' · CACHE'
+    : 'MAX LEVEL · EVOLUTION ???';
+}
 function renderCards() {
-  const wrap = $('cards'); wrap.innerHTML = '';
-  for (const c of G.pendingCards) {
-    let icon, title, desc, tag, rar='';
-    if (c.kind === 'wnew') { const d=WEAPONS[c.key]; icon=d.icon; title=d.name; desc=d.desc; tag=d.unique?'★ ULTIMATE':'NEW WEAPON'; rar=d.unique?'legend':'new'; }
-    else if (c.kind === 'evolve') { const d=WEAPONS[c.key]; icon=d.icon; title=d.evolve.name; desc=d.evolve.desc; tag='⤴ EVOLVE'; rar='evolve'; }
-    else if (c.kind === 'wlvl') { const d=WEAPONS[c.key], w=getW(G.player,c.key); icon=d.icon; title=d.name; desc=d.desc; tag=(d.unique?'★ ':'')+'LV '+w.level+' → '+(w.level+1); if(w.level+1===d.max){tag='MAX LEVEL';} if(d.unique){rar='legend';} else if(w.level+1===d.max){rar='legend';} }
-    else if (c.kind === 'overcharge') { const nv=Math.min(2.5,G.player.projMult+0.3); icon='power'; title='Overcharge'; desc=`All gun projectiles ×${nv.toFixed(2)} (now ×${G.player.projMult.toFixed(2)})`; tag='⚡ OVERCHARGE'; rar='legend'; }
+  const wrap = $('cards'); if (!wrap) return;
+  wrap.innerHTML = '';
+  const p = G.player;
+  G.pendingCards.forEach((c, i) => {
+    let icon = 'starburst', title = '', desc = '', tag = '', kind = '';
+    if (c.title) {                       // generic display rule: forks, Supply Cache, modules … carry their own text
+      icon = c.icon || icon; title = c.title; desc = c.desc || ''; tag = c.tag || '';
+      if (c.kind === 'fork') kind = 'fork';
+    }
+    else if (c.kind === 'wnew') { const d=WEAPONS[c.key]; icon=d.icon; title=d.name; desc=d.desc; tag=d.unique?'★ ULTIMATE':'NEW WEAPON'; kind=d.unique?'ult':'new'; }
+    else if (c.kind === 'evolve') { const d=WEAPONS[c.key]; icon=d.icon; title=d.evolve.name; desc=d.evolve.desc; tag='⤴ EVOLVE'; kind='evolve'; }
+    else if (c.kind === 'wlvl') { const d=WEAPONS[c.key], w=getW(p,c.key); icon=d.icon; title=d.name; desc=d.desc; tag=(d.unique?'★ ':'')+'LV '+w.level+' → '+(w.level+1); if(w.level+1===d.max) tag=p2MaxTag(c.key); }
+    else if (c.kind === 'overcharge') { const nv=Math.min(2.5,p.projMult+0.3); icon='power'; title='Overcharge'; desc=`Gun projectiles ×${nv.toFixed(2)} (now ×${p.projMult.toFixed(2)})`; tag='OVERCHARGE'; }
     else if (c.kind === 'heal')  { icon='heartplus'; title='Repair Kit'; desc='Instantly restore 35% HP'; tag='RECOVER'; }
-    else if (c.kind === 'coins') { icon='coin'; title='Windfall'; desc='Bonus coins for this run'; tag='BONUS'; }
-    else { const s=STAT_UPS.find(x=>x.key===c.key); const lv=(G.player.statLvl[c.key]||0); icon=s.icon; title=s.title; desc=s.desc; tag='UPGRADE '+(lv+1)+'/'+s.max; if(lv+1>=s.max) rar='legend'; }
+    else if (c.kind === 'coins') { icon='coin'; title='Windfall'; desc='+' + p2CoinUnit() + ' coins for this run'; tag='BONUS'; }
+    else { const s=STAT_UPS.find(x=>x.key===c.key); if (!s) return; const lv=(p.statLvl[c.key]||0); icon=s.icon; title=s.title; desc=s.desc; tag='UPGRADE '+(lv+1)+'/'+s.max; if (s.amp || s.key === 'critdmg') kind='amp'; if (s.tags && !c.tags) c.tags = s.tags; }
+    if (c === G.lockShown) { kind = 'locked'; tag = 'LOCKED · ' + tag; }
+    const lockedNext = G.locked && cardId(G.locked) === cardId(c);
+    const chips = (c.tags || []).map(t => `<i class="tag-chip">${t}</i>`).join('') + (lockedNext ? `<i class="tag-chip lock-chip">${ico('lock',10)} NEXT LEVEL-UP</i>` : '');
     const el = document.createElement('div');
-    el.className = 'card'; if (rar) el.dataset.rar = rar;
-    el.innerHTML = `<div class="ic">${ico(icon,38)}</div><span class="lvl">${tag}</span><h3>${title}</h3><p>${desc}</p>`;
-    el.onclick = () => applyCard(c);
+    el.className = 'card' + (G.luMode === 'banish' && p2Banishable(c) ? ' pick-banish' : '') + (G.luMode === 'lock' && p2Lockable(c) ? ' pick-lock' : '') + (lockedNext ? ' is-locked' : '');
+    if (kind) el.dataset.kind = kind;
+    el.innerHTML = `<div class="ic">${ico(icon,38)}</div><span class="lvl">${tag}</span><h3>${title}</h3><p>${desc}${chips ? '<span class="chips">' + chips + '</span>' : ''}</p>`;
+    el.onclick = () => p2CardTap(i);
     wrap.appendChild(el);
-  }
-  // offer the auto-pick toggle only when there's nothing left but filler cards
-  const row = $('autoFillerRow');
-  if (row) {
-    row.classList.toggle('hidden', !G.pendingCards.every(isFiller));
-    const cb = $('autoFiller'); if (cb) cb.checked = !!save.autoFiller;
-  }
+  });
+  p2UpdateLuUi();
 }
 // pure mutation — no UI/SFX, so it can also drive the silent auto-build on wave-skip
 function applyCardEffect(c) {
   const p = G.player;
-  if (c.kind === 'wnew') p.weapons.push({ key:c.key, level:1 });
+  if (c.kind === 'wnew') {
+    p.weapons.push({ key:c.key, level:1 });
+    if (p.mods && p.mods.includes('resonance')) p.damageMult += 0.08;   // Resonance Core: +8% per later weapon
+  }
   else if (c.kind === 'evolve') {
     getW(p, c.key).evolved = true;
     if (!save.mastery.evolved.includes(c.key)) save.mastery.evolved.push(c.key);
   }
-  else if (c.kind === 'wlvl') getW(p, c.key).level++;
+  else if (c.kind === 'wlvl') { const w = getW(p, c.key); w.level++; if (w.level >= WEAPONS[c.key].max) p2NoteMaxed(c.key); }
   else if (c.kind === 'overcharge') p.projMult = Math.min(2.5, p.projMult + 0.3);
   else if (c.kind === 'heal')  p.hp = Math.min(p.maxHp, p.hp + p.maxHp*0.35);
-  else if (c.kind === 'coins') G.runCoins += Math.max(1, Math.round(8 * p.coinMult * (1 + sectorOf(G.wave)*0.5) * COIN_YIELD));
-  else { p.statLvl[c.key] = (p.statLvl[c.key]||0) + 1; STAT_UPS.find(x=>x.key===c.key).apply(p); }
+  else if (c.kind === 'coins') G.runCoins += p2CoinUnit();
+  else if (c.kind === 'charge') grantCharges({ reroll:1, banish:1 });
+  else if (c.kind === 'module') p2ApplyModule(c.key);
+  else if (c.kind === 'fork') { if (typeof applyForkCard === 'function') applyForkCard(c); }
+  else { const s = STAT_UPS.find(x=>x.key===c.key); if (s) { p.statLvl[c.key] = (p.statLvl[c.key]||0) + 1; s.apply(p); } }
 }
 function applyCard(c) {
-  const p = G.player;
-  rlCard(c);
-  applyCardEffect(c);
-  if (c.kind === 'evolve') {
-    const d = WEAPONS[c.key];
-    persist(); updateBadges();            // mastery progress recorded in applyCardEffect
-    FX.shockwave(p.x, p.y, 220, d.color); FX.levelUp(p.x, p.y); G.shake = Math.max(G.shake, 8); SFX.evolve();
-    toast(ico(d.icon,16)+' '+d.name+' evolved into <b>'+d.evolve.name+'</b>!', 2400);
-  } else if (c.kind === 'wlvl') {
-    const w = getW(p, c.key), d = WEAPONS[c.key];
-    // teach the pairing the moment the weapon maxes without its catalyst
-    if (d.evolve && w.level >= d.max && !(p.statLvl[d.evolve.stat] >= 1))
-      toast(ico(d.icon,15)+' '+d.name+' can EVOLVE — pick up <b>'+d.evolve.statName+'</b>!', 2600);
+  if (!c) return;
+  if (c.kind === 'fork') {             // a fork pick does NOT consume a pending level
+    applyCardEffect(c); p2RecordFork(c); SFX.buy();
+    G.pickMode = 'level';
+    p2Advance(); return;
   }
+  rlCard(c);
+  // picking the card you locked in this level-up cancels the lock and keeps the charge
+  if (G.locked && cardId(G.locked) === cardId(c)) { G.locked = null; grantCharges({ lock: 1 }); }
+  applyCardEffect(c);
+  if (c.kind === 'evolve') p2EvolveFx(c.key);
+  p2CheckRecipes(true);
   SFX.buy();
   // resolve queued level-ups one at a time; only return to play once the queue is empty
   G.pendingLevels = Math.max(0, G.pendingLevels - 1);
+  p2Advance();
+}
+// after every pick / skip: a pending fork first, then the next queued level-up, else back to play
+function p2Advance() {
+  if (maybeFork()) return;
+  G.pickMode = 'level'; G.luMode = null;
   if (G.pendingLevels > 0) openLevelUp();
   else { hide('levelup'); show('hud'); G.state = 'play'; }
 }
@@ -7103,17 +7432,19 @@ function applyWaveSkip(w) {
     const cards = rollCards();
     // bias toward a strong build: new weapons first, then weapon levels, then anything
     const chosen = cards.find(c=>c.kind==='wnew') || cards.find(c=>c.kind==='wlvl')
-                || cards.find(c=>c.kind==='evolve') || cards.find(c=>c.kind==='overcharge')
+                || cards.find(c=>c.kind==='overcharge')
                 || cards.find(c=>c.kind==='stat') || cards[0];
     applyCardEffect(chosen);
     p.level++;
+    p2AutoFork();                                  // Phase 2: a fork reached by the auto-build is picked at random
   }
+  p2SkipCaches(w);                                 // Phase 2: skipped sector caches (auto-taken) + their charges
   p.xp = Math.max(0, Math.floor(xpBank)); p.xpNext = xpForLevel(p.level);
   p.hp = p.maxHp;
 }
 
 // ---- pause
-function pauseGame(){ if (G.state!=='play') return; G.state='pause'; hide('hud'); show('pause'); }
+function pauseGame(){ if (G.state!=='play') return; G.state='pause'; hide('hud'); p2RenderPause(); show('pause'); }
 function resumeGame(){ if (G.state!=='pause') return; G.state='play'; hide('pause'); show('hud'); last=performance.now(); }
 
 // ================================================================== SHOPS
@@ -8238,7 +8569,7 @@ function audioTick() {
   const M = window.Music; if (!M || !M.play) return;
   const S = save.settings || {};
   M.setLevels(S.musicVol == null ? 0.7 : S.musicVol, S.sfxVol == null ? 0.8 : S.sfxVol, !!save.muted);
-  const st = G.state, d = MUSIC_DIR, inRun = st === 'play' || st === 'levelup' || st === 'pause';
+  const st = G.state, d = MUSIC_DIR, inRun = st === 'play' || st === 'levelup' || st === 'cache' || st === 'pause';
   const victory = (M.current().name === 'victory');      // set by the victory screen: never cut it with a defeat sting
   if (st !== d.state) {
     if (st === 'gameover' && d.state && d.state !== 'menu' && !victory) { M.sting('defeat'); M.play('none'); }
@@ -8246,7 +8577,7 @@ function audioTick() {
     d.state = st; d.hold = false;                       // any state change releases a victory hold (e.g. continue into Endless)
   } else if (victory) d.hold = true;
   M.pause(st === 'pause');
-  M.duck(st === 'levelup' ? 0.6 : 1);
+  M.duck(st === 'levelup' || st === 'cache' ? 0.6 : 1);
   if (d.hold && st !== 'menu') return;
   if (st === 'menu') { M.play('menu'); return; }
   if (!inRun) return;
@@ -8407,7 +8738,7 @@ function dailyClockMigrate() {
 dailyClockMigrate();
 
 // ---- 0.6 local run log: ring buffer of the last RUNLOG_MAX runs in its own localStorage key
-const CARD_ABBR = { wnew:'wn', wlvl:'wl', evolve:'ev', overcharge:'oc', heal:'hl', coins:'cn', stat:'st' };
+const CARD_ABBR = { wnew:'wn', wlvl:'wl', evolve:'ev', overcharge:'oc', heal:'hl', coins:'cn', stat:'st', fork:'fk', module:'md', charge:'ch' };
 let RL = null;                                   // the run in progress
 const RL_HIT = { k:'', src:null };               // most recent damage source (resolved to a name on death)
 function rlHit(kind, src) { RL_HIT.k = kind; RL_HIT.src = src; return true; }
@@ -8416,12 +8747,13 @@ function rlName(e) {
   if (typeof e === 'string') return e;
   return e.ultra ? 'ultimate:' + (e.type || '') : e.boss ? 'boss' : ((e.affix ? e.affix + ' ' : '') + (e.type || 'enemy'));
 }
-function cardId(c) { if (!c) return '?'; const k = CARD_ABBR[c.kind] || c.kind || '?'; return c.key ? k + '.' + c.key : k; }
+function cardId(c) { if (!c) return '?'; const k = CARD_ABBR[c.kind] || c.kind || '?'; return c.key ? k + '.' + c.key + (c.kind === 'fork' && c.fork ? '.' + c.fork : '') : k; }
 function curSpeed() { try { const m = typeof gameSpeedMult === 'function' ? +gameSpeedMult() : 1; return m > 0 && isFinite(m) ? m : 1; } catch (_) { return 1; } }
 function rlStart(startWave) {
   let relics = null; try { relics = typeof relicsActive === 'function' ? (relicsActive() ? 1 : 0) : null; } catch (_) {}
   RL = { ts: Date.now(), ship: save.ship || 'vanguard', sw: startWave, real: 0, spd: {}, lastM: -1, lastK: '',
-         lu: [], luCut: 0, rr: 0, gems0: save.gems, relics, deaths: [] };
+         lu: [], luCut: 0, rr: 0, gems0: save.gems, relics, deaths: [],
+         ch: { b:0, l:0, s:0, rc:0, rcoin:0, coinsSpent:0 }, ban: [], cache: [], fork: [], decT: [], finT: null };   // Phase 2 (v2)
   RL_HIT.k = ''; RL_HIT.src = null;
 }
 function rlTick(dt) {                            // sim dt → real seconds at the current speed multiplier
@@ -8430,12 +8762,14 @@ function rlTick(dt) {                            // sim dt → real seconds at t
   if (m !== RL.lastM) { RL.lastM = m; RL.lastK = m.toFixed(2); }
   const r = dt / m; RL.real += r; RL.spd[RL.lastK] = (RL.spd[RL.lastK] || 0) + r;
 }
-function rlCard(c) {
+function rlCard(c) {                             // c === 'skip' logs a Skip (Phase 2)
   if (!RL || !G.player) return;
   const rr = G.rerolls || 0; RL.rr += rr;
+  const hand = G.pendingCards || [], acts = G.luActs || '';
+  if (p2RealLevelUp(hand, acts)) p2Dec();          // exit test 8.1: a level-up that is a real decision
   if (RL.lu.length >= RL_MAX_LEVELUPS) { RL.luCut++; return; }
-  const offered = (G.pendingCards || []).map(cardId), id = cardId(c), i = offered.indexOf(id);
-  RL.lu.push([G.player.level, offered.join('|'), i >= 0 ? i : id, rr]);   // [level, offered, taken index (or id), rerolls]
+  const offered = hand.map(cardId), id = c === 'skip' ? 'skip' : cardId(c), i = c === 'skip' ? -1 : offered.indexOf(id);
+  RL.lu.push([G.player.level, offered.join('|'), i >= 0 ? i : id, rr, Math.round(G.time), acts]);   // [level, offered, taken index|id|'skip', rerolls, t, acts]
 }
 function rlDeath() {
   if (!RL) return;
@@ -8460,7 +8794,7 @@ function rlFinish(earned) {
     for (const k in RL.spd) spd[k] = r1(RL.spd[k]);
     const last = RL.deaths[RL.deaths.length - 1] || { w: G.wave, k: 'unknown' };
     const rec = {
-      v: 1, cy: 1, ts: RL.ts, ver: GAME_VERSION, ship: RL.ship, sw: RL.sw, ew: G.bestWave, wp: G.runWaves || 0,
+      v: 2, cy: 1, ts: RL.ts, ver: GAME_VERSION, ship: RL.ship, sw: RL.sw, ew: G.bestWave, wp: G.runWaves || 0,
       dur: r1(RL.real), wall: Math.round((Date.now() - RL.ts) / 1000), sim: r1(G.time), spd,
       cause: last, deaths: RL.deaths.length, lvl: p.level || 1,
       wpn: (p.weapons || []).map(w => w.key + ':' + w.level + (w.evolved ? 'E' : '')),
@@ -8470,6 +8804,7 @@ function rlFinish(earned) {
       relics: RL.relics, clean: G.cleanRun ? 1 : 0, skip: G.skippedStart ? 1 : 0, q: runQualifies() ? 1 : 0,
       out: G.outcome || 'fell', cleared: G.cleared ? 1 : 0, clearT: G.clearTime != null ? r1(G.clearTime) : undefined,   // 1.1 expedition outcome
     };
+    Object.assign(rec, p2RunLogFields());          // Phase 2: ch, ban, cache, fork, mods, kill, dmg, dec, gapMax, gapMed
     const arr = rlRead(); arr.push(rec);
     while (arr.length > RUNLOG_MAX) arr.shift();
     rlWrite(arr);
@@ -8478,7 +8813,7 @@ function rlFinish(earned) {
 }
 function runLogJson() {
   return JSON.stringify({ game: 'NOVA SURVIVOR', ver: GAME_VERSION, exported: new Date().toISOString(),
-    fields: 'sw/ew start/end wave · wp waves played · dur active real s · wall s · sim game s · spd real s per speed multiplier · lu [level, offered, taken index|id, rerolls] · rev revives · gems delta · q counts for Veteran',
+    fields: 'sw/ew start/end wave · wp waves played · dur active real s · wall s · sim game s · spd real s per speed multiplier · lu [level, offered, taken index|id|skip, rerolls, t game s, acts (B banish L lock S skip R charge reroll C coin reroll)] · ch run charge totals {b,l,s,rc,rcoin,coinsSpent} · ban banished ids · cache [wave, src S|P|U, offered ids, taken index|salvage, t] · fork [weapon, fork, wave, t] · mods modules held · kill/dmg by weapon · dec real decisions, gapMax/gapMed s between them (to the w40 finale) · rev revives · gems delta · q counts for Veteran',
     runs: rlRead() }, null, 1);
 }
 function renderRunLogInfo() {
@@ -8533,6 +8868,514 @@ function novaPhase0Exports() {
   NOVA.KNOCK = { KNOCK_DECAY, ITEM_DECAY, TEXT_DECAY, KB_BASE, QUALIFY_WAVES };
 }
 
+// ===== PHASE 2 · A =====
+// ================================================================== PHASE 2 · A · WEIGHTED PICKS (roadmap 2.1-2.2)
+// Spec: docs/phase2-weighted-picks.md. Charges (Banish / Lock / Skip / Reroll), coin rerolls (never gems, #13),
+// caches (sector cache at boss clears, supply pods at w15/25/35, the finale cache on Continue) with run-only
+// MODULES, cache-only evolutions with harder recipes (EVO_RECIPES) and the codex hints. Hooks elsewhere:
+// openLevelUp / rollCards / renderCards / applyCard (level-up flow) · startRun → p2RunStart · updateWaves →
+// p2BossWaveCleared / p2WaveStarted · expContinue → p2OnContinue · killEnemy → p2OnKill (+ Bounty, boss point) ·
+// hurtPlayer → p2Phoenix · update → p2UpdateCaches · render → p2DrawCaches / p2DrawCacheArrows · pauseGame →
+// p2RenderPause · applyWaveSkip → p2AutoFork / p2SkipCaches · rlCard / rlFinish → run log v2 · metaBtn → renderEvoCodex.
+// Builder B provides phase2ForkOffers / applyForkCard / phase2AmpCards / setDmgSrc; every call is typeof-guarded.
+const CHARGE_KEYS  = ['banish', 'lock', 'skip', 'reroll'];
+const CHARGE_START = { banish:1, lock:1, skip:1, reroll:1 };   // Phase 3 hook: coin-shop ranks may add to this (coins, never gems)
+const CHARGE_CAP   = 5;                                          // per type; the excess is lost (shown as MAX)
+const CHARGE_NAME  = { banish:'Banish', lock:'Lock', skip:'Skip', reroll:'Reroll' };
+const CHARGE_ICON  = { banish:'ban', lock:'lock', skip:'fastforward', reroll:'refresh' };
+const REROLL_K = 20;
+const SKIP_ARM_MS = 2500;
+const FORK_TOTAL = 6;
+// Builder B's amplifier + Lethal Focus cards join the stat pool once (STAT_UPS-shaped; rollCards honours req/weight)
+try { if (typeof phase2AmpCards === 'function') for (const d of phase2AmpCards()) if (d && !STAT_UPS.some(s => s.key === d.key)) STAT_UPS.push(d); } catch (_) {}
+
+// ---- charges + coin values
+function grantCharges(obj) {
+  if (!G.charges) G.charges = { ...CHARGE_START };
+  for (const k of CHARGE_KEYS) if (obj && obj[k]) G.charges[k] = Math.min(CHARGE_CAP, (G.charges[k] || 0) + obj[k]);
+}
+function p2CoinUnit() {                  // one first reroll's worth: Skip consolation, Windfall filler
+  const p = G.player; return Math.max(1, Math.round(REROLL_K * lootMult(G.wave) * (p ? p.coinMult : 1) * COIN_YIELD));
+}
+function rerollCoinCost() {              // n = coin rerolls already made in THIS level-up; ×coinMult keeps ×2 Coins neutral
+  const n = Math.min(G.coinRerolls || 0, 4), p = G.player;
+  return Math.max(5, Math.round(REROLL_K * (1 << n) * lootMult(G.wave) * (p ? p.coinMult : 1) * COIN_YIELD));
+}
+function p2Banishable(c) { return !!c && (c.kind === 'wnew' || c.kind === 'wlvl' || c.kind === 'stat' || c.kind === 'overcharge'); }
+function p2Lockable(c)   { return p2Banishable(c) && c !== G.lockShown; }
+function p2CardValid(c)  { const id = cardId(c); return !!G.player && cardPool(G.player).some(x => cardId(x) === id); }
+function p2RunStart() {
+  Object.assign(G, { charges: { ...CHARGE_START }, banished: new Set(), locked: null, lockShown: null, coinRerolls: 0, luActs: '',
+    pickMode: 'level', luMode: null, skipArm: 0, caches: [], cacheSrc: null, cacheCards: null, p2Met: new Set(), p2ChainQ: [],
+    p2ChainSec: -1, p2ChainN: 0, p2BossX: null, p2BossY: null });
+  const c = $('cache'); if (c) c.classList.add('hidden');
+}
+
+// ---- level-up actions (taps on the choice screen only)
+function p2Act(ch) { G.luActs = (G.luActs || '') + ch; }
+function p2CardTap(i) {
+  if (G.state !== 'levelup') return;
+  const c = G.pendingCards[i]; if (!c) return;
+  if (G.luMode === 'banish') { if (!p2Banish(i)) toast('That card cannot be banished', 1100); return; }
+  if (G.luMode === 'lock')   { if (!p2Lock(i)) toast('That card cannot be locked', 1100); return; }
+  applyCard(c);
+}
+function p2DrawOne(exclude) {            // one fresh weighted card that is not on screen (banish refill)
+  const bag = cardPool(G.player).filter(c => !exclude.has(cardId(c)));
+  if (bag.length) return weightedTake(bag);
+  return FILLERS().find(f => !exclude.has(cardId(f))) || { kind:'coins' };
+}
+function p2Banish(i) {
+  if (G.state !== 'levelup' || G.pickMode === 'fork' || !(G.charges.banish > 0)) return false;
+  const c = G.pendingCards[i]; if (!p2Banishable(c)) return false;
+  const id = cardId(c);
+  G.charges.banish--; G.banished.add(id); p2Act('B');
+  if (RL) { RL.ch.b++; RL.ban.push(id); }
+  if (G.lockShown === c) G.lockShown = null;
+  if (G.locked && cardId(G.locked) === id) { G.locked = null; grantCharges({ lock: 1 }); }
+  G.pendingCards[i] = p2DrawOne(new Set(G.pendingCards.map(cardId)));
+  G.luMode = null; SFX.buy();
+  renderCards();
+  return true;
+}
+function p2Lock(i) {
+  if (G.state !== 'levelup' || G.pickMode === 'fork' || !(G.charges.lock > 0) || G.locked) return false;
+  const c = G.pendingCards[i]; if (!p2Lockable(c)) return false;
+  G.charges.lock--; G.locked = { kind: c.kind, key: c.key, weight: c.weight }; p2Act('L');
+  if (RL) RL.ch.l++;
+  G.luMode = null; SFX.buy();
+  renderCards();
+  return true;
+}
+function p2Skip() {
+  if (G.state !== 'levelup' || G.pickMode === 'fork' || !(G.charges.skip > 0)) return false;
+  const p = G.player, coins = p2CoinUnit();
+  G.charges.skip--; p2Act('S'); G.skipArm = 0;
+  if (RL) RL.ch.s++;
+  p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.25); G.runCoins += coins;
+  rlCard('skip');
+  toast(ico('fastforward', 14) + ' Skipped · +25% HP · +' + coins + ' ' + ico('coin', 13), 1300);
+  SFX.coin();
+  G.pendingLevels = Math.max(0, G.pendingLevels - 1);
+  p2Advance();
+  return true;
+}
+function p2Reroll() {
+  if (G.state !== 'levelup' || G.pickMode === 'fork') return false;
+  if (G.charges.reroll > 0) { G.charges.reroll--; p2Act('R'); if (RL) RL.ch.rc++; }
+  else {
+    const cost = rerollCoinCost();
+    if (G.runCoins < cost) return false;
+    G.runCoins -= cost; G.coinRerolls = (G.coinRerolls || 0) + 1; p2Act('C');
+    if (RL) { RL.ch.rcoin++; RL.ch.coinsSpent += cost; }
+  }
+  G.rerolls = (G.rerolls || 0) + 1; G.luMode = null;
+  G.pendingCards = p2DealHand(); renderCards(); SFX.buy();
+  return true;
+}
+function p2SetMode(m) { G.luMode = G.luMode === m ? null : m; G.skipArm = 0; renderCards(); }
+function p2UpdateLuUi() {
+  const fork = G.pickMode === 'fork', ch = G.charges || CHARGE_START, hand = G.pendingCards || [];
+  const set = (id, v) => { const el = $(id); if (el) el.innerHTML = v; };
+  const tt = $('luTitle'), sub = $('luSub'), acts = $('luActions');
+  if (fork) {
+    const w = hand[0] && WEAPONS[hand[0].key];
+    if (tt) tt.textContent = 'FORK';
+    if (sub) sub.textContent = (w ? w.name : 'Your weapon') + ' reached Lv 4. Choose how it fights.';
+  } else {
+    if (tt) tt.textContent = 'LEVEL UP!';
+    if (sub) sub.textContent = G.pendingLevels > 1 ? 'Choose your power · ' + G.pendingLevels + ' upgrades queued' : 'Choose your power';
+  }
+  if (acts) acts.classList.toggle('hidden', fork);
+  const btn = (id, n, can, on) => { const b = $(id); if (!b) return; b.disabled = !can; b.classList.toggle('on', !!on); };
+  set('banishN', ch.banish | 0); set('lockN', ch.lock | 0); set('skipN', ch.skip | 0);
+  btn('banishBtn', ch.banish, ch.banish > 0 && hand.some(p2Banishable), G.luMode === 'banish');
+  btn('lockBtn',   ch.lock,   ch.lock > 0 && !G.locked && hand.some(p2Lockable), G.luMode === 'lock');
+  const armed = G.skipArm && performance.now() - G.skipArm < SKIP_ARM_MS;
+  btn('skipBtn',   ch.skip,   ch.skip > 0, armed);
+  const cost = ch.reroll > 0 ? 0 : rerollCoinCost();
+  set('rerollCostVal', ch.reroll > 0 ? ch.reroll + ' ' + ico('power', 12) : fmt(cost) + ' ' + ico('coin', 12) + '<small class="luBal">/ ' + fmt(G.runCoins | 0) + '</small>');
+  btn('rerollBtn', 0, true, false);
+  const rb0 = $('rerollBtn'); if (rb0) rb0.classList.toggle('unaff', !(ch.reroll > 0 || G.runCoins >= cost));
+  const rb = $('rerollBtn'); if (rb) rb.setAttribute('aria-label', ch.reroll > 0 ? 'Reroll, 1 charge' : 'Reroll for ' + cost + ' coins');
+  const hint = fork ? '' : G.luMode === 'banish' ? 'Tap a card to banish it for this run'
+             : G.luMode === 'lock'   ? 'Tap a card to carry it into your next level-up'
+             : armed ? 'Tap Skip again: +25% HP, +' + p2CoinUnit() + ' coins'
+             : G.locked ? 'Locked card returns in your next level-up' : '';
+  set('luHint', hint);
+  const sk = $('skipBtn'); if (sk) { const b = sk.querySelector('b'); if (b) b.textContent = armed ? 'Again?' : 'Skip'; }
+}
+// fork mode (B's data, A's flow): opened after a pick whenever a weapon sits at L4 without a fork
+function maybeFork() {
+  const f = typeof phase2ForkOffers === 'function' && G.player ? (phase2ForkOffers(G.player) || []) : [];
+  if (!f.length) return false;
+  G.pickMode = 'fork'; G.luMode = null; G.pendingCards = f;
+  p2Dec();
+  renderCards(); show('levelup'); hide('hud'); G.state = 'levelup';
+  return true;
+}
+function p2RecordFork(c) {
+  const fid = c.key + '.' + c.fork;
+  if (save.codex && !save.codex.forks.includes(fid)) { save.codex.forks.push(fid); persist(); }
+  if (RL) RL.fork.push([c.key, c.fork, G.wave, Math.round(G.time)]);
+  const p = G.player; if (p) FX.levelUp(p.x, p.y);
+  toast(ico(c.icon || 'starburst', 15) + ' ' + (c.title || 'Fork') + ' locked in', 1400);
+}
+function p2AutoFork() {                  // wave-skip auto-build: forks reached on the way are chosen at random
+  if (typeof phase2ForkOffers !== 'function' || typeof applyForkCard !== 'function') return;
+  for (let g = 0; g < 8; g++) {
+    const f = phase2ForkOffers(G.player) || []; if (!f.length) return;
+    applyForkCard(f[Math.random() < 0.5 ? 0 : Math.min(1, f.length - 1)]);
+  }
+}
+
+// ---- evolutions: cache-only, harder recipes (weapon at max + 3-4 catalyst stacks [+ a partner weapon])
+const EVO_RECIPES = {
+  blaster: { stat:'proj',  n:3, partner:'laser',  clue:'A storm of bolts wants many barrels, and a rail to ride.' },
+  spread:  { stat:'dmg',   n:4,                   clue:'Enough raw force turns pellets into suns.' },
+  missile: { stat:'fire',  n:4,                   clue:'Feed the swarm faster and it learns to breathe fire.' },
+  orbit:   { stat:'speed', n:3, partner:'shield', clue:'Two aegis systems, flown fast, become a halo.' },
+  nova:    { stat:'hp',    n:4,                   clue:'A sturdier hull lets the pulse burn hotter.' },
+  laser:   { stat:'range', n:3,                   clue:'Look farther, and the beam splits into a prism.' },
+  shield:  { stat:'regen', n:3,                   clue:'A barrier that heals itself learns to strike back.' },
+};
+function recipeMet(p, k) {
+  const r = EVO_RECIPES[k], w = p && getW(p, k);
+  return !!(r && w && !w.evolved && WEAPONS[k].evolve && w.level >= WEAPONS[k].max && ((p.statLvl[r.stat] || 0) >= r.n) && (!r.partner || getW(p, r.partner)));
+}
+function p2NoteMaxed(k) { if (save.codex && !save.codex.maxed.includes(k)) save.codex.maxed.push(k); }
+function p2CheckRecipes(announce) {      // "★ <Weapon> can evolve. Open a cache." once per weapon per run
+  const p = G.player; if (!p || !G.p2Met) return;
+  for (const k in EVO_RECIPES) if (recipeMet(p, k) && !G.p2Met.has(k)) {
+    G.p2Met.add(k);
+    if (announce) toast(ico(WEAPONS[k].icon, 15) + ' ★ <b>' + WEAPONS[k].name + '</b> can evolve. Open a cache.', 2600, true);
+  }
+}
+function p2EvolveFx(k) {
+  const p = G.player, d = WEAPONS[k];
+  persist(); updateBadges();            // mastery progress recorded in applyCardEffect
+  FX.shockwave(p.x, p.y, 220, d.color); FX.levelUp(p.x, p.y); G.shake = Math.max(G.shake, 8); SFX.evolve();
+  toast(ico(d.icon,16)+' '+d.name+' evolved into <b>'+d.evolve.name+'</b>!', 2400);
+}
+
+// ---- modules: unique run-only items from caches (no slot cap). Effects apply once, on pick.
+const RAR_RANK = { common:0, rare:1, epic:2 };
+const mulHp = (p, k) => { p.maxHp *= k; p.hp = Math.min(p.maxHp, p.hp * k); };
+const MODULES = {
+  salvage:   { rar:'common', icon:'gear',      title:'Salvage Rig',      tags:['CHARGE'],         desc:'+1 Banish, +1 Lock, +1 Reroll', apply:p=>grantCharges({ banish:1, lock:1, reroll:1 }) },
+  plating:   { rar:'common', icon:'shield',    title:'Hull Plating',     tags:['GUARD'],          desc:'+40 max HP, heal 40', trade:'Move speed −5%', apply:p=>{ p.maxHp += 40; p.hp = Math.min(p.maxHp, p.hp + 40); p.moveSpeed *= 0.95; } },
+  tractor:   { rar:'common', icon:'magnet',    title:'Tractor Array',    tags:['LOOT'],           desc:'Pickup range ×1.5, coins +10%', apply:p=>{ p.pickupRange *= 1.5; p.coinMult *= 1.10; } },
+  lens:      { rar:'common', icon:'target',    title:'Targeting Lens',   tags:['CRIT'],           desc:'+8% crit chance', apply:p=>{ p.crit = Math.min(1, p.crit + 0.08); } },
+  dampers:   { rar:'common', icon:'boot',      title:'Inertial Dampers', tags:['TEMPO'],          desc:'Move speed +10%, +0.6 HP/s regen', apply:p=>{ p.moveSpeed *= 1.10; p.regen += 0.6; } },
+  capacitor: { rar:'common', icon:'clock',     title:'Flux Capacitor',   tags:['TEMPO'],          desc:'+10% fire rate', apply:p=>{ p.fireRateMult += 0.10; } },
+  glass:     { rar:'rare',   icon:'shard',     title:'Glass Reactor',    tags:['POWER','RISK'],   desc:'Damage ×1.30', trade:'Max HP and HP ×0.75', apply:p=>{ p.damageMult *= 1.30; mulHp(p, 0.75); } },
+  feed:      { rar:'rare',   icon:'plus',      title:'Twin Feed',        tags:['GUN'],            desc:'+1 projectile for Blaster, Scatter, Swarm (beyond Multishot)', trade:'Fire rate −8%',
+               req:p=>p.weapons.some(w => GUN_KEYS.includes(w.key)), apply:p=>{ p.projBonus += 1; p.fireRateMult -= 0.08; } },
+  lattice:   { rar:'rare',   icon:'nova',      title:'Shock Lattice',    tags:['AREA'],           desc:'+20% area: Nova radius, orb ring, explosions',
+               req:p=>!!(getW(p,'nova') || getW(p,'orbit')), apply:p=>{ p.areaMult = (p.areaMult || 1) + 0.20; } },
+  optics:    { rar:'rare',   icon:'starburst', title:'Hunter Optics',    tags:['CRIT'],           desc:'Crit damage +40%', trade:'Crit chance −3%',
+               req:p=>p.crit >= 0.10, apply:p=>{ p.critMult += 0.40; p.crit = Math.max(0, p.crit - 0.03); } },
+  adrenal:   { rar:'rare',   icon:'heartplus', title:'Adrenal Loop',     tags:['TEMPO','RISK'],   desc:'+20% fire rate', trade:'Max HP and HP ×0.85', apply:p=>{ p.fireRateMult += 0.20; mulHp(p, 0.85); } },
+  bounty:    { rar:'rare',   icon:'coins',     title:'Bounty Uplink',    tags:['LOOT','CHARGE'],  desc:'+1 Reroll. Elites and bosses drop 50% more coins', apply:p=>grantCharges({ reroll:1 }) },
+  twincore:  { rar:'epic',   icon:'power',     title:'Twin Core',        tags:['POWER','RISK'],   desc:'Damage ×1.40', trade:'Weapon slots 6 → 5',
+               req:p=>p.weapons.length <= 5, apply:p=>{ p.damageMult *= 1.40; p.slotCap = 5; } },
+  resonance: { rar:'epic',   icon:'swirl',     title:'Resonance Core',   tags:['SYNERGY'],        desc:'+8% damage per weapon held, and per weapon added later',
+               req:p=>p.weapons.length >= 3, apply:p=>{ p.damageMult += 0.08 * p.weapons.length; } },
+  phoenix:   { rar:'epic',   icon:'fire',      title:'Phoenix Matrix',   tags:['GUARD'],          desc:'Once per run, a lethal hit leaves you at 30% HP with 2 s of invulnerability', apply:p=>{} },
+  chain:     { rar:'epic',   icon:'comet',     title:'Chain Reactor',    tags:['AREA'],           desc:'Every kill blasts 15% of the victim\'s max HP into foes within 70 px', apply:p=>{} },
+};
+for (const k in MODULES) MODULES[k].key = k;
+const MODULE_KEYS = Object.keys(MODULES);
+function moduleCard(m) { return { kind:'module', key:m.key, rar:m.rar, icon:m.icon, title:m.title, desc:m.desc, trade:m.trade || '', tags:m.tags.slice() }; }
+function p2ApplyModule(k) {
+  const m = MODULES[k], p = G.player; if (!m || !p) return;
+  if (!p.mods) p.mods = [];
+  if (p.mods.includes(k)) return;
+  p.mods.push(k); m.apply(p);
+  if (save.codex && !save.codex.mods.includes(k)) save.codex.mods.push(k);
+}
+function p2Phoenix(p) {                  // hurtPlayer hook, before gameOver()
+  if (!p || p.phoenixUsed || !p.mods || !p.mods.includes('phoenix')) return false;
+  p.phoenixUsed = true; p.hp = p.maxHp * 0.3; p.invuln = 2;
+  FX.shockwave(p.x, p.y, 260, '#ff7a3d'); FX.levelUp(p.x, p.y); G.shake = Math.max(G.shake, 10); SFX.legend();
+  toast(ico('fire', 15) + ' <b>Phoenix Matrix</b> · back from the brink!', 1800, true);
+  return true;
+}
+let p2ChainActive = false;
+function p2OnKill(e) {                   // killEnemy hook: Chain Reactor queues a blast (processed in p2UpdateCaches)
+  const p = G.player;
+  if (p2ChainActive || !p || !p.mods || !p.mods.includes('chain') || !G.p2ChainQ) return;
+  const sec = Math.floor(G.time);
+  if (G.p2ChainSec !== sec) { G.p2ChainSec = sec; G.p2ChainN = 0; }
+  if (G.p2ChainN >= 12) return;           // at most 12 explosions per second
+  G.p2ChainN++;
+  G.p2ChainQ.push({ x: e.x, y: e.y, dmg: 0.15 * (e.maxHp || 0) });
+}
+
+// ---- caches: world pickups → the cache screen
+const CACHE_SRC = {
+  S: { name:'Sector cache', charges:{ banish:1, lock:1, skip:1, reroll:1 }, evos:2, floor:'rare', drift:2 },
+  P: { name:'Supply pod',   charges:{ reroll:1 },                           evos:1, floor:null,   drift:8 },
+  U: { name:'Finale cache', charges:{ banish:2, lock:2, skip:2, reroll:2 }, evos:2, floor:'epic', drift:2 },
+};
+const RAR_W = { S:{ common:55, rare:33, epic:12 }, P:{ common:70, rare:25, epic:5 }, U:{ common:30, rare:45, epic:25 } };
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; const t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+function rollCache(src) {
+  const p = G.player, cfg = CACHE_SRC[src] || CACHE_SRC.S, W = RAR_W[src] || RAR_W.S;
+  const elig = MODULE_KEYS.map(k => MODULES[k]).filter(m => !(p.mods || []).includes(m.key) && (!m.req || m.req(p)));
+  const offer = shuffle(Object.keys(EVO_RECIPES).filter(k => recipeMet(p, k))).slice(0, cfg.evos).map(k => ({ kind:'evolve', key:k }));
+  const used = new Set();
+  while (offer.length < 3) {
+    let r = Math.random() * (W.common + W.rare + W.epic);
+    const rar = (r -= W.common) < 0 ? 'common' : (r -= W.rare) < 0 ? 'rare' : 'epic';
+    let opts = elig.filter(m => m.rar === rar && !used.has(m.key));
+    if (!opts.length) opts = elig.filter(m => !used.has(m.key));
+    if (opts.length) { const m = pick(opts); used.add(m.key); offer.push(moduleCard(m)); continue; }
+    const have = new Set(offer.map(cardId));   // nothing eligible left: Supply Cache, then Windfall, then Repair Kit
+    offer.push([FILLERS()[1], { kind:'coins' }, { kind:'heal' }].find(f => !have.has(cardId(f))) || { kind:'coins' });
+  }
+  // guaranteed floor (sector: rare+, finale: epic); an evolution counts as epic
+  const fr = cfg.floor ? RAR_RANK[cfg.floor] : null;
+  if (fr != null && !offer.some(c => c.kind === 'evolve' || (c.kind === 'module' && RAR_RANK[c.rar] >= fr))) {
+    let li = -1; for (let i = offer.length - 1; i >= 0; i--) if (offer[i].kind === 'module') { li = i; break; }
+    const opts = elig.filter(m => RAR_RANK[m.rar] >= fr && !used.has(m.key));
+    if (opts.length) { if (li < 0) li = offer.length - 1; offer[li] = moduleCard(pick(opts)); }
+  }
+  // the badge promises the floor only when the hand actually meets it (all floor-rarity modules may be owned)
+  offer.floorMet = fr == null || offer.some(c => c.kind === 'evolve' || (c.kind === 'module' && RAR_RANK[c.rar] >= fr));
+  return offer;
+}
+function p2SalvageValue() { const p = G.player; return Math.max(1, Math.round(60 * lootMult(G.wave) * (p ? p.coinMult : 1) * COIN_YIELD)); }
+function p2DropCache(src, x, y) {
+  const p = G.player; if (!p) return;
+  if (x == null || !isFinite(x)) { const a = Math.random() * TAU; x = p.x + Math.cos(a) * 320; y = p.y + Math.sin(a) * 320; }
+  G.caches.push({ x, y, src, t: 0 });
+  toast(ico('chest', 15) + ' ' + (CACHE_SRC[src] || CACHE_SRC.S).name + ' dropped!', 1500);
+}
+function p2BossWaveCleared(w) {          // updateWaves hook (before expBossWaveCleared)
+  if (isUltraWave(w) && w === EXPEDITION_WAVES && !G.endless) return;    // the finale cache opens on Continue
+  p2DropCache(isUltraWave(w) ? 'U' : 'S', G.p2BossX, G.p2BossY);
+  G.p2BossX = G.p2BossY = null;
+}
+function p2WaveStarted(w) {              // updateWaves hook (after advanceWave)
+  if (sectorOf(w) >= 1 && waveInSector(w) === 4) p2DropCache('P');      // supply pods: w15, w25, w35, w45 …
+  if (w === EXPEDITION_WAVES && !G.endless && RL && RL.finT == null) RL.finT = G.time;   // decision gaps stop at the finale
+}
+function p2OnContinue() { openCache('U'); }
+function p2UpdateCaches(dt) {
+  const p = G.player; if (!p) return;
+  // Chain Reactor blasts queued by kills this tick (explosion kills do not chain)
+  if (G.p2ChainQ && G.p2ChainQ.length) {
+    const q = G.p2ChainQ.splice(0); p2ChainActive = true;
+    if (typeof setDmgSrc === 'function') setDmgSrc('module');
+    try {
+      for (const b of q) {
+        if (!SET.reducedFx) FX.shockwave(b.x, b.y, 70, '#ffb347');
+        for (const e of G.enemies) if (!e.dead && dist2(e.x, e.y, b.x, b.y) < 70 * 70) dealDamage(e, b.dmg);
+      }
+    } finally { if (typeof setDmgSrc === 'function') setDmgSrc(null); p2ChainActive = false; }
+  }
+  const cs = G.caches; if (!cs || !cs.length) return;
+  for (let i = 0; i < cs.length; i++) {
+    const c = cs[i], cfg = CACHE_SRC[c.src] || CACHE_SRC.S;
+    c.t += dt;
+    const dx = p.x - c.x, dy = p.y - c.y, d = Math.hypot(dx, dy);
+    if (c.t > cfg.drift && d > 1) { const s = Math.min(d, 160 * dt) / d; c.x += dx * s; c.y += dy * s; }   // never lost
+    if (G.state === 'play' && d < 40 + p.r) { cs.splice(i, 1); openCache(c.src); return; }
+  }
+}
+function p2DrawChest(x, y, s, rt, a) {
+  ctx.save(); ctx.translate(x, y);
+  const pulse = 0.5 + 0.5 * Math.sin(rt * 4);
+  ctx.globalAlpha = a; ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(255,211,106,' + (0.35 + 0.4 * pulse) + ')';
+  ctx.beginPath(); ctx.arc(0, 0, s * (1.15 + 0.18 * pulse), 0, TAU); ctx.stroke();
+  ctx.fillStyle = 'rgba(255,190,70,0.16)'; ctx.beginPath(); ctx.arc(0, 0, s * 1.1, 0, TAU); ctx.fill();
+  const w = s * 1.25, h = s * 0.8;
+  ctx.fillStyle = '#3a2a10'; ctx.strokeStyle = '#ffd36a'; ctx.lineWidth = 2;
+  rrectPath(ctx, -w / 2, -h * 0.25, w, h, 3); ctx.fill(); ctx.stroke();                         // body
+  ctx.beginPath(); ctx.moveTo(-w / 2, -h * 0.25); ctx.lineTo(-w * 0.38, -h * 0.75); ctx.lineTo(w * 0.38, -h * 0.75); ctx.lineTo(w / 2, -h * 0.25); ctx.closePath();
+  ctx.fillStyle = '#5a4116'; ctx.fill(); ctx.stroke();                                           // lid
+  ctx.fillStyle = '#ffd36a'; ctx.fillRect(-3, -h * 0.35, 6, h * 0.42);                           // latch
+  ctx.restore();
+}
+function p2DrawCaches(ox, oy, rt) {
+  const cs = G.caches; if (!cs || !cs.length) return;
+  for (const c of cs) p2DrawChest(c.x + ox, c.y + oy, c.src === 'P' ? 15 : 19, rt, 1);
+}
+function p2DrawCacheArrows(ox, oy, rt) {  // screen space: an edge chevron points at each off-screen cache
+  const cs = G.caches; if (!cs || !cs.length) return;
+  const Z = G.zoom || 1, m = 26;
+  for (const c of cs) {
+    const sx = W / 2 + (c.x + ox - W / 2) * Z, sy = H / 2 + (c.y + oy - H / 2) * Z;
+    if (sx > 0 && sx < W && sy > 0 && sy < H) continue;
+    const ang = Math.atan2(sy - H / 2, sx - W / 2);
+    const kx = (W / 2 - m) / Math.max(1e-6, Math.abs(Math.cos(ang))), ky = (H / 2 - m) / Math.max(1e-6, Math.abs(Math.sin(ang)));
+    const k = Math.min(kx, ky), x = W / 2 + Math.cos(ang) * k, y = H / 2 + Math.sin(ang) * k;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+    ctx.globalAlpha = 0.75 + 0.25 * Math.sin(rt * 5);
+    ctx.fillStyle = '#ffd36a'; ctx.strokeStyle = 'rgba(5,7,13,.8)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(12, 0); ctx.lineTo(-7, -10); ctx.lineTo(-2, 0); ctx.lineTo(-7, 10); ctx.closePath(); ctx.stroke(); ctx.fill();
+    ctx.restore();
+  }
+}
+function openCache(src) {
+  if (!G.player || !CACHE_SRC[src]) return;
+  G.state = 'cache'; G.cacheSrc = src; G.cacheCards = rollCache(src); G.luMode = null;
+  p2Dec();
+  renderCache();
+  hide('levelup'); hide('hud'); show('cache'); SFX.level();
+}
+function renderCache() {
+  const src = G.cacheSrc, cfg = CACHE_SRC[src] || CACHE_SRC.S, ch = G.charges || CHARGE_START;
+  const set = (id, v) => { const el = $(id); if (el) el.innerHTML = v; };
+  set('cacheSrc', cfg.name);
+  const fl = $('cacheFloor');
+  const met = !!cfg.floor && !(G.cacheCards && G.cacheCards.floorMet === false);
+  if (fl) { fl.textContent = cfg.floor === 'epic' ? '★ EPIC GUARANTEED' : cfg.floor === 'rare' ? '★ RARE+ GUARANTEED' : ''; fl.classList.toggle('hidden', !met); }
+  set('cacheBonus', CHARGE_KEYS.filter(k => cfg.charges[k]).map(k => '+' + cfg.charges[k] + ' ' + CHARGE_NAME[k] + ((ch[k] || 0) >= CHARGE_CAP ? ' (MAX)' : '')).join(' · '));
+  set('cacheSalvageVal', fmt(p2SalvageValue()));
+  const wrap = $('cacheCards'); if (!wrap) return;
+  wrap.innerHTML = '';
+  (G.cacheCards || []).forEach((c, i) => {
+    let icon = c.icon || 'chest', title = c.title || '', desc = c.desc || '', tag = c.tag || '', rar = '', kind = '';
+    if (c.kind === 'evolve') { const d = WEAPONS[c.key]; icon = d.icon; title = d.evolve.name; desc = d.name + ' evolves: ' + d.evolve.desc; tag = '⤴ EVOLVE'; kind = 'evolve'; }
+    else if (c.kind === 'module') { rar = c.rar; tag = (RAR_LABEL[c.rar] || c.rar) + ' module'; }
+    else if (c.kind === 'coins') { icon = 'coin'; title = 'Windfall'; desc = '+' + p2CoinUnit() + ' coins for this run'; tag = 'BONUS'; }
+    else if (c.kind === 'heal') { icon = 'heartplus'; title = 'Repair Kit'; desc = 'Instantly restore 35% HP'; tag = 'RECOVER'; }
+    const chips = (c.tags || []).map(t => `<i class="tag-chip">${t}</i>`).join('');
+    const el = document.createElement('div');
+    el.className = 'card cache-card';
+    if (rar) el.dataset.rar = rar;
+    if (kind) el.dataset.kind = kind;
+    el.style.animationDelay = (i * 0.25) + 's';
+    el.innerHTML = `<div class="ic">${ico(icon, 38)}</div><span class="lvl">${tag}</span><h3>${title}</h3><p>${desc}${c.trade ? ' <em class="trade">' + c.trade + '</em>' : ''}${chips ? '<span class="chips">' + chips + '</span>' : ''}</p>`;
+    el.onclick = () => pickCache(i);
+    wrap.appendChild(el);
+  });
+}
+function pickCache(i) {
+  if (G.state !== 'cache') return false;
+  const src = G.cacheSrc, cards = G.cacheCards || [], cfg = CACHE_SRC[src] || CACHE_SRC.S;
+  let taken;
+  if (i === -1) {
+    const v = p2SalvageValue(); G.runCoins += v; taken = 'salvage';
+    toast(ico('coin', 14) + ' Salvaged for +' + v + ' coins', 1300); SFX.coin();
+  } else {
+    const c = cards[i]; if (!c) return false;
+    taken = i;
+    applyCardEffect(c);
+    if (c.kind === 'evolve') p2EvolveFx(c.key);
+    else { SFX.buy(); if (c.kind === 'module') toast(ico(c.icon, 15) + ' <b>' + c.title + '</b> installed', 1400); }
+  }
+  grantCharges(cfg.charges);              // the charges come either way
+  if (RL) RL.cache.push([G.wave, src, cards.map(cardId), taken, Math.round(G.time)]);
+  G.cacheCards = null; G.cacheSrc = null;
+  hide('cache');
+  p2CheckRecipes(true);
+  G.state = 'play'; show('hud'); last = performance.now();
+  if (!maybeFork() && G.pendingLevels > 0) openLevelUp();
+  return true;
+}
+function p2SkipCaches(w) {               // wave-skip start: auto-take each skipped sector cache, grant skipped charges
+  for (let b = BOSS_EVERY; b < w; b += BOSS_EVERY) {
+    const offer = rollCache('S');
+    let best = offer.find(c => c.kind === 'evolve');
+    if (!best) for (const c of offer) if (c.kind === 'module' && (!best || RAR_RANK[c.rar] > RAR_RANK[best.rar])) best = c;
+    if (best) applyCardEffect(best);
+    grantCharges(CACHE_SRC.S.charges);
+  }
+  for (let q = 15; q < w; q += BOSS_EVERY) grantCharges(CACHE_SRC.P.charges);
+  p2CheckRecipes(false);
+}
+
+// ---- pause screen: modules + charge counts
+function p2RenderPause() {
+  const el = $('pauseP2'); if (!el) return;
+  const p = G.player, ch = G.charges || CHARGE_START, mods = (p && p.mods) || [];
+  el.innerHTML = `<div class="p2-charges">${CHARGE_KEYS.map(k => `<span title="${CHARGE_NAME[k]}">${ico(CHARGE_ICON[k], 14)}<b>${ch[k] | 0}</b></span>`).join('')}</div>`
+    + (mods.length ? `<div class="p2-mods">${mods.map(k => { const m = MODULES[k]; if (!m) return '';
+        return `<span class="p2-mod${k === 'phoenix' && p.phoenixUsed ? ' used' : ''}" data-rar="${m.rar}">${ico(m.icon, 14)} ${m.title}</span>`; }).join('')}</div>`
+      : '<p class="p2-none">No modules yet · open caches to find them</p>');
+}
+
+// ---- codex (Upgrades screen): evolution recipes in three hint tiers, modules found, forks tried
+function renderEvoCodex() {
+  const list = $('evoCodex'); if (!list) return;
+  const cx = save.codex || { mods:[], forks:[], maxed:[] }, ev = save.mastery.evolved || [];
+  const rows = Object.keys(EVO_RECIPES).filter(k => WEAPONS[k] && WEAPONS[k].evolve).map(k => {
+    const d = WEAPONS[k], r = EVO_RECIPES[k], st = STAT_UPS.find(s => s.key === r.stat) || { icon:'plus', title:r.stat };
+    const tier = ev.includes(k) ? 2 : cx.maxed.includes(k) ? 1 : 0;
+    const evoIc = `<span class="evo-ic${tier < 2 ? ' evo-sil' : ''}">${ico(d.icon, 26)}</span>`;
+    let info;
+    if (tier === 2) info = `<h4>${d.evolve.name} <span class="lvltag ult">${ico('trophy', 12)} FOUND</span></h4><p>${d.evolve.desc}</p>
+      <p class="qsub">${d.name} at Lv ${d.max} + ${st.title} ×${r.n}${r.partner ? ' + own ' + WEAPONS[r.partner].name : ''} · from a cache</p>`;
+    else info = `<h4>??? <span class="lvltag">${ico(d.icon, 12)} ${d.name}</span></h4><p class="evo-clue">“${r.clue}”</p>`
+      + (tier === 1 ? `<p class="qsub evo-hint">Catalyst: <span class="evo-cat">${ico(st.icon, 15)}</span> <b>${st.title}</b> ×${r.n}${r.partner ? ' · needs a partner weapon' : ''}</p>` : '<p class="qsub">Max this weapon to learn more.</p>');
+    return `<div class="shop-item evo-row t${tier}"><div class="ic">${ico(d.icon, 26)}</div><span class="evo-arrow">→</span>${evoIc}<div class="info">${info}</div></div>`;
+  });
+  const modsHave = MODULE_KEYS.filter(k => cx.mods.includes(k)).length;
+  const modIcons = MODULE_KEYS.map(k => `<span class="codex-mod${cx.mods.includes(k) ? '' : ' evo-sil'}" title="${cx.mods.includes(k) ? MODULES[k].title : '???'}">${ico(MODULES[k].icon, 18)}</span>`).join('');
+  list.innerHTML = rows.join('')
+    + `<div class="codex-count"><b>Modules found ${modsHave}/${MODULE_KEYS.length}</b><div class="codex-mods">${modIcons}</div></div>`
+    + `<div class="codex-count"><b>Forks tried ${Math.min(FORK_TOTAL, cx.forks.length)}/${FORK_TOTAL}</b></div>`;
+}
+
+// ---- run log v2 helpers (exit test 8.1: real decisions and the gaps between them)
+function p2Dec() { if (RL && RL.decT) RL.decT.push(G.time); }
+const P2_CAT = { wnew:'wnew', wlvl:'wlvl', overcharge:'oc' };
+function p2RealLevelUp(hand, acts) {
+  if (acts) return true;
+  const cats = new Set(); let n = 0;
+  for (const c of hand) {
+    if (!c || isFiller(c) || c.kind === 'fork') continue;
+    n++;
+    if (c.kind === 'stat') { const s = STAT_UPS.find(x => x.key === c.key); cats.add(s && (s.amp || s.key === 'critdmg') ? 'amp' : 'stat'); }
+    else cats.add(P2_CAT[c.kind] || c.kind);
+  }
+  return n >= 2 && cats.size >= 2;
+}
+function p2RunLogFields() {
+  if (!RL) return {};
+  const p = G.player || {}, endT = RL.finT != null ? RL.finT : G.time;
+  const ts = (RL.decT || []).filter(t => t <= endT).sort((a, b) => a - b), gaps = [];
+  let prev = 0; for (const t of ts) { gaps.push(t - prev); prev = t; } gaps.push(Math.max(0, endT - prev));
+  const g = gaps.slice().sort((a, b) => a - b), m = g.length >> 1;
+  const med = g.length ? (g.length % 2 ? g[m] : (g[m - 1] + g[m]) / 2) : 0;
+  const ints = (o) => { const r = {}; if (o && typeof o === 'object') for (const k in o) r[k] = Math.round(+o[k] || 0); return r; };
+  return { ch: RL.ch, ban: RL.ban, cache: RL.cache, fork: RL.fork, mods: (p.mods || []).slice(),
+           kill: ints(G.killBy), dmg: ints(G.dmgBy), dec: (RL.decT || []).length,
+           gapMax: Math.round(Math.max(...gaps) * 10) / 10, gapMed: Math.round(med * 10) / 10 };
+}
+
+// ---- wiring (null-safe) + the NOVA.p2 debug / bot API
+(function p2Wire() {
+  const on = (id, fn) => { const el = $(id); if (el) el.addEventListener('click', fn); };
+  on('banishBtn', () => { if (G.state === 'levelup' && G.charges.banish > 0) p2SetMode('banish'); });
+  on('lockBtn',   () => { if (G.state === 'levelup' && G.charges.lock > 0 && !G.locked) p2SetMode('lock'); });
+  on('skipBtn',   () => {
+    if (G.state !== 'levelup' || !(G.charges.skip > 0)) return;
+    G.luMode = null;
+    if (G.skipArm && performance.now() - G.skipArm < SKIP_ARM_MS) { p2Skip(); return; }
+    G.skipArm = performance.now(); renderCards();
+    setTimeout(() => { if (G.state === 'levelup') p2UpdateLuUi(); }, SKIP_ARM_MS + 50);
+  });
+  on('rerollBtn', () => { if (G.state === 'levelup' && !p2Reroll()) toast('Not enough coins ' + ico('coin', 13), 1100); });
+  on('cacheSalvage', () => pickCache(-1));
+})();
+function novaPhase2AExports() {
+  if (!window.NOVA) return;
+  NOVA.p2 = {
+    state: () => ({ mode: G.pickMode || 'level', charges: { ...(G.charges || CHARGE_START) }, locked: G.locked ? cardId(G.locked) : null,
+                    banished: [...(G.banished || [])], mods: [...(G.player && G.player.mods ? G.player.mods : [])],
+                    cache: G.state === 'cache' ? { src: G.cacheSrc, cards: G.cacheCards } : null,
+                    rerollCost: G.charges && G.charges.reroll > 0 ? 0 : rerollCoinCost() }),
+    banish: (i) => p2Banish(i), lock: (i) => p2Lock(i), skip: () => p2Skip(), reroll: () => p2Reroll(),
+    pickCache: (i) => pickCache(i), openCache: (src) => openCache(src || 'S'), grantCharges,
+    EVO_RECIPES,
+    recipeMet, rollCache, rerollCoinCost, renderEvoCodex, MODULES, EVO_RECIPES, CHARGE_START, CHARGE_CAP,
+  };
+}
+
 // ================================================================== PHASE 1a · EXPEDITION + FIRST SESSION (roadmap 1.1, 1.3-1.5)
 // A run is a 40-wave EXPEDITION: sectors 1-4, sector bosses at 10/20/30 and the ultimate (isUltraWave) at 40 as the
 // finale. Clearing wave 40 freezes the action (not a death), celebrates, then #victory offers EXTRACT (bank, results
@@ -8540,7 +9383,7 @@ function novaPhase0Exports() {
 // then ends on death/surrender as before). Endless is offered on every clear; the first clear pays FIRST_CLEAR.
 // Hooks elsewhere: updateWaves → expBossWaveCleared · announceWave → expBannerSuffix · updateHUD/announceWave →
 // expHudTick · startRun → expRunStart · gameOver → expResultsText · finalizeRun → expOutcome + expRunEnd ·
-// commitRun/rlFinish store G.outcome · renderStats → expRecordCards/expLogTag · renderReviveButtons/updateRerollBtn →
+// commitRun/rlFinish store G.outcome · renderStats → expRecordCards/expLogTag · renderReviveButtons →
 // earlyRuns · claimBtn → expMenuRefresh · metaBtn → expClearUpgradeDot · wave skip (1.3) lives in SHOPS.
 const EXPEDITION_WAVES = 40;
 const EXP_CLEAR_BONUS = 0.1;                  // clearing pays +10% of the coins earned this run (skip starts earn less;
@@ -8750,6 +9593,7 @@ function expContinue() {
   G.endless = true; G.state = 'play';
   if (G.heldGems) { G.gems = G.gems.concat(G.heldGems); G.heldGems = null; }
   const p = G.player; p.invuln = 2.5; p.hp = p.maxHp;       // a refit between the finale and Endless
+  p2OnContinue();                                            // Phase 2: the finale cache opens before wave 41
   advanceWave();
   last = performance.now();
 }
@@ -8841,7 +9685,7 @@ $('adDoubleBtn').onclick = () => {
   });
 };
 $('goalsBtn').onclick   = () => { renderGoals(); show('goals'); };
-$('metaBtn').onclick    = () => { expClearUpgradeDot(); renderMeta(); renderSkip(); renderWeaponCodex(); refreshWallet(); show('metashop'); };
+$('metaBtn').onclick    = () => { expClearUpgradeDot(); renderMeta(); renderSkip(); renderWeaponCodex(); renderEvoCodex(); refreshWallet(); show('metashop'); };
 $('relicToggle') && ($('relicToggle').onchange = (e) => { save.useRelics = e.target.checked; persist(); if (G.state === 'menu') renderStats(); });
 $('coinDoublerToggle') && ($('coinDoublerToggle').onchange = (e) => { save.useCoinDoubler = e.target.checked; persist(); if (G.state === 'menu') renderStats(); });
 $('waveUp')   && ($('waveUp').onclick   = () => cycleStartWave(1));
@@ -8856,17 +9700,7 @@ $('pauseStatsBtn').onclick = () => { renderStats('live'); show('stats'); };
 $('pauseGoalsBtn').onclick = () => { renderGoals(); show('goals'); };
 // surrender counts as a DEFEAT (run is banked) instead of a cold quit
 $('quitBtn').onclick    = () => { gameOver(); };
-$('rerollBtn').onclick  = () => {
-  const cost = rerollCost();
-  if (save.gems < cost) { toast('Not enough '+ico('gem',13)); return; }
-  save.gems -= cost; G.rerolls = (G.rerolls||0) + 1; persist(); refreshWallet();
-  G.pendingCards = rollCards(); renderCards();
-  updateRerollBtn();
-};
-$('autoFiller') && ($('autoFiller').onchange = (e) => {
-  save.autoFiller = e.target.checked; persist();
-  if (save.autoFiller && G.state === 'levelup' && G.pendingCards.every(isFiller)) autoPickFiller();
-});
+// level-up action row + cache screen: wired in PHASE 2 · A (p2Wire)
 $('reviveBtn').onclick  = () => doRevive(false);
 $('claimBtn').onclick   = () => { finalizeRun(); G.state='menu'; hideToast(); hide('gameover'); refreshWallet(); show('menu'); expMenuRefresh(); };
 $('pull1')  && ($('pull1').onclick  = () => doPull(1));
@@ -8921,6 +9755,7 @@ window.NOVA = {
 };
 novaPhase0Exports();
 novaPhase1aExports();
+novaPhase2AExports();
 // store-pivot debug/test handles (Phase 0 B) — separate from the NOVA literal on purpose
 Object.assign(window.NOVA, {
   migrateSave, SAVE_KEY, SAVE_KEY_V1, SAVE_BACKUP_KEY, SPEEDS, gameSpeedMult, curSpeedIdx, cycleGameSpeed, speedTopOwned, COIN_YIELD,
@@ -8935,6 +9770,9 @@ Object.assign(window.NOVA, {
   },
   qualitySample, QUALITY_LEVELS, SECTOR_BOSSES, sectorBossFor, initBossPattern, bossAtkDmg, audioTick,
 });
+// Phase 2 B handles (forks, amplifiers, crit card) - separate assignment on purpose
+window.NOVA.p2b = { FORKS: PHASE2_FORKS, FORK_LEVEL, dmgBy: () => G.dmgBy, killBy: () => G.killBy,
+  phase2ForkOffers, applyForkCard, phase2AmpCards };
 setTimeout(() => { try { FX.prewarm(); } catch (_) {} }, 700);
 console.log('%cNOVA SURVIVOR loaded ⭐','color:#3df0ff;font-weight:bold');
 

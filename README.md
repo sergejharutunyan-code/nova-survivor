@@ -125,12 +125,17 @@ JS/CSS into **`nova-survivor.html`**, one fully-offline file you can open direct
 
 1. **Easy to start, impossible to stop** — one input (move), instant action, numbers fly everywhere.
 2. **Level-up every few seconds** — pick 1 of 3 roguelite cards (new weapons / stat boosts).
-3. **Weapon EVOLUTIONS** — max a weapon **and** own its catalyst stat → a special EVOLVE card
-   transforms it into a far stronger form (the genre's signature "aha" moment).
+   Every pick can cost something: earned **Banish**, **Lock** and **Skip** charges, and **Rerolls**
+   paid with a reroll charge or run coins (escalating within a level-up, never gems). Aegis Orbs,
+   Nova Pulse and Rail Beam **fork** at Lv 4 into one of two branches.
+3. **Weapon EVOLUTIONS** — max a weapon, own 3-4 stacks of its catalyst stat (some recipes also need
+   a partner weapon), and the evolution shows up in a **sector or finale cache** (the codex tracks
+   recipes as you discover them). It transforms the weapon into a far stronger form.
 4. **Death is progress** — every run banks 🪙 coins → permanent **Upgrades** (meta shop).
 5. **The wall** — difficulty escalates sector by sector (see the Sector Director above); a **boss every 10th wave**, plus a rare **mega-boss** on every 4th boss wave. You *can* push further with money.
 6. **A fair premium store** (v2.0 store pivot). 💎 gems buy **Fast Forward** speeds above real time,
-   ×2 coins forever, ships balanced as sidegrades, card rerolls, and up to one gem revive per run.
+   ×2 coins forever, ships balanced as sidegrades, and up to one gem revive per run (card rerolls
+   use earned charges or run coins, never gems).
    An **Ad-free pass** and a **Supporter Pack** are the money purchases. Nothing that raises combat
    power is sold. **Supply crates** of permanent stat relics (Common → Mythic, 10-pull pity) open
    only with **Crate Keys** earned from sector bosses, ultimates, day 7 of the login cycle and quest
@@ -164,8 +169,8 @@ which makes enemy scaling far easier to tune and unlocks the **wave-skip** meta 
   (`extracted`, `endless`, `fell`, `surrender`).
 - **First session.** The first level-up comes at about 13 s at 1x (level 1 needs 8 XP), a controls
   hint shows until the first move, the first-ever boss kill pays a bonus Crate Key, the first run's
-  end tops coins up to afford a first Might level and puts a dot on Upgrades, and gem revives / gem
-  rerolls stay hidden for the first two runs.
+  end tops coins up to afford a first Might level and puts a dot on Upgrades, and gem revives
+  stay hidden for the first two runs.
 - **Wave Skip (meta upgrade, coins).** A single tiered upgrade unlocks the **sector starts**
   (waves 11, 21, 31) for 150 / 550 / 2,000 coins, each **gated behind actually reaching that wave**
   (`save.maxWave`). A **start-wave selector** on the main menu lets you pick any unlocked start
@@ -229,7 +234,8 @@ run-end (`commitRun`). The menu/pause badge counts claimable items across all th
 | Rail Beam | Targeting Array | **Prism Array** — three beams, three targets |
 | Aegis Shield | Nanobots | **Riposte Field** — a block fires a retaliating arc (25% to delete projectiles in its path) |
 
-Max the weapon's level, hold ≥1 stack of the catalyst, and the EVOLVE card appears at level-up.
+Max the weapon's level, hold the recipe's catalyst stacks (×3 or ×4; Plasma Blaster also needs Rail Beam,
+Aegis Orbs also need Aegis Shield), and the evolution is offered in the next sector or finale cache.
 
 ### 🛡 Combat depth — ranges, knockback & the Shield
 

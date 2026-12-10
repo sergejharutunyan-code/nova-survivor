@@ -150,13 +150,27 @@ spec `docs/phase2-weighted-picks.md`; details in `tools/bot/README.md`, "Phase 2
 - **Kill share:** no weapon takes over 25% of pooled mid kills. When owned at L4+, Nova Pulse takes 20-21% and
   Aegis Orbs 21-22% against a bar of 17-18% (0.6x Homing Swarm's 29%). PASS. To get there: Homing Swarm damage
   18 -> 14, bigger orb ring, stronger nova / orb amplifiers and forks, weaker Chain Arc arcs. Strong saves still
-  lean on Rail Beam (37% pooled), which the spec does not gate.
+  lean on Rail Beam (37-41% pooled across seed sets; 38% at n=40 after the review fixes, with Nova Pulse and Aegis
+  Orbs at 15-16% when owned), which the spec does not gate.
 - **Charges:** the bot uses Banish in 100% and Lock in 98% of mid runs (about 3.5 and 3.3 per run). It never
   skips and seldom rerolls, so the human exit test (run logs from 5+ playtesters) is still open.
 - **Difficulty and economy:** mid expeditions last 14.2 minutes. 84% reach the finale and 72.5% clear it (63%
   before this tuning; target 55-75%). Fresh saves get past wave 10 90% of the time; strong saves clear 100% in
   12.6 minutes. Mid coins/min over the whole expedition is 618-631 against Phase 1a's 545 measured at 1/180 s
   (+13-16%); per cleared run it is within ~10% of Phase 1a at the same step.
+- **Review fixes (2026-12-10, mid n=80 on seeds 1-8 and 21-28, strong n=40):** the wave-40 Leech's drain could
+  out-heal mid builds (7 of 11 Leech finales hit the bot's 360 s cap on seeds 21-28, paying more coins than a
+  clear). It now heals at most half the damage taken since its last drain, capped at 6% max HP fading to 1.5%
+  over two minutes; mid Leech finales now take a median of 96 s (max 209 s), in line with the other ultimates.
+  The bot now follows evolution recipes (64 evolutions in 80 mid runs, against 11 in 40 before), and Nova Pulse
+  base damage went 30 -> 33 to keep its share-when-owned above the bar once evolved Blasters / Swarms rose.
+  Results: 100% of w40 runs within the 90 s gap (median 14.5 s), top pooled share Homing Swarm 28%, Nova 22% /
+  Orbs 23% / Rail 31% when owned against a bar of 19%, Banish / Lock in 100% / 99% of runs. All PASS. Mid
+  reach / clear the finale: 88% / 85%, above the 55-75% target: the old 72.5% counted Leech stalls as failures
+  and the bot now evolves. Retuning ultraHp 1.1 -> 1.5 only lengthened finales (82 -> 111 s median) without
+  changing clears, so it was not adopted; the clear-rate band is left for the playtester logs to settle.
+  Coins/min 626, coins per cleared run 9,224. `analyze.js` prints finale length per ultimate, and
+  `tools/bot/dpsbench.js` (spec 8.3) is committed.
 
 ## Phase 3 — Options over numbers  `[ ]`  (~2-3 months)
 

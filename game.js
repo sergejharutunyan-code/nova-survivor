@@ -180,8 +180,8 @@ try { if (document.fonts && document.fonts.load) { document.fonts.load('800 16px
 
 // ------------------------------------------------------------------ definitions
 // Every normal weapon EVOLVES (the survivors-like signature mechanic): max its
-// level AND own at least one stack of its catalyst stat, and a special EVOLVE
-// card appears at level-up that transforms it into a far stronger form.
+// level, own its recipe's catalyst stacks (EVO_RECIPES: x3/x4, some need a partner
+// weapon), and the evolution is offered in a sector or finale cache (Phase 2).
 const WEAPONS = {
   blaster: { name:'Plasma Blaster', icon:'gun', desc:'Fires a fan of bolts ahead — snaps onto enemies in your sights. More bolts as it levels.',
              cd:0.55, dmg:12, speed:520, pierce:0, color:'#3df0ff', max:7, normal:true, kb:1,
@@ -200,7 +200,7 @@ const WEAPONS = {
              evolve:{ name:'Halo of Ruin', stat:'speed', statName:'Thrusters', dmgMul:2.0,
                       desc:'+3 golden blades on a wider, faster, far deadlier halo.' } },
   nova:    { name:'Nova Pulse', icon:'nova', desc:'Periodic shockwave damaging everything around you.',
-             cd:2.2, dmg:30, color:'#ff4d6d', max:7, kb:2,
+             cd:2.2, dmg:33, color:'#ff4d6d', max:7, kb:2,
              evolve:{ name:'Solar Flare', stat:'hp', statName:'Reinforce', dmgMul:1.7,
                       desc:'A wider shockwave that sets every enemy it touches ablaze.' } },
   laser:   { name:'Rail Beam', icon:'beam', desc:'Instant piercing beam through a whole line of enemies.',
@@ -822,7 +822,12 @@ function updateUltraAttack(e, p, dt, a) {
       break;
     case 'drain':
       if (e.atkCD <= 0) { e.atkCD = 4;
-        e.hp = Math.min(e.maxHp, e.hp + e.maxHp*0.06); ring(e.x, e.y, e.r+20, '#34e07a'); FX.heal(e.x, e.y);
+        // self-limiting: heals at most half the damage taken since the last drain (never out-heals any build),
+        // and the 6% cap fades to 1.5% over two minutes of fight
+        e.drainN = (e.drainN || 0) + 1;
+        const lost = Math.max(0, (e.drainHp != null ? e.drainHp : e.hp) - e.hp);
+        e.hp = Math.min(e.maxHp, e.hp + Math.min(e.maxHp*0.06*Math.max(0.25, 1 - e.drainN/30), lost*0.5));
+        e.drainHp = e.hp; ring(e.x, e.y, e.r+20, '#34e07a'); FX.heal(e.x, e.y);
         for (let k = -1; k <= 1; k++) { const ang = a + k*0.25;
           G.ebullets.push({ x:e.x, y:e.y, vx:Math.cos(ang)*240, vy:Math.sin(ang)*240, r:8, dmg:e.dmg*0.6, life:5, src:e }); }
       }
@@ -2011,6 +2016,7 @@ function render() {
 
   // enemies
   const bosses = [];
+  const sunderRims = FX.detail >= 0.6 ? [] : null;   // dashed Sunder rims, stroked as one path after the loop
   const bigShadows = G.enemies.length < 60;             // silhouette cast shadows only while the field is light
   for (const e of G.enemies) {
     const ex = e.x+ox, ey = e.y+oy, m = e.r*2;
@@ -2033,8 +2039,7 @@ function render() {
     if (e.burnT > 0) FX.glow(ctx, ex, ey, e.r*1.25, '#ff8a5b', 0.35 + 0.2*Math.abs(Math.sin(rt*17 + e.x)));
     if (e.sunderT > 0) {                                  // Sunder Pulse: violet tint + cracked rim
       FX.glow(ctx, ex, ey, e.r*1.4, '#b06bff', 0.45);
-      ctx.save(); ctx.globalAlpha = Math.min(1, e.sunderT) * 0.8; ctx.strokeStyle = '#c99bff'; ctx.lineWidth = 2; ctx.setLineDash([4, 3]);
-      ctx.beginPath(); ctx.arc(ex, ey, e.r*1.12, 0, TAU); ctx.stroke(); ctx.restore();
+      if (sunderRims) sunderRims.push(ex, ey, e.r*1.12);
     }
     if (e.affix) drawAffixOver(e, ex, ey, rt);
     if (e.dash && e.dashState === 'telegraph') {              // wind-up warning
@@ -2045,6 +2050,11 @@ function render() {
     }
     if (e.boss) bosses.push(e);
     else if (e.elite && e.hp < e.maxHp) drawMiniBar(e, ex, ey);
+  }
+  if (sunderRims && sunderRims.length) {
+    ctx.save(); ctx.globalAlpha = 0.8; ctx.strokeStyle = '#c99bff'; ctx.lineWidth = 2; ctx.setLineDash([4, 3]); ctx.beginPath();
+    for (let i = 0; i < sunderRims.length; i += 3) { ctx.moveTo(sunderRims[i] + sunderRims[i+2], sunderRims[i+1]); ctx.arc(sunderRims[i], sunderRims[i+1], sunderRims[i+2], 0, TAU); }
+    ctx.stroke(); ctx.restore();
   }
 
   // enemy bullets (additive plasma orbs)
@@ -2470,7 +2480,10 @@ function p2DealHand() {
 function p2MaxTag(key) {
   const d = WEAPONS[key];
   if (!d.evolve || !EVO_RECIPES[key]) return 'MAX LEVEL';
-  return save.mastery.evolved.includes(key) ? 'MAX LEVEL · EVOLVES WITH ' + d.evolve.statName.toUpperCase() : 'MAX LEVEL · EVOLUTION ???';
+  const r = EVO_RECIPES[key], st = STAT_UPS.find(s => s.key === r.stat);
+  return save.mastery.evolved.includes(key)
+    ? 'MAX · EVOLVE: ' + (st ? st.title : d.evolve.statName).toUpperCase() + ' ×' + r.n + (r.partner && WEAPONS[r.partner] ? ' + ' + WEAPONS[r.partner].name.toUpperCase() : '') + ' · CACHE'
+    : 'MAX LEVEL · EVOLUTION ???';
 }
 function renderCards() {
   const wrap = $('cards'); if (!wrap) return;
@@ -4140,8 +4153,9 @@ function p2UpdateLuUi() {
   const armed = G.skipArm && performance.now() - G.skipArm < SKIP_ARM_MS;
   btn('skipBtn',   ch.skip,   ch.skip > 0, armed);
   const cost = ch.reroll > 0 ? 0 : rerollCoinCost();
-  set('rerollCostVal', ch.reroll > 0 ? ch.reroll + ' ' + ico('power', 12) : fmt(cost) + ' ' + ico('coin', 12));
-  btn('rerollBtn', 0, ch.reroll > 0 || G.runCoins >= cost, false);
+  set('rerollCostVal', ch.reroll > 0 ? ch.reroll + ' ' + ico('power', 12) : fmt(cost) + ' ' + ico('coin', 12) + '<small class="luBal">/ ' + fmt(G.runCoins | 0) + '</small>');
+  btn('rerollBtn', 0, true, false);
+  const rb0 = $('rerollBtn'); if (rb0) rb0.classList.toggle('unaff', !(ch.reroll > 0 || G.runCoins >= cost));
   const rb = $('rerollBtn'); if (rb) rb.setAttribute('aria-label', ch.reroll > 0 ? 'Reroll, 1 charge' : 'Reroll for ' + cost + ' coins');
   const hint = fork ? '' : G.luMode === 'banish' ? 'Tap a card to banish it for this run'
              : G.luMode === 'lock'   ? 'Tap a card to carry it into your next level-up'
@@ -4286,6 +4300,8 @@ function rollCache(src) {
     const opts = elig.filter(m => RAR_RANK[m.rar] >= fr && !used.has(m.key));
     if (opts.length) { if (li < 0) li = offer.length - 1; offer[li] = moduleCard(pick(opts)); }
   }
+  // the badge promises the floor only when the hand actually meets it (all floor-rarity modules may be owned)
+  offer.floorMet = fr == null || offer.some(c => c.kind === 'evolve' || (c.kind === 'module' && RAR_RANK[c.rar] >= fr));
   return offer;
 }
 function p2SalvageValue() { const p = G.player; return Math.max(1, Math.round(60 * lootMult(G.wave) * (p ? p.coinMult : 1) * COIN_YIELD)); }
@@ -4373,7 +4389,8 @@ function renderCache() {
   const set = (id, v) => { const el = $(id); if (el) el.innerHTML = v; };
   set('cacheSrc', cfg.name);
   const fl = $('cacheFloor');
-  if (fl) { fl.textContent = cfg.floor === 'epic' ? '★ EPIC GUARANTEED' : cfg.floor === 'rare' ? '★ RARE+ GUARANTEED' : ''; fl.classList.toggle('hidden', !cfg.floor); }
+  const met = !!cfg.floor && !(G.cacheCards && G.cacheCards.floorMet === false);
+  if (fl) { fl.textContent = cfg.floor === 'epic' ? '★ EPIC GUARANTEED' : cfg.floor === 'rare' ? '★ RARE+ GUARANTEED' : ''; fl.classList.toggle('hidden', !met); }
   set('cacheBonus', CHARGE_KEYS.filter(k => cfg.charges[k]).map(k => '+' + cfg.charges[k] + ' ' + CHARGE_NAME[k] + ((ch[k] || 0) >= CHARGE_CAP ? ' (MAX)' : '')).join(' · '));
   set('cacheSalvageVal', fmt(p2SalvageValue()));
   const wrap = $('cacheCards'); if (!wrap) return;
@@ -4452,7 +4469,7 @@ function renderEvoCodex() {
     if (tier === 2) info = `<h4>${d.evolve.name} <span class="lvltag ult">${ico('trophy', 12)} FOUND</span></h4><p>${d.evolve.desc}</p>
       <p class="qsub">${d.name} at Lv ${d.max} + ${st.title} ×${r.n}${r.partner ? ' + own ' + WEAPONS[r.partner].name : ''} · from a cache</p>`;
     else info = `<h4>??? <span class="lvltag">${ico(d.icon, 12)} ${d.name}</span></h4><p class="evo-clue">“${r.clue}”</p>`
-      + (tier === 1 ? `<p class="qsub evo-hint">Catalyst: <span class="evo-cat">${ico(st.icon, 15)}</span></p>` : '<p class="qsub">Max this weapon to learn more.</p>');
+      + (tier === 1 ? `<p class="qsub evo-hint">Catalyst: <span class="evo-cat">${ico(st.icon, 15)}</span> <b>${st.title}</b> ×${r.n}${r.partner ? ' · needs a partner weapon' : ''}</p>` : '<p class="qsub">Max this weapon to learn more.</p>');
     return `<div class="shop-item evo-row t${tier}"><div class="ic">${ico(d.icon, 26)}</div><span class="evo-arrow">→</span>${evoIc}<div class="info">${info}</div></div>`;
   });
   const modsHave = MODULE_KEYS.filter(k => cx.mods.includes(k)).length;
@@ -4513,6 +4530,7 @@ function novaPhase2AExports() {
                     rerollCost: G.charges && G.charges.reroll > 0 ? 0 : rerollCoinCost() }),
     banish: (i) => p2Banish(i), lock: (i) => p2Lock(i), skip: () => p2Skip(), reroll: () => p2Reroll(),
     pickCache: (i) => pickCache(i), openCache: (src) => openCache(src || 'S'), grantCharges,
+    EVO_RECIPES,
     recipeMet, rollCache, rerollCoinCost, renderEvoCodex, MODULES, EVO_RECIPES, CHARGE_START, CHARGE_CAP,
   };
 }
