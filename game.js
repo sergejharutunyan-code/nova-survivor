@@ -279,7 +279,7 @@ const SHIPS = {
   vanguard:  { name:'Vanguard',  sprite:'player',         weapon:'blaster', cost:0,    cur:null,  role:'All-Rounder',
                desc:'Balanced strike craft with a deep supply locker: every run starts with spare charges.', mods:{} },
   reaper:    { name:'Reaper',    sprite:'ship_reaper',    weapon:'spread',  cost:800,  cur:'coins', role:'Glass Cannon',
-               desc:'Hits hard, folds fast. Fewer hardpoints, but every upgrade counts twice.', mods:{ dmg:0.10, hp:-0.20 } },   // Phase 3: dmg .15 → .10
+               desc:'Hits hard, folds fast. Fewer hardpoints, but every upgrade counts twice.', mods:{ dmg:0.05, hp:-0.20 } },   // Phase 3: dmg .15 → .10 (spec) → .05 (9.1 tuning: mid 16/16 clears at .10)
   bastion:   { name:'Bastion',   sprite:'ship_bastion',   weapon:'orbit',   cost:2500, cur:'coins', role:'Fortress',
                desc:'A walking wall whose orbs draw power from the hull. Slow to kill, slower to die.', mods:{ hp:0.40, regen:1, speed:-0.12, dmg:-0.15 } },
   specter:   { name:'Specter',   sprite:'ship_specter',   weapon:'missile', cost:800,  cur:'gems', role:'Assassin',
@@ -2914,7 +2914,7 @@ function shipModChips(mods) {
     const pct = Math.round(v * 100);
     chips.push(`<span class="ship-tag ${v >= 0 ? 'pos' : 'neg'}">${v >= 0 ? '+' : ''}${pct}% ${SHIP_MOD_LABELS[k] || k.toUpperCase()}</span>`);
   }
-  if (!chips.length) chips.push('<span class="ship-tag neutral">No trade-offs</span>');
+  if (!chips.length) chips.push('<span class="ship-tag neutral">Base stats</span>');   // Phase 3: the trade-off now lives in the ship rule line
   return `<div class="ship-tags">${chips.join('')}</div>`;
 }
 function renderHangar() {
@@ -4885,7 +4885,7 @@ const SHIP_RULES = {
                desc:'Launch with +1 of every charge. Charges cap at 7.', trade:'No stat edge.',
                chargeStart:{ banish:1, lock:1, skip:1, reroll:1 }, chargeCap:7 },
   reaper:    { id:'onegunshort', name:'One Gun Short', icon:'sword',
-               desc:'Stat cards count double: twice the effect, two stacks toward the cap.', trade:'5 weapon slots. Damage bonus +10%.',
+               desc:'Stat cards count double: twice the effect, two stacks toward the cap.', trade:'5 weapon slots. Damage bonus +5%.',
                statStep:2, slotCap:5 },
   bastion:   { id:'bulwarkcore', name:'Bulwark Core', icon:'shield',
                desc:'Orbs deal +10% damage per 100 max HP.', trade:'All damage −15%.', orbHpK:0.10 },
