@@ -4896,22 +4896,23 @@ const SHIP_RULES = {
                handDelta:1, chargeStart:{ skip:-1, reroll:-1 }, rerollK:2 },
 };
 function p3Rule(ship) { return SHIP_RULES[ship || save.ship] || SHIP_RULES.vanguard; }
+function p3RunRule() { return G.rule && G.state !== 'menu' ? G.rule : p3Rule(); }   // the run's rule; the equipped ship's on the menu
 function p3RuleLine(ship) { const r = p3Rule(ship); return `${ico(r.icon, 13)} <b>${r.name}</b> · ${r.desc} <i>${r.trade}</i>`; }
-function p3ChargeCap() { return (G.rule || p3Rule()).chargeCap || CHARGE_CAP; }
+function p3ChargeCap() { return p3RunRule().chargeCap || CHARGE_CAP; }
 function p3ChargeStart() {                       // base 1 + ship rule + Charge Rack (B) + rung offset, clamped to [0, cap]
-  const r = G.rule || p3Rule(), L = LPk(), cap = p3ChargeCap(), out = {};
+  const r = p3RunRule(), L = LPk(), cap = p3ChargeCap(), out = {};
   const rack = typeof p3bRackStart === 'function' ? (p3bRackStart() || {}) : {};
   for (const k of CHARGE_KEYS)
     out[k] = clamp((CHARGE_START[k] | 0) + ((r.chargeStart || {})[k] | 0) + (rack[k] | 0) + (L.chargeDelta | 0), 0, cap);
   return out;
 }
 function p3StatStep(p, s) {                      // Reaper: 2 stacks per pick, never past the card's cap
-  const st = (G.rule || p3Rule()).statStep || 1;
+  const st = p3RunRule().statStep || 1;
   return st > 1 ? Math.max(1, Math.min(st, s.max - ((p.statLvl && p.statLvl[s.key]) | 0))) : 1;
 }
-function p3HandSize() { return clamp(3 + ((G.rule || p3Rule()).handDelta | 0) + (LPk().handDelta | 0), 2, 4); }
+function p3HandSize() { return clamp(3 + (p3RunRule().handDelta | 0) + (LPk().handDelta | 0), 2, 4); }
 function p3ApplyPlayer(p) {                      // newPlayer, just before hp = maxHp
-  const L = LPk(), r = G.rule || p3Rule();
+  const L = LPk(), r = p3RunRule();
   if (r.slotCap) p.slotCap = r.slotCap;
   p.coinMult *= L.coinK; p.xpMult *= L.xpK;
   p.maxHp *= L.playerHpK; p.damageMult *= L.playerDmgK;
@@ -4976,7 +4977,7 @@ function ladderParams(rung, mutId) {               // pure: (rung, mutator) → 
 }
 const LP0 = Object.freeze(ladderParams(0, null));
 const P3_FORCE = { rung: null, mut: null };        // debug / bot override (NOVA.p3.setRung(r, true), B's setMutator(id, true))
-function LPk() { return G.lp || LP0; }             // the params of the run in progress (LP0 before the first run)
+function LPk() { return G.lp && G.state !== 'menu' ? G.lp : LP0; }   // the params of the run in progress (LP0 on the menu)
 
 // ---- 3.2 director composition (2.3 / 2.4)
 function p3AffixDebut(a, L) {
@@ -5161,7 +5162,7 @@ function p3RunLogFields() {
   for (let i = 0; i < m.length; i++) minHpS.push(m[i] == null ? null : r2(m[i]));
   return {
     rung: G.rung | 0, mut: G.mut || null, meta: G.metaOn === false ? 0 : 1, pure: G.pure ? 1 : 0,
-    rule: (G.rule || p3Rule()).id, hand: p3HandSize(), ch0: { b: c0.banish | 0, l: c0.lock | 0, s: c0.skip | 0, r: c0.reroll | 0 },
+    rule: p3RunRule().id, hand: p3HandSize(), ch0: { b: c0.banish | 0, l: c0.lock | 0, s: c0.skip | 0, r: c0.reroll | 0 },
     minHpS, boss, ultT: G.cleared && RL.finT != null && G.clearTime != null ? Math.round((G.clearTime - RL.finT) * 10) / 10 : undefined,
     crit: r2(p.crit), surge: RL.surge | 0, unl: (G.p3Unl || []).slice(),
   };

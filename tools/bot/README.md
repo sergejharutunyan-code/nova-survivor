@@ -15,6 +15,7 @@ to `tools/bot/runs/`, which git ignores.
 | `fresh` | all tracks at level 0 | none | a new pilot after a few runs |
 | `mid` | all tracks at level 15 | none | a median, regularly playing save |
 | `strong` | all tracks at level 40 | none | a long-time player |
+| `lvN` | all tracks at level N (Phase 3: `lv0` = fresh, `lv15` = mid, `lv40` = strong) | none | any meta investment |
 
 ## Scripts
 
@@ -25,7 +26,8 @@ to `tools/bot/runs/`, which git ignores.
 | `analyze.js` | per-wave medians and economy over the runs of one tag | instant |
 | `dailies.js` | the roadmap 0.1 exit test: 30 days of daily challenges against real runs | 2-4 min |
 | `knockback.js` | knockback distance across frame rates and speed tiers (roadmap 0.4) | 10 s |
-| `soak.js` | invulnerable soak to wave N; fails on any console error, NaN or missing run-log record | 5-20 s |
+| `soak.js` | invulnerable soak to wave N; fails on any console error, NaN, a missing run-log v3 record or (with `--purity`) a director number off its pure function | 5-20 s |
+| `saves.js` | Phase 3 spec 9.6: save fixtures (new, Phase 2 mid, Phase 1a, v1, Sovereign owner) booted twice; checks migrations, idempotency and that nothing earned changes | 30 s |
 | `dpsbench.js` | Phase 2 spec 3.3 DPS bench: weapons/forks vs frozen grunts (crowd + single) at dt 1/60 and 1/120; fails on a >8% frame-rate gap. The ±25% fork band is informational: a frozen dense crowd overstates area weapons, so in-run kill share (`analyze.js --p2`) is the binding balance test | 10 s |
 
 ### One run
@@ -83,6 +85,33 @@ node tools/bot/analyze.js p2 mid --summary --p2      # exit tests 8.1 (decision 
 
 `--ships a,b,c` runs every ship for every seed (files `<tag>-<profile>-s<seed>-<ship>.json`). Kill share
 comes from `G.killBy` (damage attribution, spec 6.2); runs without it read N/A.
+
+### Phase 3 · A (ship rules and the Threat ladder)
+
+Spec `docs/phase3-options-over-numbers.md`, section 8.1. Every ship flies its rule (Quartermaster, One Gun Short,
+Bulwark Core, Keen Edge, Decree); the bot is rule-aware (Keen Edge: crit +12, Bulwark Core: max HP +8; Twin Core
+reads the ship's slot cap).
+
+```sh
+node tools/bot/bot.js --profile mid --ship bastion --rung 3 --seed 2      # Threat 3 (forced: NOVA.p3.setRung(3, true))
+node tools/bot/bot.js --profile lv25 --pure --seed 4                       # meta level 25 on every track, but a pure run (meta off)
+node tools/bot/batch.js p3r strong 1,2,3,4 40 --ships vanguard,bastion --rungs 2,4,6,8,10   # files p3r-strong-s1-vanguard-r2.json …
+node tools/bot/analyze.js p3r mid,strong --summary --p3                     # per ship x rung tables + the 9.1 / 9.2 / 9.3 verdicts
+node tools/bot/soak.js --waves 60 --rung 10 --purity                       # also --ship S, --pure, --assist 0
+node tools/bot/saves.js                                                    # save fixtures (spec 9.6)
+node tools/shot.js . shots phone360                                        # 360x640 + the Phase 3 screens and layout checks (also phone, desktop)
+```
+
+- `bot.js --rung R` forces the rung (the unlock check is bypassed); `--pure` switches coin meta and relics off. Rung 8
+  and higher default to `--maxWaveTime 480`, so twin finales are not cut short; a stall is a non-clear and shows in
+  the `stalls` column. Every run file gets a `p3` block: `{ rung, mut, pure, lv, pool, rule, hand }`.
+- `analyze.js --p3` groups by profile, ship and rung (from the run file) and prints n, reach w40, clears, past w10,
+  median length (all / cleared), coins/min over the whole expedition (all / cleared runs), coins per clear, finale
+  length, stalls and errors, then the verdicts with the spec's bands (the bands assume the spec's sample sizes).
+- `soak.js` assist (default on): the motionless card-0 pilot vacuums XP gems and, after 150 s of a boss wave, the
+  bosses take damage through `NOVA.dealDamage`. Without it an orbit-only Bastion never reaches the w10 boss (true at
+  07e158e as well). `--purity` spawns a grunt and a brute at w15 / w25 / w35 and compares them with
+  `E_DEF × NOVA.p3.hpScale / dmgScale` (±1e-9 relative).
 
 ### Daily-challenge exit test
 
