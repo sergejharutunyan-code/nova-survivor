@@ -383,3 +383,78 @@ node tools/bot/batch.js p3r strong 1,2,3,4 40 --ships vanguard,reaper,bastion,sp
 44% in Specter runs (Keen Edge) and 39% in Reaper runs (doubled Multishot), against 29-33% elsewhere (Phase 2: 29%).
 This is a ship-rule interaction with a Phase 2 weapon gate, left to the tuner (Phase 2 weapon numbers are outside the
 Phase 3 A knobs).
+
+## Phase 3 tuning (Builder B: Board, unlock gating, coin-shop options)
+
+Measured on the Phase 3 B build with the bot at 1.0x, `--dt 0.0166667`, maxWave 40. Every run below logged 0 console
+errors. Spec prices are unchanged (Rack 2,600 / 5,000 / 8,000 / 13,000, variants 5,000, paints 3,000).
+
+### 9.4 Unlock pacing (`pacing.js`, 10 simulated new players, library of 160 real runs)
+
+```sh
+node tools/bot/pacing.js --lib pace,pacer --players 10 --hours 20
+```
+
+| check (median of 10 players) | value | band | verdict |
+|---|---|---|---|
+| counted unlocks at 20 h | **49** (49-50) | 34-46 | FAIL |
+| first unlock | 7 min | ≤ 30 min | PASS |
+| unlocks in the first hour | 6 | ≥ 2 | PASS |
+| median gap between unlocks | 16 min | ≤ 40 min | PASS |
+| longest gap within 20 h (incl. the stretch after the last unlock) | **410 min** (279-493) | ≤ 150 min | FAIL |
+| Board feats done at 20 h | 19 / 22 | 12-19 | PASS |
+| kinds reached by 20 h | 7 / 7 | all | PASS |
+
+- **Time to the 40th unlock: 7.2 h** (6.6-8.3). The last reachable unlock lands at ~13 h; the longest gap *between* two
+  unlocks is 88 min, so the FAIL is the empty tail after ~13 h, not a mid-game drought.
+- Cumulative unlocks (median): 1 h 6 · 2 h 11 · 3 h 21 · 5 h 31 · 7 h 40 · 10 h 45 · 13 h 49 · 20 h 49. By kind at 20 h:
+  modules 9, cards 2, mutators 5, paints 7 (3 Board + 4 ladder), ships 3, ultimates 6, Rack 4, variants 6, shop paints 4,
+  skip tiers 3. Not reached in 20 h: Sovereign (1,500 gems), the 7th ultimate, Threat 10 paints, Ghost Protocol /
+  Divine Right, the 3rd trade-off card some players.
+- Cause: mean meta reaches lv 20 at 5 h and lv 29 at 10 h; income at that level (50-100k coins/h) outgrows flat option
+  prices, so all 17 coin options are bought by ~9.5 h. The Board's Recruit and Pilot tiers complete within ~2-5 h.
+- What-ifs for the tuner (9.4 allows Board data and option prices only; `--tierNeed 4` changes nothing because the
+  first run already completes 4 Recruit feats):
+
+| what-if | 40th unlock | count at 20 h | longest gap | 9.4 |
+|---|---|---|---|---|
+| spec prices | 7.2 h | 49 | 410 min | FAIL (2) |
+| variants 15k, paints 9k, Rack ×2 | 10.8 h | 49 | 262 min | FAIL (2) |
+| options share 15% (spec prices) | 9.2 h | 49 | 420 min | FAIL (2) |
+| **variants 40k, paints 20k, Rack ×3 (7.8k / 15k / 24k / 39k)** | 11.6 h | 45 | 142 min | **PASS** |
+
+### 9.5 No regressions after B, and B's content checks
+
+| check | value | band |
+|---|---|---|
+| mid r0, `--pool p2` (the Phase 2 baseline pool), 5 ships × 8 seeds | 88% clear, 616 coins/min, 8,672 per clear; identical runs to A's build on the same seeds for Vanguard, Bastion, Specter, Sovereign (A's own files: 90% / 623 on seeds 1-8, 88% / 625 on n = 80); Reaper differs (Twin Core now removes one of its 5 slots) | ± a few pp |
+| new content: `--pool all` mid r0, 5 ships × 8 seeds | 95% clear (+7 pp), 633 coins/min, top kill share missile 25%, all Phase 2 8.1 / 8.2 / 8.4 rows PASS | −5 / +10 pp; ≤ 40% |
+| mutators, mid r0 `--pool all`, 5 ships × 4 seeds: Horde / Glass Hull / Elite Hunt / Big Game / Wild Draft | clear 95 / 80 / 85 / **35** / 80%; coins/min 1,056 / 684 / 1,405 / 186 / 625; 0 errors; max alive 202 / 132 / 191 / 202 / 137 | −40 / +10 pp of 95%; alive cap ≤ 200 |
+| `soak.js --waves 30 --purity`; `--mutator horde --pool all`; `--mutator wilddraft --pool all --purity`; `--mutator biggame --pool all --ship bastion` | 4 / 4 PASS (v3 records, purity probes pass, hand 4 under Wild Draft) | 0 errors |
+| variants smoke (all 7 ultimates at L3, variants on vs off, 40 s at w12) | 0 errors; Haste Field active 19 s; Insight Rush pays XP instead of gold | — |
+| `dailies.js` / `dpsbench.js` | PASS / PASS | — |
+
+- **Big Game** misses the band (35% vs 95%): 40% fewer kills also means 40% less XP, so pilots arrive at w20 three
+  levels low and die at w25-28. What-if `xpK: 1.6` (each kill pays 60% more XP as well as coins): 60%, in band.
+- **Horde and Elite Hunt are coin farms**: Horde pays +67% coins/min (60% more kills, each with its coin drop) at 95% clear;
+  Elite Hunt +122%. What-ifs: Horde `coinPerKillK: 0.625` → +9% coins/min (the intended +10%), 100% clear; Elite Hunt
+  `eliteCoinK: 1.5` → still +64% (needs ≤ 1). Mutator runs never advance the ladder, but these would still be the best
+  farming runs in the game.
+- The max-alive figure is the same 200-203 with and without mutators (splitter children and escorts spawn past the cap).
+
+### 9.6 Saves (`saves.js`)
+
+7 / 7 PASS: new (only the 11 starter modules, nothing done), Phase 2 mid (all 16 Phase 2 modules, the 5 gated ones logged
+with src `grandfather`; 9 history feats done, none claimed), Phase 1a, v1, Sovereign owner, **veteran** (Threat 10 ladder,
+all ultimates, run-log history: 13 feats done, Ember + Apex paints granted from existing clears, nothing earned changes),
+and B's actions (claim duplicate +1 key and no log entry; respec refunds exactly Σ prices at lv 30 = 397,660, free first,
+then fee ceil(10%) = 39,766; Rack 2,600 → 5,000 → 8,000 → 13,000; refunds do not touch `lifeStats.coins`). Both boots are
+identical (idempotent).
+
+### 9.7 UI (`tools/shot.js` phone360, phone, desktop)
+
+0 errors and every layout check passes in all three modes, including B's screens `p3b-1-board` … `p3b-8-hangar-paints`:
+Missions → Board (4 tabs fit 360 px; locked tiers dimmed with their open condition; two feat columns on desktop),
+Upgrades (respec at the right end of the quantity row, armed text `Tap again: refund 16,226 (fee 0)`, Charge Rack,
+special-weapon variants with the Standard / Variant toggle), and the Hangar paint rows (5 swatches of 32 px per owned
+ship, the equipped paint baked into the ship sprite).
