@@ -27,7 +27,8 @@ to `tools/bot/runs/`, which git ignores.
 | `dailies.js` | the roadmap 0.1 exit test: 30 days of daily challenges against real runs | 2-4 min |
 | `knockback.js` | knockback distance across frame rates and speed tiers (roadmap 0.4) | 10 s |
 | `soak.js` | invulnerable soak to wave N; fails on any console error, NaN, a missing run-log v3 record or (with `--purity`) a director number off its pure function | 5-20 s |
-| `saves.js` | Phase 3 spec 9.6: save fixtures (new, Phase 2 mid, Phase 1a, v1, Sovereign owner) booted twice; checks migrations, idempotency and that nothing earned changes | 30 s |
+| `saves.js` | Phase 3 spec 9.6: save fixtures (new, Phase 2 mid, Phase 1a, v1, Sovereign owner, veteran) booted twice; checks migrations, idempotency and that nothing earned changes; then B's actions (claim duplicate, respec math, Rack prices) | 35 s |
+| `pacing.js` | Phase 3 spec 8.3 / 9.4: simulated new players over 20 h on a library of real bot runs; unlock timeline, gaps, the 9.4 verdicts | 10 s (+ the library) |
 | `dpsbench.js` | Phase 2 spec 3.3 DPS bench: weapons/forks vs frozen grunts (crowd + single) at dt 1/60 and 1/120; fails on a >8% frame-rate gap. The ±25% fork band is informational: a frozen dense crowd overstates area weapons, so in-run kill share (`analyze.js --p2`) is the binding balance test | 10 s |
 
 ### One run
@@ -112,6 +113,38 @@ node tools/shot.js . shots phone360                                        # 360
   bosses take damage through `NOVA.dealDamage`. Without it an orbit-only Bastion never reaches the w10 boss (true at
   07e158e as well). `--purity` spawns a grunt and a brute at w15 / w25 / w35 and compares them with
   `E_DEF × NOVA.p3.hpScale / dmgScale` (±1e-9 relative).
+
+### Phase 3 · B (Board, unlock gating, coin-shop options)
+
+Spec sections 8.2 and 8.3. A new save starts from the starter pool (11 modules, the stat cards, no mutators); the Board
+unlocks the rest. The bot therefore picks its pool explicitly:
+
+```sh
+node tools/bot/bot.js --profile mid --seed 2 --pool all                 # every module, trade-off card and mutator unlocked
+node tools/bot/bot.js --profile mid --seed 2 --pool all --mutator horde # forced mutator (NOVA.p3b.setMutator(id, true))
+node tools/bot/bot.js --profile lv6 --seed 1 --pool starter --rack 2    # a new player's pool, Rack: +1 Reroll, +1 Banish
+node tools/bot/soak.js --waves 30 --mutator wilddraft --pool all --purity
+node tools/bot/pacing.js --lib pace,pacer --players 10 --hours 20      # 9.4, after the library below
+```
+
+- `--pool p2` (the default) = the 16 Phase 2 modules, the starter cards and no mutators: the Phase 2 baseline, so earlier
+  sweeps stay comparable. `starter` = a new player's 11 modules; `all` = 20 modules, the 3 trade-off cards and the 5
+  mutators. `--rack N` racks the first N of reroll, banish, lock, skip; `--variants on` selects every ultimate variant.
+  The run file's `p3` block carries `pool`, `rack` and `variants`.
+- Bot policy: modules `gravwell 60`, `hardpoint 54` (only with weapons ≥ slot cap − 1), `leech 52`, `scrapper 36`;
+  cards `heavy 36`, `overdrive 30` (8 below 50% HP), `salvager 12`.
+- `pacing.js` needs its run library first (about 160 runs, 3 min at `CONC=4`):
+
+```sh
+node tools/bot/batch.js pace  lv0,lv3,lv6,lv10    1,2,3,4 40 --ships vanguard,reaper,bastion --pool starter
+node tools/bot/batch.js pace  lv15,lv20,lv25,lv30 1,2,3,4 40 --ships vanguard,reaper,bastion,specter,sovereign --pool all
+node tools/bot/batch.js pacer lv15,lv25           1,2     40 --ships vanguard,bastion --rungs 1,2,3,4 --pool all
+```
+
+  It then simulates players from a new save (one library run per loop, coins scaled to the player's Greed and rung),
+  evaluates the Board through the real game (`NOVA.p3b.lifeFold` / `featsMet` in a live page) and prices / quest steps
+  from `NOVA.p3b.tables()`. What-ifs for the tuner (9.4 allows Board data and option prices only):
+  `--price variant=15000,paint=9000,rack=5200/10000/16000/26000`, `--tierNeed 4`, `--options 0.3`.
 
 ### Daily-challenge exit test
 

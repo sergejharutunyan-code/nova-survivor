@@ -5915,7 +5915,7 @@ function renderSpecialWeapons() {
 function p3bShopRefresh() { renderMeta(); renderSpecialWeapons(); }
 function p3bCodexMod(k, cx) {                      // renderEvoCodex: found / unseen / locked behind a Board feat
   const m = MODULES[k];
-  if (!isUnlocked('module', k)) { const f = p3bFeatFor('module', k); return `<span class="codex-mod locked" title="Locked · Board: ${f ? f.name : '?'}">${ico('lock', 14)}</span>`; }
+  if (!isUnlocked('module', k)) { const f = p3bFeatFor('module', k); return `<span class="codex-mod locked" data-lockmod="${k}" title="Locked · Board: ${f ? f.name : '?'}">${ico('lock', 14)}</span>`; }
   return `<span class="codex-mod${cx.mods.includes(k) ? '' : ' evo-sil'}" title="${cx.mods.includes(k) ? m.title : '???'}">${ico(m.icon, 18)}</span>`;
 }
 function p3bCodexNote() {
@@ -5999,6 +5999,14 @@ function novaPhase3BExports() {
     renderBoard, renderSpecialWeapons, renderRack, tables: p3bTables,
   };
 }
+(function p3bWire() {                              // a tap on a locked codex module names it and the feat that unlocks it
+  const ec = $('evoCodex');
+  if (ec) ec.addEventListener('click', (e) => {
+    const t = e.target && e.target.closest ? e.target.closest('[data-lockmod]') : null; if (!t) return;
+    const m = MODULES[t.dataset.lockmod], f = p3bFeatFor('module', t.dataset.lockmod);
+    if (m) toast(ico('lock', 14) + ' <b>' + m.title + '</b> · unlock it on the Board: ' + (f ? f.name + ' (' + f.cond + ')' : '?'), 2400);
+  });
+})();
 p3bNorm();
 p3bGrandfather();
 persist();
