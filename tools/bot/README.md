@@ -268,3 +268,85 @@ rate. Per cleared run Phase 2 earns within ~10% of Phase 1a at the same step; th
 of the 545 reference. The bot never skips (its rule is "best offer < 12") and almost never rerolls, so the Skip
 and reroll costs need human run logs. Strong saves still miss 8.2b (not gated: the spec gates the mid sweep).
 
+## Phase 3 tuning (Builder A: ship rules and the Threat ladder)
+
+Measured on the Phase 3 A build (spec `docs/phase3-options-over-numbers.md`, section 9) with the bot at 1.0x,
+`--dt 0.0166667`, maxWave 40 and the 16 Phase 2 modules (B's `--pool` option does not exist yet, so every run uses
+the Phase 2 pool). Every run below logged 0 console errors.
+
+```sh
+node tools/bot/batch.js p3s mid 1,2,...,16 40 --ships vanguard,reaper,bastion,specter,sovereign
+node tools/bot/batch.js p3s strong,fresh 1,2,...,8 40 --ships vanguard,reaper,bastion,specter,sovereign
+node tools/bot/analyze.js p3s mid,strong,fresh --summary --p3
+```
+
+### 9.1 Ship balance at rung 0
+
+| mid (n = 16 per ship) | clear | expedition min | coins/min (expedition) | coins per clear | finale s | band |
+|---|---|---|---|---|---|---|
+| Vanguard (Quartermaster) | 81% | 14.0 | 625 | 9,212 | 81 | 65-95% |
+| Reaper (One Gun Short) | **100%** | 13.3 | 628 | 8,359 | 43 | 65-95% |
+| Bastion (Bulwark Core) | 94% | 14.5 | 614 | 9,108 | 91 | 65-95% |
+| Specter (Keen Edge) | 81% | 13.3 | 625 | 8,547 | 69 | 65-95% |
+| Sovereign (Decree) | 81% | 13.8 | 619 | 8,775 | 65 | 65-95% |
+| **all 80** | **88%** (band 75-90%) | **13.7** (12-16) | **625** (563-689) | **8,744** (8,100-10,350) | | |
+
+- Spread best − worst 19 pp (band ≤ 25 pp). Gem ships 81% / 81% against the best coin ship 100% (≤ +5 pp): pass.
+- Strong (n = 8 per ship): 100% for every ship (band ≥ 90%). Fresh past w10 (n = 8): Vanguard 88%, Reaper 75%,
+  Bastion / Specter / Sovereign 100%, pooled 93% (bands ≥ 60% each, ≥ 75% pooled).
+- **Reaper** is the one ship out of band. Its 1.3 knob was applied (`mods.dmg` 0.10 → 0.05) and re-run on seeds
+  17-32: 16/16. A further step to 0.00 (seeds 33-48) was also 16/16, so the knob was left at the spec's 0.05. The run
+  log explains it: the median Reaper run never drops below 85% HP (Vanguard 22%, Bastion 68%), because One Gun Short
+  doubles Reinforce and Nanobots as well as the damage cards. This is an open item for the tuner: the next lever is the
+  rule, not a stat (for example, double only non-defensive stat cards, or `hp` −0.20 → −0.30).
+- Phase 2 baseline for comparison: mid 85% clear (Bastion 100%, Specter 75%).
+
+### 9.3 Economy at rung 0
+
+Mid coins/min over the expedition 625 (Phase 2: 626) and coins per cleared run 8,744 (Phase 2: 9,224): both in band.
+Fresh (5 ships × 8 seeds) against the Phase 2 build (07e158e content, same seeds): 17 vs 16 coins/min over the run
+(+6%, band ±15%), 88 vs 88 coins per run, 93% vs 93% past w10.
+
+### 9.2 Rung curve
+
+```sh
+node tools/bot/batch.js p3r mid 1,2,3,4,5,6 40 --ships vanguard,reaper,bastion,specter,sovereign --rungs 1,2,3,4
+node tools/bot/batch.js p3r strong 1,2,3,4 40 --ships vanguard,reaper,bastion,specter,sovereign --rungs 2,4,6,8,10
+```
+
+| profile | r0 | r1 | r2 | r3 | r4 | r6 | r8 | r10 |
+|---|---|---|---|---|---|---|---|---|
+| mid clear (n = 80 / 30 each) | 88% | **83%** (60-90) | **47%** (35-75) | **23%** (15-60) | **20%** (10-40) | – | – | – |
+| strong clear (n = 40 / 20 each) | 100% | – | **100%** (≥ 85) | – | **100%** (≥ 70) | **95%** (50-95) | **70%** (40-90) | **25%** (5-40) |
+| coins/min over the expedition (median per run) | 625 / 1,146 | 728 | 560 / 1,654 | 321 | 299 / 2,153 | 3,002 | 3,646 | 1,853 |
+
+- Every band holds and every step is monotonic, so `LADDER.hpStep` stays at 1.14 (strong r8 sits mid-band at 70%;
+  the 1.12 retune is not needed).
+- Rung pays: mid coins/min at r1 is 1.16× r0 (band 1.00-1.35×).
+- Strong r10 clears 5/20 (Reaper 4/4, Specter 1/4, Vanguard, Bastion and Sovereign 0/4). The twin finale's median is
+  70 s (band ≤ 240 s). One of the 6 r10 runs that reached w40 stalled (strong s3 Vanguard, Colossus + Overlord, at the
+  480 s cap with full HP, so DPS-limited, not lethal). That is 17% against the ≤ 10% band, on too small a sample to
+  retune; the knob is `LADDER.twinHpK` 0.6 → 0.5.
+- Strong r8 clears by ship: Vanguard 4/4, Reaper 3/4, Sovereign 3/4, Bastion 2/4, Specter 2/4. Reaper is the strongest
+  ship on every rung measured (see 9.1).
+
+### 9.5 No Phase 2 regressions (rung 0)
+
+| check | value | band |
+|---|---|---|
+| 8.1 max gap ≤ 90 s (runs reaching w40) / median gap | 71/71 / 14.2 s | ≥ 80% / ≤ 45 s |
+| 8.2a top pooled kill share | missile 29% | ≤ 40% |
+| 8.2b nova / orbit / laser share when owned (bar 0.6 × missile 35% = 21%) | **20%** / 23% / 28% | ≥ bar |
+| 8.4 runs with ≥ 1 Banish / Lock | 100% / 100% | ≥ 90% |
+| `soak.js --waves 60` and `--waves 60 --rung 10`, with `--purity` | PASS / PASS (twin finale cleared, 5 surge waves) | 0 errors, v3 record |
+| `soak.js --waves 30 --ship S --purity`, every ship | 5 / 5 PASS | 0 errors |
+| `dpsbench.js` | PASS | frame-rate gap ≤ 8% |
+| `knockback.js --old <07e158e>` | identical in all 15 cases | ±1 px |
+| `saves.js` (new, Phase 2 mid, Phase 1a, v1, Sovereign owner) | 5 / 5 PASS | idempotent, nothing earned changes |
+| `dailies.js` | PASS, 30 days × 4 saves | 30 / 30 |
+| `tools/shot.js` phone, phone360, desktop (Phase 3 screens + layout checks) | 0 errors, every check passes | 9.7 |
+
+8.2b misses by 1 pp. Nova's share is unchanged from Phase 2 (20-21%), but the bar rose: missile share when owned is
+44% in Specter runs (Keen Edge) and 39% in Reaper runs (doubled Multishot), against 29-33% elsewhere (Phase 2: 29%).
+This is a ship-rule interaction with a Phase 2 weapon gate, left to the tuner (Phase 2 weapon numbers are outside the
+Phase 3 A knobs).
