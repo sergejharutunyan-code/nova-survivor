@@ -14,3 +14,6 @@ npm-debug.log*
 # OS / editor cruft
 .DS_Store
 Thumbs.db
+
+# screenshot smoke-test output (tools/shot.js default)
+tools/shots/
