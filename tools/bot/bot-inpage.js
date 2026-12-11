@@ -276,6 +276,10 @@
     }
     return b;
   }
+  function ruleBonus(key) {
+    const r = NOVA.G && NOVA.G.rule ? NOVA.G.rule.id : '';
+    return r === 'keenedge' && key === 'crit' ? 12 : r === 'bulwarkcore' && key === 'hp' ? 8 : 0;
+  }
   function scoreCard(c, p) {
     const hpPct = p.hp / p.maxHp;
     switch (c.kind) {
@@ -288,6 +292,7 @@
         if (AMP_W[c.key]) { const w = p.weapons.find(x => x.key === AMP_W[c.key]); return 46 + (w && w.level >= 4 ? 6 : 0); }
         if (c.key === 'critdmg') return p.crit >= 0.3 ? 38 : 8;
         return (c.key === 'hp' && hpPct < 0.5 ? 56 : STAT_PRI[c.key] || 10)
+             + ruleBonus(c.key)     // Phase 3 ship rules: Keen Edge wants crit, Bulwark Core wants max HP
              + recipeBonus(c, p);   // evolve catalyst
       }
       case 'heal': return hpPct < 0.6 ? 80 : 1;
@@ -335,7 +340,7 @@
     if (c.kind === 'evolve') return 100;
     if (c.kind === 'module') {
       let s = MOD_PRI[c.key] != null ? MOD_PRI[c.key] : 30;
-      if (c.key === 'twincore' && p.weapons.length < 5) s = 10;
+      if (c.key === 'twincore' && p.weapons.length < (p.slotCap || 6) - 1) s = 10;   // Phase 3: reads the ship's slot cap
       if (c.key === 'glass' && p.maxHp <= 300) s = 10;
       const fam = new Set(p.weapons.map(w => FAMILY[w.key]).filter(Boolean)); if (p.crit >= 0.15) fam.add('CRIT');
       if ((c.tags || []).some(t => fam.has(t))) s += 10;
