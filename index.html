@@ -32,7 +32,7 @@
           <div class="bar xp"><div id="xpFill" class="fill"></div><span id="xpText">Lv 1</span></div>
         </div>
         <div class="hud-stats">
-          <span class="chip wave"><span class="i" data-ico="fastforward" data-size="14"></span><span class="lbl">Wave</span><b id="waveChip">1</b><small id="waveOf" class="wave-of">/40</small></span>
+          <span class="chip wave"><span class="i" data-ico="fastforward" data-size="14"></span><span class="lbl">Wave</span><b id="waveChip">1</b><small id="waveOf" class="wave-of">/40</small><small id="rungTag" class="rung-tag hidden"></small></span>
           <span class="chip time"><span class="i" data-ico="clock" data-size="14"></span><b id="timeText">0:00</b></span>
           <span class="chip coin"><span class="i" data-ico="coin" data-size="14"></span><b id="coinRun">0</b></span>
           <span class="chip kill"><span class="i" data-ico="skull" data-size="14"></span><b id="killText">0</b></span>
@@ -73,6 +73,15 @@
             <button id="waveUp" class="ws-btn" aria-label="Later start wave"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 6l6 6-6 6"/></svg></button>
           </div>
         </div>
+        <!-- Phase 3 · A: Threat ladder row (shown once the expedition has been cleared) -->
+        <div id="rungSelect" class="wave-select rung-select hidden">
+          <div class="ws-stepper">
+            <button id="rungDown" class="ws-btn" aria-label="Lower threat"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg></button>
+            <span class="ws-label rs-label"><span id="rungVal">Standard</span><small id="rungSub"></small></span>
+            <button id="rungUp" class="ws-btn" aria-label="Higher threat"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 6l6 6-6 6"/></svg></button>
+          </div>
+          <button id="rungSetupBtn" class="ws-btn rs-gear" aria-label="Run setup"><span class="i" data-ico="gear" data-size="17"></span></button>
+        </div>
         <div class="menu-btns">
           <button id="playBtn" class="btn primary big"><span class="i" data-ico="play" data-size="20"></span> <span class="b-label">PLAY</span></button>
           <div class="menu-grid">
@@ -85,7 +94,7 @@
         </div>
         <p class="hint"><span class="hint-touch">Touch &amp; drag anywhere to steer</span><span class="hint-keys">WASD / arrow keys to steer</span> · weapons fire automatically</p>
       </div>
-      <p class="version">v2.0</p>
+      <p class="version">v2.1</p>
     </div>
 
     <!-- ===== Level-up card picker ===== -->
@@ -118,6 +127,7 @@
       <div class="modal-card go-card">
       <p class="eyebrow danger-eyebrow">Hull breach · run report</p>
       <h2 class="danger">YOU FELL</h2>
+      <p id="goRung" class="go-rung hidden"></p>
       <div class="go-stats">
         <div><span>Wave</span><b id="goWave">1</b></div>
         <div><span>Survived</span><b id="goTime">0:00</b></div>
@@ -218,6 +228,9 @@
       <div id="statGrid" class="stat-grid"></div>
       <h3 class="shop-section" id="compSection">Active Components</h3>
       <div id="compList" class="comp-list"></div>
+      <h3 class="shop-section" id="ladderHead"><span class="i" data-ico="threat" data-size="15"></span> Threat Ladder</h3>
+      <div id="ladderGrid" class="ladder-grid"></div>
+      <label class="relic-toggle meta-toggle"><input type="checkbox" id="metaToggle" checked /> <span>Use coin upgrades &amp; relics — switch off for a <b>★ PURE</b> run (a star on the ladder grid; also needs ×2 Coins off and a Wave 1 start)</span></label>
       <label class="relic-toggle"><input type="checkbox" id="relicToggle" checked /> <span>Deploy premium relics (loot-crate gear) — switch off for a <b>CLEAN</b> run</span></label>
       <label class="relic-toggle" hidden><input type="checkbox" id="coinDoublerToggle" checked /> <span>×2 Coins active — switch off for a <b>CLEAN</b> run</span></label>
       <h3 class="shop-section" id="recordSection"><span class="i" data-ico="trophy" data-size="15"></span> Records · Personal Bests</h3>
@@ -327,8 +340,23 @@
         <label class="set-row"><span class="set-txt"><b>Damage numbers</b><small>Floating numbers when you hit enemies</small></span><input type="checkbox" id="setDmg" class="set-switch" /></label>
         <div class="set-row set-gfx" id="setGfxRow"><span class="set-txt"><b>Graphics quality</b><small id="setGfxNote">Adapts to your device</small></span><div class="gfx-seg" role="radiogroup" aria-label="Graphics quality"><button type="button" role="radio" data-gfx="auto">Auto</button><button type="button" role="radio" data-gfx="high">High</button><button type="button" role="radio" data-gfx="medium">Medium</button><button type="button" role="radio" data-gfx="low">Low</button></div></div>
       </div>
-      <p id="setAbout" class="set-about">NOVA SURVIVOR v2.0</p>
+      <p id="setAbout" class="set-about">NOVA SURVIVOR v2.1</p>
       <button class="btn primary" data-close="settings">Done</button>
+      </div>
+    </div>
+
+    <!-- ===== Phase 3 · A: Run Setup (Threat rung, mutator, pure run) ===== -->
+    <div id="runSetup" class="screen overlay hidden">
+      <div class="modal-card rs-card">
+        <div class="rs-head"><h2 id="rsTitle">Run Setup</h2><button class="ws-btn rs-x" data-close="runSetup" aria-label="Close">&#x2715;</button></div>
+        <p id="rsRule" class="ship-rule"></p>
+        <h3 class="shop-section">Threat</h3>
+        <div id="rsRungs" class="rs-rungs"></div>
+        <h3 class="shop-section">Mutator · does not advance the ladder</h3>
+        <div id="rsMuts" class="rs-muts"></div>
+        <h3 class="shop-section">Pure run</h3>
+        <label class="relic-toggle"><input type="checkbox" id="rsMeta" checked /> <span>Use coin upgrades &amp; relics — off = <b>★ PURE</b> (also needs ×2 Coins off and a Wave 1 start)</span></label>
+        <button class="btn primary" data-close="runSetup">Done</button>
       </div>
     </div>
 

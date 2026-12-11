@@ -277,16 +277,16 @@ const RAR_LABEL = { common:'Common', rare:'Rare', epic:'Epic', legend:'Legendary
 // survivors-like has. Each flies differently: own starting weapon + stat trade-offs.
 const SHIPS = {
   vanguard:  { name:'Vanguard',  sprite:'player',         weapon:'blaster', cost:0,    cur:null,  role:'All-Rounder',
-               desc:'Balanced strike craft: no weak spot, no standout strength. Where every legend begins.', mods:{} },
+               desc:'Balanced strike craft with a deep supply locker: every run starts with spare charges.', mods:{} },
   reaper:    { name:'Reaper',    sprite:'ship_reaper',    weapon:'spread',  cost:800,  cur:'coins', role:'Glass Cannon',
-               desc:'Hits like a truck, folds like paper — pure aggression.', mods:{ dmg:0.15, hp:-0.20 } },
+               desc:'Hits hard, folds fast. Fewer hardpoints, but every upgrade counts twice.', mods:{ dmg:0.10, hp:-0.20 } },   // Phase 3: dmg .15 → .10
   bastion:   { name:'Bastion',   sprite:'ship_bastion',   weapon:'orbit',   cost:2500, cur:'coins', role:'Fortress',
-               desc:'A walking wall. Outlasts anything, in no hurry to do it.', mods:{ hp:0.40, regen:1, speed:-0.12 } },
+               desc:'A walking wall whose orbs draw power from the hull. Slow to kill, slower to die.', mods:{ hp:0.40, regen:1, speed:-0.12, dmg:-0.15 } },
   specter:   { name:'Specter',   sprite:'ship_specter',   weapon:'missile', cost:800,  cur:'gems', role:'Assassin',
-               desc:'Fast, surgical, deadly on the crit — but fragile.', mods:{ speed:0.15, crit:0.10, hp:-0.10 } },
+               desc:'Fast and fragile. The sharper its aim, the deadlier its crits.', mods:{ speed:0.15, crit:0.10, hp:-0.10 } },
   sovereign: { name:'Sovereign', sprite:'ship_sovereign', weapon:'laser',   cost:1500, cur:'gems', role:'Flagship',
-               // sidegrade (store pivot 0.12): more firepower + faster levels, paid for with mobility and pickup reach
-               desc:'Heavy command flagship: harder-hitting guns and faster level-ups, but slow and with a short tractor beam.', mods:{ dmg:0.10, fire:0.10, xp:0.15, speed:-0.10, magnet:-0.30 } },
+               // sidegrade: Phase 3 Decree (4-card level-ups) replaces the fire-rate and XP bonuses (owner approved, no refund)
+               desc:'Command flagship: four options at every level-up, but slow, short-ranged and short on rerolls.', mods:{ dmg:0.10, speed:-0.10, magnet:-0.30 } },
 };
 if (!SHIPS[save.ship] || !save.ships.includes(save.ship)) save.ship = 'vanguard';
 
@@ -308,10 +308,11 @@ const G = {
 // Shared by newPlayer() and the Loadout/Stats screen so they never drift apart.
 // loot-crate relics are "premium equipment" — only deployed while the player leaves them switched on
 function coinDoublerActive() { return !!(save.p2w && save.p2w.coinDoubler) && save.useCoinDoubler !== false; }
-function relicsActive() { return save.useRelics !== false && Object.values(save.relics).some(v => v > 0); }
+function relicsActive() { return save.useMeta !== false && save.useRelics !== false && Object.values(save.relics).some(v => v > 0); }   // Phase 3: meta off = relics off
 function baseStats() {
-  const m = save.meta, p = save.p2w;
-  const r = save.useRelics === false ? { dmg:0, hp:0, speed:0, firerate:0, magnet:0, xp:0, crit:0 } : save.relics;
+  // Phase 3 meta toggle (save.useMeta false = a PURE run): every coin track and every relic reads 0; the ship stays
+  const pure = save.useMeta === false, m = pure ? { might:0, vitality:0, swift:0, greed:0, magnet:0, haste:0 } : save.meta, p = save.p2w;
+  const r = (pure || save.useRelics === false) ? { dmg:0, hp:0, speed:0, firerate:0, magnet:0, xp:0, crit:0 } : save.relics;
   // v2 store pivot: Mega Damage, VIP, Guardian Angel and Starting Arsenal are retired and never apply (refunded on migration)
   const sh = SHIPS[save.ship] || SHIPS.vanguard, mod = sh.mods;
   return {
@@ -343,6 +344,7 @@ function newPlayer() {
     invuln: 0, guardianUsed: false,
     mods: [], areaMult: 1, slotCap: 6, phoenixUsed: false,     // Phase 2 modules (2.2)
   };
+  p3ApplyPlayer(player);                                       // Phase 3: ship rule + ladder / mutator offsets
   player.hp = player.maxHp;
   return player;
 }
@@ -498,13 +500,15 @@ function announceWave(w, boss, intro) {
   }
   // debut call-outs: a new enemy type or a new elite affix
   let debut = null;
-  for (const t in ENEMY_INTRO) if (ENEMY_INTRO[t][0] === w) debut = 'NEW THREAT: <b>' + THREAT_INFO[t][0] + '</b> — ' + THREAT_INFO[t][1];
+  for (const t in ENEMY_INTRO) if (p3IntroWave(t) === w) debut = 'NEW THREAT: <b>' + THREAT_INFO[t][0] + '</b> — ' + THREAT_INFO[t][1];
   if (w === 2) debut = 'NEW THREAT: <b>' + THREAT_INFO.swarm[0] + '</b> — ' + THREAT_INFO.swarm[1];
-  for (const a of AFFIXES) if (a.debut === w) debut = 'ELITE AFFIX: <b>' + a.title + '</b> — ' + a.desc;
+  for (const a of AFFIXES) if (p3AffixDebut(a) === w) debut = 'ELITE AFFIX: <b>' + a.title + '</b> — ' + a.desc;
   if (intro && w > 1) {                 // wave-skip start: one call-out listing every elite affix already active
-    const act = AFFIXES.filter(a => a.debut <= w).map(a => a.title);
+    const act = AFFIXES.filter(a => p3AffixDebut(a) <= w).map(a => a.title);
     if (act.length) debut = (debut ? debut + '<br>' : '') + 'ELITE AFFIXES ACTIVE: <b>' + act.join(', ') + '</b>';
   }
+  if (p3IsSurge(w) && !boss) debut = (debut ? debut + '<br>' : '') + 'ELITE SURGE: <b>' + p3SurgePool(w).map(a => a.title).join(', ') + '</b> elites inbound';   // Phase 3 rung 6
+  p3WaveStart(w);                       // Phase 3 run log: sector HP floor, surge count
   if (debut && !boss) setTimeout(() => { if (G.state === 'play' || G.state === 'levelup') toast(ico('skull', 15) + ' ' + debut, 2600, true); }, 1100);
 }
 
@@ -558,12 +562,12 @@ function relocateStragglers(dt) {
 function restatEnemy(e, w) {
   const d = E_DEF[e.type]; if (!d || d.boss) return;
   const f = e.maxHp > 0 ? clamp(e.hp / e.maxHp, 0, 1) : 1;
-  let hp = d.hp * hpMult(w), dmg = d.dmg * dmgMult(w);
+  let hp = d.hp * difficultyScale(w), dmg = d.dmg * dmgScale(w);   // Phase 3: × the run's G.lp
   if (e.isChild) hp = Math.max(8, hp * 0.4);
   if (e.affix) { hp *= TUNE.eliteHp; dmg *= TUNE.eliteDmg; }
   e.maxHp = hp; e.hp = Math.max(1, hp * f); e.dmg = dmg;
   e.spd = d.spd * (e.spdR || 1) * speedMult(w) * (e.affix === 'swift' ? 1.5 : 1) * (e.isChild ? 1.25 : 1);
-  e.coinV = coinValue(w); e.xp = d.xp * xpValue(w);
+  e.coinV = coinValue(w) * LPk().coinPerKillK; e.xp = d.xp * xpValue(w);
   if (e.shieldMax) { const sf = clamp(e.shield / e.shieldMax, 0, 1); e.shieldMax = hp * 0.5; e.shield = e.shieldMax * sf; }
   e.w = w;
 }
@@ -574,9 +578,10 @@ function spawnWave(dt) {
   const w = G.wave;
   // boss waves are a duel: adds only trickle in while the field is thin (a leftover blob must not
   // shield the boss), at half the sector's rate
-  if (G.bossWave && G.enemies.length >= aliveCap(w) * TUNE.bossAddsFill) return;
+  const LP = LPk();                                                  // Phase 3: rung 5 boss adds, rateK density
+  if (G.bossWave && G.enemies.length >= aliveCap(w) * LP.addsFill) return;
   const t = G.bossWave ? 0.5 : G.waveT / waveDuration(w);
-  const rate = threatRate(w) * sectorRamp(w) * (G.bossWave ? 1 : waveIntensity(w, t));
+  const rate = threatRate(w) * sectorRamp(w) * (G.bossWave ? LP.addsRamp : waveIntensity(w, t)) * LP.rateK;
   G.threat = Math.min((G.threat || 0) + rate * dt, 12 + rate);     // banked threat (bounded while capped)
   const cap = aliveCap(w);
   for (let n = 0; n < 24 && G.enemies.length < cap; n++) {
@@ -604,7 +609,7 @@ function enemyTypeFor(w) {
   const pool = [['grunt', Math.max(2.5, 12 - (w - 1) * 0.42)]];
   if (w >= 2) pool.push(['swarm', Math.max(1.5, 8 - (w - 2) * 0.22)]);
   for (const type in ENEMY_INTRO) {
-    const [intro, base, growth, max] = ENEMY_INTRO[type];
+    const [, base, growth, max] = ENEMY_INTRO[type], intro = p3IntroWave(type);   // Phase 3 rung 5: early specials
     if (w < intro) continue;
     pool.push([type, w === intro ? base * 1.6 : Math.min(max, base + (w - intro) * growth)]);   // debut = showcase
   }
@@ -653,8 +658,8 @@ function coinValue(w) { return lootMult(w); }
 const COIN_YIELD = 0.34;
 function xpValue(w)   { return Math.max(1.4 - 0.045 * (w - 1), Math.min(TUNE.xpCap, 1 + TUNE.xpW * Math.max(0, w - TUNE.xpW0))); }
 // kept for compatibility (NOVA handle, tests): stats depend on the wave only — no run history
-function difficultyScale(w) { return hpMult(w); }
-function dmgScale(w) { return dmgMult(w); }
+function difficultyScale(w) { return hpMult(w) * LPk().hpK; }   // Phase 3: × the run's frozen rung / mutator offset (G.lp)
+function dmgScale(w) { return dmgMult(w) * LPk().dmgK; }
 
 // ELITE AFFIXES — from sector 3, one new affix per sector (announced), chance grows per sector.
 const AFFIXES = [
@@ -665,16 +670,21 @@ const AFFIXES = [
   { key:'volatile',     debut:62, title:'Volatile',     desc:'detonates when destroyed' },
 ];
 function eliteChance(w) {
-  const s = sectorOf(w), k = waveInSector(w);
-  if (w < AFFIXES[0].debut || k === 0 || k === BOSS_EVERY - 1) return 0;   // breathers & boss adds stay clean
-  return Math.min(0.2, 0.03 + 0.02 * (s - 2) + 0.002 * k);
+  const L = LPk(), k = waveInSector(w);
+  if (k === 0 || k === BOSS_EVERY - 1) return 0;                       // breathers & boss adds stay clean
+  if (p3IsSurge(w)) return LADDER.surgeChance;                          // Phase 3 rung 6: Elite Surge
+  if (w < p3AffixDebut(AFFIXES[0])) return 0;
+  const s = sectorOf(w + (L.affixShift || 0));                         // Phase 3: the chance of the wave it was shifted from
+  return Math.min(0.2, Math.max(0.03, 0.03 + 0.02 * (s - 2)) + 0.002 * k) * (L.eliteK || 1);
 }
 function rollAffix(w) {
   if (Math.random() >= eliteChance(w)) return null;
-  const open = AFFIXES.filter(a => w >= a.debut);
+  if (p3IsSurge(w)) return pick(p3SurgePool(w)).key;                    // Phase 3: a surge elite may preview the next sector's affix
+  const open = AFFIXES.filter(a => w >= p3AffixDebut(a));
+  if (!open.length) return null;
   const newest = open[open.length - 1];
   // the newest affix is featured in the sector it debuts in
-  if (sectorOf(w) === sectorOf(newest.debut) && Math.random() < 0.5) return newest.key;
+  if (sectorOf(w) === sectorOf(p3AffixDebut(newest)) && Math.random() < 0.5) return newest.key;
   return open[(Math.random() * open.length) | 0].key;
 }
 function applyAffix(e, key) {
@@ -697,7 +707,7 @@ function spawnEnemy(w, type, director) {
     hp: d.hp * hs, maxHp: d.hp * hs,
     spd: d.spd * spdR * speedMult(w), spdR, w,
     dmg: d.dmg * ds,
-    xp: d.xp * xpValue(w), coin: d.coin, coinV: coinValue(w), threat: THREAT[type] || 1,
+    xp: d.xp * xpValue(w), coin: d.coin, coinV: coinValue(w) * LPk().coinPerKillK, threat: THREAT[type] || 1,
     mass: d.mass || 1, shoots: d.shoots, boss: d.boss, elite: d.elite,
     dash: d.dash, splits: d.splits, bomb: d.bomb, heals: d.heals,
     hitFlash:0, orbCD:0, novaCD:0, shootCD:rand(1,2.5), knock:{x:0,y:0}, frozen:0, hazCD:0,
@@ -722,11 +732,12 @@ const ULTRA_HP_K = TUNE.ultraHp;      // ultimates: extra toughness on top (they
 function ultraHpK(w) { return w >= ENDLESS_BOSS_FROM ? 1 : ULTRA_HP_K; }
 function spawnBoss() {
   const b = spawnEnemy(G.wave, 'boss');
-  b.hp = b.maxHp = E_DEF.boss.hp * difficultyScale(G.wave) * bossHpK(G.wave);
+  b.hp = b.maxHp = E_DEF.boss.hp * difficultyScale(G.wave) * bossHpK(G.wave) * LPk().bossHpK;   // Phase 3 rung 8: ×1.25
   G.bossesAlive++;
   const bdef = initBossPattern(b, G.wave);                         // 1.2: telegraphed pattern per sector theme
+  const esc = p3BossEscorts(b); p3BossStart(b);                    // Phase 3: rung 3 Brute escorts, run-log boss record
   G.shake = 14; SFX.boss();
-  toast(ico('boss',16)+' '+b.bossName+' &nbsp;<small>'+bdef.hint+'</small>', 2400);
+  toast(ico('boss',16)+' '+b.bossName+(esc ? ' + '+esc+' Brute escorts' : '')+' &nbsp;<small>'+bdef.hint+'</small>', 2400);
   return b;
 }
 
@@ -788,7 +799,8 @@ function spawnBossEvent() {
     let { keys, asc } = ultraComboFor(u);
     if (u < ULTRA_BOSSES.length) keys = [(u + (G.runSeed || 0)) % ULTRA_BOSSES.length];
     G.ultraIndex = u + 1;
-    const hs = difficultyScale(w) * bossHpK(w) * ultraHpK(w) * (1 + asc*0.6);
+    let hs = difficultyScale(w) * bossHpK(w) * ultraHpK(w) * (1 + asc*0.6);
+    const tk = p3TwinKeys(w, keys); if (tk !== keys) { keys = tk; hs *= LADDER.twinHpK; }   // Phase 3 rung 10: twin finale, each ×0.6
     keys.forEach((idx, k) => spawnUltra(ULTRA_BOSSES[idx], hs, (k/keys.length)*TAU + rand(-0.3,0.3)));
     const names = keys.map(i => ULTRA_BOSSES[i].name);
     const title = ico('boss',16) + (keys.length > 1 ? ' ULTIMATE: ' + names.join(' + ') : ' ULTIMATE BOSS: ' + names[0]);
@@ -856,11 +868,11 @@ const BP_FIRST_CD = 2.2, BP_MINE_FUSE = 1.1, BP_MINE_R = 58, BP_PULL_R = 480, BP
 function sectorBossFor(w) { return SECTOR_BOSSES[sectorOf(w) % SECTOR_BOSSES.length]; }
 function bossAtkDmg(w, k, capFrac) {
   const p = G.player, cap = (p ? p.maxHp : 100) * Math.min(TUNE.blastCap, capFrac == null ? TUNE.blastCap : capFrac);
-  return Math.min(E_DEF.boss.dmg * dmgMult(w) * k, cap);
+  return Math.min(E_DEF.boss.dmg * dmgScale(w) * k, cap);
 }
 function initBossPattern(e, w) {
   const def = sectorBossFor(w), tier = Math.floor(sectorOf(w) / SECTOR_BOSSES.length);
-  e.bp = { key:def.key, def, phase:'idle', t:0, teleT:def.tele, cd:BP_FIRST_CD, cdK:1 / (1 + 0.15 * tier), tier,
+  e.bp = { key:def.key, def, phase:'idle', t:0, teleT:def.tele, cd:BP_FIRST_CD, cdK:1 / (1 + 0.15 * tier) * LPk().bossCdK, tier,
            ang:0, dir:1, hitDone:false, spots:null, gap:0, n:0 };
   e.bossName = def.name.toUpperCase() + (tier > 0 ? ' ' + (ROMAN[tier + 1] || (tier + 1)) : '');
   return def;
@@ -1100,10 +1112,11 @@ function dealDamage(e, dmg, knockX=0, knockY=0, crit=false) {
   }
 }
 function rollDamage(base) {
-  const crit = Math.random() < Math.min(1, G.player.crit);
+  const p = G.player, crit = Math.random() < Math.min(1, p.crit);
   // Lethal Focus (PHASE 2 · B): critMult already holds +0.35/stack; non-crit hits lose 5% per stack
-  const lf = (G.player.statLvl && G.player.statLvl.critdmg) || 0;
-  return { dmg: base * (crit ? G.player.critMult : (lf ? 1 - 0.05*lf : 1)), crit };
+  // Phase 3 Keen Edge (G.keen, Specter): crit damage + 2 × crit chance, non-crit hits ×0.9
+  const lf = (p.statLvl && p.statLvl.critdmg) || 0, K = G.keen;
+  return { dmg: base * (crit ? p.critMult + (K ? K.cm * Math.min(1, p.crit) : 0) : (lf ? 1 - 0.05*lf : 1) * (K ? K.non : 1)), crit };
 }
 function killEnemy(e) {
   e.dead = true;
@@ -1116,6 +1129,7 @@ function killEnemy(e) {
   // coin drops (bosses & elites always drop a handful; ultimates a hoard)
   let coinN = e.ultra ? 48 : e.boss ? 12 : e.elite ? 3 : 1;
   if ((e.boss || e.elite) && G.player.mods && G.player.mods.includes('bounty')) coinN = Math.round(coinN * 1.5);   // Phase 2 Bounty Uplink
+  if (e.affix) coinN = Math.round(coinN * LPk().eliteCoinK);                                   // Phase 3 mutator (Elite Hunt)
   if (e.boss || e.elite || Math.random() < e.coin) {
     // COIN_YIELD is applied here with stochastic rounding (same expected value): every coin that drops is worth
     // at least 1, so each pickup visibly moves the counter instead of adding an invisible 0.34.
@@ -1142,12 +1156,13 @@ function killEnemy(e) {
   } else if (e.affix === 'volatile' && !e._exploded) {           // Volatile elite: leaves a 0.6 s fused charge
     e._exploded = true;
     G.hazards.push({ type:'fuse', x:e.x, y:e.y, t:0, life:0.6, fuse:0.6, radius:95, color:e.color,
-      dmg: E_DEF.bomber.dmg * TUNE.eliteDmg * 1.8 * dmgMult(G.wave), src:e });
+      dmg: E_DEF.bomber.dmg * TUNE.eliteDmg * 1.8 * dmgScale(G.wave), src:e });
   }
   FX.explosion(e.x, e.y, e.color, e.ultra ? 4 : e.boss ? 2.6 : e.elite ? 1.6 : (e.type === 'swarm' || e.isChild) ? 0.6 : 1);
   if (e.boss) {
     G.bossesAlive = Math.max(0, G.bossesAlive - 1); G.bossesKilled++; G.shake = 12;
     G.p2BossX = e.x; G.p2BossY = e.y;                                 // Phase 2: the sector cache drops at the last boss's death point
+    p3NoteBoss(e);                                                    // Phase 3: run-log boss record
     const bonus = Math.max(1, Math.round((e.ultra ? 60 : 8) * G.player.coinMult * lootMult(G.wave) * COIN_YIELD));
     G.runCoins += bonus;
     SFX.bossDown();
@@ -1291,7 +1306,8 @@ function updateOrbs(dt) {
   const radius = firingRange(p) * 0.6 * (p.areaMult || 1) * (1 + 0.06 * phase2Amp(p, 'ampOrbit')) * (w.evolved ? (2 + Math.sin(G.time * 1.2)) : 1);   // 0.6 of range (0.5 before the Phase 2 tuning); Halo of Ruin breathes 1×→3×
   if (G.orbs.length !== count || G.orbs._fork !== (w.fork || '')) G.orbs = phase2OrbLayout(w, count);
   const dmg = WEAPONS.orbit.dmg * (1+(w.level-1)*0.3) * p.damageMult * (w.evolved ? 2 : 1)
-            * (1 + 0.12 * phase2Amp(p, 'ampOrbit')) * (f && f.dmgMul ? f.dmgMul : 1);
+            * (1 + 0.12 * phase2Amp(p, 'ampOrbit')) * (f && f.dmgMul ? f.dmgMul : 1)
+            * (G.orbHpK ? 1 + G.orbHpK * p.maxHp / 100 : 1);                  // Phase 3 Bulwark Core (Bastion): +10% per 100 max HP
   const spin = (w.evolved ? 3.4 : 2.4) * p.fireRateMult * (f && f.spinMul ? f.spinMul : 1);   // Fire Rate spins the orbs faster
   for (const o of G.orbs) {
     o.a += dt * spin * (o.outer ? -f.outerSpin : 1);       // Twin Orbit: outer ring counter-rotates at 0.8×
@@ -1663,7 +1679,7 @@ function bossKeysFor(w) {
   const u = w / (BOSS_EVERY * (NORMAL_PER_ULTIMATE + 1)) - 1;
   let keys = ultraComboFor(u).keys;
   if (u < ULTRA_BOSSES.length) keys = [(u + (G.runSeed || 0)) % ULTRA_BOSSES.length];
-  return keys.map(i => ULTRA_BOSSES[i].sprite);
+  return p3TwinKeys(w, keys).map(i => ULTRA_BOSSES[i].sprite);
 }
 function prewarmBossFor(w) { if (isBossWave(w + 1) && Sprites.prewarm) Sprites.prewarm(bossKeysFor(w + 1)); }
 
@@ -1906,6 +1922,7 @@ function hurtPlayer(amount, srcAng, dot) {
     return;
   }
   p.hp -= amount;
+  p3NoteHit();                          // Phase 3 run log v3: sector HP floor, boss pattern hits
   if (dot) {                            // contact stream: no i-frames (frame-rate independent), but a hurt
     p.dotFx = (p.dotFx || 0) + amount;  // cue every ~5% max HP so sustained contact still reads
     if (p.dotFx >= p.maxHp * 0.05) { p.dotFx = 0; G.shake = Math.max(G.shake, 4); SFX.hurt(); }
@@ -2323,6 +2340,7 @@ function startRun() {
     slowT:0, flash:0, zoom:1, adRevived:false, adDoubled:false,
     endless:false, cleared:false, extracted:false, clearTime:null, clearBonus:0, outcome:null,   // 1.1 expedition
   });
+  p3RunStart(startWave);                           // Phase 3: rung, mutator, meta toggle, ship rule (G.lp frozen for the run)
   G.player = newPlayer();
   FX.clear();
   if (Sprites.prewarm) {
@@ -2452,9 +2470,10 @@ function weightedTake(bag) {
 // exclude: optional Set of cardId()s that must not be dealt (the locked card, the offers already on screen)
 function rollCards(exclude) {
   const p = G.player, pool = cardPool(p).filter(c => !exclude || !exclude.has(cardId(c)));
-  const chosen = [];
+  const chosen = [], N = p3HandSize();             // Phase 3: Decree +1, rung 7 −1, Wild Draft (B) +1 → 2 to 4 cards
   const bag = pool.slice();
-  while (chosen.length < 3 && bag.length) chosen.push(weightedTake(bag));
+  if (LPk().uniformDraft) for (const c of bag) c.weight = 1;
+  while (chosen.length < N && bag.length) chosen.push(weightedTake(bag));
   // early-weapon guarantee: still single-weapon at the 2nd/3rd level-up → swap the lightest card for a new weapon
   if (p.weapons.length < 2 && p.level >= 3 && p.level <= 4 && chosen.length && !chosen.some(c => c.kind === 'wnew')) {
     const opts = pool.filter(c => c.kind === 'wnew' && !WEAPONS[c.key].unique);
@@ -2464,8 +2483,8 @@ function rollCards(exclude) {
     }
   }
   // fewer than 3 cards left in the pool: top up with Repair Kit, Supply Cache, Windfall (in that order)
-  for (const f of FILLERS()) { if (chosen.length >= 3) break; if (!exclude || !exclude.has(cardId(f))) chosen.push(f); }
-  while (chosen.length < 3) chosen.push({ kind:'coins' });
+  for (const f of FILLERS()) { if (chosen.length >= N) break; if (!exclude || !exclude.has(cardId(f))) chosen.push(f); }
+  while (chosen.length < N) chosen.push({ kind:'coins' });
   return chosen;
 }
 // a hand for this level-up: the locked card (if any) keeps slot 1 through rerolls
@@ -2488,6 +2507,7 @@ function p2MaxTag(key) {
 function renderCards() {
   const wrap = $('cards'); if (!wrap) return;
   wrap.innerHTML = '';
+  wrap.dataset.n = (G.pendingCards || []).length;   // Phase 3: 2-4 card layouts
   const p = G.player;
   G.pendingCards.forEach((c, i) => {
     let icon = 'starburst', title = '', desc = '', tag = '', kind = '';
@@ -2501,7 +2521,7 @@ function renderCards() {
     else if (c.kind === 'overcharge') { const nv=Math.min(2.5,p.projMult+0.3); icon='power'; title='Overcharge'; desc=`Gun projectiles ×${nv.toFixed(2)} (now ×${p.projMult.toFixed(2)})`; tag='OVERCHARGE'; }
     else if (c.kind === 'heal')  { icon='heartplus'; title='Repair Kit'; desc='Instantly restore 35% HP'; tag='RECOVER'; }
     else if (c.kind === 'coins') { icon='coin'; title='Windfall'; desc='+' + p2CoinUnit() + ' coins for this run'; tag='BONUS'; }
-    else { const s=STAT_UPS.find(x=>x.key===c.key); if (!s) return; const lv=(p.statLvl[c.key]||0); icon=s.icon; title=s.title; desc=s.desc; tag='UPGRADE '+(lv+1)+'/'+s.max; if (s.amp || s.key === 'critdmg') kind='amp'; if (s.tags && !c.tags) c.tags = s.tags; }
+    else { const s=STAT_UPS.find(x=>x.key===c.key); if (!s) return; const lv=(p.statLvl[c.key]||0), n=p3StatStep(p,s); icon=s.icon; title=s.title; desc=s.desc; tag='UPGRADE '+(lv+1)+(n>1?'-'+(lv+n):'')+'/'+s.max+(n>1?' · ×'+n:''); if (s.amp || s.key === 'critdmg') kind='amp'; if (s.tags && !c.tags) c.tags = s.tags; }
     if (c === G.lockShown) { kind = 'locked'; tag = 'LOCKED · ' + tag; }
     const lockedNext = G.locked && cardId(G.locked) === cardId(c);
     const chips = (c.tags || []).map(t => `<i class="tag-chip">${t}</i>`).join('') + (lockedNext ? `<i class="tag-chip lock-chip">${ico('lock',10)} NEXT LEVEL-UP</i>` : '');
@@ -2532,7 +2552,7 @@ function applyCardEffect(c) {
   else if (c.kind === 'charge') grantCharges({ reroll:1, banish:1 });
   else if (c.kind === 'module') p2ApplyModule(c.key);
   else if (c.kind === 'fork') { if (typeof applyForkCard === 'function') applyForkCard(c); }
-  else { const s = STAT_UPS.find(x=>x.key===c.key); if (s) { p.statLvl[c.key] = (p.statLvl[c.key]||0) + 1; s.apply(p); } }
+  else { const s = STAT_UPS.find(x=>x.key===c.key); if (s) { const n = p3StatStep(p, s); p.statLvl[c.key] = (p.statLvl[c.key]||0) + n; for (let i = 0; i < n; i++) s.apply(p); } }   // Phase 3 One Gun Short: n = 2
 }
 function applyCard(c) {
   if (!c) return;
@@ -2721,6 +2741,7 @@ function buySkip(w) {
 }
 // menu control to choose which unlocked wave to start the next run at
 function renderWaveSelect() {
+  renderRungSelect();                                   // Phase 3: the Threat row sits under this one
   const wrap = $('waveSelect'); if (!wrap) return;
   const waves = allowedStartWaves();
   if (waves.length <= 1) { wrap.classList.add('hidden'); return; }
@@ -2911,6 +2932,7 @@ function renderHangar() {
         <h4>${d.name} <span class="ship-role">${d.role}</span></h4>
         <p class="ship-wpn">${ico('rocket',12)} ${WEAPONS[d.weapon].name}</p>
         <p>${d.desc}</p>
+        <p class="ship-rule">${p3RuleLine(key)}</p>
         ${shipModChips(d.mods)}
       </div>${btn}`;
     const b = el.querySelector('button');
@@ -2921,7 +2943,7 @@ function renderHangar() {
         save[wallet] -= d.cost; save.ships.push(key); SFX.legend();
         toast(d.name+' unlocked!', 1600);
       } else SFX.buy();
-      save.ship = key; persist(); refreshWallet(); renderHangar(); updateShipTag();
+      save.ship = key; persist(); refreshWallet(); renderHangar(); updateShipTag(); renderRungSelect();
     };
     list.appendChild(el);
   }
@@ -2976,7 +2998,9 @@ const RELIC_META = {
 };
 function powerRating(s) {
   // a single feel-good number combining offense, survivability and crit
-  return Math.round(s.damageMult * s.fireRateMult * (s.maxHp/100) * (1 + s.crit*(s.critMult-1)) * 100);
+  // Phase 3: expected hit = (1 − c)·nonCrit + c·critMult (= 1 + c·(critMult − 1) when nonCrit is 1); Keen Edge passes its values
+  const c = Math.min(1, s.crit), non = s.nonCrit || 1;
+  return Math.round(s.damageMult * s.fireRateMult * (s.maxHp/100) * ((1 - c) * non + c * s.critMult) * 100);
 }
 // mode: 'base' (permanent build from menu) or 'live' (current run, from pause)
 function renderStats(mode='base') {
@@ -2986,6 +3010,7 @@ function renderStats(mode='base') {
     ? { damageMult:pl.damageMult, fireRateMult:pl.fireRateMult, maxHp:pl.maxHp, moveSpeed:pl.moveSpeed,
         crit:pl.crit, critMult:pl.critMult, pickupRange:pl.pickupRange, coinMult:pl.coinMult, xpMult:pl.xpMult }
     : baseStats();
+  p3KeenStats(s, live ? (G.rule || p3Rule()) : p3Rule(save.ship));   // Phase 3 Keen Edge: effective crit damage (row + power)
   const lvlLabel = live ? 'Level' : 'Start Level';
   const lvlVal   = live ? pl.level : baseStats().startLevel;
   $('statsTitle').innerHTML = ico('stats',22) + ' ' + (live ? 'Run Loadout' : 'Loadout');
@@ -3033,6 +3058,8 @@ function renderStats(mode='base') {
     ? comps.map(([ic,nm,tag,cls]) =>
         `<div class="comp-row c-${cls}"><span class="ic">${ico(ic,18)}</span><span class="nm">${nm}</span><span class="tag">${tag}</span></div>`).join('')
     : `<p class="empty-hint">No permanent upgrades yet. Earn coins in runs for <b>Upgrades</b>, and spend gems in the <b>Premium Store</b> — everything you buy shows up here.</p>`;
+
+  p3StatsExtras(!!live);                          // Phase 3: rule line, meta toggle, Threat ladder grid
 
   // ---- records / high scores (lifetime personal bests) ----
   const L = save.lifeStats || {};
@@ -3402,7 +3429,7 @@ function commitRun(earned) {
   save.battleLog = save.battleLog || [];
   save.battleLog.unshift({ wave:G.bestWave, time:Math.floor(G.time), kills:G.kills, coins:earned,
                            premium:!!G.premiumUsed, skipped:!!G.skippedStart, ship:save.ship||'vanguard', cy:1,   // cy: coins already at COIN_YIELD
-                           out:G.outcome||'fell', cleared:G.cleared?1:0 });   // 1.1 expedition outcome
+                           out:G.outcome||'fell', cleared:G.cleared?1:0, r:G.rung|0, m:G.mut||null, pu:G.pure?1:0 });   // 1.1 outcome · Phase 3 rung / mutator / pure
   if (save.battleLog.length > 20) save.battleLog.length = 20;
   // per-ship piloting stats (drives the hangar Mastery challenges)
   const ship = save.ship || 'vanguard', mk = save.mastery;
@@ -3565,7 +3592,7 @@ function switchGoalTab(tab) {
 // Settings, record-scaled daily targets + local-clock migration, qualifying runs, time-based drag
 // and the local run log. Hooks elsewhere: update() → dragUpdate/rlTick, startRun → rlStart,
 // gameOver → rlDeath, finalizeRun → rlFinish, applyCard → rlCard, hurtPlayer call sites → rlHit.
-const GAME_VERSION = '2.0';
+const GAME_VERSION = '2.1';
 const RUNLOG_KEY = 'nova_runlog_v1', RUNLOG_MAX = 100, RL_MAX_LEVELUPS = 150;   // 0.6 run log (below)
 // 0.3 — a run counts for the Veteran quest (and per-ship run mastery) only after 4 waves were actually
 // PLAYED: that is "reach wave 5" from a normal start. Wave-based (not minutes) so it means the same
@@ -3914,6 +3941,7 @@ function rlStart(startWave) {
          lu: [], luCut: 0, rr: 0, gems0: save.gems, relics, deaths: [],
          ch: { b:0, l:0, s:0, rc:0, rcoin:0, coinsSpent:0 }, ban: [], cache: [], fork: [], decT: [], finT: null };   // Phase 2 (v2)
   RL_HIT.k = ''; RL_HIT.src = null;
+  p3RlStart(startWave);                          // Phase 3 (v3): minHpS, boss, surge
 }
 function rlTick(dt) {                            // sim dt → real seconds at the current speed multiplier
   if (!RL || !(dt > 0)) return;
@@ -3953,7 +3981,7 @@ function rlFinish(earned) {
     for (const k in RL.spd) spd[k] = r1(RL.spd[k]);
     const last = RL.deaths[RL.deaths.length - 1] || { w: G.wave, k: 'unknown' };
     const rec = {
-      v: 2, cy: 1, ts: RL.ts, ver: GAME_VERSION, ship: RL.ship, sw: RL.sw, ew: G.bestWave, wp: G.runWaves || 0,
+      v: 3, cy: 1, ts: RL.ts, ver: GAME_VERSION, ship: RL.ship, sw: RL.sw, ew: G.bestWave, wp: G.runWaves || 0,
       dur: r1(RL.real), wall: Math.round((Date.now() - RL.ts) / 1000), sim: r1(G.time), spd,
       cause: last, deaths: RL.deaths.length, lvl: p.level || 1,
       wpn: (p.weapons || []).map(w => w.key + ':' + w.level + (w.evolved ? 'E' : '')),
@@ -3964,6 +3992,9 @@ function rlFinish(earned) {
       out: G.outcome || 'fell', cleared: G.cleared ? 1 : 0, clearT: G.clearTime != null ? r1(G.clearTime) : undefined,   // 1.1 expedition outcome
     };
     Object.assign(rec, p2RunLogFields());          // Phase 2: ch, ban, cache, fork, mods, kill, dmg, dec, gapMax, gapMed
+    Object.assign(rec, p3RunLogFields());          // Phase 3 (v3): rung, mut, meta, pure, rule, hand, ch0, minHpS, boss, ultT, crit, surge, unl
+    save.playSec = Math.round(((+save.playSec || 0) + (RL.real || 0)) * 10) / 10; rec.play = Math.round(save.playSec);
+    rec.feats = typeof p3bOnRunLogged === 'function' ? (p3bOnRunLogged(rec) || []) : [];   // B: Board feats completed by this run
     const arr = rlRead(); arr.push(rec);
     while (arr.length > RUNLOG_MAX) arr.shift();
     rlWrite(arr);
@@ -3972,7 +4003,7 @@ function rlFinish(earned) {
 }
 function runLogJson() {
   return JSON.stringify({ game: 'NOVA SURVIVOR', ver: GAME_VERSION, exported: new Date().toISOString(),
-    fields: 'sw/ew start/end wave · wp waves played · dur active real s · wall s · sim game s · spd real s per speed multiplier · lu [level, offered, taken index|id|skip, rerolls, t game s, acts (B banish L lock S skip R charge reroll C coin reroll)] · ch run charge totals {b,l,s,rc,rcoin,coinsSpent} · ban banished ids · cache [wave, src S|P|U, offered ids, taken index|salvage, t] · fork [weapon, fork, wave, t] · mods modules held · kill/dmg by weapon · dec real decisions, gapMax/gapMed s between them (to the w40 finale) · rev revives · gems delta · q counts for Veteran',
+    fields: 'sw/ew start/end wave · wp waves played · dur active real s · wall s · sim game s · spd real s per speed multiplier · lu [level, offered, taken index|id|skip, rerolls, t game s, acts (B banish L lock S skip R charge reroll C coin reroll)] · ch run charge totals {b,l,s,rc,rcoin,coinsSpent} · ban banished ids · cache [wave, src S|P|U, offered ids, taken index|salvage, t] · fork [weapon, fork, wave, t] · mods modules held · kill/dmg by weapon · dec real decisions, gapMax/gapMed s between them (to the w40 finale) · rev revives · gems delta · q counts for Veteran · v3: rung 0-10 · mut mutator id · meta 1 = coin meta + relics on · pure 1 = ★ pure run (meta off, clean, W1) · rule ship rule id · hand level-up hand size · ch0 starting charges {b,l,s,r} · minHpS min HP fraction per sector · boss {wave: {k pattern, hit pattern hits taken, kill, t s}} · ultT finale s · crit crit chance at the end · surge Elite Surge waves · play lifetime real play s · unl unlocks this run · feats Board feats',
     runs: rlRead() }, null, 1);
 }
 function renderRunLogInfo() {
@@ -4051,22 +4082,23 @@ try { if (typeof phase2AmpCards === 'function') for (const d of phase2AmpCards()
 // ---- charges + coin values
 function grantCharges(obj) {
   if (!G.charges) G.charges = { ...CHARGE_START };
-  for (const k of CHARGE_KEYS) if (obj && obj[k]) G.charges[k] = Math.min(CHARGE_CAP, (G.charges[k] || 0) + obj[k]);
+  for (const k of CHARGE_KEYS) if (obj && obj[k]) G.charges[k] = Math.min(p3ChargeCap(), (G.charges[k] || 0) + obj[k]);   // Phase 3: Quartermaster cap 7
 }
 function p2CoinUnit() {                  // one first reroll's worth: Skip consolation, Windfall filler
   const p = G.player; return Math.max(1, Math.round(REROLL_K * lootMult(G.wave) * (p ? p.coinMult : 1) * COIN_YIELD));
 }
 function rerollCoinCost() {              // n = coin rerolls already made in THIS level-up; ×coinMult keeps ×2 Coins neutral
   const n = Math.min(G.coinRerolls || 0, 4), p = G.player;
-  return Math.max(5, Math.round(REROLL_K * (1 << n) * lootMult(G.wave) * (p ? p.coinMult : 1) * COIN_YIELD));
+  return Math.max(5, Math.round(REROLL_K * (1 << n) * lootMult(G.wave) * (p ? p.coinMult : 1) * COIN_YIELD * (G.rerollK || 1)));   // Phase 3 Decree ×2
 }
 function p2Banishable(c) { return !!c && (c.kind === 'wnew' || c.kind === 'wlvl' || c.kind === 'stat' || c.kind === 'overcharge'); }
 function p2Lockable(c)   { return p2Banishable(c) && c !== G.lockShown; }
 function p2CardValid(c)  { const id = cardId(c); return !!G.player && cardPool(G.player).some(x => cardId(x) === id); }
 function p2RunStart() {
-  Object.assign(G, { charges: { ...CHARGE_START }, banished: new Set(), locked: null, lockShown: null, coinRerolls: 0, luActs: '',
+  Object.assign(G, { charges: p3ChargeStart(), banished: new Set(), locked: null, lockShown: null, coinRerolls: 0, luActs: '',
     pickMode: 'level', luMode: null, skipArm: 0, caches: [], cacheSrc: null, cacheCards: null, p2Met: new Set(), p2ChainQ: [],
     p2ChainSec: -1, p2ChainN: 0, p2BossX: null, p2BossY: null });
+  G.p3Ch0 = { ...G.charges };                     // Phase 3 run log ch0 (rule + Rack + rung)
   const c = $('cache'); if (c) c.classList.add('hidden');
 }
 
@@ -4391,7 +4423,8 @@ function renderCache() {
   const fl = $('cacheFloor');
   const met = !!cfg.floor && !(G.cacheCards && G.cacheCards.floorMet === false);
   if (fl) { fl.textContent = cfg.floor === 'epic' ? '★ EPIC GUARANTEED' : cfg.floor === 'rare' ? '★ RARE+ GUARANTEED' : ''; fl.classList.toggle('hidden', !met); }
-  set('cacheBonus', CHARGE_KEYS.filter(k => cfg.charges[k]).map(k => '+' + cfg.charges[k] + ' ' + CHARGE_NAME[k] + ((ch[k] || 0) >= CHARGE_CAP ? ' (MAX)' : '')).join(' · '));
+  const chg = src === 'P' ? p3PodCharges() : cfg.charges, cap = p3ChargeCap();      // Phase 3: rung 4 pods, Quartermaster cap
+  set('cacheBonus', CHARGE_KEYS.filter(k => chg[k]).map(k => '+' + chg[k] + ' ' + CHARGE_NAME[k] + ((ch[k] || 0) >= cap ? ' (MAX)' : '')).join(' · '));
   set('cacheSalvageVal', fmt(p2SalvageValue()));
   const wrap = $('cacheCards'); if (!wrap) return;
   wrap.innerHTML = '';
@@ -4426,7 +4459,7 @@ function pickCache(i) {
     if (c.kind === 'evolve') p2EvolveFx(c.key);
     else { SFX.buy(); if (c.kind === 'module') toast(ico(c.icon, 15) + ' <b>' + c.title + '</b> installed', 1400); }
   }
-  grantCharges(cfg.charges);              // the charges come either way
+  grantCharges(src === 'P' ? p3PodCharges() : cfg.charges);   // the charges come either way (Phase 3: rung 4 pods drop none)
   if (RL) RL.cache.push([G.wave, src, cards.map(cardId), taken, Math.round(G.time)]);
   G.cacheCards = null; G.cacheSrc = null;
   hide('cache');
@@ -4443,7 +4476,7 @@ function p2SkipCaches(w) {               // wave-skip start: auto-take each skip
     if (best) applyCardEffect(best);
     grantCharges(CACHE_SRC.S.charges);
   }
-  for (let q = 15; q < w; q += BOSS_EVERY) grantCharges(CACHE_SRC.P.charges);
+  for (let q = 15; q < w; q += BOSS_EVERY) grantCharges(p3PodCharges());
   p2CheckRecipes(false);
 }
 
@@ -4615,6 +4648,7 @@ setTimeout(() => {                          // one-time note about the skip migr
 let expHudLast = '';
 function expHudTick() {
   if (!G.player) return;
+  p3HudTick();                                   // Phase 3: #rungTag
   const txt = G.endless ? '· ENDLESS' : '/' + EXPEDITION_WAVES;
   if (txt !== expHudLast) {
     expHudLast = txt;
@@ -4627,9 +4661,10 @@ function expHudTick() {
   }
 }
 function expBannerSuffix(w, boss, ultra) {
-  if (ultra && w === EXPEDITION_WAVES && !G.endless) return ' · FINALE';
+  if (ultra && w === EXPEDITION_WAVES && !G.endless) return LPk().twinFinale ? ' · TWIN FINALE' : ' · FINALE';   // Phase 3 rung 10
   if (ultra) return ' · ULTIMATE';
   if (boss) return ' · BOSS';
+  if (p3IsSurge(w)) return ' · ELITE SURGE';                                                                   // Phase 3 rung 6
   return G.endless ? ' · ENDLESS' : '';
 }
 let expVictoryShown = false, expCelebT = null;
@@ -4676,6 +4711,7 @@ function expVictory() {
   }
   if (rec.first) { X.firstClear = Date.now(); grantCrateKeys(FIRST_CLEAR.keys); save.gems += FIRST_CLEAR.gems; }
   G.victoryRec = rec;
+  p3OnClear();                                             // Phase 3: ladder record, first-clear key, paint, rung unlock, ★
   // the clear is recorded now, so the run's coins must survive an app kill on the victory screen:
   // a pending bank is stored with it and cleared by finalizeRun (banked at the next boot if it is still there)
   save.pendingRun = { coins: Math.max(0, Math.round(G.runCoins)), time: G.time, ts: Date.now() };
@@ -4721,12 +4757,13 @@ function expShowVictory() {
   const shipName = SHIPS[save.ship] ? SHIPS[save.ship].name : 'Ship';
   set('vTags', (G.premiumUsed ? '<span class="tag bl-prem">PREMIUM</span>' : '<span class="tag bl-clean">CLEAN</span>')
              + (G.skippedStart ? ' <span class="tag bl-skip">SKIP</span>' : '')
-             + ' <span class="tag bl-ship">' + shipName + '</span>');
+             + ' <span class="tag bl-ship">' + shipName + '</span>' + p3TagsHtml());
   const X = save.exp, rw = [];
   rw.push(`<li><span>Expedition bonus <small>+${Math.round(EXP_CLEAR_BONUS * 100)}% of run coins</small></span><b class="c">+${fmt(G.clearBonus)} ${ico('coin', 14)}</b></li>`);
   if (rec.first) rw.push(`<li class="first"><span>FIRST CLEAR! <small>Endless unlocked</small></span><b>+${FIRST_CLEAR.keys} ${ico('cratekey', 14)} +${FIRST_CLEAR.gems} ${ico('gem', 14)}</b></li>`);
   else if (rec.best) rw.push(`<li><span>New best clear time</span><b>${mmss(G.time)}</b></li>`);
   else if (rec.shipBest) rw.push(`<li><span>Fastest clear in the ${shipName}</span><b>${mmss(G.time)}</b></li>`);
+  p3VictoryRows(rw);                                       // Phase 3: rung bonus, first-clear key, paint, unlock, ★
   rw.push(`<li class="dim"><span>Expeditions cleared</span><b>${fmt(X.clears)}</b></li>`);
   set('vRewards', rw.join(''));
   show('victory');
@@ -4773,6 +4810,7 @@ function expResultsText() {
     for (const id of ['reviveBtn', 'adReviveBtn']) { const b = $(id); if (b) b.style.display = 'none'; }
     const l = $('reviveLeft'); if (l) l.textContent = '';
   }
+  p3ResultsLine();                                     // Phase 3: #goRung
 }
 function expOutcome() {
   if (G.extracted) return 'extracted';
@@ -4797,13 +4835,14 @@ function expMenuRefresh() {
 function expClearUpgradeDot() { if (save.fs && save.fs.dot) { save.fs.dot = 0; persist(); } expMenuRefresh(); }
 function expRecordCards() {
   const X = save.exp || {};
-  return [['trophy', 'Expeditions', fmt(X.clears || 0)], ['flag', 'Best Clear', X.bestTime ? mmss(X.bestTime) : '—']];
+  return [['trophy', 'Expeditions', fmt(X.clears || 0)], ['flag', 'Best Clear', X.bestTime ? mmss(X.bestTime) : '—'], p3RecordCard()];
 }
 function expLogTag(r) {
   if (!r) return '';
-  if (r.out === 'extracted') return ' <span class="tag bl-clear">CLEARED</span>';
-  if (r.out === 'endless') return ' <span class="tag bl-clear">ENDLESS W' + (r.wave | 0) + '</span>';
-  return '';
+  const p3 = p3LogTag(r);                              // Phase 3: R3 / mutator / PURE
+  if (r.out === 'extracted') return ' <span class="tag bl-clear">CLEARED</span>' + p3;
+  if (r.out === 'endless') return ' <span class="tag bl-clear">ENDLESS W' + (r.wave | 0) + '</span>' + p3;
+  return p3;
 }
 (function wireExpedition() {
   const on = (id, fn) => { const el = $(id); if (el) el.addEventListener('click', fn); };
@@ -4824,6 +4863,477 @@ function novaPhase1aExports() {
   NOVA.xpForLevel = xpForLevel;
   NOVA.earlyRuns = earlyRuns;
 }
+
+// ===== PHASE 3 · A =====
+// ================================================================== PHASE 3 · A · SHIP RULES + THREAT LADDER (roadmap 3.1, 3.2, meta toggle of 3.4)
+// Spec: docs/phase3-options-over-numbers.md, sections 1, 2, 5, 6 and 7. Builder B's region follows this one and may call
+// everything here directly; every call from A into B is typeof-guarded, so this build runs on its own.
+// Hooks elsewhere (one line each): SHIPS mods / desc · baseStats + relicsActive (meta toggle) · newPlayer → p3ApplyPlayer ·
+// startRun → p3RunStart · p2RunStart / grantCharges / renderCache → p3ChargeStart / p3ChargeCap · rollCards → p3HandSize ·
+// renderCards / applyCardEffect → p3StatStep · rerollCoinCost × G.rerollK · rollDamage (Keen Edge) · updateOrbs (Bulwark Core) ·
+// director: difficultyScale / dmgScale × G.lp, restatEnemy, spawnEnemy, spawnWave, enemyTypeFor, eliteChance, rollAffix,
+// announceWave → p3WaveStart, spawnBoss → p3BossEscorts / p3BossStart, initBossPattern, bossAtkDmg, the volatile fuse,
+// spawnBossEvent / bossKeysFor → p3TwinKeys, killEnemy → p3NoteBoss · pickCache / p2SkipCaches / renderCache → p3PodCharges ·
+// hurtPlayer → p3NoteHit · rlStart → p3RlStart · rlFinish → p3RunLogFields (run log v3) · expVictory → p3OnClear ·
+// expShowVictory / expResultsText / expBannerSuffix / expHudTick / expRecordCards / expLogTag · commitRun (battle log r/m/pu) ·
+// renderWaveSelect → renderRungSelect · renderHangar (rule line) · renderStats / powerRating (Keen Edge, meta toggle, grid).
+// G.lp is frozen at run start: every director number is f(wave) × G.lp, so difficulty stays a pure function of the wave.
+
+// ---- 3.1 ship rules (tuning knobs: chargeCap, statStep, orbHpK, critPerCrit, nonCrit, rerollK, plus SHIPS[k].mods)
+const SHIP_RULES = {
+  vanguard:  { id:'quartermaster', name:'Quartermaster', icon:'chest',
+               desc:'Launch with +1 of every charge. Charges cap at 7.', trade:'No stat edge.',
+               chargeStart:{ banish:1, lock:1, skip:1, reroll:1 }, chargeCap:7 },
+  reaper:    { id:'onegunshort', name:'One Gun Short', icon:'sword',
+               desc:'Stat cards count double: twice the effect, two stacks toward the cap.', trade:'5 weapon slots. Damage bonus +10%.',
+               statStep:2, slotCap:5 },
+  bastion:   { id:'bulwarkcore', name:'Bulwark Core', icon:'shield',
+               desc:'Orbs deal +10% damage per 100 max HP.', trade:'All damage −15%.', orbHpK:0.10 },
+  specter:   { id:'keenedge', name:'Keen Edge', icon:'target',
+               desc:'Each 1% crit chance adds +2% crit damage.', trade:'Non-crit hits −10%.', critPerCrit:2.0, nonCrit:0.90 },
+  sovereign: { id:'decree', name:'Decree', icon:'crown',
+               desc:'Level-ups show 4 cards.', trade:'No starting Reroll or Skip. Coin rerolls cost double. No fire-rate or XP bonus.',
+               handDelta:1, chargeStart:{ skip:-1, reroll:-1 }, rerollK:2 },
+};
+function p3Rule(ship) { return SHIP_RULES[ship || save.ship] || SHIP_RULES.vanguard; }
+function p3RuleLine(ship) { const r = p3Rule(ship); return `${ico(r.icon, 13)} <b>${r.name}</b> · ${r.desc} <i>${r.trade}</i>`; }
+function p3ChargeCap() { return (G.rule || p3Rule()).chargeCap || CHARGE_CAP; }
+function p3ChargeStart() {                       // base 1 + ship rule + Charge Rack (B) + rung offset, clamped to [0, cap]
+  const r = G.rule || p3Rule(), L = LPk(), cap = p3ChargeCap(), out = {};
+  const rack = typeof p3bRackStart === 'function' ? (p3bRackStart() || {}) : {};
+  for (const k of CHARGE_KEYS)
+    out[k] = clamp((CHARGE_START[k] | 0) + ((r.chargeStart || {})[k] | 0) + (rack[k] | 0) + (L.chargeDelta | 0), 0, cap);
+  return out;
+}
+function p3StatStep(p, s) {                      // Reaper: 2 stacks per pick, never past the card's cap
+  const st = (G.rule || p3Rule()).statStep || 1;
+  return st > 1 ? Math.max(1, Math.min(st, s.max - ((p.statLvl && p.statLvl[s.key]) | 0))) : 1;
+}
+function p3HandSize() { return clamp(3 + ((G.rule || p3Rule()).handDelta | 0) + (LPk().handDelta | 0), 2, 4); }
+function p3ApplyPlayer(p) {                      // newPlayer, just before hp = maxHp
+  const L = LPk(), r = G.rule || p3Rule();
+  if (r.slotCap) p.slotCap = r.slotCap;
+  p.coinMult *= L.coinK; p.xpMult *= L.xpK;
+  p.maxHp *= L.playerHpK; p.damageMult *= L.playerDmgK;
+}
+// Keen Edge on the Loadout / power rating: effective crit damage (critMult + 2·crit) and the non-crit factor
+function p3KeenStats(s, rule) {
+  const k = rule && rule.critPerCrit;
+  if (k) { s.critMult += k * Math.min(1, s.crit); s.nonCrit = rule.nonCrit || 1; }
+  return s;
+}
+
+// ---- 3.2 the Threat ladder: one pure function (rung, mutator) → director offsets, frozen per run as G.lp
+const LADDER = {                                   // tuning knobs: hpStep first (owner-approved retune 1.14 → 1.12), dmgStep, then composition
+  MAX: 10, hpStep: 1.14, dmgStep: 0.09, rateStep: 0.03, coinStep: 0.15, xpStep: 0.03,
+  affixFloor: [5, 7, 12, 13, 15],                  // earliest debut per AFFIXES index when shifted
+  escortN: 2, escortType: 'brute', escortOff: 150,
+  INTRO_R5: { tank:3, dasher:5, shooter:6, splitter:8, bomber:12, healer:14, brute:19 },
+  addsFill: 0.55, addsRamp: 1.6,                   // boss waves: adds while the field < 55% of cap (was 35%), rate ×1.6 (k9 ramp 0.5 → 0.8)
+  surgeK: 7, surgeChance: 0.25, surgeLook: 10,     // Elite Surge: k = 7 of sectors 2+; 25% elites; affixes debuting by w+10
+  bossHpK: 1.25, bossCdK: 0.8, twinHpK: 0.6,
+  keyFirstClear: 1, paintRungs: [3, 10],
+};
+const RUNG_TEXT = [
+  'Standard expedition',
+  'Threat rises: tougher, harder-hitting, denser',
+  'Elite affixes arrive 8 waves early',
+  'Two elite Brutes escort every sector boss',
+  'One fewer starting charge of each type; supply pods drop no Reroll',
+  'Specials arrive early; boss waves draw more adds',
+  'Elite Surge waves (w18, w28, w38, then every sector)',
+  'Level-ups show one card fewer',
+  'Sector bosses: +25% HP, attack 25% more often',
+  'Elite affixes arrive 16 waves early',
+  'Twin finale: two ultimates at once at wave 40',
+];
+const P3_PAINT_NAME = { 3: 'Ember', 10: 'Apex' };   // ladder paints <ship>.r3 / <ship>.r10 (B owns P3_PAINTS, the swatches and the bake)
+const P3_PAINT_ICON = 'brush';                      // B adds the icon; until then ico() draws a dot (a swatch)
+function ladderParams(rung, mutId) {               // pure: (rung, mutator) → params. Never reads run history.
+  const r = Math.max(0, Math.min(LADDER.MAX, rung | 0));
+  const L = {
+    rung: r, mut: mutId || null,
+    hpK: Math.pow(LADDER.hpStep, r), dmgK: 1 + LADDER.dmgStep * r, rateK: 1 + LADDER.rateStep * r,
+    coinK: 1 + LADDER.coinStep * r, xpK: 1 + LADDER.xpStep * r,
+    affixShift: r >= 9 ? 16 : r >= 2 ? 8 : 0,
+    escorts: r >= 3 ? LADDER.escortN : 0,
+    chargeDelta: r >= 4 ? -1 : 0, podReroll: r < 4,
+    introR5: r >= 5, addsFill: r >= 5 ? LADDER.addsFill : TUNE.bossAddsFill, addsRamp: r >= 5 ? LADDER.addsRamp : 1,
+    surge: r >= 6, handDelta: r >= 7 ? -1 : 0,
+    bossHpK: r >= 8 ? LADDER.bossHpK : 1, bossCdK: r >= 8 ? LADDER.bossCdK : 1,
+    twinFinale: r >= 10,
+    // mutator-only keys (B's P3_MUTATORS use them; rungs leave them neutral)
+    eliteK: 1, eliteCoinK: 1, coinPerKillK: 1, playerHpK: 1, playerDmgK: 1, uniformDraft: false,
+  };
+  const M = mutId && typeof p3bMutatorParams === 'function' ? p3bMutatorParams(mutId) : null;
+  if (M) for (const k in M) {                      // merge: *K keys multiply, shifts / deltas add, booleans OR, unknown keys ignored
+    if (!(k in L) || k === 'rung' || k === 'mut') continue;
+    if (typeof L[k] === 'boolean') L[k] = L[k] || !!M[k];
+    else if (k === 'affixShift' || k === 'handDelta' || k === 'chargeDelta') L[k] += +M[k] || 0;
+    else if (/K$/.test(k)) L[k] *= +M[k] || 1;
+  }
+  return L;
+}
+const LP0 = Object.freeze(ladderParams(0, null));
+const P3_FORCE = { rung: null, mut: null };        // debug / bot override (NOVA.p3.setRung(r, true), B's setMutator(id, true))
+function LPk() { return G.lp || LP0; }             // the params of the run in progress (LP0 before the first run)
+
+// ---- 3.2 director composition (2.3 / 2.4)
+function p3AffixDebut(a, L) {
+  L = L || LPk(); const sh = L.affixShift | 0; if (!sh) return a.debut;
+  let w = Math.max(LADDER.affixFloor[AFFIXES.indexOf(a)] || 5, a.debut - sh);
+  while (isBossWave(w) || isBreather(w)) w++;      // never debut on a boss wave or a breather
+  return w;
+}
+function p3IntroWave(type) {
+  return LPk().introR5 && LADDER.INTRO_R5[type] != null ? LADDER.INTRO_R5[type] : ENEMY_INTRO[type][0];
+}
+function p3IsSurge(w) { return !!LPk().surge && w > BOSS_EVERY && waveInSector(w) === LADDER.surgeK; }   // 18, 28, 38, 48 …
+function p3SurgePool(w) { const o = AFFIXES.filter(a => p3AffixDebut(a) <= w + LADDER.surgeLook); return o.length ? o : [AFFIXES[0]]; }
+// twin finale (rung 10): a seeded pair, never the same boss twice (Overlord+Warden, Warden+Colossus, Colossus+Overlord, Leech+Warden)
+function p3TwinKeys(w, keys) {
+  if (w === EXPEDITION_WAVES && !G.endless && LPk().twinFinale && keys.length === 1)
+    return [keys[0], (keys[0] + 1 + (((G.runSeed || 0) >> 1) & 1)) % ULTRA_BOSSES.length];
+  return keys;
+}
+function p3BossEscorts(b) {                       // rung 3: elite Brutes either side of a SECTOR boss (normal enemies, not bosses)
+  const n = LPk().escorts | 0, p = G.player;
+  if (!n || !b || b.ultra || !p) return 0;
+  const a = Math.atan2(b.y - p.y, b.x - p.x), px = -Math.sin(a), py = Math.cos(a);
+  for (let i = 0; i < n; i++) {
+    const side = i % 2 ? -1 : 1, off = LADDER.escortOff * (1 + (i >> 1));
+    const e = spawnEnemy(G.wave, LADDER.escortType);
+    e.x = b.x + px * off * side; e.y = b.y + py * off * side;
+  }
+  return n;
+}
+function p3PodCharges() { return LPk().podReroll ? CACHE_SRC.P.charges : {}; }   // rung 4: supply pods drop no Reroll
+
+// ---- run log v3 trackers (7.1): per-sector HP floor, sector-boss fights, surge waves
+const P3_BOSS_HITS = { bullet: 1, charge: 1, beam: 1, blast: 1 };   // pattern attacks; contact does not count
+function p3RlStart(sw) {                          // end of rlStart
+  if (!RL) return;
+  RL.minHpS = []; RL.minHpS[sectorOf(sw)] = 1; RL.boss = {}; RL.surge = p3IsSurge(sw) ? 1 : 0;
+}
+function p3WaveStart(w) {                          // announceWave
+  const p = G.player; if (!RL || !p) return;
+  const m = RL.minHpS || (RL.minHpS = []), s = sectorOf(w);
+  if (m[s] == null) m[s] = clamp(p.hp / (p.maxHp || 1), 0, 1);
+  if (p3IsSurge(w)) RL.surge = (RL.surge | 0) + 1;
+}
+function p3BossStart(b) {                         // spawnBoss: opens RL.boss[w]
+  if (!RL || !b || !b.bp) return;
+  if (!RL.boss) RL.boss = {};
+  RL.boss[b.w] = { k: b.bp.key, hit: 0, kill: 0, t: 0, t0: G.time };
+}
+function p3NoteBoss(e) {                          // killEnemy boss branch: closes it
+  if (!RL || !RL.boss || !e || !e.bp) return;
+  const r = RL.boss[e.w]; if (r && !r.kill) { r.kill = 1; r.t = Math.round(G.time - r.t0); }
+}
+function p3NoteHit() {                            // hurtPlayer, right after p.hp -= amount (shield blocks and i-frames are not hits)
+  const p = G.player; if (!RL || !p) return;
+  const m = RL.minHpS || (RL.minHpS = []), s = sectorOf(G.wave), f = clamp(p.hp / (p.maxHp || 1), 0, 1);
+  if (m[s] == null || f < m[s]) m[s] = f;
+  const src = RL_HIT.src;
+  if (src && src.bp && RL.boss && P3_BOSS_HITS[RL_HIT.k]) { const r = RL.boss[src.w]; if (r) r.hit++; }
+}
+
+// ---- run start (startRun, after the G reset and before newPlayer / p2RunStart)
+function p3MutAvailable(id) { return !!id && typeof isUnlocked === 'function' && !!isUnlocked('mutator', id); }
+function p3RunStart(startWave) {
+  const ship = save.ship || 'vanguard';
+  G.rung = P3_FORCE.rung != null ? clamp(P3_FORCE.rung | 0, 0, LADDER.MAX) : p3SelRung(ship);
+  G.mut = P3_FORCE.mut ? P3_FORCE.mut : (p3MutAvailable(save.mutSel) ? save.mutSel : null);
+  G.lp = Object.freeze(ladderParams(G.rung, G.mut));
+  G.metaOn = save.useMeta !== false;
+  G.pure = !G.metaOn && isCleanLoadout() && startWave === 1;
+  G.rule = p3Rule(ship);
+  G.keen = G.rule.critPerCrit ? { cm: G.rule.critPerCrit, non: G.rule.nonCrit } : null;
+  G.orbHpK = G.rule.orbHpK || 0;
+  G.rerollK = G.rule.rerollK || 1;
+  G.p3Unl = []; G.p3Rec = null; G.p3Ch0 = null;
+  p3HudLast = null;
+  if (typeof p3bRunStart === 'function') p3bRunStart();
+}
+
+// ---- 2.5 ladder records and rewards
+function p3LadderOpen() { return ((save.exp && save.exp.clears) | 0) > 0; }
+function p3UnlockedRung(ship) { const c = ((save.ladder || {})[ship] || {}).c || []; let r = 0; while (r < LADDER.MAX && c[r] > 0) r++; return r; }
+function p3SelRung(ship) { return Math.min((save.rungSel || {})[ship] | 0, p3UnlockedRung(ship)); }
+// 6: idempotent normalization of A's save fields (runs at boot after expNorm / expSkipMigrate, before B's p3bNorm)
+function p3Norm() {
+  const int = (v) => (typeof v === 'number' && isFinite(v) && v > 0) ? Math.floor(v) : 0;
+  const arr = (a) => { const o = []; for (let i = 0; i <= LADDER.MAX; i++) o.push(int(Array.isArray(a) ? a[i] : 0)); return o; };
+  save.useMeta = save.useMeta !== false;
+  const old = (save.ladder && typeof save.ladder === 'object' && !Array.isArray(save.ladder)) ? save.ladder : {}, lad = {};
+  for (const k in old) if (!SHIPS[k]) lad[k] = old[k];                   // unknown ships are kept untouched (never lose data)
+  for (const k in SHIPS) { const o = old[k] || {}; lad[k] = { c: arr(o.c), p: arr(o.p) }; }
+  save.ladder = lad;
+  if (save.p3v !== 1) {                            // once: rung-0 history from the expedition records (opens Threat 1)
+    const X = (save.exp && save.exp.ship) || {};
+    for (const k in SHIPS) { const n = int(X[k] && X[k].clears); if (n > lad[k].c[0]) lad[k].c[0] = n; }
+    save.p3v = 1;
+  }
+  const rs = (save.rungSel && typeof save.rungSel === 'object') ? save.rungSel : {}, sel = {};
+  for (const k in SHIPS) sel[k] = Math.min(int(rs[k]), p3UnlockedRung(k));
+  save.rungSel = sel;
+  save.mutSel = typeof save.mutSel === 'string' && save.mutSel ? save.mutSel : null;
+  // B's P3_MUTATORS is still in its TDZ at boot: B's p3bNorm drops an unknown id; p3RunStart re-checks isUnlocked anyway
+  try { if (save.mutSel && typeof p3bMutatorParams === 'function' && !p3bMutatorParams(save.mutSel)) save.mutSel = null; } catch (_) {}
+  const ps = +save.playSec; save.playSec = isFinite(ps) && ps > 0 ? ps : 0;
+}
+function p3OnClear() {                             // expVictory, after save.exp is updated
+  const ship = save.ship || 'vanguard', r = G.rung | 0;
+  const rec = G.p3Rec = { rung: r, mut: G.mut || null, first: false, key: 0, paint: null, paintDue: null, unlocked: null, star: false };
+  if (G.mut) return rec;                           // mutator runs never advance the ladder (they still count in save.exp)
+  if (!save.ladder || !save.ladder[ship]) p3Norm();
+  const L = save.ladder[ship], first = !(L.c[r] > 0);
+  L.c[r] = (L.c[r] | 0) + 1;
+  if (G.pure) { rec.star = !(L.p[r] > 0); L.p[r] = (L.p[r] | 0) + 1; }
+  if (first) {
+    rec.first = true;
+    if (r >= 1) rec.key = grantCrateKeys(LADDER.keyFirstClear);
+    if (LADDER.paintRungs.includes(r)) {
+      const id = ship + '.r' + r;
+      if (typeof grantUnlock === 'function') { if (grantUnlock('paint', id, 'ladder:' + ship + ':' + r)) { rec.paint = id; G.p3Unl.push('paint:' + id); } }
+      else rec.paintDue = id;                      // the entitlement is ladder.c[r] > 0; B's grandfathering grants the paint
+    }
+    if (r < LADDER.MAX) rec.unlocked = r + 1;
+  }
+  persist();
+  return rec;
+}
+
+// ---- results, battle log and records (5.5)
+const p3Esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+function p3MutInfo(id) {                           // B's p3bMutators() → [{ id, name, coin, unlocked, hint, icon? }]
+  if (!id) return null;
+  let m = null;
+  try { if (typeof p3bMutators === 'function') m = (p3bMutators() || []).find(x => x && x.id === id) || null; } catch (_) {}
+  return m || { id, name: String(id), coin: 0, icon: 'skull' };
+}
+function p3MutName(id) { const m = p3MutInfo(id); return m ? m.name : ''; }
+function p3TagsHtml() {                            // #vTags
+  return (G.rung > 0 ? ' <span class="tag bl-rung">THREAT ' + G.rung + '</span>' : '')
+       + (G.mut ? ' <span class="tag bl-mut">' + p3Esc(p3MutName(G.mut)).toUpperCase() + '</span>' : '')
+       + (G.pure ? ' <span class="tag bl-pure">★ PURE</span>' : '');
+}
+function p3VictoryRows(rw) {                       // #vRewards
+  const rec = G.p3Rec || {}, L = LPk(), r = G.rung | 0, shipName = (SHIPS[save.ship] || SHIPS.vanguard).name;
+  const bonus = Math.round((L.coinK - 1) * 100);
+  if (bonus > 0) rw.push(`<li class="dim"><span>${r > 0 ? 'Threat ' + r : p3Esc(p3MutName(G.mut))} bonus <small>coins +${bonus}% (included above)</small></span><b>${ico('coin', 14)} ×${L.coinK.toFixed(2)}</b></li>`);
+  if (G.mut) { rw.push(`<li class="dim"><span>Mutator run <small>the ladder does not advance</small></span><b>${p3Esc(p3MutName(G.mut))}</b></li>`); return rw; }
+  if (rec.first && rec.key) rw.push(`<li class="first"><span>FIRST THREAT ${r} CLEAR</span><b>+${rec.key} ${ico('cratekey', 14)}</b></li>`);
+  if (rec.paint || rec.paintDue) rw.push(`<li class="first"><span>Paint unlocked <small>${P3_PAINT_NAME[r] || 'Paint'} (${shipName})</small></span><b>${ico(P3_PAINT_ICON, 14)}</b></li>`);
+  if (rec.unlocked) rw.push(`<li><span>Threat ${rec.unlocked} unlocked <small>for the ${shipName}</small></span><b>${ico('threat', 14)} ${rec.unlocked}</b></li>`);
+  if (G.pure) rw.push(`<li${rec.star ? ' class="first"' : ''}><span>★ Pure clear <small>${rec.star ? 'a new star on the ladder grid' : 'coin upgrades and relics off'}</small></span><b>★</b></li>`);
+  return rw;
+}
+function p3ResultsLine() {                         // #goRung under the results h2: "THREAT 3 · HORDE · ★ PURE", empty at rung 0
+  const el = $('goRung'); if (!el) return;
+  const parts = [];
+  if (G.rung > 0) parts.push('THREAT ' + G.rung);
+  if (G.mut) parts.push(p3MutName(G.mut).toUpperCase());
+  if (G.pure) parts.push('★ PURE');
+  el.textContent = parts.join(' · ');
+  el.classList.toggle('hidden', !parts.length);
+}
+function p3LogTag(r) {                             // battle-log tags through expLogTag
+  if (!r) return '';
+  return ((r.r | 0) > 0 ? ' <span class="tag bl-rung">R' + (r.r | 0) + '</span>' : '')
+       + (r.m ? ' <span class="tag bl-mut">' + p3Esc(p3MutName(r.m)).toUpperCase() + '</span>' : '')
+       + (r.pu ? ' <span class="tag bl-pure">PURE</span>' : '');
+}
+function p3RecordCard() {                          // expRecordCards: "Highest Threat · R4 Bastion"
+  let best = 0, ship = '';
+  for (const k in SHIPS) {
+    const c = ((save.ladder || {})[k] || {}).c || [];
+    for (let r = LADDER.MAX; r > best; r--) if (c[r] > 0) { best = r; ship = SHIPS[k].name; break; }
+  }
+  return ['threat', 'Highest Threat', best ? 'R' + best + ' <small class="sc-sub">' + ship + '</small>' : '—'];
+}
+
+// ---- run log v3 fields (7.1), written by rlFinish
+function p3RunLogFields() {
+  if (!RL) return {};
+  const p = G.player || {}, c0 = G.p3Ch0 || {}, r2 = (x) => Math.round((+x || 0) * 100) / 100, m = RL.minHpS || [], boss = {}, minHpS = [];
+  for (const w in (RL.boss || {})) { const b = RL.boss[w]; boss[w] = { k: b.k, hit: b.hit | 0, kill: b.kill | 0, t: b.t | 0 }; }
+  for (let i = 0; i < m.length; i++) minHpS.push(m[i] == null ? null : r2(m[i]));
+  return {
+    rung: G.rung | 0, mut: G.mut || null, meta: G.metaOn === false ? 0 : 1, pure: G.pure ? 1 : 0,
+    rule: (G.rule || p3Rule()).id, hand: p3HandSize(), ch0: { b: c0.banish | 0, l: c0.lock | 0, s: c0.skip | 0, r: c0.reroll | 0 },
+    minHpS, boss, ultT: G.cleared && RL.finT != null && G.clearTime != null ? Math.round((G.clearTime - RL.finT) * 10) / 10 : undefined,
+    crit: r2(p.crit), surge: RL.surge | 0, unl: (G.p3Unl || []).slice(),
+  };
+}
+
+// ---- choices (menu row, Run Setup sheet, Loadout toggle)
+function p3SetRung(r) {
+  const ship = save.ship || 'vanguard';
+  if (!save.rungSel || typeof save.rungSel !== 'object') save.rungSel = {};
+  save.rungSel[ship] = clamp(r | 0, 0, p3UnlockedRung(ship));
+  persist(); p3Refresh();
+}
+function p3SetMutator(id) { save.mutSel = id && p3MutAvailable(id) ? id : null; persist(); p3Refresh(); }
+function p3SetMeta(on) { save.useMeta = !!on; persist(); p3Refresh(); if (G.state === 'menu' && p3Vis('stats')) renderStats('base'); }
+function cycleRung(dir) { const ship = save.ship || 'vanguard'; p3SetRung(clamp(p3SelRung(ship) + (dir | 0), 0, p3UnlockedRung(ship))); }
+const p3Vis = (id) => { const el = $(id); return !!el && !el.classList.contains('hidden'); };
+function p3Refresh() { renderRungSelect(); if (p3Vis('runSetup')) renderRunSetup(); }
+
+// ---- 5.1 menu row #rungSelect (under #waveSelect; shown once the ladder is open)
+function renderRungSelect() {
+  const wrap = $('rungSelect'); if (!wrap) return;
+  const open = p3LadderOpen();
+  if (wrap.classList.contains('hidden') === open) heroState.dirty = true;
+  wrap.classList.toggle('hidden', !open);
+  if (!open) return;
+  const ship = save.ship || 'vanguard', name = (SHIPS[ship] || SHIPS.vanguard).name;
+  const un = p3UnlockedRung(ship), r = p3SelRung(ship), mut = p3MutAvailable(save.mutSel) ? p3MutInfo(save.mutSel) : null;
+  const L = ladderParams(r, mut ? mut.id : null), pure = save.useMeta === false, set = (id, v) => { const el = $(id); if (el) el.innerHTML = v; };
+  set('rungVal', (r > 0 ? 'Threat <b>' + r + '</b>' : '<b>Standard</b>') + (pure ? ' <i class="rs-pure">★ PURE</i>' : ''));
+  let line;
+  if (un === 0) line = 'Clear with ' + name + ' to unlock Threat 1';
+  else if (mut) line = p3Esc(mut.name).toUpperCase() + (mut.coin ? ' · +' + Math.round(mut.coin * 100) + '% ' + ico('coin', 11) : '');
+  else if (r > 0) line = 'HP ×' + L.hpK.toFixed(2) + ' · +' + Math.round((L.coinK - 1) * 100) + '% ' + ico('coin', 11);
+  else line = 'Threat 1' + (un > 1 ? '-' + un : '') + ' unlocked for the ' + name;
+  set('rungSub', line);
+  const dn = $('rungDown'), up = $('rungUp');
+  if (dn) dn.disabled = r <= 0;
+  if (up) up.disabled = r >= un;
+  wrap.classList.toggle('locked', un === 0);
+}
+
+// ---- 5.2 Run Setup sheet #runSetup (B fills the mutator chips through p3bMutators)
+function renderRunSetup() {
+  const ship = save.ship || 'vanguard', sh = SHIPS[ship] || SHIPS.vanguard, set = (id, v) => { const el = $(id); if (el) el.innerHTML = v; };
+  set('rsTitle', ico('threat', 20) + ' Run Setup · ' + sh.name);
+  set('rsRule', p3RuleLine(ship));
+  const un = p3UnlockedRung(ship), sel = p3SelRung(ship), lad = (save.ladder || {})[ship] || { c: [], p: [] }, open = p3LadderOpen();
+  const rows = [];
+  for (let r = 0; r <= LADDER.MAX; r++) {
+    const L = ladderParams(r, null), locked = r > un, cl = lad.c[r] | 0, st = lad.p[r] | 0;
+    const stats = r === 0 ? 'HP ×1.00 · the base expedition'
+      : 'HP ×' + L.hpK.toFixed(2) + ' · dmg +' + Math.round((L.dmgK - 1) * 100) + '% · ' + ico('coin', 11) + ' +' + Math.round((L.coinK - 1) * 100) + '%';
+    let status = '';
+    if (locked) status = `<span class="rs-lock">${ico('lock', 12)} ${!open ? 'Clear W40' : 'Clear ' + (r === 1 ? 'Standard' : r - 1)}</span>`;
+    else {
+      if (cl) status += `<span class="rs-ok">✓ ${cl}</span>`;
+      if (st) status += '<span class="rs-star">★</span>';
+      if (!cl && r >= 1) status += `<span class="rs-key" title="+1 Crate Key on the first clear">${ico('cratekey', 14)}</span>`;
+    }
+    if (LADDER.paintRungs.includes(r) && !cl) status += `<span class="rs-paint" title="${P3_PAINT_NAME[r]} paint on the first clear">${ico(P3_PAINT_ICON, 13)}</span>`;
+    rows.push(`<button type="button" class="rs-row${r === sel ? ' sel' : ''}${locked ? ' locked' : ''}" data-r="${r}"><span class="rs-radio"></span>`
+      + `<span class="rs-n">${r}</span><span class="rs-txt"><b>${r === 0 ? 'Standard' : RUNG_TEXT[r]}</b><small>${stats}</small></span><span class="rs-st">${status}</span></button>`);
+  }
+  set('rsRungs', rows.join(''));
+  const muts = typeof p3bMutators === 'function' ? (p3bMutators() || []) : [];
+  const cur = p3MutAvailable(save.mutSel) ? save.mutSel : null;
+  set('rsMuts', !muts.length ? '<p class="rs-note">Mutators unlock on the Board.</p>'
+    : [{ id: '', name: 'None', unlocked: true }].concat(muts).map(m => {
+        const on = (m.id || null) === cur, lk = !m.unlocked;
+        return `<button type="button" class="rs-chip${on ? ' sel' : ''}${lk ? ' locked' : ''}" data-mut="${p3Esc(m.id || '')}">`
+          + (lk ? ico('lock', 12) + ' ' + p3Esc(m.name) + (m.hint ? ' · ' + p3Esc(m.hint) : '') : p3Esc(m.name) + (m.coin ? ' +' + Math.round(m.coin * 100) + '%' : '')) + '</button>';
+      }).join(''));
+  const mt = $('rsMeta'); if (mt) mt.checked = save.useMeta !== false;
+}
+
+// ---- 5.3 HUD #rungTag (inside the wave chip): "R3" + mutator icon + ★; hidden at rung 0 with no mutator
+let p3HudLast = null;
+function p3HudTick() {                             // expHudTick (every HUD update; cached)
+  const r = G.rung | 0, key = r + '|' + (G.mut || '') + '|' + (G.pure ? 1 : 0);
+  if (key === p3HudLast) return;
+  p3HudLast = key;
+  const el = $('rungTag'); if (!el) return;
+  const on = r > 0 || !!G.mut;
+  el.classList.toggle('hidden', !on);
+  if (!on) return;
+  const mi = G.mut ? p3MutInfo(G.mut) : null;
+  el.innerHTML = (r > 0 ? 'R' + r : '') + (mi ? ico(mi.icon || 'skull', 12) : '') + (G.pure ? '<i>★</i>' : '');
+}
+
+// ---- 5.6 Loadout: rule line, meta toggle state, the 5×10 ladder grid
+const P3_SHIP_ABBR = { vanguard: 'VG', reaper: 'RP', bastion: 'BS', specter: 'SP', sovereign: 'SV' };
+function renderLadderGrid() {
+  const g = $('ladderGrid'); if (!g) return;
+  let cleared = 0, stars = 0, total = 0;
+  const head = '<div class="lg-row lg-cols"><span class="lg-ship"></span>' + RUNG_TEXT.slice(1).map((_, i) => `<span class="lg-n">${i + 1}</span>`).join('') + '</div>';
+  const rows = [head];
+  for (const k in SHIPS) {
+    total += LADDER.MAX;
+    const L = (save.ladder || {})[k] || { c: [], p: [] }, ab = P3_SHIP_ABBR[k] || k.slice(0, 2).toUpperCase();
+    for (let r = 1; r <= LADDER.MAX; r++) { if (L.c[r] > 0) cleared++; if (L.p[r] > 0) stars++; }
+    const lbl = `<span class="lg-ship${k === save.ship ? ' cur' : ''}" title="${SHIPS[k].name}">${ab}</span>`;
+    if (!save.ships.includes(k)) { rows.push(`<div class="lg-row">${lbl}<span class="lg-locked">${ico('lock', 12)} ${SHIPS[k].name} not owned</span></div>`); continue; }
+    const un = p3UnlockedRung(k);
+    let cells = '';
+    for (let r = 1; r <= LADDER.MAX; r++) {
+      const cl = L.c[r] > 0, st = L.p[r] > 0, op = !cl && r <= un;
+      cells += `<span class="lg-cell ${cl ? 'clear' : op ? 'open' : 'locked'}${st ? ' star' : ''}${!cl && LADDER.paintRungs.includes(r) ? ' paint' : ''}" data-ship="${k}" data-r="${r}" title="Threat ${r}"></span>`;
+    }
+    rows.push(`<div class="lg-row">${lbl}${cells}</div>`);
+  }
+  g.innerHTML = rows.join('')
+    + `<p class="lg-legend"><span><i class="lg-cell clear"></i> cleared</span><span><i class="lg-cell open"></i> unlocked</span><span><i class="lg-cell locked"></i> locked</span>`
+    + `<span>★ pure clear</span><span><i class="lg-cell paint locked"></i> paint</span><span><i class="lg-dot"></i> first-clear key</span></p>`;
+  const hd = $('ladderHead');
+  if (hd) hd.innerHTML = ico('threat', 15) + ' Threat Ladder · ' + cleared + '/' + total + ' cleared' + (stars ? ' · ★ ' + stars : '');
+}
+function p3CellToast(ship, r) {
+  const L = (save.ladder || {})[ship] || { c: [], p: [] }, cl = L.c[r] | 0, un = p3UnlockedRung(ship), nm = (SHIPS[ship] || {}).name || ship;
+  const rew = [cl ? 'cleared ×' + cl + (L.p[r] > 0 ? ' · ★ pure' : '') : r <= un ? 'first clear: +1 ' + ico('cratekey', 13) : 'locked · clear ' + (r === 1 ? 'Standard' : 'Threat ' + (r - 1)) + ' first'];
+  if (LADDER.paintRungs.includes(r)) rew.push(P3_PAINT_NAME[r] + ' paint');
+  toast(ico('threat', 15) + ' <b>' + nm + ' · Threat ' + r + '</b> — ' + RUNG_TEXT[r] + '<br><small>' + rew.join(' · ') + '</small>', 2600);
+}
+function p3StatsExtras(live) {                     // renderStats: rule line, pure note, toggles, grid
+  const list = $('compList'), rule = live && G.rule ? G.rule : p3Rule(save.ship);
+  if (list) list.insertAdjacentHTML('afterbegin', `<p class="ship-rule comp-rule">${ico(rule.icon, 13)} <b>${rule.name}</b> · ${rule.desc} <i>${rule.trade}</i></p>`
+    + (!live && save.useMeta === false ? `<div class="comp-row c-pure"><span class="ic">★</span><span class="nm">Pure run: coin upgrades &amp; relics off</span><span class="tag">PURE</span></div>` : ''));
+  const mt = $('metaToggle'), rt = $('relicToggle'), off = save.useMeta === false;
+  if (mt) mt.checked = !off;
+  if (rt) { rt.disabled = off; const row = rt.closest ? rt.closest('label') : null; if (row) row.classList.toggle('disabled', off); }
+  renderLadderGrid();
+}
+
+// ---- wiring (null-safe) + boot normalization
+(function p3Wire() {
+  const on = (id, ev, fn) => { const el = $(id); if (el) el.addEventListener(ev, fn); };
+  on('rungDown', 'click', () => cycleRung(-1));
+  on('rungUp', 'click', () => cycleRung(1));
+  on('rungSetupBtn', 'click', () => { renderRunSetup(); show('runSetup'); });
+  on('rsRungs', 'click', (e) => {
+    const b = e.target && e.target.closest ? e.target.closest('[data-r]') : null; if (!b) return;
+    const r = +b.dataset.r, ship = save.ship || 'vanguard';
+    if (r > p3UnlockedRung(ship)) { toast(ico('lock', 14) + ' Clear ' + (r === 1 ? 'the expedition' : 'Threat ' + (r - 1)) + ' with the ' + (SHIPS[ship] || SHIPS.vanguard).name + ' first', 1700); return; }
+    p3SetRung(r); SFX.buy();
+  });
+  on('rsMuts', 'click', (e) => {
+    const b = e.target && e.target.closest ? e.target.closest('[data-mut]') : null; if (!b) return;
+    const id = b.dataset.mut || null;
+    if (id && !p3MutAvailable(id)) { toast(ico('lock', 14) + ' ' + p3Esc((p3MutInfo(id) || {}).hint || 'Unlock it on the Board'), 1600); return; }
+    p3SetMutator(id); SFX.buy();
+  });
+  on('rsMeta', 'change', (e) => p3SetMeta(e.target.checked));
+  on('metaToggle', 'change', (e) => p3SetMeta(e.target.checked));
+  on('ladderGrid', 'click', (e) => { const c = e.target && e.target.closest ? e.target.closest('[data-r]') : null; if (c) p3CellToast(c.dataset.ship, +c.dataset.r); });
+})();
+p3Norm();
+persist();
+function novaPhase3AExports() {
+  if (!window.NOVA) return;
+  NOVA.p3 = {
+    SHIP_RULES, LADDER, RUNG_TEXT, ladderParams, lp: () => LPk(),
+    hpScale: (w, rung, mut) => hpMult(w) * ladderParams(rung, mut).hpK, dmgScale: (w, rung, mut) => dmgMult(w) * ladderParams(rung, mut).dmgK,
+    affixDebut: (i, rung, mut) => p3AffixDebut(AFFIXES[i], ladderParams(rung, mut)), introWave: p3IntroWave, isSurge: p3IsSurge,
+    unlockedRung: p3UnlockedRung, ladder: () => JSON.parse(JSON.stringify(save.ladder)),
+    setRung: (r, force) => { if (force) P3_FORCE.rung = r == null ? null : r; else p3SetRung(r); },   // force: bot / tests, bypasses the unlock check
+    setMeta: p3SetMeta, handSize: p3HandSize, chargeStart: p3ChargeStart, chargeCap: p3ChargeCap,
+    state: () => ({ rung: G.rung, mut: G.mut, pure: !!G.pure, rule: G.rule && G.rule.id, hand: p3HandSize(), surge: p3IsSurge(G.wave) }),
+    // test / tool extras
+    P3_FORCE, norm: p3Norm, selRung: p3SelRung, setMutator: p3SetMutator, surgePool: p3SurgePool, twinKeys: p3TwinKeys,
+    runLogFields: p3RunLogFields, renderRunSetup, renderLadderGrid, renderRungSelect,
+  };
+}
+// ===== end PHASE 3 · A =====
 
 // ================================================================== wire up
 $('playBtn').onclick    = () => { startRun(); };
@@ -4915,6 +5425,8 @@ window.NOVA = {
 novaPhase0Exports();
 novaPhase1aExports();
 novaPhase2AExports();
+novaPhase3AExports();
+if (typeof novaPhase3BExports === 'function') novaPhase3BExports();
 // store-pivot debug/test handles (Phase 0 B) — separate from the NOVA literal on purpose
 Object.assign(window.NOVA, {
   migrateSave, SAVE_KEY, SAVE_KEY_V1, SAVE_BACKUP_KEY, SPEEDS, gameSpeedMult, curSpeedIdx, cycleGameSpeed, speedTopOwned, COIN_YIELD,

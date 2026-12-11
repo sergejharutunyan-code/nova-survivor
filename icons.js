@@ -69,6 +69,7 @@ const P = {
   nut:'<path d="M12 4.5l6.5 3.8v7.4L12 19.5 5.5 15.7V8.3z" fill="currentColor" opacity=".14"/><path d="M12 4.5l6.5 3.8v7.4L12 19.5 5.5 15.7V8.3z"/><circle cx="12" cy="12" r="3"/>',
   book:'<path d="M5 5.2A2.2 2.2 0 0 1 7.2 3H19v15.5H7.2A2.2 2.2 0 0 0 5 20.7z" fill="currentColor" opacity=".12"/><path d="M5 5.2A2.2 2.2 0 0 1 7.2 3H19v15.5H7.2A2.2 2.2 0 0 0 5 20.7z"/><path d="M5 18.5A2.2 2.2 0 0 1 7.2 16.3H19"/>',
   ad:'<rect x="3.5" y="5" width="17" height="12" rx="2" fill="currentColor" opacity=".14"/><rect x="3.5" y="5" width="17" height="12" rx="2"/><path d="M10.3 8.5l4 2.5-4 2.5z" fill="currentColor" stroke="none"/><path d="M9 20h6"/>',
+  threat:'<path d="M5.5 20l6.5-4.6 6.5 4.6z" fill="currentColor" opacity=".18"/><path d="M5.5 20l6.5-4.6 6.5 4.6"/><path d="M5.5 14l6.5-4.6 6.5 4.6" opacity=".75"/><path d="M5.5 8l6.5-4.6 6.5 4.6" opacity=".5"/>',   // Phase 3 · A: Threat ladder (stacked chevrons)
   dot:'<circle cx="12" cy="12" r="6" fill="currentColor" stroke="none"/>',
 };
 function ico(name, size = 20) {
