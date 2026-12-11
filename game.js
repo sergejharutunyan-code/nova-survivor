@@ -5276,7 +5276,7 @@ function renderLadderGrid() {
     + `<p class="lg-legend"><span><i class="lg-cell clear"></i> cleared</span><span><i class="lg-cell open"></i> unlocked</span><span><i class="lg-cell locked"></i> locked</span>`
     + `<span>★ pure clear</span><span><i class="lg-cell paint locked"></i> paint</span><span><i class="lg-dot"></i> first-clear key</span></p>`;
   const hd = $('ladderHead');
-  if (hd) hd.innerHTML = ico('threat', 15) + ' Threat Ladder · ' + cleared + '/' + total + ' cleared' + (stars ? ' · ★ ' + stars : '');
+  if (hd) hd.innerHTML = ico('threat', 15) + ' Threat Ladder <span class="lg-count">' + cleared + '/' + total + ' cleared' + (stars ? ' · ★ ' + stars : '') + '</span>';
 }
 function p3CellToast(ship, r) {
   const L = (save.ladder || {})[ship] || { c: [], p: [] }, cl = L.c[r] | 0, un = p3UnlockedRung(ship), nm = (SHIPS[ship] || {}).name || ship;

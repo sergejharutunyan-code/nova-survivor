@@ -937,6 +937,7 @@ h2 .go-sub{display:block;font-size:.46em;letter-spacing:.2em;color:var(--dim);fo
 /* Run Setup sheet: full-screen on phones (the overlay scrolls), a centred 560 px modal on desktop */
 #runSetup{z-index:32;justify-content:flex-start;}
 .rs-card{width:min(560px,100%);gap:8px;align-items:stretch;text-align:left;padding:16px 14px 14px;}
+.rs-card > *{flex:0 0 auto;}
 .rs-head{display:flex;align-items:center;justify-content:space-between;gap:10px;}
 .rs-head h2{font-size:clamp(17px,5vw,22px);display:flex;align-items:center;gap:8px;text-align:left;margin:0;line-height:1.15;}
 .rs-x{flex:0 0 auto;font-size:15px;}
@@ -1015,3 +1016,4 @@ h2 .go-sub{display:block;font-size:.46em;letter-spacing:.2em;color:var(--dim);fo
   .lg-legend{flex-wrap:nowrap;}
 }
 .relic-toggle.disabled{opacity:.45;cursor:default;}
+.lg-count{letter-spacing:.06em;white-space:nowrap;color:var(--txt);}
