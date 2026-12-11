@@ -658,10 +658,30 @@ function eye(P, x, y, rx, ry, hue, core, rot, hotA) {
   P.dome(x, y, rx, ry, Math.min(rx, ry) * 0.7, rot || 0, 0.5);
 }
 
+// ===== PHASE 3 · B: paints =====
+// Ship accents read accOr(default). withAcc(hex, fn) overrides the accent while fn bakes a painted key; paintKey(baseKey,
+// paintId, hex) lazily registers the DEFS / REC / cache entry '<baseKey>@<paintId>' cloned from the base def with its draw
+// wrapped. Painted keys are deferred keys: baked on first draw (or by prewarm / drawHero) and released like any ship.
+let ACC_OVR = null;
+function accOr(hex) { return ACC_OVR || hex; }
+function withAcc(hex, fn) { const prev = ACC_OVR; ACC_OVR = hex; try { return fn(); } finally { ACC_OVR = prev; } }
+function paintKey(baseKey, paintId, hex) {
+  const key = baseKey + '@' + paintId;
+  if (REC[key]) return key;
+  const base = DEFS[baseKey];
+  if (!base || !base.draw || !/^#[0-9a-f]{6}$/i.test(hex || '')) return baseKey;
+  const def = DEFS[key] = Object.assign({}, base, { draw: (P, S) => withAcc(hex, () => base.draw(P, S)) });
+  DEFER[key] = 1;
+  REC[key] = { key, def, S: 0, pad: 1, base: null, M: null, mask: null, shadowC: null, frames: null, sym: def.rot ? (def.rot.sym || 1) : 1 };
+  Object.defineProperty(cache, key, { get: () => bakeKey(key).base, enumerable: true, configurable: true });
+  return key;
+}
+// ===== end PHASE 3 · B: paints =====
+
 // ================================================================ PLAYER SHIPS (Nova Fleet, gunmetal + livery)
 // ---- 1) Vanguard — balanced interceptor, swept wings, ice-cyan livery
 function drawVanguard(P) {
-  const ACC = '#5fe3ff';
+  const ACC = accOr('#5fe3ff');
   P.part(bothP([[0.18, 0.50], [0.46, 0.70], [0.47, 0.80], [0.20, 0.78]]), { c: HULL.c, m: MAT.gun, h: { lin: [0.2, 0, 0.47, 0, 0.18, 0.07] }, seam: 0.016 });
   const wing = [[0.14, -0.22], [0.80, 0.34], [0.93, 0.42], [0.93, 0.56], [0.22, 0.56]];
   P.part(bothP(wing), { c: HULL.b, m: MAT.gun, h: { lin: [0.14, 0, 0.93, 0, 0.30, 0.06] }, seam: 0.018 });
@@ -697,7 +717,7 @@ function drawVanguard(P) {
 
 // ---- 2) Reaper — glass cannon: needle fuselage, forward-swept scythe blades, crimson livery
 function drawReaper(P) {
-  const ACC = '#ff3b5c';
+  const ACC = accOr('#ff3b5c');
   // scythe blades (root aft, tips sweep forward)
   const blade = [[0.10, 0.66], [0.40, 0.62], [0.72, 0.42], [0.90, 0.06], [0.97, -0.46], [0.84, -0.20], [0.66, 0.04], [0.40, 0.20], [0.10, 0.22]];
   P.part(smoothP(blade), { c: HULL.b, m: MAT.gun, h: { lin: [0.10, 0.4, 0.97, -0.46, 0.30, 0.05] }, seam: 0.018 });
@@ -725,7 +745,7 @@ function drawReaper(P) {
 
 // ---- 3) Bastion — fortress: armoured brick hull, side pods with turrets, amber hazard livery
 function drawBastion(P) {
-  const ACC = '#ffb03a';
+  const ACC = accOr('#ffb03a');
   // side pods + pylons
   for (const sx of [-1, 1]) {
     P.part(rrectP(sx * 0.62 - 0.08, -0.12, 0.16, 0.38, 0.04), { c: HULL.d, m: MAT.gun, h: 0.16, seam: 0.012 });
@@ -763,7 +783,7 @@ function drawBastion(P) {
 
 // ---- 4) Specter — stealth flying wing, sharp facets, emerald livery
 function drawSpecter(P) {
-  const ACC = '#3dffa8', G1 = '#5d6676', G2 = '#4f5868', G3 = '#434b5a', M = [0.45, 0.52, 0.10];
+  const ACC = accOr('#3dffa8'), G1 = '#5d6676', G2 = '#4f5868', G3 = '#434b5a', M = [0.45, 0.52, 0.10];
   const N = [0, -0.92], R1 = [0, 0.06], R2 = [0, 0.58], S1 = [0.26, -0.08], S2 = [0.28, 0.40], T = [0.99, 0.38],
         E1 = [0.86, 0.52], E2 = [0.62, 0.38], E3 = [0.44, 0.58], E4 = [0.22, 0.44];
   const hN = 0.36, hR1 = 0.56, hR2 = 0.36, hS1 = 0.34, hS2 = 0.28, hT = 0.04, hE = 0.10;
@@ -797,7 +817,7 @@ function drawSpecter(P) {
 
 // ---- 5) Sovereign — flagship: long majestic hull, ivory panels, royal-gold trim, four engines
 function drawSovereign(P) {
-  const GOLD = '#ffd36b', IV = '#e9e2d2';
+  const GOLD = accOr('#ffd36b'), IV = '#e9e2d2';
   // wings + forward winglets
   const wing = [[0.16, -0.12], [0.58, 0.20], [0.88, 0.50], [0.86, 0.62], [0.22, 0.54]];
   P.part(bothP(wing), { c: HULL.b, m: MAT.gun, h: { lin: [0.16, 0, 0.88, 0, 0.30, 0.06] }, seam: 0.016 });
@@ -1536,7 +1556,7 @@ function stats() {
 }
 const keys = () => Object.keys(cache);
 const isRotating = key => !!(REC[key] && REC[key].def.rot);
-window.Sprites = { draw, drawMask, drawShip, drawHero, shadow, castShadow, drawThrust, engines, prewarm, prewarmHero, release,
+window.Sprites = { draw, drawMask, drawShip, drawHero, shadow, castShadow, drawThrust, engines, prewarm, prewarmHero, release, paintKey, accOr, withAcc,
                    keys, isRotating, stats, _cache: cache, _log: BAKE_LOG, _bakeStages: bakeStages, _REC: REC, _DEFS: DEFS, _HERO: HERO,
                    _buildMaps: buildMaps, _renderFrame: renderFrame, _bakeDims: bakeDims };
 })();

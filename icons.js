@@ -70,6 +70,7 @@ const P = {
   book:'<path d="M5 5.2A2.2 2.2 0 0 1 7.2 3H19v15.5H7.2A2.2 2.2 0 0 0 5 20.7z" fill="currentColor" opacity=".12"/><path d="M5 5.2A2.2 2.2 0 0 1 7.2 3H19v15.5H7.2A2.2 2.2 0 0 0 5 20.7z"/><path d="M5 18.5A2.2 2.2 0 0 1 7.2 16.3H19"/>',
   ad:'<rect x="3.5" y="5" width="17" height="12" rx="2" fill="currentColor" opacity=".14"/><rect x="3.5" y="5" width="17" height="12" rx="2"/><path d="M10.3 8.5l4 2.5-4 2.5z" fill="currentColor" stroke="none"/><path d="M9 20h6"/>',
   threat:'<path d="M5.5 20l6.5-4.6 6.5 4.6z" fill="currentColor" opacity=".18"/><path d="M5.5 20l6.5-4.6 6.5 4.6"/><path d="M5.5 14l6.5-4.6 6.5 4.6" opacity=".75"/><path d="M5.5 8l6.5-4.6 6.5 4.6" opacity=".5"/>',   // Phase 3 · A: Threat ladder (stacked chevrons)
+  brush:'<path d="M19.6 3.6l-8.9 8.9 2.2 2.2 8.9-8.9z" fill="currentColor" opacity=".18"/><path d="M19.6 3.6l-8.9 8.9 2.2 2.2 8.9-8.9"/><path d="M10.4 13.1c-2.4-.4-4.3 1-4.6 3.3-.2 1.5-.9 2.6-2.3 3.4 3.4.8 6.9.3 8.1-2.2.6-1.3.4-2.7-1.2-4.5z" fill="currentColor" opacity=".55"/>',   // Phase 3 · B: paints
   dot:'<circle cx="12" cy="12" r="6" fill="currentColor" stroke="none"/>',
 };
 function ico(name, size = 20) {

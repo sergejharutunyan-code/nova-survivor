@@ -86,7 +86,7 @@
           <button id="playBtn" class="btn primary big"><span class="i" data-ico="play" data-size="20"></span> <span class="b-label">PLAY</span></button>
           <div class="menu-grid">
             <button id="hangarBtn" class="btn tile"><span class="i" data-ico="rocket" data-size="20"></span><span class="t-label">Hangar</span><span id="shipTag" class="lvltag"></span></button>
-            <button id="goalsBtn" class="btn tile"><span class="i" data-ico="quests" data-size="20"></span><span class="t-label">Missions</span><span class="t-sub">Daily · Lifetime</span><span id="goalsBadge" class="badge hidden"></span></button>
+            <button id="goalsBtn" class="btn tile"><span class="i" data-ico="quests" data-size="20"></span><span class="t-label">Missions</span><span class="t-sub">Daily · Board</span><span id="goalsBadge" class="badge hidden"></span></button>
             <button id="statsBtn" class="btn tile"><span class="i" data-ico="stats" data-size="20"></span><span class="t-label">Loadout</span><span class="t-sub">Stats · Records</span></button>
             <button id="metaBtn" class="btn tile"><span class="i" data-ico="upgrades" data-size="20"></span><span class="t-label">Upgrades</span><span class="t-sub">Permanent</span><span id="metaBadge" class="badge hidden">!</span></button>
           </div>
@@ -206,10 +206,13 @@
       <div id="metaQty" class="qty-row"></div>
       <div id="metaList" class="shop-list"></div>
 
+      <h3 class="shop-section" id="rackHead"><span class="i" data-ico="chest" data-size="15"></span> Charge Rack · +1 starting charge per slot</h3>
+      <div id="rackList" class="shop-list"></div>
+
       <h3 class="shop-section"><span class="i" data-ico="fastforward" data-size="15"></span> Wave Skip · start later (unlock by reaching the wave)</h3>
       <div id="skipList" class="shop-list"></div>
 
-      <h3 class="shop-section"><span class="i" data-ico="beam" data-size="15"></span> Special Weapons · unlocked via Missions</h3>
+      <h3 class="shop-section"><span class="i" data-ico="beam" data-size="15"></span> Special Weapons · unlock via Missions, variants for coins</h3>
       <div id="weaponCodex" class="shop-list"></div>
 
       <h3 class="shop-section"><span class="i" data-ico="starburst" data-size="15"></span> Evolution Codex · recipes found in caches</h3>
@@ -256,6 +259,7 @@
         <button class="tab active" data-tab="chal">Daily <span class="badge tab-badge hidden" id="tabBadgeChal"></span></button>
         <button class="tab" data-tab="quest">Lifetime <span class="badge tab-badge hidden" id="tabBadgeQuest"></span></button>
         <button class="tab" data-tab="mastery">Mastery <span class="badge tab-badge hidden" id="tabBadgeMastery"></span></button>
+        <button class="tab" data-tab="board">Board <span class="badge tab-badge hidden" id="tabBadgeBoard"></span></button>
       </div>
       <div id="chalPane" class="goal-pane">
         <p class="pane-sub"><span class="i" data-ico="refresh" data-size="14"></span> New set every day · resets in <b id="chalReset">…</b></p>
@@ -268,6 +272,10 @@
       <div id="masteryPane" class="goal-pane hidden">
         <p class="pane-sub">One-time achievements tied to your weapons &amp; ships.</p>
         <div id="masteryList" class="goal-list"></div>
+      </div>
+      <div id="boardPane" class="goal-pane hidden">
+        <p class="pane-sub">Feats unlock new content: modules, cards, mutators and paints. A tier opens once 3 feats of the tier before it are done. Feats never expire.</p>
+        <div id="boardList" class="board-list"></div>
       </div>
       <button class="btn close" data-close="goals"><span class="i" data-ico="back" data-size="16"></span> Back</button>
     </div>

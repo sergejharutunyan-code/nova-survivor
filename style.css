@@ -1017,3 +1017,63 @@ h2 .go-sub{display:block;font-size:.46em;letter-spacing:.2em;color:var(--dim);fo
 }
 .relic-toggle.disabled{opacity:.45;cursor:default;}
 .lg-count{letter-spacing:.06em;white-space:nowrap;color:var(--txt);}
+
+/* =====================================================================
+   PHASE 3 · B — Missions Board tab, Charge Rack, respec, special-weapon variants, Hangar paints, codex locks
+   ===================================================================== */
+.ic-brush{color:#ff8fd8;}
+/* four Missions tabs fit 360 px: tighter tracking, smaller badges */
+#goals .tabs .tab{min-width:0;}
+@media (max-width:480px){
+  #goals .tabs .tab{font-size:12px;letter-spacing:.05em;padding:10px 2px;gap:3px;}
+  #goals .tabs .tab-badge{min-width:16px;height:16px;padding:0 4px;font-size:10px;margin-left:0;}
+}
+/* Board */
+.board-list{display:flex;flex-direction:column;gap:14px;width:100%;}
+.board-tier{display:flex;flex-direction:column;gap:8px;}
+.board-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:2px 2px 0;
+  font-family:var(--font-display);font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);}
+.board-head b{color:var(--txt);font-weight:700;}
+.board-head small{font-size:11px;letter-spacing:.06em;text-transform:none;color:var(--faint);display:inline-flex;align-items:center;gap:4px;}
+.board-feats{display:flex;flex-direction:column;gap:8px;}
+.board-tier.locked .goal-item{opacity:.55;}
+.goal-item.feat .info h4{display:flex;align-items:center;gap:6px;}
+.goal-item.feat .qsub{margin:2px 0 6px;}
+.goal-item.feat.ready{border-color:rgba(61,220,151,.45);}
+.goal-item.feat button{min-width:84px;}
+.goal-item.feat button.claimable{color:#062014;background:linear-gradient(180deg,#5ef0a8,#2bb37c);border-color:rgba(160,255,210,.6);}
+.feat-rw{display:inline-flex;align-items:center;flex-wrap:wrap;gap:4px;max-width:100%;padding:3px 8px;border-radius:8px;font-size:11.5px;font-weight:600;
+  color:var(--txt);background:rgba(255,255,255,.05);border:1px solid var(--hair);line-height:1.3;}
+.feat-rw.got{color:var(--faint);}
+.feat-dup{font-style:normal;color:var(--coin);display:inline-flex;align-items:center;gap:3px;}
+@media (min-width:900px){ .board-feats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));} }
+/* Upgrades: respec (right end of #metaQty), Charge Rack, variants */
+.qty-row{flex-wrap:wrap;}
+.qty-btn.respec-btn{margin-left:auto;display:inline-flex;align-items:center;gap:5px;min-height:32px;color:var(--coin);border-color:rgba(255,209,102,.35);}
+.qty-btn.respec-btn:disabled{color:var(--faint);border-color:var(--hair);cursor:default;}
+.qty-btn.respec-btn.armed{color:#2b1a03;background:linear-gradient(180deg,#ffd77a,#ff9a3c);border-color:rgba(255,236,180,.8);animation:claimPulse 1.2s ease-in-out infinite;}
+.rack-n{margin-left:6px;color:var(--txt);letter-spacing:.06em;}
+.rack-item.racked{border-color:rgba(61,220,151,.35);}
+.sw-item .info .var-line{margin-top:6px;font-size:12px;color:var(--txt);line-height:1.4;}
+.sw-item .info .var-line b{color:var(--amber);}
+.sw-item .info .var-line.dim{color:var(--faint);}
+.sw-item .info .var-line.dim b{color:var(--faint);}
+.var-tgl{display:inline-flex;margin-top:7px;border-radius:10px;border:1px solid var(--hair2);overflow:hidden;max-width:100%;}
+.shop-item .var-tgl button{min-width:0;min-height:32px;padding:6px 12px;border:0;border-radius:0;background:rgba(14,19,30,.8);color:var(--dim);box-shadow:none;
+  font-family:var(--font-display);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;animation:none;}
+.shop-item .var-tgl button + button{border-left:1px solid var(--hair2);}
+.shop-item .var-tgl button.on{color:#2b1a03;background:linear-gradient(180deg,#ffd77a,#ff9a3c);}
+/* Hangar paints: a row of 32 px swatches under each owned ship */
+#shipList .shop-item{flex-wrap:wrap;}
+.paint-row{flex:1 0 100%;display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding-top:2px;}
+.shop-item .paint-row button.sw{min-width:32px;width:32px;height:32px;padding:0;border-radius:50%;border:2px solid rgba(255,255,255,.18);
+  background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.55),transparent 45%),var(--sw);box-shadow:inset 0 0 0 2px rgba(5,7,13,.55);
+  display:inline-flex;align-items:center;justify-content:center;color:#fff;animation:none;}
+.shop-item .paint-row button.sw.sel{border-color:var(--amber);box-shadow:inset 0 0 0 2px rgba(5,7,13,.55),0 0 0 2px rgba(255,154,60,.35);}
+.shop-item .paint-row button.sw.locked{opacity:.5;}
+.shop-item .paint-row button.sw.locked .sic{filter:drop-shadow(0 1px 1px rgba(0,0,0,.8));}
+.shop-item .paint-row button.sw.shop{opacity:.85;}
+.paint-row .pr-name{font-family:var(--font-display);font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin-left:2px;}
+/* codex: modules locked behind Board feats */
+.codex-mod.locked{color:var(--faint);background:rgba(255,255,255,.02);border:1px dashed var(--hair2);}
+.codex-lock{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:var(--faint);}
