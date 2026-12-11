@@ -10,6 +10,8 @@
 // Phase 3 · A screens (spec 9.7) on a fixture save with the ladder open: <mode>-p3-1-menu … p3-9-results, and the
 // layout checks (no horizontal scroll, buttons >= 32 px, text >= 9 px, PLAY above the fold, the 5x10 grid in 328 px
 // at 360 px, the 4-card hand and #luActions inside the viewport at 360x640). phone = 430x880, phone360 = 360x640.
+// Phase 3 · B screens (<mode>-p3b-1-board … p3b-6-hangar-paints): Missions → Board, Upgrades (respec, Charge Rack, special-weapon
+// variants), the armed respec, and the Hangar paint rows, with the same layout checks.
 // Exit code 1 if any console or page error was captured or a Phase 3 layout check failed.
 const path = require('path');
 const fs = require('fs');
@@ -74,6 +76,8 @@ const VIEW = mode === 'desktop' ? { width: 1280, height: 800, deviceScaleFactor:
              weapons: G.player ? (G.player.weapons || []).map(w => (w.key || w.id) + ':' + w.level) : [] };
   });
   const p3 = await phase3Shots(browser, errors).catch(e => ({ fail: ['phase3Shots: ' + (e && e.message || e)] }));
+  const p3b = await phase3BShots(browser, errors).catch(e => ({ fail: ['phase3BShots: ' + (e && e.message || e)] }));   // Phase 3 · B screens
+  p3.fail = (p3.fail || []).concat(p3b.fail || []); p3.shotsB = p3b.shots;
   fs.writeFileSync(path.join(outDir, `${mode}-summary.json`), JSON.stringify({ mode, errors, summary, p3 }, null, 2));
   console.log(JSON.stringify({ mode, errors: errors.length, summary, p3fail: p3.fail }));
   await browser.close();
@@ -95,18 +99,8 @@ function p3Fixture() {
               bastion: { c: [3, 2, 1, 1, 1, 0, 0, 0, 0, 0, 0], p: z() }, reaper: { c: [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], p: z() } },
     rungSel: { vanguard: 3, bastion: 2 }, skipV: 2 };
 }
-async function phase3Shots(browser, errors) {
-  const page = await browser.newPage({ viewport: { width: VIEW.width, height: VIEW.height }, deviceScaleFactor: 1, hasTouch: mode !== 'desktop' });
-  page.on('pageerror', e => errors.push('pageerror (p3): ' + e.message));
-  page.on('console', m => { if (m.type() === 'error') errors.push('console (p3): ' + m.text()); });
-  await page.addInitScript((sv) => { try { if (location.protocol === 'file:' && !sessionStorage.getItem('p3fix')) {
-    localStorage.clear(); localStorage.setItem('nova_survivor_save_v2', sv); sessionStorage.setItem('p3fix', '1'); } } catch (_) {} }, JSON.stringify(p3Fixture()));
-  const fail = [], shotsTaken = [];
-  const shot = async (n) => { await page.screenshot({ path: path.join(outDir, `${mode}-p3-${n}.png`) }); shotsTaken.push(n); };
-  const boot = async () => { await page.goto('about:blank'); await page.goto('file://' + path.join(root, 'index.html') + '#seed=5'); await page.waitForTimeout(1900);
-    await page.evaluate(() => document.querySelectorAll('[data-close]').forEach(b => { const el = document.getElementById(b.dataset.close); if (el && !el.classList.contains('hidden')) b.click(); }));
-    await page.waitForTimeout(250); };
-  const check = async (name) => {           // 9.7 layout checks on the visible screen
+// 9.7 layout checks on the visible screen: no horizontal scroll, buttons >= 32 px, text >= 9 px
+async function layoutCheck(page, fail, name) {
     const r = await page.evaluate(() => {
       const out = [], vis = (el) => { const st = getComputedStyle(el); if (st.display === 'none' || st.visibility === 'hidden') return false; const b = el.getBoundingClientRect(); return b.width > 0 && b.height > 0 && b.bottom > 0 && b.top < innerHeight * 3; };
       const se = document.scrollingElement; if (se.scrollWidth > innerWidth) out.push('page scrollWidth ' + se.scrollWidth);
@@ -120,7 +114,19 @@ async function phase3Shots(browser, errors) {
       return out;
     });
     for (const x of r.slice(0, 12)) fail.push(name + ': ' + x);
-  };
+}
+async function phase3Shots(browser, errors) {
+  const page = await browser.newPage({ viewport: { width: VIEW.width, height: VIEW.height }, deviceScaleFactor: 1, hasTouch: mode !== 'desktop' });
+  page.on('pageerror', e => errors.push('pageerror (p3): ' + e.message));
+  page.on('console', m => { if (m.type() === 'error') errors.push('console (p3): ' + m.text()); });
+  await page.addInitScript((sv) => { try { if (location.protocol === 'file:' && !sessionStorage.getItem('p3fix')) {
+    localStorage.clear(); localStorage.setItem('nova_survivor_save_v2', sv); sessionStorage.setItem('p3fix', '1'); } } catch (_) {} }, JSON.stringify(p3Fixture()));
+  const fail = [], shotsTaken = [];
+  const shot = async (n) => { await page.screenshot({ path: path.join(outDir, `${mode}-p3-${n}.png`) }); shotsTaken.push(n); };
+  const boot = async () => { await page.goto('about:blank'); await page.goto('file://' + path.join(root, 'index.html') + '#seed=5'); await page.waitForTimeout(1900);
+    await page.evaluate(() => document.querySelectorAll('[data-close]').forEach(b => { const el = document.getElementById(b.dataset.close); if (el && !el.classList.contains('hidden')) b.click(); }));
+    await page.waitForTimeout(250); };
+  const check = (name) => layoutCheck(page, fail, name);
   await boot();
   await shot('1-menu'); await check('menu');
   const fold = await page.evaluate(() => { const b = document.getElementById('playBtn').getBoundingClientRect(), r = document.getElementById('rungSelect');
@@ -162,4 +168,71 @@ async function phase3Shots(browser, errors) {
   if (!/THREAT 3/.test(gr)) fail.push('results: #goRung "' + gr + '"');
   await page.close();
   return { shots: shotsTaken, fail };
+}
+
+// ---- Phase 3 · B screens (spec 5.7-5.9, 9.7): Board tab, Upgrades (respec, Rack, variants), Hangar paints
+function p3bFixture() {
+  const f = p3Fixture();
+  return Object.assign(f, { coins: 12400, unlockedWeapons: ['tempest', 'meteor', 'chrono'], ships: ['vanguard', 'reaper', 'bastion', 'sovereign'],
+    codex: { mods: ['salvage', 'plating', 'glass', 'twincore'], forks: ['nova.sunder'], maxed: ['blaster'] },
+    unlocks: { module: [], card: [], mutator: ['wilddraft'], paint: ['vanguard.board', 'vanguard.r3', 'bastion.r3'], variant: ['tempest'], rack: [] },
+    board: { done: { t1_boss: 100, t1_arsenal: 200, t1_fork: 300, t1_caches: 400, t2_deep: 500 }, claimed: { t1_caches: 1 } },
+    rack: { banish: 0, lock: 1, skip: 0, reroll: 0 }, varSel: { tempest: 1 }, paintSel: { vanguard: 'vanguard.r3' }, p3bv: 1 });
+}
+async function phase3BShots(browser, errors) {
+  const page = await browser.newPage({ viewport: { width: VIEW.width, height: VIEW.height }, deviceScaleFactor: 1, hasTouch: mode !== 'desktop' });
+  page.on('pageerror', e => errors.push('pageerror (p3b): ' + e.message));
+  page.on('console', m => { if (m.type() === 'error') errors.push('console (p3b): ' + m.text()); });
+  await page.addInitScript((sv) => { try { if (location.protocol === 'file:' && !sessionStorage.getItem('p3bfix')) {
+    localStorage.clear(); localStorage.setItem('nova_survivor_save_v2', sv); sessionStorage.setItem('p3bfix', '1'); } } catch (_) {} }, JSON.stringify(p3bFixture()));
+  const fail = [], shots = [];
+  const shot = async (n) => { await page.screenshot({ path: path.join(outDir, `${mode}-p3b-${n}.png`) }); shots.push(n); };
+  const check = (name) => layoutCheck(page, fail, name);
+  const tap = (sel) => page.evaluate((q) => { const el = document.querySelector(q); if (!el) throw new Error('no ' + q); el.click(); }, sel);   // claim / armed buttons pulse
+  await page.goto('file://' + path.join(root, 'index.html') + '#seed=5'); await page.waitForTimeout(1900);
+  await page.evaluate(() => document.querySelectorAll('[data-close]').forEach(b => { const el = document.getElementById(b.dataset.close); if (el && !el.classList.contains('hidden')) b.click(); }));
+  await page.waitForTimeout(250);
+  // Missions → Board
+  await tap('#goalsBtn'); await page.waitForTimeout(300); await tap('#goals .tab[data-tab="board"]'); await page.waitForTimeout(300);
+  await shot('1-board'); await check('board');
+  const bs = await page.evaluate(() => ({ claim: document.querySelectorAll('#boardList [data-feat]').length, badge: (document.getElementById('tabBadgeBoard') || {}).textContent,
+    tiers: [...document.querySelectorAll('#boardList .board-tier')].map(t => t.classList.contains('locked') ? 0 : 1).join('') }));
+  if (bs.claim !== 4 || bs.badge !== '4' || bs.tiers !== '1100') fail.push('board: ' + JSON.stringify(bs) + ' (want 4 claimable, badge 4, tiers 1100)');
+  await tap('#boardList [data-feat="t1_arsenal"]'); await page.waitForTimeout(250);
+  const cl = await page.evaluate(() => ({ card: NOVA.p3b.isUnlocked('card', 'overdrive'), badge: (document.getElementById('tabBadgeBoard') || {}).textContent }));
+  if (!cl.card || cl.badge !== '3') fail.push('board claim: ' + JSON.stringify(cl));
+  await page.evaluate(() => { const l = document.querySelectorAll('#boardList .board-tier'); if (l[2]) l[2].scrollIntoView({ block: 'start' }); }); await page.waitForTimeout(200);
+  await shot('2-board-locked'); await check('board-locked');
+  await tap('#goals [data-close]'); await page.waitForTimeout(200);
+  // Upgrades: respec + Charge Rack + variants
+  await tap('#metaBtn'); await page.waitForTimeout(350); await shot('3-upgrades'); await check('upgrades');
+  await tap('#respecBtn'); await page.waitForTimeout(250); await shot('4-respec-armed'); await check('respec');
+  const rs = await page.evaluate(() => ({ txt: document.getElementById('respecBtn').textContent, coins: NOVA.save.coins }));
+  if (!/Tap again: refund 16,226/.test(rs.txt)) fail.push('respec armed text: ' + rs.txt);
+  await tap('#respecBtn'); await page.waitForTimeout(250);
+  const rs2 = await page.evaluate(() => ({ coins: NOVA.save.coins, respecs: NOVA.save.respecs, meta: NOVA.save.meta.might, txt: document.getElementById('respecBtn').textContent }));
+  if (rs2.coins !== rs.coins + 16226 || rs2.respecs !== 1 || rs2.meta !== 0) fail.push('respec: ' + JSON.stringify([rs, rs2]));
+  await page.evaluate(() => { const h = document.getElementById('rackHead'); if (h) h.scrollIntoView({ block: 'start' }); }); await page.waitForTimeout(200);
+  await shot('5-rack'); await check('rack');
+  await tap('#rackList [data-rack="reroll"]'); await page.waitForTimeout(200);
+  const rk = await page.evaluate(() => ({ rack: NOVA.save.rack, next: NOVA.p3b.rackNextPrice() }));
+  if (!rk.rack.reroll || rk.next !== 8000) fail.push('rack buy: ' + JSON.stringify(rk));
+  await page.evaluate(() => { const w = document.getElementById('weaponCodex'); if (w) w.scrollIntoView({ block: 'start' }); }); await page.waitForTimeout(200);
+  await shot('6-specials'); await check('specials');
+  await tap('#weaponCodex [data-varbuy="meteor"]'); await page.waitForTimeout(250);
+  await tap('#weaponCodex [data-var="tempest"][data-v="0"]'); await page.waitForTimeout(150);
+  const vs = await page.evaluate(() => ({ sel: NOVA.save.varSel, own: NOVA.p3b.isUnlocked('variant', 'meteor'), tog: document.querySelectorAll('#weaponCodex .var-tgl').length }));
+  if (!vs.own || vs.sel.meteor !== 1 || vs.sel.tempest !== 0 || vs.tog !== 2) fail.push('variants: ' + JSON.stringify(vs));
+  await page.evaluate(() => { const w = document.getElementById('weaponCodex'); if (w) w.scrollIntoView({ block: 'start' }); }); await page.waitForTimeout(150);
+  await shot('7-specials-bought'); await check('specials-bought');
+  await tap('#metashop [data-close]'); await page.waitForTimeout(200);
+  // Hangar paints
+  await tap('#hangarBtn'); await page.waitForTimeout(600); await shot('8-hangar-paints'); await check('hangar-paints');
+  const hp = await page.evaluate(() => ({ rows: document.querySelectorAll('#shipList .paint-row').length, sw: document.querySelectorAll('#shipList .paint-row .sw').length }));
+  if (hp.rows !== 4 || hp.sw !== 20) fail.push('paint rows: ' + JSON.stringify(hp) + ' (want 4 rows / 20 swatches)');
+  await tap('#shipList [data-paint="vanguard.board"]'); await page.waitForTimeout(300);
+  const ps = await page.evaluate(() => ({ sel: NOVA.save.paintSel.vanguard, key: NOVA.p3b.shipSprite('vanguard') }));
+  if (ps.sel !== 'vanguard.board' || ps.key !== 'player@vanguard.board') fail.push('paint equip: ' + JSON.stringify(ps));
+  await page.close();
+  return { shots, fail };
 }

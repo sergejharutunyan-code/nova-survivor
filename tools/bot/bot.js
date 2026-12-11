@@ -3,6 +3,9 @@
 //   [--policy 4] [--ship vanguard] [--skipAvgXp N] [--shots 10,20 --shotDir DIR] [--tune JSON] [--onVictory extract|continue] [--maxWaveTime 360]
 //   Phase 3 · A: [--rung R] (Threat rung 0-10, forced through NOVA.p3.setRung(R, true)) [--pure] (coin meta + relics off)
 //   --profile lvN sets every coin meta track to N (fresh = lv0, mid = lv15, strong = lv40)
+//   Phase 3 · B: [--pool starter|p2|all] (default p2 = the 16 Phase 2 modules, starter cards, no mutators: the Phase 2 baseline)
+//   [--mutator ID] (forced through NOVA.p3b.setMutator(ID, true)) [--rack N] (racks the first N of reroll, banish, lock, skip)
+//   [--variants on] (every ultimate variant selected)
 // Steps the actual update loop (NOVA.step) tick by tick with an in-page bot (bot-inpage.js).
 // Defaults: --root = this repository, --out = tools/bot/runs/run-<profile>-s<seed>.json. See README.md.
 'use strict';
@@ -23,7 +26,10 @@ const maxGameTime = +(args.maxGameTime || 1500);
 const startWave = +(args.start || 1);
 const rung = args.rung != null && args.rung !== true ? Math.max(0, Math.min(10, +args.rung | 0)) : null;   // Phase 3 · A
 const pure = args.pure === true || args.pure === 'true' || args.pure === '1';
-const out = args.out || path.join(__dirname, 'runs', `run-${profile}-s${seed}${rung != null ? '-r' + rung : ''}.json`);
+const pool = ['starter', 'p2', 'all'].includes(args.pool) ? args.pool : 'p2';                       // Phase 3 · B
+const mutator = typeof args.mutator === 'string' ? args.mutator : null;
+const rackN = Math.max(0, Math.min(4, +(args.rack || 0) | 0)), variants = args.variants === 'on' || args.variants === true;
+const out = args.out || path.join(__dirname, 'runs', `run-${profile}-s${seed}${rung != null ? '-r' + rung : ''}${mutator ? '-' + mutator : ''}.json`);
 fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true });
 const vp = args.vp === 'desktop' ? { width: 1280, height: 800 } : { width: 430, height: 880 };
 const LV = /^lv\d+$/.test(profile) ? +profile.slice(2) : { fresh: 0, mid: 15, strong: 40 }[profile];   // coin meta-upgrade level on every track
@@ -46,7 +52,7 @@ const onVictory = args.onVictory === 'continue' ? 'continue' : 'extract';   // w
   await page.waitForTimeout(2200);
   const daily = page.locator('#daily [data-close="daily"]').first();
   if (await daily.isVisible().catch(() => false)) await daily.click().catch(() => {});
-  await page.evaluate(({ LV, ship, startWave, skipAvgXp, rung, pure }) => {
+  await page.evaluate(({ LV, ship, startWave, skipAvgXp, rung, pure, pool, mutator, rackN, variants }) => {
     window.requestAnimationFrame = (cb) => { window.__frameCb = cb; return 0; };   // stop the real-time loop (keep the callback for debug renders)
     const s = NOVA.save;
     for (const k of ['might', 'vitality', 'swift', 'haste', 'magnet', 'greed']) s.meta[k] = LV;
@@ -58,7 +64,13 @@ const onVictory = args.onVictory === 'continue' ? 'continue' : 'extract';   // w
       if (skipAvgXp != null) { s.lifeStats.totalXp = skipAvgXp * 100; s.lifeStats.wavesPlayed = 100; }
     }
     if (NOVA.p3) { if (rung != null) NOVA.p3.setRung(rung, true); if (pure) NOVA.p3.setMeta(false); }   // Phase 3 · A
-  }, { LV, ship, startWave, skipAvgXp, rung, pure });
+    if (NOVA.p3b) {                                                                                       // Phase 3 · B
+      NOVA.p3b.setPool(pool);
+      if (mutator) NOVA.p3b.setMutator(mutator, true);
+      ['reroll', 'banish', 'lock', 'skip'].forEach((k, i) => { s.rack[k] = i < rackN ? 1 : 0; });
+      if (variants) NOVA.p3b.setVariants(true);
+    }
+  }, { LV, ship, startWave, skipAvgXp, rung, pure, pool, mutator, rackN, variants });
   await page.click('#playBtn');
   await page.waitForTimeout(50);
   const waves = [];
@@ -100,12 +112,12 @@ const onVictory = args.onVictory === 'continue' ? 'continue' : 'extract';   // w
     return out;
   }).catch(e => ({ err: String(e.message) }));
   // Phase 3 block (B adds pool / mutator options): rung, mutator, pure, meta level, module pool, the run's p3 state at start
-  const p3 = { rung: p3state ? p3state.rung : rung, mut: p3state ? p3state.mut : (args.mutator || null), pure: p3state ? p3state.pure : pure,
-               lv: LV, pool: args.pool || null, rule: p3state ? p3state.rule : null, hand: p3state ? p3state.hand : null };
+  const p3 = { rung: p3state ? p3state.rung : rung, mut: p3state ? p3state.mut : mutator, pure: p3state ? p3state.pure : pure,
+               lv: LV, pool, rack: rackN, variants, rule: p3state ? p3state.rule : null, hand: p3state ? p3state.hand : null };
   const result = { onVictory, expedition, p2, p3, tune: args.tune || null, policy: +(args.policy || 4), root, profile, LV, seed, dt, startWave, ship, start, dead, stalled, deathWave: dead ? waves[waves.length - 1].wave : null,
                    lastWave: waves[waves.length - 1].wave, cleared: waves.some(w => w.victory), clearTime: (waves.find(w => w.victory) || {}).clearTime || null, gameTime: waves[waves.length - 1].time, wallSec: (Date.now() - t0) / 1000, errors, waves };
   fs.writeFileSync(out, JSON.stringify(result, null, 1));
-  console.log(`EXPEDITION ${profile} s${seed}${p3.rung ? ' r' + p3.rung : ''}${p3.pure ? ' pure' : ''}: ${expedition.outcome} at wave ${expedition.endWave} after ${(expedition.time / 60).toFixed(2)} min, coins ${Math.round(expedition.coins)}, first level-up ${expedition.firstLvlT == null ? '-' : expedition.firstLvlT.toFixed(1) + 's'}, bosses ${expedition.bossFights.map(b => 'w' + b.wave + ':' + b.dur.toFixed(0) + 's' + (b.killed ? '' : '!')).join(' ')}`);
+  console.log(`EXPEDITION ${profile} s${seed}${p3.rung ? ' r' + p3.rung : ''}${p3.mut ? ' ' + p3.mut : ''}${p3.pure ? ' pure' : ''} pool ${pool}: ${expedition.outcome} at wave ${expedition.endWave} after ${(expedition.time / 60).toFixed(2)} min, coins ${Math.round(expedition.coins)}, first level-up ${expedition.firstLvlT == null ? '-' : expedition.firstLvlT.toFixed(1) + 's'}, bosses ${expedition.bossFights.map(b => 'w' + b.wave + ':' + b.dur.toFixed(0) + 's' + (b.killed ? '' : '!')).join(' ')}`);
   if (p2 && p2.rec) { const r = p2.rec; console.log(`P2 ${profile} s${seed}: charges b${r.ch ? r.ch.b : '-'} l${r.ch ? r.ch.l : '-'} s${r.ch ? r.ch.s : '-'} rc${r.ch ? r.ch.rc : '-'} coin${r.ch ? r.ch.rcoin : '-'}, caches ${r.cache ? r.cache.length : 0}, forks ${(r.fork || []).map(f => f[0] + '.' + f[1]).join(' ') || '-'}, mods ${(r.mods || []).join(' ') || '-'}, decisions ${r.dec} gapMax ${r.gapMax}s gapMed ${r.gapMed}s`); }
   console.log(`DONE ${profile} s${seed}: ${dead ? 'DIED at wave ' + result.deathWave : stalled ? 'STALLED at wave ' + result.lastWave : 'reached wave ' + result.lastWave}${result.cleared ? ' (expedition cleared at ' + Math.round(result.clearTime) + 's)' : ''} in ${result.wallSec.toFixed(0)}s wall; errors=${errors.length}`);
   await browser.close();

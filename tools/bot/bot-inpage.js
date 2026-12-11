@@ -291,6 +291,9 @@
       case 'stat': {
         if (AMP_W[c.key]) { const w = p.weapons.find(x => x.key === AMP_W[c.key]); return 46 + (w && w.level >= 4 ? 6 : 0); }
         if (c.key === 'critdmg') return p.crit >= 0.3 ? 38 : 8;
+        if (c.key === 'overdrive') return hpPct < 0.5 ? 8 : 30;            // Phase 3 · B trade-off cards
+        if (c.key === 'heavy') return 36;
+        if (c.key === 'salvager') return 12;
         return (c.key === 'hp' && hpPct < 0.5 ? 56 : STAT_PRI[c.key] || 10)
              + ruleBonus(c.key)     // Phase 3 ship rules: Keen Edge wants crit, Bulwark Core wants max HP
              + recipeBonus(c, p);   // evolve catalyst
@@ -334,13 +337,15 @@
   }
   // caches (spec 8.3): evolution 100, then module priority (+10 for a tag that fits the build); salvage below 15
   const MOD_PRI = { twincore: 70, resonance: 66, phoenix: 64, chain: 62, glass: 60, lattice: 58, feed: 56, optics: 50, adrenal: 50,
-                    capacitor: 48, bounty: 40, salvage: 38, lens: 36, plating: 34, dampers: 32, tractor: 20 };
+                    capacitor: 48, bounty: 40, salvage: 38, lens: 36, plating: 34, dampers: 32, tractor: 20,
+                    gravwell: 60, hardpoint: 54, leech: 52, scrapper: 36 };   // Phase 3 · B modules
   const FAMILY = { blaster: 'GUN', spread: 'GUN', missile: 'GUN', nova: 'AREA', orbit: 'AREA', laser: 'BEAM' };
   function scoreCache(c, p) {
     if (c.kind === 'evolve') return 100;
     if (c.kind === 'module') {
       let s = MOD_PRI[c.key] != null ? MOD_PRI[c.key] : 30;
       if (c.key === 'twincore' && p.weapons.length < (p.slotCap || 6) - 1) s = 10;   // Phase 3: reads the ship's slot cap
+      if (c.key === 'hardpoint' && p.weapons.length < (p.slotCap || 6) - 1) s = 10;  // Phase 3 · B: only once the slots are nearly full
       if (c.key === 'glass' && p.maxHp <= 300) s = 10;
       const fam = new Set(p.weapons.map(w => FAMILY[w.key]).filter(Boolean)); if (p.crit >= 0.15) fam.add('CRIT');
       if ((c.tags || []).some(t => fam.has(t))) s += 10;

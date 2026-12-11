@@ -2,6 +2,7 @@
 // then banks the run. Fails on any console/page error, NaN state, or a missing run-log record.
 //   node tools/bot/soak.js [--root DIR] [--waves 60] [--seed 7] [--dt 0.0166667]
 //   Phase 3 · A: [--ship vanguard] [--rung R] [--pure] [--purity]
+//   Phase 3 · B: [--mutator ID] (forced) [--pool starter|p2|all] (default: the save's own pool, i.e. the new-player starter pool)
 //   --purity: at w15 / w25 / w35 a fresh grunt and brute must match E_DEF × NOVA.p3.hpScale / dmgScale (±1e-9 relative),
 //   so the director stays a pure function of the wave and the run's frozen rung / mutator. The record must be run log v3.
 //   Soak assist (default on; --assist 0 restores the Phase 2 behaviour): the motionless card-0 pilot vacuums XP gems
@@ -19,6 +20,7 @@ const root = path.resolve(args.root || path.join(__dirname, '..', '..'));
 const waves = +(args.waves || 60), seed = +(args.seed || 7), dt = +(args.dt || 1 / 60);
 const ship = typeof args.ship === 'string' ? args.ship : null, rung = args.rung != null && args.rung !== true ? +args.rung : null;
 const purity = !!args.purity, pure = !!args.pure, assist = args.assist !== '0' && args.assist !== 'false';
+const mutator = typeof args.mutator === 'string' ? args.mutator : null, pool = typeof args.pool === 'string' ? args.pool : null;   // Phase 3 · B
 (async () => {
   const t0 = Date.now();
   const browser = await chromium.launch();
@@ -29,11 +31,12 @@ const purity = !!args.purity, pure = !!args.pure, assist = args.assist !== '0' &
   await page.addInitScript({ path: path.join(__dirname, 'bot-inpage.js') });   // seeded Math.random via #seed
   await page.goto('file://' + root + '/index.html#seed=' + seed);
   await page.waitForTimeout(1600);
-  await page.evaluate(({ ship, rung, pure }) => {
+  await page.evaluate(({ ship, rung, pure, mutator, pool }) => {
     const b = document.querySelector('#daily [data-close="daily"]'); if (b && b.offsetParent) b.click(); NOVA.save.muted = 1;
     if (ship) { NOVA.save.ship = ship; if (!NOVA.save.ships.includes(ship)) NOVA.save.ships.push(ship); }
     if (NOVA.p3) { if (rung != null) NOVA.p3.setRung(rung, true); if (pure) NOVA.p3.setMeta(false); }
-  }, { ship, rung, pure });
+    if (NOVA.p3b) { if (pool) NOVA.p3b.setPool(pool); if (mutator) NOVA.p3b.setMutator(mutator, true); }   // Phase 3 · B
+  }, { ship, rung, pure, mutator, pool });
   await page.evaluate(() => document.getElementById('playBtn').click());
   const before = await page.evaluate(() => NOVA.runLog().length);
   let res; const pur = [];
@@ -78,7 +81,7 @@ const purity = !!args.purity, pure = !!args.pure, assist = args.assist !== '0' &
   const purOk = !purity || (pur.length >= 2 * [15, 25, 35].filter(w => w < waves).length && pur.every(x => x.ok));
   const v3 = !!(end.last && end.last.v >= 3 && end.last.rung != null);
   const ok = !errors.length && !res.nan && res.wave >= waves && end.n === before + 1 && purOk && v3;
-  console.log(`soak ${ok ? 'PASS' : 'FAIL'}: ${res.p3 ? (res.p3.rule + ' r' + res.p3.rung + (res.p3.pure ? ' pure' : '') + ' ') : ''}wave ${res.wave} (expedition cleared at ${res.cleared || '-'}) game ${Math.round(res.time)}s kills ${res.kills} level ${res.level} maxAlive ${res.maxAlive} nan ${res.nan} ` +
+  console.log(`soak ${ok ? 'PASS' : 'FAIL'}: ${res.p3 ? (res.p3.rule + ' r' + res.p3.rung + (res.p3.mut ? ' ' + res.p3.mut : '') + (res.p3.pure ? ' pure' : '') + ' ') : ''}${pool ? 'pool ' + pool + ' ' : ''}wave ${res.wave} (expedition cleared at ${res.cleared || '-'}) game ${Math.round(res.time)}s kills ${res.kills} level ${res.level} maxAlive ${res.maxAlive} nan ${res.nan} ` +
     `runlog +${end.n - before} (ew ${end.last && end.last.ew}, ${end.last && end.last.lu.length} level-ups, ${end.last && end.last.cache ? end.last.cache.length : 0} caches, v${end.last && end.last.v}, hand ${end.last && end.last.hand}, surge ${end.last && end.last.surge}) ` +
     (purity ? `purity ${purOk ? 'PASS' : 'FAIL'} (${pur.length} probes) ` : '') + `assisted bosses ${res.assist} errors ${errors.length} wall ${Math.round((Date.now() - t0) / 1000)}s`);
   if (purity && !purOk) console.log(JSON.stringify(pur));

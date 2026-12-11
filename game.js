@@ -5578,7 +5578,7 @@ function p3bVariantFire(w, def, p) {               // uniqueFire hook: true = th
 
 // ---- 4.1 Charge Rack: four slots, +1 starting charge each of the chosen type (coins; read by A's p3ChargeStart)
 const RACK_PRICES = [2600, 5000, 8000, 13000];     // slots 1-4 = 28,600 coins in total
-const RACK_DESC = { banish:'Remove a card from the run for good.', lock:'Keep a card for the next level-up.', skip:'Pass on a hand for a small coin refund.', reroll:'Redraw a hand for free.' };
+const RACK_DESC = { banish:'Remove a card from the run for good.', lock:'Hold a card for the next level-up.', skip:'Pass on a hand for a small coin refund.', reroll:'Redraw a hand for free.' };
 function rackNextPrice() { const n = CHARGE_KEYS.filter(k => save.rack && save.rack[k]).length; return n < 4 ? RACK_PRICES[n] : null; }
 function buyRack(type) {
   if (!CHARGE_KEYS.includes(type)) return false;
@@ -5595,6 +5595,7 @@ function p3bRackStart() { const o = {}; for (const k of CHARGE_KEYS) o[k] = save
 
 // ---- 4.2 respec of the coin meta: refunds exactly what was paid; the first is free, then a 10% fee
 const RESPEC_FEE = 0.10;
+const p3bNum = (n) => String(Math.round(+n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');   // exact coins: 16,226 (fmt would say 16.2k)
 let p3bRespecArm = 0;
 function metaSpent(d) { let t = 0; for (let i = 0; i < (save.meta[d.key] | 0); i++) t += Math.floor(d.base * Math.pow(d.step, i)); return t; }
 function respecQuote() {
@@ -5606,7 +5607,7 @@ function respecMeta() {                             // refunds are not earned co
   for (const d of META_DEFS) save.meta[d.key] = 0;
   save.coins += q.net; save.respecs = (save.respecs | 0) + 1; p3bRespecArm = 0;
   persist(); refreshWallet(); SFX.legend();
-  toast(ico('refresh', 15) + ' Coin upgrades reset · +' + fmt(q.net) + ' ' + ico('coin', 14) + (q.fee ? ' (fee ' + fmt(q.fee) + ')' : ' (free)'), 2000);
+  toast(ico('refresh', 15) + ' Coin upgrades reset · +' + p3bNum(q.net) + ' ' + ico('coin', 14) + (q.fee ? ' (fee ' + p3bNum(q.fee) + ')' : ' (free)'), 2000);
   p3bShopRefresh(); return q;
 }
 function p3bRespecTap() {
@@ -5855,7 +5856,7 @@ function renderBoard() {
 function p3bFeatRow(f, open, B) {
   const done = B.done[f.id] != null, cl = !!(B.claimed || {})[f.id], own = isUnlocked(f.reward.kind, f.reward.id);
   const dup = own && !cl ? ` <i class="feat-dup">✓ owned → +1 ${ico('cratekey', 12)}</i>` : '';
-  const chip = `<span class="feat-rw${cl ? ' got' : ''}">${ico(p3bRewardIcon(f.reward), 13)} ${P3_KIND_LABEL[f.reward.kind]} · ${p3bRewardName(f.reward)}${dup}</span>`;
+  const chip = `<span class="feat-rw${cl ? ' got' : ''}">${ico(p3bRewardIcon(f.reward), 13)}<span>${P3_KIND_LABEL[f.reward.kind]} · ${p3bRewardName(f.reward)}${dup}</span></span>`;
   const btn = cl ? '<button disabled>✓</button>' : done ? `<button class="claimable" data-feat="${f.id}">CLAIM</button>` : '';
   return `<div class="goal-item feat${cl ? ' done' : ''}${done && !cl ? ' ready' : ''}"><div class="ic">${ico(f.icon, 24)}</div>`
     + `<div class="info"><h4>${f.name}</h4><p class="qsub">${f.cond}</p>${chip}</div>${btn}</div>`;
@@ -5867,7 +5868,7 @@ function p3bShopExtras() {                         // renderMeta hook
   if (q) {
     const old = $('respecBtn'); if (old) old.remove();
     const Q = respecQuote(), armed = !!p3bRespecArm && Q.refund > 0;
-    const label = armed ? `Tap again: refund ${fmt(Q.net)} ${ico('coin', 12)} (fee ${fmt(Q.fee)})`
+    const label = armed ? `Tap again: refund ${p3bNum(Q.net)} ${ico('coin', 12)} (fee ${p3bNum(Q.fee)})`
                         : `${ico('refresh', 13)} Respec · ${(save.respecs | 0) > 0 ? '−10%' : 'free'}`;
     q.insertAdjacentHTML('beforeend', `<button id="respecBtn" class="qty-btn respec-btn${armed ? ' armed' : ''}" ${Q.refund > 0 ? '' : 'disabled'} title="Refund every coin upgrade (exact coins paid)">${label}</button>`);
     const b = $('respecBtn'); if (b) b.onclick = p3bRespecTap;
@@ -5878,12 +5879,13 @@ function renderRack() {
   const list = $('rackList'); if (!list) return;
   const price = rackNextPrice(), n = CHARGE_KEYS.filter(k => save.rack && save.rack[k]).length;
   const hd = $('rackHead'); if (hd) hd.innerHTML = ico('chest', 15) + ' Charge Rack · +1 starting charge per slot <span class="rack-n">' + n + '/4</span>';
-  list.innerHTML = ['banish', 'lock', 'skip', 'reroll'].map(k => {
+  list.innerHTML = `<p class="pane-sub rack-note">Each slot adds one starting charge of its type to every run, never past the ship's cap. The price rises with each slot.</p>`
+    + ['banish', 'lock', 'skip', 'reroll'].map(k => {
     const got = !!(save.rack && save.rack[k]);
     const btn = got ? '<button disabled>RACKED</button>' : price == null ? '<button disabled>FULL</button>'
-      : `<button data-rack="${k}" ${save.coins >= price ? '' : 'disabled'}>${ico('coin', 14)} ${fmt(price)}</button>`;
+      : `<button data-rack="${k}" ${save.coins >= price ? '' : 'disabled'}>${ico('coin', 14)} ${p3bNum(price)}</button>`;
     return `<div class="shop-item rack-item${got ? ' racked' : ''}"><div class="ic">${ico(CHARGE_ICON[k], 26)}</div>`
-      + `<div class="info"><h4>+1 starting ${CHARGE_NAME[k]}${got ? ' <span class="lvltag ult">RACKED</span>' : ''}</h4><p>${RACK_DESC[k]} Every run, never past the ship's cap.</p></div>${btn}</div>`;
+      + `<div class="info"><h4>+1 starting ${CHARGE_NAME[k]}</h4><p>${RACK_DESC[k]}</p></div>${btn}</div>`;
   }).join('');
   list.querySelectorAll('[data-rack]').forEach(b => b.onclick = () => buyRack(b.dataset.rack));
 }
@@ -5901,8 +5903,8 @@ function renderSpecialWeapons() {
       vline = `<p class="var-line${owned ? '' : ' dim'}"><b>Variant · ${V.name}:</b> ${V.desc}</p>`;
       if (has) vline += `<div class="var-tgl" role="group" aria-label="${d.name} behaviour"><button type="button" class="${on ? '' : 'on'}" data-var="${k}" data-v="0">Standard</button>`
         + `<button type="button" class="${on ? 'on' : ''}" data-var="${k}" data-v="1">${V.short}</button></div>`;
-      else btn = owned ? `<button data-varbuy="${k}" ${save.coins >= VARIANT_PRICE ? '' : 'disabled'}>${ico('coin', 14)} ${fmt(VARIANT_PRICE)}</button>`
-                       : `<button disabled>${ico('lock', 13)} ${fmt(VARIANT_PRICE)}</button>`;
+      else btn = owned ? `<button data-varbuy="${k}" ${save.coins >= VARIANT_PRICE ? '' : 'disabled'}>${ico('coin', 14)} ${p3bNum(VARIANT_PRICE)}</button>`
+                       : `<button disabled>${ico('lock', 13)} ${p3bNum(VARIANT_PRICE)}</button>`;
     }
     return `<div class="shop-item sw-item${owned ? '' : ' locked-item'}"><div class="ic">${ico(d.icon, 26)}</div>`
       + `<div class="info"><h4>${d.name} ${status}</h4><p>${d.desc}</p><p class="qsub">${how}</p>${vline}</div>${btn}</div>`;
@@ -5925,7 +5927,7 @@ function p3bCodexNote() {
 let p3bPaintArm = { id: null, t: 0 };
 function p3bPaintSource(P) {
   if (P.slot === 'board') { const f = p3bFeatFor('paint', P.id); return 'Board feat: ' + (f ? f.name : '?'); }
-  if (P.slot === 'shop') return fmt(PAINT_PRICE) + ' coins';
+  if (P.slot === 'shop') return p3bNum(PAINT_PRICE) + ' coins';
   if (P.slot === 'r3') return 'first Threat 3 clear with the ' + SHIPS[P.ship].name;
   if (P.slot === 'r10') return 'first Threat 10 clear with the ' + SHIPS[P.ship].name;
   return '';
@@ -5953,7 +5955,7 @@ function p3bPaintTap(id) {
   const now = performance.now();               // the shop paint: the first tap arms, the second buys (coins only)
   if (p3bPaintArm.id === id && now - p3bPaintArm.t < SKIP_ARM_MS) { p3bPaintArm = { id: null, t: 0 }; if (buyPaint(id)) renderHangar(); return; }
   p3bPaintArm = { id, t: now };
-  toast(ico('brush', 14) + ' <b>' + p3bPaintName(id) + '</b> · ' + fmt(PAINT_PRICE) + ' ' + ico('coin', 13) + ' — tap again to buy', 2200);
+  toast(ico('brush', 14) + ' <b>' + p3bPaintName(id) + '</b> · ' + p3bNum(PAINT_PRICE) + ' ' + ico('coin', 13) + ' — tap again to buy', 2200);
 }
 
 // ---- tools: the debug / bot / pacing API (NOVA.p3b)
