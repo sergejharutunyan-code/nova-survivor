@@ -279,7 +279,7 @@ const SHIPS = {
   vanguard:  { name:'Vanguard',  sprite:'player',         weapon:'blaster', cost:0,    cur:null,  role:'All-Rounder',
                desc:'Balanced strike craft with a deep supply locker: every run starts with spare charges.', mods:{} },
   reaper:    { name:'Reaper',    sprite:'ship_reaper',    weapon:'spread',  cost:800,  cur:'coins', role:'Glass Cannon',
-               desc:'Hits hard, folds fast. Fewer hardpoints, but every upgrade counts twice.', mods:{ dmg:0.05, hp:-0.20 } },   // Phase 3: dmg .15 → .10 (spec) → .05 (9.1 tuning: mid 16/16 clears at .10)
+               desc:'Hits hard, folds fast. Fewer hardpoints, but every upgrade counts twice.', mods:{ dmg:0.05, hp:-0.20 } },   // Phase 3: dmg .15 → .10 (spec) → .05 (the 1.3 knob; mid 16/16 at .10, .05 and .00: One Gun Short drives it)
   bastion:   { name:'Bastion',   sprite:'ship_bastion',   weapon:'orbit',   cost:2500, cur:'coins', role:'Fortress',
                desc:'A walking wall whose orbs draw power from the hull. Slow to kill, slower to die.', mods:{ hp:0.40, regen:1, speed:-0.12, dmg:-0.15 } },
   specter:   { name:'Specter',   sprite:'ship_specter',   weapon:'missile', cost:800,  cur:'gems', role:'Assassin',
