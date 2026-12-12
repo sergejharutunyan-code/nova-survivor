@@ -5,7 +5,8 @@
 //   --profile lvN sets every coin meta track to N (fresh = lv0, mid = lv15, strong = lv40)
 //   Phase 3 · B: [--pool starter|p2|all] (default p2 = the 16 Phase 2 modules, starter cards, no mutators: the Phase 2 baseline)
 //   [--mutator ID] (forced through NOVA.p3b.setMutator(ID, true)) [--rack N] (racks the first N of reroll, banish, lock, skip)
-//   [--variants on] (every ultimate variant selected)
+//   [--variants on] (every ultimate variant selected) [--ults goldrush,cryo] (the pilot owns exactly these ultimates; default: the
+//   save's own, i.e. none on a fresh bot save)
 // Steps the actual update loop (NOVA.step) tick by tick with an in-page bot (bot-inpage.js).
 // Defaults: --root = this repository, --out = tools/bot/runs/run-<profile>-s<seed>.json. See README.md.
 'use strict';
@@ -29,6 +30,7 @@ const pure = args.pure === true || args.pure === 'true' || args.pure === '1';
 const pool = ['starter', 'p2', 'all'].includes(args.pool) ? args.pool : 'p2';                       // Phase 3 · B
 const mutator = typeof args.mutator === 'string' ? args.mutator : null;
 const rackN = Math.max(0, Math.min(4, +(args.rack || 0) | 0)), variants = args.variants === 'on' || args.variants === true;
+const ults = typeof args.ults === 'string' ? args.ults.split(',').filter(Boolean) : null;              // owned ultimates (special weapons)
 const out = args.out || path.join(__dirname, 'runs', `run-${profile}-s${seed}${rung != null ? '-r' + rung : ''}${mutator ? '-' + mutator : ''}.json`);
 fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true });
 const vp = args.vp === 'desktop' ? { width: 1280, height: 800 } : { width: 430, height: 880 };
@@ -52,13 +54,14 @@ const onVictory = args.onVictory === 'continue' ? 'continue' : 'extract';   // w
   await page.waitForTimeout(2200);
   const daily = page.locator('#daily [data-close="daily"]').first();
   if (await daily.isVisible().catch(() => false)) await daily.click().catch(() => {});
-  await page.evaluate(({ LV, ship, startWave, skipAvgXp, rung, pure, pool, mutator, rackN, variants }) => {
+  await page.evaluate(({ LV, ship, startWave, skipAvgXp, rung, pure, pool, mutator, rackN, variants, ults }) => {
     window.requestAnimationFrame = (cb) => { window.__frameCb = cb; return 0; };   // stop the real-time loop (keep the callback for debug renders)
     const s = NOVA.save;
     for (const k of ['might', 'vitality', 'swift', 'haste', 'magnet', 'greed']) s.meta[k] = LV;
     for (const k in s.p2w) s.p2w[k] = 0;
     for (const k in s.relics) s.relics[k] = 0;
     s.muted = 1; s.ship = ship; if (!s.ships.includes(ship)) s.ships.push(ship);
+    if (ults) s.unlockedWeapons = ults.slice();
     if (startWave > 1) {
       s.skipMax = startWave; s.maxWave = startWave; s.startWave = startWave; s.skipOn = true;
       if (skipAvgXp != null) { s.lifeStats.totalXp = skipAvgXp * 100; s.lifeStats.wavesPlayed = 100; }
@@ -70,7 +73,7 @@ const onVictory = args.onVictory === 'continue' ? 'continue' : 'extract';   // w
       ['reroll', 'banish', 'lock', 'skip'].forEach((k, i) => { s.rack[k] = i < rackN ? 1 : 0; });
       if (variants) NOVA.p3b.setVariants(true);
     }
-  }, { LV, ship, startWave, skipAvgXp, rung, pure, pool, mutator, rackN, variants });
+  }, { LV, ship, startWave, skipAvgXp, rung, pure, pool, mutator, rackN, variants, ults });
   await page.click('#playBtn');
   await page.waitForTimeout(50);
   const waves = [];
@@ -113,7 +116,7 @@ const onVictory = args.onVictory === 'continue' ? 'continue' : 'extract';   // w
   }).catch(e => ({ err: String(e.message) }));
   // Phase 3 block (B adds pool / mutator options): rung, mutator, pure, meta level, module pool, the run's p3 state at start
   const p3 = { rung: p3state ? p3state.rung : rung, mut: p3state ? p3state.mut : mutator, pure: p3state ? p3state.pure : pure,
-               lv: LV, pool, rack: rackN, variants, rule: p3state ? p3state.rule : null, hand: p3state ? p3state.hand : null };
+               lv: LV, pool, rack: rackN, variants, ults, rule: p3state ? p3state.rule : null, hand: p3state ? p3state.hand : null };
   const result = { onVictory, expedition, p2, p3, tune: args.tune || null, policy: +(args.policy || 4), root, profile, LV, seed, dt, startWave, ship, start, dead, stalled, deathWave: dead ? waves[waves.length - 1].wave : null,
                    lastWave: waves[waves.length - 1].wave, cleared: waves.some(w => w.victory), clearTime: (waves.find(w => w.victory) || {}).clearTime || null, gameTime: waves[waves.length - 1].time, wallSec: (Date.now() - t0) / 1000, errors, waves };
   fs.writeFileSync(out, JSON.stringify(result, null, 1));

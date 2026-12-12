@@ -221,7 +221,7 @@ const WEAPONS = {
   singularity: { name:'Singularity',  icon:'blackhole', unique:true, cd:9,   color:'#b56bff', max:5,
                  desc:'Tears open a black hole that drags enemies in, then implodes.' },
   cryo:        { name:'Cryo Nova',    icon:'snow', unique:true, cd:7,   color:'#bff6ff', max:5,
-                 desc:'Flash-freezes nearby foes solid; frozen enemies take +50% damage.' },
+                 desc:'Flash-freezes nearby foes solid; frozen enemies take +50% damage. Bosses thaw 3× faster.' },
   chrono:      { name:'Chrono Field', icon:'hourglass', unique:true, cd:11,  color:'#8a5bff', max:5,
                  desc:'Warps time — drastically slows every enemy on the field for seconds.' },
   annihilate:  { name:'Annihilation', icon:'starburst', unique:true, cd:14,  color:'#ffcf3a', max:5,
@@ -1087,6 +1087,15 @@ function drawBossTelegraphs(ox, oy) {
 // G.dmgBy / G.killBy (run-log v2 kill share). Set around each damage call, reset to null afterwards.
 let DSRC = null;
 function setDmgSrc(k) { DSRC = k; }
+// Freezes (Cryo Nova and its Permafrost variant). Bosses resist (Phase 3 review): sector bosses and ultimates, the twin finale
+// included, stay frozen for BOSS_FREEZE.k of the duration and cannot be re-frozen for BOSS_FREEZE.immune s after they thaw, so no
+// Cryo build locks a boss fight down (Permafrost Lv5 was 100% frozen, 0 boss shots). Every other enemy freezes in full.
+const BOSS_FREEZE = { k: 0.3, immune: 2.0 };
+function freezeEnemy(e, dur) {
+  if (!e.boss) { e.frozen = Math.max(e.frozen || 0, dur); return true; }
+  if (!(e.frozen > 0) && e.frzImm > 0) return false;                  // still immune after the last thaw
+  e.frozen = Math.max(e.frozen || 0, dur * BOSS_FREEZE.k); return true;
+}
 function dealDamage(e, dmg, knockX=0, knockY=0, crit=false) {
   if (e.frozen > 0) dmg *= 1.5;          // frozen enemies take +50% (Cryo Nova shatter)
   if (e.sunderT > 0) dmg *= phase2SunderAmp(e);   // Sunder Pulse fork: +20% from every source (PHASE 2 · B)
@@ -1122,7 +1131,9 @@ function rollDamage(base) {
 function killEnemy(e) {
   e.dead = true;
   G.kills++;
-  if (G.goldRush > 0 && !(G.var && G.var.goldrush)) G.runCoins += Math.max(COIN_YIELD, G.player.coinMult * coinValue(G.wave) * COIN_YIELD);   // Midas Protocol gold rush: +base gold/kill
+  // Midas Protocol gold rush: +base gold/kill. × the mutator's per-kill factor like every per-kill coin (e.coinV), so
+  // Horde (1.6× kills, coinPerKillK 0.625) and Big Game (0.6×, 1.6) stay coin-neutral apart from their stated bonus
+  if (G.goldRush > 0 && !(G.var && G.var.goldrush)) G.runCoins += Math.max(COIN_YIELD, G.player.coinMult * coinValue(G.wave) * LPk().coinPerKillK * COIN_YIELD);
   const gemN = e.ultra ? 6 : e.boss ? 14 : e.elite ? 5 : 1;   // mega bosses pay out in coins, not XP-gem orbs
   for (let i = 0; i < gemN; i++) {
     G.gems.push({ x:e.x+rand(-e.r,e.r), y:e.y+rand(-e.r,e.r), vx:rand(-40,40), vy:rand(-40,40), xp:e.xp, r:5 });
@@ -1594,7 +1605,7 @@ function uniqueFire(w, def, p) {
       let any = false;
       for (const e of G.enemies) { if (e.dead) continue;
         if (dist2(p.x,p.y,e.x,e.y) < radius*radius) {
-          e.frozen = Math.max(e.frozen, dur); any = true;
+          freezeEnemy(e, dur); any = true;
           const { dmg:d, crit } = rollDamage((16 + lvl*7) * dm); dealDamage(e, d, 0, 0, crit);
         } }
       ring(p.x, p.y, radius, '#bff6ff'); if (any) G.shake = Math.max(G.shake, 6); SFX.hit(); break;
@@ -1749,7 +1760,8 @@ function update(dt) {
   for (const e of G.enemies) {
     if (e.dead) continue;
     e.hitFlash = Math.max(0, e.hitFlash - dt);
-    if (e.frozen > 0) e.frozen -= dt;
+    if (e.frozen > 0) { e.frozen -= dt; if (e.frozen <= 0 && e.boss) e.frzImm = BOSS_FREEZE.immune; }   // a boss thaws into a short immunity
+    else if (e.frzImm > 0) e.frzImm -= dt;
     if (e.sunderT > 0) e.sunderT -= dt;                     // Sunder Pulse debuff timer (PHASE 2 · B)
     // burn DoT (Solar Flare) — ticks every half second
     if (e.burnT > 0) {
@@ -2336,8 +2348,9 @@ function refreshWallet() {
   for (const id of ['gemBal','gemBal2','gemBal3','gemBal4']) { const el=$(id); if(el) el.textContent = fmt(save.gems); }
 }
 
+function nextStartWave() { return save.skipOn === false ? 1 : allowedStartWaves().filter(w => w <= (save.startWave || 1)).pop() || 1; }   // sector starts only (1.3)
 function startRun() {
-  const startWave = save.skipOn === false ? 1 : allowedStartWaves().filter(w => w <= (save.startWave || 1)).pop() || 1;   // sector starts only (1.3)
+  const startWave = nextStartWave();
   Object.assign(G, {
     state:'play', enemies:[], bullets:[], ebullets:[], gems:[], coins:[], parts:[], texts:[], orbs:[], beams:[], hazards:[],
     time:0, kills:0, dmgBy:{}, killBy:{}, runCoins:0, runXp:0, runWaves:0, spawnT:0, threat:3, nextType:null, sector:0, relocT:0, xpMark:0,
@@ -5054,6 +5067,20 @@ function p3NoteHit() {                            // hurtPlayer, right after p.h
   if (src && src.bp && RL.boss && P3_BOSS_HITS[RL_HIT.k]) { const r = RL.boss[src.w]; if (r) r.hit++; }
 }
 
+// ---- ★ PURE (spec 2.7 + review): the ONE eligibility rule. The menu chip, Run Setup, the Loadout, G.pure (HUD, results, battle
+// log, run log, the ladder star) all read it. Pure = coin upgrades & relics off (the meta toggle) + a clean loadout (isCleanLoadout:
+// ×2 Coins off, no paid boost) + a Wave 1 start + no mutator (mutator runs never advance the ladder, so they cannot earn a star).
+// → { on: the toggle asks for a pure run, ok: this run would be pure, why: [what is still needed] }
+function p3PureState(startWave, mutId) {
+  const on = save.useMeta === false, why = [];
+  if (!isCleanLoadout()) why.push('×2 Coins off');
+  if ((startWave | 0) > 1) why.push('Wave 1');
+  if (mutId) why.push('no mutator');
+  return { on, ok: on && !why.length, why };
+}
+function p3PureNext() { return p3PureState(nextStartWave(), p3MutAvailable(save.mutSel) ? save.mutSel : null); }   // the next run (menu)
+function p3PureWhy(ps) { return 'PURE needs ' + ps.why.join(' · '); }
+
 // ---- run start (startRun, after the G reset and before newPlayer / p2RunStart)
 function p3MutAvailable(id) { return !!id && typeof isUnlocked === 'function' && !!isUnlocked('mutator', id); }
 function p3RunStart(startWave) {
@@ -5062,7 +5089,7 @@ function p3RunStart(startWave) {
   G.mut = P3_FORCE.mut ? P3_FORCE.mut : (p3MutAvailable(save.mutSel) ? save.mutSel : null);
   G.lp = Object.freeze(ladderParams(G.rung, G.mut));
   G.metaOn = save.useMeta !== false;
-  G.pure = !G.metaOn && isCleanLoadout() && startWave === 1;
+  G.pure = p3PureState(startWave, G.mut).ok;       // the one rule (meta off, clean, W1, no mutator)
   G.rule = p3Rule(ship);
   G.keen = G.rule.critPerCrit ? { cm: G.rule.critPerCrit, non: G.rule.nonCrit } : null;
   G.orbHpK = G.rule.orbHpK || 0;
@@ -5205,13 +5232,15 @@ function renderRungSelect() {
   if (!open) return;
   const ship = save.ship || 'vanguard', name = (SHIPS[ship] || SHIPS.vanguard).name;
   const un = p3UnlockedRung(ship), r = p3SelRung(ship), mut = p3MutAvailable(save.mutSel) ? p3MutInfo(save.mutSel) : null;
-  const L = ladderParams(r, mut ? mut.id : null), pure = save.useMeta === false, set = (id, v) => { const el = $(id); if (el) el.innerHTML = v; };
-  set('rungVal', (r > 0 ? 'Threat <b>' + r + '</b>' : '<b>Standard</b>') + (pure ? ' <i class="rs-pure">★ PURE</i>' : ''));
+  const L = ladderParams(r, mut ? mut.id : null), ps = p3PureNext(), set = (id, v) => { const el = $(id); if (el) el.innerHTML = v; };
+  set('rungVal', (r > 0 ? 'Threat <b>' + r + '</b>' : '<b>Standard</b>')
+    + (ps.ok ? ' <i class="rs-pure">★ PURE</i>' : ps.on ? ' <i class="rs-pure off" title="' + p3PureWhy(ps) + '">★ PURE</i>' : ''));   // the one rule
   let line;
   if (un === 0) line = 'Clear with ' + name + ' to unlock Threat 1';
   else if (mut) line = p3Esc(mut.name).toUpperCase() + (mut.coin ? ' · +' + Math.round(mut.coin * 100) + '% ' + ico('coin', 11) : '');
   else if (r > 0) line = 'HP ×' + L.hpK.toFixed(2) + ' · +' + Math.round((L.coinK - 1) * 100) + '% ' + ico('coin', 11);
   else line = 'Threat 1' + (un > 1 ? '-' + un : '') + ' unlocked for the ' + name;
+  if (ps.on && !ps.ok) line = '<span class="rs-why">' + p3PureWhy(ps) + '</span>';   // why it is not pure ("… no mutator" names the mutator case)
   set('rungSub', line);
   const dn = $('rungDown'), up = $('rungUp');
   if (dn) dn.disabled = r <= 0;
@@ -5220,6 +5249,7 @@ function renderRungSelect() {
 }
 
 // ---- 5.2 Run Setup sheet #runSetup (B fills the mutator chips through p3bMutators)
+let p3RsPreview = null;                            // the locked mutator chip last tapped: its rules and unlock feat are shown
 function renderRunSetup() {
   const ship = save.ship || 'vanguard', sh = SHIPS[ship] || SHIPS.vanguard, set = (id, v) => { const el = $(id); if (el) el.innerHTML = v; };
   set('rsTitle', ico('threat', 20) + ' Run Setup · ' + sh.name);
@@ -5244,13 +5274,21 @@ function renderRunSetup() {
   set('rsRungs', rows.join(''));
   const muts = typeof p3bMutators === 'function' ? (p3bMutators() || []) : [];
   const cur = p3MutAvailable(save.mutSel) ? save.mutSel : null;
+  const prev = p3RsPreview && muts.find(m => m.id === p3RsPreview && !m.unlocked) || null;   // a tapped locked chip, shown until the next pick
   set('rsMuts', !muts.length ? '<p class="rs-note">Mutators unlock on the Board.</p>'
     : [{ id: '', name: 'None', unlocked: true }].concat(muts).map(m => {
         const on = (m.id || null) === cur, lk = !m.unlocked;
-        return `<button type="button" class="rs-chip${on ? ' sel' : ''}${lk ? ' locked' : ''}" data-mut="${p3Esc(m.id || '')}">`
+        return `<button type="button" class="rs-chip${on ? ' sel' : ''}${lk ? ' locked' : ''}${prev && prev.id === m.id ? ' peek' : ''}" data-mut="${p3Esc(m.id || '')}">`
           + (lk ? ico('lock', 12) + ' ' + p3Esc(m.name) + (m.hint ? ' · ' + p3Esc(m.hint) : '') : p3Esc(m.name) + (m.coin ? ' +' + Math.round(m.coin * 100) + '%' : '')) + '</button>';
       }).join(''));
+  // the selected (or a tapped locked) mutator's rules, under the chips
+  const dm = prev || (cur && muts.find(m => m.id === cur)) || null, coinTxt = (m) => m.coin ? ' <span class="rs-coin">+' + Math.round(m.coin * 100) + '% ' + ico('coin', 11) + '</span>' : '';
+  set('rsMutDesc', !muts.length ? '' : !dm ? '<b>None</b> · the standard rules. A mutator changes one run and pays its bonus.'
+    : (prev ? ico('lock', 11) + ' ' : '') + '<b>' + p3Esc(dm.name) + '</b> · ' + p3Esc(dm.desc) + coinTxt(dm) + (prev ? '<br><i>Unlock: ' + dm.need + '</i>' : ''));
   const mt = $('rsMeta'); if (mt) mt.checked = save.useMeta !== false;
+  const ps = p3PureNext();                         // the one rule, for the next run
+  set('rsPureNote', ps.ok ? '<b class="ok">★ This run is PURE</b> · a clear adds a star at Threat ' + sel
+    : ps.on ? '<span class="rs-why">' + p3PureWhy(ps) + '</span> · the meta stays off either way' : 'Coin upgrades and relics apply. No star.');
 }
 
 // ---- 5.3 HUD #rungTag (inside the wave chip): "R3" + mutator icon + ★; hidden at rung 0 with no mutator
@@ -5302,8 +5340,10 @@ function p3CellToast(ship, r) {
 }
 function p3StatsExtras(live) {                     // renderStats: rule line, pure note, toggles, grid
   const list = $('compList'), rule = live && G.rule ? G.rule : p3Rule(save.ship);
+  const ps = p3PureNext();                         // the one rule (meta off, clean, W1, no mutator)
   if (list) list.insertAdjacentHTML('afterbegin', `<p class="ship-rule comp-rule">${ico(rule.icon, 13)} <b>${rule.name}</b> · ${rule.desc} <i>${rule.trade}</i></p>`
-    + (!live && save.useMeta === false ? `<div class="comp-row c-pure"><span class="ic">★</span><span class="nm">Pure run: coin upgrades &amp; relics off</span><span class="tag">PURE</span></div>` : ''));
+    + (!live && ps.on ? `<div class="comp-row c-pure${ps.ok ? '' : ' off'}"><span class="ic">★</span><span class="nm">Coin upgrades &amp; relics off`
+       + (ps.ok ? ': a pure run' : ` · <span class="rs-why">${p3PureWhy(ps)}</span>`) + `</span><span class="tag">PURE</span></div>` : ''));
   const mt = $('metaToggle'), rt = $('relicToggle'), off = save.useMeta === false;
   if (mt) mt.checked = !off;
   if (rt) { rt.disabled = off; const row = rt.closest ? rt.closest('label') : null; if (row) row.classList.toggle('disabled', off); }
@@ -5315,7 +5355,7 @@ function p3StatsExtras(live) {                     // renderStats: rule line, pu
   const on = (id, ev, fn) => { const el = $(id); if (el) el.addEventListener(ev, fn); };
   on('rungDown', 'click', () => cycleRung(-1));
   on('rungUp', 'click', () => cycleRung(1));
-  on('rungSetupBtn', 'click', () => { renderRunSetup(); show('runSetup'); });
+  on('rungSetupBtn', 'click', () => { p3RsPreview = null; renderRunSetup(); show('runSetup'); });
   on('rsRungs', 'click', (e) => {
     const b = e.target && e.target.closest ? e.target.closest('[data-r]') : null; if (!b) return;
     const r = +b.dataset.r, ship = save.ship || 'vanguard';
@@ -5325,8 +5365,12 @@ function p3StatsExtras(live) {                     // renderStats: rule line, pu
   on('rsMuts', 'click', (e) => {
     const b = e.target && e.target.closest ? e.target.closest('[data-mut]') : null; if (!b) return;
     const id = b.dataset.mut || null;
-    if (id && !p3MutAvailable(id)) { toast(ico('lock', 14) + ' ' + p3Esc((p3MutInfo(id) || {}).hint || 'Unlock it on the Board'), 1600); return; }
-    p3SetMutator(id); SFX.buy();
+    if (id && !p3MutAvailable(id)) {               // locked: show its rules under the chips and what unlocks it
+      const m = p3MutInfo(id) || {};
+      p3RsPreview = id; renderRunSetup();
+      toast(ico('lock', 14) + ' <b>' + p3Esc(m.name || id) + '</b> · unlock: ' + (m.need || 'a Board feat'), 2600); return;
+    }
+    p3RsPreview = null; p3SetMutator(id); SFX.buy();
   });
   on('rsMeta', 'change', (e) => p3SetMeta(e.target.checked));
   on('metaToggle', 'change', (e) => p3SetMeta(e.target.checked));
@@ -5413,18 +5457,25 @@ const P3_CARDS = [
 for (const d of P3_CARDS) if (!STAT_UPS.some(s => s.key === d.key)) STAT_UPS.push(d);
 
 // ---- 3.4 mutators: opt-in, one at a time, any unlocked rung; never advance the ladder (A: p3OnClear). Harder ones pay +10%.
-const P3_MUTATORS = {   // params use only ladderParams keys (2.2); coin → coinK = 1 + coin
-  horde:     { name:'Horde',      icon:'skull',   coin:0.10, desc:'60% more enemies, each with 28% less HP and 38% fewer coins.',     params:{ rateK:1.6, hpK:0.72, coinPerKillK:0.625 } },
-  glass:     { name:'Glass Hull', icon:'shard',   coin:0.10, desc:'Max HP −50%, damage +25%.',                                       params:{ playerHpK:0.5, playerDmgK:1.25 } },
-  elitehunt: { name:'Elite Hunt', icon:'medal',   coin:0.10, desc:'Elite affixes arrive 14 waves early and twice as often. Elites drop a single coin.', params:{ affixShift:14, eliteK:2, eliteCoinK:1/3 } },
-  biggame:   { name:'Big Game',   icon:'boss',    coin:0.10, desc:'40% fewer enemies with +70% HP and +25% damage. Each kill pays 60% more coins and XP.', params:{ rateK:0.6, hpK:1.7, dmgK:1.25, coinPerKillK:1.6, xpK:1.6 } },
-  wilddraft: { name:'Wild Draft', icon:'refresh', coin:0,    desc:'Level-ups show one extra card (max 4), drawn without weights.', params:{ uniformDraft:true, handDelta:1 } },
+const P3_MUTATORS = {   // params use only ladderParams keys (2.2); coin → coinK = 1 + coin. desc: Run Setup; short: Board reward chip
+  horde:     { name:'Horde',      icon:'skull',   coin:0.10, desc:'60% more enemies, each with 28% less HP and 38% fewer coins.',     short:'60% more enemies, 28% less HP each',
+               params:{ rateK:1.6, hpK:0.72, coinPerKillK:0.625 } },
+  glass:     { name:'Glass Hull', icon:'shard',   coin:0.10, desc:'Max HP −50%, damage +25%.',                                       short:'Max HP −50%, damage +25%',
+               params:{ playerHpK:0.5, playerDmgK:1.25 } },
+  elitehunt: { name:'Elite Hunt', icon:'medal',   coin:0.10, desc:'Elite affixes arrive 14 waves early and twice as often. Elites drop a single coin.', short:'Elites 14 waves early, twice as often',
+               params:{ affixShift:14, eliteK:2, eliteCoinK:1/3 } },
+  biggame:   { name:'Big Game',   icon:'boss',    coin:0.10, desc:'40% fewer enemies with +70% HP and +25% damage. Each kill pays 60% more coins and XP.', short:'40% fewer, tougher enemies; richer kills',
+               params:{ rateK:0.6, hpK:1.7, dmgK:1.25, coinPerKillK:1.6, xpK:1.6 } },
+  wilddraft: { name:'Wild Draft', icon:'refresh', coin:0,    desc:'Level-ups show one extra card (max 4), drawn without weights.', short:'+1 card per level-up, unweighted',
+               params:{ uniformDraft:true, handDelta:1 } },
 };
 function p3bMutatorParams(id) { const m = P3_MUTATORS[id]; return m ? Object.assign({}, m.params, { coinK: 1 + (m.coin || 0) }) : null; }
-function p3bMutators() {                            // A's Run Setup chips + HUD tag: [{ id, name, icon, coin, desc, unlocked, hint }]
+function p3bMutators() {   // A's Run Setup chips + HUD tag: [{ id, name, icon, coin, desc, short, unlocked, hint, need }]
   return Object.keys(P3_MUTATORS).map(id => {
-    const m = P3_MUTATORS[id], f = p3bFeatFor('mutator', id);
-    return { id, name: m.name, icon: m.icon, coin: m.coin, desc: m.desc, unlocked: isUnlocked('mutator', id), hint: f ? 'Board: ' + f.name : 'Board' };
+    const m = P3_MUTATORS[id], f = p3bFeatFor('mutator', id), T = f ? BOARD_TIERS.find(x => x.t === f.t) : null;
+    return { id, name: m.name, icon: m.icon, coin: m.coin, desc: m.desc, short: m.short || m.desc, unlocked: isUnlocked('mutator', id),
+             hint: f ? 'Board: ' + f.name : 'Board',
+             need: f ? 'Board feat <b>' + f.name + '</b>' + (T ? ' (' + T.name + ' tier)' : '') + ': ' + f.cond : 'a Board feat' };   // what unlocks it
   });
 }
 
@@ -5478,7 +5529,7 @@ const P3_VARIANTS = {
   tempest:     { id:'forked',     short:'Forked',     name:'Forked Tempest',       desc:'Fewer chains (2 + level) at ×1.9 damage; the first bolt seeks the toughest enemy in range.' },
   meteor:      { id:'shower',     short:'Shower',     name:'Meteor Shower',        desc:'Three smaller meteors on the three densest packs, 0.15 s apart (radius ×0.6, damage ×0.45 each).' },
   singularity: { id:'whitehole',  short:'White Hole', name:'White Hole',           desc:'The hazard pushes enemies away; damage over time ×1.3, no implosion.' },
-  cryo:        { id:'permafrost', short:'Permafrost', name:'Permafrost',           desc:'Radius ×0.65; freezes 1.75× longer for ×1.5 damage.' },
+  cryo:        { id:'permafrost', short:'Permafrost', name:'Permafrost',           desc:'Radius ×0.65; freezes 1.75× longer for ×1.5 damage. Bosses resist: 30% of the freeze, then 2 s immune.' },
   chrono:      { id:'haste',      short:'Haste',      name:'Haste Field',          desc:'Instead of slowing enemies, you get fire rate ×1.35 and move speed ×1.2 for 2.5 s + 0.5 s per level.' },
   annihilate:  { id:'focus',      short:'Focus',      name:'Focused Annihilation', desc:'Hits only the 12 toughest enemies on screen for ×3 damage; cooldown ×0.85.' },
   goldrush:    { id:'insight',    short:'Insight',    name:'Insight Rush',         desc:'During the rush each kill drops an extra XP gem worth the victim\'s XP instead of bonus gold.' },
@@ -5547,7 +5598,7 @@ function p3bVariantFire(w, def, p) {               // uniqueFire hook: true = th
       const radius = (180 + lvl * 26) * 0.65, dur = (1.6 + lvl * 0.35) * 1.75; let any = false;
       for (const e of G.enemies) {
         if (e.dead || dist2(p.x, p.y, e.x, e.y) >= radius * radius) continue;
-        e.frozen = Math.max(e.frozen, dur); any = true;
+        freezeEnemy(e, dur); any = true;
         const r = rollDamage((16 + lvl * 7) * dm * 1.5); dealDamage(e, r.dmg, 0, 0, r.crit);
       }
       ring(p.x, p.y, radius, '#7fd8ff'); if (any) G.shake = Math.max(G.shake, 6); SFX.hit(); return true;
@@ -5759,8 +5810,10 @@ function claimFeat(fid) {
   const fresh = grantUnlock(f.reward.kind, f.reward.id, 'feat:' + fid);
   if (!fresh) grantCrateKeys(1);                   // already owned (e.g. a grandfathered module): +1 Crate Key, nothing logged
   persist(); refreshWallet(); SFX.legend();
+  const M = f.reward.kind === 'mutator' ? P3_MUTATORS[f.reward.id] : null;
   toast(fresh ? ico(p3bRewardIcon(f.reward), 15) + ' ' + P3_KIND_LABEL[f.reward.kind] + ' unlocked · <b>' + p3bRewardName(f.reward) + '</b>'
-              : ico('cratekey', 15) + ' ' + p3bRewardName(f.reward) + ' already owned · +1 Crate Key', 1900);
+                + (M ? '<br><small>' + (M.short || M.desc) + ' · pick it in Run Setup</small>' : '')
+              : ico('cratekey', 15) + ' ' + p3bRewardName(f.reward) + ' already owned · +1 Crate Key', M && fresh ? 2600 : 1900);
   renderBoard(); updateBadges(); updateTabBadges();
   return { fresh, key: fresh ? 0 : 1 };
 }
@@ -5857,7 +5910,9 @@ function renderBoard() {
 function p3bFeatRow(f, open, B) {
   const done = B.done[f.id] != null, cl = !!(B.claimed || {})[f.id], own = isUnlocked(f.reward.kind, f.reward.id);
   const dup = own && !cl ? ` <i class="feat-dup">✓ owned → +1 ${ico('cratekey', 12)}</i>` : '';
-  const chip = `<span class="feat-rw${cl ? ' got' : ''}">${ico(p3bRewardIcon(f.reward), 13)}<span>${P3_KIND_LABEL[f.reward.kind]} · ${p3bRewardName(f.reward)}${dup}</span></span>`;
+  const M = f.reward.kind === 'mutator' ? P3_MUTATORS[f.reward.id] : null;   // mutators are picked blind otherwise: show what they do
+  const chip = `<span class="feat-rw${cl ? ' got' : ''}">${ico(p3bRewardIcon(f.reward), 13)}<span>${P3_KIND_LABEL[f.reward.kind]} · ${p3bRewardName(f.reward)}${dup}`
+    + (M ? `<small class="feat-rwd">${M.short || M.desc}${M.coin ? ' · +' + Math.round(M.coin * 100) + '% coins' : ''}</small>` : '') + `</span></span>`;
   const btn = cl ? '<button disabled>✓</button>' : done ? `<button class="claimable" data-feat="${f.id}">CLAIM</button>` : '';
   return `<div class="goal-item feat${cl ? ' done' : ''}${done && !cl ? ' ready' : ''}"><div class="ic">${ico(f.icon, 24)}</div>`
     + `<div class="info"><h4>${f.name}</h4><p class="qsub">${f.cond}</p>${chip}</div>${btn}</div>`;
@@ -6034,7 +6089,7 @@ $('adDoubleBtn').onclick = () => {
 $('goalsBtn').onclick   = () => { renderGoals(); show('goals'); };
 $('metaBtn').onclick    = () => { expClearUpgradeDot(); renderMeta(); renderSkip(); renderWeaponCodex(); renderEvoCodex(); refreshWallet(); show('metashop'); };
 $('relicToggle') && ($('relicToggle').onchange = (e) => { save.useRelics = e.target.checked; persist(); if (G.state === 'menu') renderStats(); });
-$('coinDoublerToggle') && ($('coinDoublerToggle').onchange = (e) => { save.useCoinDoubler = e.target.checked; persist(); if (G.state === 'menu') renderStats(); });
+$('coinDoublerToggle') && ($('coinDoublerToggle').onchange = (e) => { save.useCoinDoubler = e.target.checked; persist(); if (G.state === 'menu') { renderStats(); p3Refresh(); } });   // ×2 Coins decides ★ PURE too
 $('waveUp')   && ($('waveUp').onclick   = () => cycleStartWave(1));
 $('waveDown') && ($('waveDown').onclick = () => cycleStartWave(-1));
 $('skipToggle') && ($('skipToggle').onchange = e => { save.skipOn = e.target.checked; persist(); renderWaveSelect(); });
