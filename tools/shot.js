@@ -176,7 +176,8 @@ async function phase3Shots(browser, errors) {
 // ---- Phase 3 · B screens (spec 5.7-5.9, 9.7): Board tab, Upgrades (respec, Rack, variants), Hangar paints
 function p3bFixture() {
   const f = p3Fixture();
-  return Object.assign(f, { coins: 42400, unlockedWeapons: ['tempest', 'meteor', 'chrono'],   // + the respec refund: a Rack slot and a variant at the tuned prices ships: ['vanguard', 'reaper', 'bastion', 'sovereign'],
+  return Object.assign(f, { coins: 42400,   // + the respec refund: a Rack slot and a variant at the tuned prices
+    unlockedWeapons: ['tempest', 'meteor', 'chrono'], ships: ['vanguard', 'reaper', 'bastion', 'sovereign'],
     codex: { mods: ['salvage', 'plating', 'glass', 'twincore'], forks: ['nova.sunder'], maxed: ['blaster'] },
     unlocks: { module: [], card: [], mutator: ['wilddraft'], paint: ['vanguard.board', 'vanguard.r3', 'bastion.r3'], variant: ['tempest'], rack: [] },
     board: { done: { t1_boss: 100, t1_arsenal: 200, t1_fork: 300, t1_caches: 400, t2_deep: 500 }, claimed: { t1_caches: 1 } },
@@ -209,7 +210,8 @@ async function phase3BShots(browser, errors) {
   await tap('#goals [data-close]'); await page.waitForTimeout(200);
   // Upgrades: respec + Charge Rack + variants
   await tap('#metaBtn'); await page.waitForTimeout(350); await shot('3-upgrades'); await check('upgrades');
-  await tap('#respecBtn'); await page.waitForTimeout(250); await shot('4-respec-armed'); await check('respec');
+  // every coin purchase here arms on the first tap and confirms on a second one 0.35-2.5 s later (a faster tap is ignored)
+  await tap('#respecBtn'); await page.waitForTimeout(450); await shot('4-respec-armed'); await check('respec');
   const rs = await page.evaluate(() => ({ txt: document.getElementById('respecBtn').textContent, coins: NOVA.save.coins }));
   if (!/Tap again: refund 16,226/.test(rs.txt)) fail.push('respec armed text: ' + rs.txt);
   await tap('#respecBtn'); await page.waitForTimeout(250);
@@ -217,11 +219,18 @@ async function phase3BShots(browser, errors) {
   if (rs2.coins !== rs.coins + 16226 || rs2.respecs !== 1 || rs2.meta !== 0) fail.push('respec: ' + JSON.stringify([rs, rs2]));
   await page.evaluate(() => { const h = document.getElementById('rackHead'); if (h) h.scrollIntoView({ block: 'start' }); }); await page.waitForTimeout(200);
   await shot('5-rack'); await check('rack');
-  await tap('#rackList [data-rack="reroll"]'); await page.waitForTimeout(200);
+  await tap('#rackList [data-rack="reroll"]'); await page.waitForTimeout(60); await tap('#rackList [data-rack="reroll"]');   // a double tap
+  await page.waitForTimeout(120);
+  const rk0 = await page.evaluate(() => ({ rack: NOVA.save.rack.reroll, armed: document.querySelector('#rackList [data-rack="reroll"]').classList.contains('armed') }));
+  if (rk0.rack || !rk0.armed) fail.push('rack double tap must only arm: ' + JSON.stringify(rk0));
+  await page.waitForTimeout(300); await tap('#rackList [data-rack="reroll"]'); await page.waitForTimeout(200);
   const rk = await page.evaluate(() => ({ rack: NOVA.save.rack, next: NOVA.p3b.rackNextPrice(), want: NOVA.p3b.tables().RACK_PRICES[2] }));
   if (!rk.rack.reroll || rk.next !== rk.want) fail.push('rack buy: ' + JSON.stringify(rk));
   await page.evaluate(() => { const w = document.getElementById('weaponCodex'); if (w) w.scrollIntoView({ block: 'start' }); }); await page.waitForTimeout(200);
   await shot('6-specials'); await check('specials');
+  await tap('#weaponCodex [data-varbuy="meteor"]'); await page.waitForTimeout(450);
+  const va = await page.evaluate(() => ({ own: NOVA.p3b.isUnlocked('variant', 'meteor'), txt: document.querySelector('#weaponCodex [data-varbuy="meteor"]').textContent }));
+  if (va.own || !/Tap again/.test(va.txt)) fail.push('variant arm: ' + JSON.stringify(va));
   await tap('#weaponCodex [data-varbuy="meteor"]'); await page.waitForTimeout(250);
   await tap('#weaponCodex [data-var="tempest"][data-v="0"]'); await page.waitForTimeout(150);
   const vs = await page.evaluate(() => ({ sel: NOVA.save.varSel, own: NOVA.p3b.isUnlocked('variant', 'meteor'), tog: document.querySelectorAll('#weaponCodex .var-tgl').length }));

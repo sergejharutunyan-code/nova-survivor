@@ -2365,7 +2365,11 @@ function startRun() {
   if (Sprites.prewarm) {
     const sk = G.player.sprite || 'player';
     Sprites.prewarm([sk, 'missile', 'dasher']);
-    if (Sprites.release) Sprites.release(Object.keys(SHIPS).map(k => SHIPS[k].sprite).filter(k => k !== sk));
+    // free every other ship's rotation frames: its base key and its equipped paint's key (a painted key is its own sprite)
+    if (Sprites.release) {
+      const keys = []; for (const k in SHIPS) for (const key of [SHIPS[k].sprite, p3bShipSprite(k)]) if (key !== sk && !keys.includes(key)) keys.push(key);
+      Sprites.release(keys);
+    }
   }
   // run flags: clean loadout (isCleanLoadout: relics off + no paid combat boosts) and did we skip ahead?
   // Purist needs both: clean AND from Wave 1.
@@ -2505,9 +2509,9 @@ function rollCards(exclude) {
       chosen[li] = pick(opts);
     }
   }
-  // fewer than 3 cards left in the pool: top up with Repair Kit, Supply Cache, Windfall (in that order)
+  // fewer cards left in the pool than the hand holds: top up with Repair Kit, Supply Cache, Windfall (in that order), each at
+  // most once. A hand never repeats a card: with an exhausted pool a 4-card hand (Decree, Wild Draft) shrinks to 3.
   for (const f of FILLERS()) { if (chosen.length >= N) break; if (!exclude || !exclude.has(cardId(f))) chosen.push(f); }
-  while (chosen.length < N) chosen.push({ kind:'coins' });
   return chosen;
 }
 // a hand for this level-up: the locked card (if any) keeps slot 1 through rerolls
@@ -2515,7 +2519,8 @@ function p2DealHand() {
   const lk = G.lockShown;
   if (!lk) return rollCards();
   const hand = rollCards(new Set([cardId(lk)]));
-  hand.pop(); hand.unshift(lk);
+  if (hand.length >= p3HandSize()) hand.pop();    // a short hand (exhausted pool) keeps all its cards
+  hand.unshift(lk);
   return hand;
 }
 // "MAX LEVEL" tag of the card that maxes a weapon: hints the evolution only once it has been discovered
@@ -3880,11 +3885,7 @@ function openSettings() { renderSettings(); show('settings'); }
   on('setMusicVol', 'change', commit);
   on('setReduced', 'change', e => { save.settings.reducedFx = e.target.checked ? 1 : 0; commit(); });
   on('setDmg', 'change', e => { save.settings.dmgNumbers = e.target.checked ? 1 : 0; commit(); });
-  // Escape closes Settings first (registered before the global pause/resume key handler)
-  window.addEventListener('keydown', e => {
-    const el = $('settings');
-    if (e.key === 'Escape' && el && !el.classList.contains('hidden')) { hide('settings'); e.stopImmediatePropagation(); }
-  });
+  // Escape / Android back close Settings like any other sheet: see closeTopSheet (boot wiring)
 })();
 
 // ---- 0.1 daily targets: scaled to the player's OWN records, never compounding with days played.
@@ -4134,9 +4135,15 @@ const FORK_TOTAL = 6;
 try { if (typeof phase2AmpCards === 'function') for (const d of phase2AmpCards()) if (d && !STAT_UPS.some(s => s.key === d.key)) STAT_UPS.push(d); } catch (_) {}
 
 // ---- charges + coin values
-function grantCharges(obj) {
+function grantCharges(obj) {              // → the number of charges actually added (the cap clamps the excess)
   if (!G.charges) G.charges = { ...CHARGE_START };
-  for (const k of CHARGE_KEYS) if (obj && obj[k]) G.charges[k] = Math.min(p3ChargeCap(), (G.charges[k] || 0) + obj[k]);   // Phase 3: Quartermaster cap 7
+  let added = 0;
+  for (const k of CHARGE_KEYS) if (obj && obj[k]) {
+    const before = G.charges[k] || 0;
+    G.charges[k] = Math.min(p3ChargeCap(), before + obj[k]);   // Phase 3: Quartermaster cap 7
+    added += Math.max(0, G.charges[k] - before);
+  }
+  return added;
 }
 function p2CoinUnit() {                  // one first reroll's worth: Skip consolation, Windfall filler
   const p = G.player; return Math.max(1, Math.round(REROLL_K * lootMult(G.wave) * (p ? p.coinMult : 1) * COIN_YIELD));
@@ -4165,10 +4172,10 @@ function p2CardTap(i) {
   if (G.luMode === 'lock')   { if (!p2Lock(i)) toast('That card cannot be locked', 1100); return; }
   applyCard(c);
 }
-function p2DrawOne(exclude) {            // one fresh weighted card that is not on screen (banish refill)
+function p2DrawOne(exclude) {            // one fresh weighted card that is not on screen (banish refill); null = nothing distinct left
   const bag = cardPool(G.player).filter(c => !exclude.has(cardId(c)));
   if (bag.length) return weightedTake(bag);
-  return FILLERS().find(f => !exclude.has(cardId(f))) || { kind:'coins' };
+  return FILLERS().find(f => !exclude.has(cardId(f))) || null;
 }
 function p2Banish(i) {
   if (G.state !== 'levelup' || G.pickMode === 'fork' || !(G.charges.banish > 0)) return false;
@@ -4178,7 +4185,8 @@ function p2Banish(i) {
   if (RL) { RL.ch.b++; RL.ban.push(id); }
   if (G.lockShown === c) G.lockShown = null;
   if (G.locked && cardId(G.locked) === id) { G.locked = null; grantCharges({ lock: 1 }); }
-  G.pendingCards[i] = p2DrawOne(new Set(G.pendingCards.map(cardId)));
+  const nc = p2DrawOne(new Set(G.pendingCards.map(cardId)));
+  if (nc) G.pendingCards[i] = nc; else G.pendingCards.splice(i, 1);   // no duplicate refill: the hand shrinks instead
   G.luMode = null; SFX.buy();
   renderCards();
   return true;
@@ -4962,14 +4970,14 @@ const SHIP_RULES = {
                desc:'Launch with +1 of every charge. Charges cap at 7.', trade:'No stat edge.',
                chargeStart:{ banish:1, lock:1, skip:1, reroll:1 }, chargeCap:7 },
   reaper:    { id:'onegunshort', name:'One Gun Short', icon:'sword',
-               desc:'Stat cards count double: twice the effect, two stacks toward the cap. Weapon amplifiers, Reinforce and Nanobots count once.', trade:'5 weapon slots. Damage bonus +5%.',
+               desc:'Stat cards count double: twice the effect, two stacks toward the cap. Weapon amplifiers, Reinforce and Nanobots count once.', trade:'5 weapon slots.',
                statStep:2, statOnce:['hp', 'regen', 'ampNova', 'ampOrbit', 'ampLaser'], slotCap:5 },   // Phase 3 tuning: doubling everything cleared 100% of mid runs
   bastion:   { id:'bulwarkcore', name:'Bulwark Core', icon:'shield',
                desc:'Orbs deal +10% damage per 100 max HP.', trade:'All damage −15%.', orbHpK:0.10 },
   specter:   { id:'keenedge', name:'Keen Edge', icon:'target',
                desc:'Each 1% crit chance adds +2% crit damage.', trade:'Non-crit hits −10%.', critPerCrit:2.0, nonCrit:0.90 },
   sovereign: { id:'decree', name:'Decree', icon:'crown',
-               desc:'Level-ups show 4 cards.', trade:'No starting Reroll or Skip. Coin rerolls cost double. No fire-rate or XP bonus.',
+               desc:'Level-ups show 4 cards.', trade:'No base Reroll or Skip (Charge Rack slots still add theirs). Coin rerolls cost double. No fire-rate or XP bonus.',
                handDelta:1, chargeStart:{ skip:-1, reroll:-1 }, rerollK:2 },
 };
 function p3Rule(ship) { return SHIP_RULES[ship || save.ship] || SHIP_RULES.vanguard; }
@@ -5375,32 +5383,43 @@ function renderLadderGrid() {
     let cells = '';
     for (let r = 1; r <= LADDER.MAX; r++) {
       const cl = L.c[r] > 0, st = L.p[r] > 0, op = !cl && r <= un;
-      cells += `<span class="lg-cell ${cl ? 'clear' : op ? 'open' : 'locked'}${st ? ' star' : ''}${!cl && LADDER.paintRungs.includes(r) ? ' paint' : ''}" data-ship="${k}" data-r="${r}" title="Threat ${r}"></span>`;
+      const sel = p3LgSel && p3LgSel.ship === k && p3LgSel.r === r;
+      cells += `<span class="lg-cell ${cl ? 'clear' : op ? 'open' : 'locked'}${st ? ' star' : ''}${!cl && LADDER.paintRungs.includes(r) ? ' paint' : ''}${sel ? ' sel' : ''}" data-ship="${k}" data-r="${r}" title="Threat ${r}"></span>`;
     }
     rows.push(`<div class="lg-row">${lbl}${cells}</div>`);
   }
+  const cap = p3LgSel && save.ships.includes(p3LgSel.ship) ? p3CellText(p3LgSel.ship, p3LgSel.r) : 'Tap a cell for its rules and first-clear reward.';
   g.innerHTML = rows.join('')
+    + `<p class="lg-cap" id="ladderCap" aria-live="polite">${cap}</p>`   // the tapped cell's detail (a toast would cover the grid)
     + `<p class="lg-legend"><span><i class="lg-cell clear"></i> cleared</span><span><i class="lg-cell open"></i> unlocked</span><span><i class="lg-cell locked"></i> locked</span>`
     + `<span>★ pure clear</span><span><i class="lg-cell paint locked"></i> paint</span><span><i class="lg-dot"></i> first-clear key</span></p>`;
   const hd = $('ladderHead');
   if (hd) hd.innerHTML = ico('threat', 15) + ' Threat Ladder <span class="lg-count">' + cleared + '/' + total + ' cleared' + (stars ? ' · ★ ' + stars : '') + '</span>';
 }
-function p3CellToast(ship, r) {
+let p3LgSel = null;                                // the tapped ladder cell { ship, r }: its detail sits in the caption under the grid
+function p3CellText(ship, r) {
   const L = (save.ladder || {})[ship] || { c: [], p: [] }, cl = L.c[r] | 0, un = p3UnlockedRung(ship), nm = (SHIPS[ship] || {}).name || ship;
   const rew = [cl ? 'cleared ×' + cl + (L.p[r] > 0 ? ' · ★ pure' : '') : r <= un ? 'first clear: +1 ' + ico('cratekey', 13) : 'locked · clear ' + (r === 1 ? 'Standard' : 'Threat ' + (r - 1)) + ' first'];
   if (LADDER.paintRungs.includes(r)) rew.push(P3_PAINT_NAME[r] + ' paint');
-  toast(ico('threat', 15) + ' <b>' + nm + ' · Threat ' + r + '</b> — ' + RUNG_TEXT[r] + '<br><small>' + rew.join(' · ') + '</small>', 2600);
+  return ico('threat', 14) + ' <b>' + nm + ' · Threat ' + r + '</b> · ' + RUNG_TEXT[r] + '<br><small>' + rew.join(' · ') + '</small>';
 }
+function p3CellTap(ship, r) { p3LgSel = { ship: ship, r: r }; renderLadderGrid(); }
 function p3StatsExtras(live) {                     // renderStats: rule line, pure note, toggles, grid
   const list = $('compList'), rule = live && G.rule ? G.rule : p3Rule(save.ship);
   const ps = p3PureNext();                         // the one rule (meta off, clean, W1, no mutator)
   if (list) list.insertAdjacentHTML('afterbegin', `<p class="ship-rule comp-rule">${ico(rule.icon, 13)} <b>${rule.name}</b> · ${rule.desc} <i>${rule.trade}</i></p>`
     + (!live && ps.on ? `<div class="comp-row c-pure${ps.ok ? '' : ' off'}"><span class="ic">★</span><span class="nm">Coin upgrades &amp; relics off`
        + (ps.ok ? ': a pure run' : ` · <span class="rs-why">${p3PureWhy(ps)}</span>`) + `</span><span class="tag">PURE</span></div>` : ''));
-  const mt = $('metaToggle'), rt = $('relicToggle'), off = save.useMeta === false;
-  if (mt) mt.checked = !off;
-  if (rt) { rt.disabled = off; const row = rt.closest ? rt.closest('label') : null; if (row) row.classList.toggle('disabled', off); }
-  renderLadderGrid();
+  const mt = $('metaToggle'), rt = $('relicToggle'), ct = $('coinDoublerToggle'), off = save.useMeta === false, open = p3LadderOpen();
+  const rowOf = (el) => el && el.closest ? el.closest('label') : null;
+  const dis = (el, d) => { if (!el) return; el.disabled = d; const row = rowOf(el); if (row) row.classList.toggle('disabled', d); };
+  // every toggle here is read at run start: mid-run (Pause → Loadout) they are locked, with a note, until the run ends
+  if (mt) { mt.checked = !off; dis(mt, !!live); const row = rowOf(mt); if (row) row.hidden = !open && !off; }   // no ladder yet → no PURE toggle (kept while off, so it can be undone)
+  dis(rt, off || !!live); dis(ct, !!live);
+  const note = $('loadoutLiveNote'); if (note) note.hidden = !live;
+  // the Threat Ladder grid appears with the menu's rung row (the first expedition clear)
+  const hd = $('ladderHead'), gr = $('ladderGrid'); if (hd) hd.classList.toggle('hidden', !open); if (gr) gr.classList.toggle('hidden', !open);
+  if (open) renderLadderGrid();
 }
 
 // ---- wiring (null-safe) + boot normalization
@@ -5427,7 +5446,7 @@ function p3StatsExtras(live) {                     // renderStats: rule line, pu
   });
   on('rsMeta', 'change', (e) => p3SetMeta(e.target.checked));
   on('metaToggle', 'change', (e) => p3SetMeta(e.target.checked));
-  on('ladderGrid', 'click', (e) => { const c = e.target && e.target.closest ? e.target.closest('[data-r]') : null; if (c) p3CellToast(c.dataset.ship, +c.dataset.r); });
+  on('ladderGrid', 'click', (e) => { const c = e.target && e.target.closest ? e.target.closest('[data-r]') : null; if (c) p3CellTap(c.dataset.ship, +c.dataset.r); });
 })();
 p3Norm();
 persist();
@@ -5698,10 +5717,28 @@ function buyRack(type) {
 }
 function p3bRackStart() { const o = {}; for (const k of CHARGE_KEYS) o[k] = save.rack && save.rack[k] ? 1 : 0; return o; }
 
+// ---- one arm-then-confirm rule for every coin purchase on these screens (Charge Rack slots, variants, the shop paints,
+// respec): the first tap arms the button, a second tap on the same button between ARM_GUARD_MS and SKIP_ARM_MS later
+// confirms. A faster second tap (a double tap, a bounce) is ignored and leaves it armed; the arm lapses after SKIP_ARM_MS.
+const ARM_GUARD_MS = 350;
+let p3bArm = { id: null, t: 0, timer: 0 };
+function p3bArmed(id) { return p3bArm.id === id && performance.now() - p3bArm.t < SKIP_ARM_MS; }
+function p3bDisarm() { clearTimeout(p3bArm.timer); p3bArm = { id: null, t: 0, timer: 0 }; }
+function p3bArmTap(id, onConfirm, redraw) {      // → 'arm' | 'guard' | 'confirm'; redraw() repaints the armed / idle state
+  const now = performance.now();
+  if (p3bArmed(id)) {
+    if (now - p3bArm.t < ARM_GUARD_MS) return 'guard';
+    p3bDisarm(); onConfirm(); return 'confirm';
+  }
+  clearTimeout(p3bArm.timer);
+  p3bArm = { id: id, t: now, timer: setTimeout(() => { if (p3bArm.id === id) { p3bArm = { id: null, t: 0, timer: 0 }; if (redraw) redraw(); } }, SKIP_ARM_MS + 60) };
+  if (redraw) redraw();
+  return 'arm';
+}
+
 // ---- 4.2 respec of the coin meta: refunds exactly what was paid; the first is free, then a 10% fee
 const RESPEC_FEE = 0.10;
 const p3bNum = (n) => String(Math.round(+n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');   // exact coins: 16,226 (fmt would say 16.2k)
-let p3bRespecArm = 0;
 function metaSpent(d) { let t = 0; for (let i = 0; i < (save.meta[d.key] | 0); i++) t += Math.floor(d.base * Math.pow(d.step, i)); return t; }
 function respecQuote() {
   const refund = META_DEFS.reduce((a, d) => a + metaSpent(d), 0);
@@ -5710,16 +5747,14 @@ function respecQuote() {
 function respecMeta() {                             // refunds are not earned coins: Tycoon and lifeStats.coins never see them
   const q = respecQuote(); if (q.refund <= 0) return null;
   for (const d of META_DEFS) save.meta[d.key] = 0;
-  save.coins += q.net; save.respecs = (save.respecs | 0) + 1; p3bRespecArm = 0;
+  save.coins += q.net; save.respecs = (save.respecs | 0) + 1; if (p3bArm.id === 'respec') p3bDisarm();
   persist(); refreshWallet(); SFX.legend();
   toast(ico('refresh', 15) + ' Coin upgrades reset · +' + p3bNum(q.net) + ' ' + ico('coin', 14) + (q.fee ? ' (fee ' + p3bNum(q.fee) + ')' : ' (free)'), 2000);
   p3bShopRefresh(); return q;
 }
 function p3bRespecTap() {
   const q = respecQuote(); if (q.refund <= 0) return;
-  if (p3bRespecArm && performance.now() - p3bRespecArm < SKIP_ARM_MS) { respecMeta(); return; }
-  p3bRespecArm = performance.now(); p3bShopExtras();
-  setTimeout(() => { if (p3bRespecArm && performance.now() - p3bRespecArm >= SKIP_ARM_MS) { p3bRespecArm = 0; p3bShopExtras(); } }, SKIP_ARM_MS + 60);
+  p3bArmTap('respec', respecMeta, p3bShopExtras);
 }
 
 // ---- 3.2 / 3.3 the Board: 22 feats in 4 tiers, each rewarding CONTENT. Tier t opens after 3 feats of tier t-1 are done.
@@ -5884,7 +5919,8 @@ function p3bOnKill(e) {                            // end of killEnemy
   if (G.goldRush > 0 && G.var && G.var.goldrush) G.gems.push({ x: e.x, y: e.y, vx: rand(-40, 40), vy: rand(-40, 40), xp: e.xp, r: 5 });   // Insight Rush
   if (p.mods && p.mods.includes('scrapper') && G.p3Scrap) {
     const S = G.p3Scrap; S.n++;
-    if (S.n % 120 === 0 && S.got < 4) { S.got++; grantCharges({ reroll: 1 }); toast(ico('nut', 14) + ' Scrap Converter · +1 Reroll', 1100); }
+    // a grant at the reroll cap is not spent: only a charge that really arrives counts toward the +4 and is announced
+    if (S.n % 120 === 0 && S.got < 4 && grantCharges({ reroll: 1 }) > 0) { S.got++; toast(ico('nut', 14) + ' Scrap Converter · +1 Reroll', 1100); }
   }
 }
 function p3bOnDamage(e, dmg) {                     // dealDamage, after e.hp -= dmg, only while G.p3Leech (Nanite Leech)
@@ -5976,9 +6012,9 @@ function p3bShopExtras() {                         // renderMeta hook
   const q = $('metaQty');
   if (q) {
     const old = $('respecBtn'); if (old) old.remove();
-    const Q = respecQuote(), armed = !!p3bRespecArm && Q.refund > 0;
-    const label = armed ? `Tap again: refund ${p3bNum(Q.net)} ${ico('coin', 12)} (fee ${p3bNum(Q.fee)})`
-                        : `${ico('refresh', 13)} Respec · ${(save.respecs | 0) > 0 ? '−10%' : 'free'}`;
+    const Q = respecQuote(), armed = p3bArmed('respec') && Q.refund > 0;
+    const label = armed ? `Tap again: refund ${p3bNum(Q.net)} ${ico('coin', 12)} ${Q.fee ? '(fee ' + p3bNum(Q.fee) + ')' : '(free)'}`
+                        : `${ico('refresh', 13)} Respec · ${(save.respecs | 0) > 0 ? '10% fee' : 'free'}`;
     q.insertAdjacentHTML('beforeend', `<button id="respecBtn" class="qty-btn respec-btn${armed ? ' armed' : ''}" ${Q.refund > 0 ? '' : 'disabled'} title="Refund every coin upgrade (exact coins paid)">${label}</button>`);
     const b = $('respecBtn'); if (b) b.onclick = p3bRespecTap;
   }
@@ -5991,12 +6027,13 @@ function renderRack() {
   list.innerHTML = `<p class="pane-sub rack-note">Each slot adds one starting charge of its type to every run, never past the ship's cap. The price rises with each slot.</p>`
     + ['banish', 'lock', 'skip', 'reroll'].map(k => {
     const got = !!(save.rack && save.rack[k]);
+    const armed = !got && price != null && p3bArmed('rack:' + k);
     const btn = got ? '<button disabled>RACKED</button>' : price == null ? '<button disabled>FULL</button>'
-      : `<button data-rack="${k}" ${save.coins >= price ? '' : 'disabled'}>${ico('coin', 14)} ${p3bNum(price)}</button>`;
+      : `<button data-rack="${k}" class="${armed ? 'armed' : ''}" ${save.coins >= price ? '' : 'disabled'}>${armed ? '<small>Tap again</small>' : ''}${ico('coin', 14)} ${p3bNum(price)}</button>`;
     return `<div class="shop-item rack-item${got ? ' racked' : ''}"><div class="ic">${ico(CHARGE_ICON[k], 26)}</div>`
       + `<div class="info"><h4>+1 starting ${CHARGE_NAME[k]}</h4><p>${RACK_DESC[k]}</p></div>${btn}</div>`;
   }).join('');
-  list.querySelectorAll('[data-rack]').forEach(b => b.onclick = () => buyRack(b.dataset.rack));
+  list.querySelectorAll('[data-rack]').forEach(b => b.onclick = () => { const k = b.dataset.rack; p3bArmTap('rack:' + k, () => buyRack(k), renderRack); });
 }
 function renderSpecialWeapons() {
   const list = $('weaponCodex'); if (!list) return;
@@ -6012,13 +6049,13 @@ function renderSpecialWeapons() {
       vline = `<p class="var-line${owned ? '' : ' dim'}"><b>Variant · ${V.name}:</b> ${V.desc}</p>`;
       if (has) vline += `<div class="var-tgl" role="group" aria-label="${d.name} behaviour"><button type="button" class="${on ? '' : 'on'}" data-var="${k}" data-v="0">Standard</button>`
         + `<button type="button" class="${on ? 'on' : ''}" data-var="${k}" data-v="1">${V.short}</button></div>`;
-      else btn = owned ? `<button data-varbuy="${k}" ${save.coins >= VARIANT_PRICE ? '' : 'disabled'}>${ico('coin', 14)} ${p3bNum(VARIANT_PRICE)}</button>`
+      else btn = owned ? `<button data-varbuy="${k}" class="${p3bArmed('var:' + k) ? 'armed' : ''}" ${save.coins >= VARIANT_PRICE ? '' : 'disabled'}>${p3bArmed('var:' + k) ? '<small>Tap again</small>' : ''}${ico('coin', 14)} ${p3bNum(VARIANT_PRICE)}</button>`
                        : `<button disabled>${ico('lock', 13)} ${p3bNum(VARIANT_PRICE)}</button>`;
     }
     return `<div class="shop-item sw-item${owned ? '' : ' locked-item'}"><div class="ic">${ico(d.icon, 26)}</div>`
       + `<div class="info"><h4>${d.name} ${status}</h4><p>${d.desc}</p><p class="qsub">${how}</p>${vline}</div>${btn}</div>`;
   }).join('');
-  list.querySelectorAll('[data-varbuy]').forEach(b => b.onclick = () => buyVariant(b.dataset.varbuy));
+  list.querySelectorAll('[data-varbuy]').forEach(b => b.onclick = () => { const k = b.dataset.varbuy; p3bArmTap('var:' + k, () => buyVariant(k), renderSpecialWeapons); });
   list.querySelectorAll('[data-var]').forEach(b => b.onclick = () => { if (setVariant(b.dataset.var, b.dataset.v === '1')) SFX.buy(); });
 }
 function p3bShopRefresh() { renderMeta(); renderSpecialWeapons(); }
@@ -6033,7 +6070,6 @@ function p3bCodexNote() {
 }
 
 // ---- 5.9 Hangar: a paint row (5 swatches) under every owned ship
-let p3bPaintArm = { id: null, t: 0 };
 function p3bPaintSource(P) {
   if (P.slot === 'board') { const f = p3bFeatFor('paint', P.id); return 'Board feat: ' + (f ? f.name : '?'); }
   if (P.slot === 'shop') return p3bNum(PAINT_PRICE) + ' coins';
@@ -6050,21 +6086,21 @@ function p3bHangarPaints(list) {                   // renderHangar hook: rows go
     const sw = P3_PAINT_ORDER.map(sl => {
       const P = P3_PAINTS[ship + '.' + sl], own = isUnlocked('paint', P.id), cur = P.id === sel;
       const tip = P.name + (own ? '' : ' · ' + p3bPaintSource(P));
-      return `<button type="button" class="sw${cur ? ' sel' : ''}${own ? '' : ' locked'}${P.slot === 'shop' && !own ? ' shop' : ''}" data-paint="${P.id}" style="--sw:${P.hex}" title="${tip}" aria-label="${tip}">${own ? '' : ico(P.slot === 'shop' ? 'coin' : 'lock', 12)}</button>`;
+      return `<button type="button" class="sw${cur ? ' sel' : ''}${own ? '' : ' locked'}${P.slot === 'shop' && !own ? ' shop' : ''}${!own && p3bArmed('paint:' + P.id) ? ' armed' : ''}" data-paint="${P.id}" style="--sw:${P.hex}" title="${tip}" aria-label="${tip}">${own ? '' : ico(P.slot === 'shop' ? 'coin' : 'lock', 12)}</button>`;
     }).join('');
     const cur = P3_PAINTS[sel] || P3_PAINTS[ship + '.base'];
     item.insertAdjacentHTML('beforeend', `<div class="paint-row">${ico('brush', 15)}${sw}<span class="pr-name">${cur.name}</span></div>`);
   });
   list.querySelectorAll('[data-paint]').forEach(b => b.onclick = (ev) => { if (ev && ev.stopPropagation) ev.stopPropagation(); p3bPaintTap(b.dataset.paint); });
 }
+function p3bPaintArmDraw() { document.querySelectorAll('#shipList [data-paint]').forEach(b => b.classList.toggle('armed', p3bArmed('paint:' + b.dataset.paint))); }
 function p3bPaintTap(id) {
   const P = P3_PAINTS[id]; if (!P) return;
   if (isUnlocked('paint', id)) { if (setPaint(id)) { SFX.buy(); toast(ico('brush', 14) + ' ' + p3bPaintName(id), 1100); renderHangar(); } return; }
   if (P.slot !== 'shop') { toast(ico('lock', 14) + ' <b>' + p3bPaintName(id) + '</b> · ' + p3bPaintSource(P), 1900); return; }
-  const now = performance.now();               // the shop paint: the first tap arms, the second buys (coins only)
-  if (p3bPaintArm.id === id && now - p3bPaintArm.t < SKIP_ARM_MS) { p3bPaintArm = { id: null, t: 0 }; if (buyPaint(id)) renderHangar(); return; }
-  p3bPaintArm = { id, t: now };
-  toast(ico('brush', 14) + ' <b>' + p3bPaintName(id) + '</b> · ' + p3bNum(PAINT_PRICE) + ' ' + ico('coin', 13) + ' — tap again to buy', 2200);
+  // the shop paint (coins only): the first tap arms, a second tap 0.35-2.5 s later buys
+  const r = p3bArmTap('paint:' + id, () => { if (buyPaint(id)) renderHangar(); }, p3bPaintArmDraw);
+  if (r === 'arm') toast(ico('brush', 14) + ' <b>' + p3bPaintName(id) + '</b> · ' + p3bNum(PAINT_PRICE) + ' ' + ico('coin', 13) + ' — tap again to buy', 2200);
 }
 
 // ---- tools: the debug / bot / pacing API (NOVA.p3b)
@@ -6167,9 +6203,38 @@ $('gachaAgain').onclick = () => doPull(lastPull.n);
 $('gachaClose').onclick = () => closeGachaResult();
 document.querySelectorAll('#goals .tab').forEach(t => t.onclick = () => switchGoalTab(t.dataset.tab));
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => hide(b.dataset.close));
+// Escape / Android back, one rule: the topmost open sheet with a Back / Done / close button closes first (Settings, Run
+// Setup, Loadout, Missions, Hangar, Upgrades, Store, Daily, the crate result); then Escape / back pauses or resumes a
+// run. Screens that need a choice (level-up, cache, results, victory) never close this way.
+const SHEET_CLOSE_BTN = { gachaResult: '#gachaClose' };
+function closeTopSheet() {                        // → 'closed' | 'blocked' (the top screen needs a choice) | 'none'
+  let top = null, tz = -Infinity;
+  document.querySelectorAll('.screen.overlay:not(.hidden)').forEach(el => {
+    const z = parseInt(getComputedStyle(el).zIndex, 10) || 0;
+    if (z >= tz) { tz = z; top = el; }            // equal z: the later sheet in the page paints on top
+  });
+  if (!top) return 'none';
+  const b = top.querySelector(SHEET_CLOSE_BTN[top.id] || '[data-close="' + top.id + '"]');
+  if (!b || b.disabled) return 'blocked';
+  b.click(); return 'closed';
+}
 window.addEventListener('keydown', e => {
-  if (e.key === 'Escape') { if (G.state==='play') pauseGame(); else if (G.state==='pause') resumeGame(); }
+  if (e.key !== 'Escape') return;
+  if (closeTopSheet() === 'closed') return;
+  if (G.state==='play') pauseGame(); else if (G.state==='pause') resumeGame();
 });
+(function wireBackButton() {                      // Android hardware back (Capacitor): needs the @capacitor/app plugin
+  if (!(window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.App)) return;
+  const App = Capacitor.Plugins.App;
+  if (typeof App.addListener !== 'function') return;
+  App.addListener('backButton', () => {           // a listener replaces the default (exit the app), so every state is handled
+    const r = closeTopSheet();
+    if (r === 'closed') return;
+    if (G.state === 'play') { pauseGame(); return; }
+    if (G.state === 'pause') { resumeGame(); return; }
+    if (G.state === 'menu' && r === 'none' && typeof App.minimizeApp === 'function') App.minimizeApp();   // the main menu: background the app
+  });
+})();
 // pause when tab hidden
 document.addEventListener('visibilitychange', () => { if (document.hidden && G.state==='play') pauseGame(); });
 

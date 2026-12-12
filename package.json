@@ -2,7 +2,7 @@
   "name": "nova-survivor",
   "version": "1.3.0",
   "private": true,
-  "description": "NOVA SURVIVOR — a hyper-addictive HTML5 auto-survivor with a pay-to-win economy. Web + Android (Capacitor).",
+  "description": "NOVA SURVIVOR — a one-thumb HTML5 auto-survivor with roguelite level-ups and a fair, breadth-first store: no paid power, no paid random items. Fully offline. Web + Android (Capacitor).",
   "scripts": {
     "start": "npx --yes serve -l 8080 .",
     "dev": "npx --yes serve -l 8080 .",
