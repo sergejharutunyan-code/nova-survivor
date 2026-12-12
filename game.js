@@ -2405,8 +2405,8 @@ function gameOver() {
   SFX.hurt();
 }
 // Run truly ends here — bank coins + commit objective progress exactly ONCE.
-function finalizeRun() {
-  if (G.finalized) return;
+function finalizeRun() {                         // → the "rewards ready" toast text (or ''); Collect shows it on the menu
+  if (G.finalized) return '';
   G.finalized = true;
   const earned = Math.round(G.runCoins);
   save.coins += earned;
@@ -2418,9 +2418,12 @@ function finalizeRun() {
   rlFinish(earned);
   expRunEnd(earned);                             // records + first-death unlock (1.1/1.5)
   persist(); refreshWallet(); updateBadges();
+  return rewardsToastText();
+}
+function rewardsToastText() {                    // after a run: Board feats first ("Board: 2 feats complete"), else the generic line
   const ready = claimableCount();
-  const bt = p3bToastText();                     // Phase 3 · B: "Board: 2 feats complete"
-  if (ready > 0) toast(ico('quests',16)+' '+(bt || ready+' reward'+(ready>1?'s':'')+' ready to claim!'), 2000);
+  const bt = p3bToastText();                     // Phase 3 · B (also clears the run's feat count)
+  return ready > 0 ? ico('quests',16)+' '+(bt || ready+' reward'+(ready>1?'s':'')+' ready to claim!') : '';
 }
 function reviveCost(){ return 5 + G.revives*5; }
 function doRevive(free=false) {
@@ -3434,43 +3437,57 @@ const challengeName  = (c) => `${c.verb} ${fmt(c.target)}${c.unit?' '+c.unit:''}
 const challengeEffProg = (c) => Math.max(c.prog, runValue(c.stat));
 const totalQuestsClaimed = () => Object.values(save.quests).reduce((a,b)=>a+b,0);
 const questProgressVal = (f) => save.questProg[f.id] || 0;
-function commitRun(earned) {
+// run end, split in two so the victory screen can store it (Phase 3 fix): runSummary() reads the finished run (G) into
+// plain data, commitSummary() writes it into the save. Collect does both at once (commitRun); expVictory keeps the
+// summary in pendingRun and the next boot commits it if the app died before Collect (expBankPending).
+function runSummary(earned, outcome) {
+  const p = G.player, ship = save.ship || 'vanguard', q = {}, dv = {};
+  for (const f of QUEST_FIELDS) q[f.id] = questRunContribution(f, earned);
+  for (const c of CHAL_POOL) dv[c.stat] = runValue(c.stat);
+  return {
+    earned, kills: G.kills, bosses: G.bossesKilled, xp: G.runXp || 0, waves: G.runWaves || 0, time: G.time,
+    level: p.level, weapons: p.weapons.length, bestWave: G.bestWave, ship, qual: runQualifies() ? 1 : 0, q, dv, day: todayStr(),
+    // battle log: newest first, flags whether premium loot-crate gear was deployed / wave was skipped
+    log: { wave:G.bestWave, time:Math.floor(G.time), kills:G.kills, coins:earned,
+           premium:!!G.premiumUsed, skipped:!!G.skippedStart, ship, cy:1,   // cy: coins already at COIN_YIELD
+           out:outcome||'fell', cleared:G.cleared?1:0, r:G.rung|0, m:G.mut||null, pu:G.pure?1:0 },   // 1.1 outcome · Phase 3 rung / mutator / pure
+  };
+}
+function commitSummary(S) {
   const L = save.lifeStats;
-  L.kills      += G.kills;
-  L.coins      += earned;
-  L.bosses     += G.bossesKilled;
+  L.kills      += S.kills;
+  L.coins      += S.earned;
+  L.bosses     += S.bosses;
   L.runs       += 1;
-  L.totalXp     = (L.totalXp||0) + (G.runXp||0);
-  L.wavesPlayed = (L.wavesPlayed||0) + (G.runWaves||0);
-  L.bestTime    = Math.max(L.bestTime,  Math.floor(G.time));
-  L.bestLevel   = Math.max(L.bestLevel, G.player.level);
-  L.bestWeapons = Math.max(L.bestWeapons||1, G.player.weapons.length);
-  L.bestWave    = Math.max(L.bestWave||0, G.bestWave);
-  L.bestRunWaves = Math.max(L.bestRunWaves||0, G.runWaves||0);   // most waves actually played in one run
-  if (G.bestWave > (save.maxWave||1)) save.maxWave = G.bestWave;   // unlocks wave-skip tiers
-  // battle log: newest first, flags whether premium loot-crate gear was deployed / wave was skipped
+  L.totalXp     = (L.totalXp||0) + (S.xp||0);
+  L.wavesPlayed = (L.wavesPlayed||0) + (S.waves||0);
+  L.bestTime    = Math.max(L.bestTime,  Math.floor(S.time));
+  L.bestLevel   = Math.max(L.bestLevel, S.level);
+  L.bestWeapons = Math.max(L.bestWeapons||1, S.weapons);
+  L.bestWave    = Math.max(L.bestWave||0, S.bestWave);
+  L.bestRunWaves = Math.max(L.bestRunWaves||0, S.waves||0);   // most waves actually played in one run
+  if (S.bestWave > (save.maxWave||1)) save.maxWave = S.bestWave;   // unlocks wave-skip tiers
   save.battleLog = save.battleLog || [];
-  save.battleLog.unshift({ wave:G.bestWave, time:Math.floor(G.time), kills:G.kills, coins:earned,
-                           premium:!!G.premiumUsed, skipped:!!G.skippedStart, ship:save.ship||'vanguard', cy:1,   // cy: coins already at COIN_YIELD
-                           out:G.outcome||'fell', cleared:G.cleared?1:0, r:G.rung|0, m:G.mut||null, pu:G.pure?1:0 });   // 1.1 outcome · Phase 3 rung / mutator / pure
+  save.battleLog.unshift(Object.assign({}, S.log));
   if (save.battleLog.length > 20) save.battleLog.length = 20;
   // per-ship piloting stats (drives the hangar Mastery challenges)
-  const ship = save.ship || 'vanguard', mk = save.mastery;
-  mk.shipKills[ship]     = (mk.shipKills[ship]||0) + G.kills;
-  mk.shipRuns[ship]      = (mk.shipRuns[ship]||0) + (runQualifies() ? 1 : 0);
-  mk.shipBestTime[ship]  = Math.max(mk.shipBestTime[ship]||0,  Math.floor(G.time));
-  mk.shipBestLevel[ship] = Math.max(mk.shipBestLevel[ship]||0, G.player.level);
+  const ship = S.ship || 'vanguard', mk = save.mastery;
+  mk.shipKills[ship]     = (mk.shipKills[ship]||0) + S.kills;
+  mk.shipRuns[ship]      = (mk.shipRuns[ship]||0) + (S.qual ? 1 : 0);
+  mk.shipBestTime[ship]  = Math.max(mk.shipBestTime[ship]||0,  Math.floor(S.time));
+  mk.shipBestLevel[ship] = Math.max(mk.shipBestLevel[ship]||0, S.level);
   // quests: accumulate ONLY for unlocked, not-yet-finished tracks (counts from unlock onward)
   const total = totalQuestsClaimed();
   for (const f of QUEST_FIELDS) {
     if (total < f.unlockAt || save.quests[f.id] >= f.steps.length) continue;
-    const v = questRunContribution(f, earned);
+    const v = +(S.q || {})[f.id] || 0;
     if (f.agg === 'max') save.questProg[f.id] = Math.max(save.questProg[f.id], v);
     else                 save.questProg[f.id] += v;
   }
-  ensureDaily();
-  for (const c of save.daily.chals) c.prog = Math.max(c.prog, runValue(c.stat));
+  ensureDaily();                                 // dailies: only the day the run was played (a recovered run may be older)
+  if (!S.day || S.day === save.daily.date) for (const c of save.daily.chals) c.prog = Math.max(c.prog, +(S.dv || {})[c.stat] || 0);
 }
+function commitRun(earned) { commitSummary(runSummary(earned, G.outcome)); }
 function claimableCount() {
   ensureDaily();
   let n = 0;
@@ -4001,8 +4018,8 @@ function rlWrite(arr) {
   }
   return false;
 }
-function rlFinish(earned) {
-  if (!RL) return;
+function rlRecord(earned, outcome) {             // the finished run's v3 run-log record (rlCommit adds play + feats)
+  if (!RL) return null;
   try {
     const p = G.player || {}, r1 = (x) => Math.round((+x || 0) * 10) / 10, spd = {};
     for (const k in RL.spd) spd[k] = r1(RL.spd[k]);
@@ -4016,17 +4033,27 @@ function rlFinish(earned) {
       rev: { gem: G.revives || 0, ad: G.adRevived ? 1 : 0, guardian: p.guardianUsed ? 1 : 0 }, adx2: G.adDoubled ? 1 : 0,
       gems: save.gems - RL.gems0, coins: earned | 0, kills: G.kills | 0, bosses: G.bossesKilled | 0,
       relics: RL.relics, clean: G.cleanRun ? 1 : 0, skip: G.skippedStart ? 1 : 0, q: runQualifies() ? 1 : 0,
-      out: G.outcome || 'fell', cleared: G.cleared ? 1 : 0, clearT: G.clearTime != null ? r1(G.clearTime) : undefined,   // 1.1 expedition outcome
+      out: outcome || 'fell', cleared: G.cleared ? 1 : 0, clearT: G.clearTime != null ? r1(G.clearTime) : undefined,   // 1.1 expedition outcome
     };
     Object.assign(rec, p2RunLogFields());          // Phase 2: ch, ban, cache, fork, mods, kill, dmg, dec, gapMax, gapMed
     Object.assign(rec, p3RunLogFields());          // Phase 3 (v3): rung, mut, meta, pure, rule, hand, ch0, minHpS, boss, ultT, crit, surge, unl
-    save.playSec = Math.round(((+save.playSec || 0) + (RL.real || 0)) * 10) / 10; rec.play = Math.round(save.playSec);
+    return rec;
+  } catch (_) { return null; }
+}
+function rlCommit(rec, real) {                   // lifetime play time, Board feats, then the record (once per run: its ts)
+  if (!rec) return;
+  try {
+    save.playSec = Math.round(((+save.playSec || 0) + (+real || 0)) * 10) / 10; rec.play = Math.round(save.playSec);
     rec.feats = typeof p3bOnRunLogged === 'function' ? (p3bOnRunLogged(rec) || []) : [];   // B: Board feats completed by this run
-    const arr = rlRead(); arr.push(rec);
-    while (arr.length > RUNLOG_MAX) arr.shift();
-    rlWrite(arr);
+    const arr = rlRead();
+    if (!arr.some(r => r && r.ts === rec.ts)) { arr.push(rec); while (arr.length > RUNLOG_MAX) arr.shift(); rlWrite(arr); }
   } catch (_) {}
+}
+function rlFinish(earned) {
+  if (!RL) return;
+  const real = RL.real || 0, rec = rlRecord(earned, G.outcome);
   RL = null;
+  rlCommit(rec, real);
 }
 function runLogJson() {
   return JSON.stringify({ game: 'NOVA SURVIVOR', ver: GAME_VERSION, exported: new Date().toISOString(),
@@ -4648,21 +4675,44 @@ function expSkipMigrate() {
 }
 expNorm();
 expSkipMigrate();
-// a cleared expedition whose results screen never got its Collect (app killed / reloaded on the victory screen)
-let expRecovered = 0;
-(function expBankPending() {
+// a cleared expedition whose results screen never got its Collect (app killed / reloaded on the victory screen).
+// Called from the boot (after every module is set up: Board feats need Phase 3 · B's tables). A v2 pending run carries
+// what Collect would have committed (expVictory → expPendingRun): coins, the run summary (lifetime stats, battle log,
+// mastery, quests, dailies) and the run-log record (Board feats), committed through the same functions as Collect, as
+// an extraction. An older { coins, time, ts } pending run banks its coins and best time only. pendingRun is cleared in
+// the same persist, and the run log skips a record it already holds, so a reload can never count a run twice.
+function expBankPending() {
   const r = save.pendingRun;
+  let banked = 0, feats = '';
   if (r && typeof r === 'object') {
     const c = Math.round(+r.coins);
-    if (isFinite(c) && c > 0) { save.coins = (+save.coins || 0) + c; expRecovered = c; }
+    if (isFinite(c) && c > 0) { save.coins = (+save.coins || 0) + c; banked = c; }
     const t = +r.time; if (isFinite(t) && save.best && t > (save.best.time || 0)) save.best.time = t;
+    const k = +r.kills; if (isFinite(k) && save.best && k > (save.best.kills || 0)) save.best.kills = k;
+    const S = r.sum, ok = r.v === 2 && !!S && typeof S === 'object' && !!S.log && typeof S.log === 'object'
+      && ['earned', 'kills', 'bosses', 'time', 'level', 'weapons', 'bestWave'].every(k => typeof S[k] === 'number' && isFinite(S[k]));
+    if (ok) {                                    // a damaged summary is skipped whole: the coins above are still banked
+      try { commitSummary(S); } catch (_) {}
+      try { if (r.rec && typeof r.rec === 'object') rlCommit(r.rec, +r.real || 0); } catch (_) {}
+      try { expRunEnd(); } catch (_) {}
+      try { feats = p3bToastText(); } catch (_) {}
+    }
   }
   if (r !== undefined && r !== null) { save.pendingRun = null; persist(); }
-})();
-if (expRecovered > 0) setTimeout(() => {
-  toast(ico('coin', 15) + ' Banked <b>+' + fmt(expRecovered) + '</b> ' + ico('coin', 13) + ' from your last expedition clear.', 3600, true);
-  refreshWallet();
-}, save.skipNotice ? 7200 : 2600);
+  if (banked > 0) setTimeout(() => {
+    toast(ico('coin', 15) + ' Banked <b>+' + fmt(banked) + '</b> ' + ico('coin', 13) + ' from your last expedition clear.'
+      + (feats ? '<br><small>' + feats + '</small>' : ''), 3600, true);
+    refreshWallet();
+  }, save.skipNotice ? 7200 : 2600);
+}
+function expPendingRun() {                       // expVictory: the clear as Collect would commit it (outcome: extracted)
+  const coins = Math.max(0, Math.round(G.runCoins)), out = 'extracted';
+  let sum = null, rec = null;
+  try { sum = runSummary(coins, out); } catch (_) {}
+  rec = rlRecord(coins, out);
+  const P = { v: 2, coins, time: G.time, kills: G.kills, ts: Date.now(), sum, rec, real: RL ? +RL.real || 0 : 0 };
+  try { return JSON.parse(JSON.stringify(P)); } catch (_) { return { coins, time: G.time, ts: P.ts }; }   // a snapshot: Endless must not change it
+}
 setTimeout(() => {                          // one-time note about the skip migration
   const n = save.skipNotice; if (!n || typeof n !== 'object') return;
   save.skipNotice = null; persist();
@@ -4739,9 +4789,9 @@ function expVictory() {
   if (rec.first) { X.firstClear = Date.now(); grantCrateKeys(FIRST_CLEAR.keys); save.gems += FIRST_CLEAR.gems; }
   G.victoryRec = rec;
   p3OnClear();                                             // Phase 3: ladder record, first-clear key, paint, rung unlock, ★
-  // the clear is recorded now, so the run's coins must survive an app kill on the victory screen:
-  // a pending bank is stored with it and cleared by finalizeRun (banked at the next boot if it is still there)
-  save.pendingRun = { coins: Math.max(0, Math.round(G.runCoins)), time: G.time, ts: Date.now() };
+  // the clear is recorded now, so the run must survive an app kill on the victory screen: the pending run holds its
+  // coins, summary and run-log record; finalizeRun clears it, the next boot commits it if it is still there
+  save.pendingRun = expPendingRun();
   persist(); refreshWallet(); hideToast();
   expCelebrate();
 }
@@ -5162,9 +5212,12 @@ function p3TagsHtml() {                            // #vTags
        + (G.pure ? ' <span class="tag bl-pure">★ PURE</span>' : '');
 }
 function p3VictoryRows(rw) {                       // #vRewards
-  const rec = G.p3Rec || {}, L = LPk(), r = G.rung | 0, shipName = (SHIPS[save.ship] || SHIPS.vanguard).name;
-  const bonus = Math.round((L.coinK - 1) * 100);
-  if (bonus > 0) rw.push(`<li class="dim"><span>${r > 0 ? 'Threat ' + r : p3Esc(p3MutName(G.mut))} bonus <small>coins +${bonus}% (included above)</small></span><b>${ico('coin', 14)} ×${L.coinK.toFixed(2)}</b></li>`);
+  const rec = G.p3Rec || {}, r = G.rung | 0, shipName = (SHIPS[save.ship] || SHIPS.vanguard).name;
+  // one row per coin bonus (the rung's, the mutator's): they multiply into the run's coinK; the % and the × agree
+  const bonusRow = (name, k) => { const pct = Math.round((k - 1) * 100);
+    if (pct > 0) rw.push(`<li class="dim"><span>${name} bonus <small>coins +${pct}% (included above)</small></span><b>${ico('coin', 14)} ×${(1 + pct / 100).toFixed(2)}</b></li>`); };
+  if (r > 0) bonusRow('Threat ' + r, ladderParams(r, null).coinK);
+  if (G.mut) bonusRow(p3Esc(p3MutName(G.mut)), (p3bMutatorParams(G.mut) || {}).coinK || 1);
   if (G.mut) { rw.push(`<li class="dim"><span>Mutator run <small>the ladder does not advance</small></span><b>${p3Esc(p3MutName(G.mut))}</b></li>`); return rw; }
   if (rec.first && rec.key) rw.push(`<li class="first"><span>FIRST THREAT ${r} CLEAR</span><b>+${rec.key} ${ico('cratekey', 14)}</b></li>`);
   if (rec.paint || rec.paintDue) rw.push(`<li class="first"><span>Paint unlocked <small>${P3_PAINT_NAME[r] || 'Paint'} (${shipName})</small></span><b>${ico(P3_PAINT_ICON, 14)}</b></li>`);
@@ -6104,7 +6157,10 @@ $('pauseGoalsBtn').onclick = () => { renderGoals(); show('goals'); };
 $('quitBtn').onclick    = () => { gameOver(); };
 // level-up action row + cache screen: wired in PHASE 2 · A (p2Wire)
 $('reviveBtn').onclick  = () => doRevive(false);
-$('claimBtn').onclick   = () => { finalizeRun(); G.state='menu'; hideToast(); hide('gameover'); refreshWallet(); show('menu'); expMenuRefresh(); };
+$('claimBtn').onclick   = () => {
+  const msg = finalizeRun(); G.state='menu'; hideToast(); hide('gameover'); refreshWallet(); show('menu'); expMenuRefresh();
+  if (msg) toast(msg, 2400);                     // after show('menu'): the toast sits on the menu, not under the closing results card
+};
 $('pull1')  && ($('pull1').onclick  = () => doPull(1));
 $('pull10') && ($('pull10').onclick = () => doPull(10));
 $('gachaAgain').onclick = () => doPull(lastPull.n);
@@ -6120,6 +6176,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && G.s
 // boot
 hydrateIcons();
 ensureDaily();
+expBankPending();                                // 1.1 + Phase 3: a clear whose Collect never came (app killed on the victory screen)
 refreshWallet();
 updateBadges();
 updateShipTag();

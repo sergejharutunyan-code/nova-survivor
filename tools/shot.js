@@ -161,6 +161,9 @@ async function phase3Shots(browser, errors) {
   await page.evaluate(() => { NOVA.p3.setRung(null, true); NOVA.p3.setMeta(false); NOVA.save.ship = 'vanguard'; NOVA.save.skipOn = false; document.getElementById('playBtn').click();
     const G = NOVA.G; G.player.invuln = 1e9; G.wave = 39; G.waveT = 0; NOVA.advanceWave(); for (const e of G.enemies.slice()) if (e.boss && !e.dead) NOVA.killEnemy(e); NOVA.step(1 / 60, 2); NOVA.expShowVictory(); });
   await page.waitForTimeout(500); await shot('8-victory'); await check('victory');
+  const va = await page.evaluate(() => { const b = (id) => document.getElementById(id).getBoundingClientRect();   // both actions on screen, no scrolling
+    return { extract: [Math.round(b('vExtract').top), Math.round(b('vExtract').bottom)], endless: [Math.round(b('vEndless').top), Math.round(b('vEndless').bottom)], h: innerHeight }; });
+  if (va.extract[0] < 0 || va.extract[1] > va.h || va.endless[0] < 0 || va.endless[1] > va.h) fail.push('victory: EXTRACT / CONTINUE off screen ' + JSON.stringify(va));
   const vt = await page.evaluate(() => document.getElementById('vRewards').textContent);
   for (const want of ['FIRST THREAT 3 CLEAR', 'Paint unlocked', 'Threat 4 unlocked', 'Pure clear']) if (!vt.includes(want)) fail.push('victory: missing "' + want + '"');
   await page.evaluate(() => NOVA.expeditionExtract()); await page.waitForTimeout(400); await shot('9-results'); await check('results');
