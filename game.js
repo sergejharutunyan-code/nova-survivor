@@ -192,7 +192,7 @@ const WEAPONS = {
              evolve:{ name:'Supernova Burst', stat:'dmg', statName:'Amplify', dmgMul:1.6,
                       desc:'Every pellet detonates on impact, blasting everything nearby.' } },
   missile: { name:'Homing Swarm', icon:'rocket', desc:'Launches seeking micro-missiles that fan out, then chase enemies down.',
-             cd:1.15, dmg:14, speed:300, pierce:0, color:'#ff8a5b', max:7, normal:true, kb:0,   // dmg 18 -> 14 in the Phase 2 tuning (top kill share when owned)
+             cd:1.15, dmg:13, speed:300, pierce:0, color:'#ff8a5b', max:7, normal:true, kb:0,   // dmg 18 -> 14 in the Phase 2 tuning, 14 -> 13 in the Phase 3 tuning (top kill share when owned)
              evolve:{ name:'Dragonfire Swarm', stat:'fire', statName:'Rapid Fire', dmgMul:1.7,
                       desc:'+2 missiles with explosive warheads that erupt on impact.' } },
   orbit:   { name:'Aegis Orbs', icon:'orbit', desc:'Energy orbs circle you, smashing anything they touch.',
@@ -279,7 +279,7 @@ const SHIPS = {
   vanguard:  { name:'Vanguard',  sprite:'player',         weapon:'blaster', cost:0,    cur:null,  role:'All-Rounder',
                desc:'Balanced strike craft with a deep supply locker: every run starts with spare charges.', mods:{} },
   reaper:    { name:'Reaper',    sprite:'ship_reaper',    weapon:'spread',  cost:800,  cur:'coins', role:'Glass Cannon',
-               desc:'Hits hard, folds fast. Fewer hardpoints, but every upgrade counts twice.', mods:{ dmg:0.05, hp:-0.20 } },   // Phase 3: dmg .15 → .10 (spec) → .05 (the 1.3 knob; mid 16/16 at .10, .05 and .00: One Gun Short drives it)
+               desc:'Hits hard, folds fast. Fewer hardpoints, but most upgrades count twice.', mods:{ dmg:0.05, hp:-0.20 } },   // Phase 3: dmg .15 → .10 (spec) → .05 (the 1.3 knob; mid 16/16 at .10, .05 and .00: One Gun Short drives it)
   bastion:   { name:'Bastion',   sprite:'ship_bastion',   weapon:'orbit',   cost:2500, cur:'coins', role:'Fortress',
                desc:'A walking wall whose orbs draw power from the hull. Slow to kill, slower to die.', mods:{ hp:0.40, regen:1, speed:-0.12, dmg:-0.15 } },
   specter:   { name:'Specter',   sprite:'ship_specter',   weapon:'missile', cost:800,  cur:'gems', role:'Assassin',
@@ -4899,8 +4899,8 @@ const SHIP_RULES = {
                desc:'Launch with +1 of every charge. Charges cap at 7.', trade:'No stat edge.',
                chargeStart:{ banish:1, lock:1, skip:1, reroll:1 }, chargeCap:7 },
   reaper:    { id:'onegunshort', name:'One Gun Short', icon:'sword',
-               desc:'Stat cards count double (not Reinforce or Nanobots): twice the effect, two stacks toward the cap.', trade:'5 weapon slots. Damage bonus +5%.',
-               statStep:2, statOnce:['hp', 'regen'], slotCap:5 },   // Phase 3 tuning: doubled healing kept every mid run above 85% HP (100% clears)
+               desc:'Stat cards count double: twice the effect, two stacks toward the cap. Weapon amplifiers, Reinforce and Nanobots count once.', trade:'5 weapon slots. Damage bonus +5%.',
+               statStep:2, statOnce:['hp', 'regen', 'ampNova', 'ampOrbit', 'ampLaser'], slotCap:5 },   // Phase 3 tuning: doubling everything cleared 100% of mid runs
   bastion:   { id:'bulwarkcore', name:'Bulwark Core', icon:'shield',
                desc:'Orbs deal +10% damage per 100 max HP.', trade:'All damage −15%.', orbHpK:0.10 },
   specter:   { id:'keenedge', name:'Keen Edge', icon:'target',
@@ -5414,10 +5414,10 @@ for (const d of P3_CARDS) if (!STAT_UPS.some(s => s.key === d.key)) STAT_UPS.pus
 
 // ---- 3.4 mutators: opt-in, one at a time, any unlocked rung; never advance the ladder (A: p3OnClear). Harder ones pay +10%.
 const P3_MUTATORS = {   // params use only ladderParams keys (2.2); coin → coinK = 1 + coin
-  horde:     { name:'Horde',      icon:'skull',   coin:0.10, desc:'60% more enemies, each with 28% less HP.',                         params:{ rateK:1.6, hpK:0.72 } },
+  horde:     { name:'Horde',      icon:'skull',   coin:0.10, desc:'60% more enemies, each with 28% less HP and 38% fewer coins.',     params:{ rateK:1.6, hpK:0.72, coinPerKillK:0.625 } },
   glass:     { name:'Glass Hull', icon:'shard',   coin:0.10, desc:'Max HP −50%, damage +25%.',                                       params:{ playerHpK:0.5, playerDmgK:1.25 } },
-  elitehunt: { name:'Elite Hunt', icon:'medal',   coin:0,    desc:'Elite affixes arrive 14 waves early and twice as often. Elites drop 3× coins.', params:{ affixShift:14, eliteK:2, eliteCoinK:3 } },
-  biggame:   { name:'Big Game',   icon:'boss',    coin:0,    desc:'40% fewer enemies with +70% HP and +25% damage. Each kill pays 60% more coins.', params:{ rateK:0.6, hpK:1.7, dmgK:1.25, coinPerKillK:1.6 } },
+  elitehunt: { name:'Elite Hunt', icon:'medal',   coin:0,    desc:'Elite affixes arrive 14 waves early and twice as often. Elites drop a single coin.', params:{ affixShift:14, eliteK:2, eliteCoinK:1/3 } },
+  biggame:   { name:'Big Game',   icon:'boss',    coin:0,    desc:'40% fewer enemies with +70% HP and +25% damage. Each kill pays 60% more coins and XP.', params:{ rateK:0.6, hpK:1.7, dmgK:1.25, coinPerKillK:1.6, xpK:1.6 } },
   wilddraft: { name:'Wild Draft', icon:'refresh', coin:0,    desc:'Level-ups show one extra card (max 4), drawn without weights.', params:{ uniformDraft:true, handDelta:1 } },
 };
 function p3bMutatorParams(id) { const m = P3_MUTATORS[id]; return m ? Object.assign({}, m.params, { coinK: 1 + (m.coin || 0) }) : null; }
@@ -5436,7 +5436,7 @@ const P3_PAINT_SLOTS = {
   r3:    { name:'Ember',  hex:{ vanguard:'#ff7a3d', reaper:'#ffa63d', bastion:'#ff5a3d', specter:'#ff7a3d', sovereign:'#ff7a3d' } },
   r10:   { name:'Apex',   hex:{ vanguard:'#ff4dd2', reaper:'#b98bff', bastion:'#ff4dd2', specter:'#ff4dd2', sovereign:'#ff4dd2' } },
 };
-const PAINT_PRICE = 3000;
+const PAINT_PRICE = 30000;                          // Phase 3 tuning (9.4 pacing): 3,000 → 30,000
 const P3_PAINTS = {};                               // '<ship>.<slot>' → { id, ship, slot, name, hex }
 for (const ship in SHIPS) {
   P3_PAINTS[ship + '.base'] = { id: ship + '.base', ship, slot: 'base', name: 'Base', hex: P3_BASE_ACC[ship] || '#5fe3ff' };
@@ -5472,8 +5472,8 @@ function buyPaint(id) {                             // the shop paint (Gilded / 
   return true;
 }
 
-// ---- 4.3 special-weapon variants: one sidegrade per ultimate for 5,000 coins, switching is free (applies from the next run)
-const VARIANT_PRICE = 5000;
+// ---- 4.3 special-weapon variants: one sidegrade per ultimate for 35,000 coins, switching is free (applies from the next run)
+const VARIANT_PRICE = 35000;                        // Phase 3 tuning (9.4 pacing): 5,000 → 35,000
 const P3_VARIANTS = {
   tempest:     { id:'forked',     short:'Forked',     name:'Forked Tempest',       desc:'Fewer chains (2 + level) at ×1.9 damage; the first bolt seeks the toughest enemy in range.' },
   meteor:      { id:'shower',     short:'Shower',     name:'Meteor Shower',        desc:'Three smaller meteors on the three densest packs, 0.15 s apart (radius ×0.6, damage ×0.45 each).' },
@@ -5578,7 +5578,7 @@ function p3bVariantFire(w, def, p) {               // uniqueFire hook: true = th
 }
 
 // ---- 4.1 Charge Rack: four slots, +1 starting charge each of the chosen type (coins; read by A's p3ChargeStart)
-const RACK_PRICES = [2600, 5000, 8000, 13000];     // slots 1-4 = 28,600 coins in total
+const RACK_PRICES = [3900, 7500, 12000, 19500];    // slots 1-4 = 42,900 coins in total (Phase 3 tuning, 9.4 pacing: ×1.5)
 const RACK_DESC = { banish:'Remove a card from the run for good.', lock:'Hold a card for the next level-up.', skip:'Pass on a hand for a small coin refund.', reroll:'Redraw a hand for free.' };
 function rackNextPrice() { const n = CHARGE_KEYS.filter(k => save.rack && save.rack[k]).length; return n < 4 ? RACK_PRICES[n] : null; }
 function buyRack(type) {
