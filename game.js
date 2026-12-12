@@ -5436,7 +5436,7 @@ const P3_PAINT_SLOTS = {
   r3:    { name:'Ember',  hex:{ vanguard:'#ff7a3d', reaper:'#ffa63d', bastion:'#ff5a3d', specter:'#ff7a3d', sovereign:'#ff7a3d' } },
   r10:   { name:'Apex',   hex:{ vanguard:'#ff4dd2', reaper:'#b98bff', bastion:'#ff4dd2', specter:'#ff4dd2', sovereign:'#ff4dd2' } },
 };
-const PAINT_PRICE = 40000;                          // Phase 3 tuning (9.4 pacing): 3,000 → 40,000 (cosmetic: after the variants)
+const PAINT_PRICE = 50000;                          // Phase 3 tuning (9.4 pacing): 3,000 → 50,000 (cosmetic: after the variants)
 const P3_PAINTS = {};                               // '<ship>.<slot>' → { id, ship, slot, name, hex }
 for (const ship in SHIPS) {
   P3_PAINTS[ship + '.base'] = { id: ship + '.base', ship, slot: 'base', name: 'Base', hex: P3_BASE_ACC[ship] || '#5fe3ff' };
@@ -5472,8 +5472,8 @@ function buyPaint(id) {                             // the shop paint (Gilded / 
   return true;
 }
 
-// ---- 4.3 special-weapon variants: one sidegrade per ultimate for 30,000 coins, switching is free (applies from the next run)
-const VARIANT_PRICE = 30000;                        // Phase 3 tuning (9.4 pacing): 5,000 → 30,000
+// ---- 4.3 special-weapon variants: one sidegrade per ultimate for 40,000 coins, switching is free (applies from the next run)
+const VARIANT_PRICE = 40000;                        // Phase 3 tuning (9.4 pacing): 5,000 → 40,000
 const P3_VARIANTS = {
   tempest:     { id:'forked',     short:'Forked',     name:'Forked Tempest',       desc:'Fewer chains (2 + level) at ×1.9 damage; the first bolt seeks the toughest enemy in range.' },
   meteor:      { id:'shower',     short:'Shower',     name:'Meteor Shower',        desc:'Three smaller meteors on the three densest packs, 0.15 s apart (radius ×0.6, damage ×0.45 each).' },
@@ -5578,7 +5578,7 @@ function p3bVariantFire(w, def, p) {               // uniqueFire hook: true = th
 }
 
 // ---- 4.1 Charge Rack: four slots, +1 starting charge each of the chosen type (coins; read by A's p3ChargeStart)
-const RACK_PRICES = [3900, 7500, 12000, 19500];    // slots 1-4 = 42,900 coins in total (Phase 3 tuning, 9.4 pacing: ×1.5)
+const RACK_PRICES = [5200, 10000, 16000, 26000];   // slots 1-4 = 57,200 coins in total (Phase 3 tuning, 9.4 pacing: ×2)
 const RACK_DESC = { banish:'Remove a card from the run for good.', lock:'Hold a card for the next level-up.', skip:'Pass on a hand for a small coin refund.', reroll:'Redraw a hand for free.' };
 function rackNextPrice() { const n = CHARGE_KEYS.filter(k => save.rack && save.rack[k]).length; return n < 4 ? RACK_PRICES[n] : null; }
 function buyRack(type) {

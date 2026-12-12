@@ -205,7 +205,7 @@ async function actionsB(browser) {
   want(r.q1.refund === r.expect && r.q1.fee === 0 && r.gain1 === r.expect && r.metaAfter, 'first respec ' + JSON.stringify([r.q1, r.expect, r.gain1]));
   want(r.q2.refund === r.expect && r.q2.fee === Math.ceil(r.expect * 0.1) && r.gain2 === r.expect - r.q2.fee, 'second respec ' + JSON.stringify([r.q2, r.gain2]));
   want(r.q0.refund === 0 && r.r0 === null, 'empty respec');
-  want(JSON.stringify(r.rackPrices) === '[3900,7500,12000,19500]' && r.rackFull === null && r.buyAgain === false, 'rack prices ' + JSON.stringify(r.rackPrices));
+  want(JSON.stringify(r.rackPrices) === '[5200,10000,16000,26000]' && r.rackFull === null && r.buyAgain === false, 'rack prices ' + JSON.stringify(r.rackPrices));
   want(JSON.stringify(r.rackStart) === JSON.stringify({ banish: 1, lock: 1, skip: 1, reroll: 1 }), 'rackStart ' + JSON.stringify(r.rackStart));
   want(r.lifeStatsCoins === p2mid.lifeStats.coins, 'respec refunds counted as earned coins');
   for (const e of errors) fails.push(e);
