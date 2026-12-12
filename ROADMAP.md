@@ -172,20 +172,40 @@ spec `docs/phase2-weighted-picks.md`; details in `tools/bot/README.md`, "Phase 2
   Coins/min 626, coins per cleared run 9,224. `analyze.js` prints finale length per ultimate, and
   `tools/bot/dpsbench.js` (spec 8.3) is committed.
 
-## Phase 3 — Options over numbers  `[ ]`  (~2-3 months)
+## Phase 3 — Options over numbers  `[ ]`  (~2-3 months; core done 2026-12-12; the 20-hour unlock exit test waits for playtester logs)
 
-- [ ] 3.1 Ship rules: one rule-changing passive and a real trade-off per ship.
-- [ ] 3.2 A **per-ship Threat ladder** of 10 rungs, unlocked by clearing the expedition. Each rung
+- [x] 3.1 Ship rules: one rule-changing passive and a real trade-off per ship.
+- [x] 3.2 A **per-ship Threat ladder** of 10 rungs, unlocked by clearing the expedition. Each rung
       changes composition: earlier affixes, elite waves, a two-boss finale, two cards instead of three.
       Rungs pay reward multipliers.
-- [ ] 3.3 A quest board that unlocks content (weapons, forks, modules, passives, mutators, cosmetics)
+- [x] 3.3 A quest board that unlocks content (weapons, forks, modules, passives, mutators, cosmetics)
       gated by feats. Target about 40 unlocks in a new player's first 20 hours.
-- [ ] 3.4 The coin shop sells options (charges, forks in the special-weapons menu), a respec, and a meta
+- [x] 3.4 The coin shop sells options (charges, forks in the special-weapons menu), a respec, and a meta
       toggle for ladder runs.
 - [ ] Later: a salvage beacon that banks one module per run, sector mutators, cosmetics.
 
 **Exit tests:** 5 ships × 10 rungs live. About 40 unlocks in the first 20 hours, roughly one per 30
 minutes (playtest logs).
+
+**Results (bot, real game, 1.0x, 1/60 s step; spec `docs/phase3-options-over-numbers.md`; details in `tools/bot/README.md`,
+"Phase 3 tuning"; mid n=80 at rung 0, n=30 per rung; strong n=20 per rung, 60 at Threat 10):**
+- **Live:** 5 ships with a rule each, Threat 0-10 per ship, the Board (22 feats), 4 new modules, 3 trade-off cards, 5 mutators,
+  the Charge Rack, a coin-meta respec, 7 ultimate variants and 20 paints. Existing saves keep everything (7/7 save fixtures pass).
+- **Ship balance (3.1):** mid clears 75-88% per ship (Vanguard 75, Reaper 81, Bastion 88, Specter 75, Sovereign 88; band 65-95,
+  spread 13 pp), 81% overall in 14.0 minutes. Strong saves clear 100% with every ship; fresh saves pass wave 10 85% of the time.
+  Tuning: the Reaper cleared 100% because One Gun Short doubled the weapon amplifiers too; amplifiers, Reinforce and Nanobots now
+  count once. Homing Swarm damage 14 -> 13 keeps Nova Pulse above the Phase 2 kill-share bar (21% vs 19%).
+- **Threat ladder (3.2):** mid clears 73 / 53 / 23 / 13% at Threat 1-4; strong clears 100 / 100 / 95 / 75 / 30% at Threat 2, 4, 6, 8
+  and 10, every step monotonic, every ship clears Threat 10 at least once in 12 tries. Twin finales: median 115 s, 0 stalls in 19.
+  Threat 1 pays 1.18x the coins per minute of Threat 0.
+- **Economy:** mid 618 coins/min and 9,036 per cleared run at Threat 0 (Phase 2: 626 / 9,224). The hard mutators pay about +10%
+  (Horde +10%, Elite Hunt +9%, Big Game +6%; before: Horde +67%, Elite Hunt +122%), and Big Game clears 60% (was 35%).
+- **Unlock pacing (3.3, 3.4), a model:** `tools/bot/pacing.js` simulates 10 new players on 160 real bot runs: 45 unlocks in 20 hours,
+  the 40th at 12.4 h, a median gap of 16 minutes and no gap over 121 minutes (spec prices gave 49 with a 7-hour empty tail).
+  Options now cost variants 40,000, shop paints 50,000 and the Rack 5,200 / 10,000 / 16,000 / 26,000 coins. **The 20-hour exit
+  test stays open** until 5 or more playtester `unlockLog` exports confirm it.
+- **No regressions:** Phase 2 gates pass (decision gap <= 90 s in 66/66 finale runs, top kill share 26%, Banish / Lock in 100% of
+  runs); soaks, daily challenges, the DPS bench and the phone / desktop layout checks pass with 0 errors.
 
 ## Phase 4 — Real billing, analytics and a content calendar  `[ ]`  (~4-6 weeks, then ongoing)
 

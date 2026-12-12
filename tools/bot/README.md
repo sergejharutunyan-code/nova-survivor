@@ -458,3 +458,123 @@ Missions → Board (4 tabs fit 360 px; locked tiers dimmed with their open condi
 Upgrades (respec at the right end of the quantity row, armed text `Tap again: refund 16,226 (fee 0)`, Charge Rack,
 special-weapon variants with the Standard / Variant toggle), and the Hangar paint rows (5 swatches of 32 px per owned
 ship, the equipped paint baked into the ship sprite).
+
+## Phase 3 tuning (tuner: every exit test in its band)
+
+Game numbers final at c9223bf (later commits touch only docs). The rung-0 and ladder sweeps ran at be4fbd3, which differs only in
+two mutator coin bonuses and the option prices, neither of which those runs touch. Bot at 1.0×, `--dt 0.0166667`, maxWave 40,
+0 console errors in every run. "Before" is the builders' build (ce11457) and their numbers above, unless a row says otherwise.
+
+```sh
+node tools/bot/batch.js c1s mid 1,2,...,16 40 --ships vanguard,reaper,bastion,specter,sovereign     # 9.1, 9.3, 9.5 (--p2)
+node tools/bot/batch.js c1s strong,fresh 1,2,...,8 40 --ships vanguard,reaper,bastion,specter,sovereign
+node tools/bot/batch.js c1r mid 1,2,3,4,5,6 40 --ships ... --rungs 1,2,3,4                            # 9.2
+node tools/bot/batch.js c1r strong 1,2,3,4 40 --ships ... --rungs 2,4,6,8,10                          # + r10 on seeds 5-12
+node tools/bot/batch.js c1m-<mutator> mid 1,2,3,4 40 --ships ... --pool all --mutator <mutator>        # none / horde: seeds 1-8
+node tools/bot/pacing.js --lib cpace,cpacer --players 10 --hours 20                                    # library rebuilt on this build
+```
+
+### What changed
+
+| # | issue | change | before | after |
+|---|---|---|---|---|
+| 1 | Reaper above the 9.1 band | One Gun Short: **weapon amplifiers (Pulse Capacitor, Orb Lattice, Rail Coil), Reinforce and Nanobots count once** (`SHIP_RULES.reaper.statOnce`); every other stat card still counts double. Rule text and ship description say so. | mid r0 clear 100% (16/16 at A's build, 8/8 at ce11457) | **81%** (13/16) |
+| 2 | 8.2b: Nova Pulse 1 pp under the kill-share bar | Homing Swarm damage 14 → **13** | Nova 20% vs bar 21% (n=80; 18% vs 20% at ce11457, n=40) | **21% vs 19%** (n=80) |
+| 3 | one twin finale stalled (1/6) | none: `twinHpK` stays 0.6 after a 3× bigger sample | 1/6 finale stalls, median 70 s | **0/19** finale stalls, median **115 s** (60 r10 runs) |
+| 4 | 9.4 pacing fails 2 of 7 checks | variants 5,000 → **40,000**; shop paints 3,000 → **50,000**; Rack ×2 → **5,200 / 10,000 / 16,000 / 26,000** | 49 unlocks at 20 h, longest gap 412 min (spec prices on the new library) | **45**, longest gap **121 min**: PASS 7/7 |
+| 5 | Big Game −60 pp | `xpK: 1.6` (each kill pays 60% more XP as well as coins) | 35% vs 95% | **60% vs 85%** (−25 pp) |
+| 6 | Horde and Elite Hunt are coin farms | Horde `coinPerKillK: 0.625`; Elite Hunt `eliteCoinK` 3 → **1/3** (elites drop a single coin); Elite Hunt and Big Game get the +10% coin bonus (`coin: 0.10`) like Horde and Glass Hull | Horde +67%, Elite Hunt +122%, Big Game −71% coins/min | Horde **+10%**, Elite Hunt **+9%**, Big Game **+6%** |
+
+Tool fixes: `analyze.js` counts 9.2 stalls among the r10 runs that reach w40 (a w20 boss stall never reaches the finale; it
+prints those separately); `saves.js` and `shot.js` fund the Rack and a variant from the game's price table instead of fixed
+coin amounts.
+
+**Reaper rounds** (mid r0, Reaper only, seeds 1-16 unless noted; every what-if is on top of the checkpoint). With Reinforce and
+Nanobots single, the median Reaper run still took only 0.16 max HP of damage over the whole expedition (Vanguard 0.74) and its
+lowest point had a median of 87% HP. Healing was not what kept it alive: doubled amplifiers (+24% weapon damage per pick plus
+double the pulse radius / ring radius / beam width, and an extra Orb Lattice orb with each of the first two picks) cleared the
+screen before anything reached it, so hull and damage cuts could not bite.
+
+| what-if | clears | median min HP |
+|---|---|---|
+| Reinforce and Nanobots once (the checkpoint 923cb2e) | 16/16 | 0.87 |
+| + damage bonus −10% (`mods.dmg` −0.10) | 16/16 | 0.80 |
+| + damage bonus −20% | 16/16 | 0.78 |
+| + Multishot once | 16/16 | 0.76 |
+| **+ weapon amplifiers once** (shipped) | **15/16; 14/16 on seeds 17-32** | 0.69 |
+
+**Pacing rounds** (10 simulated players, 20 h). On B's library (pace / pacer) variants 40k + paints 20k passed on the edge
+(46 unlocks, 149 min), and variants 30k + paints 40k + Rack ×1.5 passed with 45 / 133 min. The rebuilt library (this build:
+the weaker Reaper and Swarm, 160 runs) pays more per hour (meta lv 35.5 at 20 h), so that set gave 47 (FAIL); the shipped set
+gives 45 (range 45-46 over the 10 players) and 121 min (101-161).
+
+### Re-confirmation (final build)
+
+**9.1 ship balance at rung 0** (mid n = 16 per ship; strong and fresh n = 8 per ship):
+
+| ship | mid clear before (A) | mid clear after | mid min (all) | coins/min | coins per clear | finale s | strong clear | fresh past w10 |
+|---|---|---|---|---|---|---|---|---|
+| Vanguard | 81% | **75%** | 14.2 | 606 | 9,137 | 82 | 100% | 75% |
+| Reaper | 100% | **81%** | 13.7 | 618 | 8,723 | 53 | 100% | 75% |
+| Bastion | 94% | **88%** | 14.1 | 626 | 9,075 | 70 | 100% | 100% |
+| Specter | 81% | **75%** | 13.8 | 614 | 8,693 | 69 | 100% | 75% |
+| Sovereign | 81% | **88%** | 14.2 | 625 | 8,940 | 74 | 100% | 100% |
+| **all** | 88% | **81%** (75-90) | **14.0** (12-16) | **618** (563-689) | **9,036** (8,100-10,350) | 70 | 100% (≥ 90 each) | **85%** (≥ 75 pooled, ≥ 60 each) |
+
+Spread best − worst 13 pp (≤ 25). Gem ships: Specter 75%, Sovereign 88% against the best coin ship (Bastion 88%) + 5 pp: pass.
+Fresh coins/min 16 (Phase 2 build on the same seeds: 16).
+
+**9.2 rung curve** (mid n = 30 per rung, strong n = 20, strong r10 n = 60):
+
+| profile | r0 | r1 | r2 | r3 | r4 | r6 | r8 | r10 |
+|---|---|---|---|---|---|---|---|---|
+| mid clear before (A) | 88% | 83% | 47% | 23% | 20% | – | – | – |
+| mid clear after | 81% | **73%** (60-90) | **53%** (35-75) | **23%** (15-60) | **13%** (10-40) | – | – | – |
+| strong clear before (A) | 100% | – | 100% | – | 100% | 95% | 70% | 25% |
+| strong clear after | 100% | – | **100%** (≥ 85) | – | **100%** (≥ 70) | **95%** (50-95) | **75%** (40-90) | **30%** (5-40) |
+
+Every step is monotonic. Rung pays: mid coins/min r1 / r0 = 730 / 618 = **1.18×** (1.00-1.35). Strong r10 clears by ship:
+Bastion 4/12, Reaper 6/12, Specter 3/12, Vanguard 3/12, Sovereign 2/12 (before: only Reaper and Specter cleared). Twin finale:
+median 115 s, longest 442 s, 0 stalls in 19 arrivals; two r10 runs (Vanguard s7, Reaper s9)
+stalled at the w20 Ion Warden instead (480 s cap, 3% of r10 runs; they count as non-clears).
+
+**9.5 Phase 2 gates** (`analyze.js c1s mid --p2`, n = 80):
+
+| check | before (A, n = 80) | after | band |
+|---|---|---|---|
+| 8.1 runs reaching w40 with max gap ≤ 90 s / median gap | 71/71 / 14.2 s | **66/66** / 14.3 s | ≥ 80% / ≤ 45 s |
+| 8.2a top pooled kill share | missile 29% | **missile 26%** | ≤ 40% |
+| 8.2b nova / orbit / laser share when owned | 20% / 23% / 28% (bar 21%) | **21% / 22% / 30% (bar 19%)** | ≥ 0.6 × max(blaster, missile) |
+| missile share when owned (Specter / Reaper / others) | 44% / 39% / 29-33% | 35% / 34% / 25-33% | – |
+| 8.4 runs with ≥ 1 Banish / Lock | 100% / 100% | **100% / 100%** | ≥ 90% |
+
+**9.5 content and mutators** (mid r0, `--pool all`, 5 ships × 4 seeds; none and Horde × 8 seeds):
+
+| mutator | clear before (B) | clear after | coins/min before (B) | coins/min after | vs none | band |
+|---|---|---|---|---|---|---|
+| none | 95% | 88% | 633 | 623 | – | – |
+| Horde | 95% | 98% | 1,056 (+67%) | 687 | **+10%** | −40 / +10 pp |
+| Glass Hull | 80% | 90% | 684 (+8%) | 769 | +25%* | |
+| Elite Hunt | 85% | 85% | 1,405 (+122%) | 674 | **+9%** | |
+| Big Game | 35% | **60%** | 186 | 657 | **+6%** | |
+| Wild Draft | 80% | 85% | 625 | 615 | 0% | |
+
+\* Glass Hull itself pays +10%: under it the bot took Bounty Uplink in 12 of 20 runs (2 of 20 without a mutator), which drops 10%
+more coin value. 0 errors in every run; the highest alive count is 203 under Horde and 202 without a mutator (splitter
+children and escorts spawn past the cap, as B noted).
+
+**9.4 pacing** (`pacing.js --lib cpace,cpacer`): 45 unlocks at 20 h (34-46), first unlock 7.3 min, 6 in the first hour, median
+gap 15.7 min, longest gap 121 min (≤ 150), Board feats 19/22, 7/7 kinds: **PASS**. Cumulative: 1 h 6 · 2 h 8 · 5 h 28 · 10 h 35 ·
+13 h 40 · 15 h 42 · 20 h 45. The Rack is complete at 8.9 h and the first variant arrives at 11.1 h; 6 variants by 20 h, shop paints
+after 20 h (the model buys the cheapest option first). For a mid save (≈ 626 coins/min) the whole Rack is 91 minutes of income, a
+variant 64 minutes and a paint 80 minutes. This is a model: the 20-hour exit test stays open until 5 or more playtester
+`unlockLog` exports exist.
+
+**Other checks:** `soak.js --waves 40 --ship S --purity` for all 5 ships, `--waves 60 --rung 10 --purity` and `--waves 30
+--mutator horde|elitehunt|biggame --pool all --purity`: PASS, 0 errors. `saves.js`: 7/7 PASS. `dpsbench.js`: PASS (Swarm L7 +MS5
++OC5 3,313 crowd / 832 single at 1/60 s). `dailies.js`: PASS, 30 days × 4 saves. `tools/shot.js` phone360 / phone / desktop:
+0 errors, every layout check passes (Upgrades shows the 40,000 variant buttons, the Hangar the longer Reaper rule line).
+
+**Open:** Horde clears 98% against 88% (+10 pp, the band's edge; it is easier for the bot, not harder); if playtesters agree, the
+next lever is its `hpK` 0.72 → 0.8. Glass Hull's coin rate depends on module picks (see above). The 20-hour unlock count is a
+model until playtester logs exist.
