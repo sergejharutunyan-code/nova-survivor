@@ -5416,8 +5416,8 @@ for (const d of P3_CARDS) if (!STAT_UPS.some(s => s.key === d.key)) STAT_UPS.pus
 const P3_MUTATORS = {   // params use only ladderParams keys (2.2); coin → coinK = 1 + coin
   horde:     { name:'Horde',      icon:'skull',   coin:0.10, desc:'60% more enemies, each with 28% less HP and 38% fewer coins.',     params:{ rateK:1.6, hpK:0.72, coinPerKillK:0.625 } },
   glass:     { name:'Glass Hull', icon:'shard',   coin:0.10, desc:'Max HP −50%, damage +25%.',                                       params:{ playerHpK:0.5, playerDmgK:1.25 } },
-  elitehunt: { name:'Elite Hunt', icon:'medal',   coin:0,    desc:'Elite affixes arrive 14 waves early and twice as often. Elites drop a single coin.', params:{ affixShift:14, eliteK:2, eliteCoinK:1/3 } },
-  biggame:   { name:'Big Game',   icon:'boss',    coin:0,    desc:'40% fewer enemies with +70% HP and +25% damage. Each kill pays 60% more coins and XP.', params:{ rateK:0.6, hpK:1.7, dmgK:1.25, coinPerKillK:1.6, xpK:1.6 } },
+  elitehunt: { name:'Elite Hunt', icon:'medal',   coin:0.10, desc:'Elite affixes arrive 14 waves early and twice as often. Elites drop a single coin.', params:{ affixShift:14, eliteK:2, eliteCoinK:1/3 } },
+  biggame:   { name:'Big Game',   icon:'boss',    coin:0.10, desc:'40% fewer enemies with +70% HP and +25% damage. Each kill pays 60% more coins and XP.', params:{ rateK:0.6, hpK:1.7, dmgK:1.25, coinPerKillK:1.6, xpK:1.6 } },
   wilddraft: { name:'Wild Draft', icon:'refresh', coin:0,    desc:'Level-ups show one extra card (max 4), drawn without weights.', params:{ uniformDraft:true, handDelta:1 } },
 };
 function p3bMutatorParams(id) { const m = P3_MUTATORS[id]; return m ? Object.assign({}, m.params, { coinK: 1 + (m.coin || 0) }) : null; }
@@ -5436,7 +5436,7 @@ const P3_PAINT_SLOTS = {
   r3:    { name:'Ember',  hex:{ vanguard:'#ff7a3d', reaper:'#ffa63d', bastion:'#ff5a3d', specter:'#ff7a3d', sovereign:'#ff7a3d' } },
   r10:   { name:'Apex',   hex:{ vanguard:'#ff4dd2', reaper:'#b98bff', bastion:'#ff4dd2', specter:'#ff4dd2', sovereign:'#ff4dd2' } },
 };
-const PAINT_PRICE = 30000;                          // Phase 3 tuning (9.4 pacing): 3,000 → 30,000
+const PAINT_PRICE = 40000;                          // Phase 3 tuning (9.4 pacing): 3,000 → 40,000 (cosmetic: after the variants)
 const P3_PAINTS = {};                               // '<ship>.<slot>' → { id, ship, slot, name, hex }
 for (const ship in SHIPS) {
   P3_PAINTS[ship + '.base'] = { id: ship + '.base', ship, slot: 'base', name: 'Base', hex: P3_BASE_ACC[ship] || '#5fe3ff' };
@@ -5472,8 +5472,8 @@ function buyPaint(id) {                             // the shop paint (Gilded / 
   return true;
 }
 
-// ---- 4.3 special-weapon variants: one sidegrade per ultimate for 35,000 coins, switching is free (applies from the next run)
-const VARIANT_PRICE = 35000;                        // Phase 3 tuning (9.4 pacing): 5,000 → 35,000
+// ---- 4.3 special-weapon variants: one sidegrade per ultimate for 30,000 coins, switching is free (applies from the next run)
+const VARIANT_PRICE = 30000;                        // Phase 3 tuning (9.4 pacing): 5,000 → 30,000
 const P3_VARIANTS = {
   tempest:     { id:'forked',     short:'Forked',     name:'Forked Tempest',       desc:'Fewer chains (2 + level) at ×1.9 damage; the first bolt seeks the toughest enemy in range.' },
   meteor:      { id:'shower',     short:'Shower',     name:'Meteor Shower',        desc:'Three smaller meteors on the three densest packs, 0.15 s apart (radius ×0.6, damage ×0.45 each).' },

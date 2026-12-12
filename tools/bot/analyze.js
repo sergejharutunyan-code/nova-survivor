@@ -163,6 +163,7 @@ if (process.argv.includes('--p3')) {
     return { n, reach: X.filter(x => x.reachedFinale).length / n, clear: cl.length / n, past10: X.filter(x => x.endWave > 10 || x.cleared).length / n,
       len: med(X.map(x => x.time)), lenClr: med(cl.map(x => x.time)), cpm: med(X.map(x => x.coins / x.time * 60)), cpmClr: med(cl.map(x => x.coins / x.time * 60)),
       coinsClr: med(cl.map(x => x.coins)), fin: med(fin), stalls: X.filter(x => x.outcome === 'stalled').length, reach40: X.filter(x => x.reachedFinale).length,
+      stalls40: X.filter(x => x.outcome === 'stalled' && x.reachedFinale).length,   // twin-finale stalls (a w20 boss stall never reaches w40)
       errors: runs.reduce((a, r) => a + (r.errors ? r.errors.length : 0), 0) };
   };
   const res = {};
@@ -210,7 +211,7 @@ if (process.argv.includes('--p3')) {
     if (prof === 'strong' && pl[10]) { const t = pl[10];
       V.push([`9.2 strong r10 at least 1 clear`, Math.round(t.clear * t.n) + '/' + t.n, '>= 1', t.clear > 0 ? 'PASS' : 'FAIL']);
       V.push(['9.2 twin finale median s', f(t.fin), '<= 240', t.fin == null ? 'N/A' : t.fin <= 240 ? 'PASS' : 'FAIL']);
-      V.push(['9.2 r10 stalls / runs reaching w40', t.stalls + '/' + t.reach40, '<= 10%', !t.reach40 ? 'N/A' : t.stalls / t.reach40 <= 0.1 ? 'PASS' : 'FAIL']); }
+      V.push(['9.2 r10 finale stalls / runs reaching w40' + (t.stalls > t.stalls40 ? ` (+${t.stalls - t.stalls40} stalled before w40)` : ''), t.stalls40 + '/' + t.reach40, '<= 10%', !t.reach40 ? 'N/A' : t.stalls40 / t.reach40 <= 0.1 ? 'PASS' : 'FAIL']); }
     if (prof === 'mid' && pl[0] && pl[1]) { const k = pl[1].cpm / pl[0].cpm; V.push(['9.2 rung pays: mid coins/min r1 / r0', k.toFixed(2) + 'x', '1.00-1.35x', band(k, 1.0, 1.35)]); }
   }
   if (V.length) {

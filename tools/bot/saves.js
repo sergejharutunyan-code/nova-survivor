@@ -189,7 +189,7 @@ async function actionsB(browser) {
     for (const d of T) S.meta[d.key] = 30;
     const c1 = S.coins; o.q2 = B.respecQuote(); B.respecMeta(); o.gain2 = S.coins - c1;
     o.q0 = B.respecQuote(); o.r0 = B.respecMeta();            // nothing to refund → null
-    S.coins = 30000; const prices = [];
+    S.coins = B.tables().RACK_PRICES.reduce((a, x) => a + x, 0) + 1400; const prices = [];   // the whole Rack plus change
     for (const k of ['skip', 'reroll', 'banish', 'lock']) { const p = B.rackNextPrice(), c = S.coins; B.buyRack(k); prices.push(c - S.coins); }
     o.rackPrices = prices; o.rackFull = B.rackNextPrice(); o.rackStart = B.rackStart();
     o.buyAgain = B.buyRack('skip');

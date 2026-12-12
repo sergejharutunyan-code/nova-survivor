@@ -173,7 +173,7 @@ async function phase3Shots(browser, errors) {
 // ---- Phase 3 · B screens (spec 5.7-5.9, 9.7): Board tab, Upgrades (respec, Rack, variants), Hangar paints
 function p3bFixture() {
   const f = p3Fixture();
-  return Object.assign(f, { coins: 12400, unlockedWeapons: ['tempest', 'meteor', 'chrono'], ships: ['vanguard', 'reaper', 'bastion', 'sovereign'],
+  return Object.assign(f, { coins: 42400, unlockedWeapons: ['tempest', 'meteor', 'chrono'],   // + the respec refund: a Rack slot and a variant at the tuned prices ships: ['vanguard', 'reaper', 'bastion', 'sovereign'],
     codex: { mods: ['salvage', 'plating', 'glass', 'twincore'], forks: ['nova.sunder'], maxed: ['blaster'] },
     unlocks: { module: [], card: [], mutator: ['wilddraft'], paint: ['vanguard.board', 'vanguard.r3', 'bastion.r3'], variant: ['tempest'], rack: [] },
     board: { done: { t1_boss: 100, t1_arsenal: 200, t1_fork: 300, t1_caches: 400, t2_deep: 500 }, claimed: { t1_caches: 1 } },
@@ -215,8 +215,8 @@ async function phase3BShots(browser, errors) {
   await page.evaluate(() => { const h = document.getElementById('rackHead'); if (h) h.scrollIntoView({ block: 'start' }); }); await page.waitForTimeout(200);
   await shot('5-rack'); await check('rack');
   await tap('#rackList [data-rack="reroll"]'); await page.waitForTimeout(200);
-  const rk = await page.evaluate(() => ({ rack: NOVA.save.rack, next: NOVA.p3b.rackNextPrice() }));
-  if (!rk.rack.reroll || rk.next !== 8000) fail.push('rack buy: ' + JSON.stringify(rk));
+  const rk = await page.evaluate(() => ({ rack: NOVA.save.rack, next: NOVA.p3b.rackNextPrice(), want: NOVA.p3b.tables().RACK_PRICES[2] }));
+  if (!rk.rack.reroll || rk.next !== rk.want) fail.push('rack buy: ' + JSON.stringify(rk));
   await page.evaluate(() => { const w = document.getElementById('weaponCodex'); if (w) w.scrollIntoView({ block: 'start' }); }); await page.waitForTimeout(200);
   await shot('6-specials'); await check('specials');
   await tap('#weaponCodex [data-varbuy="meteor"]'); await page.waitForTimeout(250);
