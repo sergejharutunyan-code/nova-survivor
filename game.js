@@ -4899,8 +4899,8 @@ const SHIP_RULES = {
                desc:'Launch with +1 of every charge. Charges cap at 7.', trade:'No stat edge.',
                chargeStart:{ banish:1, lock:1, skip:1, reroll:1 }, chargeCap:7 },
   reaper:    { id:'onegunshort', name:'One Gun Short', icon:'sword',
-               desc:'Stat cards count double: twice the effect, two stacks toward the cap.', trade:'5 weapon slots. Damage bonus +5%.',
-               statStep:2, slotCap:5 },
+               desc:'Stat cards count double (not Reinforce or Nanobots): twice the effect, two stacks toward the cap.', trade:'5 weapon slots. Damage bonus +5%.',
+               statStep:2, statOnce:['hp', 'regen'], slotCap:5 },   // Phase 3 tuning: doubled healing kept every mid run above 85% HP (100% clears)
   bastion:   { id:'bulwarkcore', name:'Bulwark Core', icon:'shield',
                desc:'Orbs deal +10% damage per 100 max HP.', trade:'All damage −15%.', orbHpK:0.10 },
   specter:   { id:'keenedge', name:'Keen Edge', icon:'target',
@@ -4920,9 +4920,10 @@ function p3ChargeStart() {                       // base 1 + ship rule + Charge 
     out[k] = clamp((CHARGE_START[k] | 0) + ((r.chargeStart || {})[k] | 0) + (rack[k] | 0) + (L.chargeDelta | 0), 0, cap);
   return out;
 }
-function p3StatStep(p, s) {                      // Reaper: 2 stacks per pick, never past the card's cap
-  const st = p3RunRule().statStep || 1;
-  return st > 1 ? Math.max(1, Math.min(st, s.max - ((p.statLvl && p.statLvl[s.key]) | 0))) : 1;
+function p3StatStep(p, s) {                      // Reaper: 2 stacks per pick (one for its statOnce cards), never past the card's cap
+  const r = p3RunRule(), st = r.statStep || 1;
+  if (st <= 1 || (r.statOnce && r.statOnce.includes(s.key))) return 1;
+  return Math.max(1, Math.min(st, s.max - ((p.statLvl && p.statLvl[s.key]) | 0)));
 }
 function p3HandSize() { return clamp(3 + (p3RunRule().handDelta | 0) + (LPk().handDelta | 0), 2, 4); }
 function p3ApplyPlayer(p) {                      // newPlayer, just before hp = maxHp
