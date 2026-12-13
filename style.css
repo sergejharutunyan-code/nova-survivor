@@ -90,7 +90,7 @@ h2.danger{color:#ff6b78;text-shadow:0 0 24px rgba(255,77,94,.35);}
 .speed-btn{font-size:14px;min-width:52px;}
 .speed-btn.calm{color:var(--gem);}
 .speed-btn.fast{color:var(--coin);}
-.shop-item button.gemcost{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;}
+.shop-item button.gemcost,.shop-item button.coincost{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;}
 .gc-row{display:inline-flex;align-items:center;gap:4px;}
 .usd-eq{display:block;font-size:10px;font-weight:600;letter-spacing:.02em;opacity:.72;}
 .shop-item button:disabled .usd-eq{opacity:.6;}
@@ -680,9 +680,10 @@ h2 .go-sub{display:block;font-size:.46em;letter-spacing:.2em;color:var(--dim);fo
   display:inline-flex;align-items:center;justify-content:center;gap:5px;flex:0 0 auto;
   background:var(--cta);box-shadow:inset 0 1px 0 rgba(255,241,214,.6),0 4px 12px rgba(255,106,31,.2);transition:transform .12s var(--ease);}
 .shop-item button .sic,.goal-item button .sic{color:inherit;}
-.shop-item button.gemcost,.goal-item button.gemcost{color:#2b1a03;border-color:rgba(255,236,180,.7);background:var(--foil);
+.shop-item button.gemcost,.goal-item button.gemcost,.shop-item button.coincost,.goal-item button.coincost{color:#2b1a03;border-color:rgba(255,236,180,.7);background:var(--foil);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 4px 12px rgba(214,160,60,.18);}
 .shop-item button.gemcost .ic-gem,.goal-item button.gemcost .ic-gem{color:#0d4a5e;}
+.shop-item button.coincost .ic-coin,.goal-item button.coincost .ic-coin{color:#5a3a06;}   /* Phase 3.5: coin prices and claims on the foil */
 .shop-item button:disabled,.goal-item button:disabled{background:rgba(255,255,255,.04);color:var(--faint);border-color:var(--hair);box-shadow:none;cursor:default;animation:none;}
 .shop-item button:disabled .sic{opacity:.7;}
 .shop-item button:active:not(:disabled),.goal-item button:active:not(:disabled){transform:scale(.95);}

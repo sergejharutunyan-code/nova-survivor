@@ -2864,16 +2864,12 @@ function renderIAP() {
   const noAds = !!(save.adFree || save.supporter);
   // rewarded-ad freebie first — builds the daily shop-check habit
   {
-    const left = adGemsLeft();
+    const left = p35AdLeft();
     const el = document.createElement('div'); el.className = 'shop-item';
     el.innerHTML = `<div class="ic">${ico('ad',26)}</div>
-      <div class="info"><h4>Free Gems <span class="lvltag">${left}/${FREE_GEMS_PER_DAY} today</span></h4><p>${noAds ? 'Ad-free: tap for' : 'Watch a short ad for'} ${FREE_GEM_AMT} gems</p></div>
+      <div class="info"><h4>Free Coins <span class="lvltag">${left}/${P35_AD_PER_DAY} today</span></h4><p>${noAds ? 'Tap for' : 'Watch a short ad for'} ${ico('coin',13)} ${commas(p35Coins(P35_AD_GE))}</p></div>
       <button ${left <= 0 ? 'disabled' : ''}>${left <= 0 ? 'Tomorrow' : 'FREE'}</button>`;
-    if (left > 0) el.querySelector('button').onclick = () => playRewardedAd(() => {
-      P35().ad.n++; save.gems = (save.gems || 0) + FREE_GEM_AMT;   // Phase 3.5: transitional until the p35 store (step 4)
-      persist(); refreshWallet(); renderIAP(); renderP2W(); SFX.coin();
-      toast('+' + FREE_GEM_AMT + ' ' + ico('gem',14) + (noAds ? '' : ' &nbsp;<span style="opacity:.6">(simulated ad)</span>'));
-    });
+    if (left > 0) el.querySelector('button').onclick = () => p35ClaimAd(() => { renderIAP(); renderP2W(); });   // Phase 3.5 (transitional row)
     list.appendChild(el);
   }
   // passes (breadth, not power)
@@ -2921,13 +2917,7 @@ function playRewardedAd(onDone) {
   }
   setTimeout(() => { hide('adOverlay'); const cb = adCb; adCb = null; if (cb) cb(); }, 2300);
 }
-const FREE_GEMS_PER_DAY = 3, FREE_GEM_AMT = 5;
-function adGemsLeft() {
-  const today = todayStr();
-  const ad = P35().ad;                            // Phase 3.5: the counter moved to save.p35.ad
-  if (ad.date !== today) { ad.date = today; ad.n = 0; }
-  return FREE_GEMS_PER_DAY - ad.n;
-}
+function adGemsLeft() { return 0; }              // Phase 3.5: gems are gone (Free Coins: p35AdLeft); kept one version for old tools
 // cosmetic Supporter badge on the main menu (no gameplay effect)
 function updateSupporterBadge() {
   const host = document.querySelector('#menu .menu-callsign'); if (!host) return;
@@ -2993,8 +2983,10 @@ function updateShipTag() {
 }
 
 // ---- daily login streak (7-day cycle)
+// Phase 3.5: gem-equivalents (ge) paid in coins at the reference run income (p35Coins, 9.1); days 1/3/5 never pay less
+// than the old 50 / 120 / 250 coins; day 7 adds a Crate Key (the key-source wrapper below)
 const LOGIN_REWARDS = [
-  { coins:50 }, { gems:5 }, { coins:120 }, { gems:8 }, { coins:250 }, { gems:12 }, { gems:30 },
+  { ge:4, min:50 }, { ge:5 }, { ge:8, min:120 }, { ge:8 }, { ge:12, min:250 }, { ge:12 }, { ge:30 },
 ];
 // today's claimable day index, or null if already claimed. A missed day PAUSES the 7-day cycle:
 // you pick up on the next tile whenever you come back (nothing resets).
@@ -3011,17 +3003,16 @@ function renderDaily() {
     : 'Claim a reward each day you play — missed days never reset it';
   $('dailyGrid').innerHTML = LOGIN_REWARDS.map((r, i) => {
     const cls = i < idx ? 'past' : i === idx ? 'today' : '';
-    return `<div class="day-tile ${cls}"><span class="d">Day ${i+1}</span>${ico(r.gems?'gem':'coin',22)}<b>${r.gems||r.coins}</b>${i === 6 ? `<small class="key-bonus">+1 ${ico('cratekey',13)} Key</small>` : ''}</div>`;
+    return `<div class="day-tile ${cls}"><span class="d">Day ${i+1}</span>${ico('coin',22)}<b>${fmt(p35Coins(r.ge, r.min))}</b>${i === 6 ? `<small class="key-bonus">+1 ${ico('cratekey',13)} Key</small>` : ''}</div>`;
   }).join('');
 }
 function claimDaily() {
   const idx = loginDayIndex(); if (idx === null) { hide('daily'); return; }
   const r = LOGIN_REWARDS[idx];
-  if (r.coins) save.coins += r.coins;
-  if (r.gems) save.gems += r.gems;
+  const got = p35Grant(r.ge, 'login', r.min);      // Phase 3.5: coins (9.1)
   save.login.last = todayStr(); save.login.streak++;
   persist(); refreshWallet(); SFX.legend();
-  toast('Day '+(idx+1)+' reward claimed &nbsp;+'+(r.gems ? r.gems+' '+ico('gem',14) : r.coins+' '+ico('coin',14)), 1800);
+  toast('Day '+(idx+1)+' reward claimed · +'+commas(got)+' '+ico('coin',14), 1800);
   hide('daily');
 }
 
@@ -3531,8 +3522,8 @@ function updateTabBadges() {
 function claimChallenge(i) {
   const c = save.daily.chals[i];
   if (!c || c.claimed || challengeEffProg(c) < c.target) return;
-  c.prog = challengeEffProg(c); c.claimed = true; save.gems += c.reward;
-  persist(); refreshWallet(); SFX.legend(); toast('Challenge complete &nbsp;+'+c.reward+' '+ico('gem',14), 1600);
+  c.prog = challengeEffProg(c); c.claimed = true; const got = p35Grant(c.reward, 'daily');   // Phase 3.5: c.reward is in ge
+  persist(); refreshWallet(); SFX.legend(); toast('Challenge complete · +'+commas(got)+' '+ico('coin',14), 1600);
   renderChallenges(); updateBadges();
 }
 function claimQuest(id) {
@@ -3542,14 +3533,14 @@ function claimQuest(id) {
   if (!step || questProgressVal(f) < step.target) return;
   save.quests[id] = idx + 1;
   save.questProg[id] = 0;                 // the next step starts counting fresh
-  save.gems += step.reward;
+  const got = p35Grant(step.reward, 'quest');       // Phase 3.5: step.reward is in ge
   let unlocked = null;
   if (save.quests[id] >= f.steps.length && f.weapon && !save.unlockedWeapons.includes(f.weapon)) {
     save.unlockedWeapons.push(f.weapon); unlocked = f.weapon; p3bLog('weapon', f.weapon, 'quest:' + id);   // finished the trail!
   }
   persist(); refreshWallet(); SFX.legend();
   if (unlocked) showWeaponUnlock(unlocked);
-  else toast('Quest complete &nbsp;+'+step.reward+' '+ico('gem',14), 1600);
+  else toast('Quest complete · +'+commas(got)+' '+ico('coin',14), 1600);
   renderQuests(); updateBadges();
 }
 function showWeaponUnlock(key) {
@@ -3572,8 +3563,8 @@ function renderChallenges() {
   list.innerHTML = save.daily.chals.map((c,i) => {
     const prog = challengeEffProg(c), pct = clamp(prog/c.target*100,0,100), can = !c.claimed && prog>=c.target;
     const btn = c.claimed ? `<button disabled>✓ Done</button>`
-      : can ? `<button class="gemcost claimable" data-cidx="${i}">Claim ${ico('gem',13)}${c.reward}</button>`
-      : `<button disabled>${ico('gem',13)}${c.reward}</button>`;
+      : can ? `<button class="coincost claimable" data-cidx="${i}">Claim ${ico('coin',13)}${commas(p35Coins(c.reward))}</button>`
+      : `<button disabled>${ico('coin',13)}${commas(p35Coins(c.reward))}</button>`;
     return `<div class="goal-item ${c.claimed?'done':''}"><div class="ic">${ico(c.icon,24)}</div>
       <div class="info"><h4>${challengeName(c)}</h4>
       <div class="pbar"><div class="pfill" style="width:${pct}%"></div><span>${fmt(Math.min(prog,c.target))}/${fmt(c.target)}</span></div></div>${btn}</div>`;
@@ -3595,9 +3586,9 @@ function renderQuests() {
     const isFinal = done === f.steps.length-1;
     const wd = f.weapon ? WEAPONS[f.weapon] : null;
     const reward = isFinal && wd
-      ? `<button class="gemcost ${can?'claimable':''}" ${can?`data-qid="${f.id}"`:'disabled'}>${ico(wd.icon,15)} Unlock</button>`
-      : (can ? `<button class="gemcost claimable" data-qid="${f.id}">Claim ${ico('gem',13)}${step.reward}</button>`
-             : `<button disabled>${ico('gem',13)}${step.reward}</button>`);
+      ? `<button class="coincost ${can?'claimable':''}" ${can?`data-qid="${f.id}"`:'disabled'}>${ico(wd.icon,15)} Unlock</button>`
+      : (can ? `<button class="coincost claimable" data-qid="${f.id}">Claim ${ico('coin',13)}${commas(p35Coins(step.reward))}</button>`
+             : `<button disabled>${ico('coin',13)}${commas(p35Coins(step.reward))}</button>`);
     const finalHint = isFinal && wd ? ` <span class="lvltag ult">${ico('trophy',12)} ${wd.name}</span>` : '';
     return `<div class="goal-item ${isFinal?'final':''}"><div class="ic">${ico(f.icon,24)}</div>
       <div class="info"><h4>${f.name} <span class="lvltag">Tier ${done+1}/${f.steps.length}</span>${finalHint}</h4>
@@ -3615,8 +3606,8 @@ function renderMastery() {
       ? `<span class="lvltag">${ico('power',12)} WEAPON</span>`
       : `<span class="lvltag ult">${ico('rocket',12)} HANGAR</span>`;
     const btn = claimed ? `<button disabled>✓ Done</button>`
-      : done ? `<button class="gemcost claimable" data-mid="${d.id}">Claim ${ico('gem',13)}${d.reward}</button>`
-      : `<button disabled>${ico('gem',13)}${d.reward}</button>`;
+      : done ? `<button class="coincost claimable" data-mid="${d.id}">Claim ${ico('coin',13)}${commas(p35Coins(d.reward))}</button>`
+      : `<button disabled>${ico('coin',13)}${commas(p35Coins(d.reward))}</button>`;
     return `<div class="goal-item ${claimed?'done':''}"><div class="ic">${ico(d.icon,24)}</div>
       <div class="info"><h4>${d.name} ${tierTag}</h4><p class="qsub">${d.desc}</p>
       <div class="pbar"><div class="pfill" style="width:${pct}%"></div><span>${fmtT(d,Math.min(cur,tgt))}/${fmtT(d,tgt)}</span></div></div>${btn}</div>`;
@@ -3626,9 +3617,9 @@ function renderMastery() {
 function claimMastery(id) {
   const d = MASTERY_DEFS.find(x => x.id === id);
   if (!d || !masteryClaimable(d)) return;
-  save.mastery.claimed[id] = true; save.gems += d.reward;
+  save.mastery.claimed[id] = true; const got = p35Grant(d.reward, 'mastery');   // Phase 3.5: d.reward is in ge
   persist(); refreshWallet(); SFX.legend();
-  toast(ico('trophy',16)+' Mastery complete &nbsp;+'+d.reward+' '+ico('gem',14), 1600);
+  toast(ico('trophy',16)+' Mastery complete · +'+commas(got)+' '+ico('coin',14), 1600);
   renderMastery(); updateBadges();
 }
 function switchGoalTab(tab) {
@@ -4050,7 +4041,10 @@ function rlCommit(rec, real) {                   // lifetime play time, Board fe
     save.playSec = Math.round(((+save.playSec || 0) + (+real || 0)) * 10) / 10; rec.play = Math.round(save.playSec);
     rec.feats = typeof p3bOnRunLogged === 'function' ? (p3bOnRunLogged(rec) || []) : [];   // B: Board feats completed by this run
     const arr = rlRead();
-    if (!arr.some(r => r && r.ts === rec.ts)) { arr.push(rec); while (arr.length > RUNLOG_MAX) arr.shift(); rlWrite(arr); }
+    if (!arr.some(r => r && r.ts === rec.ts)) {
+      if (typeof p35OnRunLogged === 'function') p35OnRunLogged(rec);   // Phase 3.5 · A: the reference run income (9.1), once per run
+      arr.push(rec); while (arr.length > RUNLOG_MAX) arr.shift(); rlWrite(arr);
+    }
   } catch (_) {}
 }
 function rlFinish(earned) {
@@ -4645,7 +4639,7 @@ function novaPhase2AExports() {
 const EXPEDITION_WAVES = 40;
 const EXP_CLEAR_BONUS = 0.1;                  // clearing pays +10% of the coins earned this run (skip starts earn less;
                                               // 0.5 lifted whole-expedition coins/min ~50% over Phase 0)
-const FIRST_CLEAR = { keys: 3, gems: 100 };   // first-ever clear (also marks Endless as unlocked in the save)
+const FIRST_CLEAR = { keys: 3, ge: 100, min: 2000 };   // first-ever clear (also marks Endless as unlocked); Phase 3.5: 100 ge, at least 2,000 coins
 const FIRST_BOSS_KEYS = 1;                    // 1.5: bonus Crate Key at the first-ever boss kill
 const EARLY_RUNS = 2;                         // 1.5: no gem offers / premium nudges before run 3
 
@@ -4797,7 +4791,7 @@ function expVictory() {
     if (!X.bestTime || G.time < X.bestTime) { X.bestTime = G.time; rec.best = true; }
     if (!sh.best || G.time < sh.best) { sh.best = G.time; rec.shipBest = true; }
   }
-  if (rec.first) { X.firstClear = Date.now(); grantCrateKeys(FIRST_CLEAR.keys); save.gems += FIRST_CLEAR.gems; }
+  if (rec.first) { X.firstClear = Date.now(); grantCrateKeys(FIRST_CLEAR.keys); rec.fc = p35Grant(FIRST_CLEAR.ge, 'firstclear', FIRST_CLEAR.min); }
   G.victoryRec = rec;
   p3OnClear();                                             // Phase 3: ladder record, first-clear key, paint, rung unlock, ★
   // the clear is recorded now, so the run must survive an app kill on the victory screen: the pending run holds its
@@ -4848,7 +4842,7 @@ function expShowVictory() {
              + ' <span class="tag bl-ship">' + shipName + '</span>' + p3TagsHtml());
   const X = save.exp, rw = [];
   rw.push(`<li><span>Expedition bonus <small>+${Math.round(EXP_CLEAR_BONUS * 100)}% of run coins</small></span><b class="c">+${fmt(G.clearBonus)} ${ico('coin', 14)}</b></li>`);
-  if (rec.first) rw.push(`<li class="first"><span>FIRST CLEAR! <small>Endless unlocked</small></span><b>+${FIRST_CLEAR.keys} ${ico('cratekey', 14)} +${FIRST_CLEAR.gems} ${ico('gem', 14)}</b></li>`);
+  if (rec.first) rw.push(`<li class="first"><span>FIRST CLEAR! <small>Endless unlocked</small></span><b>+${FIRST_CLEAR.keys} ${ico('cratekey', 14)} +${commas(rec.fc || 0)} ${ico('coin', 14)}</b></li>`);
   else if (rec.best) rw.push(`<li><span>New best clear time</span><b>${mmss(G.time)}</b></li>`);
   else if (rec.shipBest) rw.push(`<li><span>Fastest clear in the ${shipName}</span><b>${mmss(G.time)}</b></li>`);
   p3VictoryRows(rw);                                       // Phase 3: rung bonus, first-clear key, paint, unlock, ★
@@ -6324,10 +6318,47 @@ function p35State() {                              // NOVA.p35.state (11): a cop
   const P = P35();
   return JSON.parse(JSON.stringify({ v: P.v, ref: P.ref, pool: P.pool, hp: P.hp, abil: P.abil, ad: P.ad, gf: P.gf, notice: P.notice, late: P.late, p35v: save.p35v === 1 ? 1 : 0 }));
 }
+// ---- 9.1 gem-equivalents (ge): every reward table keeps its numbers and pays coins that grow with the player
+const P35_GE_K = 0.0125, P35_GE_FLOOR = 8;        // coins per ge = max(GE_FLOOR, GE_K × ref): 100 at a mid player's ref of 8,000
+const P35_AD_PER_DAY = 3, P35_AD_GE = 5;           // Free Coins: 3 a day × 5 ge (an Ad-Free owner taps, no ad)
+function p35Coins(ge, min) {                       // displayed at render, recomputed on claim: amounts only move after a run
+  const k = Math.max(P35_GE_FLOOR, P35_GE_K * P35().ref);
+  return Math.max(min | 0, Math.round((+ge || 0) * k / 10) * 10);
+}
+function p35Grant(ge, src, min) {                  // pays a clock reward in coins; the caller persists and refreshes
+  const c = p35Coins(ge, min);
+  save.coins += c;
+  if (RL) RL.cl = (RL.cl || 0) + c;                // run log v4 `cl`: clock coins paid while a run is in progress (pause → Missions)
+  return c;
+}
+function p35OnRunLogged(rec) {                     // rlCommit (once per run): ref = 0.8·ref + 0.2·base, runs of 3+ waves, no weeklies
+  if (!rec || !p35Ok() || (+rec.wp || 0) < 3 || rec.wk) return;
+  const P = save.p35, r = rec.x2 != null ? rec : Object.assign({}, rec, { x2: coinDoublerActive() ? 1 : 0 });
+  P.ref = p35Int(Math.round(0.8 * P.ref + 0.2 * p35RunBase(r, false)), P35_REF_MIN, P35_REF_MAX);
+}
+function p35AdLeft() {                             // Free Coins left today (the counter resets at local midnight)
+  const ad = P35().ad, today = todayStr();
+  if (ad.date !== today) { ad.date = today; ad.n = 0; }
+  return Math.max(0, P35_AD_PER_DAY - ad.n);
+}
+function p35ClaimAd(after) {                       // a rewarded ad (an instant tap with Ad-Free) → 5 ge in coins
+  if (p35AdLeft() <= 0 || !p35Ok()) return;
+  playRewardedAd(() => {
+    if (p35AdLeft() <= 0) return;
+    save.p35.ad.n++; const c = p35Grant(P35_AD_GE, 'ad');
+    persist(); refreshWallet(); SFX.coin();
+    toast('Free coins · +' + commas(c) + ' ' + ico('coin', 14) + (save.adFree || save.supporter ? '' : ' &nbsp;<span style="opacity:.6">(simulated ad)</span>'), 1600);
+    if (after) after();
+  });
+}
 function novaPhase35Exports() {
   if (!window.NOVA) return;
   NOVA.p35 = {
     state: p35State, check: p35Check, backup: p35Backup,
+    tables: () => ({ R: P35_R, GE_K: P35_GE_K, GE_FLOOR: P35_GE_FLOOR, REF_MIN: P35_REF_MIN, REF_MAX: P35_REF_MAX,
+      AD_PER_DAY: P35_AD_PER_DAY, AD_GE: P35_AD_GE, LOGIN_GE: LOGIN_REWARDS.map(r => Object.assign({}, r)), FIRST_CLEAR_GE: FIRST_CLEAR.ge, FIRST_CLEAR_MIN: FIRST_CLEAR.min }),
+    coins: (ge, min) => p35Coins(ge, min), adLeft: p35AdLeft, claimAd: p35ClaimAd, onRunLogged: p35OnRunLogged,
+    setRef: (n) => { const P = P35(); P.ref = p35Int(n, P35_REF_MIN, P35_REF_MAX); if (p35Ok()) persist(); return P.ref; },
     migrate: (obj, log) => {                       // dry run on a plain object (saves.js): storage untouched
       const o = obj && typeof obj === 'object' ? obj : save;
       if (o.p35v === 1) { const c = JSON.parse(JSON.stringify(o)), c0 = +o.coins || 0; p35Repair(c); return { save: c, credits: { gems: (+c.coins || 0) - c0, ships: {}, earlier: 0, total: (+c.coins || 0) - c0 }, notice: null }; }
