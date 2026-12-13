@@ -181,7 +181,7 @@ then prints the displacement in pixels.
 
 ```sh
 node tools/bot/soak.js --waves 60
-node tools/bot/soak.js --waves 40 --ults all --pool all --purity    # the pilot owns the 7 ultimates (+ --variants on)
+node tools/bot/soak.js --waves 40 --ults all --pool all --purity    # owns the 7 ultimates, takes one whenever dealt (+ --variants on)
 ```
 
 ## Phase 1a tuning
@@ -707,3 +707,212 @@ Scripted Playwright checks at 360×640 and 1280×800 (kept out of `tools/`), 0 c
 | double tap, victory kill, Permafrost, paint memory | as in the tables above, 0 errors |
 | `python3 build-standalone.py` → `nova-survivor.html` over `file://`, every other request aborted | boots (fonts inlined), Run Setup, Board, Upgrades, Hangar render, a Threat 2 Horde run starts; 0 requests aborted, 0 errors at 360×640 and 1280×800 |
 
+## Ultimates balance
+
+The open item from Phase 3: a mid bot with all 7 ultimates unlocked cleared 10-20% of expeditions (n = 10) against about 90%
+without, every band above is measured without ultimates (a bot save owns none), and the pacing model has players owning 4-6
+of them after about 5 hours (`pacing.js` on the `cpace` library: Tempest 1.7 h, Chrono Field 2.4 h, Midas Protocol 3.0 h,
+Singularity 3.6 h, Meteor Strike 5.4 h, Annihilation 6.4 h, Cryo Nova not within 20 h). The 3-ultimate arm below is therefore
+Tempest, Chrono Field and Midas Protocol.
+
+**Result.** Most of the gap was the game: ultimates were dealt from the first level-up at twice a normal weapon's weight, so
+the weapon slots filled with them by Lv 5, and an ultimate scales with damage only (no fire rate, Multishot, amplifier,
+evolution or fork), so a build of 2-4 ultimates and 1-2 normal weapons fell behind by waves 20-30. A smaller part was the
+bot: its card scores rated Midas Protocol (coins only) and Chrono Field (slow only) above every weapon. Both are fixed:
+ultimates now join the level-up cards from **Lv 12** (`ULT_MIN_LEVEL`), and the bot values each ultimate by what it does.
+With all 7 owned the mid bot now clears 84% (n = 80) against 91% without, with 3 owned 90%.
+
+Mid r0, `--pool all`, the 5 ships, bot at 1.0×, dt 1/60, maxWave 40, 0 console errors in every run. Seeds 1-4 (n = 20) are
+the original reproduction; decisions use seeds 1-8 (n = 40) or 1-16 (n = 80): the 95% interval of a clear rate is about
+±20 pp at n = 20, ±13 at n = 40 and ±9 at n = 80. What-ifs ran on a scratch copy of the game with the lever patched in
+(`--root`); the copy with every lever off reproduced this build run for run.
+
+```sh
+SH=vanguard,reaper,bastion,specter,sovereign; S=1,2,3,4,5,6,7,8                       # n = 80: also 9,...,16
+CONC=3 node tools/bot/batch.js u0 mid $S 40 --ships $SH --pool all                     # no ultimates
+CONC=3 node tools/bot/batch.js u7 mid $S 40 --ships $SH --pool all --ults all          # + --ultPolicy eager|decline|fit|sixth, --variants on
+CONC=3 node tools/bot/batch.js u3 mid $S 40 --ships $SH --pool all --ults tempest,chrono,goldrush
+CONC=3 node tools/bot/batch.js us strong 1,2 40 --ships $SH --pool all --ults all --rungs 0,10
+node tools/bot/analyze.js u7 mid --ults [--runs] [--seeds 1-4]      # the tables below; --p2 for the Phase 2 gates
+node tools/bot/dpsbench.js --ults [--dm 3.08 --fr 2.15 --ms 3]       # per-level damage of every ultimate vs the normal weapons
+```
+
+New tooling: the run file's `build` block (weapons with levels, evolutions, forks; stat levels; every level-up: level, time,
+every card dealt including rerolls and banishes, the card taken), `analyze.js --ults` (clear rate, death waves, coins/min,
+level at w10 / w20 / w30, the build at the end, hands, and per ultimate: runs offered, first offered at, runs picked, picked
+at, final level, kill and damage share when picked, clear when picked; `--runs` adds one row per run), `--seeds`,
+`dpsbench.js --ults`, `soak.js --ults / --variants` (with `--ults` the soak pilot takes an ultimate's card whenever one is
+dealt, so they fire) and `bot.js --ultPolicy`. Meteor Strike and Singularity damage used to book to "other" (their hazards
+had no damage source); they book to their ultimate now, which changes no gameplay (identical runs).
+
+### Before (bb4bb78; old bot scoring, now `--ultPolicy eager`)
+
+| arm | n | clear | reach w40 | deaths w11-20 / 21-30 / 31-40 | coins/min | level w10 / w20 / w30 | normal weapons: n, levels, evolutions, forks | ultimates | amplifiers | Reinforce / Nanobots | ultimates' kills / damage |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| none | 40 | **88%** (seeds 1-4: 85%) | 90% | 0 / 2 / 3 | 622 | 13 / 31 / 43 | 5.0, 27.0, 0.8, 1.6 | 0 | 7.7 | 0.8 / 0.1 | – |
+| all 7 | 40 | **43%** (55%) | 48% | 5 / 10 / 8 | 604 | 13 / 31 / 43 | 1.7, 8.9, 0.2, 0.6 | 3.5 | 3.1 | 1.4 / 0.5 | 50% / 48% |
+| Tempest, Chrono, Midas | 40 | **53%** (45%) | 53% | 5 / 10 / 3 (+1 in w1-10) | 604 | 13 / 31 / 43 | 2.8, 14.8, 0.5, 0.9 | 2.4 | 4.0 | 1.1 / 0.3 | 16% / 15% |
+
+Levels track the no-ultimate arm to wave 30, so XP is not the problem; the builds are. With all 7 the bot took its 2nd, 3rd,
+4th and 5th weapon at median Lv 2 / 3 / 4 / 5 (no ultimates: Lv 2 / 4 / 8 / 12), 3.5 of them ultimates, picked at Lv 3-5.
+Per ultimate (all 7, n = 40): offered in 35-38 runs from Lv 4-5, picked in 17-27; kill share when picked Meteor Strike 30%,
+Tempest 22%, Singularity 20%, Annihilation 17%, Cryo Nova 9%, Chrono Field and Midas Protocol 0%. Runs that picked Midas
+cleared 3/18. Effective DPS (median, runs alive) was 19-20% under the no-ultimate arm at waves 10 and 20, and the field held
+more enemies (106 vs 85 alive at wave 39 with all 7; 82 vs 50 at wave 25 with the 3). The end-of-run build had the same damage
+and fire-rate multipliers (×3.3 / ×2.4 vs ×3.1 / ×2.2) but no Overcharge (no gun reached its max level), and the ultimates
+use only the first of those.
+
+### Bot or game?
+
+| arm (n = 40) | all 7 | Tempest, Chrono, Midas | what it isolates |
+|---|---|---|---|
+| `eager` (the old scores) | 43% | 53% | |
+| `decline`: never takes an ultimate, never banishes one | **88%** | 80% (n = 20) | hand dilution: an ultimate in 59% of hands, 0.9 ultimate cards per level-up, the same clear rate as no ultimates |
+| `fit`: takes one only with 3+ normal weapons at Lv 4+, a free slot after it, at most 2 ultimates | 85% (n = 20) | 80% (n = 20) | the rule rarely fires (0.1-0.3 ultimates per run): the bot holds 5 weapons by Lv 13 |
+| `normal` (new): Midas scores as a coin card (12, like Salvager), Chrono Field takes Aegis Shield's −14, the rest unchanged | 50% | **78%** | the bot's valuation |
+| no ultimates | 88% | 88% | |
+
+So the hand itself costs nothing, and everything is in what the bot takes. The old scores gave every ultimate +6 over any new
+weapon, including Midas Protocol, which deals no damage (the same bot rates coin cards 2-12), and Chrono Field, which only
+slows (the same bot rates its other weapon without damage, Aegis Shield, −14). That part is a bot artifact: on the old game
+the new scores recover 7 pp of the 45 pp all-7 gap and 25 pp of the 35 pp 3-ultimate gap (`normal` is the new default;
+`eager` keeps the old scores).
+
+The rest is the game. With the new scores the all-7 bot still took 3.0 ultimates by Lv 4 (Tempest 28 runs, Annihilation 24,
+Cryo 23, Meteor 23, Singularity 21, Chrono 2, Midas 0) and cleared 50%: 2.4 normal weapons, 12.5 weapon levels, 0.2
+evolutions, 3.9 amplifier levels. One damage ultimate taken at Lv 6 is roughly neutral (single-ultimate arms, `eager`, n = 20,
+seeds 1-4, picked in 17/20 runs: Meteor 90%, Singularity 90%, Tempest 85%, Annihilation 80% against 85% without; Cryo 70%,
+Chrono 70%, Midas 65% at twice the coins per minute, 1,227); three of them leave too few weapons to carry the build.
+`dpsbench.js --ults` shows why (damage per second, a dense crowd of 127 grunts within 450 px / one grunt at 150 px; an ultimate
+is measured per cast over its cooldown):
+
+| weapon | crowd Lv 1 / 3 / 5 / 7 | one target Lv 1 / 3 / 5 / 7 |
+|---|---|---|
+| Plasma Blaster | 22 / 86 / 352 / 834 | 21 / 83 / 103 / 123 |
+| Scatter Cannon | 34 / 65 / 103 / 147 | 7 / 10 / 22 / 31 |
+| Homing Swarm | 24 / 64 / 125 / 199 | 12 / 32 / 59 / 92 |
+| Nova Pulse | 446 / 757 / 1,069 / 1,381 | 17 / 28 / 40 / 51 |
+| Aegis Orbs | 236 / 755 / 1,550 / 2,303 | 14 / 45 / 93 / 136 |
+| Rail Beam | 228 / 444 / 783 / 1,012 | 33 / 55 / 78 / 101 |
+| Tempest | 77 / 249 / 595 / – | 13 / 25 / 42 / – |
+| Meteor Strike | 688 / 1,518 / 3,129 / – | 28 / 51 / 85 / – |
+| Singularity | 521 / 1,141 / 2,343 / – | 21 / 38 / 63 / – |
+| Cryo Nova | 158 / 453 / 1,061 / – | 5 / 9 / 16 / – |
+| Annihilation | 897 / 1,779 / 3,077 / – | 10 / 19 / 33 / – |
+| Chrono Field, Midas Protocol | 0 (slow / coins) | 0 |
+
+At bare stats an ultimate is not weak for its slot, Lv 1 included: in a crowd Meteor Strike, Singularity and Annihilation
+beat every normal weapon of the same level, and Tempest and Cryo Nova beat the three guns (not Nova Pulse, Aegis Orbs or Rail
+Beam). What they lack is the rest of the build. A normal weapon multiplies its damage by the run's fire rate, Multishot,
+Overcharge, its amplifier, its evolution and its forks; an ultimate only by damage (by design: "they ignore the standard
+per-level/fire-rate rules"), and its level cap is 5. With the no-ultimate arm's end-of-run stats (`--dm 3.08 --fr 2.15
+--ms 3`; still no amplifier, evolution, fork or Overcharge) every ultimate gains exactly ×3.08 and the normal weapons ×3.3-11
+(Lv 7 crowd: Plasma Blaster 7,284, Nova Pulse 8,507, Aegis Orbs 7,591, Rail Beam 6,428; Lv 5 ultimates: Meteor 9,636,
+Annihilation 9,478, Singularity 7,216, Cryo 3,267, Tempest 1,832). Against one target the gap is 2-5× (Lv 7 weapons 281-1,019,
+Lv 5 ultimates 49-260), which is what a boss fight asks for. Taken early, ultimates also take the level-ups and slots that
+would have grown normal weapons (all 7: 1.7 normal weapons, 8.9 levels, 0.2 evolutions, 3.1 amplifier levels against 5.0,
+27.0, 0.8 and 7.7). They block nothing directly: a fork needs a normal weapon at Lv 4, an evolution one at its max level with
+its catalyst stat (some also a partner weapon), Overcharge a gun at its max; there were simply fewer of those.
+
+### What-ifs (all 7, the new bot scores; the levers on a scratch copy)
+
+| lever | n | clear | 95% CI | ultimates per run | normal weapons | ultimates' kill share |
+|---|---|---|---|---|---|---|
+| none (this build before the fix) | 40 | 50% | 35-65% | 3.0 | 2.4 | 46% |
+| offer weight 4 → 2 (a normal weapon's) | 40 | 65% | 50-78% | 2.6 | 2.7 | 36% |
+| at most 2 ultimates held | 40 | 73% | 57-84% | 2.0 | 3.1 | 28% |
+| no ultimate before Lv 8 | 40 | 80% | 65-90% | 1.4 | 3.9 | 14% |
+| no ultimate before Lv 10 | 80 | 74% | 63-82% | 1.1 | 4.1 | 11% |
+| Lv 10 + weight 2 | 80 | 79% | 69-86% | 1.0 | 4.2 | 11% |
+| Lv 10 + weight 1 | 40 | 80% | 65-90% | 0.6 | 4.5 | 6% |
+| **no ultimate before Lv 12** (shipped) | 80 | **84%** | 74-90% | 0.8 | 4.4 | 8% |
+| Lv 12 + weight 2 | 80 | 79% | 69-86% | 0.6 | 4.5 | 7% |
+| no ultimates | 80 | 91% | 83-96% | 0 | 5.0 | – |
+
+With the old bot scores (`eager`; 43% at n = 40, 55% on seeds 1-4): weight 2 45% and at most one ultimate per hand 45%
+(seeds 1-4, n = 20), weight 1 63% and Lv 10 75% (n = 40). Weight and per-hand caps leave the early picks in place (the bot
+still takes an ultimate whenever one shows before its slots fill); only a level gate moves them after the core weapons. The
+gate's level matters more than its weight: by Lv 12 the no-ultimate bot has taken its 5th weapon (median), so an ultimate
+competes for the last slot or none. A damage buff was not the lever: there is no early weakness to fix (an Lv 1 Meteor
+Strike, Singularity or Annihilation already beats any Lv 1 weapon in a crowd), and a buff would have to reach both
+`uniqueFire()` and the variants' own fire paths (`p3bVariantFire()`), or the coin-bought variants, sold as sidegrades, would
+turn into downgrades.
+
+### The fix
+
+- **Game** (`game.js`): `ULT_MIN_LEVEL = 12`. `cardPool()` deals an unlocked ultimate once the pilot is Lv 12 (before: from
+  the first level-up); the offer weight stays 4 (twice a normal weapon's), so a player with one or two ultimates still sees
+  them. A Skip start's auto-build draws from the same pool, so it follows the same rule. The codex lines and the unlock card
+  say "from Lv 12". Nothing else changes: no ultimate is taken away, the 7 quests and the variants are untouched (a variant
+  rides on its ultimate's card), and a save without ultimates plays exactly as before (identical runs).
+- **Bot** (`bot-inpage.js`): `--ultPolicy normal`, the default, values each ultimate by what it does (above); `eager` keeps
+  the old scores, `decline` and `fit` are the study arms, and `sixth` also lets a damage ultimate take the spare 6th slot
+  (the bot otherwise stops at 5 weapons).
+
+### After
+
+Mid r0, this build (`ULT_MIN_LEVEL` 12, bot `normal`). "Before" is bb4bb78 with the old bot scores. The no-ultimate runs are
+identical to before, run for run (40/40 on seeds 1-8), and the all-7 runs on seeds 1-8 are identical to the Lv 12 what-if on
+the scratch copy (40/40), so its seeds 9-16 count for this build.
+
+| arm | seeds 1-4 (n = 20) before → after | seeds 1-8 (n = 40) before → after | seeds 1-16 (n = 80) after | ultimates per run | normal weapons, levels, evolutions, forks, amplifiers | ultimates' kill share |
+|---|---|---|---|---|---|---|
+| none | 85% → **85%** (identical) | 88% → **88%** (identical) | 91% | 0 | 5.0, 27.0, 0.8, 1.6, 7.7 | – |
+| all 7 | 55% → **75%** (−10 pp) | 43% → **85%** (−3 pp) | **84%** (−7 pp, 74-90) | 3.5 → 0.7 | 1.7, 8.9, 0.2, 0.6, 3.1 → 4.5, 23.7, 0.6, 1.5, 7.0 | 50% → 7% |
+| Tempest, Chrono, Midas | 45% → **95%** (+10 pp) | 53% → **95%** (+7 pp) | **90%** (−1 pp, 81-95) | 2.4 → 0.5 | 2.8, 14.8, 0.5, 0.9, 4.0 → 4.6, 25.6, 0.7, 1.7, 7.4 | 16% → 3% |
+
+Coins/min (620-625 against 622) and the level curve (13 / 31 / 43 at waves 10 / 20 / 30) match the no-ultimate arm in both.
+
+**Bot or game, by arm** (n = 40, seeds 1-8; no ultimates 88%): the gate alone closes the gap even for the old bot, so the
+gap was the game's; the bot's scores mattered only while Midas and Chrono could be taken early.
+
+| | before the gate | after the gate |
+|---|---|---|
+| all 7, `eager` (old scores) | 43% | **88%** (seeds 1-4: 80%) |
+| all 7, `normal` (new scores) | 50% | **85%** (75%) |
+| Tempest, Chrono, Midas, `eager` | 53% | **88%** (90%) |
+| Tempest, Chrono, Midas, `normal` | 78% | **95%** (95%) |
+
+Averaged over both orders, the gate is worth about 40 pp and the bot's scores about 2 pp of the 42 pp the all-7 arm gained
+(the gap was 45 pp, 3 remain); for the 3-ultimate arm about 26 and 16 pp of 42 (the gap was 35 pp; the arm now sits 7 pp
+above the no-ultimate arm, within noise).
+
+**Are they still offered and worth taking?** All 7, n = 80: each ultimate was offered in 62-67 runs (first at a median Lv
+14-16) and the bot took 0.8 per run, at Lv 12-13, into its 5th slot when that was still free (it stops at 5 weapons). Kill
+share when picked: Meteor Strike 16%, Singularity 15%, Tempest 9%, Annihilation 9%, Cryo Nova 3% (a normal 5th weapon: 16%);
+runs that took one cleared 83%, runs that took none 85%. A single owned ultimate (Tempest, the first one a player unlocks,
+n = 20) was offered in 19/20 runs from a median Lv 14 and taken in 7 (before: offered in 20 from Lv 6, taken in 17); those
+runs cleared 95% (before 85%). So as the 5th weapon an ultimate is a fair trade. It is not a free extra: with
+`--ultPolicy sixth` (a damage ultimate also takes the spare 6th slot) the all-7 bot took 1.6 per run and cleared **65%**
+(n = 40; 3 ultimates: 85%): the pick and its ~4 level-ups (the bot rates an ultimate level above most stat cards) are worth
+more on the normal build late in the run, where the deaths were (waves 38-40, the finale; an ultimate's single-target damage
+is low). See the open item below.
+
+**Strong** (n = 10 per rung, seeds 1-2 × 5 ships, all 7 owned): r0 10/10 before and after (no ultimates 10/10); **Threat 10
+3/10 after** (before 1/10, no ultimates 3/10; band 5-40%). **Phase 2 gates with all 7 owned** (`analyze.js --p2`, n = 80): 8.1
+max gap ≤ 90 s in 100% of the runs that reach wave 40 (median gap 14.2 s); 8.2a top pooled kill share missile 23% (21% with
+the ultimates counted; ≤ 40%); 8.2b Nova Pulse 30%, Aegis Orbs 30%, Rail Beam 34% against a 22% bar; 8.4 100% / 96%. All
+pass. **Variants** (`--variants on`, every variant selected, all 7, n = 40): 83% after (seeds 1-4: 80%), the same as without
+them (85%), so they stay sidegrades; before the gate the same arm cleared 23% (old scores; 43% without variants).
+
+**Open.** Ultimates scale with damage only, so late in a run an ultimate is worth less than the level-ups it takes; the gate
+makes them a mid-run choice for the 5th slot instead of an early trap, but not a late-run bonus. If they should be one, the
+next lever is late-game scaling for the damage ultimates (with fire rate or the matching amplifier, say), applied in both
+`uniqueFire()` and `p3bVariantFire()` so the variants stay sidegrades. A flat ×1.5 on their damage is not it (scratch copy,
+variants off, n = 40): `sixth` 65% → 75%, `normal` 85% → 78% (noise). The larger option, an ultimate slot outside the 6
+weapon slots, is a redesign and is not built.
+
+### Verification (ultimates build)
+
+| check | result |
+|---|---|
+| `node --check` on the 6 game scripts, `tools/shot.js` and `tools/bot/*.js` | pass |
+| `tools/shot.js` phone360 / desktop | 0 errors, every Phase 3 layout check passes; the special-weapons screen reads "Appears in your level-up card choices from Lv 12." and fits at 360 |
+| `saves.js` | 7/7 PASS (empty, p2mid, p1a, v1, sovereign, veteran, B actions) |
+| `soak.js --waves 40 --ship S --purity`, 5 ships | PASS, 0 errors |
+| `soak.js --waves 40 --ults all --pool all --purity` | PASS, 0 errors; the pilot ended with Midas Protocol Lv 4 and Meteor Strike Lv 5 |
+| the same with `--variants on` | PASS, 0 errors; Meteor Shower Lv 5 and Focused Annihilation Lv 5 |
+| `dailies.js` | PASS, 30 days × 4 saves |
+| `dpsbench.js`, `--ults`, `--ults --dm 3.08 --fr 2.15 --ms 3` | PASS (1/60 vs 1/120 within 8%), no page errors |
+| `python3 build-standalone.py` → `nova-survivor.html` over `file://`, every other request aborted | boots at 360×640 and 1280×800 (fonts inlined), a run starts and plays; 0 requests aborted, 0 errors |
+| the bot runs above (about 1,860) | 0 console errors |

@@ -183,8 +183,11 @@ spec `docs/phase2-weighted-picks.md`; details in `tools/bot/README.md`, "Phase 2
 - [x] 3.4 The coin shop sells options (charges, forks in the special-weapons menu), a respec, and a meta
       toggle for ladder runs.
 - [ ] Later: a salvage beacon that banks one module per run, sector mutators, cosmetics.
-- [ ] Ultimates balance: a mid bot with all 7 ultimates unlocked cleared 10-20% (n=10) vs ~90% without; the bands exclude
-      ultimates; investigate after Phase 3 ships.
+- [x] Ultimates balance: with all 7 ultimates unlocked a mid bot cleared 43% (n=40) vs 88% without. Mostly the game:
+      ultimates were dealt from the first level-up, filled the weapon slots by Lv 5 and scale with damage only. They now
+      join the level-up cards from Lv 12 (`ULT_MIN_LEVEL`): all 7 owned clear 84% (n=80) vs 91% without, 3 owned 90%,
+      Threat 10 with all 7 30% (n=10). The bot's part (it rated Midas Protocol and Chrono Field above every weapon) is
+      fixed in the bot (`--ultPolicy`). Details in `tools/bot/README.md`, "Ultimates balance".
 
 **Exit tests:** 5 ships × 10 rungs live. About 40 unlocks in the first 20 hours, roughly one per 30
 minutes (playtest logs).
@@ -233,7 +236,8 @@ spec).** A code review and a UX review of the tuned build found 4 major and 18 m
   Threat 10 (purity probes pass); `dailies.js` (30 days × 4 saves) and `dpsbench.js`; a scripted Threat 1 clear (the coins shown
   are the coins credited, the first-clear key arrives once); the double-tap, victory-kill, Permafrost and paint-memory checks;
   the rebuilt `nova-survivor.html` offline over `file://`. All pass with 0 console errors.
-- **Still open:** the 20-hour unlock count (playtester logs); ultimates balance (above); Glass Hull pays the bot +25-33%
+- **Still open:** the 20-hour unlock count (playtester logs); ultimates are a fair 5th weapon but not a free extra late in a
+  run (they scale with damage only; `tools/bot/README.md`, "Ultimates balance", Open); Glass Hull pays the bot +25-33%
   coins/min because it picks Bounty Uplink more often under it (tuner's note).
 
 ## Phase 4 — Real billing, analytics and a content calendar  `[ ]`  (~4-6 weeks, then ongoing)
