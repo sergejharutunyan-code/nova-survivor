@@ -18,7 +18,8 @@
   for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; DIRS.push([Math.round(Math.cos(a)), Math.round(Math.sin(a))]); }
   // DIRS: (1,0) (1,1) (0,1) (-1,1) (-1,0) (-1,-1) (0,-1) (1,-1)
   const S = { down: {}, moveX: 0, moveY: 0, mode: 'idle', decideEvery: 6, tick: 0, hardBase: 20, hardK: 0.35, roomK: 1, aggrBase: 0.55, aggrK: 0.9,
-              cards: [], lastHp: new Map(), seen: new WeakSet(), coinSeen: new WeakSet(), firstHit: new WeakMap(), born: new WeakMap() };
+              cards: [], lastHp: new Map(), seen: new WeakSet(), coinSeen: new WeakSet(), firstHit: new WeakMap(), born: new WeakMap(),
+              ultPolicy: 'normal', luLog: [], forcedUlt: 0 };   // luLog: [level, t, every card id dealt (rerolls, banishes), taken]
   function key(k, on) {
     if (!!S.down[k] === on) return;
     S.down[k] = on;
@@ -280,8 +281,18 @@
     const r = NOVA.G && NOVA.G.rule ? NOVA.G.rule.id : '';
     return r === 'keenedge' && key === 'crit' ? 12 : r === 'bulwarkcore' && key === 'hp' ? 8 : 0;
   }
+  // Ultimates study (tools/bot/README.md, "Ultimates balance"): --ultPolicy normal (default, the scores below) | decline (never
+  // takes an ultimate and never banishes one: only the hand dilution remains) | fit (takes one only when slots and levels
+  // allow: 3+ normal weapons, all at Lv 4+, a free slot after it, at most 2 ultimates; otherwise it scores as a dud)
+  const isUlt = (k) => !!(NOVA.WEAPONS[k] && NOVA.WEAPONS[k].unique);
+  function ultFits(p) {
+    const norm = p.weapons.filter(w => !isUlt(w.key)), ults = p.weapons.length - norm.length;
+    return norm.length >= 3 && norm.every(w => w.level >= 4) && p.weapons.length + 1 < (p.slotCap || 6) && ults < 2;
+  }
   function scoreCard(c, p) {
     const hpPct = p.hp / p.maxHp;
+    if (c.kind === 'wnew' && isUlt(c.key) && S.ultPolicy === 'decline') return -1;
+    if (c.kind === 'wnew' && isUlt(c.key) && S.ultPolicy === 'fit' && !ultFits(p)) return 16;   // kept (no banish), rerolled past
     switch (c.kind) {
       case 'evolve': return 100;
       case 'fork': return 90;
@@ -304,7 +315,8 @@
     }
     return 0;
   }
-  const banishable = (c) => c && (c.kind === 'wnew' || c.kind === 'wlvl' || c.kind === 'stat' || c.kind === 'overcharge');
+  const banishable = (c) => c && (c.kind === 'wnew' || c.kind === 'wlvl' || c.kind === 'stat' || c.kind === 'overcharge')
+    && !(S.ultPolicy === 'decline' && c.kind === 'wnew' && isUlt(c.key));   // decline: the ultimates stay in the pool
   const cid = (c) => c.kind + (c.key ? ':' + c.key : '') + (c.fork ? '.' + c.fork : '');
   function argmax(a) { let b = 0; for (let i = 1; i < a.length; i++) if (a[i] > a[b]) b = i; return b; }
   // Phase 2 policy (spec 8.3): banish duds, reroll weak hands (charge, else coins <= 8% of run coins, max 2),
@@ -313,26 +325,39 @@
     const G = NOVA.G, P2 = NOVA.p2, p = G.player;
     if (G.pickMode === 'fork') { const c = G.pendingCards[Math.min(G.pendingCards.length - 1, SEED % 2)]; log.push('fork:' + c.key + '.' + c.fork); NOVA.applyCard(c); return; }
     if (!P2) { const sc = G.pendingCards.map(c => scoreCard(c, p)); const b = G.pendingCards[argmax(sc)]; log.push(cid(b)); NOVA.applyCard(b); return; }
+    const seen = new Set(), see = () => { for (const c of G.pendingCards) seen.add(cid(c)); };   // every card dealt in this level-up
+    const luRec = (taken) => S.luLog.push([p.level, Math.round(G.time), [...seen].join('|'), taken]);
+    see();
     let st = P2.state(), rr = 0;
     for (let g = 0; g < 8; g++) {
       const sc = G.pendingCards.map(c => scoreCard(c, p));
       if (st.charges.banish > 0) {
         let lo = -1; for (let i = 0; i < sc.length; i++) if (banishable(G.pendingCards[i]) && sc[i] < 15 && (lo < 0 || sc[i] < sc[lo])) lo = i;
-        if (lo >= 0) { const id = cid(G.pendingCards[lo]); if (P2.banish(lo)) { log.push('B:' + id); st = P2.state(); continue; } }
+        if (lo >= 0) { const id = cid(G.pendingCards[lo]); if (P2.banish(lo)) { log.push('B:' + id); st = P2.state(); see(); continue; } }
       }
       if (sc[argmax(sc)] < 20 && rr < 2 && (st.charges.reroll > 0 || st.rerollCost <= 0.08 * G.runCoins)) {
-        if (P2.reroll()) { rr++; log.push(st.charges.reroll > 0 ? 'R' : 'C'); st = P2.state(); continue; }
+        if (P2.reroll()) { rr++; log.push(st.charges.reroll > 0 ? 'R' : 'C'); st = P2.state(); see(); continue; }
       }
       break;
     }
-    const sc = G.pendingCards.map(c => scoreCard(c, p)), bi = argmax(sc), best = G.pendingCards[bi];
-    if (sc[bi] < 12 && st.charges.skip > 0 && P2.skip()) { log.push('S'); return; }
+    let sc = G.pendingCards.map(c => scoreCard(c, p)), bi = argmax(sc), best = G.pendingCards[bi];
+    if (sc[bi] < 12 && st.charges.skip > 0 && P2.skip()) { log.push('S'); luRec('skip'); return; }
+    if (sc[bi] < 0) {             // decline: a hand of ultimates only and no Skip left: any reroll, then banish one, else forced
+      for (let g = 0; g < 12 && sc[argmax(sc)] < 0; g++) {
+        if (P2.reroll()) log.push('R!');
+        else if (st.charges.banish > 0 && P2.banish(0)) log.push('B!');
+        else break;
+        st = P2.state(); see(); sc = G.pendingCards.map(c => scoreCard(c, p));
+      }
+      bi = argmax(sc); best = G.pendingCards[bi];
+      if (sc[bi] < 0) { S.forcedUlt = (S.forcedUlt || 0) + 1; log.push('forced'); }
+    }
     if (st.charges.lock > 0 && !st.locked) {
       let si = -1; for (let i = 0; i < sc.length; i++) if (i !== bi && banishable(G.pendingCards[i]) && (si < 0 || sc[i] > sc[si])) si = i;
       const c2 = si >= 0 ? G.pendingCards[si] : null;
       if (c2 && sc[si] >= 50 && (c2.kind !== best.kind || c2.key !== best.key) && P2.lock(si)) log.push('L:' + cid(c2));
     }
-    log.push(cid(best));
+    log.push(cid(best)); luRec(cid(best));
     NOVA.applyCard(best);
   }
   // caches (spec 8.3): evolution 100, then module priority (+10 for a tag that fits the build); salvage below 15
@@ -402,6 +427,7 @@
     // boss fight clock (Phase 1a tuning): from the first tick a boss is alive until the last boss dies
     const bf = rec.boss ? { start: null, end: null, maxHp: 0, ultra: false, name: '' } : null;
     const maxTicks = Math.round((opts.maxWaveTime || 240) / dt);
+    if (opts.ultPolicy) S.ultPolicy = opts.ultPolicy;
     while (rec.ticks < maxTicks) {
       if (S.tick % S.decideEvery === 0) { S.policy = opts.policy; if (opts.policy >= 2) decide2(); else decide(); }
       S.modeCount = S.modeCount || {};
@@ -505,5 +531,13 @@
       byType: rec.byType, modes: rec.modes, time: G.time, src: rec.src, bigHits: rec.bigHits,
     };
   }
-  window.__BOT = { S, decide, runWave, sheetDps, scoreCard, scoreCache, resolveLevelups, setMove };
+  // the build at the end of the run (ultimates study): weapons with level / evolution / fork, stat stacks, key multipliers
+  function build() {
+    const p = NOVA.G.player; if (!p) return null;
+    return { weapons: p.weapons.map(w => ({ k: w.key, l: w.level, e: w.evolved ? 1 : 0, f: w.fork || null, u: isUlt(w.key) ? 1 : 0 })),
+             statLvl: Object.assign({}, p.statLvl || {}), slotCap: p.slotCap || 6, dm: +p.damageMult.toFixed(3), fr: +p.fireRateMult.toFixed(3),
+             maxHp: Math.round(p.maxHp), regen: +(p.regen || 0).toFixed(2), projBonus: p.projBonus || 0, projMult: p.projMult || 1, crit: +(p.crit || 0).toFixed(3),
+             mods: (p.mods || []).slice(), ultPolicy: S.ultPolicy, forcedUlt: S.forcedUlt || 0, lu: S.luLog };
+  }
+  window.__BOT = { S, decide, runWave, sheetDps, scoreCard, scoreCache, resolveLevelups, setMove, build };
 })();

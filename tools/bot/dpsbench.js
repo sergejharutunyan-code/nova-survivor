@@ -7,6 +7,10 @@
 // frozen dense crowd overstates area weapons, and the binding balance test is the in-run kill share from
 // analyze.js --p2), and FAILS on (b) any build whose 1/60 vs 1/120 gap exceeds 8% (pierce/tick-rate bugs) or a page error.
 //   node tools/bot/dpsbench.js [--root DIR] [--secs 20]
+// --ults (informational, README "Ultimates balance"): every ultimate at Lv 1 / 3 / 5 against the normal weapons at Lv 1 / 3 / 5 / 7,
+//   bare stats (damage x1, fire rate x1, no Multishot, no amplifier; --dm / --fr / --ms set them). An ultimate is measured per
+//   cast (one cast on fresh dummies, its hazards resolved, dummy positions held) over its cooldown; normal weapons fire for --secs.
+//   Chrono Field (slow) and Midas Protocol (coins) deal no damage. Prints the table; no pass / fail.
 const path = require('path');
 const { chromium } = require('playwright');
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
@@ -28,7 +32,61 @@ const BUILDS = [
   { name: '  + Chain Arc', w: 'laser', dm: 2.9, amp: 'ampLaser', fork: 'chain', spec: 'single' },
 ];
 
+async function ultBench() {
+  const DM = +arg('--dm', 1), FR = +arg('--fr', 1), MS = +arg('--ms', 0);
+  const NORMAL = ['blaster', 'spread', 'missile', 'nova', 'orbit', 'laser'], ULTS = ['tempest', 'meteor', 'singularity', 'cryo', 'annihilate', 'chrono', 'goldrush'];
+  const browser = await chromium.launch(), errs = [], rows = [];
+  const page = await browser.newPage({ viewport: { width: 430, height: 880 }, deviceScaleFactor: 1 });
+  page.on('pageerror', e => errs.push(String(e)));
+  await page.goto('file://' + root + '/index.html#seed=7');
+  await page.waitForFunction(() => window.NOVA && window.NOVA.step, null, { timeout: 15000 });
+  for (const k of NORMAL.concat(ULTS)) {
+    const r = await page.evaluate(([k, SECS, DM, FR, MS]) => {
+      const N = window.NOVA, def = N.WEAPONS[k], out = {};
+      function run(scen, L) {
+        document.getElementById('playBtn').click();
+        const G = N.G, p = G.player; if (!p) return -1;
+        const w = { key: k, level: L, evolved: false }; p.weapons = [w];
+        p.damageMult = DM; p.fireRateMult = FR; p.crit = 0; p.critMult = 2.1; p.rangeMult = 1; p.projBonus = MS; p.projMult = 1; p.statLvl = {};
+        p.invuln = 1e9; p.maxHp = p.hp = 1e9; p.x = 0; p.y = 0; p.face = 0;
+        G.enemies.length = 0; G.bullets.length = 0; G.hazards.length = 0; if (G.orbs) G.orbs.length = 0;
+        const dummies = [];
+        const mk = (x, y) => { const e = N.spawnEnemy(25, 'grunt'); e.x = e.x0 = x; e.y = e.y0 = y; e.spd = 0; e.hp = e.maxHp = 1e12; e.mass = 1e9;
+          e.dummy = true; e.dmg = 0; e.shoots = false; dummies.push(e); };
+        if (scen === 'single') mk(150, 0);
+        else { const R = 450, n = Math.round(Math.PI * R * R / 5000); let s = 12345; const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+          for (let i = 0; i < n; i++) { const a = rnd() * Math.PI * 2, rr = Math.sqrt(rnd()) * R; if (rr < 30) { i--; continue; } mk(Math.cos(a) * rr, Math.sin(a) * rr); } }
+        const dt = 1 / 60, cdEff = def.unique ? def.cd * Math.max(0.5, 1 - (L - 1) * 0.08) : 0;
+        let steps = Math.round(SECS / dt), cast = false, after = 0;
+        if (def.unique) { w._cd = 0; steps = Math.round(6 / dt); }
+        for (let i = 0; i < steps; i++) {
+          G.waveT = 0; G.state = 'play'; p.x = 0; p.y = 0; p.face = 0; p.hp = p.maxHp; G.slowT = 0; G.threat = -1e9;   // no spawns
+          for (let j = G.enemies.length - 1; j >= 0; j--) if (!G.enemies[j].dummy) G.enemies.splice(j, 1);
+          for (const e of dummies) { e.x = e.x0; e.y = e.y0; if (e.knock) { e.knock.x = 0; e.knock.y = 0; } }
+          N.step(dt, 1);
+          for (const e of dummies) e.spd = 0;
+          if (def.unique) { if (!cast && w._cd > 0.5) { cast = true; w._cd = 1e9; } if (cast && ++after > 4 / dt) break; }
+        }
+        let tot = 0; for (const e of dummies) tot += e.maxHp - e.hp;
+        return def.unique ? Math.round(tot / cdEff) : Math.round(tot / SECS);
+      }
+      for (const L of def.unique ? [1, 3, 5] : [1, 3, 5, 7]) for (const scen of ['crowd', 'single']) out[scen + L] = run(scen, L);
+      out.cd = def.unique ? [1, 3, 5].map(L => +(def.cd * Math.max(0.5, 1 - (L - 1) * 0.08)).toFixed(2)) : null;
+      return out;
+    }, [k, SECS, DM, FR, MS]);
+    rows.push({ k, r });
+  }
+  await browser.close();
+  const fmt = (n) => n == null ? '       -' : String(n).padStart(8);
+  console.log(`DPS per level, damage x${DM}, fire rate x${FR}, Multishot +${MS}; crowd = ${Math.round(Math.PI * 450 * 450 / 5000)} grunts in r 450, single = 1 grunt at 150 px`);
+  console.log('weapon         crowd L1  crowd L3  crowd L5  crowd L7 | single L1 single L3 single L5 single L7 | cooldown L1/L3/L5 s');
+  for (const { k, r } of rows) console.log(k.padEnd(13) + fmt(r.crowd1) + '  ' + fmt(r.crowd3) + '  ' + fmt(r.crowd5) + '  ' + fmt(r.crowd7) + ' | ' + fmt(r.single1) + '  ' + fmt(r.single3) + '  ' + fmt(r.single5) + '  ' + fmt(r.single7) + ' | ' + (r.cd ? r.cd.join(' / ') : '-'));
+  if (errs.length) console.log('page errors:', errs.slice(0, 3));
+  process.exit(errs.length ? 1 : 0);
+}
+
 (async () => {
+  if (process.argv.includes('--ults')) return ultBench();
   const browser = await chromium.launch();
   const rows = [], errs = [];
   for (const b of BUILDS) {

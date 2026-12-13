@@ -6,7 +6,8 @@
 //   Phase 3 · B: [--pool starter|p2|all] (default p2 = the 16 Phase 2 modules, starter cards, no mutators: the Phase 2 baseline)
 //   [--mutator ID] (forced through NOVA.p3b.setMutator(ID, true)) [--rack N] (racks the first N of reroll, banish, lock, skip)
 //   [--variants on] (every ultimate variant selected) [--ults goldrush,cryo] (the pilot owns exactly these ultimates; default: the
-//   save's own, i.e. none on a fresh bot save)
+//   save's own, i.e. none on a fresh bot save; --ults all = the 7) [--ultPolicy normal|decline|fit] (the bot's ultimate picks, README
+//   "Ultimates balance")
 // Steps the actual update loop (NOVA.step) tick by tick with an in-page bot (bot-inpage.js).
 // Defaults: --root = this repository, --out = tools/bot/runs/run-<profile>-s<seed>.json. See README.md.
 'use strict';
@@ -30,7 +31,9 @@ const pure = args.pure === true || args.pure === 'true' || args.pure === '1';
 const pool = ['starter', 'p2', 'all'].includes(args.pool) ? args.pool : 'p2';                       // Phase 3 · B
 const mutator = typeof args.mutator === 'string' ? args.mutator : null;
 const rackN = Math.max(0, Math.min(4, +(args.rack || 0) | 0)), variants = args.variants === 'on' || args.variants === true;
-const ults = typeof args.ults === 'string' ? args.ults.split(',').filter(Boolean) : null;              // owned ultimates (special weapons)
+const ULT_ALL = ['tempest', 'meteor', 'singularity', 'cryo', 'chrono', 'annihilate', 'goldrush'];
+const ults = typeof args.ults === 'string' ? (args.ults === 'all' ? ULT_ALL.slice() : args.ults.split(',').filter(Boolean)) : null;   // owned ultimates (special weapons)
+const ultPolicy = ['normal', 'decline', 'fit'].includes(args.ultPolicy) ? args.ultPolicy : 'normal';   // bot policy for ultimates
 const out = args.out || path.join(__dirname, 'runs', `run-${profile}-s${seed}${rung != null ? '-r' + rung : ''}${mutator ? '-' + mutator : ''}.json`);
 fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true });
 const vp = args.vp === 'desktop' ? { width: 1280, height: 800 } : { width: 430, height: 880 };
@@ -82,7 +85,7 @@ const onVictory = args.onVictory === 'continue' ? 'continue' : 'extract';   // w
   const start = await page.evaluate(() => ({ wave: NOVA.G.wave, level: NOVA.G.player.level, hp: NOVA.G.player.maxHp,
     dmg: NOVA.G.player.damageMult, fire: NOVA.G.player.fireRateMult, weapons: NOVA.G.player.weapons.map(w => w.key + w.level).join(' ') }));
   while (true) {
-    const r = await page.evaluate((o) => window.__BOT.runWave(o), { dt, maxWaveTime, policy: +(args.policy || 4), onVictory });
+    const r = await page.evaluate((o) => window.__BOT.runWave(o), { dt, maxWaveTime, policy: +(args.policy || 4), onVictory, ultPolicy });
     waves.push(r);
     const line = `[${profile} s${seed}] w${r.wave}${r.boss ? 'B' : ''} dur=${r.dur.toFixed(1)} kills=${r.kills} k/s=${r.killsPerSec.toFixed(2)} spawn/s=${r.spawnsPerSec.toFixed(2)} inHP/s=${r.incomingHpPerSec.toFixed(0)} effDPS=${r.effDps.toFixed(0)} sheet=${r.sheetSt.toFixed(0)}/${r.sheetCrowd.toFixed(0)} alive=${r.aliveAvg.toFixed(0)}/${r.aliveMax} hp=${(r.endHpPct*100).toFixed(0)}% min=${(r.minHpPct*100).toFixed(0)}% lvl=${r.level} coins=${r.coins.toFixed(0)} gruntTTK=${r.gruntTtk == null ? '-' : r.gruntTtk.toFixed(2)} [${r.weapons}] dmgSrc=${Object.entries(r.src).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([k,v])=>k+':'+Math.round(v)).join(',')} big=${r.bigHits} modes=${Object.entries(r.modes).map(([k,v])=>k+':'+Math.round(v/r.dur*dt*100)).join(',')} ${Math.round((Date.now() - t0) / 1000)}s`;
     console.log(line);
@@ -107,6 +110,7 @@ const onVictory = args.onVictory === 'continue' ? 'continue' : 'extract';   // w
     firstLvlT: lastW.firstLvlT,
     bossFights: waves.filter(w => w.bossFight).map(w => Object.assign({ wave: w.wave }, w.bossFight)),
   };
+  const build = await page.evaluate(() => window.__BOT.build()).catch(e => ({ err: String(e.message) }));   // final build + every hand dealt
   // Phase 2 block: charges / mods at the end, the run-log record (finalizeRun writes it) and kill / damage by weapon
   const p2 = await page.evaluate(() => {
     const G = NOVA.G, out = { state: NOVA.p2 ? NOVA.p2.state() : null, killBy: G.killBy || null, dmgBy: G.dmgBy || null, rec: null };
@@ -116,8 +120,8 @@ const onVictory = args.onVictory === 'continue' ? 'continue' : 'extract';   // w
   }).catch(e => ({ err: String(e.message) }));
   // Phase 3 block (B adds pool / mutator options): rung, mutator, pure, meta level, module pool, the run's p3 state at start
   const p3 = { rung: p3state ? p3state.rung : rung, mut: p3state ? p3state.mut : mutator, pure: p3state ? p3state.pure : pure,
-               lv: LV, pool, rack: rackN, variants, ults, rule: p3state ? p3state.rule : null, hand: p3state ? p3state.hand : null };
-  const result = { onVictory, expedition, p2, p3, tune: args.tune || null, policy: +(args.policy || 4), root, profile, LV, seed, dt, startWave, ship, start, dead, stalled, deathWave: dead ? waves[waves.length - 1].wave : null,
+               lv: LV, pool, rack: rackN, variants, ults, ultPolicy, rule: p3state ? p3state.rule : null, hand: p3state ? p3state.hand : null };
+  const result = { onVictory, expedition, p2, p3, build, tune: args.tune || null, policy: +(args.policy || 4), root, profile, LV, seed, dt, startWave, ship, start, dead, stalled, deathWave: dead ? waves[waves.length - 1].wave : null,
                    lastWave: waves[waves.length - 1].wave, cleared: waves.some(w => w.victory), clearTime: (waves.find(w => w.victory) || {}).clearTime || null, gameTime: waves[waves.length - 1].time, wallSec: (Date.now() - t0) / 1000, errors, waves };
   fs.writeFileSync(out, JSON.stringify(result, null, 1));
   console.log(`EXPEDITION ${profile} s${seed}${p3.rung ? ' r' + p3.rung : ''}${p3.mut ? ' ' + p3.mut : ''}${p3.pure ? ' pure' : ''} pool ${pool}: ${expedition.outcome} at wave ${expedition.endWave} after ${(expedition.time / 60).toFixed(2)} min, coins ${Math.round(expedition.coins)}, first level-up ${expedition.firstLvlT == null ? '-' : expedition.firstLvlT.toFixed(1) + 's'}, bosses ${expedition.bossFights.map(b => 'w' + b.wave + ':' + b.dur.toFixed(0) + 's' + (b.killed ? '' : '!')).join(' ')}`);

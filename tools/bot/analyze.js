@@ -2,6 +2,10 @@
 // --p2: the Phase 2 exit tests (spec 8.1 decision gaps, 8.2 kill share, 8.4 charge usage), forks, caches, clear rate.
 // --p3: Phase 3 tables per profile x ship x rung (n, reach w40, clears, median length, coins/min whole run / cleared runs,
 //       finale length, stalls) and the verdicts of docs/phase3-options-over-numbers.md 9.1 (ship balance), 9.2 (rung curve), 9.3 (economy).
+// --ults: the ultimates study (README "Ultimates balance"): clear rate, death waves, coins/min, level at w10/20/30, every ultimate
+//       offered / picked (level-up level) / final level / kill and damage share per run, the build at the end (normal weapon levels,
+//       evolutions, forks, Reinforce, Nanobots, amplifiers) and the hands (ultimate and survival cards dealt per level-up).
+//       --runs also prints one row per run.
 // Per profile & wave: medians over the seeds that were still alive at that wave.
 'use strict';
 const fs = require('fs'), path = require('path');
@@ -220,5 +224,80 @@ if (process.argv.includes('--p3')) {
     for (const v of V) console.log('| ' + v.join(' | ') + ' |');
   }
   out.p3 = { cells: res, verdicts: V };
+}
+// ---- ultimates study (README "Ultimates balance"): needs the run file's `build` block (bot.js since the ultimates study)
+if (process.argv.includes('--ults')) {
+  const ULT = ['tempest', 'meteor', 'singularity', 'cryo', 'chrono', 'annihilate', 'goldrush'];
+  const SHORT = { tempest: 'tmp', meteor: 'met', singularity: 'sng', cryo: 'cry', chrono: 'chr', annihilate: 'ann', goldrush: 'gld' };
+  const NORMAL = ['blaster', 'spread', 'missile', 'orbit', 'nova', 'laser', 'shield'];
+  const P = (x) => x == null ? '-' : Math.round(x * 100) + '%', mean = (a) => { const b = a.filter(x => x != null && isFinite(x)); return b.length ? sum(b) / b.length : null; };
+  const f1 = (x) => x == null ? '-' : x.toFixed(1);
+  const SURV = ['stat:hp', 'stat:regen', 'heal'];
+  const res = {};
+  for (const prof of profiles) {
+    const files = fs.readdirSync(dir).filter(f => f.startsWith(tag + '-' + prof + '-s') && f.endsWith('.json'));
+    const runs = files.map(f => JSON.parse(fs.readFileSync(path.join(dir, f)))).filter(r => r.expedition);
+    if (!runs.length) continue;
+    const rows = runs.map(r => {
+      const X = r.expedition, b = r.build || {}, rec = (r.p2 && r.p2.rec) || {}, lu = b.lu || [];
+      const kill = rec.kill || (r.p2 && r.p2.killBy) || {}, dmg = rec.dmg || (r.p2 && r.p2.dmgBy) || {};
+      const kT = sum(Object.values(kill)), dT = sum(Object.values(dmg));
+      const offered = {}, picked = {};                       // ultimate -> first level-up level it was dealt / taken
+      let luN = 0, luUlt = 0, ultCards = 0, survDealt = 0, survTaken = 0;
+      for (const [lvl, , dealt, taken] of lu) {
+        luN++; const ids = String(dealt).split('|'); let u = 0;
+        for (const id of ids) { const m = /^wnew:(\w+)/.exec(id); if (m && ULT.includes(m[1])) { u++; if (offered[m[1]] == null) offered[m[1]] = lvl; } if (SURV.includes(id)) survDealt++; }
+        if (u) luUlt++; ultCards += u;
+        const mt = /^wnew:(\w+)/.exec(taken || ''); if (mt && ULT.includes(mt[1])) picked[mt[1]] = lvl;
+        if (SURV.includes(taken)) survTaken++;
+      }
+      const W = b.weapons || [], st = b.statLvl || {};
+      const norm = W.filter(w => !ULT.includes(w.k)), ul = W.filter(w => ULT.includes(w.k));
+      const lvAt = (w) => { const x = r.waves.find(y => y.wave === w); return x ? x.level : null; };
+      return { r, ship: r.ship, seed: r.seed, cleared: X.cleared, endWave: X.endWave, outcome: X.outcome, cpm: X.coins / X.time * 60,
+        lv10: lvAt(10), lv20: lvAt(20), lv30: lvAt(30), offered, picked, final: Object.fromEntries(ul.map(w => [w.k, w.l])),
+        ultKill: kT ? sum(ULT.map(k => kill[k] || 0)) / kT : null, ultDmg: dT ? sum(ULT.map(k => dmg[k] || 0)) / dT : null, kill, dmg, kT, dT,
+        normN: norm.length, normLv: sum(norm.map(w => w.l)), evo: norm.filter(w => w.e).length, forks: norm.filter(w => w.f).length, ultN: ul.length,
+        hp: st.hp || 0, regen: st.regen || 0, amps: (st.ampNova || 0) + (st.ampOrbit || 0) + (st.ampLaser || 0), dmgSt: st.dmg || 0, proj: st.proj || 0, fire: st.fire || 0,
+        luN, luUlt, ultCards, survDealt, survTaken, forced: b.forcedUlt || 0, hasBuild: !!r.build };
+    });
+    const n = rows.length, cl = rows.filter(x => x.cleared).length, died = rows.filter(x => !x.cleared);
+    const sect = [0, 0, 0, 0]; for (const x of died) sect[Math.min(3, Math.max(0, Math.ceil(x.endWave / 10) - 1))]++;
+    console.log(`\n### ${tag} / ${prof}: ultimates study (n=${n}${rows.some(x => !x.hasBuild) ? ', some runs lack the build block' : ''})`);
+    console.log(`clear ${cl}/${n} = ${P(cl / n)} · reach w40 ${P(rows.filter(x => x.r.expedition.reachedFinale).length / n)} · deaths by sector w1-10/11-20/21-30/31-40: ${sect.join(' / ')} · end waves of non-clears: ${died.map(x => x.endWave + (x.outcome === 'stalled' ? 'S' : '')).sort((a, b) => parseInt(a) - parseInt(b)).join(' ') || '-'}`);
+    console.log(`coins/min (expedition, median per run) ${f(med(rows.map(x => x.cpm)))} · level at w10 / w20 / w30 (median, runs that reached it): ${f(med(rows.map(x => x.lv10)))} / ${f(med(rows.map(x => x.lv20)))} / ${f(med(rows.map(x => x.lv30)))} (n ${rows.filter(x => x.lv10 != null).length} / ${rows.filter(x => x.lv20 != null).length} / ${rows.filter(x => x.lv30 != null).length})`);
+    console.log(`build at the end (mean per run): normal weapons ${f1(mean(rows.map(x => x.normN)))}, their levels ${f1(mean(rows.map(x => x.normLv)))}, evolutions ${f1(mean(rows.map(x => x.evo)))}, forks ${f1(mean(rows.map(x => x.forks)))}, ultimates ${f1(mean(rows.map(x => x.ultN)))} · Reinforce ${f1(mean(rows.map(x => x.hp)))}, Nanobots ${f1(mean(rows.map(x => x.regen)))}, amplifiers ${f1(mean(rows.map(x => x.amps)))}, Amplify ${f1(mean(rows.map(x => x.dmgSt)))}, Multishot ${f1(mean(rows.map(x => x.proj)))}, Rapid Fire ${f1(mean(rows.map(x => x.fire)))}`);
+    const luT = sum(rows.map(x => x.luN));
+    console.log(`hands: level-ups ${f1(mean(rows.map(x => x.luN)))}/run, with >= 1 ultimate dealt ${P(luT ? sum(rows.map(x => x.luUlt)) / luT : null)}, ultimate cards dealt per level-up ${luT ? (sum(rows.map(x => x.ultCards)) / luT).toFixed(2) : '-'} · survival cards (Reinforce, Nanobots, Repair Kit) dealt ${f1(mean(rows.map(x => x.survDealt)))}/run, taken ${f1(mean(rows.map(x => x.survTaken)))}/run${sum(rows.map(x => x.forced)) ? ' · forced ultimate picks ' + sum(rows.map(x => x.forced)) : ''}`);
+    console.log(`ultimate share of all kills / damage (mean per run): ${P(mean(rows.map(x => x.ultKill)))} / ${P(mean(rows.map(x => x.ultDmg)))}`);
+    // per ultimate, pooled over the runs
+    const per = ULT.map(k => {
+      const off = rows.filter(x => x.offered[k] != null), pk = rows.filter(x => x.picked[k] != null);
+      return { k, off: off.length, offLv: med(off.map(x => x.offered[k])), pk: pk.length, pkLv: med(pk.map(x => x.picked[k])), fin: med(pk.map(x => x.final[k])),
+        ks: mean(pk.map(x => x.kT ? (x.kill[k] || 0) / x.kT : null)), ds: mean(pk.map(x => x.dT ? (x.dmg[k] || 0) / x.dT : null)),
+        clr: pk.length ? pk.filter(x => x.cleared).length / pk.length : null };
+    }).filter(x => x.off || x.pk);
+    if (per.length) {
+      console.log('| ultimate | runs offered | first offered at level (median) | runs picked | picked at level (median) | final level (median) | kill / dmg share when picked | clear when picked |');
+      console.log('|---|---|---|---|---|---|---|---|');
+      for (const x of per) console.log(`| ${x.k} | ${x.off} | ${f(x.offLv)} | ${x.pk} | ${f(x.pkLv)} | ${f(x.fin)} | ${P(x.ks)} / ${P(x.ds)} | ${P(x.clr)} |`);
+    }
+    if (process.argv.includes('--runs')) {
+      console.log('| ship | seed | outcome | lvl w10/20/30 | ultimates offered@level | picked@level -> final level | ult kill / dmg share | normal wpn (n, levels, evo, fork) | Reinforce / Nanobots / amps |');
+      console.log('|---|---|---|---|---|---|---|---|---|');
+      for (const x of rows.sort((a, b) => a.seed - b.seed || String(a.ship).localeCompare(String(b.ship)))) {
+        const off = Object.entries(x.offered).sort((a, b) => a[1] - b[1]).map(([k, l]) => SHORT[k] + '@' + l).join(' ') || '-';
+        const pk = Object.entries(x.picked).sort((a, b) => a[1] - b[1]).map(([k, l]) => SHORT[k] + '@' + l + '->L' + (x.final[k] || '?')).join(' ') || '-';
+        console.log(`| ${x.ship} | ${x.seed} | ${x.cleared ? 'clear' : x.outcome + ' w' + x.endWave} | ${f(x.lv10)}/${f(x.lv20)}/${f(x.lv30)} | ${off} | ${pk} | ${P(x.ultKill)} / ${P(x.ultDmg)} | ${x.normN}, ${x.normLv}, ${x.evo}, ${x.forks} | ${x.hp} / ${x.regen} / ${x.amps} |`);
+      }
+    }
+    // Phase 2 gates with ultimates in the weapon list: 8.2a top pooled kill share over every weapon (ultimates included)
+    const pooled = {}; let tot = 0;
+    for (const x of rows) for (const k of NORMAL.concat(ULT)) { pooled[k] = (pooled[k] || 0) + (x.kill[k] || 0); tot += x.kill[k] || 0; }
+    const top = Object.keys(pooled).sort((a, b) => pooled[b] - pooled[a])[0];
+    console.log(`8.2a top pooled kill share, ultimates included: ${top} ${P(tot ? pooled[top] / tot : null)} (<= 40%) · pooled: ` + Object.keys(pooled).filter(k => pooled[k]).sort((a, b) => pooled[b] - pooled[a]).map(k => k + ' ' + P(pooled[k] / tot)).join(', '));
+    res[prof] = { n, clears: cl, sect, rows: rows.map(x => { const y = Object.assign({}, x); delete y.r; return y; }), per };
+  }
+  out.ults = res;
 }
 if (ji > 0) fs.writeFileSync(process.argv[ji + 1], JSON.stringify(out, null, 1));

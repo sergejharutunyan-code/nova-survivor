@@ -1591,13 +1591,13 @@ function uniqueFire(w, def, p) {
     case 'meteor': {                                    // delayed AoE on densest cluster
       const t = densestPoint() || nearestEnemy(p.x, p.y); if (!t) { w._cd = 0.3; break; }
       G.hazards.push({ type:'meteor', x:t.x, y:t.y, life:0.85, t:0, radius:150 + lvl*22,
-                       dmg:(120 + lvl*45) * dm, done:false });
+                       dmg:(120 + lvl*45) * dm, done:false, dsrc:'meteor' });
       SFX.boss(); break;
     }
     case 'singularity': {                               // black hole: pull + DoT + implode
       const t = densestPoint() || nearestEnemy(p.x, p.y); if (!t) { w._cd = 0.3; break; }
       G.hazards.push({ type:'blackhole', x:t.x, y:t.y, life:2.2, t:0, radius:150 + lvl*22,
-                       dmg:(22 + lvl*8) * dm, pull:240, exploded:false });
+                       dmg:(22 + lvl*8) * dm, pull:240, exploded:false, dsrc:'singularity' });
       SFX.legend(); break;
     }
     case 'cryo': {                                      // freeze nearby + damage
@@ -1633,7 +1633,7 @@ function uniqueFire(w, def, p) {
 function updateHazards(dt) {
   const p = G.player;
   for (const hz of G.hazards) {
-    hz.t += dt; hz.life -= dt; DSRC = hz.dsrc || null;   // Phase 3 · B: Gravity Well damage books to 'module'
+    hz.t += dt; hz.life -= dt; DSRC = hz.dsrc || null;   // Phase 3 · B: Gravity Well damage books to 'module'; meteor / black hole to their ultimate
     if (hz.type === 'blackhole') {
       for (const e of G.enemies) { if (e.dead) continue;
         if (dist2(hz.x,hz.y,e.x,e.y) < hz.radius*hz.radius) {
@@ -5658,12 +5658,12 @@ function p3bVariantFire(w, def, p) {               // uniqueFire hook: true = th
       const pts = p3bDensest(3, 150);
       if (!pts.length) { const t = nearestEnemy(p.x, p.y); if (!t) { w._cd = 0.3; return true; } pts.push({ x: t.x, y: t.y }); }
       pts.forEach((t, i) => G.hazards.push({ type:'meteor', x:t.x, y:t.y, life:0.85 + 0.15 * i, t:-0.15 * i, radius:(150 + lvl * 22) * 0.6,
-                                            dmg:(120 + lvl * 45) * dm * 0.45, done:false }));
+                                            dmg:(120 + lvl * 45) * dm * 0.45, done:false, dsrc:'meteor' }));
       SFX.boss(); return true;
     }
     case 'singularity': {
       const t = densestPoint() || nearestEnemy(p.x, p.y); if (!t) { w._cd = 0.3; return true; }
-      G.hazards.push({ type:'blackhole', x:t.x, y:t.y, life:2.2, t:0, radius:150 + lvl * 22, dmg:(22 + lvl * 8) * dm * 1.3, pull:-240, exploded:false, noImplode:true });
+      G.hazards.push({ type:'blackhole', x:t.x, y:t.y, life:2.2, t:0, radius:150 + lvl * 22, dmg:(22 + lvl * 8) * dm * 1.3, pull:-240, exploded:false, noImplode:true, dsrc:'singularity' });
       SFX.legend(); return true;
     }
     case 'cryo': {
