@@ -18,15 +18,23 @@ analytics.
 | Date | Decision | Outcome |
 |---|---|---|
 | 2026-12-05 | **#4 Default game speed** | **Real time (1.0×) becomes the free default.** Slower "Calm" speeds (0.67×, 0.33×) stay free for accessibility. Only speeds above real time may be sold. |
-| 2026-12-05 | **#19 Monetization** | **Sell breadth, not power.** Retire paid power and paid random items before real billing ships. Refund earned gems spent on retired items. Revenue comes from opt-in ads, ad removal or a supporter pack, ship and content packs priced as sidegrades, and cosmetics. |
-| 2026-12-05 | **#15 Clean runs** | **Clean = crate relics off and no paid boosts active.** Gem ships are allowed. |
-| 2026-12-05 | Accepted with the roadmap | #2 the ultimate boss becomes the finale of every 40-wave expedition. #5 wave-skip tiers move to sector starts. #7 coins also buy options. #8 gem ships are balanced as sidegrades. #9 no ×100 pulls. #12 caches fill the late run, and auto-select is retired or repurposed. #13 rerolls cost coins or earned charges, not gems. #17 the special-weapons menu gets something to buy (Phase 3). |
+| 2026-12-05 | **#19 Monetization** | **Sell breadth, not power.** Retire paid power and paid random items before real billing ships. Refund earned gems spent on retired items. Revenue comes from opt-in rewarded ads, the Ad-Free Pass, the Supporter Pack, ×2 Coins, Fast Forward speeds above real time, and cosmetics. There is no premium currency, and no ship, weapon or power is sold (updated 2026-12-13). |
+| 2026-12-05 | **#15 Clean runs** | **Clean = crate relics off and no paid boosts active.** Every ship is allowed (all are coin-priced). |
+| 2026-12-05 | Accepted with the roadmap | #2 the ultimate boss becomes the finale of every 40-wave expedition. #5 wave-skip tiers move to sector starts. #7 coins also buy options. #8 late ships are balanced as sidegrades. #9 no ×100 pulls. #12 caches fill the late run, and auto-select is retired or repurposed. #13 rerolls cost coins or earned charges, not gems. #17 the special-weapons menu gets something to buy (Phase 3). |
 | 2026-12-06 | Owner sign-off on Phase 0 choices | The Supporter Pack is a **$0.99 upgrade** for Ad-Free owners (simulated). **Crate Keys** come from: 1 per sector boss, 3 per ultimate, day 7 of the login cycle, and every 2nd step of each quest track (first-pass, tuned later with data). **Sovereign** keeps its new trade-offs; existing owners get no refund. |
+| 2026-12-13 | **Billing stays simulated** | Purchases stay simulated behind a provider-agnostic layer, so RevenueCat or our own serverless validator can plug in later. Rewarded ads get the same layer (AdMob later). |
+| 2026-12-13 | **No analytics until soft launch** | The consent prompt, event schema and a no-op sink ship now. While no provider is configured, the prompt stays hidden and Settings says no data is collected. |
+| 2026-12-13 | **Cloud save: transfer code** | An offline transfer code now (versioned, compressed, checksummed, with a backup before import and undo). Play Games saved games come later. |
+| 2026-12-13 | **Ultimates become abilities** | The 7 ultimates leave the level-up cards and become abilities equipped in Loadout. There is 1 slot, up to 3 bought with coins, and levels 1-10 bought with coins. Lifetime quests still unlock them, and variants carry over. They are off in ★ PURE runs and allowed in clean runs. |
+| 2026-12-13 | **Weapons are bound to ships** | Owning a ship adds its weapons to every ship's level-up pool. Vanguard brings Blaster, Nova Pulse and Aegis Shield, and each other ship brings its signature weapon. Saves from before 2.2 keep all 7 weapons. |
+| 2026-12-13 | **Every ship costs coins** | Specter costs 24,000 coins and Sovereign 60,000, tuned by the pacing model. No ship is ever sold for real money. |
+| 2026-12-13 | **Per-run caps and a build view** | Runs start with 4 weapon and 4 passive slots, raised to 6 + 6 by coin Hardpoints. Modules stay outside the caps, and full caps deal Overflow and Ability Tune cards. Pause shows the build and an evolution guide. Saves from before 2.2 keep 6 + 6. |
+| 2026-12-13 | **Gems phased out** | **No premium currency.** Every gem reward now pays coins, scaled to the player's run income. Balances convert at 1 gem = 120 coins, and gems spent on Specter or Sovereign are credited. Everything bought with gems stays owned. Real money buys only Ad-Free, the Supporter Pack, ×2 Coins and Fast Forward (simulated). |
 | — | Kept unchanged | #1 boss every 10th wave · #3 gradual specials · #6 minimal mega-boss gems · #10 short opening range · #11 near-zero base knockback · #14 relic toggle · #16 gold rush / Midas · #18 tiered red dots · #20 v2.0 visuals and Sector Director |
 
 > **How #15 is implemented.** ×2 Coins is the only boost still sold, so it gets an on/off switch in Loadout,
 > like relics, and must be off for a clean run. Fast Forward does not affect clean, because faster is
-> harder, not stronger. Gem ships are allowed.
+> harder, not stronger. Every ship is allowed.
 
 
 ---
@@ -240,15 +248,40 @@ spec).** A code review and a UX review of the tuned build found 4 major and 18 m
   run (they scale with damage only; `tools/bot/README.md`, "Ultimates balance", Open); Glass Hull pays the bot +25-33%
   coins/min because it picks Bounty Uplink more often under it (tuner's note).
 
-## Phase 4 — Real billing, analytics and a content calendar  `[ ]`  (~4-6 weeks, then ongoing)
+## Phase 3.5 — Build identity  `[ ]`  (~2-3 weeks; spec `docs/phase35-build-identity.md`)
 
-- [ ] 4.1 Real billing through Play Billing via a Capacitor plugin, hosted receipt validation, and
-      cloud save via Play Games saved games.
-- [ ] 4.2 Opt-in analytics with a consent prompt and a Play data-safety entry.
-- [ ] 4.3 A weekly seeded challenge with rotating modifiers, plus a shareable result code.
-- [ ] 4.4 A content drop every 2-3 months: a ship, a sector mechanic, 2-3 weapons, and the quests that
-      unlock them.
-- [ ] 4.5 Cosmetics and an evergreen season log, with no countdowns.
+- [ ] 3.5.1 Ultimates become **abilities**, equipped in Loadout (1 slot; 2 and 3 for coins), levelled 1-10 with
+      coins, unlocked by the lifetime quests; variants carry over; off in ★ PURE runs.
+- [ ] 3.5.2 **Ship-bound weapons:** each ship adds its weapons to every ship's level-up pool (Vanguard: Blaster,
+      Nova Pulse, Aegis Shield). Saves from before 2.2 keep all 7.
+- [ ] 3.5.3 **Every ship costs coins** (Specter 24,000, Sovereign 60,000). No ship is sold for money.
+- [ ] 3.5.4 **Hardpoints:** 4 weapon + 4 passive slots per run, up to 6 + 6 for coins; Overflow and Ability Tune
+      cards keep late hands meaningful.
+- [ ] 3.5.5 **Pause build view** with slot usage and a combination guide (evolution recipes with this run's
+      progress, in the codex hint style).
+- [ ] 3.5.6 **Gems phased out:** rewards pay coins scaled to run income, gem prices become coins or a few
+      simulated real-money items, balances convert at 1 gem = 120 coins, with a backup and a one-time notice.
+
+**Exit tests:** fresh saves pass wave 10 in ≥ 75% of runs with 3 weapons; mid clears 70-90%; abilities ≤ 15%
+of kills each and ≤ 25% together; Midas ≤ +30% coins/min; a real decision every ≤ 90 s through wave 40 under
+the caps; the pacing model puts Specter at 4-7 h, Sovereign at 8-13 h and 40-52 unlocks in 20 h; every save
+fixture migrates exactly once with exact credits; no screen mentions gems (bot, `saves.js`, `shot.js`).
+
+## Phase 4 — Breadth and cadence  `[ ]`  (~4-6 weeks after 3.5, then ongoing)
+
+- [ ] 4.1 A provider-agnostic purchase and rewarded-ad layer with simulated providers, an entitlement ledger,
+      restore and refund handling, and a README guide for RevenueCat or our own validator (verify before use).
+      Catalog: Ad-Free, Supporter, ×2 Coins, Fast Forward Pack. An offline **transfer code** for moving a save.
+- [ ] 4.2 Analytics plumbing with no provider: consent prompt (hidden until a provider exists), event schema,
+      no-op sink, Play data-safety drafts.
+- [ ] 4.3 A weekly seeded challenge with a fixed fair loadout, a result code and a local rivals list. No
+      countdowns, no penalties for missing a week.
+- [ ] 4.4 Content drop 1: the Corsair (coin-priced) with two new weapons, salvage beacons, cache carriers and
+      Board feats; drops 2-3 on a calendar.
+- [ ] 4.5 Cosmetics and an evergreen season log (Flight Log): earned by play, never expiring, no paid track.
+
+**Soft-launch note:** analytics stay off until the soft launch. At soft launch the owner picks a provider, the
+consent prompt turns on, and the data-safety form switches to the "with provider" draft. D1 and D7 need it.
 
 **Exit tests:** soft-launch D1 near 26-30% and D7 measured against the 4% median and 12% top decile.
 ARPDAU and conversion for the breadth store. Store reviews free of pay-to-win complaints (analytics,
@@ -261,3 +294,37 @@ store).
 - [ ] A Play soft launch in one or two small markets after Phase 2, with analytics live.
 - [ ] A store page before global launch: short-run hook, 15-second clip, and the "no energy, no hard
       paywall" promise.
+
+## Deferred items (as of 2026-12-13)
+
+Phase 0 has no open items. Every other unfinished line, open note and owner-only task:
+
+| # | Item | From | Status and owner | Lands in |
+|---|---|---|---|---|
+| D1 | Frame rate at wave 40 on a ~$150 Android phone | 1a exit test | owner-only | before soft launch |
+| D2 | 5-10 moderated first-session playtests at 1.0× and 0.67×, then lock the default speed | 1b | owner + playtesters | after 3.5 ships (also validates the 3-weapon, 4 + 4 first session) |
+| D3 | A signature hazard or objective per sector (asteroid field, salvage, risk beacons) | 1a Later | open | salvage beacons in drop 1 (4.4); asteroid field drop 2; risk beacons drop 3 |
+| D4 | Playtester run logs for the Phase 2 exit tests | 2 | needs playtesters (D19) | ongoing; required before soft launch |
+| D5 | Forks for all 7 weapons | 2 Later | 3 of 7 done (Nova, Orbs, Rail) | drop 1: Blaster, Homing Swarm; drop 2: Scatter Cannon, Aegis Shield |
+| D6 | Elites that carry caches | 2 Later | open | drop 1 (cache carriers) |
+| D7 | "Super modules" from card pairs | 2 Later | open | drop 3 |
+| D8 | Trade-off cards, including crit damage | 2 Later | **done** in Phase 3 (Overdrive, Heavy Rounds, Salvager, Lethal Focus) | close the line |
+| D9 | A between-sector refit | 2 Later | open | drop 2 |
+| D10 | A salvage beacon that banks one module per run | 3 Later | open | drop 1 |
+| D11 | Sector mutators | 3 Later | open | drop 2 |
+| D12 | Cosmetics | 3 Later | open | 4.5 Flight Log; Starlight paints in 3.5 |
+| D13 | The 20-hour unlock test on real players (≥ 5 playtester `unlockLog` exports) | 3 | needs playtesters | re-run after 3.5 with the new pacing; before soft launch |
+| D14 | Glass Hull pays the bot +25-33% coins/min (it picks Bounty Uplink more under it) | 3 tuner note | open | 3.5 tuning re-measures it. Over +15% (its own +10% plus noise), Glass Hull's coin bonus drops to +5%. |
+| D15 | A Midas pilot does worse under Horde | 3 review note | superseded | 3.5: Midas is now an ability; the Midas gate runs under Horde (12.3) |
+| D16 | The alive count exceeds the cap by up to 5 (203-205 vs 200) | 3 tuner note | open | 3.5 tuning: document it as headroom (splitter children and escorts spawn past the cap); soaks assert ≤ cap + 5 |
+| D17 | Ultimates lack late scaling | 3 open | addressed by 3.5 | ability cooldowns scale with fire rate (up to ÷1.4), plus Ability Tune; gate "waves 31-40 share ≥ 0.7× waves 1-30" |
+| D18 | The GitHub Pages build as a free demo linking to the Play listing | Launch | needs the listing URL (owner) | soft launch |
+| D19 | A Discord server or subreddit for playtesters and run logs | Launch | owner-only | now (feeds D2, D4, D13) |
+| D20 | A Play soft launch in 1-2 small markets with analytics live | Launch | owner; needs D24 | after Phase 4-A |
+| D21 | A store page: short-run hook, 15-second clip, "no energy, no hard paywall, no premium currency" | Launch | owner (assets) | before global launch |
+| D22 | Play Console: developer account, merchant profile, app signing, testing tracks | owner-only | open | before soft launch |
+| D23 | Content rating (IARC questionnaire; PEGI 2026 rules on reward loops) and the Data safety form | owner-only | drafts in Phase 4.2 | before soft launch |
+| D24 | Provider choice: billing (RevenueCat or own validator), ads (AdMob + UMP consent), analytics | owner-only | the layers are provider-agnostic | before soft launch |
+| D25 | A privacy policy URL | owner-only | open | before soft launch |
+| D26 | Real billing with receipt validation | old 4.1 | deferred (2026-12-13) | after D24 |
+| D27 | Play Games saved games (cloud save) | old 4.1 | deferred; transfer code now | after soft launch |
