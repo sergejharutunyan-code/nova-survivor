@@ -23,7 +23,7 @@ const deepClone = (o) => (typeof structuredClone === 'function') ? structuredClo
 const SAVE_KEY = 'nova_survivor_save_v2';
 const SAVE_KEY_V1 = 'nova_survivor_save_v1', SAVE_BACKUP_KEY = 'nova_survivor_save_v1_backup';   // store pivot: v1 -> v2 migration
 const DEFAULT_SAVE = {
-  coins: 0, gems: 25,
+  coins: 0,   // Phase 3.5: no gems (a new save starts with nothing, as before; 2.1 saves are converted by p35Norm)
   meta:   { might:0, vitality:0, swift:0, greed:0, magnet:0, haste:0 },
   // megaDmg/guardian/vip/arsenal/gameSpeed are RETIRED (v2 store pivot) — kept only so old saves merge; they never apply.
   // speedPlus = owned premium Fast-Forward tiers above real time (1 = 1.33x, 2 = 1.67x)
@@ -46,9 +46,8 @@ const DEFAULT_SAVE = {
   daily:  { date:'', tier:0, chals:[] },
   // pilot ships (hangar)
   ships: ['vanguard'], ship: 'vanguard',
-  // daily login streak + rewarded-ad free-gem counter
+  // daily login streak (the Free Coins ad counter is save.p35.ad, Phase 3.5)
   login:  { last:'', streak:0 },
-  adGems: { date:'', n:0 },
   // mastery tier — lifetime weapon-evolution + per-ship piloting achievements
   mastery: { evolved:[], shipKills:{}, shipRuns:{}, shipBestTime:{}, shipBestLevel:{}, claimed:{} },
   // Phase 2: module keys taken, fork ids taken ('nova.sunder'), weapon keys ever maxed (codex hints)
@@ -83,7 +82,6 @@ function load() {
       questProg: { ...DEFAULT_SAVE.questProg, ...(s.questProg||{}) },
       daily:     { ...DEFAULT_SAVE.daily,     ...(s.daily||{})     },
       login:     { ...DEFAULT_SAVE.login,     ...(s.login||{})     },
-      adGems:    { ...DEFAULT_SAVE.adGems,    ...(s.adGems||{})    },
       mastery:   { ...deepClone(DEFAULT_SAVE.mastery), ...(s.mastery||{}),
                    evolved: Array.isArray(s.mastery&&s.mastery.evolved) ? s.mastery.evolved : [] },
       unlockedWeapons: Array.isArray(s.unlockedWeapons) ? s.unlockedWeapons : [],
@@ -2349,7 +2347,7 @@ function toast(msg, ms=1200, prio=false) {
 }
 function refreshWallet() {
   for (const id of ['coinBal','coinBal2','coinBal3']) { const el=$(id); if(el) el.textContent = fmt(save.coins); }
-  for (const id of ['gemBal','gemBal2','gemBal3','gemBal4']) { const el=$(id); if(el) el.textContent = fmt(save.gems); }
+  for (const id of ['gemBal','gemBal2','gemBal3','gemBal4']) { const el=$(id); if(el) el.textContent = fmt(save.gems || 0); }
 }
 
 function nextStartWave() { return save.skipOn === false ? 1 : allowedStartWaves().filter(w => w <= (save.startWave || 1)).pop() || 1; }   // sector starts only (1.3)
@@ -2872,7 +2870,7 @@ function renderIAP() {
       <div class="info"><h4>Free Gems <span class="lvltag">${left}/${FREE_GEMS_PER_DAY} today</span></h4><p>${noAds ? 'Ad-free: tap for' : 'Watch a short ad for'} ${FREE_GEM_AMT} gems</p></div>
       <button ${left <= 0 ? 'disabled' : ''}>${left <= 0 ? 'Tomorrow' : 'FREE'}</button>`;
     if (left > 0) el.querySelector('button').onclick = () => playRewardedAd(() => {
-      save.adGems.n++; save.gems += FREE_GEM_AMT;
+      P35().ad.n++; save.gems = (save.gems || 0) + FREE_GEM_AMT;   // Phase 3.5: transitional until the p35 store (step 4)
       persist(); refreshWallet(); renderIAP(); renderP2W(); SFX.coin();
       toast('+' + FREE_GEM_AMT + ' ' + ico('gem',14) + (noAds ? '' : ' &nbsp;<span style="opacity:.6">(simulated ad)</span>'));
     });
@@ -2926,8 +2924,9 @@ function playRewardedAd(onDone) {
 const FREE_GEMS_PER_DAY = 3, FREE_GEM_AMT = 5;
 function adGemsLeft() {
   const today = todayStr();
-  if (save.adGems.date !== today) { save.adGems.date = today; save.adGems.n = 0; }
-  return FREE_GEMS_PER_DAY - save.adGems.n;
+  const ad = P35().ad;                            // Phase 3.5: the counter moved to save.p35.ad
+  if (ad.date !== today) { ad.date = today; ad.n = 0; }
+  return FREE_GEMS_PER_DAY - ad.n;
 }
 // cosmetic Supporter badge on the main menu (no gameplay effect)
 function updateSupporterBadge() {
@@ -3960,7 +3959,7 @@ function dailyClockMigrate() {
     if (utc > loc) {
       if (save.daily && save.daily.date === utc) save.daily.date = loc;
       if (save.login && save.login.last === utc) save.login.last = loc;
-      if (save.adGems && save.adGems.date === utc) save.adGems.date = loc;
+      const ad = save.p35 ? save.p35.ad : save.adGems; if (ad && ad.date === utc) ad.date = loc;   // Phase 3.5: the Free Coins counter (p35.ad)
     }
     const d = save.daily;
     if (d && d.date === loc && d.v !== 2 && Array.isArray(d.chals) && !d.chals.some(c => c && c.claimed)) {
@@ -6237,15 +6236,32 @@ function p35Migrate(src, ctx) {
     P.abil.eq[i] = k;
   }
   if (ctx.failAt === 'credits') throw new Error('test failure at credits');
-  const credits = { gems: 0, ships: {}, earlier: 0, total: 0 };       // 5. gems (step 2)
+  const g = num(s.gems), credits = { gems: g * P35_R, ships: {}, earlier: 0, total: 0 }, spent = {};   // 5. gems become coins (9.4)
+  for (const k in P35_GEM_SHIPS) if (Array.isArray(s.ships) && s.ships.includes(k)) { spent[k] = P35_GEM_SHIPS[k]; credits.ships[k] = P35_GEM_SHIPS[k] * P35_R; }
+  credits.total = credits.gems + Object.keys(credits.ships).reduce((a, k) => a + credits.ships[k], 0);
+  s.coins = (typeof s.coins === 'number' && isFinite(s.coins) ? s.coins : 0) + credits.total;   // not lifeStats.coins: nothing was earned in play
+  if (s.supporter) for (const ship in SHIPS) {                          // the Supporter Pack's 150 gems become the Starlight paints
+    const id = ship + '.sup', U = s.unlocks = p35Obj(s.unlocks), L = U.paint = Array.isArray(U.paint) ? U.paint : [];
+    if (!L.includes(id)) { L.push(id); logU('paint', id, 'supporter'); }
+  }
+  const sn = s.storeNotice;                                             // a pending v1 store notice (same boot): its gems are in g already
+  if (sn && typeof sn === 'object') { credits.earlier = num(sn.refund); s.storeNotice = null; }
+  const ad = p35Obj(s.adGems);                                          // today's free-ad count carries over to the Free Coins counter
+  if (ctx.today && ad.date === ctx.today) P.ad = { date: ad.date, n: p35Int(ad.n, 0, 99) };
+  delete s.gems; delete s.adGems;
   P.ref = p35RefSeed(s, ctx.log);                                       // 6. ref seed
   P.gf = Object.assign(P.gf, gf);
-  if (runs >= 1) P.notice = { gems: 0, ships: {}, credit: credits.total, kept: p35Kept(s), earlier: 0, shown: 0, gf: Object.assign({}, gf) };   // 7. notice data
+  if (runs >= 1) P.notice = { gems: g, ships: spent, credit: credits.total, kept: p35Kept(s), earlier: credits.earlier, shown: 0, gf: Object.assign({}, gf) };   // 7. notice data
   s.p35v = 1;                                                           // 8. the guard: no step above can apply twice
   return { save: s, credits, notice: P.notice };
 }
 function p35Repair(s) {                            // every boot (10.2): cheap, idempotent repairs on a migrated save
   const P = s.p35 = p35Shape(s.p35), unl = (Array.isArray(s.unlockedWeapons) ? s.unlockedWeapons : []).filter(k => P35_ABIL_KEYS.includes(k));
+  if ('gems' in s) {                               // a 2.1 downgrade (its DEFAULT_SAVE writes gems: 25) or a bad import: convert, no notice (15)
+    const g = Math.floor(+s.gems); delete s.gems;
+    if (g > 0 && isFinite(g)) { s.coins = (typeof s.coins === 'number' && isFinite(s.coins) ? s.coins : 0) + g * P35_R; P.late.push([Math.round(+s.playSec || 0), g]); P.late = P.late.slice(-P35_LATE_MAX); }
+  }
+  delete s.adGems;
   for (const k of unl) if (!P.abil.lv[k]) P.abil.lv[k] = 1;
   const eq = [];                                   // 3 slots, no duplicates, only unlocked abilities (slots above 1 + hp.a stay stored)
   for (let i = 0; i < 3; i++) { const k = P.abil.eq[i]; eq.push(k && unl.includes(k) && !eq.includes(k) ? k : null); }
@@ -6281,6 +6297,7 @@ function p35Backup() { try { const r = localStorage.getItem(P35_BACKUP_KEY); ret
 function p35Check() {                              // NOVA.p35.check (11) → { ok, problems }
   const pr = [], s = save, P = s.p35;
   if (s.p35v !== 1) pr.push('p35v ' + s.p35v);
+  if ('gems' in s) pr.push('gems present'); if ('adGems' in s) pr.push('adGems present');
   if (!P || typeof P !== 'object') { pr.push('no save.p35'); return { ok: false, problems: pr }; }
   const unl = Array.isArray(s.unlockedWeapons) ? s.unlockedWeapons : [], eq = P.abil && P.abil.eq;
   if (!Array.isArray(eq) || eq.length !== 3) pr.push('abil.eq shape');
@@ -6313,7 +6330,7 @@ function novaPhase35Exports() {
     state: p35State, check: p35Check, backup: p35Backup,
     migrate: (obj, log) => {                       // dry run on a plain object (saves.js): storage untouched
       const o = obj && typeof obj === 'object' ? obj : save;
-      if (o.p35v === 1) { const c = JSON.parse(JSON.stringify(o)); p35Repair(c); return { save: c, credits: { gems: 0, ships: {}, earlier: 0, total: 0 }, notice: null }; }
+      if (o.p35v === 1) { const c = JSON.parse(JSON.stringify(o)), c0 = +o.coins || 0; p35Repair(c); return { save: c, credits: { gems: (+c.coins || 0) - c0, ships: {}, earlier: 0, total: (+c.coins || 0) - c0 }, notice: null }; }
       return p35Migrate(o, { log: Array.isArray(log) ? log : rlRead(), today: todayStr(), failAt: NOVA.p35 && NOVA.p35.__failAt });
     },
     __failAt: null,

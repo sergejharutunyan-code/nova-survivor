@@ -1,16 +1,20 @@
 // Save-fixture harness (Phase 3 spec 9.6): each fixture is written to localStorage before the game loads, the game is
 // booted twice, and the save is checked after each boot. Fails on any console / page error or failed assertion.
-//   node tools/bot/saves.js [--root DIR] [--only name,name]
+//   node tools/bot/saves.js [--root DIR] [--only name,name]   (names: fixtures, actionsB, fail, downgrade)
 // Builder A asserts its own fields (useMeta, ladder, rungSel, playSec, p3v) and that nothing earned changes.
 // Builder B adds its assertions (starter pool, grandfathered modules, feats done-not-claimed, respec math, claim
 // duplicate) in the marked B section: a checkB(fx, s, info) per fixture, run after A's checks.
+// Phase 3.5 · A (docs/phase35-build-identity.md 13.1): every fixture is converted once (gems → coins at R = 120, exact
+// coins per 10.5), the pre-2.2 backup equals the pre-boot raw string, boot 2 changes nothing, a failure injected at the
+// credits step leaves the save untouched and the next boot credits exactly once, and a 2.1 downgrade's gems: 25 is
+// converted quietly. The fixtures keep their gems: they are old saves.
 'use strict';
 const { chromium } = require('playwright');
 const path = require('path');
 const args = {};
 for (let i = 2; i < process.argv.length; i++) if (process.argv[i].startsWith('--')) args[process.argv[i].slice(2)] = process.argv[++i];
 const root = path.resolve(args.root || path.join(__dirname, '..', '..'));
-const only = args.only ? String(args.only).split(',') : null;
+const only = args.only ? String(args.only).split(',').map(n => n === 'empty' ? 'fresh' : n) : null;   // 'empty' is the old name of 'fresh'
 const SHIPS = ['vanguard', 'reaper', 'bastion', 'specter', 'sovereign'];
 const KEY = 'nova_survivor_save_v2', KEY_V1 = 'nova_survivor_save_v1';
 const z11 = () => [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
@@ -67,16 +71,23 @@ const vet = {   // Phase 3 · B: a veteran who played under Phase 3 A (ladder cl
   battleLog: [{ wave: 40, time: 800, kills: 3000, coins: 9000, premium: false, skipped: false, ship: 'reaper', cy: 1, out: 'extracted', cleared: 1 }],
   fs: { boss: 1, death: 1, hint: 1, dot: 0 }, muted: 1,
 };
+vet.unlocks = { variant: ['tempest', 'meteor', 'singularity', 'cryo', 'chrono', 'annihilate', 'goldrush'] };   // Phase 3.5: all 7 variants owned,
+vet.varSel = { tempest: 1, chrono: 1 };                                                                          // two switched on (both kept)
+const sup = {   // Phase 3.5: an Ad-Free + Supporter owner (its 150 gems become coins, the Supporter bonus becomes the Starlight paints)
+  saveVer: 2, coins: 1000, gems: 150, crateKeys: 0, adFree: 1, supporter: 1, ships: ['vanguard'], ship: 'vanguard', muted: 1,
+  lifeStats: { kills: 300, coins: 2500, bosses: 0, runs: 3, bestTime: 200, bestLevel: 9, bestWeapons: 3, bestWave: 8 },
+};
 const vetLog = [   // run-log records that prove Curator (3 banishes), Treasure Hunter (4 caches) and Double Helix (2 evolutions)
   { v: 3, sw: 1, ew: 40, ch: { b: 3, l: 1, s: 0, rc: 0, rcoin: 0 }, cache: [[10, 'S', [], 0, 1], [15, 'P', [], 0, 2], [20, 'S', [], 0, 3], [30, 'S', [], 0, 4]], wpn: ['blaster:7E', 'spread:7E', 'orbit:5'] },
 ];
 const FIXTURES = [
-  { name: 'empty', store: {} },
+  { name: 'fresh', store: {} },                                                     // no stored save (was 'empty')
   { name: 'p2mid', store: { [KEY]: p2mid } },
   { name: 'p1a', store: { [KEY]: p1a } },
   { name: 'v1', store: { [KEY_V1]: v1 } },
   { name: 'sovereign', store: { [KEY]: sov } },
   { name: 'veteran', store: { [KEY]: vet, nova_runlog_v1: vetLog }, bOnly: true },   // B: A's ladder checks assume rung 0 only
+  { name: 'sup', store: { [KEY]: sup } },
 ];
 
 // ---- Builder A assertions
@@ -97,7 +108,7 @@ function checkA(fx, s, info, fail) {
   }
   if (s.mutSel !== null) fail('mutSel ' + s.mutSel);
   if (src && fx.name !== 'v1') {   // nothing earned changes
-    for (const k of ['coins', 'gems', 'crateKeys', 'ships', 'unlockedWeapons', 'maxWave', 'skipMax', 'pity'])
+    for (const k of ['crateKeys', 'ships', 'unlockedWeapons', 'maxWave', 'skipMax', 'pity'])   // coins: exact in checkP35 (gems are converted)
       if (src[k] !== undefined && !eq(s[k], src[k])) fail(k + ' changed: ' + JSON.stringify(src[k]) + ' -> ' + JSON.stringify(s[k]));
     for (const k of ['meta', 'relics', 'quests', 'questProg', 'lifeStats'])
       if (src[k]) for (const f in src[k]) if (!eq(s[k][f], src[k][f])) fail(k + '.' + f + ' changed');
@@ -106,12 +117,11 @@ function checkA(fx, s, info, fail) {
   }
   if (fx.name === 'v1') {
     if (s.saveVer !== 2) fail('v1 saveVer ' + s.saveVer);
-    if (s.gems !== 50 + 760) fail('v1 refund gems ' + s.gems + ' (want 810)');
+    if (s.coins !== 900 + 810 * 120) fail('v1 coins ' + s.coins + ' (want 900 + 810 gems × 120: the 50 gems and the 760 v1 refunds)');
     if (s.p2w.speedPlus !== 1 || s.p2w.megaDmg !== 0 || s.p2w.vip !== 0) fail('v1 p2w ' + JSON.stringify(s.p2w));
-    if (s.coins !== 900) fail('v1 coins ' + s.coins);
   }
   if (fx.name === 'sovereign') {
-    if (s.gems !== 333) fail('sovereign gems ' + s.gems);
+    if (s.coins !== 222960) fail('sovereign coins ' + s.coins + ' (want 3,000 + 333 × 120 + 1,500 × 120)');
     if (!s.ships.includes('sovereign') || s.ship !== 'sovereign') fail('sovereign not owned / equipped');
     if (!eq(info.sovMods, { dmg: 0.10, speed: -0.10, magnet: -0.30 })) fail('sovereign mods ' + JSON.stringify(info.sovMods));
   }
@@ -124,7 +134,7 @@ const P2_MODS = ['salvage', 'plating', 'tractor', 'lens', 'dampers', 'capacitor'
 const STARTER = ['salvage', 'plating', 'tractor', 'lens', 'dampers', 'capacitor', 'glass', 'feed', 'lattice', 'twincore', 'phoenix'];
 const NEW_MODS = ['scrapper', 'leech', 'hardpoint', 'gravwell'];
 const HIST = {   // feats each fixture's history proves (done, not claimed); every other feat must not be done
-  empty: [], p2mid: ['t1_boss', 't1_arsenal', 't1_fork', 't2_deep', 't2_evolve', 't2_reaper', 't3_clear', 't3_bastion', 't4_fleet'],
+  fresh: [], sup: [], p2mid: ['t1_boss', 't1_arsenal', 't1_fork', 't2_deep', 't2_evolve', 't2_reaper', 't3_clear', 't3_bastion', 't4_fleet'],
   veteran: ['t1_boss', 't1_arsenal', 't1_fork', 't1_banish', 't1_caches', 't2_deep', 't2_evolve', 't2_clean', 't2_reaper', 't3_clear', 't3_twin', 't3_bastion', 't4_fleet'],
   p1a: ['t1_boss', 't1_arsenal', 't2_deep', 't2_reaper', 't3_clear'], v1: ['t1_boss'], sovereign: ['t1_boss', 't1_arsenal', 't2_deep'],
 };
@@ -134,7 +144,7 @@ const B_CHECKS = [
   function checkB(fx, s, info, fail) {
     const B = info.p3b; if (!B) { fail('NOVA.p3b missing'); return; }
     if (s.p3bv !== 1) fail('p3bv ' + s.p3bv);
-    const existing = fx.name !== 'empty';
+    const existing = fx.name !== 'fresh';
     const wantMods = existing ? P2_MODS : STARTER;
     if (sortJ(B.mods) !== sortJ(wantMods)) fail('unlocked modules ' + JSON.stringify(B.mods) + ' want ' + (existing ? 'the 16 Phase 2' : 'the 11 starter'));
     if (B.mods.some(k => NEW_MODS.includes(k))) fail('a new module is unlocked without its feat');
@@ -150,17 +160,139 @@ const B_CHECKS = [
     if (JSON.stringify(s.rack) !== JSON.stringify({ banish: 0, lock: 0, skip: 0, reroll: 0 })) fail('rack ' + JSON.stringify(s.rack));
     if (s.respecs !== 0) fail('respecs ' + s.respecs);
     for (const k of SHIPS) if ((s.paintSel || {})[k] !== k + '.base') fail('paintSel.' + k + ' ' + (s.paintSel || {})[k]);
-    if (Object.values(s.varSel || {}).some(v => v)) fail('varSel ' + JSON.stringify(s.varSel));
+    const vs0 = (fx.store[KEY] || {}).varSel || {};   // Phase 3.5: a fixture's own variant choices are kept, nothing else is switched on
+    if (Object.keys(s.varSel || {}).some(k => !!s.varSel[k] !== !!vs0[k])) fail('varSel ' + JSON.stringify(s.varSel));
     for (const k of ['module', 'card', 'mutator', 'paint', 'variant', 'rack']) if (!Array.isArray((s.unlocks || {})[k])) fail('unlocks.' + k + ' not an array');
-    const paints = (s.unlocks || {}).paint || [], wantP = fx.name === 'veteran' ? ['vanguard.r3', 'vanguard.r10', 'bastion.r3'] : [];
+    const paints = ((s.unlocks || {}).paint || []).filter(id => !/\.sup$/.test(id)), wantP = fx.name === 'veteran' ? ['vanguard.r3', 'vanguard.r10', 'bastion.r3'] : [];
     if (sortJ(paints) !== sortJ(wantP)) fail('ladder paints ' + JSON.stringify(paints) + ' want ' + JSON.stringify(wantP));
     if (fx.name === 'veteran') {   // nothing earned changes (A's equivalent check is skipped for this fixture)
       const src = fx.store[KEY];
-      for (const k of ['coins', 'gems', 'crateKeys', 'ships', 'unlockedWeapons', 'meta', 'relics', 'quests', 'ladder', 'playSec', 'exp'])
+      for (const k of ['crateKeys', 'ships', 'unlockedWeapons', 'meta', 'relics', 'quests', 'ladder', 'playSec', 'exp'])   // coins / gems: checkP35
         if (canon(s[k]) !== canon(src[k])) fail(k + ' changed');
     }
   },
 ];
+// ---- Phase 3.5 · A assertions (13.1): exact coins and the p35 block per fixture (10.5), the backup, the notice data,
+// nothing owned lost (each a superset of the backup), NOVA.p35.check(). Run on both boots (boot 2 = no second credit).
+const R = 120, BK_KEY = 'nova_survivor_save_pre35_backup', AB0 = [null, null, null];
+const EXP35 = {   // coins after boot 1; pool size; hp w/p/a; equipped abilities; ref seed (lifeStats.coins / runs, clamped 400-25,000)
+  fresh:     { coins: 0, pool: 0, hp: [0, 0, 0], eq: AB0, ref: 400, notice: null },
+  p2mid:     { coins: 23456 + 140 * R, pool: 7, hp: [2, 2, 1], eq: ['tempest', 'meteor', null], ref: 3417,
+               notice: { gems: 140, ships: {}, credit: 16800, earlier: 0, kept: ['ff1', 'x2'] } },
+  p1a:       { coins: 5400 + 60 * R, pool: 7, hp: [2, 2, 0], eq: ['tempest', null, null], ref: 2000,
+               notice: { gems: 60, ships: {}, credit: 7200, earlier: 0, kept: [] } },
+  v1:        { coins: 900 + 810 * R, pool: 7, hp: [2, 2, 0], eq: AB0, ref: 400,
+               notice: { gems: 810, ships: {}, credit: 97200, earlier: 760, kept: ['ff1'] } },
+  sovereign: { coins: 3000 + 333 * R + 1500 * R, pool: 7, hp: [2, 2, 0], eq: AB0, ref: 1000,
+               notice: { gems: 333, ships: { sovereign: 1500 }, credit: 219960, earlier: 0, kept: [] } },
+  veteran:   { coins: 250000 + 900 * R + 800 * R + 1500 * R, pool: 7, hp: [2, 2, 1], eq: ['tempest', 'chrono', null], ref: 7500,
+               notice: { gems: 900, ships: { specter: 800, sovereign: 1500 }, credit: 384000, earlier: 0, kept: [] } },
+  sup:       { coins: 1000 + 150 * R, pool: 7, hp: [2, 2, 0], eq: AB0, ref: 833, starlight: 5,
+               notice: { gems: 150, ships: {}, credit: 18000, earlier: 0, kept: ['adfree', 'sup'] } },
+};
+const fxRaw = (fx) => fx.store[KEY] ? JSON.stringify(fx.store[KEY]) : fx.store[KEY_V1] ? JSON.stringify(fx.store[KEY_V1]) : null;
+function checkP35(fx, s, info, fail) {
+  const X = EXP35[fx.name]; if (!X) { fail('no Phase 3.5 expectations for ' + fx.name); return; }
+  const P = s.p35 || {}, raw = fxRaw(fx), b = raw ? JSON.parse(raw) : null, I = info.p35;
+  if (!I) { fail('NOVA.p35 missing'); return; }
+  if ('gems' in s || 'adGems' in s) fail('gems / adGems still in the save');
+  if (s.coins !== X.coins) fail('coins ' + s.coins + ' want ' + X.coins);
+  if (s.p35v !== 1) fail('p35v ' + s.p35v);
+  if ((P.pool || []).length !== X.pool) fail('pool ' + JSON.stringify(P.pool));
+  if (!eq([(P.hp || {}).w, (P.hp || {}).p, (P.hp || {}).a], X.hp)) fail('hp ' + JSON.stringify(P.hp) + ' want ' + X.hp);
+  if (!eq((P.abil || {}).eq, X.eq)) fail('abil.eq ' + JSON.stringify((P.abil || {}).eq) + ' want ' + JSON.stringify(X.eq));
+  for (const k of s.unlockedWeapons || []) if (((P.abil || {}).lv || {})[k] !== 1) fail('abil.lv.' + k + ' ' + ((P.abil || {}).lv || {})[k]);
+  if (P.ref !== X.ref) fail('ref ' + P.ref + ' want ' + X.ref);
+  if (raw == null ? I.bk !== null : I.bk !== raw) fail('backup ' + (I.bk == null ? 'missing' : raw == null ? 'written for a new save' : 'is not the pre-boot raw string'));
+  if (b) {                                         // everything owned is kept: a superset of the backup
+    const sup = (have, had, what) => { for (const x of had || []) if (!(have || []).includes(x)) fail(what + ' lost: ' + x); };
+    sup(s.ships, b.ships, 'ship'); sup(s.unlockedWeapons, b.unlockedWeapons, 'ability');
+    for (const k in b.unlocks || {}) sup((s.unlocks || {})[k], b.unlocks[k], 'unlocks.' + k);
+    for (const k in b.varSel || {}) if (!!(s.varSel || {})[k] !== !!b.varSel[k]) fail('varSel.' + k + ' changed');
+    const bp = b.p2w || {}, sp = s.p2w || {};
+    if ((sp.speedPlus | 0) < (bp.speedPlus | 0) || (b.saveVer >= 2 && (sp.speedPlus | 0) !== (bp.speedPlus | 0))) fail('p2w.speedPlus ' + sp.speedPlus);
+    if (!!sp.coinDoubler !== !!bp.coinDoubler) fail('p2w.coinDoubler ' + sp.coinDoubler);
+    if (b.adFree && !s.adFree) fail('adFree lost'); if (b.supporter && !s.supporter) fail('supporter lost');
+  }
+  const N = P.notice;
+  if (!X.notice) { if (N) fail('notice data on a new save'); }
+  else if (!N) fail('notice data missing');
+  else {
+    for (const k of ['gems', 'ships', 'credit', 'earlier', 'kept']) if (!eq(N[k], X.notice[k])) fail('notice.' + k + ' ' + JSON.stringify(N[k]) + ' want ' + JSON.stringify(X.notice[k]));
+    if (N.credit !== s.coins - (b ? b.coins : 0)) fail('notice total ' + N.credit + ' != coins gained ' + (s.coins - (b ? b.coins : 0)));
+  }
+  if (s.storeNotice) fail('the v1 store notice was not merged');
+  const star = SHIPS.filter(k => ((s.unlocks || {}).paint || []).includes(k + '.sup'));
+  if (star.length !== (X.starlight || 0)) fail('Starlight paints ' + star.length + ' want ' + (X.starlight || 0));
+  if (X.starlight && SHIPS.some(k => !(s.unlockLog || []).some(e => e[1] === 'paint' && e[2] === k + '.sup' && e[3] === 'supporter'))) fail('Starlight grants not logged');
+  if (!I.check || !I.check.ok) fail('NOVA.p35.check: ' + (I.check ? I.check.problems.join('; ') : 'missing'));
+  if (I.dry) {                                     // NOVA.p35.migrate: a dry run on the plain fixture, storage untouched
+    if (I.dry.coins !== X.coins || I.dry.total !== (X.notice ? X.notice.credit : 0) || I.dry.p35v !== 1) fail('dry run ' + JSON.stringify(I.dry));
+    if (!I.dry.untouched) fail('dry run wrote to storage');
+  }
+}
+// failure injection (13.1): __failAt = 'credits' before boot 1 leaves the stored save untouched (no p35v, gems and coins as
+// they were) with only the backup written; boot 2 credits exactly once, boot 3 changes nothing
+async function failInjection(browser) {
+  const ctx = await browser.newContext({ viewport: { width: 430, height: 880 }, deviceScaleFactor: 1 });
+  const page = await ctx.newPage(), errors = [], fails = [];
+  page.on('pageerror', e => errors.push('pageerror: ' + e.message));
+  page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
+  const raw = JSON.stringify(p2mid);
+  await page.addInitScript((sv) => { try { if (location.protocol === 'file:' && !sessionStorage.getItem('fx')) {
+    localStorage.clear(); localStorage.setItem('nova_survivor_save_v2', sv); sessionStorage.setItem('fx', '1');
+    window.NOVA = { p35: { __failAt: 'credits' } }; } } catch (_) {} }, raw);
+  const snap = () => page.evaluate((k) => ({ s: JSON.parse(localStorage.getItem('nova_survivor_save_v2')), bk: localStorage.getItem(k),
+    live: { coins: NOVA.save.coins, gems: NOVA.save.gems, p35v: NOVA.save.p35v }, ok: NOVA.p35.check().ok }), BK_KEY);
+  await page.goto('file://' + root + '/index.html'); await page.waitForTimeout(2600);
+  const a = await snap();
+  await page.reload(); await page.waitForTimeout(2600);
+  const b = await snap();
+  await page.reload(); await page.waitForTimeout(2600);
+  const c = await snap();
+  const want = (ok, m) => { if (!ok) fails.push(m); };
+  want(a.s.p35v === undefined && !('p35' in a.s) && a.s.gems === 140 && a.s.coins === 23456, 'boot 1 (failed) changed the save: ' + JSON.stringify({ p35v: a.s.p35v, p35: 'p35' in a.s, gems: a.s.gems, coins: a.s.coins }));
+  want(a.live.p35v === undefined && a.live.gems === 140 && a.live.coins === 23456, 'boot 1 (failed) changed the live save ' + JSON.stringify(a.live));
+  want(a.bk === raw, 'boot 1 backup ' + (a.bk == null ? 'missing' : 'differs'));
+  want(b.s.p35v === 1 && !('gems' in b.s) && b.s.coins === 23456 + 140 * R && b.ok, 'boot 2 did not credit exactly once: ' + JSON.stringify({ p35v: b.s.p35v, gems: b.s.gems, coins: b.s.coins, ok: b.ok }));
+  want(b.bk === raw, 'boot 2 overwrote the backup');
+  want(c.s.coins === b.s.coins && c.s.p35v === 1, 'boot 3 changed coins ' + c.s.coins);
+  for (const e of errors) fails.push(e);
+  console.log(`${fails.length ? 'FAIL' : 'PASS'} failure injection (credits: untouched, then +${(b.s.coins - 23456).toLocaleString('en-US')} once)${fails.length ? '\n  ' + fails.join('\n  ') : ''}`);
+  await ctx.close();
+  return fails.length ? 1 : 0;
+}
+// downgrade (13.1): a migrated save that 2.1 wrote back (its DEFAULT_SAVE adds gems: 25 and adGems) gains 25 × R coins,
+// loses the fields, gets no notice and logs one p35.late entry
+async function downgrade(browser) {
+  const ctx = await browser.newContext({ viewport: { width: 430, height: 880 }, deviceScaleFactor: 1 });
+  const page = await ctx.newPage(), errors = [], fails = [];
+  page.on('pageerror', e => errors.push('pageerror: ' + e.message));
+  page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
+  await page.addInitScript((sv) => { try { if (location.protocol === 'file:' && !sessionStorage.getItem('fx')) {
+    localStorage.clear(); localStorage.setItem('nova_survivor_save_v2', sv); sessionStorage.setItem('fx', '1'); } } catch (_) {} }, JSON.stringify(p2mid));
+  await page.goto('file://' + root + '/index.html'); await page.waitForTimeout(2600);
+  const before = await page.evaluate(() => {
+    const s = JSON.parse(localStorage.getItem('nova_survivor_save_v2'));
+    s.gems = 25; s.adGems = { date: '', n: 0 }; if (s.p35 && s.p35.notice) s.p35.notice.shown = 1;   // what a 2.1 boot writes back
+    localStorage.setItem('nova_survivor_save_v2', JSON.stringify(s));
+    return { coins: s.coins, notice: s.p35 && s.p35.notice };
+  });
+  await page.reload(); await page.waitForTimeout(2600);
+  const r = await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('nova_survivor_save_v2'));
+    return { coins: s.coins, gems: 'gems' in s, adGems: 'adGems' in s, late: s.p35 && s.p35.late, notice: s.p35 && s.p35.notice, p35v: s.p35v, ok: NOVA.p35.check() }; });
+  const want = (ok, m) => { if (!ok) fails.push(m); };
+  want(r.coins === before.coins + 25 * R, 'coins ' + before.coins + ' -> ' + r.coins + ' (want +' + 25 * R + ')');
+  want(!r.gems && !r.adGems, 'gems / adGems not deleted');
+  want(Array.isArray(r.late) && r.late.length === 1 && r.late[0][1] === 25, 'p35.late ' + JSON.stringify(r.late));
+  want(JSON.stringify(r.notice) === JSON.stringify(before.notice), 'notice changed: ' + JSON.stringify(r.notice));
+  want(r.p35v === 1 && r.ok.ok, 'p35v / check ' + JSON.stringify(r.ok));
+  for (const e of errors) fails.push(e);
+  console.log(`${fails.length ? 'FAIL' : 'PASS'} downgrade (gems: 25 -> +${25 * R} coins, late ${JSON.stringify(r.late)}, no notice)${fails.length ? '\n  ' + fails.join('\n  ') : ''}`);
+  await ctx.close();
+  return fails.length ? 1 : 0;
+}
+
 // B actions on a booted Phase 2 mid save: claim duplicates, respec math (lv 0-30 on every track), Rack prices, ladder paints
 async function actionsB(browser) {
   const ctx = await browser.newContext({ viewport: { width: 430, height: 880 }, deviceScaleFactor: 1 });
@@ -230,21 +362,29 @@ async function actionsB(browser) {
     for (let boot = 1; boot <= 2; boot++) {
       if (boot === 1) await page.goto('file://' + root + '/index.html'); else await page.reload();
       await page.waitForTimeout(3000);           // one-time notices (store refund 1.5 s, skip note 2.6 s) have fired
-      snaps.push(await page.evaluate(() => ({ save: JSON.parse(JSON.stringify(NOVA.save)),
+      snaps.push(await page.evaluate(([bkKey, src, boot]) => ({ save: JSON.parse(JSON.stringify(NOVA.save)),
+        p35: NOVA.p35 ? { check: NOVA.p35.check(), bk: localStorage.getItem(bkKey), dry: src && src.saveVer === 2 && boot === 1 ? (() => {
+          const st = JSON.stringify(Object.assign({}, localStorage)), d = NOVA.p35.migrate(src, []);
+          return { coins: d.save.coins, total: d.credits.total, p35v: d.save.p35v, untouched: JSON.stringify(Object.assign({}, localStorage)) === st };
+        })() : null } : null,
         unl: Object.fromEntries(Object.keys(NOVA.SHIPS).map(k => [k, NOVA.p3 ? NOVA.p3.unlockedRung(k) : null])),
         sovMods: NOVA.SHIPS.sovereign.mods, base: NOVA.baseStats(),
         p3b: NOVA.p3b ? { mods: Object.keys(NOVA.p2.MODULES).filter(k => NOVA.p3b.isUnlocked('module', k)), claimable: NOVA.p3b.claimable(),
-          cards: NOVA.p3b.P3_CARDS.map(c => c.key).filter(k => NOVA.p3b.isUnlocked('card', k)), muts: Object.keys(NOVA.p3b.P3_MUTATORS).filter(k => NOVA.p3b.isUnlocked('mutator', k)) } : null })));
+          cards: NOVA.p3b.P3_CARDS.map(c => c.key).filter(k => NOVA.p3b.isUnlocked('card', k)), muts: Object.keys(NOVA.p3b.P3_MUTATORS).filter(k => NOVA.p3b.isUnlocked('mutator', k)) } : null }),
+        [BK_KEY, fx.store[KEY] || null, boot]));
     }
     const fails = [];
     snaps.forEach((info, i) => {
       const fail = (m) => fails.push('boot ' + (i + 1) + ': ' + m);
       if (!fx.bOnly) checkA(fx, info.save, info, fail);
       for (const c of B_CHECKS) c(fx, info.save, info, fail);
+      checkP35(fx, info.save, info, fail);         // Phase 3.5 · A, every fixture (veteran included)
     });
-    const strip = (s) => { const o = Object.assign({}, s); delete o.daily; delete o.login; delete o.adGems; return JSON.stringify(o); };
+    const VOL = ['daily', 'login', 'playSec'];      // volatile keys (13.1), plus p35.ad (the Free Coins counter)
+    const strip1 = (s) => { const o = Object.assign({}, s); for (const k of VOL) delete o[k]; if (o.p35) { o.p35 = Object.assign({}, o.p35); delete o.p35.ad; } return o; };
+    const strip = (s) => JSON.stringify(strip1(s));
     if (strip(snaps[0].save) !== strip(snaps[1].save)) {
-      const a = snaps[0].save, b = snaps[1].save, diff = Object.keys(Object.assign({}, a, b)).filter(k => !['daily', 'login', 'adGems'].includes(k) && JSON.stringify(a[k]) !== JSON.stringify(b[k]));
+      const a = strip1(snaps[0].save), b = strip1(snaps[1].save), diff = Object.keys(Object.assign({}, a, b)).filter(k => JSON.stringify(a[k]) !== JSON.stringify(b[k]));
       fails.push('not idempotent: ' + diff.join(', '));
     }
     for (const e of errors) fails.push(e);
@@ -253,6 +393,8 @@ async function actionsB(browser) {
     await ctx.close();
   }
   if (!only || only.includes('actionsB')) bad += await actionsB(browser);
+  if (!only || only.includes('fail')) bad += await failInjection(browser);
+  if (!only || only.includes('downgrade')) bad += await downgrade(browser);
   await browser.close();
   console.log(bad ? `saves: ${bad} fixture(s) failed` : 'saves: all fixtures PASS');
   process.exit(bad ? 1 : 0);
