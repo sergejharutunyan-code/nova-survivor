@@ -287,7 +287,8 @@
   // slows, so it takes Aegis Shield's -14 for a weapon without damage. eager = the scoring before the ultimates study (every
   // ultimate +6 over any new weapon, Midas and Chrono included); decline = never takes an ultimate and never banishes one
   // (only the hand dilution remains); fit = takes one only when slots and levels allow (3+ normal weapons, all at Lv 4+, a
-  // free slot after it, at most 2 ultimates), otherwise it scores 16 (kept, rerolled past)
+  // free slot after it, at most 2 ultimates), otherwise it scores 16 (kept, rerolled past); sixth = normal, and with 5 weapons a
+  // damage ultimate (not Midas or Chrono) takes the spare 6th slot (scores as a new weapon at 3-4 weapons, 54) instead of 12
   const isUlt = (k) => !!(NOVA.WEAPONS[k] && NOVA.WEAPONS[k].unique);
   function ultFits(p) {
     const norm = p.weapons.filter(w => !isUlt(w.key)), ults = p.weapons.length - norm.length;
@@ -295,17 +296,19 @@
   }
   function scoreCard(c, p) {
     const hpPct = p.hp / p.maxHp;
+    const valued = S.ultPolicy === 'normal' || S.ultPolicy === 'sixth';
     if (c.kind === 'wnew' && isUlt(c.key)) {
       if (S.ultPolicy === 'decline') return -1;
       if (S.ultPolicy === 'fit' && !ultFits(p)) return 16;   // kept (no banish), rerolled past
-      if (S.ultPolicy === 'normal' && c.key === 'goldrush') return 12;
+      if (valued && c.key === 'goldrush') return 12;
+      if (S.ultPolicy === 'sixth' && c.key !== 'chrono' && p.weapons.length >= 5 && p.weapons.length < (p.slotCap || 6)) return 54;
     }
     switch (c.kind) {
       case 'evolve': return 100;
       case 'fork': return 90;
       case 'overcharge': return 58;
       case 'wlvl': return (WPN_PRI[c.key] || 45) + (NOVA.WEAPONS[c.key].unique ? 4 : 0);
-      case 'wnew': return (p.weapons.length < 5 ? (p.weapons.length < 3 ? 53 : 48) + (NOVA.WEAPONS[c.key].unique ? 6 : 0) - (c.key === 'shield' || (c.key === 'chrono' && S.ultPolicy === 'normal') ? 14 : 0) : 12) + recipeBonus(c, p);
+      case 'wnew': return (p.weapons.length < 5 ? (p.weapons.length < 3 ? 53 : 48) + (NOVA.WEAPONS[c.key].unique ? 6 : 0) - (c.key === 'shield' || (c.key === 'chrono' && valued) ? 14 : 0) : 12) + recipeBonus(c, p);
       case 'stat': {
         if (AMP_W[c.key]) { const w = p.weapons.find(x => x.key === AMP_W[c.key]); return 46 + (w && w.level >= 4 ? 6 : 0); }
         if (c.key === 'critdmg') return p.crit >= 0.3 ? 38 : 8;

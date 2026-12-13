@@ -3,6 +3,8 @@
 //   node tools/bot/soak.js [--root DIR] [--waves 60] [--seed 7] [--dt 0.0166667]
 //   Phase 3 · A: [--ship vanguard] [--rung R] [--pure] [--purity]
 //   Phase 3 · B: [--mutator ID] (forced) [--pool starter|p2|all] (default: the save's own pool, i.e. the new-player starter pool)
+//   [--ults all|tempest,cryo,...] (the pilot owns these ultimates and takes an ultimate's card whenever one is dealt, so they fire;
+//   the summary lists the final weapons) [--variants on] (every ultimate variant selected)
 //   --purity: at w15 / w25 / w35 a fresh grunt and brute must match E_DEF × NOVA.p3.hpScale / dmgScale (±1e-9 relative),
 //   so the director stays a pure function of the wave and the run's frozen rung / mutator. The record must be run log v3.
 //   Soak assist (default on; --assist 0 restores the Phase 2 behaviour): the motionless card-0 pilot vacuums XP gems
@@ -21,6 +23,9 @@ const waves = +(args.waves || 60), seed = +(args.seed || 7), dt = +(args.dt || 1
 const ship = typeof args.ship === 'string' ? args.ship : null, rung = args.rung != null && args.rung !== true ? +args.rung : null;
 const purity = !!args.purity, pure = !!args.pure, assist = args.assist !== '0' && args.assist !== 'false';
 const mutator = typeof args.mutator === 'string' ? args.mutator : null, pool = typeof args.pool === 'string' ? args.pool : null;   // Phase 3 · B
+const ULT_ALL = ['tempest', 'meteor', 'singularity', 'cryo', 'chrono', 'annihilate', 'goldrush'];
+const ults = typeof args.ults === 'string' ? (args.ults === 'all' ? ULT_ALL : args.ults.split(',').filter(Boolean)) : null;
+const variants = args.variants === 'on' || args.variants === true;
 (async () => {
   const t0 = Date.now();
   const browser = await chromium.launch();
@@ -31,22 +36,27 @@ const mutator = typeof args.mutator === 'string' ? args.mutator : null, pool = t
   await page.addInitScript({ path: path.join(__dirname, 'bot-inpage.js') });   // seeded Math.random via #seed
   await page.goto('file://' + root + '/index.html#seed=' + seed);
   await page.waitForTimeout(1600);
-  await page.evaluate(({ ship, rung, pure, mutator, pool }) => {
+  await page.evaluate(({ ship, rung, pure, mutator, pool, ults, variants }) => {
     const b = document.querySelector('#daily [data-close="daily"]'); if (b && b.offsetParent) b.click(); NOVA.save.muted = 1;
+    if (ults) NOVA.save.unlockedWeapons = ults.slice();
+    if (variants && NOVA.p3b) NOVA.p3b.setVariants(true);
     if (ship) { NOVA.save.ship = ship; if (!NOVA.save.ships.includes(ship)) NOVA.save.ships.push(ship); }
     if (NOVA.p3) { if (rung != null) NOVA.p3.setRung(rung, true); if (pure) NOVA.p3.setMeta(false); }
     if (NOVA.p3b) { if (pool) NOVA.p3b.setPool(pool); if (mutator) NOVA.p3b.setMutator(mutator, true); }   // Phase 3 · B
-  }, { ship, rung, pure, mutator, pool });
+  }, { ship, rung, pure, mutator, pool, ults, variants });
   await page.evaluate(() => document.getElementById('playBtn').click());
   const before = await page.evaluate(() => NOVA.runLog().length);
   let res; const pur = [];
   for (;;) {   // chunks keep each evaluate short
-    res = await page.evaluate(({ waves, dt, purity, assist }) => {
+    res = await page.evaluate(({ waves, dt, purity, assist, ultPick }) => {
       window.requestAnimationFrame = (cb) => { window.__frameCb = cb; return 0; };
       const G = NOVA.G; let n = 0, nan = 0, maxAlive = 0, cleared = window.__cleared || 0; const pur = [];
       window.__purW = window.__purW || {};
       while (n++ < 6000 && G.wave < waves) {
-        if (G.state === 'levelup' && G.pendingCards.length) NOVA.applyCard(G.pendingCards[0]);
+        if (G.state === 'levelup' && G.pendingCards.length) {
+          const u = ultPick ? G.pendingCards.find(c => c.key && NOVA.WEAPONS[c.key] && NOVA.WEAPONS[c.key].unique) : null;   // --ults: an ultimate's card first
+          NOVA.applyCard(u || G.pendingCards[0]);
+        }
         if (G.state === 'cache' && NOVA.p2) NOVA.p2.pickCache(0);                  // Phase 2 caches (fork mode = card 0 above)
         if (G.state === 'victory' && NOVA.expeditionContinue) { cleared = cleared || G.wave; NOVA.expeditionContinue(); if (G.state === 'cache' && NOVA.p2) NOVA.p2.pickCache(0); }   // 1.1 finale → Endless (+ finale cache)
         G.player.invuln = 1; G.player.hp = G.player.maxHp;
@@ -72,8 +82,9 @@ const mutator = typeof args.mutator === 'string' ? args.mutator : null, pool = t
       }
       window.__cleared = cleared;
       if (window.__frameCb) window.__frameCb(performance.now());   // one real render of the late state
-      return { cleared, wave: G.wave, time: G.time, kills: G.kills, level: G.player.level, nan, maxAlive, state: G.state, pur, p3: NOVA.p3 ? NOVA.p3.state() : null, assist: window.__assist || 0 };
-    }, { waves, dt, purity, assist });
+      return { cleared, wave: G.wave, time: G.time, kills: G.kills, level: G.player.level, nan, maxAlive, state: G.state, pur, p3: NOVA.p3 ? NOVA.p3.state() : null, assist: window.__assist || 0,
+        weapons: G.player.weapons.map(w => w.key + ':' + w.level) };
+    }, { waves, dt, purity, assist, ultPick: !!ults });
     pur.push(...res.pur);
     if (res.nan || res.wave >= waves) break;
   }
@@ -83,7 +94,7 @@ const mutator = typeof args.mutator === 'string' ? args.mutator : null, pool = t
   const ok = !errors.length && !res.nan && res.wave >= waves && end.n === before + 1 && purOk && v3;
   console.log(`soak ${ok ? 'PASS' : 'FAIL'}: ${res.p3 ? (res.p3.rule + ' r' + res.p3.rung + (res.p3.mut ? ' ' + res.p3.mut : '') + (res.p3.pure ? ' pure' : '') + ' ') : ''}${pool ? 'pool ' + pool + ' ' : ''}wave ${res.wave} (expedition cleared at ${res.cleared || '-'}) game ${Math.round(res.time)}s kills ${res.kills} level ${res.level} maxAlive ${res.maxAlive} nan ${res.nan} ` +
     `runlog +${end.n - before} (ew ${end.last && end.last.ew}, ${end.last && end.last.lu.length} level-ups, ${end.last && end.last.cache ? end.last.cache.length : 0} caches, v${end.last && end.last.v}, hand ${end.last && end.last.hand}, surge ${end.last && end.last.surge}) ` +
-    (purity ? `purity ${purOk ? 'PASS' : 'FAIL'} (${pur.length} probes) ` : '') + `assisted bosses ${res.assist} errors ${errors.length} wall ${Math.round((Date.now() - t0) / 1000)}s`);
+    (purity ? `purity ${purOk ? 'PASS' : 'FAIL'} (${pur.length} probes) ` : '') + (ults ? `weapons ${res.weapons.join(' ')} ` : '') + `assisted bosses ${res.assist} errors ${errors.length} wall ${Math.round((Date.now() - t0) / 1000)}s`);
   if (purity && !purOk) console.log(JSON.stringify(pur));
   if (errors.length) console.log(errors.slice(0, 10).join('\n'));
   await browser.close();

@@ -230,6 +230,9 @@ const WEAPONS = {
                  desc:'Periodically triggers a GOLD RUSH: for a few seconds, every kill drops bonus gold.' },
 };
 const WEAPON_KEYS = Object.keys(WEAPONS);
+// Ultimates join the level-up cards from this pilot level: the core weapons come first, so an ultimate takes a late slot
+// instead of crowding them out (taken at Lv 2-5 they left 1-2 normal weapons; tools/bot/README.md, "Ultimates balance")
+const ULT_MIN_LEVEL = 12;
 const KB_BASE = 80;   // reference knockback impulse; each weapon's `kb` scales it (then ×player.knockback ÷ enemy mass)
 
 const STAT_UPS = [
@@ -2475,7 +2478,7 @@ function cardPool(p) {
     for (const k of WEAPON_KEYS) {
       if (getW(p,k) || B.has('wn.' + k)) continue;
       const def = WEAPONS[k];
-      if (def.unique && !save.unlockedWeapons.includes(k)) continue;
+      if (def.unique && (!save.unlockedWeapons.includes(k) || p.level < ULT_MIN_LEVEL)) continue;   // ultimates: unlocked, from Lv 12
       pool.push({ kind:'wnew', key:k, weight: def.unique ? 4 : 2 });   // bias unlocked ultimates
     }
   }
@@ -2733,7 +2736,7 @@ function renderWeaponCodex() {
     const d = WEAPONS[k], owned = save.unlockedWeapons.includes(k), q = src[k];
     const status = owned ? `<span class="lvltag ult">${ico('trophy',12)} UNLOCKED</span>`
                          : `<span class="lvltag">${ico('lock',12)} LOCKED</span>`;
-    const how = owned ? 'Appears in your level-up card choices.'
+    const how = owned ? `Appears in your level-up card choices from Lv ${ULT_MIN_LEVEL}.`
               : q ? `Finish the <b>${q.name}</b> lifetime mission — ${q.verb} ${fmt(q.steps[q.steps.length-1].target)} ${q.unit}.`
                   : 'Locked.';
     return `<div class="shop-item${owned?'':' locked-item'}"><div class="ic">${ico(d.icon,26)}</div>
@@ -3555,7 +3558,7 @@ function showWeaponUnlock(key) {
   $('gachaItems').innerHTML =
     `<div class="gacha-card r-legend"><div class="ic">${ico(d.icon,40)}</div><div class="nm">${d.name}</div>
      <div class="rr">Ultimate</div>
-     <div class="g-desc" style="max-width:150px">${d.desc}<br><b>Now appears in your level-up choices.</b></div></div>`;
+     <div class="g-desc" style="max-width:150px">${d.desc}<br><b>Now appears in your level-up choices from Lv ${ULT_MIN_LEVEL}.</b></div></div>`;
   $('gachaAgain').classList.add('hidden');   // not a crate pull — no "pull again" here
   show('gachaResult');
 }
@@ -6042,7 +6045,7 @@ function renderSpecialWeapons() {
     const d = WEAPONS[k], owned = save.unlockedWeapons.includes(k), q = src[k], V = P3_VARIANTS[k];
     const has = !!V && isUnlocked('variant', k), on = has && !!(save.varSel || {})[k];
     const status = owned ? `<span class="lvltag ult">${ico('trophy', 12)} UNLOCKED</span>` : `<span class="lvltag">${ico('lock', 12)} LOCKED</span>`;
-    const how = owned ? 'Appears in your level-up card choices.'
+    const how = owned ? `Appears in your level-up card choices from Lv ${ULT_MIN_LEVEL}.`
       : q ? `Finish the <b>${q.name}</b> lifetime mission — ${q.verb} ${fmt(q.steps[q.steps.length - 1].target)} ${q.unit}.` : 'Locked.';
     let vline = '', btn = '';
     if (V) {

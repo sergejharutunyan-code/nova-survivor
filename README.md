@@ -470,7 +470,7 @@ Keep the grant inside the reward callback so closing the ad early grants nothing
 | Lifetime quest tracks (chains, gates, ultimate unlocks) | `QUEST_FIELDS`, `questSteps()` |
 | Daily challenges (pool, difficulty creep) | `CHAL_POOL`, `genDailyChallenges()` |
 | Mastery challenges (weapon & ship achievements) | `MASTERY_DEFS`, `renderMastery()`, per-ship tracking in `commitRun()` |
-| Ultimate weapons (mechanics & scaling) | `WEAPONS` `unique:true`, `uniqueFire()` |
+| Ultimate weapons (mechanics & scaling, from which level they are dealt) | `WEAPONS` `unique:true`, `uniqueFire()`, `ULT_MIN_LEVEL` |
 | Sprite art (shapes, materials, lighting) | [sprites.js](sprites.js) `DEFS` |
 | Backgrounds & sector themes | [space.js](space.js) `SECTORS` |
 | Visual effects | [fx.js](fx.js) (`FX.explosion`, `FX.drawBolt`, …) |
@@ -493,6 +493,7 @@ Keep the grant inside the reward callback so closing the ad early grants nothing
 | Variants | `P3_VARIANTS`, `VARIANT_PRICE` | 7 (one per ultimate), 40,000 coins each |
 | Paints | `P3_PAINTS`, `P3_PAINT_ORDER`, `PAINT_PRICE` | 5 per ship (base, Board, shop, Threat 3, Threat 10); shop paint 50,000 coins |
 | Boss freeze resistance (Cryo Nova, Permafrost) | `BOSS_FREEZE`, `freezeEnemy()` | bosses freeze for 30% of the duration, then 2 s immune after thawing |
+| Ultimates in the level-up cards | `ULT_MIN_LEVEL`, `cardPool()` | dealt from the level-up to pilot Lv 12 (before: from the first, Lv 2); offer weight 4, twice a normal weapon's ([tools/bot/README.md](tools/bot/README.md), "Ultimates balance") |
 | Purchase confirm | `ARM_GUARD_MS`, `SKIP_ARM_MS`, `p3bArmTap()` | a second tap 350-2,500 ms after the first confirms |
 | Victory-screen safety bank | `expPendingRun()`, `expBankPending()`, `save.pendingRun` | the clear is committed like Collect at the next launch |
 | Escape / Android back | `closeTopSheet()`, `wireBackButton()` | topmost sheet first, then pause / resume |

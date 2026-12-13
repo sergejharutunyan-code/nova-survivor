@@ -61,6 +61,7 @@ node tools/bot/batch.js base fresh,mid,strong 1,2,3,4 90      # tag, profiles, s
 node tools/bot/analyze.js base                                 # tables per profile
 node tools/bot/analyze.js base mid --json /tmp/mid.json
 node tools/bot/analyze.js base --summary                       # only the expedition summary table
+node tools/bot/analyze.js base mid --seeds 1-4                 # only these seeds (also 1,2,5), in every section
 ```
 
 The expedition summary gives one row per profile: the share of runs past wave 10, reaching wave 40 and
@@ -133,8 +134,8 @@ node tools/bot/pacing.js --lib pace,pacer --players 10 --hours 20      # 9.4, af
   `--ults goldrush,cryo` gives the pilot exactly these ultimates (special weapons). The run file's `p3` block carries
   `pool`, `rack`, `variants` and `ults`.
 - **Bots own no ultimates** unless `--ults` is given (a bot save starts with none), so every band in this file is measured
-  without them. Owning them changes outcomes a lot: with all 7 a mid bot cleared 10-20% (n = 10) against about 90% without
-  (open item in ROADMAP.md, Phase 3).
+  without them. With all 7 a mid bot used to clear 43% (n = 40) against 88% without; since the ultimates balance (last
+  section) ultimates are dealt from Lv 12 and the bot values each by what it does (`--ultPolicy`): 85% against 88%.
 - Bot policy: modules `gravwell 60`, `hardpoint 54` (only with weapons ≥ slot cap − 1), `leech 52`, `scrapper 36`;
   cards `heavy 36`, `overdrive 30` (8 below 50% HP), `salvager 12`.
 - `pacing.js` needs its run library first (about 160 runs, 3 min at `CONC=4`):
@@ -180,6 +181,7 @@ then prints the displacement in pixels.
 
 ```sh
 node tools/bot/soak.js --waves 60
+node tools/bot/soak.js --waves 40 --ults all --pool all --purity    # the pilot owns the 7 ultimates (+ --variants on)
 ```
 
 ## Phase 1a tuning
