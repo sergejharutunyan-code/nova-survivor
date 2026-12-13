@@ -55,6 +55,7 @@ const DEFAULT_SAVE = {
   codex: { mods:[], forks:[], maxed:[] },
   pity:   0, muted:0, useRelics:true, battleLog:[],
 };
+const P35_BOOT_RAW = (function () { try { return localStorage.getItem(SAVE_KEY) || localStorage.getItem(SAVE_KEY_V1); } catch (_) { return null; } })();   // Phase 3.5 · A: the stored save before this boot writes it (pre-2.2 backup, p35Norm)
 let save = load();
 persist();   // write the (possibly migrated) save under the v2 key right away
 function load() {
@@ -6160,6 +6161,167 @@ p3bGrandfather();
 persist();
 // ===== end PHASE 3 · B =====
 
+// ===== PHASE 3.5 · A =====
+// Build identity, part A (docs/phase35-build-identity.md, 14.1): the one-time 2.2 migration (10) with its backup and
+// deep-copy swap, gems phased out (9), coin ships (6), the ship-bound weapon pool (5), abilities (4) and Hardpoints (7.2).
+// Hooks outside this region are one line each. Calls into Phase 3.5 · B (p35b…) are typeof-guarded, so the game runs
+// without B. save.p35 belongs to p35Norm (never DEFAULT_SAVE). Sell breadth, not power: everything here costs coins.
+
+// ---- 10: the 2.2 migration
+const P35_R = 120;                                           // coins per gem (9.4): the tuner may raise it, never lower it
+const P35_BACKUP_KEY = 'nova_survivor_save_pre35_backup';    // the raw stored save from before 2.2: written once, never overwritten
+const P35_REF_MIN = 400, P35_REF_MAX = 25000;                // reference run income clamp (9.1); a new save starts at 400
+const P35_GEM_SHIPS = { specter: 800, sovereign: 1500 };     // 2.1 sold these two only for gems: owning one proves the spend
+const P35_WEAPONS = WEAPON_KEYS.filter(k => !WEAPONS[k].unique);    // the 7 weapons of 2.1 (an existing pilot's pool)
+const P35_ABIL_KEYS = WEAPON_KEYS.filter(k => WEAPONS[k].unique);   // the 7 former ultimates, now abilities (4)
+const P35_LATE_MAX = 20;                                     // later gem conversions kept in p35.late (a 2.1 downgrade, 10.2)
+const p35Obj = (o) => (o && typeof o === 'object' && !Array.isArray(o)) ? o : {};
+const p35Int = (v, lo, hi) => { const n = Math.floor(+v); return isFinite(n) ? Math.max(lo, Math.min(hi, n)) : lo; };
+function p35Shape(o) {                             // the normalized save.p35 block (10.3); unknown keys are kept
+  const P = Object.assign({}, p35Obj(o)), hp = p35Obj(P.hp), ab = p35Obj(P.abil), lv0 = p35Obj(ab.lv), ad = p35Obj(P.ad), lv = {};
+  for (const k in lv0) lv[k] = p35Int(lv0[k], 1, 10);
+  const eq = Array.isArray(ab.eq) ? ab.eq : [], pool = [];
+  if (Array.isArray(P.pool)) for (const k of P.pool) if (typeof k === 'string' && k && !pool.includes(k)) pool.push(k);
+  P.v = 1;
+  P.ref = P.ref == null ? P35_REF_MIN : p35Int(P.ref, P35_REF_MIN, P35_REF_MAX);
+  P.pool = pool;
+  P.hp = Object.assign({}, hp, { w: p35Int(hp.w, 0, 2), p: p35Int(hp.p, 0, 2), a: p35Int(hp.a, 0, 2) });
+  P.abil = Object.assign({}, ab, { eq: [0, 1, 2].map(i => typeof eq[i] === 'string' && eq[i] ? eq[i] : null), lv });
+  P.ad = { date: typeof ad.date === 'string' ? ad.date : '', n: p35Int(ad.n, 0, 99) };
+  P.gf = Object.assign({}, p35Obj(P.gf));
+  P.notice = P.notice && typeof P.notice === 'object' && !Array.isArray(P.notice) ? P.notice : null;
+  P.late = Array.isArray(P.late) ? P.late.filter(Array.isArray).slice(-P35_LATE_MAX) : [];
+  return P;
+}
+function p35RunBase(r, x2Now) {                    // 9.1: a run's banked coins without ×2 Coins and without the ad double
+  const x2 = r.x2 != null ? !!r.x2 : (!r.clean && x2Now);   // run-log v3 has no x2 field: a non-clean run of a ×2 owner counts as doubled
+  return Math.max(0, +r.coins || 0) / (x2 ? 2 : 1) / (r.adx2 ? 2 : 1);
+}
+function p35RefSeed(s, log) {                      // 10.2 step 6: the median base of the last 10 runs of 3+ waves, else coins per run
+  const x2Now = !!(s.p2w && s.p2w.coinDoubler) && s.useCoinDoubler !== false;
+  const b = (Array.isArray(log) ? log : []).filter(r => r && (+r.wp || 0) >= 3 && !r.wk).slice(-10).map(r => p35RunBase(r, x2Now)).sort((x, y) => x - y);
+  let v;
+  if (b.length) { const m = b.length >> 1; v = b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; }
+  else { const L = p35Obj(s.lifeStats); v = (+L.coins || 0) / Math.max(1, +L.runs || 0); }
+  return p35Int(Math.round(v), P35_REF_MIN, P35_REF_MAX);
+}
+function p35Kept(s) {                              // paid items a 2.1 save keeps without a credit (9.4), for the notice
+  const p = p35Obj(s.p2w), k = [];
+  if ((p.speedPlus | 0) >= 1) k.push((p.speedPlus | 0) >= 2 ? 'ff2' : 'ff1');
+  if (p.coinDoubler) k.push('x2');
+  if (s.adFree) k.push('adfree');
+  if (s.supporter) k.push('sup');
+  return k;
+}
+// 10.2 once (save.p35v !== 1), steps 2-8, on a deep copy of a plain save object. Storage is never touched here: p35Norm
+// writes the backup first and swaps the result in; NOVA.p35.migrate is the dry run. ctx: { log, today, failAt, bk }.
+function p35Migrate(src, ctx) {
+  ctx = ctx || {};
+  const s = JSON.parse(JSON.stringify(src)), num = (v) => (typeof v === 'number' && isFinite(v) && v > 0) ? Math.floor(v) : 0;
+  const runs = num(p35Obj(s.lifeStats).runs);
+  const unl = (Array.isArray(s.unlockedWeapons) ? s.unlockedWeapons : []).filter(k => P35_ABIL_KEYS.includes(k));
+  const logU = (kind, id, why) => { if (!Array.isArray(s.unlockLog)) s.unlockLog = []; s.unlockLog.push([Math.round(+s.playSec || 0), kind, id, why]); };
+  const P = s.p35 = p35Shape(s.p35), gf = {};                           // 2. shape
+  if (ctx.bk) P.bk = 1;                                                 // a backup exists (NOVA.p35.check asks for it)
+  if (runs >= 1) {                                                      // 3. grandfather: 2.1 gave every run all 7 weapons, 6 + 6 slots
+    for (const k of P35_WEAPONS) if (!P.pool.includes(k)) P.pool.push(k);
+    gf.pool = 1;
+    for (const t of ['w', 'p']) while (P.hp[t] < 2) { P.hp[t]++; logU('hardpoint', t + P.hp[t], 'grandfather'); }
+    gf.caps = 1;
+    if (unl.length >= 2 && P.hp.a < 1) { P.hp.a = 1; logU('hardpoint', 'a1', 'grandfather'); gf.slot2 = 1; }
+  }
+  for (const k of unl) if (!P.abil.lv[k]) P.abil.lv[k] = 1;            // 4. every unlocked ability at Lv 1, equipped in the order earned
+  for (const k of unl) {
+    if (P.abil.eq.includes(k)) continue;
+    const i = P.abil.eq.indexOf(null); if (i < 0 || i > P.hp.a) break;
+    P.abil.eq[i] = k;
+  }
+  if (ctx.failAt === 'credits') throw new Error('test failure at credits');
+  const credits = { gems: 0, ships: {}, earlier: 0, total: 0 };       // 5. gems (step 2)
+  P.ref = p35RefSeed(s, ctx.log);                                       // 6. ref seed
+  P.gf = Object.assign(P.gf, gf);
+  if (runs >= 1) P.notice = { gems: 0, ships: {}, credit: credits.total, kept: p35Kept(s), earlier: 0, shown: 0, gf: Object.assign({}, gf) };   // 7. notice data
+  s.p35v = 1;                                                           // 8. the guard: no step above can apply twice
+  return { save: s, credits, notice: P.notice };
+}
+function p35Repair(s) {                            // every boot (10.2): cheap, idempotent repairs on a migrated save
+  const P = s.p35 = p35Shape(s.p35), unl = (Array.isArray(s.unlockedWeapons) ? s.unlockedWeapons : []).filter(k => P35_ABIL_KEYS.includes(k));
+  for (const k of unl) if (!P.abil.lv[k]) P.abil.lv[k] = 1;
+  const eq = [];                                   // 3 slots, no duplicates, only unlocked abilities (slots above 1 + hp.a stay stored)
+  for (let i = 0; i < 3; i++) { const k = P.abil.eq[i]; eq.push(k && unl.includes(k) && !eq.includes(k) ? k : null); }
+  P.abil.eq = eq;
+  return P;
+}
+const p35FailFlag = () => { try { const N = window.NOVA; return N && N.p35 && typeof N.p35.__failAt === 'string' ? N.p35.__failAt : null; } catch (_) { return null; } };
+let P35_VOLATILE = null;                           // this boot's migration failed: a computed p35 block in memory only, retried next boot
+function P35() { return save.p35v === 1 && save.p35 && typeof save.p35 === 'object' ? save.p35 : (P35_VOLATILE || (P35_VOLATILE = p35Shape(null))); }
+function p35Ok() { return save.p35v === 1 && !!save.p35; }   // purchases that store into save.p35 wait for a finished migration
+function p35Norm() {                               // boot, after p3bNorm / p3bGrandfather (10.1)
+  if (save.p35v !== 1) {
+    const failAt = p35FailFlag();                  // test hook (13.1): set on window.NOVA.p35 before game.js runs
+    try {
+      if (failAt === 'backup') throw new Error('test failure at backup');
+      let bk = 0;                                  // 1. backup: the raw stored string, never overwritten (a new save has none)
+      if (localStorage.getItem(P35_BACKUP_KEY) != null) bk = 1;
+      else if (P35_BOOT_RAW) { localStorage.setItem(P35_BACKUP_KEY, P35_BOOT_RAW); bk = 1; }
+      const r = p35Migrate(save, { log: rlRead(), today: todayStr(), failAt, bk });
+      if (failAt === 'swap') throw new Error('test failure at swap');
+      for (const k of Object.keys(save)) if (!(k in r.save)) delete save[k];   // the swap: the migrated copy becomes the save
+      Object.assign(save, r.save);
+    } catch (e) {
+      console.warn('NOVA 2.2 save update did not finish; the save is unchanged and the update runs again next boot.', e && e.message);
+      try { P35_VOLATILE = p35Migrate(save, { log: rlRead(), today: todayStr() }).save.p35; } catch (_) { P35_VOLATILE = null; }
+      return;
+    }
+  }
+  p35Repair(save);
+  persist();
+}
+function p35Backup() { try { const r = localStorage.getItem(P35_BACKUP_KEY); return r ? JSON.parse(r) : null; } catch (_) { return null; } }
+function p35Check() {                              // NOVA.p35.check (11) → { ok, problems }
+  const pr = [], s = save, P = s.p35;
+  if (s.p35v !== 1) pr.push('p35v ' + s.p35v);
+  if (!P || typeof P !== 'object') { pr.push('no save.p35'); return { ok: false, problems: pr }; }
+  const unl = Array.isArray(s.unlockedWeapons) ? s.unlockedWeapons : [], eq = P.abil && P.abil.eq;
+  if (!Array.isArray(eq) || eq.length !== 3) pr.push('abil.eq shape');
+  else {
+    const on = eq.filter(Boolean);
+    if (new Set(on).size !== on.length) pr.push('abil.eq duplicates');
+    for (const k of on) if (!unl.includes(k) || !P35_ABIL_KEYS.includes(k)) pr.push('abil.eq not unlocked: ' + k);
+  }
+  for (const t of ['w', 'p', 'a']) { const v = P.hp && P.hp[t]; if (!(v === 0 || v === 1 || v === 2)) pr.push('hp.' + t + ' ' + v); }
+  for (const k in (P.abil && P.abil.lv) || {}) { const v = P.abil.lv[k]; if (!(v >= 1 && v <= 10 && v === Math.floor(v))) pr.push('abil.lv.' + k + ' ' + v); }
+  if (!(P.ref >= P35_REF_MIN && P.ref <= P35_REF_MAX)) pr.push('ref ' + P.ref);
+  if (P.bk) {
+    const b = p35Backup();
+    if (!b) pr.push('backup missing');
+    else {                                         // nothing the old save owned may be missing now
+      const sup = (have, had, what) => { if (Array.isArray(had)) for (const x of had) if (!(Array.isArray(have) && have.includes(x))) pr.push(what + ' lost: ' + x); };
+      sup(s.ships, b.ships, 'ship'); sup(s.unlockedWeapons, b.unlockedWeapons, 'ability');
+      for (const k in p35Obj(b.unlocks)) sup((s.unlocks || {})[k], b.unlocks[k], 'unlocks.' + k);
+    }
+  }
+  return { ok: !pr.length, problems: pr };
+}
+function p35State() {                              // NOVA.p35.state (11): a copy of the p35 block
+  const P = P35();
+  return JSON.parse(JSON.stringify({ v: P.v, ref: P.ref, pool: P.pool, hp: P.hp, abil: P.abil, ad: P.ad, gf: P.gf, notice: P.notice, late: P.late, p35v: save.p35v === 1 ? 1 : 0 }));
+}
+function novaPhase35Exports() {
+  if (!window.NOVA) return;
+  NOVA.p35 = {
+    state: p35State, check: p35Check, backup: p35Backup,
+    migrate: (obj, log) => {                       // dry run on a plain object (saves.js): storage untouched
+      const o = obj && typeof obj === 'object' ? obj : save;
+      if (o.p35v === 1) { const c = JSON.parse(JSON.stringify(o)); p35Repair(c); return { save: c, credits: { gems: 0, ships: {}, earlier: 0, total: 0 }, notice: null }; }
+      return p35Migrate(o, { log: Array.isArray(log) ? log : rlRead(), today: todayStr(), failAt: NOVA.p35 && NOVA.p35.__failAt });
+    },
+    __failAt: null,
+  };
+}
+p35Norm();
+// ===== end PHASE 3.5 · A =====
+
 // ================================================================== wire up
 $('playBtn').onclick    = () => { startRun(); };
 $('hangarBtn').onclick  = () => { renderHangar(); show('hangar'); };
@@ -6285,6 +6447,7 @@ novaPhase1aExports();
 novaPhase2AExports();
 novaPhase3AExports();
 if (typeof novaPhase3BExports === 'function') novaPhase3BExports();
+if (typeof novaPhase35Exports === 'function') novaPhase35Exports();
 // store-pivot debug/test handles (Phase 0 B) — separate from the NOVA literal on purpose
 Object.assign(window.NOVA, {
   migrateSave, SAVE_KEY, SAVE_KEY_V1, SAVE_BACKUP_KEY, SPEEDS, gameSpeedMult, curSpeedIdx, cycleGameSpeed, speedTopOwned, COIN_YIELD,
