@@ -129,8 +129,12 @@ node tools/bot/pacing.js --lib pace,pacer --players 10 --hours 20      # 9.4, af
 
 - `--pool p2` (the default) = the 16 Phase 2 modules, the starter cards and no mutators: the Phase 2 baseline, so earlier
   sweeps stay comparable. `starter` = a new player's 11 modules; `all` = 20 modules, the 3 trade-off cards and the 5
-  mutators. `--rack N` racks the first N of reroll, banish, lock, skip; `--variants on` selects every ultimate variant.
-  The run file's `p3` block carries `pool`, `rack` and `variants`.
+  mutators. `--rack N` racks the first N of reroll, banish, lock, skip; `--variants on` selects every ultimate variant;
+  `--ults goldrush,cryo` gives the pilot exactly these ultimates (special weapons). The run file's `p3` block carries
+  `pool`, `rack`, `variants` and `ults`.
+- **Bots own no ultimates** unless `--ults` is given (a bot save starts with none), so every band in this file is measured
+  without them. Owning them changes outcomes a lot: with all 7 a mid bot cleared 10-20% (n = 10) against about 90% without
+  (open item in ROADMAP.md, Phase 3).
 - Bot policy: modules `gravwell 60`, `hardpoint 54` (only with weapons ≥ slot cap − 1), `leech 52`, `scrapper 36`;
   cards `heavy 36`, `overdrive 30` (8 below 50% HP), `salvager 12`.
 - `pacing.js` needs its run library first (about 160 runs, 3 min at `CONC=4`):
@@ -577,4 +581,111 @@ variant 64 minutes and a paint 80 minutes. This is a model: the 20-hour exit tes
 
 **Open:** Horde clears 98% against 88% (+10 pp, the band's edge; it is easier for the bot, not harder); if playtesters agree, the
 next lever is its `hpK` 0.72 → 0.8. Glass Hull's coin rate depends on module picks (see above). The 20-hour unlock count is a
-model until playtester logs exist.
+model until playtester logs exist. (Horde: retuned after the review, see the next section.)
+
+## Phase 3 review fixes
+
+A code review and a UX review of the tuned build (70e7959) found 4 major and 18 minor issues; all are fixed (37e9f5d majors,
+5456bf7 + a599024 minors, then the Horde retune below). Bot at 1.0×, `--dt 0.0166667`, maxWave 40, `--pool all`, the 5 ships on
+every seed, 0 console errors in every run. "Before" is a pristine copy of 70e7959 on the same seeds. Runs without a mutator are
+identical on both builds, run for run (same clears, coins and levels), so one no-mutator arm serves every comparison.
+Coins/min is the median over runs (as `analyze.js --p3`); "vs none" pairs runs by seed and ship: the clear difference in pp,
+and the ratio of mean coins/min. At Threat 10 the medians are bimodal (a clear pays about 70,000), so the paired mean is the
+steadier coins/min figure there.
+
+```sh
+SH=vanguard,reaper,bastion,specter,sovereign
+node tools/bot/batch.js rv-none mid    1,2,3,4,5,6,7,8 40 --ships $SH --pool all                  # + --mutator horde
+node tools/bot/batch.js rv-r10  strong 1,2,...,16      40 --ships $SH --rungs 10 --pool all       # + --mutator horde
+node tools/bot/batch.js rv-<m>  mid    1,2             40 --ships $SH --pool all --mutator elitehunt|biggame|glass
+node tools/bot/batch.js rv-mx   mid    101,102,103     40 --ships $SH --pool all --ults goldrush  # + --mutator horde
+```
+
+### Midas Protocol × Horde (major 1)
+
+The gold rush paid a flat bonus per kill with no per-kill coin factor, so Horde's 1.6× kills paid 1.6× the rush. It now pays
+× `LPk().coinPerKillK`, like every per-kill coin. An audit of every coin source (a source whose count scales with kills takes
+`coinPerKillK`, one that scales with elites `eliteCoinK`, fixed-count sources such as bosses, waves, caches and level-ups
+neither) found no other gap. Mid r0, `--ults goldrush` (the pilot owns Midas Protocol), seeds 101-103, n = 15 per arm:
+
+| build | none: clear / coins/min | Horde: clear / coins/min | Horde vs none |
+|---|---|---|---|
+| before (70e7959) | 73% / 1,330 | 93% / 2,303 | +20 pp / +84% |
+| Midas fix only (Horde as before) | 73% / 1,330 | 93% / 1,794 | +20 pp / +39% |
+| Midas fix + Horde XP ×0.625 (retune iteration 1) | 73% / 1,330 | 80% / 1,462 | +7 pp / +3% |
+| **shipped** (Midas fix + the Horde retune) | 73% / 1,330 | **53% / 940** | **−20 pp / −10%** |
+
+The fix alone halves the gap; the rest was Horde being easier (next section). With the shipped Horde a Midas pilot clears less
+and earns less per minute under Horde than without it (n = 15, so ±18 pp): no longer a coin farm.
+
+### Cryo Nova and Permafrost against bosses (major 2)
+
+`freezeEnemy(e, dur)`: a boss (sector bosses and ultimates, twins included) freezes for `BOSS_FREEZE.k` = 30% of the duration
+and is then immune for `BOSS_FREEZE.immune` = 2 s after thawing. Cryo Nova Lv5 cast at a boss for 60 s with the pilot hovering
+150 px away; share of the time frozen and boss bullets fired (480 without Cryo at the finale):
+
+| scene | Cryo Nova: frozen / bullets | Permafrost: frozen / bullets |
+|---|---|---|
+| finale Warden, before | 72% / 140 | **100% / 0** |
+| finale Warden, after | **22% / 380** | **38% / 300** |
+| Threat 10 twins (Warden + Colossus), before | 72% + 49% / 120 | 100% + 68% / 0 |
+| Threat 10 twins, after | 22% + 12% / 360 | 38% + 20% / 280 |
+| w20 sector bosses (169 bullets without), before | 72% + 55% / 78 | 100% + 68% / 51 |
+| w20 sector bosses, after | 22% + 18% / 143 | 38% + 29% / 117 |
+
+Targets: Permafrost ≤ 40% frozen with at least half the bullets, Cryo ≤ 30%: pass. Both texts now say "Bosses resist".
+
+### Horde retune
+
+Before the review Horde paid +10% coins as a hard mutator but was easier than no mutator: its 1.6× kills also paid 1.6× the XP
+(level 15 / 34 / 46 at waves 10 / 20 / 30 against 13 / 31 / 43), and its HP factor reaches the sector bosses and the finale
+ultimates (`difficultyScale`), where strong Threat 10 runs die. Iteration 1 scaled XP per kill like coins (`xpK` 0.625, the
+mirror of Big Game's `xpK` 1.6); iteration 2 raised `hpK` 0.72 → 0.8. Targets (same seeds, Horde vs none): mid r0 clear ≤ +5 pp,
+strong Threat 10 clear ≤ +10 pp, coins/min +0 to +15%. Mid r0: seeds 1-8, n = 40 per arm; strong Threat 10: seeds 1-8, n = 40
+per arm, and seeds 1-16, n = 80, for the shipped build.
+
+| build | Horde params | mid clear none → Horde | mid coins/min none → Horde (paired) | Threat 10 clear none → Horde | Threat 10 coins/min, paired | verdict |
+|---|---|---|---|---|---|---|
+| before (70e7959) | rate ×1.6, HP ×0.72, coins/kill ×0.625 | 88% → 98% (**+10 pp**) | 622 → 684, +10% (+16%) | 33% → 75% (**+42.5 pp**) | +63% | fail |
+| iteration 1 | + XP/kill ×0.625 | 88% → 85% (−2.5 pp) | 622 → 676, +9% (+8%) | 33% → 53% (**+20 pp**) | +29% | fail (r10) |
+| **iteration 2 (shipped)** | + HP ×0.8 | 88% → 80% (**−7.5 pp**) | 622 → 677, **+9%** (+1%) | 38% → 44% (**+6 pp**, n = 80; seeds 1-8: 33% → 43%, +10 pp) | **+3%** (median +11%; seeds 1-8: +15%) | **pass** |
+
+Levels under the shipped Horde match no mutator (13 / 30 / 43 at waves 10 / 20 / 30 mid; 19 / 39 / 49 against 19 / 40 / 49
+at Threat 10). At Threat 10 the runs that clear under both earn 5% more per minute under Horde (14 pairs). The coin bonus stays
++10%; the text reads "60% more enemies, each with 20% less HP and 38% fewer coins and XP."
+
+### The other mutators and the mid band (unchanged)
+
+| set (mid r0) | n | clear | coins/min | vs none | before |
+|---|---|---|---|---|---|
+| none, seeds 1-8 | 40 | 88% | 622 (8,702 per clear, 13.9 min) | – | identical |
+| Elite Hunt | 10 | 80% | 670 | −10 pp / +9% | identical |
+| Big Game | 10 | 70% | 656 | −20 pp / −2% | identical |
+| Glass Hull | 10 | 100% | 797 | +10 pp / +33% | identical |
+| none, fresh seeds 9-12, final tree | 20 | 95% | 629 (8,949 per clear, 14.0 min) | – | – |
+
+Mid band (75-90% clear, 563-689 coins/min, 8,100-10,350 per clear, 12-16 min): coins/min, coins per clear and length pass on
+both samples; clears pass at n = 40 (88%) and pooled over all 60 runs (90%, the edge), while the fresh 20 alone read 95% (19 of
+20; one death more is 90%). `--pool all` clears more than the tuner's default pool (B measured +7 pp), and no-mutator runs are
+the same run for run as before the review. Glass Hull's coin rate is the tuner's note above (Bounty Uplink picks).
+
+### The minors, and how each was checked
+
+Scripted Playwright checks at 360×640 and 1280×800 (kept out of `tools/`), 0 console errors in each:
+
+| fix | check |
+|---|---|
+| Mutator rules under the Run Setup chips; a locked chip names its Board feat; Board chips carry a one-line rule | each mutator selected and a locked one tapped; text fits at 360 |
+| One ★ PURE rule (`p3PureState`) for the menu chip, Run Setup, the Loadout and the run | a Skip start and a mutator strike the chip and name what is missing ("PURE needs Wave 1 · no mutator"), in Run Setup and the Loadout too; that run starts not pure, a Wave 1 run without a mutator starts pure |
+| Board toast after Collect | "Board: 2 feats complete" visible over the menu |
+| Victory card: rung and mutator bonus rows apart; EXTRACT / CONTINUE in a sticky footer | 360×640 (buttons at 526-575 / 585-630) and 430×880; `tools/shot.js` now fails if either is off screen |
+| A clear survives an app kill on the victory screen (`pendingRun` v2 holds the run summary and run-log record) | kill-and-reload commits the same coins, records, run log and Board feats as Collect, once, also after a second reload; older and junk `pendingRun` shapes bank coins only or are dropped |
+| Arm-then-confirm purchases (`p3bArmTap`, 350-2,500 ms): Rack slots, variants, shop paints, respec | a double tap (60-80 ms apart) never buys; a deliberate second tap buys once; after 2.7 s the next tap re-arms |
+| Level-up hands never repeat a card; Banish with nothing left shrinks the hand | Sovereign with an exhausted pool: Repair Kit / Supply Cache / Windfall |
+| Scrap Converter counts and toasts only Rerolls that arrive | at the Reroll cap: nothing counted, no toast |
+| Live Loadout locks the coin-meta, relic and ×2 switches ("Change between runs") | toggles disabled in a paused run, a click is ignored |
+| Ladder grid and PURE switch hidden until the ladder opens; 28×30 cells and a caption under the grid | new save: hidden; 360: 28×30, desktop 40×32 |
+| Escape and the Android back button (`@capacitor/app`) close the top sheet, then pause / resume; back on the bare menu minimizes | stubbed `Capacitor.Plugins.App`: Run Setup, Settings over pause, pause, resume, minimize once |
+| Painted ships release their rotation frames on a ship switch | 5 ships flown with a paint: canvases 20.8 → 21.9 MB (before 20.8 → 41.3 MB) |
+| Texts: Decree, Reaper trade, "Respec · 10% fee", Board intro, `package.json` description | read in the Hangar, Upgrades and Board screenshots |
+

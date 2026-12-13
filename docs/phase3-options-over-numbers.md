@@ -13,7 +13,10 @@
 > - Midas Protocol's gold rush pays × the mutator's per-kill coin factor (`coinPerKillK`), like every per-kill coin.
 > - Cryo Nova and Permafrost: bosses freeze for 30% of the duration, then stay immune for 2 s (`BOSS_FREEZE`,
 >   `freezeEnemy()`). Permafrost no longer holds a boss frozen for good; both texts say "Bosses resist".
-> - Horde: HORDE_RETUNE_LINE
+> - Horde was easier than no mutator while paid as a hard one. Each kill now pays 38% less XP as well as coins (`xpK` 0.625:
+>   1.6× the kills had meant 1.6× the XP) and enemies keep more HP (`hpK` 0.72 → 0.8): "60% more enemies, each with 20% less
+>   HP and 38% fewer coins and XP", still +10% coins. Horde vs none: mid r0 +10 → −7.5 pp clear, coins/min +9% (median);
+>   strong Threat 10 +42.5 → +6 pp.
 > - Mutators explain themselves: Run Setup shows the selected (or tapped locked) mutator's rules under the chips, a locked
 >   chip names its Board feat, tier and condition, and Board reward chips carry a one-line description.
 > - One ★ PURE rule (`p3PureState`: meta off, clean loadout, Wave 1, no mutator) drives the menu chip, Run Setup, the

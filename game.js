@@ -5530,8 +5530,8 @@ for (const d of P3_CARDS) if (!STAT_UPS.some(s => s.key === d.key)) STAT_UPS.pus
 
 // ---- 3.4 mutators: opt-in, one at a time, any unlocked rung; never advance the ladder (A: p3OnClear). Harder ones pay +10%.
 const P3_MUTATORS = {   // params use only ladderParams keys (2.2); coin → coinK = 1 + coin. desc: Run Setup; short: Board reward chip
-  horde:     { name:'Horde',      icon:'skull',   coin:0.10, desc:'60% more enemies, each with 28% less HP and 38% fewer coins and XP.', short:'60% more enemies, 28% less HP each',
-               params:{ rateK:1.6, hpK:0.72, coinPerKillK:0.625, xpK:0.625 } },   // review fix: xpK, so 1.6x kills do not mean 1.6x XP
+  horde:     { name:'Horde',      icon:'skull',   coin:0.10, desc:'60% more enemies, each with 20% less HP and 38% fewer coins and XP.', short:'60% more enemies, 20% less HP each',
+               params:{ rateK:1.6, hpK:0.8, coinPerKillK:0.625, xpK:0.625 } },     // review retune: xpK (1.6x kills no longer mean 1.6x XP), hpK 0.72 → 0.8
   glass:     { name:'Glass Hull', icon:'shard',   coin:0.10, desc:'Max HP −50%, damage +25%.',                                       short:'Max HP −50%, damage +25%',
                params:{ playerHpK:0.5, playerDmgK:1.25 } },
   elitehunt: { name:'Elite Hunt', icon:'medal',   coin:0.10, desc:'Elite affixes arrive 14 waves early and twice as often. Elites drop a single coin.', short:'Elites 14 waves early, twice as often',
