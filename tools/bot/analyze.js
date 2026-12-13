@@ -1,4 +1,5 @@
-// Aggregate bot runs: node tools/bot/analyze.js <tag> [profiles csv] [--json out.json] [--summary] [--p2] [--p3]   (reads tools/bot/runs/)
+// Aggregate bot runs: node tools/bot/analyze.js <tag> [profiles csv] [--json out.json] [--summary] [--p2] [--p3] [--ults]
+//   [--seeds 1-4 | 1,2,5] (only these seeds)   (reads tools/bot/runs/)
 // --p2: the Phase 2 exit tests (spec 8.1 decision gaps, 8.2 kill share, 8.4 charge usage), forks, caches, clear rate.
 // --p3: Phase 3 tables per profile x ship x rung (n, reach w40, clears, median length, coins/min whole run / cleared runs,
 //       finale length, stalls) and the verdicts of docs/phase3-options-over-numbers.md 9.1 (ship balance), 9.2 (rung curve), 9.3 (economy).
@@ -12,13 +13,15 @@ const fs = require('fs'), path = require('path');
 const tag = process.argv[2];
 const profiles = (process.argv[3] && !process.argv[3].startsWith('--') ? process.argv[3] : 'fresh,mid,strong').split(',');
 const ji = process.argv.indexOf('--json');
+const si = process.argv.indexOf('--seeds'), sv = si > 0 ? String(process.argv[si + 1] || '') : '', sm = /^(\d+)-(\d+)$/.exec(sv);
+const seedOk = si < 0 ? () => true : sm ? (s) => s >= +sm[1] && s <= +sm[2] : (s) => sv.split(',').map(Number).includes(s);
 const dir = path.join(__dirname, 'runs');
 const med = (a) => { const b = a.filter(x => x != null && isFinite(x)).sort((x, y) => x - y); if (!b.length) return null; const m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; };
 const sum = (a) => a.reduce((x, y) => x + y, 0);
 const out = {};
 for (const prof of profiles) {
   const files = fs.readdirSync(dir).filter(f => f.startsWith(tag + '-' + prof + '-s') && f.endsWith('.json'));
-  const runs = files.map(f => JSON.parse(fs.readFileSync(path.join(dir, f))));
+  const runs = files.map(f => JSON.parse(fs.readFileSync(path.join(dir, f)))).filter(r => seedOk(r.seed));
   if (!runs.length) continue;
   const endW = runs.map(r => r.dead ? r.deathWave : r.lastWave);
   const res = { profile: prof, n: runs.length, deathWaves: runs.map(r => r.dead ? r.deathWave : (r.stalled ? 'S' : '>') + r.lastWave), medianEnd: med(endW), waves: [] };
@@ -70,7 +73,7 @@ const mm = (s) => s == null ? '-' : (s / 60).toFixed(1);
 const rows = [];
 for (const prof of Object.keys(out)) {
   const files = fs.readdirSync(dir).filter(f => f.startsWith(tag + '-' + prof + '-s') && f.endsWith('.json'));
-  const runs = files.map(f => JSON.parse(fs.readFileSync(path.join(dir, f)))).filter(r => r.expedition);
+  const runs = files.map(f => JSON.parse(fs.readFileSync(path.join(dir, f)))).filter(r => r.expedition && seedOk(r.seed));
   if (!runs.length) continue;
   const X = runs.map(r => r.expedition), n = runs.length;
   const fights = (pred) => med([].concat(...X.map(x => x.bossFights.filter(pred).map(b => b.dur))));
@@ -91,7 +94,7 @@ if (rows.length) {
   for (const prof of Object.keys(out)) {
     const files = fs.readdirSync(dir).filter(f => f.startsWith(tag + '-' + prof + '-s') && f.endsWith('.json'));
     const by = {};
-    for (const f of files) { const r = JSON.parse(fs.readFileSync(path.join(dir, f))); if (!r.expedition) continue;
+    for (const f of files) { const r = JSON.parse(fs.readFileSync(path.join(dir, f))); if (!r.expedition || !seedOk(r.seed)) continue;
       for (const b of r.expedition.bossFights) if (b.wave === 40 && b.name) (by[b.name] = by[b.name] || []).push(b); }
     const names = Object.keys(by); if (!names.length) continue;
     console.log(`${prof} finale by ultimate: ` + names.map(k => { const d = by[k].map(b => b.dur); return `${k} n${d.length} med ${f(med(d))}s max ${f(Math.max(...d))}s unkilled ${by[k].filter(b => !b.killed).length}`; }).join(' | '));
@@ -102,7 +105,7 @@ if (process.argv.includes('--p2')) {
   const WK = ['blaster', 'spread', 'missile', 'orbit', 'nova', 'laser', 'shield'];
   for (const prof of profiles) {
     const files = fs.readdirSync(dir).filter(f => f.startsWith(tag + '-' + prof + '-s') && f.endsWith('.json'));
-    const runs = files.map(f => JSON.parse(fs.readFileSync(path.join(dir, f)))).filter(r => r.p2 && r.p2.rec && r.p2.rec.v >= 2);
+    const runs = files.map(f => JSON.parse(fs.readFileSync(path.join(dir, f)))).filter(r => r.p2 && r.p2.rec && r.p2.rec.v >= 2 && seedOk(r.seed));
     if (!runs.length) { console.log(`\n### ${tag} / ${prof}: no Phase 2 run records (p2.rec)`); continue; }
     const recs = runs.map(r => r.p2.rec), n = recs.length;
     // 8.1 decision gaps: runs that reached w40
@@ -155,7 +158,7 @@ if (process.argv.includes('--p3')) {
   for (const prof of profiles) {
     const files = fs.readdirSync(dir).filter(f => f.startsWith(tag + '-' + prof + '-s') && f.endsWith('.json'));
     for (const fn of files) {
-      const r = JSON.parse(fs.readFileSync(path.join(dir, fn))); if (!r.expedition) continue;
+      const r = JSON.parse(fs.readFileSync(path.join(dir, fn))); if (!r.expedition || !seedOk(r.seed)) continue;
       const rung = r.p3 && r.p3.rung != null ? r.p3.rung : 0, ship = r.ship || 'vanguard';
       ((cells[prof] = cells[prof] || {})[ship] = cells[prof][ship] || {});
       (cells[prof][ship][rung] = cells[prof][ship][rung] || []).push(r);
@@ -236,7 +239,7 @@ if (process.argv.includes('--ults')) {
   const res = {};
   for (const prof of profiles) {
     const files = fs.readdirSync(dir).filter(f => f.startsWith(tag + '-' + prof + '-s') && f.endsWith('.json'));
-    const runs = files.map(f => JSON.parse(fs.readFileSync(path.join(dir, f)))).filter(r => r.expedition);
+    const runs = files.map(f => JSON.parse(fs.readFileSync(path.join(dir, f)))).filter(r => r.expedition && seedOk(r.seed));
     if (!runs.length) continue;
     const rows = runs.map(r => {
       const X = r.expedition, b = r.build || {}, rec = (r.p2 && r.p2.rec) || {}, lu = b.lu || [];

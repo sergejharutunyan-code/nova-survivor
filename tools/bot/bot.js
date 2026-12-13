@@ -6,7 +6,7 @@
 //   Phase 3 · B: [--pool starter|p2|all] (default p2 = the 16 Phase 2 modules, starter cards, no mutators: the Phase 2 baseline)
 //   [--mutator ID] (forced through NOVA.p3b.setMutator(ID, true)) [--rack N] (racks the first N of reroll, banish, lock, skip)
 //   [--variants on] (every ultimate variant selected) [--ults goldrush,cryo] (the pilot owns exactly these ultimates; default: the
-//   save's own, i.e. none on a fresh bot save; --ults all = the 7) [--ultPolicy normal|decline|fit] (the bot's ultimate picks, README
+//   save's own, i.e. none on a fresh bot save; --ults all = the 7) [--ultPolicy normal|eager|decline|fit] (the bot's ultimate picks, README
 //   "Ultimates balance")
 // Steps the actual update loop (NOVA.step) tick by tick with an in-page bot (bot-inpage.js).
 // Defaults: --root = this repository, --out = tools/bot/runs/run-<profile>-s<seed>.json. See README.md.
@@ -33,7 +33,7 @@ const mutator = typeof args.mutator === 'string' ? args.mutator : null;
 const rackN = Math.max(0, Math.min(4, +(args.rack || 0) | 0)), variants = args.variants === 'on' || args.variants === true;
 const ULT_ALL = ['tempest', 'meteor', 'singularity', 'cryo', 'chrono', 'annihilate', 'goldrush'];
 const ults = typeof args.ults === 'string' ? (args.ults === 'all' ? ULT_ALL.slice() : args.ults.split(',').filter(Boolean)) : null;   // owned ultimates (special weapons)
-const ultPolicy = ['normal', 'decline', 'fit'].includes(args.ultPolicy) ? args.ultPolicy : 'normal';   // bot policy for ultimates
+const ultPolicy = ['normal', 'eager', 'decline', 'fit'].includes(args.ultPolicy) ? args.ultPolicy : 'normal';   // bot policy for ultimates
 const out = args.out || path.join(__dirname, 'runs', `run-${profile}-s${seed}${rung != null ? '-r' + rung : ''}${mutator ? '-' + mutator : ''}.json`);
 fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true });
 const vp = args.vp === 'desktop' ? { width: 1280, height: 800 } : { width: 430, height: 880 };
