@@ -2465,13 +2465,13 @@ function cardPool(p) {
   for (const w of p.weapons) {
     if (w.level < WEAPONS[w.key].max && !B.has('wl.' + w.key)) pool.push({ kind:'wlvl', key:w.key, weight:3 });
   }
-  // new weapons (ultimates only appear once unlocked via quests); Twin Core lowers the slot cap to 5
+  // new weapons (Phase 3.5: abilities are never dealt; only weapons in the ship pool); Twin Core lowers the slot cap to 5
   if (p.weapons.length < (p.slotCap || 6)) {
     for (const k of WEAPON_KEYS) {
       if (getW(p,k) || B.has('wn.' + k)) continue;
       const def = WEAPONS[k];
-      if (def.unique && (!save.unlockedWeapons.includes(k) || p.level < ULT_MIN_LEVEL)) continue;   // ultimates: unlocked, from Lv 12
-      pool.push({ kind:'wnew', key:k, weight: def.unique ? 4 : 2 });   // bias unlocked ultimates
+      if (def.unique || (typeof p35InPool === 'function' && !p35InPool(k))) continue;   // Phase 3.5 · A1: abilities fire on their own (Loadout); ship-bound pool (5.6)
+      pool.push({ kind:'wnew', key:k, weight: 2 });
     }
   }
   // stats (amplifiers and Lethal Focus included) — only offered until their natural cap, and when eligible
@@ -2851,25 +2851,31 @@ function renderHangar() {
   for (const key in SHIPS) {
     const d = SHIPS[key], owned = save.ships.includes(key), sel = save.ship === key;
     const el = document.createElement('div'); el.className = 'shop-item' + (sel ? ' selected-ship' : '');
+    const armed = !owned && typeof p3bArmed === 'function' && p3bArmed('ship:' + key);   // Phase 3.5 · A15: 5,000+ arms first
     const btn = sel ? '<button disabled>EQUIPPED</button>'
       : owned ? '<button>EQUIP</button>'
-      : `<button>${ico('coin',14)} ${fmt(d.cost)}</button>`;
+      : `<button class="${armed ? 'armed' : ''}">${armed ? '<small>Tap again</small>' : ''}${ico('coin',14)} ${commas(d.cost)}</button>`;
     el.innerHTML = `<canvas class="ship-cv" width="144" height="144" data-ship="${key}"></canvas>
       <div class="info">
         <h4>${d.name} <span class="ship-role">${d.role}</span></h4>
-        <p class="ship-wpn">${ico('rocket',12)} ${WEAPONS[d.weapon].name}</p>
+        <p class="ship-wpn">${typeof p35ShipBrings === 'function' ? p35ShipBrings(key) : ico('rocket',12) + ' ' + WEAPONS[d.weapon].name}</p>
         <p>${d.desc}</p>
         <p class="ship-rule">${p3RuleLine(key)}</p>
         ${shipModChips(d.mods)}
       </div>${btn}`;
     const b = el.querySelector('button');
     if (!sel) b.onclick = () => {
-      if (!owned) {
-        if (save.coins < d.cost) { toast('Not enough '+ico('coin',13)); return; }   // Phase 3.5: every ship is priced in coins
-        save.coins -= d.cost; save.ships.push(key); p3bLog('ship', key, 'shop'); SFX.legend();
-        toast(d.name+' unlocked!', 1600);
-      } else SFX.buy();
-      save.ship = key; persist(); refreshWallet(); renderHangar(); updateShipTag(); renderRungSelect();
+      const buy = () => {
+        if (!owned) {
+          if (save.coins < d.cost) { toast('Not enough '+ico('coin',13)); return; }   // Phase 3.5: every ship is priced in coins
+          save.coins -= d.cost; save.ships.push(key); p3bLog('ship', key, 'shop'); SFX.legend();
+          toast(d.name+' unlocked!', 1600);
+        } else SFX.buy();
+        save.ship = key; persist(); refreshWallet(); renderHangar(); updateShipTag(); renderRungSelect();
+      };
+      if (!owned && d.cost >= P35_ARM_MIN && save.coins >= d.cost && typeof p3bArmTap === 'function') { p3bArmTap('ship:' + key, buy, renderHangar); return; }   // A15
+      if (typeof p3bDisarm === 'function') p3bDisarm();
+      buy();
     };
     list.appendChild(el);
   }
@@ -4456,7 +4462,8 @@ function renderEvoCodex() {
       <p class="qsub">${d.name} at Lv ${d.max} + ${st.title} ×${r.n}${r.partner ? ' + own ' + WEAPONS[r.partner].name : ''} · from a cache</p>`;
     else info = `<h4>??? <span class="lvltag">${ico(d.icon, 12)} ${d.name}</span></h4><p class="evo-clue">“${r.clue}”</p>`
       + (tier === 1 ? `<p class="qsub evo-hint">Catalyst: <span class="evo-cat">${ico(st.icon, 15)}</span> <b>${st.title}</b> ×${r.n}${r.partner ? ' · needs a partner weapon' : ''}</p>` : '<p class="qsub">Max this weapon to learn more.</p>');
-    return `<div class="shop-item evo-row t${tier}"><div class="ic">${ico(d.icon, 26)}</div><span class="evo-arrow">→</span>${evoIc}<div class="info">${info}</div></div>`;
+    const pn = typeof p35CodexPoolNote === 'function' ? p35CodexPoolNote(k) : '';   // Phase 3.5 · A13: weapon or partner outside the ship pool → dimmed + the ship to buy
+    return `<div class="shop-item evo-row t${tier}${pn ? ' p35-out' : ''}"><div class="ic">${ico(d.icon, 26)}</div><span class="evo-arrow">→</span>${evoIc}<div class="info">${info}${pn}</div></div>`;
   });
   const modsHave = MODULE_KEYS.filter(k => cx.mods.includes(k)).length;
   const modIcons = MODULE_KEYS.map(k => p3bCodexMod(k, cx)).join('');   // Phase 3 · B: locked modules show a lock and their Board feat
@@ -5895,7 +5902,7 @@ function p3bFeatRow(f, open, B) {
     + (M ? `<small class="feat-rwd">${M.short || M.desc}${M.coin ? ' · +' + Math.round(M.coin * 100) + '% coins' : ''}</small>` : '') + `</span></span>`;
   const btn = cl ? '<button disabled>✓</button>' : done ? `<button class="claimable" data-feat="${f.id}">CLAIM</button>` : '';
   return `<div class="goal-item feat${cl ? ' done' : ''}${done && !cl ? ' ready' : ''}"><div class="ic">${ico(f.icon, 24)}</div>`
-    + `<div class="info"><h4>${f.name}</h4><p class="qsub">${f.cond}</p>${chip}</div>${btn}</div>`;
+    + `<div class="info"><h4>${f.name}</h4><p class="qsub">${f.cond}${typeof p35FeatHint === 'function' ? p35FeatHint(f, done) : ''}</p>${chip}</div>${btn}</div>`;
 }
 
 // ---- 5.8 Upgrades: respec button (#metaQty), Charge Rack (#rackList), special weapons + variants (#weaponCodex)
@@ -6250,6 +6257,44 @@ Object.assign(SHIPS.specter, { cost: 24000, cur: 'coins' });
 Object.assign(SHIPS.sovereign, { cost: 60000, cur: 'coins' });
 const P35_ARM_MIN = 5000;                          // a purchase of 5,000+ coins arms on the first tap and buys on the second (6.1)
 
+// ---- 5: ship-bound weapons. Owning a ship adds its weapons to the level-up pool of every ship, account-wide;
+// a weapon outside the pool is never dealt (cardPool A1 → new-weapon cards, the early-weapon guarantee and the wave skip).
+const P35_SHIP_WEAPONS = { vanguard: ['blaster', 'nova', 'shield'], reaper: ['spread'], bastion: ['orbit'],
+                           specter: ['missile'], sovereign: ['laser'] };   // Phase 4.4 adds corsair: ['harpoon', 'mines']
+function p35OwnPool(k) {                           // the account's pool: grandfathered (p35.pool) or brought by an owned ship
+  if ((P35().pool || []).includes(k)) return true;
+  return save.ships.some(s => (P35_SHIP_WEAPONS[s] || []).includes(k));
+}
+function p35InPool(k) {                            // a normal weapon may be dealt in this run
+  if (G.p4Lend && G.p4Lend.guns && G.p4Lend.guns.includes(k)) return true;   // Phase 4.3 weekly (its fixed loadout lends guns)
+  return p35OwnPool(k);
+}
+function p35PoolKeys() { return P35_WEAPONS.filter(p35OwnPool); }
+function p35ShipOf(k) { for (const s in SHIPS) if ((P35_SHIP_WEAPONS[s] || []).includes(k)) return s; return null; }
+(function p35PoolAssert() {                        // boot assertion (5.6), console only: every ship brings its own signature weapon
+  for (const s in SHIPS) if (!(P35_SHIP_WEAPONS[s] || []).includes(SHIPS[s].weapon)) console.warn('[p35] ' + s + ' does not bring its signature weapon ' + SHIPS[s].weapon);
+})();
+function p35ShipBrings(key) {                      // Hangar .ship-wpn line (A12, 5.5): what buying / owning this ship adds to the pool
+  const ws = (P35_SHIP_WEAPONS[key] || []).filter(k => WEAPONS[k]);
+  const names = (ks) => ks.map(k => `<span class="p35-w">${ico(WEAPONS[k].icon, 12)} ${WEAPONS[k].name}</span>`).join(' · ');
+  const lead = (t) => `<span class="p35-bl">${t}</span> `, also = ' · <span class="p35-bl">already in your pool</span>';
+  if (!ws.length) return `${ico('rocket', 12)} ${WEAPONS[SHIPS[key].weapon].name}`;
+  if (save.ships.includes(key)) return lead('Brings:') + names(ws);
+  const fresh = ws.filter(k => !p35OwnPool(k)), had = ws.filter(k => p35OwnPool(k));
+  if (!fresh.length) return lead('Brings:') + names(ws) + also;   // grandfathered: the purchase never claims a weapon it does not add
+  return lead('Brings to every ship:') + names(fresh) + (had.length ? ' · ' + names(had) + also : '');
+}
+function p35CodexPoolNote(k) {                     // evolution codex row (A13, 5.4): '' when the weapon and its partner are in the pool
+  const r = EVO_RECIPES[k] || {};
+  return [k, r.partner].filter(w => w && WEAPONS[w] && !p35OwnPool(w)).map(w => {
+    const s = p35ShipOf(w);
+    return s ? `<p class="qsub p35-pool">${ico('rocket', 12)} Needs the <b>${SHIPS[s].name}</b>: buy it in the Hangar to add the ${WEAPONS[w].name}.</p>` : '';
+  }).join('');
+}
+function p35FeatHint(f, done) {                    // Board (4.6): Full Rack needs a 4th weapon in the pool
+  return f.id === 't1_arsenal' && !done && p35PoolKeys().length < 4 ? ' <i class="p35-hint">(a 4th weapon comes with your first new ship)</i>' : '';
+}
+
 // ---- 9.3 the Store: Free coins · Supply Crates (unchanged) · Fast Forward (coins, or the pack) · Passes and boosts.
 // One currency, coins, earned by playing. Money buys only the passes, the Fast Forward Pack and ×2 Coins (all simulated).
 const P35_FF_PRICE = [40000, 120000];             // Fast Forward 1.33× / 1.67× in coins (1.67× needs 1.33×)
@@ -6334,9 +6379,11 @@ function novaPhase35Exports() {
     state: p35State, check: p35Check, backup: p35Backup,
     tables: () => ({ R: P35_R, GE_K: P35_GE_K, GE_FLOOR: P35_GE_FLOOR, REF_MIN: P35_REF_MIN, REF_MAX: P35_REF_MAX,
       AD_PER_DAY: P35_AD_PER_DAY, AD_GE: P35_AD_GE, LOGIN_GE: LOGIN_REWARDS.map(r => Object.assign({}, r)), FIRST_CLEAR_GE: FIRST_CLEAR.ge, FIRST_CLEAR_MIN: FIRST_CLEAR.min,
-      SHIP_PRICE: Object.fromEntries(Object.keys(SHIPS).map(k => [k, SHIPS[k].cost | 0])), FF_PRICE: P35_FF_PRICE.slice(), ARM_MIN: P35_ARM_MIN }),
+      SHIP_PRICE: Object.keys(SHIPS).reduce((o, k) => { o[k] = SHIPS[k].cost | 0; return o; }, {}), FF_PRICE: P35_FF_PRICE.slice(), ARM_MIN: P35_ARM_MIN,
+      SHIP_WEAPONS: JSON.parse(JSON.stringify(P35_SHIP_WEAPONS)) }),
     coins: (ge, min) => p35Coins(ge, min), adLeft: p35AdLeft, claimAd: p35ClaimAd, onRunLogged: p35OnRunLogged,
     renderStore: p35RenderStore, buyFF: p35BuyFF, FF_PRICE: P35_FF_PRICE, BOOSTS: P35_BOOSTS, ARM_MIN: P35_ARM_MIN,
+    inPool: (k) => p35InPool(k), pool: () => p35PoolKeys(), SHIP_WEAPONS: P35_SHIP_WEAPONS,
     setRef: (n) => { const P = P35(); P.ref = p35Int(n, P35_REF_MIN, P35_REF_MAX); if (p35Ok()) persist(); return P.ref; },
     migrate: (obj, log) => {                       // dry run on a plain object (saves.js): storage untouched
       const o = obj && typeof obj === 'object' ? obj : save;

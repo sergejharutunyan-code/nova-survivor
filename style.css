@@ -1118,3 +1118,14 @@ h2 .go-sub{display:block;font-size:.46em;letter-spacing:.2em;color:var(--dim);fo
   font:inherit;font-size:12px;text-decoration:underline;text-underline-offset:3px;cursor:pointer;text-align:left;}
 .shop-item.p35-flash{animation:p35Flash 1.2s var(--ease) 1;}
 @keyframes p35Flash{0%,100%{box-shadow:none;}30%{box-shadow:0 0 0 2px var(--coin),0 0 18px rgba(245,196,81,.35);}}
+
+/* PHASE 3.5 · A: ship pool — the Hangar "Brings" line flows as text (was one inline-flex row with a single weapon),
+   evolution codex rows whose weapon or partner comes with a ship you do not own, the Board hint */
+.ship-wpn { display: block; line-height: 1.5; }
+.ship-wpn .p35-w { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+.ship-wpn .p35-bl { color: var(--dim); font-weight: 600; }
+.evo-row.p35-out .ic, .evo-row.p35-out .evo-arrow, .evo-row.p35-out .evo-ic,
+.evo-row.p35-out .info > :not(.p35-pool) { opacity: .45; }
+.p35-pool { color: var(--ice); }
+.p35-pool b { color: #fff; }
+.p35-hint { color: var(--dim); font-style: normal; }
