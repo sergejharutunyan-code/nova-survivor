@@ -689,3 +689,19 @@ Scripted Playwright checks at 360×640 and 1280×800 (kept out of `tools/`), 0 c
 | Painted ships release their rotation frames on a ship switch | 5 ships flown with a paint: canvases 20.8 → 21.9 MB (before 20.8 → 41.3 MB) |
 | Texts: Decree, Reaper trade, "Respec · 10% fee", Board intro, `package.json` description | read in the Hangar, Upgrades and Board screenshots |
 
+### Verification (final build)
+
+| check | result |
+|---|---|
+| `node --check` on the 6 game scripts, `tools/shot.js` and `tools/bot/*.js` | pass |
+| `tools/shot.js` phone360 / phone / desktop | 0 errors, every Phase 3 layout check passes (victory buttons on screen included) |
+| `saves.js` / corrupt saves (garbage types, ladder shapes, claimed-not-done, migrated flags, nulls, NaN ladder) | 7/7 PASS / 6 fixtures, 0 errors, the second boot changes nothing |
+| `soak.js --waves 40 --ship S --purity`, 5 ships | PASS, 0 errors |
+| `soak.js --waves 60 --rung 10 --purity` | PASS, 0 errors (cleared at 40, max alive 205) |
+| `soak.js --waves 40 --mutator M --pool all --purity`, all 5 mutators | PASS, 0 errors |
+| `dailies.js` | PASS, 30 days × 4 saves |
+| `dpsbench.js` | PASS (1/60 vs 1/120 within 8%) |
+| scripted Threat 1 clear → Extract → Collect, then a second clear | victory card and results show 711 coins, Collect credits 711; the first-clear key +1 once (boss keys apart), +0 at Collect, after a reload and on the second clear (716 shown = 716 credited) |
+| double tap, victory kill, Permafrost, paint memory | as in the tables above, 0 errors |
+| `python3 build-standalone.py` → `nova-survivor.html` over `file://`, every other request aborted | boots (fonts inlined), Run Setup, Board, Upgrades, Hangar render, a Threat 2 Horde run starts; 0 requests aborted, 0 errors at 360×640 and 1280×800 |
+

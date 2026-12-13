@@ -172,7 +172,7 @@ spec `docs/phase2-weighted-picks.md`; details in `tools/bot/README.md`, "Phase 2
   Coins/min 626, coins per cleared run 9,224. `analyze.js` prints finale length per ultimate, and
   `tools/bot/dpsbench.js` (spec 8.3) is committed.
 
-## Phase 3 — Options over numbers  `[ ]`  (~2-3 months; core done 2026-12-12; the 20-hour unlock exit test waits for playtester logs)
+## Phase 3 — Options over numbers  `[x]`  (shipped 2026-12-13 after two adversarial reviews; the 20-hour unlock exit test waits for playtester `unlockLog` exports)
 
 - [x] 3.1 Ship rules: one rule-changing passive and a real trade-off per ship.
 - [x] 3.2 A **per-ship Threat ladder** of 10 rungs, unlocked by clearing the expedition. Each rung
@@ -183,6 +183,8 @@ spec `docs/phase2-weighted-picks.md`; details in `tools/bot/README.md`, "Phase 2
 - [x] 3.4 The coin shop sells options (charges, forks in the special-weapons menu), a respec, and a meta
       toggle for ladder runs.
 - [ ] Later: a salvage beacon that banks one module per run, sector mutators, cosmetics.
+- [ ] Ultimates balance: a mid bot with all 7 ultimates unlocked cleared 10-20% (n=10) vs ~90% without; the bands exclude
+      ultimates; investigate after Phase 3 ships.
 
 **Exit tests:** 5 ships × 10 rungs live. About 40 unlocks in the first 20 hours, roughly one per 30
 minutes (playtest logs).
@@ -200,12 +202,39 @@ minutes (playtest logs).
   Threat 1 pays 1.18x the coins per minute of Threat 0.
 - **Economy:** mid 618 coins/min and 9,036 per cleared run at Threat 0 (Phase 2: 626 / 9,224). The hard mutators pay about +10%
   (Horde +10%, Elite Hunt +9%, Big Game +6%; before: Horde +67%, Elite Hunt +122%), and Big Game clears 60% (was 35%).
+  Horde was retuned after the review (below).
 - **Unlock pacing (3.3, 3.4), a model:** `tools/bot/pacing.js` simulates 10 new players on 160 real bot runs: 45 unlocks in 20 hours,
   the 40th at 12.4 h, a median gap of 16 minutes and no gap over 121 minutes (spec prices gave 49 with a 7-hour empty tail).
   Options now cost variants 40,000, shop paints 50,000 and the Rack 5,200 / 10,000 / 16,000 / 26,000 coins. **The 20-hour exit
   test stays open** until 5 or more playtester `unlockLog` exports confirm it.
 - **No regressions:** Phase 2 gates pass (decision gap <= 90 s in 66/66 finale runs, top kill share 26%, Banish / Lock in 100% of
   runs); soaks, daily challenges, the DPS bench and the phone / desktop layout checks pass with 0 errors.
+
+**Review and fixes (2026-12-13; details in `tools/bot/README.md`, "Phase 3 review fixes", and the addendum at the top of the
+spec).** A code review and a UX review of the tuned build found 4 major and 18 minor issues. All are fixed:
+- **Midas Protocol × Horde:** the gold rush paid a flat bonus per kill, so Horde's 1.6× kills paid 1.6× the rush: a Midas pilot
+  earned +84% coins/min under Horde. The rush now pays × the mutator's per-kill coin factor, like every per-kill coin, and an
+  audit of every coin source found no other gap. The fix alone: +39%; with the Horde retune: −10% (n = 15 per arm).
+- **Permafrost** held any boss frozen for good from Lv4 (the finale Warden 100% of the time, 0 bullets fired). Bosses now freeze
+  for 30% of the duration and are then immune for 2 s: Permafrost 38% frozen, 300 of 480 bullets; Cryo Nova 72% → 22%.
+- **Horde** was easier than no mutator while paid as a hard one (+10% coins): mid clears 98% vs 88%, strong Threat 10 75% vs 33%.
+  Each kill now pays 38% less XP as well as coins (1.6× the kills had meant 1.6× the XP) and enemies keep more HP (×0.72 → ×0.8):
+  mid 80% vs 88% at +9% coins/min (median; n = 40 per arm), Threat 10 44% vs 38% (n = 80).
+- **UI and flow:** Run Setup and the Board describe each mutator; one ★ PURE rule drives the menu, Run Setup, the Loadout and the
+  run; the victory card keeps EXTRACT / CONTINUE on screen at 360×640 and shows the rung and mutator bonuses apart; the Board
+  toast after Collect is visible; Rack slots, variants, paints and the respec arm on the first tap and confirm on a second
+  (a double tap never buys); Escape and the Android back button close the top sheet first; the Loadout switches lock during a
+  run; the ladder grid has 28×30 cells and a caption; the Sovereign and Reaper texts are accurate.
+- **Nothing lost:** a clear survives an app kill on the victory screen (the next launch commits the whole run once, as Collect
+  would); level-up hands never repeat a card; Scrap Converter counts only the Rerolls that arrive; switching painted ships no
+  longer keeps every ship's sprite frames (+5 MB per ship → +0.3 MB).
+- **Verification (final build):** `node --check` on every script; `tools/shot.js` phone360 / phone / desktop with every Phase 3
+  layout check; `saves.js` 7/7 and 6 corrupt-save fixtures; soaks to wave 40 for each ship and each mutator and to wave 60 at
+  Threat 10 (purity probes pass); `dailies.js` (30 days × 4 saves) and `dpsbench.js`; a scripted Threat 1 clear (the coins shown
+  are the coins credited, the first-clear key arrives once); the double-tap, victory-kill, Permafrost and paint-memory checks;
+  the rebuilt `nova-survivor.html` offline over `file://`. All pass with 0 console errors.
+- **Still open:** the 20-hour unlock count (playtester logs); ultimates balance (above); Glass Hull pays the bot +25-33%
+  coins/min because it picks Bounty Uplink more often under it (tuner's note).
 
 ## Phase 4 — Real billing, analytics and a content calendar  `[ ]`  (~4-6 weeks, then ongoing)
 
