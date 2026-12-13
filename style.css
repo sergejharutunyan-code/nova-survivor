@@ -205,7 +205,7 @@ h2.danger{color:#ff6b78;text-shadow:0 0 24px rgba(255,77,94,.35);}
   box-shadow:inset 0 1px 0 var(--hilite);}
 .chip b{font-weight:700;letter-spacing:.02em;}
 .chip.big{font-size:16px;padding:7px 15px 7px 10px;}
-.chip.coin b{color:var(--coin);} .chip.gem b{color:var(--gem);} .chip.power b{color:var(--coin);} .chip.wave b{color:var(--amber);}
+.chip.coin b{color:var(--coin);} .chip.gem b{color:var(--gem);} .chip.key b{color:var(--amber-core);} .chip.power b{color:var(--coin);} .chip.wave b{color:var(--amber);}
 .chip .lbl{color:var(--dim);font-weight:500;text-transform:uppercase;font-size:.82em;letter-spacing:.1em;}
 .wallet{display:flex;gap:8px;align-items:center;}
 
@@ -1112,3 +1112,9 @@ h2 .go-sub{display:block;font-size:.46em;letter-spacing:.2em;color:var(--dim);fo
 /* codex: modules locked behind Board feats */
 .codex-mod.locked{color:var(--faint);background:rgba(255,255,255,.02);border:1px dashed var(--hair2);cursor:pointer;}
 .codex-lock{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:var(--faint);}
+
+/* ===== PHASE 3.5 · A: Store (no premium currency) ===== */
+.p35-link{display:inline-flex;align-items:center;min-height:32px;margin:2px 0 0;padding:4px 0;background:none;border:0;color:var(--ice);
+  font:inherit;font-size:12px;text-decoration:underline;text-underline-offset:3px;cursor:pointer;text-align:left;}
+.shop-item.p35-flash{animation:p35Flash 1.2s var(--ease) 1;}
+@keyframes p35Flash{0%,100%{box-shadow:none;}30%{box-shadow:0 0 0 2px var(--coin),0 0 18px rgba(245,196,81,.35);}}

@@ -41,7 +41,7 @@
       </div>
       <div id="waveBanner" class="wave-banner"></div>
       <!-- first-run controls hint (roadmap 1.5): game.js hides it on the first movement -->
-      <div id="ctrlHint" class="ctrl-hint hidden" aria-live="polite"><span class="ch-ico i" data-ico="target" data-size="22"></span><b><span class="hint-touch">Touch &amp; drag to steer</span><span class="hint-keys">Steer with WASD / arrows</span></b><small>Weapons fire on their own · grab the XP gems to level up</small></div>
+      <div id="ctrlHint" class="ctrl-hint hidden" aria-live="polite"><span class="ch-ico i" data-ico="target" data-size="22"></span><b><span class="hint-touch">Touch &amp; drag to steer</span><span class="hint-keys">Steer with WASD / arrows</span></b><small>Weapons fire on their own · grab the XP shards to level up</small></div>
       <button id="speedBtn" class="round-btn speed-btn" aria-label="Game speed">1x</button>
       <button id="pauseBtn" class="round-btn" aria-label="Pause"><span class="i" data-ico="pause"></span></button>
     </div>
@@ -52,7 +52,7 @@
         <div class="menu-callsign"><span class="mc-dot"></span>Nova Fleet</div>
         <div class="wallet">
           <span class="chip coin big"><span class="i" data-ico="coin" data-size="18"></span><b id="coinBal">0</b></span>
-          <span class="chip gem big"><span class="i" data-ico="gem" data-size="18"></span><b id="gemBal">0</b></span>
+          <span class="chip key big" title="Crate Keys"><span class="i" data-ico="cratekey" data-size="18"></span><b id="keyBal">0</b></span>
           <button id="settingsBtn" class="icon-btn" aria-label="Settings" title="Settings"><span class="i" data-ico="gear" data-size="18"></span></button>
         </div>
       </div>
@@ -90,7 +90,7 @@
             <button id="statsBtn" class="btn tile"><span class="i" data-ico="stats" data-size="20"></span><span class="t-label">Loadout</span><span class="t-sub">Stats · Records</span></button>
             <button id="metaBtn" class="btn tile"><span class="i" data-ico="upgrades" data-size="20"></span><span class="t-label">Upgrades</span><span class="t-sub">Permanent</span><span id="metaBadge" class="badge hidden">!</span></button>
           </div>
-          <button id="premiumBtn" class="btn gold store-bar"><span class="i" data-ico="store" data-size="20"></span><span class="sb-text"><span class="sb-label">Premium Store</span><span class="sb-sub">Passes · Speed · Crates · Gems</span></span><span class="sb-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 6l6 6-6 6"/></svg></span></button>
+          <button id="premiumBtn" class="btn gold store-bar"><span class="i" data-ico="store" data-size="20"></span><span class="sb-text"><span class="sb-label">Store</span><span class="sb-sub">Free coins · Crates · Passes</span></span><span class="sb-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 6l6 6-6 6"/></svg></span></button>
         </div>
         <p class="hint"><span class="hint-touch">Touch &amp; drag anywhere to steer</span><span class="hint-keys">WASD / arrow keys to steer</span> · weapons fire automatically</p>
       </div>
@@ -134,7 +134,6 @@
         <div><span>Kills</span><b id="goKills">0</b></div>
         <div><span>Coins earned</span><b id="goCoins">0</b></div>
       </div>
-      <button id="reviveBtn" class="btn gold big">REVIVE <span class="cost"><span class="i" data-ico="gem" data-size="14"></span> <b id="reviveCost">5</b></span><small id="reviveUsd" class="usd-eq rv-usd"></small></button>
       <button id="adReviveBtn" class="btn"><span class="i" data-ico="ad"></span> Free Revive <span class="cost">AD</span></button>
       <button id="adDoubleBtn" class="btn"><span class="i" data-ico="ad"></span> Double Coins <span class="cost">AD</span></button>
       <p id="reviveLeft" class="revive-left"></p>
@@ -170,7 +169,6 @@
         <h2><span class="i" data-ico="rocket"></span> Hangar</h2>
         <span class="wallet">
           <span class="chip coin"><span class="i" data-ico="coin" data-size="15"></span><b id="coinBal3">0</b></span>
-          <span class="chip gem"><span class="i" data-ico="gem" data-size="15"></span><b id="gemBal4">0</b></span>
         </span>
       </div>
       <p class="pane-sub">Each ship starts with its own weapon and flies differently.</p>
@@ -256,7 +254,7 @@
     <div id="goals" class="screen overlay hidden">
       <div class="shop-head">
         <h2><span class="i" data-ico="quests"></span> Missions</h2>
-        <span class="chip gem big"><span class="i" data-ico="gem" data-size="18"></span><b id="gemBal3">0</b></span>
+        <span class="chip coin big"><span class="i" data-ico="coin" data-size="18"></span><b id="coinBal4">0</b></span>
       </div>
       <div class="tabs">
         <button class="tab active" data-tab="chal">Daily <span class="badge tab-badge hidden" id="tabBadgeChal"></span></button>
@@ -283,15 +281,18 @@
       <button class="btn close" data-close="goals"><span class="i" data-ico="back" data-size="16"></span> Back</button>
     </div>
 
-    <!-- ===== Premium store (breadth, not power — store pivot v2) ===== -->
+    <!-- ===== Store (breadth, not power; Phase 3.5: no premium currency, rendered by p35RenderStore) ===== -->
     <div id="premiumshop" class="screen overlay hidden">
       <div class="shop-head">
-        <h2 class="gold-text"><span class="i" data-ico="gem"></span> Premium Store</h2>
-        <span class="chip gem big"><span class="i" data-ico="gem" data-size="18"></span><b id="gemBal2">0</b></span>
+        <h2 class="gold-text"><span class="i" data-ico="store"></span> Store</h2>
+        <span class="wallet">
+          <span class="chip coin"><span class="i" data-ico="coin" data-size="15"></span><b id="coinBal5">0</b></span>
+          <span class="chip key" title="Crate Keys"><span class="i" data-ico="cratekey" data-size="15"></span><b id="keyBal2">0</b></span>
+        </span>
       </div>
 
-      <h3 class="shop-section"><span class="i" data-ico="fastforward" data-size="15"></span> Speed &amp; Economy</h3>
-      <div id="p2wList" class="shop-list"></div>
+      <h3 class="shop-section"><span class="i" data-ico="ad" data-size="15"></span> Free coins</h3>
+      <div id="p35Free" class="shop-list"></div>
 
       <h3 class="shop-section"><span class="i" data-ico="chest" data-size="15"></span> Supply Crate · earn-only</h3>
       <div class="gacha">
@@ -306,9 +307,12 @@
         <p class="crate-note">Relics apply while "Deploy crate relics" is on (Loadout). Switch it off for a clean run.</p>
       </div>
 
-      <h3 class="shop-section"><span class="i" data-ico="store" data-size="15"></span> Passes &amp; Gems</h3>
+      <h3 class="shop-section"><span class="i" data-ico="fastforward" data-size="15"></span> Fast Forward</h3>
+      <div id="p2wList" class="shop-list"></div>
+
+      <h3 class="shop-section"><span class="i" data-ico="store" data-size="15"></span> Passes &amp; boosts</h3>
       <div id="iapList" class="shop-list"></div>
-      <p class="disclaimer">Purchases and ads are <b>simulated</b> in this build. Gem prices show an approximate real-money equivalent at the best gem-pack rate. See README for wiring real Google Play billing on Android.</p>
+      <p class="disclaimer">Purchases and ads are <b>simulated</b> in this build. NOVA has <b>no premium currency</b>: coins are earned by playing, and real money buys only the passes, speed and ×2 Coins above. No ship, weapon or power is ever sold.</p>
 
       <button class="btn close" data-close="premiumshop"><span class="i" data-ico="back" data-size="16"></span> Back</button>
     </div>

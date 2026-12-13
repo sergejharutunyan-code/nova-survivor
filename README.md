@@ -1,7 +1,7 @@
 # ⭐ NOVA SURVIVOR — Idle Galaxy Defender
 
 A hyper-addictive, **from-scratch** HTML5 auto-survivor (the Vampire Survivors / Survivor.io formula)
-with roguelite level-ups, meta progression, and a **fair, breadth-first premium store**
+with roguelite level-ups, meta progression, and a **fair, breadth-first store with no premium currency**
 (no paid power, no paid random items). The plan we follow is in [ROADMAP.md](ROADMAP.md).
 
 - **Zero art downloads** — every sprite is **generated procedurally** at startup and *pre-lit*
@@ -11,10 +11,11 @@ with roguelite level-ups, meta progression, and a **fair, breadth-first premium 
 ![NOVA SURVIVOR v2.0: main menu, a sector boss fight, and a Crimson Expanse wave](showcase.jpg)
 
 - **Touch-first** — floating joystick + auto-firing weapons (also playable with WASD/mouse).
-- **Built-in monetization hooks**: premium gems, gem packs, an Ad-free pass, a Supporter Pack, ships
-  priced as sidegrades, Fast Forward speeds and capped revives. Crates are **earn-only**, and their
-  odds are shown before every pull. The IAP "purchase" is simulated, and one hook
-  (`simulatedPurchase`) shows where real billing goes.
+- **Built-in monetization hooks**: an Ad-Free Pass, a Supporter Pack, ×2 Coins and a Fast Forward Pack
+  (the only things money buys), rewarded ads (free coins, a free revive, double coins) and one coin
+  currency for everything else. Every ship is earned with coins. Crates are **earn-only**, and their
+  odds are shown before every pull. Purchases are simulated, and one hook (`simulatedPurchase`) shows
+  where real billing goes.
 
 ```
 platform/
@@ -126,24 +127,25 @@ JS/CSS into **`nova-survivor.html`**, one fully-offline file you can open direct
 1. **Easy to start, impossible to stop** — one input (move), instant action, numbers fly everywhere.
 2. **Level-up every few seconds** — pick 1 of 3 roguelite cards (new weapons / stat boosts).
    Every pick can cost something: earned **Banish**, **Lock** and **Skip** charges, and **Rerolls**
-   paid with a reroll charge or run coins (escalating within a level-up, never gems). Aegis Orbs,
+   paid with a reroll charge or run coins (escalating within a level-up, never money). Aegis Orbs,
    Nova Pulse and Rail Beam **fork** at Lv 4 into one of two branches.
 3. **Weapon EVOLUTIONS** — max a weapon, own 3-4 stacks of its catalyst stat (some recipes also need
    a partner weapon), and the evolution shows up in a **sector or finale cache** (the codex tracks
    recipes as you discover them). It transforms the weapon into a far stronger form.
 4. **Death is progress** — every run banks 🪙 coins → permanent **Upgrades** (meta shop).
 5. **The wall** — difficulty escalates sector by sector (see the Sector Director above); a **boss every 10th wave**, plus a rare **mega-boss** on every 4th boss wave. You *can* push further with money.
-6. **A fair premium store** (v2.0 store pivot). 💎 gems buy **Fast Forward** speeds above real time,
-   ×2 coins forever, ships balanced as sidegrades, and up to one gem revive per run (card rerolls
-   use earned charges or run coins, never gems).
-   An **Ad-free pass** and a **Supporter Pack** are the money purchases. Nothing that raises combat
-   power is sold. **Supply crates** of permanent stat relics (Common → Mythic, 10-pull pity) open
+6. **A fair store with no premium currency** (v2.0 store pivot, v2.2). Coins are the only currency and
+   are earned by playing: they buy upgrades, ships (sidegrades), Hardpoints, ability levels and the
+   **Fast Forward** speeds above real time. Money buys only an **Ad-Free Pass**, a **Supporter Pack**
+   (the Starlight paints and a badge), **×2 Coins** and the **Fast Forward Pack**. Nothing that raises
+   combat power is sold. **Supply crates** of permanent stat relics (Common → Mythic, 10-pull pity) open
    only with **Crate Keys** earned from sector bosses, ultimates, day 7 of the login cycle and quest
    steps. The full odds are shown before every pull. Relics can be **toggled off**: a *clean* run means
    relics off and no paid boosts.
 7. **Come back tomorrow** — daily login streak (7-day escalating rewards), daily challenges,
-   and daily free-gem ads form the habit loop.
-8. **Missions, three tiers deep** — short-term, long-term, and identity goals, each paying gems.
+   and the daily Free Coins ad form the habit loop.
+8. **Missions, three tiers deep** — short-term, long-term, and identity goals, each paying coins that
+   grow with your run income.
 
 All progress saves to `localStorage`. Everything that affects a fight is earned in play; money buys
 convenience, breadth and support.
@@ -161,7 +163,7 @@ which makes enemy scaling far easier to tune and unlocks the **wave-skip** meta 
 - **A run is a 40-wave expedition (Phase 1a).** Sectors 1-4 end in sector bosses at waves 10/20/30;
   the **ultimate boss at wave 40 is the finale**. Beating it freezes the action, plays a short
   celebration and opens the **Expedition Complete** screen: run stats, a clear bonus (+10% of the
-  run's coins), a one-time **first-clear reward** (3 Crate Keys + 100 gems) and two choices:
+  run's coins), a one-time **first-clear reward** (3 Crate Keys + coins, at least 2,000) and two choices:
   **Extract** (bank everything) or **Continue into Endless** (wave 41+, today's scaling, an ultimate
   every 40 waves; the run ends on death or surrender as before). The HUD shows `WAVE 12 /40`, or
   `47 · ENDLESS`. Records: clears (total, clean, per ship), best clear time and fastest clear per
@@ -169,8 +171,7 @@ which makes enemy scaling far easier to tune and unlocks the **wave-skip** meta 
   (`extracted`, `endless`, `fell`, `surrender`).
 - **First session.** The first level-up comes at about 13 s at 1x (level 1 needs 8 XP), a controls
   hint shows until the first move, the first-ever boss kill pays a bonus Crate Key, the first run's
-  end tops coins up to afford a first Might level and puts a dot on Upgrades, and gem revives
-  stay hidden for the first two runs.
+  end tops coins up to afford a first Might level and puts a dot on Upgrades.
 - **Wave Skip (meta upgrade, coins).** A single tiered upgrade unlocks the **sector starts**
   (waves 11, 21, 31) for 150 / 550 / 2,000 coins, each **gated behind actually reaching that wave**
   (`save.maxWave`). A **start-wave selector** on the main menu lets you pick any unlocked start
@@ -196,8 +197,8 @@ out to a floor; specials enter rare and grow more common), tuned in `enemyTypeFo
 ### ⏩ Game speed
 
 **Real time (1×) is the free default.** Two free **Calm** speeds, 0.67× and 0.33×, suit players who
-want a slower pace or need it for accessibility. The premium **Fast Forward** tiers, 1.33× and 1.67×,
-are the only speeds sold, and you can **switch between owned speeds live** with the in-run speed button.
+want a slower pace or need it for accessibility. The **Fast Forward** tiers, 1.33× and 1.67×, are the
+only speeds sold (40,000 and 120,000 coins, or both in the Fast Forward Pack), and you can **switch between owned speeds live** with the in-run speed button.
 Everything scales off `gameSpeedMult()` (`SPEEDS`). Knockback and drift decay over time, not per
 frame, so physics feels the same at every speed and frame rate. A single `COIN_YIELD` constant keeps
 coins per *real* minute at 1× equal to what the old ⅓-speed default paid; the bot measured +2% over
@@ -294,8 +295,8 @@ Aegis Orbs also need Aegis Shield), and the evolution is offered in the next sec
 
 Five ships in the **Hangar**, each with its own starting weapon and stat trade-offs:
 Vanguard (free, balanced) · Reaper (800 🪙, glass cannon) · Bastion (2,500 🪙, tank) ·
-Specter (800 💎, fast crit) · Sovereign (1,500 💎, command flagship). Since Phase 3 each ship also
-has a rule (see below), so the gem ships are sidegrades, not upgrades.
+Specter (24,000 🪙, fast crit) · Sovereign (60,000 🪙, command flagship). Since Phase 3 each ship also
+has a rule (see below), so the later ships are sidegrades, not upgrades.
 
 ### 🎚 Options over numbers (Phase 3)
 
@@ -343,7 +344,7 @@ Built to match what's working in the survivors-like market:
   unlock" is what keeps D7+ retention alive.
 - **Rewarded ads** are roughly a third of revenue for top mobile survivors-likes (Survivor.io runs
   ~65/35 IAP/ads). This build ships three standard placements: free revive, double-coins on the
-  results screen, and daily free gems in the shop (all simulated, one hook to make real).
+  results screen, and daily free coins in the Store (all simulated, one hook to make real).
 - **Daily login streaks** + daily challenges are the standard habit layer.
 - Deliberately **no energy system** and no hard paywall — the two loudest churn complaints in
   player reviews of the genre leader.
@@ -395,29 +396,35 @@ above). Without it the game never sees the button and Android's default applies 
 
 ---
 
-## 💳 Wiring REAL in-app purchases (Google Play Billing)
+## 💳 The Store and real purchases
 
-Right now buying gems is **simulated**. To make it real on Android:
+**No premium currency.** NOVA has one currency, coins, earned by playing. Real money buys only an
+Ad-Free Pass, a Supporter Pack, ×2 Coins and Fast Forward speeds above real time. No ship, weapon,
+ability or power is ever sold, and nothing random is sold.
 
-1. Add the official billing plugin:
-   ```powershell
-   npm install @capacitor-community/in-app-purchases
-   npx cap sync android
-   ```
-2. Create your gem products (e.g. `gems_50`, `gems_300`, …) in the **Google Play Console**.
-3. In [game.js](game.js), find the comment **`=== REAL BILLING HOOK ===`** inside `renderIAP()` and
-   replace the simulated grant with a real purchase + server/receipt validation, e.g.:
-   ```js
-   // pseudo-code
-   const result = await InAppPurchases.purchase({ productId: d.productId });
-   if (result.verified) { save.gems += d.gems; persist(); refreshWallet(); }
-   ```
-4. **Always validate receipts server-side** before granting currency to prevent tampering
-   (client `localStorage` is trivially editable — fine for a demo, not for real money).
+| Product | List price (USD) | Grants |
+|---|---|---|
+| Ad-Free Pass | 3.99 | every rewarded-ad button gives its reward at once, with no ad |
+| Supporter Pack | 4.99 (0.99 as an upgrade for Ad-Free owners) | the Ad-Free Pass, the Starlight paint for every ship and a menu badge |
+| ×2 Coins, forever | 2.99 | double coins; a Loadout switch turns it off for clean runs |
+| Fast Forward Pack | 2.99 | both speeds above real time (1.33× and 1.67×; also sold for coins) |
+
+Free Coins (3 rewarded ads a day) and every reward clock pay **gem-equivalents** in coins that scale
+with your reference run income (`p35Coins`). Play sets local prices per country (check them in the Play
+Console). Purchases are **simulated** by `simulatedPurchase()` in [game.js](game.js) (`=== REAL BILLING
+HOOK ===`). Real billing comes with ROADMAP 4.1: a provider-agnostic purchase layer with simulated
+providers, an entitlement ledger, restore and refund handling, and a guide for RevenueCat or our own
+validator. Until then, do not wire a billing plugin straight into the grant: entitlements need
+server-side receipt validation (client `localStorage` is trivially editable).
+
+Saves from 2.1 or earlier convert once on the first 2.2 boot: 1 gem = 120 coins, an owned Specter or
+Sovereign also credits the gems it cost (96,000 / 180,000 coins, the ship stays yours), and Supporter
+owners get the Starlight paints. The untouched pre-2.2 save is kept under the localStorage key
+`nova_survivor_save_pre35_backup`, and a one-time notice lists what changed.
 
 ## 📺 Wiring REAL rewarded ads (AdMob)
 
-The three rewarded-ad placements (free revive, double coins, daily free gems) are **simulated** by
+The three rewarded-ad placements (free revive, double coins, daily Free Coins) are **simulated** by
 `playRewardedAd()` in [game.js](game.js) — find the comment **`=== REAL AD HOOK ===`**. To make
 them real on Android:
 
@@ -440,7 +447,7 @@ Keep the grant inside the reward callback so closing the ad early grants nothing
 | Weapon evolutions (pairings, multipliers) | `WEAPONS` `evolve:{…}`, `rollCards()`, `fireWeapon()` |
 | Pilot ships (roster, costs, perks) | `SHIPS`, `baseStats()`, sprite palettes in [sprites.js](sprites.js) `SHIP_PALS` |
 | Daily login rewards | `LOGIN_REWARDS`, `loginDayIndex()` |
-| Rewarded-ad placements | `playRewardedAd()`, `FREE_GEMS_PER_DAY`, game-over buttons |
+| Rewarded-ad placements | `playRewardedAd()`, `P35_AD_PER_DAY` / `P35_AD_GE` (Free Coins), game-over buttons |
 | Level-up stat cards | `STAT_UPS` |
 | Enemy types & behaviors | `E_DEF`, `enemyTypeFor()`, `killEnemy()` |
 | Wave engine (timing, boss waves) | `WAVE_TIME`, `BOSS_EVERY`, `updateWaves()`, `advanceWave()` |
@@ -450,7 +457,7 @@ Keep the grant inside the reward callback so closing the ad early grants nothing
 | Debut call-outs & wave banner | `THREAT_INFO`, `announceWave()` |
 | Ultimate bosses (roster, attacks, combos) | `ULTRA_BOSSES`, `updateUltraAttack()`, `ultraComboFor()`, `NORMAL_PER_ULTIMATE` |
 | Boss cadence | `BOSS_EVERY` (every Nth wave is a boss wave) |
-| Game speed (free 1× default, Calm and Fast Forward tiers) | `SPEEDS`, `gameSpeedMult()`, `cycleGameSpeed()`, `P2W_DEFS` `speedPlus` |
+| Game speed (free 1× default, Calm and Fast Forward tiers) | `SPEEDS`, `gameSpeedMult()`, `cycleGameSpeed()`, `P35_FF_PRICE` (`p2w.speedPlus`) |
 | Coin yield per real minute | `COIN_YIELD` |
 | Knockback + enemy mass | `WEAPONS` `kb`, `KB_BASE`, `E_DEF` `mass`, `dealDamage()`, STAT_UP `knock` |
 | Aegis Shield | `updateShield()`, `shieldArc()`, `hurtPlayer()` |
@@ -462,11 +469,10 @@ Keep the grant inside the reward callback so closing the ad early grants nothing
 | Save versioning and migration | `SAVE_KEY` (v2), `migrateSave()`, backup key `nova_survivor_save_v1_backup` |
 | Headless test bot (balance, dailies, soak, knockback) | [tools/bot/](tools/bot/) |
 | Meta (coin) shop | `META_DEFS` |
-| Premium store (Fast Forward, ×2 coins, passes) | `P2W_DEFS`, `simulatedPurchase()` |
-| IAP gem packs | `IAP_DEFS` |
+| Store (Free Coins, Fast Forward, passes, ×2 Coins) | `p35RenderStore()`, `PASS_DEFS`, `P35_BOOSTS`, `P35_FF_PRICE`, `simulatedPurchase()` |
 | Supply crate (earn-only keys, odds, pity) | `GACHA`, `CRATE_PITY`, `doPull()`, `save.crateKeys` |
 | Revive limits | `REVIVE_CAP` |
-| Starting gems / economy | `DEFAULT_SAVE` |
+| Starting save / economy | `DEFAULT_SAVE` (no gems since 2.2) |
 | Lifetime quest tracks (chains, gates, ultimate unlocks) | `QUEST_FIELDS`, `questSteps()` |
 | Daily challenges (pool, difficulty creep) | `CHAL_POOL`, `genDailyChallenges()` |
 | Mastery challenges (weapon & ship achievements) | `MASTERY_DEFS`, `renderMastery()`, per-ship tracking in `commitRun()` |
