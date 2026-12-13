@@ -1,5 +1,33 @@
 # Phase 3 spec: options over numbers
 
+> **Tuned values and review changes (read this first).** The body below is the spec as written before tuning; it is
+> kept as the design record. What shipped differs in these places. Current values: `game.js` (README "Phase 3 knobs");
+> measurements: `tools/bot/README.md` ("Phase 3 tuning" and "Phase 3 review fixes").
+>
+> **Tuning (c9223bf).** One Gun Short: weapon amplifiers, Reinforce and Nanobots count once (`SHIP_RULES.reaper.statOnce`);
+> Homing Swarm damage 14 → 13. Prices for the 9.4 pacing: variants 5,000 → 40,000, shop paints 3,000 → 50,000, Charge Rack
+> 5,200 / 10,000 / 16,000 / 26,000. Mutators: Big Game `xpK` 1.6, Horde `coinPerKillK` 0.625, Elite Hunt `eliteCoinK`
+> 3 → 1/3, Elite Hunt and Big Game `coin` 0.10. `LADDER.hpStep` stays 1.14 and `twinHpK` 0.6 (no retune was needed).
+>
+> **Review fixes (after two adversarial reviews).**
+> - Midas Protocol's gold rush pays × the mutator's per-kill coin factor (`coinPerKillK`), like every per-kill coin.
+> - Cryo Nova and Permafrost: bosses freeze for 30% of the duration, then stay immune for 2 s (`BOSS_FREEZE`,
+>   `freezeEnemy()`). Permafrost no longer holds a boss frozen for good; both texts say "Bosses resist".
+> - Horde: HORDE_RETUNE_LINE
+> - Mutators explain themselves: Run Setup shows the selected (or tapped locked) mutator's rules under the chips, a locked
+>   chip names its Board feat, tier and condition, and Board reward chips carry a one-line description.
+> - One ★ PURE rule (`p3PureState`: meta off, clean loadout, Wave 1, no mutator) drives the menu chip, Run Setup, the
+>   Loadout and the run. A struck chip says what is missing.
+> - Decree reads "No base Reroll or Skip (Charge Rack slots still add theirs)"; the Reaper trade line is "5 weapon slots."
+> - The victory card shows the rung and the mutator coin bonus on separate rows and keeps EXTRACT / CONTINUE on screen. A clear
+>   survives an app kill on the victory screen: `pendingRun` holds the whole run and the next launch commits it through
+>   Collect's functions (run log, battle log, lifetime stats, Board feats), once.
+> - Purchases (Rack slots, variants, shop paints, respec) arm on the first tap and confirm 0.35-2.5 s later. Respec reads
+>   "10% fee". Level-up hands never repeat a card. Scrap Converter counts only Rerolls that arrive.
+> - Loadout: the switches lock during a run ("Change between runs"), the ladder grid and PURE switch appear with the rung
+>   row, and a tapped cell's detail sits in a caption under the grid. Escape and the Android back button close the
+>   topmost sheet first (`@capacitor/app`).
+
 Implementation spec for roadmap items 3.1 to 3.4 ([ROADMAP.md](../ROADMAP.md), Phase 3). It builds on the Phase 2
 systems in [phase2-weighted-picks.md](phase2-weighted-picks.md): charges, caches, modules, forks and run log v2.
 

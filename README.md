@@ -294,7 +294,45 @@ Aegis Orbs also need Aegis Shield), and the evolution is offered in the next sec
 
 Five ships in the **Hangar**, each with its own starting weapon and stat trade-offs:
 Vanguard (free, balanced) · Reaper (800 🪙, glass cannon) · Bastion (2,500 🪙, tank) ·
-Specter (800 💎, fast crit) · Sovereign (1,500 💎, +10% everything).
+Specter (800 💎, fast crit) · Sovereign (1,500 💎, command flagship). Since Phase 3 each ship also
+has a rule (see below), so the gem ships are sidegrades, not upgrades.
+
+### 🎚 Options over numbers (Phase 3)
+
+After the first expedition clear, progress widens instead of inflating stats
+([spec](docs/phase3-options-over-numbers.md)):
+
+- **Ship rules.** Each ship has one rule-changing passive and a real trade-off, shown in the Hangar
+  and the Loadout. Vanguard *Quartermaster*: +1 of every charge, charges cap at 7. Reaper *One Gun
+  Short*: stat cards count double, 5 weapon slots. Bastion *Bulwark Core*: orbs deal +10% damage per
+  100 max HP, all damage −15%. Specter *Keen Edge*: each 1% crit chance adds +2% crit damage,
+  non-crit hits −10%. Sovereign *Decree*: 4 cards per level-up, no base Reroll or Skip, coin
+  rerolls cost double.
+- **Threat ladder.** Each ship has 10 Threat rungs; clearing a rung opens the next. A rung changes
+  the fight, not just the numbers: earlier elite affixes, boss escorts, one fewer starting charge,
+  Elite Surge waves, two-card hands, tougher sector bosses and, at Threat 10, two ultimates at once
+  in the finale. Each rung pays +15% coins. The first clear of a rung gives a Crate Key, and
+  Threats 3 and 10 give a paint. Pick the rung on the menu row or in **Run Setup**. The Loadout
+  shows the 5 × 10 grid (tap a cell for its rules).
+- **★ PURE runs.** Switch coin upgrades and relics off (Run Setup or Loadout). With ×2 Coins off, a
+  Wave 1 start and no mutator, a clear adds a star to the grid. The menu, Run Setup and Loadout use
+  the same rule and name what is missing ("PURE needs Wave 1 · no mutator").
+- **Mutators.** One-run rule sets in Run Setup, each unlocked by a Board feat: Horde, Glass Hull,
+  Elite Hunt and Big Game (+10% coins each) and Wild Draft. A mutator run never advances the ladder.
+- **The Board** (Missions → Board): 22 feats in 4 tiers unlock content, not power: modules,
+  trade-off cards, mutators and paints. A tier opens after 3 feats of the tier before it, and its
+  feats start counting then. Feats never expire.
+- **Coin options** (Upgrades, Hangar): the **Charge Rack** (+1 starting charge of one type per slot),
+  a **respec** of the coin upgrades (exact refund; the first is free, then a 10% fee), one
+  **variant** per ultimate weapon (switch freely between runs) and shop **paints**. Every purchase
+  arms on the first tap ("Tap again") and confirms on a second tap 0.35-2.5 s later, so a double
+  tap never buys.
+- **Nothing lost.** A clear survives an app kill on the victory screen: the next launch commits it
+  exactly as Collect would (coins, records, run log, Board feats). Escape, and the Android back
+  button, close the open sheet first, then pause or resume a run.
+
+The knobs for all of this are in the [tuning table](#-tuning-knobs-all-in-gamejs) (Phase 3 rows at the
+end); measured results are in [ROADMAP.md](ROADMAP.md) and [tools/bot/README.md](tools/bot/README.md).
 
 ### 📈 Why these features (market notes, mid-2026)
 
@@ -319,8 +357,8 @@ Capacitor wraps these exact web files into a native Android app with no rewrite.
 **Prerequisites:** Node.js, Android Studio (with an SDK + emulator or a device), JDK 17.
 
 ```powershell
-# 1. init node + capacitor (in this folder)
-npm install @capacitor/core @capacitor/cli @capacitor/android
+# 1. init node + capacitor (in this folder); @capacitor/app gives the game the hardware back button
+npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/app
 
 # 2. (capacitor.config.json is already provided — webDir is ".")
 npx cap add android          # creates the /android Gradle project
@@ -345,6 +383,11 @@ The web build also ships a PWA `manifest.json`, favicon, and an animated in-app 
 
 > Tip: the game already sets `viewport-fit=cover`, `touch-action:none`, and safe-area insets, so it
 > fills the screen edge-to-edge and ignores pinch-zoom inside the webview.
+
+**Android back button.** The game listens for it through the `@capacitor/app` plugin: back closes the
+open sheet (Run Setup, Loadout, Missions, Settings, …), pauses or resumes a run, and on the bare main
+menu sends the app to the background. Install the plugin **before** `npx cap sync android` (step 1
+above). Without it the game never sees the button and Android's default applies (the app exits).
 
 ### Alternative wrappers
 - **PWABuilder / TWA** — host the files on HTTPS, add a `manifest.json`, generate a Play package.
@@ -433,6 +476,26 @@ Keep the grant inside the reward callback so closing the ad early grants nothing
 | Visual effects | [fx.js](fx.js) (`FX.explosion`, `FX.drawBolt`, …) |
 | UI icons (add/restyle) | [icons.js](icons.js) `P` map + `.ic-<name>` colors in CSS |
 | Theme (colors, fonts, glass) | [style.css](style.css) `:root` tokens (`--font-display`, `--font-text`, …) |
+
+**Phase 3 knobs** (options over numbers; values as shipped):
+
+| What | Where in `game.js` | Value |
+|------|-------|-------|
+| Threat ladder: per-rung steps | `LADDER` `hpStep`, `dmgStep`, `rateStep`, `coinStep`, `xpStep`; `ladderParams()` | enemy HP ×1.14 per rung (compounding); damage +9%, spawn rate +3%, coins +15%, XP +3% per rung |
+| Threat ladder: composition | `LADDER` `affixFloor`, `escortN`, `addsFill`, `addsRamp`, `surgeK`, `surgeChance`, `bossHpK`, `bossCdK`, `twinHpK`; `RUNG_TEXT` | affixes 8 waves early from Threat 2 (16 from Threat 9); 2 Brute escorts from Threat 3; boss-wave adds while the field is under 55% of the cap, ×1.6; Elite Surge 25% elites; sector bosses HP ×1.25, cooldowns ×0.8 from Threat 8; twin-finale HP ×0.6 each |
+| Threat ladder: rewards | `LADDER` `keyFirstClear`, `paintRungs`; `p3OnClear()` | 1 Crate Key per first clear; paints at Threat 3 and 10 |
+| Ship rules | `SHIP_RULES` (`chargeStart`, `chargeCap`, `statStep`, `statOnce`, `slotCap`, `orbHpK`, `critPerCrit`, `nonCrit`, `handDelta`, `rerollK`) | Vanguard +1 each charge, cap 7 · Reaper stat cards ×2 (amplifiers, Reinforce, Nanobots once), 5 slots · Bastion orbs +10% per 100 max HP, damage ×0.85 · Specter +2% crit damage per 1% crit, non-crits ×0.9 · Sovereign +1 card, −1 Reroll and Skip, coin rerolls ×2 |
+| Mutators | `P3_MUTATORS` `params`, `coin`; `p3bMutatorParams()` | Horde spawn rate ×1.6, HP ×0.72, coins and XP per kill ×0.625 · Glass Hull max HP ×0.5, damage ×1.25 · Elite Hunt affixes 14 waves early, elites ×2, elite coins ×1/3 · Big Game spawn rate ×0.6, HP ×1.7, damage ×1.25, coins and XP per kill ×1.6 · Wild Draft +1 card, unweighted · coin bonus +10% (Wild Draft 0) |
+| ★ PURE rule | `p3PureState()`, `p3PureNext()` | coin upgrades and relics off + clean loadout (×2 Coins off) + Wave 1 + no mutator |
+| Board | `FEATS`, `BOARD_TIERS`, `p3bFeatsMet()` | 22 feats in 4 tiers; 3 feats open the next tier |
+| Charge Rack | `RACK_PRICES`, `CHARGE_CAP` | 5,200 / 10,000 / 16,000 / 26,000 coins; charges cap at 5 per type (Vanguard 7) |
+| Respec | `RESPEC_FEE`, `respecQuote()` | exact refund of the coins paid; first free, then a 10% fee |
+| Variants | `P3_VARIANTS`, `VARIANT_PRICE` | 7 (one per ultimate), 40,000 coins each |
+| Paints | `P3_PAINTS`, `P3_PAINT_ORDER`, `PAINT_PRICE` | 5 per ship (base, Board, shop, Threat 3, Threat 10); shop paint 50,000 coins |
+| Boss freeze resistance (Cryo Nova, Permafrost) | `BOSS_FREEZE`, `freezeEnemy()` | bosses freeze for 30% of the duration, then 2 s immune after thawing |
+| Purchase confirm | `ARM_GUARD_MS`, `SKIP_ARM_MS`, `p3bArmTap()` | a second tap 350-2,500 ms after the first confirms |
+| Victory-screen safety bank | `expPendingRun()`, `expBankPending()`, `save.pendingRun` | the clear is committed like Collect at the next launch |
+| Escape / Android back | `closeTopSheet()`, `wireBackButton()` | topmost sheet first, then pause / resume |
 
 Reset your save anytime from the browser console:
 ```js
