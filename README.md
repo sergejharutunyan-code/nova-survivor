@@ -214,11 +214,12 @@ The **Missions** screen (was "Goals") has three tabs, each a different reward ca
 | 2 | **Lifetime** | Chained quest tracks (`QUEST_FIELDS`) accumulating lifetime stats; each track ends in an **ability** unlock (equipped in Loadout, never a card) | Never |
 | 3 | **Mastery** | One-time achievements bound to specific **weapons & ships** | Never |
 
-**Mastery** (the new tier) is split between the two identity systems players invest in:
-- *Weapon* — evolve each of the 6 weapons (12💎 each), plus **Master of Arms** for evolving all 6 (60💎).
-- *Hangar* — **Full Hangar** (own all 5 ships, 50💎) plus a signature challenge per ship that
+**Mastery** (the new tier) is split between the two identity systems players invest in (rewards in
+gem-equivalents, **ge**, paid in coins since 2.2: about 100 coins per ge at a mid player's run income):
+- *Weapon* — evolve each of the 6 weapons (12 ge each), plus **Master of Arms** for evolving all 6 (60 ge).
+- *Hangar* — **Full Hangar** (own all 5 ships, 50 ge) plus a signature challenge per ship that
   rewards how that ship actually plays: Vanguard lifetime kills, Reaper run-level, Bastion survival
-  time, Specter lifetime kills, Sovereign total runs (15–18💎 each).
+  time, Specter lifetime kills, Sovereign total runs (15–18 ge each).
 
 Mastery progress is lifetime: evolutions record the instant they happen, per-ship stats commit at
 run-end (`commitRun`). The menu/pause badge counts claimable items across all three tiers.
@@ -267,6 +268,14 @@ Aegis Orbs also need Aegis Shield), and the evolution is offered in the next sec
   pool or unlocked abilities can't fill the slot yet. Saves from before 2.2 keep 6 + 6 (all four
   weapon/passive rows owned). The weapon and passive caps act in runs through the Phase 3.5 · B
   card rules; ability slots act at once.
+- **Ships bring weapons** (2.2): level-ups deal the weapons your owned ships bring. The Vanguard
+  brings the Plasma Blaster, Nova Pulse and Aegis Shield; every other ship adds its signature weapon
+  (Scatter Cannon, Aegis Orbs, Homing Swarm, Rail Beam) to the runs of every ship you fly. The Hangar
+  shows what a ship brings before you buy it, and an evolution codex row names the ship that adds a
+  missing weapon. Saves from before 2.2 keep all 7 weapons.
+- **One currency** (2.2): gems are gone. Ships, Hardpoints, ability levels and every option cost coins
+  earned by playing, and the reward clocks (login days, dailies, quests, mastery, Free Coins, the first
+  clear) pay coins that grow with your run income. See [the Store](#-the-store-and-real-purchases).
 
 ### 🪙 Economy & quality-of-life
 
@@ -274,8 +283,8 @@ Aegis Orbs also need Aegis Shield), and the evolution is offered in the next sec
   with **×1 / ×10 / ×100 / MAX**.
 - **Exponential XP curve** (`xpForLevel`) so leveling decelerates the higher you climb; a **skipped
   wave** banks 70% of the average XP you actually earned in that wave.
-- **Reroll** cost escalates each consecutive use within a level (1 → 2 → 4 → 8 💎); when only filler
-  cards remain you can **auto-pick** them.
+- **Reroll** spends a Reroll charge, else coins: the coin price doubles with each reroll in the same
+  level-up and scales with the wave. When only filler cards remain you can **auto-pick** them.
 - **Supply crates** open with earned keys in **×1 / ×10** pulls, with odds and pity shown first.
   **Per-tab Mission badges** show which of Daily, Lifetime or Mastery has something to claim.
 - **Fair dailies.** Daily-challenge targets follow your own records, they don't compound day after day,
@@ -526,6 +535,14 @@ Keep the grant inside the reward callback so closing the ad early grants nothing
 | Ship-bound weapon pool | `P35_SHIP_WEAPONS`, `p35InPool()` | Vanguard: Blaster, Nova Pulse, Aegis Shield · Reaper: Scatter · Bastion: Orbs · Specter: Swarm · Sovereign: Rail Beam |
 | Ship prices | `SHIPS` (A14 patch in the Phase 3.5 region) | Reaper 800, Bastion 2,500, Specter 24,000, Sovereign 60,000 coins |
 | Purchase confirm threshold | `P35_ARM_MIN` | coin purchases of 5,000+ arm on the first tap |
+| Gem conversion (2.1 saves) | `P35_R`, `P35_GEM_SHIPS` | 1 gem = 120 coins (the tuner may raise it, never lower it); an owned Specter / Sovereign credits 800 / 1,500 gems |
+| Reward clocks pay coins | `p35Coins()`, `P35_GE_K`, `P35_GE_FLOOR` | gem-equivalents (ge) × max(8, 0.0125 × reference income), rounded to 10 (100 coins per ge at a reference of 8,000) |
+| Reference run income | `P35_REF_MIN`, `P35_REF_MAX`, `p35OnRunLogged()`, `save.p35.ref` | ref = 0.8 · ref + 0.2 · the run's base coins (runs of 3+ waves, no ×2 or ad double), clamped 400-25,000; a new save starts at 400 |
+| Clock rewards in ge | `LOGIN_REWARDS`, `FIRST_CLEAR`, daily / quest / mastery `reward` | login 4 / 5 / 8 / 8 / 12 / 12 / 30 (days 1 / 3 / 5 never under 50 / 120 / 250 coins; day 7 adds a Crate Key); dailies 10-14; first clear 100 ge (at least 2,000 coins) + 3 keys |
+| Free Coins | `P35_AD_PER_DAY`, `P35_AD_GE`, `save.p35.ad` | 3 a day × 5 ge (Ad-Free owners skip the ad) |
+| Fast Forward for coins | `P35_FF_PRICE` | 1.33× 40,000 coins, then 1.67× 120,000 coins (or the Fast Forward Pack) |
+| Store products | `P35_BOOSTS`, `p35RenderStore()` | ×2 Coins 2.99, Fast Forward Pack 2.99 (USD list prices; Ad-Free and Supporter as in the Store section) |
+| Later conversions (2.1 downgrade) | `P35_LATE_MAX`, `save.p35.late` | gems a 2.1 build wrote after 2.2 convert on the next boot at the same rate, no notice; the last 20 kept |
 
 Reset your save anytime from the browser console:
 ```js
