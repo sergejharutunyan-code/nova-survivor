@@ -7,7 +7,14 @@
 //   [--mutator ID] (forced through NOVA.p3b.setMutator(ID, true)) [--rack N] (racks the first N of reroll, banish, lock, skip)
 //   [--variants on] (every ultimate variant selected) [--ults goldrush,cryo] (the pilot owns exactly these ultimates; default: the
 //   save's own, i.e. none on a fresh bot save; --ults all = the 7) [--ultPolicy normal|eager|decline|fit|sixth] (the bot's ultimate picks, README
-//   "Ultimates balance")
+//   "Ultimates balance"). Phase 3.5: --ults only unlocks (abilities are equipped, never dealt); --ultPolicy has no cards left to judge.
+//   Phase 3.5 · A (spec 12.1), applied through NOVA.p35.give / equip / level before #playBtn:
+//   [--fleet a,b,c] (owned ships: they set the weapon pool; the flown --ship is always owned; the spec's --ships, renamed because
+//   batch.js sweeps --ships) [--wpool own|all] (the weapon pool: the owned ships' weapons, or all 7 as a grandfathered 2.1 save;
+//   the spec's --pool, renamed because --pool is B's module pool) [--hp w,p,a] (Hardpoint tiers 0-2) [--abil meteor:6,chrono:3]
+//   (equipped in this slot order at these levels; ability slots rise to fit unless --hp is given; --abil all = Meteor, Tempest,
+//   Singularity at Lv 10). --profile fresh35 | early35 | mid35 | late35 | strong35 | vet35 | solo:<k>:<L> (or solo-<k>-<L>) are
+//   the 12.1 presets (meta lvN + fleet + pool + Hardpoints + abilities); the flags above override a preset's part.
 // Steps the actual update loop (NOVA.step) tick by tick with an in-page bot (bot-inpage.js).
 // Defaults: --root = this repository, --out = tools/bot/runs/run-<profile>-s<seed>.json. See README.md.
 'use strict';
@@ -37,8 +44,31 @@ const ultPolicy = ['normal', 'eager', 'decline', 'fit', 'sixth'].includes(args.u
 const out = args.out || path.join(__dirname, 'runs', `run-${profile}-s${seed}${rung != null ? '-r' + rung : ''}${mutator ? '-' + mutator : ''}.json`);
 fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true });
 const vp = args.vp === 'desktop' ? { width: 1280, height: 800 } : { width: 430, height: 880 };
-const LV = /^lv\d+$/.test(profile) ? +profile.slice(2) : { fresh: 0, mid: 15, strong: 40 }[profile];   // coin meta-upgrade level on every track
-if (LV == null) { console.error('unknown --profile ' + profile + ' (fresh|mid|strong|lvN)'); process.exit(2); }
+// Phase 3.5 · A: the 12.1 profiles. fleet = owned ships (pool sizes 3 / 4 / 5 / 7), hp = [w, p, a], abil = [[key, level], ...] in slot order
+const SHIPS5 = ['vanguard', 'reaper', 'bastion', 'specter', 'sovereign'];
+const P35_PROFILES = {
+  fresh35:  { lv: 0,  fleet: ['vanguard'], wpool: 'own', hp: [0, 0, 0], abil: [] },
+  early35:  { lv: 6,  fleet: ['vanguard', 'reaper'], wpool: 'own', hp: [0, 1, 0], abil: [['tempest', 2]] },
+  mid35:    { lv: 15, fleet: ['vanguard', 'reaper', 'bastion'], wpool: 'own', hp: [1, 1, 1], abil: [['tempest', 4], ['chrono', 3]] },
+  late35:   { lv: 25, fleet: SHIPS5, wpool: 'own', hp: [2, 2, 2], abil: [['meteor', 8], ['tempest', 8], ['chrono', 6]] },
+  strong35: { lv: 40, fleet: SHIPS5, wpool: 'own', hp: [2, 2, 2], abil: [['meteor', 10], ['tempest', 10], ['singularity', 10]] },
+  vet35:    { lv: 15, fleet: ['vanguard'], wpool: 'all', hp: [2, 2, 0], abil: [['tempest', 1]] },
+};
+const soloM = /^solo[:-]([a-z]+)[:-](\d+)$/.exec(profile);
+const preset = P35_PROFILES[profile] || (soloM ? Object.assign({}, P35_PROFILES.mid35, { abil: [[soloM[1], +soloM[2]]] }) : null);
+const LV = preset ? preset.lv : /^lv\d+$/.test(profile) ? +profile.slice(2) : { fresh: 0, mid: 15, strong: 40 }[profile];   // coin meta-upgrade level on every track
+if (LV == null) { console.error('unknown --profile ' + profile + ' (fresh|mid|strong|lvN|fresh35|early35|mid35|late35|strong35|vet35|solo:<k>:<L>)'); process.exit(2); }
+const ABIL_ALL = [['meteor', 10], ['tempest', 10], ['singularity', 10]];   // --abil all (spec 13.6: the soak loadout)
+const parseAbil = (v) => v === 'all' ? ABIL_ALL.map(a => a.slice()) : String(v).split(',').filter(Boolean).map(x => { const [k, L] = x.split(':'); return [k, Math.max(1, Math.min(10, +L || 1))]; });
+const hpFlag = typeof args.hp === 'string' ? args.hp.split(',').map(x => Math.max(0, Math.min(2, +x | 0))) : null;
+const p35 = {                                       // what the 2.2 save holds for this run (the run file's p35 block)
+  fleet: typeof args.fleet === 'string' ? args.fleet.split(',').filter(Boolean) : preset ? preset.fleet.slice() : [],
+  wpool: args.wpool === 'all' || args.wpool === 'own' ? args.wpool : preset ? preset.wpool : 'own',
+  abil: typeof args.abil === 'string' ? parseAbil(args.abil) : preset ? preset.abil.map(a => a.slice()) : [],
+};
+p35.hp = hpFlag ? [hpFlag[0] | 0, hpFlag[1] | 0, hpFlag[2] | 0] : preset ? preset.hp.slice() : [0, 0, 0];
+if (!hpFlag && p35.abil.length > 1 + p35.hp[2]) p35.hp[2] = Math.min(2, p35.abil.length - 1);   // slots rise to fit --abil
+if (ults) console.log('note: --ults only unlocks abilities in 2.2 (they are equipped, never dealt as cards); use --abil k:L to equip them');
 const maxWaveTime = +(args.maxWaveTime || (rung != null && rung >= 8 ? 480 : 360));   // Phase 3: twin finales (r10) are not cut short
 const ship = args.ship || 'vanguard';
 const skipAvgXp = args.skipAvgXp ? +args.skipAvgXp : null;   // lifetime avg XP/wave for applyWaveSkip
@@ -57,7 +87,7 @@ const onVictory = args.onVictory === 'continue' ? 'continue' : 'extract';   // w
   await page.waitForTimeout(2200);
   const daily = page.locator('#daily [data-close="daily"]').first();
   if (await daily.isVisible().catch(() => false)) await daily.click().catch(() => {});
-  await page.evaluate(({ LV, ship, startWave, skipAvgXp, rung, pure, pool, mutator, rackN, variants, ults }) => {
+  const p35got = await page.evaluate(({ LV, ship, startWave, skipAvgXp, rung, pure, pool, mutator, rackN, variants, ults, p35 }) => {
     window.requestAnimationFrame = (cb) => { window.__frameCb = cb; return 0; };   // stop the real-time loop (keep the callback for debug renders)
     const s = NOVA.save;
     for (const k of ['might', 'vitality', 'swift', 'haste', 'magnet', 'greed']) s.meta[k] = LV;
@@ -76,12 +106,19 @@ const onVictory = args.onVictory === 'continue' ? 'continue' : 'extract';   // w
       ['reroll', 'banish', 'lock', 'skip'].forEach((k, i) => { s.rack[k] = i < rackN ? 1 : 0; });
       if (variants) NOVA.p3b.setVariants(true);
     }
-  }, { LV, ship, startWave, skipAvgXp, rung, pure, pool, mutator, rackN, variants, ults });
+    if (!NOVA.p35) return null;                                                                           // Phase 3.5 · A (12.1)
+    for (const k of p35.fleet) NOVA.p35.give('ship', k);
+    if (p35.wpool === 'all') NOVA.p35.give('pool', 'all');
+    const h = NOVA.p35.hp(); ['w', 'p', 'a'].forEach((t, i) => { for (let n = h[t] | 0; n < p35.hp[i]; n++) NOVA.p35.give('hp', t); });
+    p35.abil.forEach(([k, L], i) => { NOVA.p35.give('ability', k); NOVA.p35.level(k, L); NOVA.p35.equip(i, k); });
+    return { pool: NOVA.p35.pool(), hp: NOVA.p35.hp(), abil: NOVA.p35.abil().map(a => a.key + ':' + a.abil) };
+  }, { LV, ship, startWave, skipAvgXp, rung, pure, pool, mutator, rackN, variants, ults, p35 });
   await page.click('#playBtn');
   await page.waitForTimeout(50);
   const waves = [];
   let dead = false, stalled = false;
   const p3state = await page.evaluate(() => NOVA.p3 ? NOVA.p3.state() : null);
+  const p35run = await page.evaluate(() => NOVA.p35 ? { abil: NOVA.p35.abil().map(a => a.key + ':' + a.abil), pool: NOVA.p35.pool() } : null);   // the run's loadout
   const start = await page.evaluate(() => ({ wave: NOVA.G.wave, level: NOVA.G.player.level, hp: NOVA.G.player.maxHp,
     dmg: NOVA.G.player.damageMult, fire: NOVA.G.player.fireRateMult, weapons: NOVA.G.player.weapons.map(w => w.key + w.level).join(' ') }));
   while (true) {
@@ -121,10 +158,11 @@ const onVictory = args.onVictory === 'continue' ? 'continue' : 'extract';   // w
   // Phase 3 block (B adds pool / mutator options): rung, mutator, pure, meta level, module pool, the run's p3 state at start
   const p3 = { rung: p3state ? p3state.rung : rung, mut: p3state ? p3state.mut : mutator, pure: p3state ? p3state.pure : pure,
                lv: LV, pool, rack: rackN, variants, ults, ultPolicy, rule: p3state ? p3state.rule : null, hand: p3state ? p3state.hand : null };
-  const result = { onVictory, expedition, p2, p3, build, tune: args.tune || null, policy: +(args.policy || 4), root, profile, LV, seed, dt, startWave, ship, start, dead, stalled, deathWave: dead ? waves[waves.length - 1].wave : null,
+  const p35out = Object.assign({}, p35, { got: p35got, run: p35run });   // asked (fleet, wpool, hp, abil), set, and live at the start
+  const result = { onVictory, expedition, p2, p3, p35: p35out, build, tune: args.tune || null, policy: +(args.policy || 4), root, profile, LV, seed, dt, startWave, ship, start, dead, stalled, deathWave: dead ? waves[waves.length - 1].wave : null,
                    lastWave: waves[waves.length - 1].wave, cleared: waves.some(w => w.victory), clearTime: (waves.find(w => w.victory) || {}).clearTime || null, gameTime: waves[waves.length - 1].time, wallSec: (Date.now() - t0) / 1000, errors, waves };
   fs.writeFileSync(out, JSON.stringify(result, null, 1));
-  console.log(`EXPEDITION ${profile} s${seed}${p3.rung ? ' r' + p3.rung : ''}${p3.mut ? ' ' + p3.mut : ''}${p3.pure ? ' pure' : ''} pool ${pool}: ${expedition.outcome} at wave ${expedition.endWave} after ${(expedition.time / 60).toFixed(2)} min, coins ${Math.round(expedition.coins)}, first level-up ${expedition.firstLvlT == null ? '-' : expedition.firstLvlT.toFixed(1) + 's'}, bosses ${expedition.bossFights.map(b => 'w' + b.wave + ':' + b.dur.toFixed(0) + 's' + (b.killed ? '' : '!')).join(' ')}`);
+  console.log(`EXPEDITION ${profile} s${seed}${p3.rung ? ' r' + p3.rung : ''}${p3.mut ? ' ' + p3.mut : ''}${p3.pure ? ' pure' : ''} pool ${pool}${p35run ? ' · weapons ' + p35run.pool.length + ' · hp ' + p35.hp.join('/') + ' · abil ' + (p35run.abil.join(',') || '-') : ''}: ${expedition.outcome} at wave ${expedition.endWave} after ${(expedition.time / 60).toFixed(2)} min, coins ${Math.round(expedition.coins)}, first level-up ${expedition.firstLvlT == null ? '-' : expedition.firstLvlT.toFixed(1) + 's'}, bosses ${expedition.bossFights.map(b => 'w' + b.wave + ':' + b.dur.toFixed(0) + 's' + (b.killed ? '' : '!')).join(' ')}`);
   if (p2 && p2.rec) { const r = p2.rec; console.log(`P2 ${profile} s${seed}: charges b${r.ch ? r.ch.b : '-'} l${r.ch ? r.ch.l : '-'} s${r.ch ? r.ch.s : '-'} rc${r.ch ? r.ch.rc : '-'} coin${r.ch ? r.ch.rcoin : '-'}, caches ${r.cache ? r.cache.length : 0}, forks ${(r.fork || []).map(f => f[0] + '.' + f[1]).join(' ') || '-'}, mods ${(r.mods || []).join(' ') || '-'}, decisions ${r.dec} gapMax ${r.gapMax}s gapMed ${r.gapMed}s`); }
   console.log(`DONE ${profile} s${seed}: ${dead ? 'DIED at wave ' + result.deathWave : stalled ? 'STALLED at wave ' + result.lastWave : 'reached wave ' + result.lastWave}${result.cleared ? ' (expedition cleared at ' + Math.round(result.clearTime) + 's)' : ''} in ${result.wallSec.toFixed(0)}s wall; errors=${errors.length}`);
   await browser.close();

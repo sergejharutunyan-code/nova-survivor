@@ -10,9 +10,14 @@
 // Phase 3 · A screens (spec 9.7) on a fixture save with the ladder open: <mode>-p3-1-menu … p3-9-results, and the
 // layout checks (no horizontal scroll, buttons >= 32 px, text >= 9 px, PLAY above the fold, the 5x10 grid in 328 px
 // at 360 px, the 4-card hand and #luActions inside the viewport at 360x640). phone = 430x880, phone360 = 360x640.
-// Phase 3 · B screens (<mode>-p3b-1-board … p3b-6-hangar-paints): Missions → Board, Upgrades (respec, Charge Rack, special-weapon
-// variants), the armed respec, and the Hangar paint rows, with the same layout checks.
-// Exit code 1 if any console or page error was captured or a Phase 3 layout check failed.
+// Phase 3 · B screens (<mode>-p3b-1-board … p3b-8-hangar-paints): Missions → Board, Upgrades (respec, Charge Rack, ability
+// variants), the armed respec, and the Hangar paint rows (6 swatches: Phase 3.5's Starlight), with the same layout checks.
+// Phase 3.5 · A screens (spec 13.4, <mode>-p35a-01-login … p35a-16-death) on the fixture (no gems, a pool of 5, Hardpoints 1/1/1,
+// two abilities): the login popup, Missions (every tab), Settings, Loadout → Abilities and the picker, Upgrades → Hardpoints (an
+// armed row) and Abilities, the Hangar (brings lines, an armed ship), the Store, the 2.2 notice, the HUD ability tray, victory,
+// results and a death, with the layout checks. The gem text check (no visible /\bgems?\b/i; #p35Notice exempt) runs on every
+// checked screen, including the brand-new save's menu, Hangar, Upgrades, Store and HUD.
+// Exit code 1 if any console or page error was captured or a layout, text or screen check failed.
 const path = require('path');
 const fs = require('fs');
 const { chromium } = require('playwright');
@@ -42,11 +47,14 @@ const VIEW = mode === 'desktop' ? { width: 1280, height: 800, deviceScaleFactor:
   await page.waitForTimeout(2500);
   await closeOverlays(); await page.waitForTimeout(300);
   await shot('1-menu');
+  const mainFail = [];   // the gem text check on a brand-new save's screens (Phase 3.5, 13.4)
+  await gemCheck(page, mainFail, 'new-menu');
 
   for (const [btn, name] of [['#hangarBtn', '2-hangar'], ['#metaBtn', '3-upgrades'], ['#premiumBtn', '6-premium']]) {
     await page.click(btn).catch(() => {});
     await page.waitForTimeout(600);
     await shot(name);
+    await gemCheck(page, mainFail, 'new-' + name.slice(2));
     await closeOverlays(); await page.waitForTimeout(300);
   }
 
@@ -55,6 +63,7 @@ const VIEW = mode === 'desktop' ? { width: 1280, height: 800, deviceScaleFactor:
   await page.evaluate(() => { if (window.NOVA && NOVA.G.player) { NOVA.G.player.invuln = 1e9; NOVA.step(0.016, 120); } });
   await page.waitForTimeout(400);
   await shot('4-play-early');
+  await gemCheck(page, mainFail, 'new-play');
 
   await page.evaluate(() => {
     if (!window.NOVA || !NOVA.G.player) return;
@@ -68,6 +77,7 @@ const VIEW = mode === 'desktop' ? { width: 1280, height: 800, deviceScaleFactor:
   });
   await page.waitForTimeout(500);
   await shot('5-play-late');
+  await gemCheck(page, mainFail, 'new-play-late');
 
   const summary = await page.evaluate(() => {
     const G = window.NOVA && NOVA.G;
@@ -77,7 +87,8 @@ const VIEW = mode === 'desktop' ? { width: 1280, height: 800, deviceScaleFactor:
   });
   const p3 = await phase3Shots(browser, errors).catch(e => ({ fail: ['phase3Shots: ' + (e && e.message || e)] }));
   const p3b = await phase3BShots(browser, errors).catch(e => ({ fail: ['phase3BShots: ' + (e && e.message || e)] }));   // Phase 3 · B screens
-  p3.fail = (p3.fail || []).concat(p3b.fail || []); p3.shotsB = p3b.shots;
+  const p35a = await phase35AShots(browser, errors).catch(e => ({ fail: ['phase35AShots: ' + (e && e.message || e)] }));   // Phase 3.5 · A screens
+  p3.fail = (p3.fail || []).concat(p3b.fail || [], p35a.fail || [], mainFail); p3.shotsB = p3b.shots; p3.shots35a = p35a.shots;
   fs.writeFileSync(path.join(outDir, `${mode}-summary.json`), JSON.stringify({ mode, errors, summary, p3 }, null, 2));
   console.log(JSON.stringify({ mode, errors: errors.length, summary, p3fail: p3.fail }));
   await browser.close();
@@ -88,9 +99,14 @@ const VIEW = mode === 'desktop' ? { width: 1280, height: 800, deviceScaleFactor:
 function p3Fixture() {
   const today = new Date(); const d = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
   const z = () => [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
-  return { saveVer: 2, coins: 12400, gems: 85, crateKeys: 4, muted: 1,
+  return { saveVer: 2, coins: 12400, crateKeys: 4, muted: 1,
     meta: { might: 15, vitality: 15, swift: 15, greed: 15, magnet: 15, haste: 15 },
-    ships: ['vanguard', 'reaper', 'bastion', 'sovereign'], ship: 'vanguard', maxWave: 40, skipMax: 21, startWave: 11, skipOn: true,
+    // Phase 3.5 (13.4): no gems; three ships = a pool of 5 weapons; Hardpoints 1/1/1 (two ability slots, both filled)
+    ships: ['vanguard', 'reaper', 'bastion'], ship: 'vanguard', maxWave: 40, skipMax: 21, startWave: 11, skipOn: true,
+    unlockedWeapons: ['tempest', 'meteor'], p35v: 1,
+    p35: { v: 1, ref: 1200, pool: [], hp: { w: 1, p: 1, a: 1 }, abil: { eq: ['tempest', 'meteor', null], lv: { tempest: 3, meteor: 2 } },
+           ad: { date: '', n: 0 }, gf: {}, late: [],
+           notice: { gems: 85, ships: {}, credit: 10200, kept: [], earlier: 0, shown: 1, gf: {} } },   // shown: the A page opens it on purpose
     lifeStats: { kills: 52000, coins: 91000, bosses: 64, runs: 41, bestTime: 900, bestLevel: 52, bestWeapons: 6, bestWave: 40, totalXp: 0, wavesPlayed: 0 },
     login: { last: d, streak: 3 }, fs: { boss: 1, death: 1, hint: 1, dot: 0 },
     exp: { clears: 9, cleanClears: 2, firstClear: 1, bestTime: 812, endlessBest: 0,
@@ -115,6 +131,22 @@ async function layoutCheck(page, fail, name) {
     });
     for (const x of r.slice(0, 12)) fail.push(name + ': ' + x);
 }
+// Phase 3.5 (13.4) text check: no visible text (or title / aria-label / alt / placeholder) matches /\bgems?\b/i. XP orbs are
+// "XP shards" on screen; the one-time 2.2 notice (#p35Notice) is exempt: it is the screen that explains the gem conversion.
+async function gemCheck(page, fail, name) {
+  const hits = await page.evaluate(() => {
+    const re = /\bgems?\b/i, out = [];
+    const shown = (el) => { if (el.closest('.hidden, #p35Notice')) return false; const st = getComputedStyle(el); return st.display !== 'none' && st.visibility !== 'hidden' && el.getClientRects().length > 0; };
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) if (re.test(n.nodeValue) && n.parentElement && shown(n.parentElement)) out.push('"' + n.nodeValue.trim().slice(0, 60) + '"');
+    document.querySelectorAll('[title], [aria-label], [alt], [placeholder]').forEach(el => {
+      for (const a of ['title', 'aria-label', 'alt', 'placeholder']) { const v = el.getAttribute(a); if (v && re.test(v) && shown(el)) out.push(a + '="' + v.slice(0, 60) + '"'); }
+    });
+    if (re.test(document.title)) out.push('document.title "' + document.title + '"');
+    return out;
+  });
+  for (const x of hits.slice(0, 6)) fail.push(name + ': gem text ' + x);
+}
 async function phase3Shots(browser, errors) {
   const page = await browser.newPage({ viewport: { width: VIEW.width, height: VIEW.height }, deviceScaleFactor: 1, hasTouch: mode !== 'desktop' });
   page.on('pageerror', e => errors.push('pageerror (p3): ' + e.message));
@@ -126,7 +158,7 @@ async function phase3Shots(browser, errors) {
   const boot = async () => { await page.goto('about:blank'); await page.goto('file://' + path.join(root, 'index.html') + '#seed=5'); await page.waitForTimeout(1900);
     await page.evaluate(() => document.querySelectorAll('[data-close]').forEach(b => { const el = document.getElementById(b.dataset.close); if (el && !el.classList.contains('hidden')) b.click(); }));
     await page.waitForTimeout(250); };
-  const check = (name) => layoutCheck(page, fail, name);
+  const check = async (name) => { await layoutCheck(page, fail, name); await gemCheck(page, fail, name); };
   await boot();
   await shot('1-menu'); await check('menu');
   const fold = await page.evaluate(() => { const b = document.getElementById('playBtn').getBoundingClientRect(), r = document.getElementById('rungSelect');
@@ -191,7 +223,7 @@ async function phase3BShots(browser, errors) {
     localStorage.clear(); localStorage.setItem('nova_survivor_save_v2', sv); sessionStorage.setItem('p3bfix', '1'); } } catch (_) {} }, JSON.stringify(p3bFixture()));
   const fail = [], shots = [];
   const shot = async (n) => { await page.screenshot({ path: path.join(outDir, `${mode}-p3b-${n}.png`) }); shots.push(n); };
-  const check = (name) => layoutCheck(page, fail, name);
+  const check = async (name) => { await layoutCheck(page, fail, name); await gemCheck(page, fail, name); };
   const tap = (sel) => page.evaluate((q) => { const el = document.querySelector(q); if (!el) throw new Error('no ' + q); el.click(); }, sel);   // claim / armed buttons pulse
   await page.goto('file://' + path.join(root, 'index.html') + '#seed=5'); await page.waitForTimeout(1900);
   await page.evaluate(() => document.querySelectorAll('[data-close]').forEach(b => { const el = document.getElementById(b.dataset.close); if (el && !el.classList.contains('hidden')) b.click(); }));
@@ -245,6 +277,136 @@ async function phase3BShots(browser, errors) {
   await tap('#shipList [data-paint="vanguard.board"]'); await page.waitForTimeout(300);
   const ps = await page.evaluate(() => ({ sel: NOVA.save.paintSel.vanguard, key: NOVA.p3b.shipSprite('vanguard') }));
   if (ps.sel !== 'vanguard.board' || ps.key !== 'player@vanguard.board') fail.push('paint equip: ' + JSON.stringify(ps));
+  await page.close();
+  return { shots, fail };
+}
+
+// ---- Phase 3.5 · A screens (spec 13.4) on the p3 fixture (pool of 5, Hardpoints 1/1/1, Tempest Lv 3 + Meteor Lv 2 equipped):
+// the login popup, Missions (every tab), Settings, Loadout → Abilities and the picker, Upgrades → Hardpoints (an armed row) and
+// Abilities, the Hangar (brings lines, an armed ship), the Store, the 2.2 notice, the HUD ability tray, victory, results and a
+// death, each with the layout checks and the gem text check (<mode>-p35a-*.png).
+function p35aFixture() {
+  const f = p3Fixture(), y = new Date(Date.now() - 864e5);
+  f.login = { last: y.getFullYear() + '-' + String(y.getMonth() + 1).padStart(2, '0') + '-' + String(y.getDate()).padStart(2, '0'), streak: 3 };   // login popup at boot
+  f.coins = 30000;   // Hardpoints passive 5 → 6 (12,000) and the Specter (24,000) can arm; ability slot 3 (40,000) cannot
+  return f;
+}
+async function phase35AShots(browser, errors) {
+  const page = await browser.newPage({ viewport: { width: VIEW.width, height: VIEW.height }, deviceScaleFactor: 1, hasTouch: mode !== 'desktop' });
+  page.on('pageerror', e => errors.push('pageerror (p35a): ' + e.message));
+  page.on('console', m => { if (m.type() === 'error') errors.push('console (p35a): ' + m.text()); });
+  // seed once per tab: window.name survives a reload (a sessionStorage marker is not always bound yet when an init script runs on file://)
+  await page.addInitScript((sv) => { try { if (location.protocol === 'file:' && window.name !== 'p35afix') {
+    localStorage.clear(); localStorage.setItem('nova_survivor_save_v2', sv); window.name = 'p35afix'; } } catch (_) {} }, JSON.stringify(p35aFixture()));
+  const fail = [], shots = [];
+  const shot = async (n) => { await page.screenshot({ path: path.join(outDir, `${mode}-p35a-${n}.png`) }); shots.push(n); };
+  const check = async (name) => { await layoutCheck(page, fail, name); await gemCheck(page, fail, name); };
+  const tap = (sel) => page.evaluate((q) => { const el = document.querySelector(q); if (!el) throw new Error('no ' + q); el.click(); }, sel);   // armed buttons pulse
+  const top = (sel) => page.evaluate((q) => { const el = document.querySelector(q); if (el) el.scrollIntoView({ block: 'start' }); }, sel);
+  const open = (id) => page.evaluate((i) => !document.getElementById(i).classList.contains('hidden'), id);
+  const want = (name, ok, got) => { if (!ok) fail.push(name + ': ' + JSON.stringify(got)); };
+  await page.goto('file://' + path.join(root, 'index.html') + '#seed=5'); await page.waitForTimeout(2400);
+  // the login popup (the day-1/3/5 floors and the ge clocks pay coins only)
+  want('login popup at boot', await open('daily'), 'hidden');
+  await shot('01-login'); await check('login');
+  await tap('#daily [data-close]'); await page.waitForTimeout(250);
+  want('no 2.2 notice at boot (shown: 1)', !(await open('p35Notice')), 'open');
+  await check('menu');
+  // Missions, every tab
+  await tap('#goalsBtn'); await page.waitForTimeout(300);
+  for (const t of ['chal', 'quest', 'mastery', 'board']) {
+    await tap(`#goals .tab[data-tab="${t}"]`); await page.waitForTimeout(250);
+    await shot('02-missions-' + t); await check('missions-' + t);
+  }
+  await tap('#goals [data-close]'); await page.waitForTimeout(200);
+  await tap('#settingsBtn'); await page.waitForTimeout(300); await shot('03-settings'); await check('settings');
+  await tap('#settings [data-close]'); await page.waitForTimeout(200);
+  // Loadout → Abilities: two equipped tiles and a locked slot 3 (Hardpoints), then the picker on slot 2
+  await tap('#statsBtn'); await page.waitForTimeout(350); await top('#abilSection'); await page.waitForTimeout(150);
+  await shot('04-loadout-abilities'); await check('loadout-abilities');
+  const lt = await page.evaluate(() => ({ eq: [...document.querySelectorAll('#abilSlots .abil-tile.eq')].map(t => t.textContent.trim().replace(/\s+/g, ' ')),
+    locked: [...document.querySelectorAll('#abilSlots .abil-tile.locked')].map(t => t.textContent.trim().replace(/\s+/g, ' ')) }));
+  want('loadout tiles (want Tempest Lv 3, Meteor Lv 2, locked slot 3 at 40,000)', lt.eq.length === 2 && /Lv 3/.test(lt.eq[0]) && /Lv 2/.test(lt.eq[1])
+    && lt.locked.length === 1 && /Slot 3/.test(lt.locked[0]) && /40,000/.test(lt.locked[0]), lt);
+  await tap('#abilSlots [data-abt="1"]'); await page.waitForTimeout(300);
+  await shot('05-ability-picker'); await check('ability-picker');
+  const pk = await page.evaluate(() => ({ open: !document.getElementById('abilPick').classList.contains('hidden'), title: document.getElementById('abilPickTitle').textContent.trim(),
+    rows: document.querySelectorAll('#abilPickList .abil-row').length, here: (document.querySelector('#abilPickList .abil-row.here h4') || {}).textContent,
+    moves: document.querySelectorAll('#abilPickList [data-pk]').length, locked: document.querySelectorAll('#abilPickList .locked-item').length }));
+  want('picker (slot 2: Meteor here, Tempest movable, the rest locked)', pk.open && /Slot 2/.test(pk.title) && pk.rows >= 3 && /Meteor/.test(pk.here || '')
+    && pk.moves === 2 && pk.locked === pk.rows - 2, pk);
+  await tap('#abilPick [data-close]'); await page.waitForTimeout(200);
+  await tap('#stats [data-close]'); await page.waitForTimeout(200);
+  // Upgrades → Hardpoints: P1 / W1 / A1 owned, P2 (12,000) armed by one tap, nothing bought
+  await tap('#metaBtn'); await page.waitForTimeout(400); await top('#hpHead'); await page.waitForTimeout(150);
+  await tap('#hpList [data-hp="p2"]'); await page.waitForTimeout(450);
+  await shot('06-hardpoints-armed'); await check('hardpoints');
+  const hp = await page.evaluate(() => { const b = document.querySelector('#hpList [data-hp="p2"]');
+    return { armed: !!b && b.classList.contains('armed'), txt: b ? b.textContent.replace(/\s+/g, ' ').trim() : '', owned: document.querySelectorAll('#hpList .hp-item.owned').length,
+      rows: document.querySelectorAll('#hpList .hp-item').length, coins: NOVA.save.coins, hpP: NOVA.p35.hp().p }; });
+  want('hardpoints arm (want P2 armed "Tap again · 12,000", 3 owned of 6, no purchase)', hp.armed && /Tap again/.test(hp.txt) && /12,000/.test(hp.txt)
+    && hp.owned === 3 && hp.rows === 6 && hp.coins === 30000 && hp.hpP === 1, hp);
+  // Upgrades → Abilities (levels with coins, slots, variants)
+  await top('#abilHead'); await page.waitForTimeout(150);
+  await shot('07-upgrades-abilities'); await check('upgrades-abilities');
+  const ab = await page.evaluate(() => ({ tempest: ((document.querySelector('#ab-tempest .lvltag.ult') || {}).textContent || '').trim(),
+    next: ((document.querySelector('#weaponCodex [data-ablv="tempest"]') || {}).textContent || '').replace(/\s+/g, ' ').trim(),
+    locked: document.querySelectorAll('#weaponCodex .ab-item.locked-item').length, rows: document.querySelectorAll('#weaponCodex .ab-item').length }));
+  want('upgrades abilities (want Tempest Lv 3/10 with a Lv 4 button, the rest locked)', /Lv 3\/10/.test(ab.tempest) && /Lv 4/.test(ab.next) && ab.locked === ab.rows - 2, ab);
+  await tap('#metashop [data-close]'); await page.waitForTimeout(200);
+  // Hangar: what each ship brings, then the Specter (24,000) armed by one tap
+  await tap('#hangarBtn'); await page.waitForTimeout(600);
+  await shot('08-hangar'); await check('hangar');
+  const br = await page.evaluate(() => [...document.querySelectorAll('#shipList .shop-item')].filter(r => r.querySelector('canvas[data-ship]'))
+    .map(r => r.querySelector('canvas').dataset.ship + ': ' + r.querySelector('.ship-wpn').textContent.replace(/\s+/g, ' ').trim()));
+  want('hangar brings lines (owned: "Brings:", for sale: "Brings to every ship:")', br.length === 5 && br.filter(l => /^(vanguard|reaper|bastion): Brings: \S/.test(l)).length === 3
+    && /^vanguard: Brings: [^·]+ · [^·]+ · [^·]+$/.test(br[0]) && br.filter(l => /^(specter|sovereign): Brings to every ship: \S/.test(l)).length === 2, br);
+  await page.evaluate(() => document.querySelector('#shipList canvas[data-ship="specter"]').closest('.shop-item').querySelector('button').click());
+  await page.waitForTimeout(450);
+  await page.evaluate(() => document.querySelector('#shipList canvas[data-ship="specter"]').closest('.shop-item').scrollIntoView({ block: 'center' }));
+  await page.waitForTimeout(150);
+  await shot('09-hangar-armed'); await check('hangar-armed');
+  const sp = await page.evaluate(() => { const b = document.querySelector('#shipList canvas[data-ship="specter"]').closest('.shop-item').querySelector('button');
+    return { armed: b.classList.contains('armed'), txt: b.textContent.replace(/\s+/g, ' ').trim(), own: NOVA.save.ships.includes('specter'), coins: NOVA.save.coins }; });
+  want('hangar arm (want the Specter armed "Tap again · 24,000", not bought)', sp.armed && /Tap again/.test(sp.txt) && /24,000/.test(sp.txt) && !sp.own && sp.coins === 30000, sp);
+  await tap('#hangar [data-close]'); await page.waitForTimeout(200);
+  // the Store (top, then the passes at the bottom)
+  await tap('#premiumBtn'); await page.waitForTimeout(500);
+  await shot('10-store'); await check('store');
+  await page.evaluate(() => { const s = document.getElementById('premiumshop'); s.scrollTop = s.scrollHeight; }); await page.waitForTimeout(200);
+  await shot('11-store-passes');
+  await tap('#premiumshop [data-close]'); await page.waitForTimeout(200);
+  // the one-time 2.2 notice (forced: the fixture marks it shown)
+  await page.evaluate(() => NOVA.p35.showNotice(true)); await page.waitForTimeout(300);
+  await shot('12-notice'); await check('notice');
+  const nt = await page.evaluate(() => ({ open: !document.getElementById('p35Notice').classList.contains('hidden'), title: document.getElementById('p35NoticeTitle').textContent.trim(),
+    body: document.getElementById('p35NoticeBody').textContent.replace(/\s+/g, ' ') }));
+  want('notice (want "No more gems", 85 gems → +10,200, Also new in 2.2)', nt.open && /No more gems/.test(nt.title) && /85 gems/.test(nt.body) && /Total\s*\+10,200/.test(nt.body)
+    && /Also new in 2\.2/.test(nt.body), nt);
+  await tap('#p35NoticeOk'); await page.waitForTimeout(200);
+  want('notice closes', !(await open('p35Notice')), 'open');
+  // the HUD ability tray in a run (meta on: Tempest + Meteor)
+  await tap('#playBtn'); await page.waitForTimeout(400);
+  await page.evaluate(() => { const G = NOVA.G; G.player.invuln = 1e9;   // 10 s of play; level-ups take their first card
+    for (let i = 0; i < 80; i++) { if (G.state === 'levelup') { const c = document.querySelector('#cards .card'); if (c) c.click(); } else if (i < 60) NOVA.step(1 / 60, 10); } });
+  await page.waitForTimeout(300);
+  await shot('13-hud-tray'); await check('hud-tray');
+  const tr = await page.evaluate(() => { const t = document.getElementById('abilTray'), b = t.getBoundingClientRect(), x = document.getElementById('xpbar') || document.querySelector('.xp-bar');
+    return { open: !t.classList.contains('hidden'), n: t.children.length, top: Math.round(b.top), bottom: Math.round(b.bottom), w: Math.round(b.width), h: innerHeight, xp: !!x }; });
+  tr.state = await page.evaluate(() => NOVA.G.state);
+  want('HUD tray (want 2 abilities, on screen, in play)', tr.open && tr.n === 2 && tr.top >= 0 && tr.bottom <= tr.h && tr.state === 'play', tr);
+  // victory at wave 40, then the results card
+  await page.evaluate(() => { const G = NOVA.G; G.wave = 39; G.waveT = 0; NOVA.advanceWave(); for (const e of G.enemies.slice()) if (e.boss && !e.dead) NOVA.killEnemy(e); NOVA.step(1 / 60, 2); NOVA.expShowVictory(); });
+  await page.waitForTimeout(500); await shot('14-victory'); await check('victory');
+  await page.evaluate(() => NOVA.expeditionExtract()); await page.waitForTimeout(400); await shot('15-results'); await check('results');
+  // a death (the ad revive offer)
+  await tap('#claimBtn'); await page.waitForTimeout(500);   // Collect & Continue → the menu
+  await page.evaluate(() => document.querySelectorAll('[data-close]').forEach(b => { const el = document.getElementById(b.dataset.close); if (el && !el.classList.contains('hidden')) b.click(); }));
+  await page.waitForTimeout(300);
+  await page.evaluate(() => { NOVA.save.skipOn = false; document.getElementById('playBtn').click(); const p = NOVA.G.player; NOVA.step(1 / 60, 30); p.invuln = 0; p.shield = 0; NOVA.hurtPlayer(1e9); NOVA.step(1 / 60, 30); });
+  await page.waitForTimeout(400);
+  want('death screen', await open('gameover'), 'hidden');
+  await shot('16-death'); await check('death');
   await page.close();
   return { shots, fail };
 }

@@ -772,6 +772,7 @@ h2 .go-sub{display:block;font-size:.46em;letter-spacing:.2em;color:var(--dim);fo
 @media (max-width:380px){ .icon-btn{width:34px;height:34px;border-radius:11px;} }
 #settings{z-index:60;}
 .settings-card{gap:10px;max-height:calc(100% - 8px);overflow-y:auto;}
+.settings-card>*{flex-shrink:0;}   /* Phase 3.5: the card scrolls at 360x640 instead of squeezing Done to 30 px (shot.js Settings check) */
 .settings-card h2{font-size:clamp(24px,7vw,32px);}
 .set-list{display:flex;flex-direction:column;gap:6px;width:100%;}
 .set-row{display:flex;align-items:center;gap:12px;width:100%;padding:11px 12px;border-radius:12px;cursor:pointer;text-align:left;

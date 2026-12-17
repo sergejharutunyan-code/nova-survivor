@@ -1,4 +1,4 @@
-// Aggregate bot runs: node tools/bot/analyze.js <tag> [profiles csv] [--json out.json] [--summary] [--p2] [--p3] [--ults]
+// Aggregate bot runs: node tools/bot/analyze.js <tag> [profiles csv] [--json out.json] [--summary] [--p2] [--p3] [--ults] [--abil]
 //   [--seeds 1-4 | 1,2,5] (only these seeds)   (reads tools/bot/runs/)
 // --p2: the Phase 2 exit tests (spec 8.1 decision gaps, 8.2 kill share, 8.4 charge usage), forks, caches, clear rate.
 // --p3: Phase 3 tables per profile x ship x rung (n, reach w40, clears, median length, coins/min whole run / cleared runs,
@@ -6,7 +6,11 @@
 // --ults: the ultimates study (README "Ultimates balance"): clear rate, death waves, coins/min, level at w10/20/30, every ultimate
 //       offered / picked (level-up level) / final level / kill and damage share per run, the build at the end (normal weapon levels,
 //       evolutions, forks, Reinforce, Nanobots, amplifiers) and the hands (ultimate and survival cards dealt per level-up).
-//       --runs also prints one row per run.
+//       --runs also prints one row per run. (Phase 3.5: ultimates are abilities, never dealt; this reads Phase 3 run files.)
+// --abil: Phase 3.5 abilities (spec 12.3 / 13.5): kill share per ability when equipped and of all equipped abilities together
+//       (abilities count in the denominator), waves 1-30 against 31-40 (from the per-wave kill totals `kb`, bot.js since 3.5), and
+//       Midas: coins/min and clear rate of the runs that equip it against those that don't, over the profiles given.
+// Run log v3 (Phase 3) and v4 (Phase 3.5: abil, caps, pool, pass, of, ex) records are both read.
 // Per profile & wave: medians over the seeds that were still alive at that wave.
 'use strict';
 const fs = require('fs'), path = require('path');
@@ -197,7 +201,7 @@ if (process.argv.includes('--p3')) {
     const cr = ships0.map(s => m0[s].clear), spread = Math.max(...cr) - Math.min(...cr);
     V.push(['9.1 mid spread best - worst', Math.round(spread * 100) + ' pp', '<= 25 pp', spread <= 0.25 ? 'PASS' : 'FAIL']);
     const coinBest = Math.max(...['vanguard', 'reaper', 'bastion'].filter(s => m0[s]).map(s => m0[s].clear));
-    for (const s of ['specter', 'sovereign'].filter(s => m0[s])) V.push([`9.1 gem ship ${s} <= best coin ship + 5 pp`, P(m0[s].clear) + ' vs ' + P(coinBest), '<= +5 pp', m0[s].clear <= coinBest + 0.05 ? 'PASS' : 'FAIL']);
+    for (const s of ['specter', 'sovereign'].filter(s => m0[s])) V.push([`9.1 late ships (Specter, Sovereign) <= best early ship + 5 pp: ${s}`, P(m0[s].clear) + ' vs ' + P(coinBest), '<= +5 pp', m0[s].clear <= coinBest + 0.05 ? 'PASS' : 'FAIL']);   // Phase 3.5 rename (6.2): price is not power
     const pm = res.mid.pooled[0];
     if (pm) { V.push([`9.1 mid overall (n=${pm.n})`, P(pm.clear), '75-90%', band(pm.clear, 0.75, 0.90)]); V.push(['9.1 mid expedition length, median', mm(pm.len) + ' min', '12-16 min', band(pm.len / 60, 12, 16)]); }
     // 9.3 economy at rung 0
@@ -302,5 +306,55 @@ if (process.argv.includes('--ults')) {
     res[prof] = { n, clears: cl, sect, rows: rows.map(x => { const y = Object.assign({}, x); delete y.r; return y; }), per };
   }
   out.ults = res;
+}
+// ---- Phase 3.5 · A: abilities (spec 12.3 gates: each ability <= 15% of kills when equipped (solo:<k>:10), all equipped together
+// <= 25% (late35, strong35) and >= 5% at late35, late scaling: waves 31-40 share >= 0.7x the waves 1-30 share; Midas <= +30% coins/min)
+if (process.argv.includes('--abil')) {
+  const ABIL = ['tempest', 'meteor', 'singularity', 'cryo', 'chrono', 'annihilate', 'goldrush'];
+  const SRC = ['blaster', 'spread', 'missile', 'orbit', 'nova', 'laser', 'shield'].concat(ABIL);
+  const P = (x) => x == null ? '-' : Math.round(x * 100) + '%', mean = (a) => { const b = a.filter(x => x != null && isFinite(x)); return b.length ? sum(b) / b.length : null; };
+  const den = (kb) => sum(SRC.map(k => (kb && kb[k]) || 0));
+  const res = {}, all = [];
+  for (const prof of profiles) {
+    const files = fs.readdirSync(dir).filter(f => f.startsWith(tag + '-' + prof + '-s') && f.endsWith('.json'));
+    const runs = files.map(f => JSON.parse(fs.readFileSync(path.join(dir, f)))).filter(r => r.expedition && seedOk(r.seed));
+    if (!runs.length) continue;
+    const rows = runs.map(r => {
+      const rec = (r.p2 && r.p2.rec) || {}, kill = rec.kill || (r.p2 && r.p2.killBy) || {};
+      const eq = Array.isArray(rec.abil) ? rec.abil.map(a => a[0]) : ((r.build && r.build.abil) || []).map(a => a.k);   // v4 rec.abil = [[k, L, tune]]
+      const kbAt = (w) => { const x = r.waves.find(y => y.wave === w); return x && x.kb ? x.kb : null; };
+      const k30 = kbAt(30), k40 = kbAt(40), late = k30 && k40 ? {} : null;
+      if (late) for (const k of SRC) late[k] = (k40[k] || 0) - (k30[k] || 0);
+      const share = (kb, ks) => kb && den(kb) ? sum(ks.map(k => kb[k] || 0)) / den(kb) : null;
+      return { r, eq, kill, cpm: r.expedition.coins / Math.max(1, r.expedition.time) * 60, cleared: r.expedition.cleared, v: rec.v || null,
+        all: share(kill, eq), e30: share(k30, eq), l40: share(late, eq), per: Object.fromEntries(eq.map(k => [k, share(kill, [k])])) };
+    });
+    all.push(...rows);
+    const n = rows.length, withA = rows.filter(x => x.eq.length), vs = [...new Set(rows.map(x => x.v))].join('/');
+    console.log(`\n### ${tag} / ${prof}: abilities (n=${n}, ${withA.length} with abilities equipped, run log v${vs})`);
+    console.log('| ability | runs equipped | kill share when equipped (pooled) | mean per run | clear when equipped | gate |');
+    console.log('|---|---|---|---|---|---|');
+    const per = {};
+    for (const k of ABIL) {
+      const rs = rows.filter(x => x.eq.includes(k)); if (!rs.length) continue;
+      const pooled = sum(rs.map(x => x.kill[k] || 0)) / Math.max(1, sum(rs.map(x => den(x.kill))));
+      per[k] = { n: rs.length, pooled, mean: mean(rs.map(x => x.per[k])), clear: rs.filter(x => x.cleared).length / rs.length };
+      console.log(`| ${k} | ${rs.length} | ${P(pooled)} | ${P(per[k].mean)} | ${P(per[k].clear)} | ${/^solo[:-]/.test(prof) ? (pooled <= 0.15 ? 'PASS' : 'FAIL') + ' (<= 15%, solo)' : 'info'} |`);
+    }
+    const allShare = withA.length ? sum(withA.map(x => sum(x.eq.map(k => x.kill[k] || 0)))) / Math.max(1, sum(withA.map(x => den(x.kill)))) : null;
+    const lateRows = withA.filter(x => x.e30 != null && x.l40 != null), e = mean(lateRows.map(x => x.e30)), l = mean(lateRows.map(x => x.l40));
+    const gAll = /^(late35|strong35)$/.test(prof) ? (allShare <= 0.25 && (prof !== 'late35' || allShare >= 0.05) ? 'PASS' : 'FAIL') + (prof === 'late35' ? ' (5-25%)' : ' (<= 25%)') : 'info';
+    console.log(`all equipped abilities together: ${P(allShare)} of kills (pooled over ${withA.length} runs) · gate ${gAll}`);
+    console.log(`late scaling: waves 1-30 ${P(e)} · waves 31-40 ${P(l)} (mean per run, ${lateRows.length} runs that reached w40 with per-wave kills)` +
+      (e != null && l != null ? ` · ratio ${(l / Math.max(1e-9, e)).toFixed(2)} (gate >= 0.7 at late35: ${prof === 'late35' ? (l >= 0.7 * e ? 'PASS' : 'FAIL') : 'info'})` : ''));
+    res[prof] = { n, per, allShare, early: e, late: l };
+  }
+  const mid = all.filter(x => x.eq.includes('goldrush')), non = all.filter(x => !x.eq.includes('goldrush'));
+  if (mid.length && non.length) {
+    const a = med(mid.map(x => x.cpm)), b = med(non.map(x => x.cpm)), ca = mid.filter(x => x.cleared).length / mid.length, cb = non.filter(x => x.cleared).length / non.length;
+    console.log(`\nMidas (goldrush) over ${profiles.join(',')}: coins/min ${f(a)} with (n=${mid.length}) vs ${f(b)} without (n=${non.length}) = ${b ? (a >= b ? '+' : '') + Math.round((a / b - 1) * 100) + '%' : '-'} (gate <= +30%: ${b && a / b - 1 <= 0.30 ? 'PASS' : 'FAIL'}) · clear ${P(ca)} vs ${P(cb)} (gate >= without - 10 pp: ${ca >= cb - 0.10 ? 'PASS' : 'FAIL'})`);
+    res.midas = { with: a, without: b, clearWith: ca, clearWithout: cb };
+  }
+  out.abil = res;
 }
 if (ji > 0) fs.writeFileSync(process.argv[ji + 1], JSON.stringify(out, null, 1));

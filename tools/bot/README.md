@@ -16,6 +16,11 @@ to `tools/bot/runs/`, which git ignores.
 | `mid` | all tracks at level 15 | none | a median, regularly playing save |
 | `strong` | all tracks at level 40 | none | a long-time player |
 | `lvN` | all tracks at level N (Phase 3: `lv0` = fresh, `lv15` = mid, `lv40` = strong) | none | any meta investment |
+| `fresh35` … `vet35`, `solo:<k>:<L>` | the Phase 3.5 presets (section "Phase 3.5 · A" below) | none | a 2.2 save: owned ships, Hardpoints, abilities |
+
+Since Phase 3.5 (2.2) the old profiles are a **brand-new 2.2 save** at that meta level: the Vanguard plus the flown ship,
+so the weapon pool is the Vanguard's 3 weapons (+ the flown ship's signature), no Hardpoints and no abilities. For the 2.1
+conditions of earlier sweeps (all 7 weapons, 6 weapon and 6 passive slots once B's caps land) add `--wpool all --hp 2,2`.
 
 ## Scripts
 
@@ -27,8 +32,8 @@ to `tools/bot/runs/`, which git ignores.
 | `dailies.js` | the roadmap 0.1 exit test: 30 days of daily challenges against real runs | 2-4 min |
 | `knockback.js` | knockback distance across frame rates and speed tiers (roadmap 0.4) | 10 s |
 | `soak.js` | invulnerable soak to wave N; fails on any console error, NaN, a missing run-log v3 record or (with `--purity`) a director number off its pure function | 5-20 s |
-| `saves.js` | Phase 3 spec 9.6: save fixtures (new, Phase 2 mid, Phase 1a, v1, Sovereign owner, veteran) booted twice; checks migrations, idempotency and that nothing earned changes; then B's actions (claim duplicate, respec math, Rack prices) | 35 s |
-| `pacing.js` | Phase 3 spec 8.3 / 9.4: simulated new players over 20 h on a library of real bot runs; unlock timeline, gaps, the 9.4 verdicts | 10 s (+ the library) |
+| `saves.js` | Phase 3 spec 9.6 + Phase 3.5 spec 13.1: save fixtures (new, Phase 2 mid, Phase 1a, v1, Sovereign owner, veteran, Supporter) booted twice; checks migrations (gems → coins at R = 120, exact credits, the backup, the 2.2 notice as drawn), idempotency and that nothing earned changes; the failure injection and the 2.1 downgrade; then B's actions (claim duplicate, respec math, Rack prices) | 60 s |
+| `pacing.js` | Phase 3 spec 8.3 / 9.4, Phase 3.5 spec 12.4 / 13.3: simulated new players over 20 h on a library of real bot runs; unlock timeline, gaps, ship / Hardpoint / ability-level times, the R check and the verdicts | 10 s (+ the library) |
 | `dpsbench.js` | Phase 2 spec 3.3 DPS bench: weapons/forks vs frozen grunts (crowd + single) at dt 1/60 and 1/120; fails on a >8% frame-rate gap. The ±25% fork band is informational: a frozen dense crowd overstates area weapons, so in-run kill share (`analyze.js --p2`) is the binding balance test | 10 s |
 
 ### One run
@@ -151,6 +156,65 @@ node tools/bot/batch.js pacer lv15,lv25           1,2     40 --ships vanguard,ba
   from `NOVA.p3b.tables()`. What-ifs for the tuner (9.4 allows Board data and option prices only):
   `--price variant=15000,paint=9000,rack=5200/10000/16000/26000`, `--tierNeed 4`, `--options 0.3`.
 
+### Phase 3.5 · A (build identity: abilities, ship-bound pool, Hardpoints, one currency)
+
+Spec `docs/phase35-build-identity.md`, sections 12-13. A 2.2 save has a **weapon pool** set by its owned ships (the
+Vanguard brings Blaster, Nova Pulse and Aegis Shield; Reaper, Bastion, Specter and Sovereign one weapon each; a grandfathered
+2.1 save keeps all 7), **Hardpoints** (coin tiers: weapon, passive and ability slots) and **abilities** (the former ultimates,
+equipped in 1-3 Loadout slots at levels 1-10, firing on their own). Bots get all three through `NOVA.p35.give / equip / level /
+buyHp` before PLAY:
+
+```sh
+node tools/bot/bot.js --profile mid35 --seed 2                                  # preset: lv15, 3 ships, Hardpoints 1/1/1, Tempest 4 + Chrono 3
+node tools/bot/bot.js --profile solo:meteor:10 --ship reaper --seed 1           # mid35 with only Meteor Strike at Lv 10 (also solo-meteor-10)
+node tools/bot/bot.js --profile lv15 --wpool all --hp 2,2,0 --abil all          # the flags alone: all 7 weapons, 6 + 6 slots, three Lv 10 abilities
+node tools/bot/batch.js p35 mid35,late35 1,2,3,4 40 --ships vanguard,reaper,bastion,specter,sovereign
+node tools/bot/analyze.js p35 mid35,late35 --summary --abil                     # 12.3 ability checks (kill share, late scaling, Midas)
+node tools/bot/soak.js --waves 40 --ship specter --abil all                     # the 13.6 soak, once per ship
+```
+
+| preset | meta | owned ships (pool) | Hardpoints w/p/a | abilities (slot order, level) |
+|---|---|---|---|---|
+| `fresh35` | lv0 | Vanguard (3) | 0/0/0 | none |
+| `early35` | lv6 | Vanguard, Reaper (4) | 0/1/0 | Tempest 2 |
+| `mid35` | lv15 | + Bastion (5) | 1/1/1 | Tempest 4, Chrono Field 3 |
+| `late35` | lv25 | all 5 (7) | 2/2/2 | Meteor 8, Tempest 8, Chrono Field 6 |
+| `strong35` | lv40 | all 5 (7) | 2/2/2 | Meteor 10, Tempest 10, Singularity 10 |
+| `vet35` | lv15 | Vanguard, grandfathered pool (7) | 2/2/0 | Tempest 1 |
+| `solo:<k>:<L>` | lv15 | as `mid35` | 1/1/1 | only `k` at level `L` |
+
+- Flags (each overrides that part of a preset): `--fleet a,b,c` owned ships (the flown `--ship` is always owned; the spec's
+  `--ships`, renamed because `batch.js --ships` sweeps the flown ship), `--wpool own|all` (the spec's `--pool`, renamed because
+  `--pool` is B's module pool), `--hp w,p,a` Hardpoint tiers 0-2, `--abil k:L,…` equipped in that slot order (`all` = Meteor,
+  Tempest and Singularity at Lv 10). Without `--hp` the ability slots rise to fit `--abil`.
+- `--ults` (Phase 3) now only unlocks abilities and prints a note; `--ultPolicy` has nothing left to judge (abilities are never
+  dealt as level-up cards, and `ULT_MIN_LEVEL` is gone).
+- Every run file gets a `p35` block (`fleet`, `wpool`, `abil`, `hp`, what the page actually granted, and the run's pool), the
+  run-log **v4** record in `p2.rec` (`abil` [key, level, Tune stacks] per active slot, `caps`, `pool`, `pass`, `of`, `ex`, `cl`
+  clock coins, `x2`) and, per wave, `kb`: the cumulative kills by source (abilities included), which `analyze.js --abil` splits
+  into waves 1-30 and 31-40.
+- `analyze.js --abil` (spec 12.3 / 13.5): per-ability kill share when equipped (pooled and run mean; a solo ability ≤ 15%),
+  all equipped abilities together (`late35` 5-25%, `strong35` ≤ 25%), late scaling (the share in waves 31-40 at least 0.7× that
+  of waves 1-30 at `late35`), and Midas Protocol: coins/min with it against without (≤ +30%) and the clear rate (no more than
+  10 points lower). Check 9.1 of `--p3` is renamed "late ships (Specter, Sovereign) <= best early ship + 5 pp" (spec 6.2).
+- `pacing.js` runs the 12.4 model (header of the script): the clocks pay gem-equivalents in coins at the reference income,
+  40% of each loop's coins fund the next ship (price order), 25% / 30% go to options (Hardpoints first), the rest to meta and
+  ability levels. Its report adds ship times, Hardpoint times, ability levels at 10 h / 20 h, the R check (coins per ge stays
+  ≤ R = 120) and the 12.4 verdicts. The 3.5 library is re-recorded with the presets (about 160 runs, `CONC=3`):
+
+```sh
+CONC=3 node tools/bot/batch.js pace35  fresh35,early35 1,2,3,4 40 --ships vanguard,reaper,bastion
+CONC=3 node tools/bot/batch.js pace35  mid35,late35    1,2,3,4 40 --ships vanguard,reaper,bastion,specter,sovereign
+CONC=3 node tools/bot/batch.js pace35r mid35,late35    1,2     40 --ships vanguard,bastion --rungs 1,2,3,4
+node tools/bot/pacing.js                                        # --lib pace35,pace35r by default; --lib pace,pacer reads the Phase 3 library
+```
+
+- `saves.js` (spec 13.1) migrates every fixture once (gems × 120 into coins, gem-bought ships credited, the backup key, the
+  notice data) and checks the 2.2 notice as the player sees it on the first boot (title, lines, totals, "Got it" records it),
+  then boots again and diffs (idempotency). `--failAt credits` injects a migration failure; the downgrade fixture is a 2.1 save
+  played after 2.2 (`p35v: 1` with `gems: 25`): +3,000 coins, no notice.
+- `tools/shot.js` adds the Phase 3.5 · A screens and the gem text check (no visible "gem" anywhere but the one-time notice).
+
 ### Daily-challenge exit test
 
 ```sh
@@ -164,7 +228,9 @@ most waves played and the battle log. It also tests a brand-new save with no rec
 fresh runs. It then mocks the clock for each day, lets the game generate that day's challenges, and checks
 every target against what each run achieved. A day passes when at least half of the runs (the median run)
 clear all three challenges in one run. The script also fails if targets change from day to day for the
-same records, which would mean they compound. Exit code 0 means PASS.
+same records, which would mean they compound. Since Phase 3.5 (spec 13.2) it also asserts that every generated challenge
+keeps its ge reward (10-14) and pays coins (`NOVA.p35.coins(c.reward) > 0`): the `[PASS] rewards:` line prints the ge
+band and the coin range at the current reference income. Exit code 0 means PASS.
 
 ### Knockback measurement
 
@@ -181,8 +247,12 @@ then prints the displacement in pixels.
 
 ```sh
 node tools/bot/soak.js --waves 60
-node tools/bot/soak.js --waves 40 --ults all --pool all --purity    # owns the 7 ultimates, takes one whenever dealt (+ --variants on)
+node tools/bot/soak.js --waves 40 --ship bastion --abil all --purity   # Phase 3.5: Meteor, Tempest, Singularity at Lv 10 equipped
 ```
+
+Since Phase 3.5 `--ults` only unlocks abilities (they are never dealt as cards, so a soak no longer "takes one whenever
+dealt"); `--abil all|k:L,…`, `--hp w,p,a`, `--fleet` and `--wpool` work as in `bot.js`. The summary lists each equipped
+ability with its share of kills and checks the run-log v4 record (`abil` holds one entry per active slot).
 
 ## Phase 1a tuning
 

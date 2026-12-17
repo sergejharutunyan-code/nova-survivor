@@ -539,6 +539,7 @@
       sheetSt: sd.st, sheetCrowd: sd.crowd, damageMult: p.damageMult, fireRateMult: p.fireRateMult,
       weapons: p.weapons.map(w => w.key + (w.evolved ? '*' : '') + w.level).join(' '), cards: rec.cards.join(','),
       byType: rec.byType, modes: rec.modes, time: G.time, src: rec.src, bigHits: rec.bigHits,
+      kb: Object.assign({}, G.killBy || {}),   // Phase 3.5 · A: kills by source so far (cumulative; analyze.js --abil splits waves 1-30 / 31-40)
     };
   }
   // the build at the end of the run (ultimates study): weapons with level / evolution / fork, stat stacks, key multipliers
@@ -547,7 +548,8 @@
     return { weapons: p.weapons.map(w => ({ k: w.key, l: w.level, e: w.evolved ? 1 : 0, f: w.fork || null, u: isUlt(w.key) ? 1 : 0 })),
              statLvl: Object.assign({}, p.statLvl || {}), slotCap: p.slotCap || 6, dm: +p.damageMult.toFixed(3), fr: +p.fireRateMult.toFixed(3),
              maxHp: Math.round(p.maxHp), regen: +(p.regen || 0).toFixed(2), projBonus: p.projBonus || 0, projMult: p.projMult || 1, crit: +(p.crit || 0).toFixed(3),
-             mods: (p.mods || []).slice(), ultPolicy: S.ultPolicy, forcedUlt: S.forcedUlt || 0, lu: S.luLog };
+             mods: (p.mods || []).slice(), ultPolicy: S.ultPolicy, forcedUlt: S.forcedUlt || 0, lu: S.luLog,
+             abil: (p.abil || []).map(a => ({ k: a.key, l: a.abil })) };   // Phase 3.5 · A: the equipped abilities
   }
   window.__BOT = { S, decide, runWave, sheetDps, scoreCard, scoreCache, resolveLevelups, setMove, build };
 })();

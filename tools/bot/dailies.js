@@ -8,6 +8,7 @@
 //    and checks every target against what each run of that profile actually achieved.
 // PASS when, on every day and for every profile, at least half of the runs (the median run) clear all
 // three challenges in that single run, and targets never grow from day to day for the same records.
+// Phase 3.5 (spec 13.2): every challenge keeps its ge reward (10-14) and pays coins through NOVA.p35.coins(c.reward) > 0.
 'use strict';
 const { chromium } = require('playwright');
 const { spawnSync } = require('child_process');
@@ -81,7 +82,8 @@ const JUDGE = { new: 'fresh', fresh: 'fresh', mid: 'mid', strong: 'strong' };
         const t = new RD(2027, 0, d, 12, 0, 0).getTime();                 // local noon, Jan d 2027
         window.Date = class extends RD { constructor(...a) { if (a.length) super(...a); else super(t); } static now() { return t; } };
         NOVA.ensureDaily();
-        out[name].push({ date: NOVA.save.daily.date, chals: NOVA.save.daily.chals.map(c => ({ stat: c.stat, target: c.target, name: c.verb + ' ' + c.target + (c.unit ? ' ' + c.unit : '') })) });
+        out[name].push({ date: NOVA.save.daily.date, chals: NOVA.save.daily.chals.map(c => ({ stat: c.stat, target: c.target, name: c.verb + ' ' + c.target + (c.unit ? ' ' + c.unit : ''),
+          reward: c.reward, coins: NOVA.p35 ? NOVA.p35.coins(c.reward) : null })) });
       }
       window.Date = RD;
     }
@@ -120,6 +122,14 @@ const JUDGE = { new: 'fresh', fresh: 'fresh', mid: 'mid', strong: 'strong' };
     if (Object.keys(fails).length) console.log('  individual misses: ' + Object.entries(fails).map(([n, m]) => `${n} (${m} runs miss)`).join(' · '));
     console.log('  day 1-3: ' + dayRows.slice(0, 3).map(d => d.date + ' ' + d.chals.map(c => c.name).join(' / ')).join('  |  '));
   }
+  // Phase 3.5 (13.2): the reward stays in ge (10-14) and is paid in coins (NOVA.p35.coins > 0)
+  const all = Object.values(gen).reduce((a, rows) => a.concat(...rows.map(d => d.chals)), []);
+  const badGe = all.filter(c => !(c.reward >= 10 && c.reward <= 14)), badCoins = all.filter(c => !(c.coins > 0));
+  const ges = all.map(c => c.reward), cs = all.map(c => c.coins).filter(v => v != null);
+  const geOk = all.length > 0 && !badGe.length && !badCoins.length;
+  if (!geOk) pass = false;
+  console.log(`\n[${geOk ? 'PASS' : 'FAIL'}] rewards: ${all.length} challenges, ge ${Math.min(...ges)}-${Math.max(...ges)} (band 10-14), coins ${cs.length ? Math.min(...cs) + '-' + Math.max(...cs) : 'none'} (> 0)` +
+    (badGe.length ? ` · ${badGe.length} outside 10-14` : '') + (badCoins.length ? ` · ${badCoins.length} without coins` : ''));
   const botErr = PROFILES.reduce((a, p) => a + runs[p].reduce((x, r) => x + r.errors, 0), 0);
   if (errors.length || botErr) { pass = false; console.log('\nerrors: page ' + errors.length + ', bot runs ' + botErr + '\n' + errors.slice(0, 5).join('\n')); }
   console.log(`\nDAILIES ${pass ? 'PASS' : 'FAIL'}: ${days} days × ${Object.keys(SAVES).length} saves`);
