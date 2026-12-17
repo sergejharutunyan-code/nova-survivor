@@ -30,6 +30,7 @@
         <div class="hud-bars">
           <div class="bar hp"><div id="hpFill" class="fill"></div><span id="hpText">100/100</span></div>
           <div class="bar xp"><div id="xpFill" class="fill"></div><span id="xpText">Lv 1</span></div>
+          <div id="abilTray" class="abil-tray hidden" aria-hidden="true"></div>
         </div>
         <div class="hud-stats">
           <span class="chip wave"><span class="i" data-ico="fastforward" data-size="14"></span><span class="lbl">Wave</span><b id="waveChip">1</b><small id="waveOf" class="wave-of">/40</small><small id="rungTag" class="rung-tag hidden"></small></span>
@@ -212,7 +213,7 @@
       <h3 class="shop-section"><span class="i" data-ico="fastforward" data-size="15"></span> Wave Skip · start later (unlock by reaching the wave)</h3>
       <div id="skipList" class="shop-list"></div>
 
-      <h3 class="shop-section"><span class="i" data-ico="beam" data-size="15"></span> Special Weapons · unlock via Missions, variants for coins</h3>
+      <h3 class="shop-section" id="abilHead"><span class="i" data-ico="tempest" data-size="15"></span> Abilities · unlock via Missions, level up with coins</h3>
       <div id="weaponCodex" class="shop-list"></div>
 
       <h3 class="shop-section"><span class="i" data-ico="starburst" data-size="15"></span> Evolution Codex · recipes found in caches</h3>
@@ -229,12 +230,17 @@
       </div>
       <h3 class="shop-section">Combat Stats</h3>
       <div id="statGrid" class="stat-grid"></div>
+      <div id="abilSection" class="abil-section">
+        <h3 class="shop-section"><span class="i" data-ico="tempest" data-size="15"></span> Abilities · fire on their own</h3>
+        <div id="abilSlots" class="abil-slots"></div>
+        <p id="abilNote" class="toggle-note abil-note">Tap a slot to change it. Upgrades → Abilities levels them.</p>
+      </div>
       <h3 class="shop-section" id="compSection">Active Components</h3>
       <div id="compList" class="comp-list"></div>
       <h3 class="shop-section" id="ladderHead"><span class="i" data-ico="threat" data-size="15"></span> Threat Ladder</h3>
       <div id="ladderGrid" class="ladder-grid"></div>
       <p id="loadoutLiveNote" class="toggle-note" hidden>Change between runs: these switches apply from the next launch.</p>
-      <label class="relic-toggle meta-toggle"><input type="checkbox" id="metaToggle" checked /> <span>Use coin upgrades &amp; relics — switch off for a <b>★ PURE</b> run (a star on the ladder grid; also needs ×2 Coins off, a Wave 1 start and no mutator)</span></label>
+      <label class="relic-toggle meta-toggle"><input type="checkbox" id="metaToggle" checked /> <span>Use coin upgrades, abilities &amp; relics — switch off for a <b>★ PURE</b> run (a star on the ladder grid; also needs ×2 Coins off, a Wave 1 start and no mutator)</span></label>
       <label class="relic-toggle"><input type="checkbox" id="relicToggle" checked /> <span>Deploy premium relics (loot-crate gear) — switch off for a <b>CLEAN</b> run</span></label>
       <label class="relic-toggle" hidden><input type="checkbox" id="coinDoublerToggle" checked /> <span>×2 Coins active — switch off for a <b>CLEAN</b> run</span></label>
       <h3 class="shop-section" id="recordSection"><span class="i" data-ico="trophy" data-size="15"></span> Records · Personal Bests</h3>
@@ -248,6 +254,16 @@
         <textarea id="runLogText" class="runlog-text hidden" readonly spellcheck="false" aria-label="Run log JSON"></textarea>
       </div>
       <button class="btn close" data-close="stats"><span class="i" data-ico="back" data-size="16"></span> Back</button>
+    </div>
+
+    <!-- ===== Phase 3.5: ability picker (Loadout → Abilities slot) ===== -->
+    <div id="abilPick" class="screen overlay hidden">
+      <div class="shop-head">
+        <h2 id="abilPickTitle"><span class="i" data-ico="tempest"></span> Equip</h2>
+      </div>
+      <p class="pane-sub">Changes apply from your next run. An ability sits in one slot only.</p>
+      <div id="abilPickList" class="shop-list"></div>
+      <button class="btn close" data-close="abilPick"><span class="i" data-ico="back" data-size="16"></span> Back</button>
     </div>
 
     <!-- ===== Missions: daily challenges + lifetime quests + mastery ===== -->
@@ -267,7 +283,7 @@
         <div id="chalList" class="goal-list"></div>
       </div>
       <div id="questPane" class="goal-pane hidden">
-        <p class="pane-sub">Lifetime tracks — each unlocks step by step as you finish others, ending in an ultimate weapon.</p>
+        <p class="pane-sub">Lifetime tracks — each unlocks step by step as you finish others, ending in an ability.</p>
         <div id="questList" class="goal-list"></div>
       </div>
       <div id="masteryPane" class="goal-pane hidden">
@@ -371,7 +387,7 @@
         <div id="rsMuts" class="rs-muts"></div>
         <p id="rsMutDesc" class="rs-mutdesc" aria-live="polite"></p>
         <h3 class="shop-section">Pure run</h3>
-        <label class="relic-toggle"><input type="checkbox" id="rsMeta" checked /> <span>Use coin upgrades &amp; relics — off = <b>★ PURE</b> (also needs ×2 Coins off, a Wave 1 start and no mutator)</span></label>
+        <label class="relic-toggle"><input type="checkbox" id="rsMeta" checked /> <span>Use coin upgrades, abilities &amp; relics — off = <b>★ PURE</b> (also needs ×2 Coins off, a Wave 1 start and no mutator)</span></label>
         <p id="rsPureNote" class="rs-note rs-purenote"></p>
         <button class="btn primary" data-close="runSetup">Done</button>
       </div>

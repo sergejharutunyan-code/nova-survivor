@@ -40,7 +40,7 @@ const DEFAULT_SAVE = {
   quests: { slayer:0, survivor:0, tycoon:0, ascend:0, boss:0, veteran:0, purist:0 },
   // progress toward the CURRENT active step, counted only since it became active
   questProg: { slayer:0, survivor:0, tycoon:0, ascend:0, boss:0, veteran:0, purist:0 },
-  // ultimate weapons unlocked at the end of quest trails
+  // abilities (the former ultimates) unlocked at the end of quest trails; Phase 3.5 keeps the name so every reader works
   unlockedWeapons: [],
   // daily challenge set
   daily:  { date:'', tier:0, chals:[] },
@@ -229,9 +229,6 @@ const WEAPONS = {
                  desc:'Periodically triggers a GOLD RUSH: for a few seconds, every kill drops bonus gold.' },
 };
 const WEAPON_KEYS = Object.keys(WEAPONS);
-// Ultimates join the level-up cards from this pilot level: the core weapons come first, so an ultimate takes a late slot
-// instead of crowding them out (taken at Lv 2-5 they left 1-2 normal weapons; tools/bot/README.md, "Ultimates balance")
-const ULT_MIN_LEVEL = 12;
 const KB_BASE = 80;   // reference knockback impulse; each weapon's `kb` scales it (then ×player.knockback ÷ enemy mass)
 
 const STAT_UPS = [
@@ -347,6 +344,7 @@ function newPlayer() {
     mods: [], areaMult: 1, slotCap: 6, phoenixUsed: false,     // Phase 2 modules (2.2)
   };
   p3ApplyPlayer(player);                                       // Phase 3: ship rule + ladder / mutator offsets
+  if (typeof p35ApplyPlayer === 'function') p35ApplyPlayer(player);   // Phase 3.5 · A4: abilities from Loadout; caps (B) through the same hook
   player.hp = player.maxHp;
   return player;
 }
@@ -1226,8 +1224,9 @@ function updateWeapons(dt) {
     if (w._cd > 0) continue;
     // Ultimates ignore fire-rate scaling; their cooldown shrinks with their OWN level instead.
     w._cd = def.unique ? def.cd * Math.max(0.5, 1 - (w.level-1)*0.08) : def.cd / (p.fireRateMult * (G.hasteT > 0 ? 1.35 : 1));   // Phase 3 · B Haste Field
-    DSRC = w.key; fireWeapon(w, def, p); DSRC = null;   // attribution (spec §6.2), ultimates included
+    DSRC = w.key; fireWeapon(w, def, p); DSRC = null;   // attribution (spec §6.2)
   }
+  if (typeof p35AbilityTick === 'function') p35AbilityTick(dt);   // Phase 3.5 · A3: equipped abilities fire on their own cooldowns
   updateOrbs(dt); updateShield(dt);
 }
 // base projectile count per normal weapon, before multishot + overcharge multiplier
@@ -1558,7 +1557,7 @@ function pointSegDist2(px,py,ax,ay,bx,by){
   const cx=ax+t*dx, cy=ay+t*dy; return dist2(px,py,cx,cy);
 }
 
-// ------------------------------------------------------------------ ULTIMATE weapons
+// ------------------------------------------------------------------ ABILITIES (the former ULTIMATE weapons; Phase 3.5: fired by p35AbilityTick)
 // the enemy with the most neighbours within R (best cluster to hit)
 function densestPoint(R=150) {
   const arr = G.enemies; let best = null, bc = -1;
@@ -2504,6 +2503,7 @@ function rollCards(exclude) {
       chosen[li] = pick(opts);
     }
   }
+  if (chosen.length < N && G.p35ex == null && G.player === p) G.p35ex = p.level;   // Phase 3.5 run log v4: rec.ex (first hand that needed late cards or fillers)
   // fewer cards left in the pool than the hand holds: top up with Repair Kit, Supply Cache, Windfall (in that order), each at
   // most once. A hand never repeats a card: with an exhausted pool a 4-card hand (Decree, Wild Draft) shrinks to 3.
   for (const f of FILLERS()) { if (chosen.length >= N) break; if (!exclude || !exclude.has(cardId(f))) chosen.push(f); }
@@ -2728,7 +2728,7 @@ function renderWeaponCodex() {
     const d = WEAPONS[k], owned = save.unlockedWeapons.includes(k), q = src[k];
     const status = owned ? `<span class="lvltag ult">${ico('trophy',12)} UNLOCKED</span>`
                          : `<span class="lvltag">${ico('lock',12)} LOCKED</span>`;
-    const how = owned ? `Appears in your level-up card choices from Lv ${ULT_MIN_LEVEL}.`
+    const how = owned ? 'Equip it in Loadout → Abilities.'
               : q ? `Finish the <b>${q.name}</b> lifetime mission — ${q.verb} ${fmt(q.steps[q.steps.length-1].target)} ${q.unit}.`
                   : 'Locked.';
     return `<div class="shop-item${owned?'':' locked-item'}"><div class="ic">${ico(d.icon,26)}</div>
@@ -3216,7 +3216,7 @@ function questSteps(base, mult, count) {
 // agg 'sum'  => each step counts events accumulated SINCE the step became active (resets on claim)
 // agg 'max'  => each step needs a single run (after activation) to hit the target
 // Progress only counts AFTER a track unlocks — nothing earned beforehand carries over.
-// The final step of every trail unlocks that track's ULTIMATE weapon.
+// The final step of every trail unlocks that track's ability (Phase 3.5: equipped in Loadout, never a card).
 // Roadmap 1.4 re-pace for 40-wave expeditions (rewards unchanged: 22, 20, … 6 per step; Phase 3.5: ge paid in coins).
 // Ascendant ends at L45 (bots: mid L42 at W30, L46 at W35, L49-50 at W40) instead of L53, which only an Endless run
 // reached. Boss Hunter totals 66 bosses (≈17 full clears at 4 bosses each) instead of 144 (36 clears).
@@ -3437,6 +3437,7 @@ function claimQuest(id) {
   let unlocked = null;
   if (save.quests[id] >= f.steps.length && f.weapon && !save.unlockedWeapons.includes(f.weapon)) {
     save.unlockedWeapons.push(f.weapon); unlocked = f.weapon; p3bLog('weapon', f.weapon, 'quest:' + id);   // finished the trail!
+    if (typeof p35OnAbilityUnlock === 'function') p35OnAbilityUnlock(f.weapon);   // Phase 3.5 · A7: Lv 1, auto-equip into an empty slot
   }
   persist(); refreshWallet(); SFX.legend();
   if (unlocked) showWeaponUnlock(unlocked);
@@ -3445,11 +3446,11 @@ function claimQuest(id) {
 }
 function showWeaponUnlock(key) {
   const d = WEAPONS[key];
-  $('gachaTitle').innerHTML = ico('sword',24) + ' ULTIMATE UNLOCKED!';
+  $('gachaTitle').innerHTML = ico('sword',24) + ' ABILITY UNLOCKED!';   // Phase 3.5 · A5: ultimates are abilities (Loadout), never cards
   $('gachaItems').innerHTML =
     `<div class="gacha-card r-legend"><div class="ic">${ico(d.icon,40)}</div><div class="nm">${d.name}</div>
-     <div class="rr">Ultimate</div>
-     <div class="g-desc" style="max-width:150px">${d.desc}<br><b>Now appears in your level-up choices from Lv ${ULT_MIN_LEVEL}.</b></div></div>`;
+     <div class="rr">Ability</div>
+     <div class="g-desc" style="max-width:150px">${d.desc}<br><b>${typeof p35UnlockLine === 'function' ? p35UnlockLine(key) : 'Equip it in Loadout → Abilities. It fires on its own from the first wave.'}</b></div></div>`;
   $('gachaAgain').classList.add('hidden');   // not a crate pull — no "pull again" here
   show('gachaResult');
 }
@@ -3932,6 +3933,7 @@ function rlRecord(earned, outcome) {             // the finished run's v4 run-lo
     };
     Object.assign(rec, p2RunLogFields());          // Phase 2: ch, ban, cache, fork, mods, kill, dmg, dec, gapMax, gapMed
     Object.assign(rec, p3RunLogFields());          // Phase 3 (v3): rung, mut, meta, pure, rule, hand, ch0, minHpS, boss, ultT, crit, surge, unl
+    if (typeof p35RunLogFields === 'function') Object.assign(rec, p35RunLogFields());   // Phase 3.5 (v4): abil, caps, pool, pass, of, ex
     return rec;
   } catch (_) { return null; }
 }
@@ -3955,7 +3957,7 @@ function rlFinish(earned) {
 }
 function runLogJson() {
   return JSON.stringify({ game: 'NOVA SURVIVOR', ver: GAME_VERSION, exported: new Date().toISOString(),
-    fields: 'sw/ew start/end wave · wp waves played · dur active real s · wall s · sim game s · spd real s per speed multiplier · lu [level, offered, taken index|id|skip, rerolls, t game s, acts (B banish L lock S skip R charge reroll C coin reroll)] · ch run charge totals {b,l,s,rc,rcoin,coinsSpent} · ban banished ids · cache [wave, src S|P|U, offered ids, taken index|salvage, t] · fork [weapon, fork, wave, t] · mods modules held · kill/dmg by weapon · dec real decisions, gapMax/gapMed s between them (to the w40 finale) · rev revives (gem always 0 since v4) · cl clock coins paid during the run (v4) · x2 1 = ×2 Coins on (v4) · q counts for Veteran · v3: rung 0-10 · mut mutator id · meta 1 = coin meta + relics on · pure 1 = ★ pure run (meta off, clean, W1) · rule ship rule id · hand level-up hand size · ch0 starting charges {b,l,s,r} · minHpS min HP fraction per sector · boss {wave: {k pattern, hit pattern hits taken, kill, t s}} · ultT finale s · crit crit chance at the end · surge Elite Surge waves · play lifetime real play s · unl unlocks this run · feats Board feats · evo evolved weapons · top level: unlocks [play s, kind, id, src] and playSec (the unlock timeline)',
+    fields: 'sw/ew start/end wave · wp waves played · dur active real s · wall s · sim game s · spd real s per speed multiplier · lu [level, offered, taken index|id|skip, rerolls, t game s, acts (B banish L lock S skip R charge reroll C coin reroll)] · ch run charge totals {b,l,s,rc,rcoin,coinsSpent} · ban banished ids · cache [wave, src S|P|U, offered ids, taken index|salvage, t] · fork [weapon, fork, wave, t] · mods modules held · kill/dmg by weapon · dec real decisions, gapMax/gapMed s between them (to the w40 finale) · rev revives (gem always 0 since v4) · cl clock coins paid during the run (v4) · x2 1 = ×2 Coins on (v4) · abil [ability, level 1-10, Tune stacks] equipped (v4) · caps [weapon cap, passive cap] (v4) · pool weapons in the ship pool (v4) · pass passives held (v4) · of Overflow stacks (v4) · ex first level whose hand needed late cards or fillers (v4) · q counts for Veteran · v3: rung 0-10 · mut mutator id · meta 1 = coin meta + relics on · pure 1 = ★ pure run (meta off, clean, W1) · rule ship rule id · hand level-up hand size · ch0 starting charges {b,l,s,r} · minHpS min HP fraction per sector · boss {wave: {k pattern, hit pattern hits taken, kill, t s}} · ultT finale s · crit crit chance at the end · surge Elite Surge waves · play lifetime real play s · unl unlocks this run · feats Board feats · evo evolved weapons · top level: unlocks [play s, kind, id, src] and playSec (the unlock timeline)',
     runs: rlRead(), unlocks: Array.isArray(save.unlockLog) ? save.unlockLog : [], playSec: Math.round(+save.playSec || 0) }, null, 1);   // Phase 3 · B: the unlock timeline
 }
 function renderRunLogInfo() {
@@ -5306,7 +5308,7 @@ function p3StatsExtras(live) {                     // renderStats: rule line, pu
   const list = $('compList'), rule = live && G.rule ? G.rule : p3Rule(save.ship);
   const ps = p3PureNext();                         // the one rule (meta off, clean, W1, no mutator)
   if (list) list.insertAdjacentHTML('afterbegin', `<p class="ship-rule comp-rule">${ico(rule.icon, 13)} <b>${rule.name}</b> · ${rule.desc} <i>${rule.trade}</i></p>`
-    + (!live && ps.on ? `<div class="comp-row c-pure${ps.ok ? '' : ' off'}"><span class="ic">★</span><span class="nm">Coin upgrades &amp; relics off`
+    + (!live && ps.on ? `<div class="comp-row c-pure${ps.ok ? '' : ' off'}"><span class="ic">★</span><span class="nm">Coin upgrades, abilities &amp; relics off`
        + (ps.ok ? ': a pure run' : ` · <span class="rs-why">${p3PureWhy(ps)}</span>`) + `</span><span class="tag">PURE</span></div>` : ''));
   const mt = $('metaToggle'), rt = $('relicToggle'), ct = $('coinDoublerToggle'), off = save.useMeta === false, open = p3LadderOpen();
   const rowOf = (el) => el && el.closest ? el.closest('label') : null;
@@ -5318,6 +5320,7 @@ function p3StatsExtras(live) {                     // renderStats: rule line, pu
   // the Threat Ladder grid appears with the menu's rung row (the first expedition clear)
   const hd = $('ladderHead'), gr = $('ladderGrid'); if (hd) hd.classList.toggle('hidden', !open); if (gr) gr.classList.toggle('hidden', !open);
   if (open) renderLadderGrid();
+  if (typeof p35LoadoutAbilities === 'function') p35LoadoutAbilities(live);   // Phase 3.5 · A9: the Abilities tiles (#abilSlots)
 }
 
 // ---- wiring (null-safe) + boot normalization
@@ -5905,7 +5908,7 @@ function p3bFeatRow(f, open, B) {
     + `<div class="info"><h4>${f.name}</h4><p class="qsub">${f.cond}${typeof p35FeatHint === 'function' ? p35FeatHint(f, done) : ''}</p>${chip}</div>${btn}</div>`;
 }
 
-// ---- 5.8 Upgrades: respec button (#metaQty), Charge Rack (#rackList), special weapons + variants (#weaponCodex)
+// ---- 5.8 Upgrades: respec button (#metaQty), Charge Rack (#rackList), abilities + variants (#weaponCodex; Phase 3.5 · A6 draws it)
 function p3bShopExtras() {                         // renderMeta hook
   const q = $('metaQty');
   if (q) {
@@ -5934,13 +5937,14 @@ function renderRack() {
   list.querySelectorAll('[data-rack]').forEach(b => b.onclick = () => { const k = b.dataset.rack; p3bArmTap('rack:' + k, () => buyRack(k), renderRack); });
 }
 function renderSpecialWeapons() {
+  if (typeof p35RenderAbilities === 'function') { p35RenderAbilities(); return; }   // Phase 3.5 · A6: Upgrades → Abilities
   const list = $('weaponCodex'); if (!list) return;
   const src = {}; for (const f of QUEST_FIELDS) if (f.weapon) src[f.weapon] = f;
   list.innerHTML = WEAPON_KEYS.filter(k => WEAPONS[k].unique).map(k => {
     const d = WEAPONS[k], owned = save.unlockedWeapons.includes(k), q = src[k], V = P3_VARIANTS[k];
     const has = !!V && isUnlocked('variant', k), on = has && !!(save.varSel || {})[k];
     const status = owned ? `<span class="lvltag ult">${ico('trophy', 12)} UNLOCKED</span>` : `<span class="lvltag">${ico('lock', 12)} LOCKED</span>`;
-    const how = owned ? `Appears in your level-up card choices from Lv ${ULT_MIN_LEVEL}.`
+    const how = owned ? 'Equip it in Loadout → Abilities.'
       : q ? `Finish the <b>${q.name}</b> lifetime mission — ${q.verb} ${fmt(q.steps[q.steps.length - 1].target)} ${q.unit}.` : 'Locked.';
     let vline = '', btn = '';
     if (V) {
@@ -6295,6 +6299,245 @@ function p35FeatHint(f, done) {                    // Board (4.6): Full Rack nee
   return f.id === 't1_arsenal' && !done && p35PoolKeys().length < 4 ? ' <i class="p35-hint">(a 4th weapon comes with your first new ship)</i>' : '';
 }
 
+// ---- 4: abilities. The 7 former ultimates sit in ability slots (Loadout), fire on their own cooldown from the first
+// second at their coin-bought level (1-10) and are never dealt as cards (cardPool A1). Slots: 1 + save.p35.hp.a (max 3).
+// An ability is a weapon-shaped object { key, abil: L, level: fl(L), _cd } handed to the existing uniqueFire, so every
+// formula and variant (p3bVariantFire) works unchanged; damage is scaled by dmgK through p.damageMult for the call.
+const P35_ABIL = {                                 // cd0 → cd10 s · flMax = formula level at Lv 10 · fr: fire rate shortens the cooldown (≤ ×1.4)
+  tempest:     { cd0: 4.5, cd10: 3.2, flMax: 5, fr: 1 },
+  meteor:      { cd0: 6,   cd10: 4.2, flMax: 5, fr: 1 },
+  singularity: { cd0: 9,   cd10: 6.3, flMax: 5, fr: 1 },
+  cryo:        { cd0: 7,   cd10: 5.0, flMax: 4, fr: 1 },
+  chrono:      { cd0: 12,  cd10: 9,   flMax: 3, fr: 0 },
+  annihilate:  { cd0: 14,  cd10: 10,  flMax: 5, fr: 1 },
+  goldrush:    { cd0: 30,  cd10: 22,  flMax: 1, fr: 0 },
+};
+const P35_ABIL_DMG_K = 0.6;                        // main tuning knob (12.5): damage = today's formula × 0.6 × (0.6 at Lv 1 … 1.0 at Lv 10)
+const P35_ABIL_MAX = 10;
+const P35_TUNE = { dmg: 0.25, cd: 0.08, max: 3, chrono: 0.4, goldrush: 1.5 };   // Ability Tune per stack (late cards dealt by B, 7.4)
+const P35_SLOT_PRICE = [0, 6000, 40000];           // ability slot 1 is free; slots 2 and 3 are the Hardpoints rows a1 / a2 (7.2)
+function p35AbilCost(L) { return Math.floor(300 * Math.pow(1.45, L - 1) + 1e-6); }   // Lv L → L+1: 300, 435, 630 … 5,862 (18,219 per ability)
+function p35Fl(k, L) { const T = P35_ABIL[k]; return T ? 1 + (L - 1) * (T.flMax - 1) / 9 : 1; }   // formula level (radius, chains, duration)
+function p35DmgK(L) { return P35_ABIL_DMG_K * (0.6 + 0.4 * (L - 1) / 9); }
+function p35TuneN(p, k) { return Math.min(P35_TUNE.max, ((p && p.p35tune) || {})[k] | 0); }
+function p35AbilCd(a, p) {                         // the cooldown after a cast (14.3): level, fire rate (fr), Ability Tune; never under 0.5 s
+  const T = P35_ABIL[a.key]; if (!T) return 1;
+  const L = clamp(a.abil | 0 || 1, 1, P35_ABIL_MAX);
+  let cd = T.cd0 + (T.cd10 - T.cd0) * (L - 1) / 9;
+  if (T.fr && p) cd /= Math.min(1.4, 1 + 0.25 * ((+p.fireRateMult || 1) - 1));
+  const n = p35TuneN(p, a.key); if (n) cd *= 1 - P35_TUNE.cd * n;
+  return Math.max(0.5, cd);
+}
+function p35Slots() { return 1 + clamp(P35().hp.a | 0, 0, 2); }
+function p35AbilUnlocked(k) { return !!P35_ABIL[k] && save.unlockedWeapons.includes(k); }
+function p35AbilLv(k) { return clamp(((P35().abil || {}).lv || {})[k] | 0 || 1, 1, P35_ABIL_MAX); }
+function p35AbilObj(k, L, i) { return { key: k, abil: L, level: p35Fl(k, L), _cd: 1.0 + 0.6 * i }; }   // first casts at 1.0 / 1.6 / 2.2 s
+function p35Off() { return !!(window.NOVA && NOVA.p35 && NOVA.p35.off); }
+function p35ApplyPlayer(player) {                  // newPlayer hook (A4), after p3ApplyPlayer: abilities here, the caps from B (p35bCaps)
+  player.p35of = {}; player.p35tune = {}; player.abil = []; G.p35ex = null;
+  if (typeof p35bCaps === 'function') p35bCaps(player);
+  if (G.p4Lend) {                                  // Phase 4.3 weekly: the week's lent ability at Lv 5 in 1 slot; the player's own are off
+    const k = G.p4Lend.abil; if (k && P35_ABIL[k]) player.abil.push(p35AbilObj(k, 5, 0));
+  } else if (G.metaOn !== false && !p35Off()) {    // ★ PURE (meta off) switches abilities off, like every coin upgrade; clean runs keep them
+    const eq = P35().abil.eq || [], seen = {};
+    for (let i = 0; i < p35Slots(); i++) {
+      const k = eq[i];
+      if (!k || seen[k] || !p35AbilUnlocked(k)) continue;   // nulls, locked keys, duplicates
+      seen[k] = 1; player.abil.push(p35AbilObj(k, p35AbilLv(k), player.abil.length));
+    }
+  }
+  p35DrawTray(player);
+}
+let p35TrayT = 0;
+function p35AbilityTick(dt) {                      // updateWeapons hook (A3), after the weapon loop: never in the menu or a level-up
+  const p = G.player;
+  if (p && p.abil) for (const a of p.abil) {
+    const def = WEAPONS[a.key]; if (!def) continue;
+    a._cd -= dt; if (a._cd > 0) continue;
+    a._cd = p35AbilCd(a, p);                       // uniqueFire may shorten it (0.3 s retry with no target, Focus ×0.85)
+    const n = p35TuneN(p, a.key), dm = p.damageMult;
+    p.damageMult = dm * p35DmgK(a.abil) * (1 + P35_TUNE.dmg * n);   // hazards (meteor, black hole) keep the value from the cast
+    DSRC = a.key;                                  // kills and damage book to the ability's key (rec.kill / rec.dmg)
+    try { uniqueFire(a, def, p); } finally { p.damageMult = dm; DSRC = null; }
+    if (n && a.key === 'chrono') { if (G.var && G.var.chrono) G.hasteT = (G.hasteT || 0) + P35_TUNE.chrono * n; else G.slowT += P35_TUNE.chrono * n; }
+    if (n && a.key === 'goldrush') G.goldRush = (G.goldRush || 0) + P35_TUNE.goldrush * n;
+  }
+  p35TrayT += dt; if (p35TrayT >= 0.1) { p35TrayT = 0; p35DrawTray(p); }   // the HUD tray at 10 Hz, no per-frame DOM writes
+}
+function p35DrawTray(p) {                          // HUD #abilTray: 1-3 icons under the XP bar with a conic cooldown sweep
+  const el = $('abilTray'); if (!el) return;
+  const A = (p && p.abil) || [], sig = A.map(a => a.key).join(',');
+  if (el.dataset.sig !== sig) {
+    el.dataset.sig = sig; el.classList.toggle('hidden', !A.length);
+    el.innerHTML = A.map(a => `<span class="abil-ic" title="${WEAPONS[a.key].name}">${ico(WEAPONS[a.key].icon, 16)}</span>`).join('');
+  }
+  for (let i = 0; i < A.length; i++) {
+    const c = el.children[i]; if (!c) continue;
+    const f = clamp(A[i]._cd / (p35AbilCd(A[i], p) || 1), 0, 1);
+    c.style.setProperty('--cd', Math.round(f * 100) + '%'); c.classList.toggle('ready', f <= 0);
+  }
+}
+function p35RunLogFields() {                       // rlRecord (run log v4, 10.4): abilities, caps, pool, passives, Overflow, exhaustion
+  const p = G.player || {}, of = p.p35of || {}, sl = p.statLvl || {};
+  return {
+    abil: (p.abil || []).map(a => [a.key, a.abil | 0, p35TuneN(p, a.key)]),
+    caps: [p.slotCap | 0, p.pCap | 0],             // pCap is B's (0 before the passive cap exists)
+    pool: P35_WEAPONS.filter(p35InPool).length,
+    pass: typeof p35bPassCount === 'function' ? p35bPassCount(p) : Object.keys(sl).filter(k => sl[k] > 0).length,
+    of: Object.keys(of).reduce((n, k) => n + (of[k] | 0), 0),
+    ex: G.p35ex != null ? G.p35ex : null,
+  };
+}
+
+// unlock (A7) and its popup line (A5)
+let p35AutoEq = null;                              // { k, slot } of the last auto-equip, for showWeaponUnlock
+function p35OnAbilityUnlock(k) {                   // claimQuest after the unlock (A7): Lv 1, and the first empty slot if there is one
+  if (!P35_ABIL[k]) return;
+  const P = P35(), eq = P.abil.eq; p35AutoEq = null;
+  if (!P.abil.lv[k]) P.abil.lv[k] = 1;
+  const open = eq.slice(0, p35Slots());
+  if (open.includes(k)) return;
+  const i = open.findIndex(x => !x); if (i < 0) return;
+  eq[i] = k; p35AutoEq = { k: k, slot: i + 1 };
+  toast(ico(WEAPONS[k].icon, 15) + ' <b>' + WEAPONS[k].name + '</b> equipped in slot ' + (i + 1), 1800);
+}
+function p35UnlockLine(k) {
+  return (p35AutoEq && p35AutoEq.k === k ? 'Equipped in slot ' + p35AutoEq.slot + '.' : 'Equip it in Loadout → Abilities.') + ' It fires on its own from the first wave.';
+}
+
+// Loadout → Abilities tiles (A9) and the picker sheet #abilPick
+function p35Gate() {                               // purchases that store into save.p35 wait for a finished 2.2 migration
+  if (p35Ok()) return true;
+  toast(ico('lock', 14) + ' Restart NOVA to finish the 2.2 update first', 2200); return false;
+}
+function p35LoadoutAbilities(live) {
+  const box = $('abilSlots'); if (!box) return;
+  const P = P35(), slots = p35Slots(), eq = P.abil.eq || [], none = !P35_ABIL_KEYS.some(p35AbilUnlocked);
+  const off = live ? G.metaOn === false : save.useMeta === false, dis = live ? ' disabled' : '';
+  const tiles = [];
+  for (let i = 0; i < 3; i++) {
+    const k = eq[i];
+    if (i >= slots) tiles.push(`<button type="button" class="abil-tile locked" data-abt="hp"${dis}>${ico('lock', 20)}<b>Slot ${i + 1}</b><small>${ico('coin', 11)} ${commas(P35_SLOT_PRICE[i])} · Hardpoints</small></button>`);
+    else if (none && i === 0) tiles.push(`<button type="button" class="abil-tile first" data-abt="quest"${dis}>${ico('quests', 22)}<small>Finish a lifetime mission (Slayer or Survivor) to unlock your first ability.</small></button>`);
+    else if (k && p35AbilUnlocked(k)) {
+      const V = P3_VARIANTS[k], von = !!V && isUnlocked('variant', k) && !!(save.varSel || {})[k];
+      tiles.push(`<button type="button" class="abil-tile eq" data-abt="${i}"${dis}>${ico(WEAPONS[k].icon, 24)}<b>${WEAPONS[k].name}</b><small>Lv ${p35AbilLv(k)}</small>${von ? `<small class="v">${V.short} ✓</small>` : ''}</button>`);
+    } else tiles.push(`<button type="button" class="abil-tile empty" data-abt="${i}"${dis}><span class="plus">+</span><small>Empty · tap to equip</small></button>`);
+  }
+  box.innerHTML = tiles.join('');
+  box.classList.toggle('off', !!off);
+  const note = $('abilNote');
+  if (note) { note.hidden = !!live && !off; note.textContent = off ? 'Off in ★ PURE runs.' : 'Tap a slot to change it. Upgrades → Abilities levels them.'; }
+  if (live) return;                                // mid-run (Pause → Loadout): read-only, #loadoutLiveNote covers it
+  box.querySelectorAll('[data-abt]').forEach(b => b.onclick = () => {
+    const t = b.dataset.abt;
+    if (t === 'hp') p35OpenUpgrades('hpList');
+    else if (t === 'quest') { hide('stats'); renderGoals(); show('goals'); switchGoalTab('quest'); }
+    else p35OpenPick(+t);
+  });
+}
+function p35OpenUpgrades(anchor) {                 // Loadout → Upgrades, scrolled to a section (#hpList once step 7 adds it)
+  hide('stats');
+  const mb = $('metaBtn'); if (mb && mb.onclick) mb.onclick();
+  const el = $(anchor) || $('weaponCodex');
+  if (el) setTimeout(() => { const hd = el.previousElementSibling; (hd && hd.classList.contains('shop-section') ? hd : el).scrollIntoView({ block: 'start' }); }, 30);
+}
+let p35PickSlot = 0;
+function p35OpenPick(slot) {
+  p35PickSlot = clamp(slot | 0, 0, p35Slots() - 1);
+  p35RenderPick(); show('abilPick');
+}
+function p35RenderPick() {
+  const list = $('abilPickList'), head = $('abilPickTitle'); if (!list) return;
+  const P = P35(), eq = P.abil.eq, s = p35PickSlot, src = {};
+  for (const f of QUEST_FIELDS) if (f.weapon) src[f.weapon] = f;
+  if (head) head.innerHTML = ico('tempest', 22) + ' Equip an ability · Slot ' + (s + 1);
+  list.innerHTML = P35_ABIL_KEYS.map(k => {
+    const d = WEAPONS[k], own = p35AbilUnlocked(k), at = eq.slice(0, p35Slots()).indexOf(k);
+    let tag = '', btn = '';
+    if (!own) tag = `${ico('lock', 12)} ${src[k] ? src[k].name + ' trail' : 'Locked'}`;
+    else if (at === s) { tag = '✓ here'; btn = `<button type="button" data-pk="rm">Remove</button>`; }
+    else if (at >= 0) { tag = 'Slot ' + (at + 1); btn = `<button type="button" data-pk="${k}">Move here</button>`; }
+    else btn = `<button type="button" class="coincost" data-pk="${k}">Equip</button>`;
+    return `<div class="shop-item abil-row${own ? '' : ' locked-item'}${at === s ? ' here' : ''}"><div class="ic">${ico(d.icon, 24)}</div>`
+      + `<div class="info"><h4>${d.name}${own ? ` <span class="lvltag ult">Lv ${p35AbilLv(k)}</span>` : ''}</h4><p class="qsub">${tag || 'Not equipped'}</p></div>${btn}</div>`;
+  }).join('');
+  list.querySelectorAll('[data-pk]').forEach(b => b.onclick = () => { p35Equip(p35PickSlot, b.dataset.pk === 'rm' ? null : b.dataset.pk); hide('abilPick'); SFX.buy(); });
+}
+function p35Equip(slot, k) {                       // equip k into slot (a "Move here" swaps the two slots); null empties it. Persists at once.
+  const P = P35(), eq = P.abil.eq, s = clamp(slot | 0, 0, 2);
+  if (k != null && !p35AbilUnlocked(k)) return eq.slice();
+  const from = k != null ? eq.indexOf(k) : -1;
+  if (from >= 0 && from !== s) eq[from] = eq[s] || null;   // the swap; an ability sits in one slot only
+  eq[s] = k || null;
+  for (let i = 0; i < 3; i++) if (i !== s && k != null && eq[i] === k) eq[i] = null;
+  persist();
+  if (G.state === 'menu' && $('stats') && !$('stats').classList.contains('hidden')) p35LoadoutAbilities(false);
+  if (k) toast(ico(WEAPONS[k].icon, 15) + ' <b>' + WEAPONS[k].name + '</b> in slot ' + (s + 1) + ' · from your next run', 1500);
+  return eq.slice();
+}
+
+// Upgrades → Abilities (A6): levels for coins, the variants (same ids, price and toggles), the live numbers of 4.2
+function p35AbilStats(k, L) {                      // the numbers at level L, at ×1 damage (the run's damage bonus multiplies them)
+  const fl = p35Fl(k, L), dk = p35DmgK(L), cd = p35AbilCd({ key: k, abil: L }, null).toFixed(1) + ' s', r = (x) => Math.round(x);
+  switch (k) {
+    case 'tempest':     return `Every ${cd} · ${Math.ceil(4 + fl * 2)} chains · ${r((40 + fl * 18) * dk)} damage each`;
+    case 'meteor':      return `Every ${cd} · radius ${r(150 + fl * 22)} · ${r((120 + fl * 45) * dk)} damage`;
+    case 'singularity': return `Every ${cd} · radius ${r(150 + fl * 22)} · pulls and burns, then implodes for ${r((22 + fl * 8) * dk * 3)}`;
+    case 'cryo':        return `Every ${cd} · radius ${r(180 + fl * 26)} · freezes ${(1.6 + fl * 0.35).toFixed(1)} s · ${r((16 + fl * 7) * dk)} damage`;
+    case 'chrono':      return `Every ${cd} · slows every enemy for ${(2.5 + fl * 0.5).toFixed(1)} s`;
+    case 'annihilate':  return `Every ${cd} · ${r((90 + fl * 45) * dk)} damage to every enemy on screen`;
+    case 'goldrush':    return `Every ${cd} · a ${(6 + fl * 1.5).toFixed(1)} s gold rush: bonus gold per kill`;
+  }
+  return '';
+}
+function p35BuyLevel(k) {
+  if (!p35AbilUnlocked(k) || !p35Gate()) return false;
+  const L = p35AbilLv(k); if (L >= P35_ABIL_MAX) return false;
+  const c = p35AbilCost(L);
+  if (save.coins < c) { toast('Not enough ' + ico('coin', 13)); return false; }
+  save.coins -= c; P35().abil.lv[k] = L + 1;       // levels are not unlocks: no p3bLog (10.3)
+  persist(); refreshWallet(); SFX.buy();
+  toast(ico(WEAPONS[k].icon, 15) + ' <b>' + WEAPONS[k].name + '</b> Lv ' + (L + 1), 1300);
+  p35RenderAbilities(); return true;
+}
+function p35RenderAbilities() {
+  const list = $('weaponCodex'); if (!list) return;
+  const src = {}; for (const f of QUEST_FIELDS) if (f.weapon) src[f.weapon] = f;
+  const eq = P35().abil.eq.slice(0, p35Slots());
+  list.innerHTML = P35_ABIL_KEYS.map(k => {
+    const d = WEAPONS[k], owned = p35AbilUnlocked(k), q = src[k], V = P3_VARIANTS[k], L = p35AbilLv(k), at = eq.indexOf(k);
+    const has = !!V && isUnlocked('variant', k), on = has && !!(save.varSel || {})[k];
+    const status = owned ? `<span class="lvltag ult">Lv ${L}/${P35_ABIL_MAX}</span>${at >= 0 ? ` <span class="lvltag">Slot ${at + 1}</span>` : ''}`
+      : `<span class="lvltag">${ico('lock', 12)} LOCKED</span>`;
+    const how = owned ? p35AbilStats(k, L)
+      : q ? `Finish the <b>${q.name}</b> lifetime mission — ${q.verb} ${fmt(q.steps[q.steps.length - 1].target)} ${q.unit}.` : 'Locked.';
+    let vline = '';
+    if (V) {
+      vline = `<p class="var-line${owned ? '' : ' dim'}"><b>Variant · ${V.name}:</b> ${V.desc}</p>`;
+      if (has) vline += `<div class="var-tgl" role="group" aria-label="${d.name} behaviour"><button type="button" class="${on ? '' : 'on'}" data-var="${k}" data-v="0">Standard</button>`
+        + `<button type="button" class="${on ? 'on' : ''}" data-var="${k}" data-v="1">${V.short}</button></div>`;
+      else if (owned) { const va = p3bArmed('var:' + k);
+        vline += `<button type="button" data-varbuy="${k}" class="var-buy${va ? ' armed' : ''}" ${save.coins >= VARIANT_PRICE ? '' : 'disabled'}>${va ? '<small>Tap again</small>' : ''}${ico('coin', 13)} ${p3bNum(VARIANT_PRICE)} · ${V.short}</button>`; }
+    }
+    let btn = '';
+    if (owned) {
+      if (L >= P35_ABIL_MAX) btn = '<button disabled>MAX</button>';
+      else { const c = p35AbilCost(L), armed = p3bArmed('ablv:' + k);
+        btn = `<button class="coincost${armed ? ' armed' : ''}" data-ablv="${k}" ${save.coins >= c ? '' : 'disabled'}>${armed ? '<small>Tap again</small>' : ''}<span class="ab-next">Lv ${L + 1}</span><span>${ico('coin', 13)} ${commas(c)}</span></button>`; }
+    }
+    return `<div class="shop-item sw-item ab-item${owned ? '' : ' locked-item'}" id="ab-${k}"><div class="ic">${ico(d.icon, 26)}</div>`
+      + `<div class="info"><h4>${d.name} ${status}</h4><p>${d.desc}</p><p class="qsub ab-stats">${how}</p>${vline}</div>${btn}</div>`;
+  }).join('') + `<p class="pane-sub ab-foot">Damage shown at ×1: your run's damage bonus multiplies it, and fire rate shortens most cooldowns (up to ×1.4). Equip abilities in Loadout.</p>`;
+  list.querySelectorAll('[data-ablv]').forEach(b => b.onclick = () => {
+    const k = b.dataset.ablv, c = p35AbilCost(p35AbilLv(k));
+    if (c >= P35_ARM_MIN && save.coins >= c) p3bArmTap('ablv:' + k, () => p35BuyLevel(k), p35RenderAbilities);
+    else { p3bDisarm(); p35BuyLevel(k); }
+  });
+  list.querySelectorAll('[data-varbuy]').forEach(b => b.onclick = () => { const k = b.dataset.varbuy; p3bArmTap('var:' + k, () => buyVariant(k), renderSpecialWeapons); });
+  list.querySelectorAll('[data-var]').forEach(b => b.onclick = () => { if (setVariant(b.dataset.var, b.dataset.v === '1')) SFX.buy(); });
+}
+
 // ---- 9.3 the Store: Free coins · Supply Crates (unchanged) · Fast Forward (coins, or the pack) · Passes and boosts.
 // One currency, coins, earned by playing. Money buys only the passes, the Fast Forward Pack and ×2 Coins (all simulated).
 const P35_FF_PRICE = [40000, 120000];             // Fast Forward 1.33× / 1.67× in coins (1.67× needs 1.33×)
@@ -6373,6 +6616,20 @@ function p35RenderStore() {                        // renderP2W / renderIAP dele
   }
   refreshWallet();
 }
+function p35Give(kind, id) {                       // NOVA.p35.give (11, tests and bot profiles): 'ship' | 'ability' | 'hp' ('w'|'p'|'a') | 'pool' (key or 'all')
+  const P = P35();
+  if (kind === 'ship' && SHIPS[id] && !save.ships.includes(id)) save.ships.push(id);
+  else if (kind === 'ability' && P35_ABIL[id] && !save.unlockedWeapons.includes(id)) { save.unlockedWeapons.push(id); p35OnAbilityUnlock(id); }
+  else if (kind === 'hp' && /^[wpa]$/.test(id)) P.hp[id] = Math.min(2, (P.hp[id] | 0) + 1);
+  else if (kind === 'pool') for (const k of (id === 'all' ? P35_WEAPONS : [id])) { if (P35_WEAPONS.includes(k) && !P.pool.includes(k)) P.pool.push(k); }
+  if (p35Ok()) persist();
+  return p35State();
+}
+function p35SetLevel(k, L) {                       // NOVA.p35.level (tests): sets an unlocked ability's level 1-10
+  if (!p35AbilUnlocked(k)) return null;
+  P35().abil.lv[k] = clamp(L | 0 || 1, 1, P35_ABIL_MAX); if (p35Ok()) persist();
+  return P35().abil.lv[k];
+}
 function novaPhase35Exports() {
   if (!window.NOVA) return;
   NOVA.p35 = {
@@ -6380,10 +6637,16 @@ function novaPhase35Exports() {
     tables: () => ({ R: P35_R, GE_K: P35_GE_K, GE_FLOOR: P35_GE_FLOOR, REF_MIN: P35_REF_MIN, REF_MAX: P35_REF_MAX,
       AD_PER_DAY: P35_AD_PER_DAY, AD_GE: P35_AD_GE, LOGIN_GE: LOGIN_REWARDS.map(r => Object.assign({}, r)), FIRST_CLEAR_GE: FIRST_CLEAR.ge, FIRST_CLEAR_MIN: FIRST_CLEAR.min,
       SHIP_PRICE: Object.keys(SHIPS).reduce((o, k) => { o[k] = SHIPS[k].cost | 0; return o; }, {}), FF_PRICE: P35_FF_PRICE.slice(), ARM_MIN: P35_ARM_MIN,
-      SHIP_WEAPONS: JSON.parse(JSON.stringify(P35_SHIP_WEAPONS)) }),
+      SHIP_WEAPONS: JSON.parse(JSON.stringify(P35_SHIP_WEAPONS)), ABIL: JSON.parse(JSON.stringify(P35_ABIL)), ABIL_COST: p35AbilCost,
+      ABIL_DMG_K: P35_ABIL_DMG_K, ABIL_MAX: P35_ABIL_MAX, TUNE: Object.assign({}, P35_TUNE), SLOT_PRICE: P35_SLOT_PRICE.slice() }),
     coins: (ge, min) => p35Coins(ge, min), adLeft: p35AdLeft, claimAd: p35ClaimAd, onRunLogged: p35OnRunLogged,
     renderStore: p35RenderStore, buyFF: p35BuyFF, FF_PRICE: P35_FF_PRICE, BOOSTS: P35_BOOSTS, ARM_MIN: P35_ARM_MIN,
     inPool: (k) => p35InPool(k), pool: () => p35PoolKeys(), SHIP_WEAPONS: P35_SHIP_WEAPONS,
+    give: p35Give, equip: (slot, k) => p35Equip(slot, k == null ? null : k), level: p35SetLevel,
+    abil: () => (G.player && G.player.abil && G.state !== 'menu') ? G.player.abil
+      : P35().abil.eq.slice(0, p35Slots()).filter(p35AbilUnlocked).map(k => ({ key: k, abil: p35AbilLv(k), level: p35Fl(k, p35AbilLv(k)) })),
+    abilCd: (k, L, fr) => p35AbilCd({ key: k, abil: L | 0 || 1 }, { fireRateMult: fr || 1 }), abilStats: p35AbilStats,
+    openPick: p35OpenPick, renderAbilities: p35RenderAbilities, off: false,
     setRef: (n) => { const P = P35(); P.ref = p35Int(n, P35_REF_MIN, P35_REF_MAX); if (p35Ok()) persist(); return P.ref; },
     migrate: (obj, log) => {                       // dry run on a plain object (saves.js): storage untouched
       const o = obj && typeof obj === 'object' ? obj : save;

@@ -14,6 +14,8 @@ const path = require('path');
 const args = {};
 for (let i = 2; i < process.argv.length; i++) if (process.argv[i].startsWith('--')) args[process.argv[i].slice(2)] = process.argv[++i];
 const root = path.resolve(args.root || path.join(__dirname, '..', '..'));
+// Init scripts seed a page once per tab: the marker is window.name, which survives reloads. (sessionStorage is not
+// always bound yet when an init script runs on a file:// reload, so a sessionStorage marker could re-seed boot 2.)
 const only = args.only ? String(args.only).split(',').map(n => n === 'empty' ? 'fresh' : n) : null;   // 'empty' is the old name of 'fresh'
 const SHIPS = ['vanguard', 'reaper', 'bastion', 'specter', 'sovereign'];
 const KEY = 'nova_survivor_save_v2', KEY_V1 = 'nova_survivor_save_v1';
@@ -231,25 +233,36 @@ function checkP35(fx, s, info, fail) {
     if (!I.dry.untouched) fail('dry run wrote to storage');
   }
 }
+// One boot of the game on a given localStorage ({ key: raw string }). Each boot gets its own browser context, seeded by its
+// init script, and hands back the storage it leaves, so "the next boot" is a fresh page on exactly that storage. (On a
+// file:// page.reload(), headless Chromium sometimes comes back to an empty localStorage, which made boot 2 flaky.)
+async function bootStore(browser, store, opts) {
+  opts = opts || {};
+  const ctx = await browser.newContext({ viewport: { width: 430, height: 880 }, deviceScaleFactor: 1 });
+  const page = await ctx.newPage(), errors = [];
+  page.on('pageerror', e => errors.push('pageerror: ' + e.message));
+  page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
+  await page.addInitScript(([st, failAt]) => { try { if (location.protocol === 'file:' && window.name !== 'fx') { window.name = 'fx';
+    localStorage.clear(); for (const k in st) localStorage.setItem(k, st[k]);
+    if (failAt) window.NOVA = { p35: { __failAt: failAt } }; } } catch (_) {} }, [store, opts.failAt || null]);
+  await page.goto('file://' + root + '/index.html'); await page.waitForTimeout(opts.wait || 2600);
+  const result = opts.evaluate ? await page.evaluate(opts.evaluate, opts.arg === undefined ? null : opts.arg) : null;
+  const dump = await page.evaluate(() => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); o[k] = localStorage.getItem(k); } return o; });
+  await ctx.close();
+  return { result, dump, errors };
+}
+const rawStore = (store) => { const o = {}; for (const k in store) o[k] = JSON.stringify(store[k]); return o; };
+
 // failure injection (13.1): __failAt = 'credits' before boot 1 leaves the stored save untouched (no p35v, gems and coins as
 // they were) with only the backup written; boot 2 credits exactly once, boot 3 changes nothing
 async function failInjection(browser) {
-  const ctx = await browser.newContext({ viewport: { width: 430, height: 880 }, deviceScaleFactor: 1 });
-  const page = await ctx.newPage(), errors = [], fails = [];
-  page.on('pageerror', e => errors.push('pageerror: ' + e.message));
-  page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
-  const raw = JSON.stringify(p2mid);
-  await page.addInitScript((sv) => { try { if (location.protocol === 'file:' && !sessionStorage.getItem('fx')) {
-    localStorage.clear(); localStorage.setItem('nova_survivor_save_v2', sv); sessionStorage.setItem('fx', '1');
-    window.NOVA = { p35: { __failAt: 'credits' } }; } } catch (_) {} }, raw);
-  const snap = () => page.evaluate((k) => ({ s: JSON.parse(localStorage.getItem('nova_survivor_save_v2')), bk: localStorage.getItem(k),
-    live: { coins: NOVA.save.coins, gems: NOVA.save.gems, p35v: NOVA.save.p35v }, ok: NOVA.p35.check().ok }), BK_KEY);
-  await page.goto('file://' + root + '/index.html'); await page.waitForTimeout(2600);
-  const a = await snap();
-  await page.reload(); await page.waitForTimeout(2600);
-  const b = await snap();
-  await page.reload(); await page.waitForTimeout(2600);
-  const c = await snap();
+  const fails = [], raw = JSON.stringify(p2mid);
+  const SN = (k) => ({ s: JSON.parse(localStorage.getItem('nova_survivor_save_v2')), bk: localStorage.getItem(k),
+    live: { coins: NOVA.save.coins, gems: NOVA.save.gems, p35v: NOVA.save.p35v }, ok: NOVA.p35.check().ok });
+  const A = await bootStore(browser, { [KEY]: raw }, { failAt: 'credits', evaluate: SN, arg: BK_KEY });
+  const B = await bootStore(browser, A.dump, { evaluate: SN, arg: BK_KEY });   // the flag is gone on the next boot
+  const C = await bootStore(browser, B.dump, { evaluate: SN, arg: BK_KEY });
+  const a = A.result, b = B.result, c = C.result;
   const want = (ok, m) => { if (!ok) fails.push(m); };
   want(a.s.p35v === undefined && !('p35' in a.s) && a.s.gems === 140 && a.s.coins === 23456, 'boot 1 (failed) changed the save: ' + JSON.stringify({ p35v: a.s.p35v, p35: 'p35' in a.s, gems: a.s.gems, coins: a.s.coins }));
   want(a.live.p35v === undefined && a.live.gems === 140 && a.live.coins === 23456, 'boot 1 (failed) changed the live save ' + JSON.stringify(a.live));
@@ -257,39 +270,31 @@ async function failInjection(browser) {
   want(b.s.p35v === 1 && !('gems' in b.s) && b.s.coins === 23456 + 140 * R && b.ok, 'boot 2 did not credit exactly once: ' + JSON.stringify({ p35v: b.s.p35v, gems: b.s.gems, coins: b.s.coins, ok: b.ok }));
   want(b.bk === raw, 'boot 2 overwrote the backup');
   want(c.s.coins === b.s.coins && c.s.p35v === 1, 'boot 3 changed coins ' + c.s.coins);
-  for (const e of errors) fails.push(e);
+  for (const e of A.errors.concat(B.errors, C.errors)) fails.push(e);
   console.log(`${fails.length ? 'FAIL' : 'PASS'} failure injection (credits: untouched, then +${(b.s.coins - 23456).toLocaleString('en-US')} once)${fails.length ? '\n  ' + fails.join('\n  ') : ''}`);
-  await ctx.close();
   return fails.length ? 1 : 0;
 }
 // downgrade (13.1): a migrated save that 2.1 wrote back (its DEFAULT_SAVE adds gems: 25 and adGems) gains 25 × R coins,
 // loses the fields, gets no notice and logs one p35.late entry
 async function downgrade(browser) {
-  const ctx = await browser.newContext({ viewport: { width: 430, height: 880 }, deviceScaleFactor: 1 });
-  const page = await ctx.newPage(), errors = [], fails = [];
-  page.on('pageerror', e => errors.push('pageerror: ' + e.message));
-  page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
-  await page.addInitScript((sv) => { try { if (location.protocol === 'file:' && !sessionStorage.getItem('fx')) {
-    localStorage.clear(); localStorage.setItem('nova_survivor_save_v2', sv); sessionStorage.setItem('fx', '1'); } } catch (_) {} }, JSON.stringify(p2mid));
-  await page.goto('file://' + root + '/index.html'); await page.waitForTimeout(2600);
-  const before = await page.evaluate(() => {
+  // boot 1 migrates p2mid; boot 2 runs on that storage after a 2.1 boot wrote it back (gems: 25, adGems, notice shown)
+  const fails = [];
+  const one = await bootStore(browser, { [KEY]: JSON.stringify(p2mid) });
+  const s = JSON.parse(one.dump[KEY]);
+  s.gems = 25; s.adGems = { date: '', n: 0 }; if (s.p35 && s.p35.notice) s.p35.notice.shown = 1;   // what a 2.1 boot writes back
+  const before = { coins: s.coins, notice: s.p35 && s.p35.notice };
+  const two = await bootStore(browser, Object.assign({}, one.dump, { [KEY]: JSON.stringify(s) }), { evaluate: () => {
     const s = JSON.parse(localStorage.getItem('nova_survivor_save_v2'));
-    s.gems = 25; s.adGems = { date: '', n: 0 }; if (s.p35 && s.p35.notice) s.p35.notice.shown = 1;   // what a 2.1 boot writes back
-    localStorage.setItem('nova_survivor_save_v2', JSON.stringify(s));
-    return { coins: s.coins, notice: s.p35 && s.p35.notice };
-  });
-  await page.reload(); await page.waitForTimeout(2600);
-  const r = await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('nova_survivor_save_v2'));
-    return { coins: s.coins, gems: 'gems' in s, adGems: 'adGems' in s, late: s.p35 && s.p35.late, notice: s.p35 && s.p35.notice, p35v: s.p35v, ok: NOVA.p35.check() }; });
+    return { coins: s.coins, gems: 'gems' in s, adGems: 'adGems' in s, late: s.p35 && s.p35.late, notice: s.p35 && s.p35.notice, p35v: s.p35v, ok: NOVA.p35.check() }; } });
+  const r = two.result;
   const want = (ok, m) => { if (!ok) fails.push(m); };
   want(r.coins === before.coins + 25 * R, 'coins ' + before.coins + ' -> ' + r.coins + ' (want +' + 25 * R + ')');
   want(!r.gems && !r.adGems, 'gems / adGems not deleted');
   want(Array.isArray(r.late) && r.late.length === 1 && r.late[0][1] === 25, 'p35.late ' + JSON.stringify(r.late));
   want(JSON.stringify(r.notice) === JSON.stringify(before.notice), 'notice changed: ' + JSON.stringify(r.notice));
   want(r.p35v === 1 && r.ok.ok, 'p35v / check ' + JSON.stringify(r.ok));
-  for (const e of errors) fails.push(e);
+  for (const e of one.errors.concat(two.errors)) fails.push(e);
   console.log(`${fails.length ? 'FAIL' : 'PASS'} downgrade (gems: 25 -> +${25 * R} coins, late ${JSON.stringify(r.late)}, no notice)${fails.length ? '\n  ' + fails.join('\n  ') : ''}`);
-  await ctx.close();
   return fails.length ? 1 : 0;
 }
 
@@ -301,8 +306,8 @@ async function actionsB(browser) {
   page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
   const fx = JSON.parse(JSON.stringify(p2mid));
   fx.ladder = { vanguard: { c: [4, 2, 1, 1, 0, 0, 0, 0, 0, 0, 0], p: z11() } };   // a Threat 3 clear made before B landed → Ember paint
-  await page.addInitScript((sv) => { try { if (location.protocol === 'file:' && !sessionStorage.getItem('fx')) {
-    localStorage.clear(); localStorage.setItem('nova_survivor_save_v2', sv); sessionStorage.setItem('fx', '1'); } } catch (_) {} }, JSON.stringify(fx));
+  await page.addInitScript((sv) => { try { if (location.protocol === 'file:' && window.name !== 'fx') { window.name = 'fx';
+    localStorage.clear(); localStorage.setItem('nova_survivor_save_v2', sv); } } catch (_) {} }, JSON.stringify(fx));
   await page.goto('file://' + root + '/index.html'); await page.waitForTimeout(2600);
   const r = await page.evaluate(() => {
     const S = NOVA.save, B = NOVA.p3b, o = {};
@@ -346,23 +351,8 @@ async function actionsB(browser) {
   return fails.length ? 1 : 0;
 }
 
-(async () => {
-  const browser = await chromium.launch();
-  let bad = 0;
-  for (const fx of FIXTURES) {
-    if (only && !only.includes(fx.name)) continue;
-    const ctx = await browser.newContext({ viewport: { width: 430, height: 880 }, deviceScaleFactor: 1 });
-    const page = await ctx.newPage();
-    const errors = [];
-    page.on('pageerror', e => errors.push('pageerror: ' + e.message));
-    page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
-    await page.addInitScript((store) => { try { if (location.protocol === 'file:' && !sessionStorage.getItem('fx')) {
-      localStorage.clear(); for (const k in store) localStorage.setItem(k, JSON.stringify(store[k])); sessionStorage.setItem('fx', '1'); } } catch (_) {} }, fx.store);
-    const snaps = [];
-    for (let boot = 1; boot <= 2; boot++) {
-      if (boot === 1) await page.goto('file://' + root + '/index.html'); else await page.reload();
-      await page.waitForTimeout(3000);           // one-time notices (store refund 1.5 s, skip note 2.6 s) have fired
-      snaps.push(await page.evaluate(([bkKey, src, boot]) => ({ save: JSON.parse(JSON.stringify(NOVA.save)),
+// what each fixture boot reads back (checkA, B_CHECKS, checkP35 and the idempotency diff)
+const SNAP = ([bkKey, src, boot]) => ({ save: JSON.parse(JSON.stringify(NOVA.save)),
         p35: NOVA.p35 ? { check: NOVA.p35.check(), bk: localStorage.getItem(bkKey), dry: src && src.saveVer === 2 && boot === 1 ? (() => {
           const st = JSON.stringify(Object.assign({}, localStorage)), d = NOVA.p35.migrate(src, []);
           return { coins: d.save.coins, total: d.credits.total, p35v: d.save.p35v, untouched: JSON.stringify(Object.assign({}, localStorage)) === st };
@@ -370,8 +360,18 @@ async function actionsB(browser) {
         unl: Object.fromEntries(Object.keys(NOVA.SHIPS).map(k => [k, NOVA.p3 ? NOVA.p3.unlockedRung(k) : null])),
         sovMods: NOVA.SHIPS.sovereign.mods, base: NOVA.baseStats(),
         p3b: NOVA.p3b ? { mods: Object.keys(NOVA.p2.MODULES).filter(k => NOVA.p3b.isUnlocked('module', k)), claimable: NOVA.p3b.claimable(),
-          cards: NOVA.p3b.P3_CARDS.map(c => c.key).filter(k => NOVA.p3b.isUnlocked('card', k)), muts: Object.keys(NOVA.p3b.P3_MUTATORS).filter(k => NOVA.p3b.isUnlocked('mutator', k)) } : null }),
-        [BK_KEY, fx.store[KEY] || null, boot]));
+          cards: NOVA.p3b.P3_CARDS.map(c => c.key).filter(k => NOVA.p3b.isUnlocked('card', k)), muts: Object.keys(NOVA.p3b.P3_MUTATORS).filter(k => NOVA.p3b.isUnlocked('mutator', k)) } : null });
+
+(async () => {
+  const browser = await chromium.launch();
+  let bad = 0;
+  for (const fx of FIXTURES) {
+    if (only && !only.includes(fx.name)) continue;
+    const snaps = [], errors = [];
+    let store = rawStore(fx.store);
+    for (let boot = 1; boot <= 2; boot++) {        // boot 2 is a fresh page on the storage boot 1 left (bootStore)
+      const b = await bootStore(browser, store, { wait: 3000, evaluate: SNAP, arg: [BK_KEY, fx.store[KEY] || null, boot] });   // 3 s: one-time notices have fired
+      snaps.push(b.result); for (const e of b.errors) errors.push(e); store = b.dump;
     }
     const fails = [];
     snaps.forEach((info, i) => {
@@ -390,7 +390,6 @@ async function actionsB(browser) {
     for (const e of errors) fails.push(e);
     console.log(`${fails.length ? 'FAIL' : 'PASS'} ${fx.name}${fails.length ? '\n  ' + fails.slice(0, 12).join('\n  ') : ''}`);
     if (fails.length) bad++;
-    await ctx.close();
   }
   if (!only || only.includes('actionsB')) bad += await actionsB(browser);
   if (!only || only.includes('fail')) bad += await failInjection(browser);

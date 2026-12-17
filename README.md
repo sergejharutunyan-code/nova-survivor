@@ -211,7 +211,7 @@ The **Missions** screen (was "Goals") has three tabs, each a different reward ca
 | Tier | Tab | What it is | Resets? |
 |------|-----|------------|---------|
 | 1 | **Daily** | Per-run objectives, 3/day, seeded by date; targets creep up each day | Daily |
-| 2 | **Lifetime** | Chained quest tracks (`QUEST_FIELDS`) accumulating lifetime stats; each track ends in an **ultimate weapon** unlock | Never |
+| 2 | **Lifetime** | Chained quest tracks (`QUEST_FIELDS`) accumulating lifetime stats; each track ends in an **ability** unlock (equipped in Loadout, never a card) | Never |
 | 3 | **Mastery** | One-time achievements bound to specific **weapons & ships** | Never |
 
 **Mastery** (the new tier) is split between the two identity systems players invest in:
@@ -255,10 +255,12 @@ Aegis Orbs also need Aegis Shield), and the evolution is offered in the next sec
 - **Records + Battle Log** (Loadout & Stats screen) — personal bests plus a history of recent runs,
   each tagged **CLEAN** vs **PREMIUM** (loot-crate relics deployed) and **SKIP**, so scores compare.
 - **Purist** — a lifetime mission to reach high waves with **no premium gear, from Wave 1** (a
-  wave-skip voids it). It unlocks **Midas Protocol**, a unique weapon that periodically triggers a
+  wave-skip voids it). It unlocks **Midas Protocol**, an ability that periodically triggers a
   **gold rush** (bonus gold per kill).
-- **Special Weapons codex** in the Upgrades screen lists every unique weapon, whether it's unlocked,
-  and which mission unlocks it.
+- **Abilities** (2.2): the 7 former ultimates are never dealt as cards. Equip them in **Loadout →
+  Abilities** (1 slot, 2 more from Hardpoints) and they fire on their own cooldown from the first
+  second. **Upgrades → Abilities** levels each one (Lv 1-10, coins), shows its live numbers and holds
+  its variant. A ★ PURE run (meta off) switches abilities off; a clean run keeps them.
 
 ### 🪙 Economy & quality-of-life
 
@@ -325,7 +327,7 @@ After the first expedition clear, progress widens instead of inflating stats
   feats start counting then. Feats never expire.
 - **Coin options** (Upgrades, Hangar): the **Charge Rack** (+1 starting charge of one type per slot),
   a **respec** of the coin upgrades (exact refund; the first is free, then a 10% fee), one
-  **variant** per ultimate weapon (switch freely between runs) and shop **paints**. Every purchase
+  **variant** per ability (switch freely between runs) and shop **paints**. Every purchase
   arms on the first tap ("Tap again") and confirms on a second tap 0.35-2.5 s later, so a double
   tap never buys.
 - **Nothing lost.** A clear survives an app kill on the victory screen: the next launch commits it
@@ -473,10 +475,10 @@ Keep the grant inside the reward callback so closing the ad early grants nothing
 | Supply crate (earn-only keys, odds, pity) | `GACHA`, `CRATE_PITY`, `doPull()`, `save.crateKeys` |
 | Revive limits | `REVIVE_CAP` |
 | Starting save / economy | `DEFAULT_SAVE` (no gems since 2.2) |
-| Lifetime quest tracks (chains, gates, ultimate unlocks) | `QUEST_FIELDS`, `questSteps()` |
+| Lifetime quest tracks (chains, gates, ability unlocks) | `QUEST_FIELDS`, `questSteps()` |
 | Daily challenges (pool, difficulty creep) | `CHAL_POOL`, `genDailyChallenges()` |
 | Mastery challenges (weapon & ship achievements) | `MASTERY_DEFS`, `renderMastery()`, per-ship tracking in `commitRun()` |
-| Ultimate weapons (mechanics & scaling, from which level they are dealt) | `WEAPONS` `unique:true`, `uniqueFire()`, `ULT_MIN_LEVEL` |
+| Abilities (the former ultimates: mechanics, levels, cooldowns) | `WEAPONS` `unique:true`, `uniqueFire()`, `P35_ABIL`, `p35AbilCd()`, `p35AbilityTick()` |
 | Sprite art (shapes, materials, lighting) | [sprites.js](sprites.js) `DEFS` |
 | Backgrounds & sector themes | [space.js](space.js) `SECTORS` |
 | Visual effects | [fx.js](fx.js) (`FX.explosion`, `FX.drawBolt`, …) |
@@ -496,13 +498,25 @@ Keep the grant inside the reward callback so closing the ad early grants nothing
 | Board | `FEATS`, `BOARD_TIERS`, `p3bFeatsMet()` | 22 feats in 4 tiers; 3 feats open the next tier |
 | Charge Rack | `RACK_PRICES`, `CHARGE_CAP` | 5,200 / 10,000 / 16,000 / 26,000 coins; charges cap at 5 per type (Vanguard 7) |
 | Respec | `RESPEC_FEE`, `respecQuote()` | exact refund of the coins paid; first free, then a 10% fee |
-| Variants | `P3_VARIANTS`, `VARIANT_PRICE` | 7 (one per ultimate), 40,000 coins each |
+| Variants | `P3_VARIANTS`, `VARIANT_PRICE` | 7 (one per ability), 40,000 coins each |
 | Paints | `P3_PAINTS`, `P3_PAINT_ORDER`, `PAINT_PRICE` | 5 per ship (base, Board, shop, Threat 3, Threat 10); shop paint 50,000 coins |
 | Boss freeze resistance (Cryo Nova, Permafrost) | `BOSS_FREEZE`, `freezeEnemy()` | bosses freeze for 30% of the duration, then 2 s immune after thawing |
-| Ultimates in the level-up cards | `ULT_MIN_LEVEL`, `cardPool()` | dealt from the level-up to pilot Lv 12 (before: from the first, Lv 2); offer weight 4, twice a normal weapon's ([tools/bot/README.md](tools/bot/README.md), "Ultimates balance") |
 | Purchase confirm | `ARM_GUARD_MS`, `SKIP_ARM_MS`, `p3bArmTap()` | a second tap 350-2,500 ms after the first confirms |
 | Victory-screen safety bank | `expPendingRun()`, `expBankPending()`, `save.pendingRun` | the clear is committed like Collect at the next launch |
 | Escape / Android back | `closeTopSheet()`, `wireBackButton()` | topmost sheet first, then pause / resume |
+
+**Phase 3.5 knobs** (build identity; values as shipped, the tuner moves them within the spec's bands):
+
+| What | Where in `game.js` | Value |
+|------|-------|-------|
+| Abilities: cooldowns and formula level | `P35_ABIL` (`cd0`, `cd10`, `flMax`, `fr`), `p35AbilCd()` | Tempest 4.5 → 3.2 s, Meteor 6 → 4.2 s, Singularity 9 → 6.3 s, Cryo 7 → 5 s, Chrono 12 → 9 s, Annihilation 14 → 10 s, Midas 30 → 22 s (Lv 1 → Lv 10); fire rate shortens the `fr` ones by up to ×1.4; never under 0.5 s |
+| Abilities: damage | `P35_ABIL_DMG_K`, `p35DmgK()` | 0.6 × (0.6 at Lv 1 … 1.0 at Lv 10) of the old ultimate formula |
+| Abilities: levels | `p35AbilCost()`, `P35_ABIL_MAX` | Lv L → L+1 costs ⌊300 · 1.45^(L−1)⌋ coins (300 … 5,862; 18,219 per ability); Lv 1-10 |
+| Abilities: slots | `P35_SLOT_PRICE`, `save.p35.hp.a` | 1 free; slot 2 6,000, slot 3 40,000 coins (Hardpoints) |
+| Ability Tune (late cards, Builder B) | `P35_TUNE` | +25% damage and −8% cooldown per stack, max 3; Chrono +0.4 s slow, Midas +1.5 s rush |
+| Ship-bound weapon pool | `P35_SHIP_WEAPONS`, `p35InPool()` | Vanguard: Blaster, Nova Pulse, Aegis Shield · Reaper: Scatter · Bastion: Orbs · Specter: Swarm · Sovereign: Rail Beam |
+| Ship prices | `SHIPS` (A14 patch in the Phase 3.5 region) | Reaper 800, Bastion 2,500, Specter 24,000, Sovereign 60,000 coins |
+| Purchase confirm threshold | `P35_ARM_MIN` | coin purchases of 5,000+ arm on the first tap |
 
 Reset your save anytime from the browser console:
 ```js
