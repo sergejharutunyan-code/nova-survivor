@@ -241,7 +241,7 @@ async function phase3BShots(browser, errors) {
   // Hangar paints
   await tap('#hangarBtn'); await page.waitForTimeout(600); await shot('8-hangar-paints'); await check('hangar-paints');
   const hp = await page.evaluate(() => ({ rows: document.querySelectorAll('#shipList .paint-row').length, sw: document.querySelectorAll('#shipList .paint-row .sw').length }));
-  if (hp.rows !== 4 || hp.sw !== 20) fail.push('paint rows: ' + JSON.stringify(hp) + ' (want 4 rows / 20 swatches)');
+  if (hp.rows !== 4 || hp.sw !== 24) fail.push('paint rows: ' + JSON.stringify(hp) + ' (want 4 rows / 24 swatches: 6 with Phase 3.5\'s Starlight)');
   await tap('#shipList [data-paint="vanguard.board"]'); await page.waitForTimeout(300);
   const ps = await page.evaluate(() => ({ sel: NOVA.save.paintSel.vanguard, key: NOVA.p3b.shipSprite('vanguard') }));
   if (ps.sel !== 'vanguard.board' || ps.key !== 'player@vanguard.board') fail.push('paint equip: ' + JSON.stringify(ps));

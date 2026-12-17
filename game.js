@@ -5972,8 +5972,9 @@ function p3bCodexNote() {
   return n ? `<p class="qsub codex-lock">${ico('lock', 12)} ${n} module${n > 1 ? 's' : ''} locked · unlock them with Board feats (Missions)</p>` : '';
 }
 
-// ---- 5.9 Hangar: a paint row (5 swatches) under every owned ship
+// ---- 5.9 Hangar: a paint row (5 swatches; 6 with Phase 3.5's Starlight) under every owned ship
 function p3bPaintSource(P) {
+  if (P.slot === 'sup') return 'Supporter Pack (Store)';                 // Phase 3.5 · A: the Starlight paint
   if (P.slot === 'board') { const f = p3bFeatFor('paint', P.id); return 'Board feat: ' + (f ? f.name : '?'); }
   if (P.slot === 'shop') return p3bNum(PAINT_PRICE) + ' coins';
   if (P.slot === 'r3') return 'first Threat 3 clear with the ' + SHIPS[P.ship].name;
@@ -6055,6 +6056,7 @@ function novaPhase3BExports() {
     if (m) toast(ico('lock', 14) + ' <b>' + m.title + '</b> · unlock it on the Board: ' + (f ? f.name + ' (' + f.cond + ')' : '?'), 2400);
   });
 })();
+if (typeof p35PaintsRegister === 'function') p35PaintsRegister();   // Phase 3.5 · A: Starlight paints exist before p3bNorm checks paintSel
 p3bNorm();
 p3bGrandfather();
 persist();
@@ -6610,6 +6612,58 @@ function p35CapLine(live) {                        // 7.6 #capLine under Combat 
   el.innerHTML = `Every run: ${w} weapons · ${ps} passives · ${pure ? 'abilities off' : a + (a === 1 ? ' ability' : ' abilities')} (Hardpoints in Upgrades)`;
 }
 
+// ---- 9.2 / 14.1 step 8: the Starlight paint slot (the Supporter Pack's former 150 gems). The Phase 3 generation loop has
+// run before this region loads, so each ship's '.sup' paint is registered here explicitly; the call sits before p3bNorm
+// (a hoisted function: it reads only Phase 3 tables), which would otherwise reset a selected Starlight paint to base.
+// A ship added later registers its own '.sup' paint the same way (Phase 4.4 grants it to Supporter owners).
+function p35PaintsRegister() {
+  const S = P3_PAINT_SLOTS.sup = P3_PAINT_SLOTS.sup || { name: 'Starlight', hex: {} };
+  for (const ship in SHIPS) {
+    if (!S.hex[ship]) S.hex[ship] = '#8fa8ff';
+    const id = ship + '.sup';
+    if (!P3_PAINTS[id]) P3_PAINTS[id] = { id, ship, slot: 'sup', name: S.name, hex: S.hex[ship] };
+  }
+  if (P3_PAINT_ORDER.indexOf('sup') < 0) P3_PAINT_ORDER.push('sup');
+}
+p35PaintsRegister();
+
+// ---- 9.5 the one-time notice #p35Notice: on the first menu after the 2.2 update, for saves with runs >= 1 (the data is
+// written by p35Migrate). "Got it" (or Escape / back) sets notice.shown = 1; the data stays for NOVA.p35.check().
+const P35_KEPT_NAME = { ff1: 'Fast Forward 1.33×', ff2: 'Fast Forward 1.33× and 1.67×', x2: '×2 Coins', adfree: 'Ad-Free Pass',
+  sup: 'Supporter badge + the Starlight paints' };
+function p35NoticeHtml(n) {
+  const g = n.gems | 0, ships = n.ships && typeof n.ships === 'object' ? n.ships : {}, gf = n.gf || {};
+  const sk = Object.keys(ships).filter(k => SHIPS[k] && (ships[k] | 0) > 0), conv = g > 0 || sk.length > 0;
+  const plus = (v) => `<b>+${commas(v)} ${ico('coin', 13)}</b>`;
+  let body = '';
+  if (conv) {                                      // the first block: only for a save that had gems or a gem ship
+    const kept = (Array.isArray(n.kept) ? n.kept : []).map(k => P35_KEPT_NAME[k]).filter(Boolean);
+    body += `<p class="p35n-lead">NOVA no longer has a premium currency. Everything in the game is earned by playing. Real money only buys passes, speed and ×2 Coins: never ships, weapons or power.</p>`
+      + `<p>Your gems became coins (1 gem = ${P35_R}):</p><ul>`
+      + (g > 0 ? `<li><span>Gem balance · ${commas(g)} gems</span>${plus(g * P35_R)}</li>` : '')
+      + ((n.earlier | 0) > 0 ? `<li class="p35n-sub"><span>of which earlier refunds · ${commas(n.earlier | 0)} gems</span>${plus((n.earlier | 0) * P35_R)}</li>` : '')
+      + sk.map(k => `<li><span>Spent on the ${SHIPS[k].name} · ${commas(ships[k] | 0)} gems<small>(the ${SHIPS[k].name} stays yours)</small></span>${plus((ships[k] | 0) * P35_R)}</li>`).join('')
+      + `</ul><p class="sn-total"><span>Total</span>${plus(n.credit | 0)}</p>`
+      + (kept.length ? `<p class="sn-kept">Kept: ${kept.join(', ')}.</p>` : '');
+  }
+  body += `<h3 class="p35n-new">Also new in 2.2</h3><ul class="p35n-list">`
+    + `<li>Ultimates are now abilities: equip them in Loadout. Your unlocks and variants are kept.</li>`
+    + `<li>Ships bring weapons to your level-ups.${gf.pool && gf.caps ? ' You keep all ' + P35_WEAPONS.length + ' weapons and 6 weapon + 6 passive slots.' : ''}</li></ul>`;
+  return { title: conv ? ico('coin', 22) + ' No more gems' : ico('tempest', 22) + ' Build identity update', body };
+}
+function p35ShowNotice(force) {                    // → true when shown; force (tests, shot.js) ignores shown and the menu wait
+  const n = P35().notice;
+  if (!n || typeof n !== 'object' || (!force && (n.shown || !p35Ok()))) return false;
+  const el = $('p35Notice'), t = $('p35NoticeTitle'), body = $('p35NoticeBody'); if (!el || !t || !body) return false;
+  if (!force && G.state !== 'menu') { setTimeout(() => { try { p35ShowNotice(); } catch (_) {} }, 2000); return false; }   // a run is up: after it
+  const h = p35NoticeHtml(n); t.innerHTML = h.title; body.innerHTML = h.body;
+  show('p35Notice'); el.scrollTop = 0; return true;
+}
+function p35NoticeDone() { const n = P35().notice; if (n && typeof n === 'object' && !n.shown && p35Ok()) { n.shown = 1; persist(); } }
+(function p35NoticeWire() {                        // the [data-close] wiring (boot) hides the sheet; this listener records the dismissal
+  const b = $('p35NoticeOk'); if (b) b.addEventListener('click', p35NoticeDone);
+})();
+
 // ---- 9.3 the Store: Free coins · Supply Crates (unchanged) · Fast Forward (coins, or the pack) · Passes and boosts.
 // One currency, coins, earned by playing. Money buys only the passes, the Fast Forward Pack and ×2 Coins (all simulated).
 const P35_FF_PRICE = [40000, 120000];             // Fast Forward 1.33× / 1.67× in coins (1.67× needs 1.33×)
@@ -6721,6 +6775,7 @@ function novaPhase35Exports() {
     abilCd: (k, L, fr) => p35AbilCd({ key: k, abil: L | 0 || 1 }, { fireRateMult: fr || 1 }), abilStats: p35AbilStats,
     openPick: p35OpenPick, renderAbilities: p35RenderAbilities, off: false,
     buyHp: p35BuyHp, renderHardpoints: p35RenderHardpoints, hp: () => Object.assign({}, P35().hp),
+    showNotice: (force) => p35ShowNotice(!!force), noticeHtml: (n) => p35NoticeHtml(n || P35().notice || {}),
     setRef: (n) => { const P = P35(); P.ref = p35Int(n, P35_REF_MIN, P35_REF_MAX); if (p35Ok()) persist(); return P.ref; },
     migrate: (obj, log) => {                       // dry run on a plain object (saves.js): storage untouched
       const o = obj && typeof obj === 'object' ? obj : save;
@@ -6731,6 +6786,7 @@ function novaPhase35Exports() {
   };
 }
 p35Norm();
+setTimeout(() => { try { p35ShowNotice(); } catch (_) {} }, 1500);   // 9.5: the first menu after the update (the v2 store notice's slot)
 // ===== end PHASE 3.5 · A =====
 
 // ================================================================== wire up

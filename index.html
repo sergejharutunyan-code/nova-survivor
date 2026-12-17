@@ -348,6 +348,15 @@
       </div>
     </div>
 
+    <!-- ===== Phase 3.5: the one-time 2.2 notice (gems became coins; abilities, ship-bound weapons), filled by p35ShowNotice ===== -->
+    <div id="p35Notice" class="screen overlay hidden" role="dialog" aria-modal="true" aria-labelledby="p35NoticeTitle">
+      <div class="modal-card p35n-card">
+        <h2 id="p35NoticeTitle">Build identity update</h2>
+        <div id="p35NoticeBody" class="store-notice p35n"></div>
+        <button class="btn primary" id="p35NoticeOk" data-close="p35Notice">Got it</button>
+      </div>
+    </div>
+
     <!-- ===== Pause ===== -->
     <div id="pause" class="screen overlay hidden">
       <div class="modal-card pause-card">

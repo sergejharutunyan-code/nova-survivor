@@ -233,6 +233,25 @@ function checkP35(fx, s, info, fail) {
     if (!I.dry.untouched) fail('dry run wrote to storage');
   }
 }
+// The 2.2 notice as drawn (9.5): boot 1 shows it for every save with notice data (the exact title, the gem lines and the
+// total), "Got it" stores shown = 1, and boot 2 does not show it again. A new save never sees it.
+function checkNoticeUI(fx, info, boot, fail) {
+  const X = EXP35[fx.name], ui = info.ui; if (!X || !ui) return;
+  const W = (t) => String(t).replace(/\s+/g, ''), has = (t) => ui.lines.includes(W(t)), num = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  if (!X.notice || boot === 2) { if (ui.vis) fail('the 2.2 notice is showing' + (X.notice ? ' again' : ' on a new save')); return; }
+  if (!ui.vis) { fail('the 2.2 notice did not show'); return; }
+  const N = X.notice, conv = N.gems > 0 || Object.keys(N.ships).length > 0;
+  if (ui.title !== (conv ? 'No more gems' : 'Build identity update')) fail('notice title ' + JSON.stringify(ui.title));
+  if (conv) {
+    if (N.gems > 0 && !has('Gem balance · ' + num(N.gems) + ' gems+' + num(N.gems * R))) fail('notice gem line missing');
+    for (const k in N.ships) { const nm = k.charAt(0).toUpperCase() + k.slice(1);
+      if (!has('Spent on the ' + nm + ' · ' + num(N.ships[k]) + ' gems(the ' + nm + ' stays yours)+' + num(N.ships[k] * R))) fail('notice ship line missing: ' + k); }
+    if (N.earlier > 0 && !has('of which earlier refunds · ' + num(N.earlier) + ' gems+' + num(N.earlier * R))) fail('notice earlier-refunds line missing');
+    if (!has('Total+' + num(N.credit))) fail('notice total line missing');
+  }
+  if (!has('Also new in 2.2')) fail('notice: no "Also new in 2.2"');
+  if (!ui.after || ui.after.vis || ui.after.shown !== 1) fail('"Got it" did not dismiss and store shown = 1: ' + JSON.stringify(ui.after));
+}
 // One boot of the game on a given localStorage ({ key: raw string }). Each boot gets its own browser context, seeded by its
 // init script, and hands back the storage it leaves, so "the next boot" is a fresh page on exactly that storage. (On a
 // file:// page.reload(), headless Chromium sometimes comes back to an empty localStorage, which made boot 2 flaky.)
@@ -351,8 +370,9 @@ async function actionsB(browser) {
   return fails.length ? 1 : 0;
 }
 
-// what each fixture boot reads back (checkA, B_CHECKS, checkP35 and the idempotency diff)
-const SNAP = ([bkKey, src, boot]) => ({ save: JSON.parse(JSON.stringify(NOVA.save)),
+// what each fixture boot reads back (checkA, B_CHECKS, checkP35 and the idempotency diff). Last, the 2.2 notice (9.5) as
+// drawn: visible or not, its title and lines; a visible one is dismissed with "Got it", which must store notice.shown = 1.
+const SNAP = ([bkKey, src, boot]) => Object.assign({ save: JSON.parse(JSON.stringify(NOVA.save)),
         p35: NOVA.p35 ? { check: NOVA.p35.check(), bk: localStorage.getItem(bkKey), dry: src && src.saveVer === 2 && boot === 1 ? (() => {
           const st = JSON.stringify(Object.assign({}, localStorage)), d = NOVA.p35.migrate(src, []);
           return { coins: d.save.coins, total: d.credits.total, p35v: d.save.p35v, untouched: JSON.stringify(Object.assign({}, localStorage)) === st };
@@ -360,7 +380,14 @@ const SNAP = ([bkKey, src, boot]) => ({ save: JSON.parse(JSON.stringify(NOVA.sav
         unl: Object.fromEntries(Object.keys(NOVA.SHIPS).map(k => [k, NOVA.p3 ? NOVA.p3.unlockedRung(k) : null])),
         sovMods: NOVA.SHIPS.sovereign.mods, base: NOVA.baseStats(),
         p3b: NOVA.p3b ? { mods: Object.keys(NOVA.p2.MODULES).filter(k => NOVA.p3b.isUnlocked('module', k)), claimable: NOVA.p3b.claimable(),
-          cards: NOVA.p3b.P3_CARDS.map(c => c.key).filter(k => NOVA.p3b.isUnlocked('card', k)), muts: Object.keys(NOVA.p3b.P3_MUTATORS).filter(k => NOVA.p3b.isUnlocked('mutator', k)) } : null });
+          cards: NOVA.p3b.P3_CARDS.map(c => c.key).filter(k => NOVA.p3b.isUnlocked('card', k)), muts: Object.keys(NOVA.p3b.P3_MUTATORS).filter(k => NOVA.p3b.isUnlocked('mutator', k)) } : null },
+  (() => { const el = document.getElementById('p35Notice'), ok = document.getElementById('p35NoticeOk');
+    if (!el) return { ui: null };
+    const ui = { vis: !el.classList.contains('hidden'), title: (document.getElementById('p35NoticeTitle') || {}).textContent.trim(),
+      lines: [...el.querySelectorAll('#p35NoticeBody p, #p35NoticeBody li, #p35NoticeBody h3')].map(e => e.textContent.replace(/\s+/g, '')) };
+    if (ui.vis && ok) { ok.click(); const st = JSON.parse(localStorage.getItem('nova_survivor_save_v2') || 'null');
+      ui.after = { vis: !el.classList.contains('hidden'), shown: st && st.p35 && st.p35.notice ? st.p35.notice.shown : null }; }
+    return { ui }; })());
 
 (async () => {
   const browser = await chromium.launch();
@@ -379,9 +406,12 @@ const SNAP = ([bkKey, src, boot]) => ({ save: JSON.parse(JSON.stringify(NOVA.sav
       if (!fx.bOnly) checkA(fx, info.save, info, fail);
       for (const c of B_CHECKS) c(fx, info.save, info, fail);
       checkP35(fx, info.save, info, fail);         // Phase 3.5 · A, every fixture (veteran included)
+      checkNoticeUI(fx, info, i + 1, fail);
     });
     const VOL = ['daily', 'login', 'playSec'];      // volatile keys (13.1), plus p35.ad (the Free Coins counter)
-    const strip1 = (s) => { const o = Object.assign({}, s); for (const k of VOL) delete o[k]; if (o.p35) { o.p35 = Object.assign({}, o.p35); delete o.p35.ad; } return o; };
+    const strip1 = (s) => { const o = Object.assign({}, s); for (const k of VOL) delete o[k];
+      if (o.p35) { o.p35 = Object.assign({}, o.p35); delete o.p35.ad; if (o.p35.notice) { o.p35.notice = Object.assign({}, o.p35.notice); delete o.p35.notice.shown; } }   // boot 1's "Got it"
+      return o; };
     const strip = (s) => JSON.stringify(strip1(s));
     if (strip(snaps[0].save) !== strip(snaps[1].save)) {
       const a = strip1(snaps[0].save), b = strip1(snaps[1].save), diff = Object.keys(Object.assign({}, a, b)).filter(k => JSON.stringify(a[k]) !== JSON.stringify(b[k]));

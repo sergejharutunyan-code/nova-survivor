@@ -428,7 +428,9 @@ server-side receipt validation (client `localStorage` is trivially editable).
 Saves from 2.1 or earlier convert once on the first 2.2 boot: 1 gem = 120 coins, an owned Specter or
 Sovereign also credits the gems it cost (96,000 / 180,000 coins, the ship stays yours), and Supporter
 owners get the Starlight paints. The untouched pre-2.2 save is kept under the localStorage key
-`nova_survivor_save_pre35_backup`, and a one-time notice lists what changed.
+`nova_survivor_save_pre35_backup`, and a one-time notice on the first menu ("No more gems", or "Build
+identity update" for a save that had no gems) lists every credit, what was kept and what else is new.
+A brand-new save never sees it.
 
 ## 📺 Wiring REAL rewarded ads (AdMob)
 
@@ -505,7 +507,7 @@ Keep the grant inside the reward callback so closing the ad early grants nothing
 | Charge Rack | `RACK_PRICES`, `CHARGE_CAP` | 5,200 / 10,000 / 16,000 / 26,000 coins; charges cap at 5 per type (Vanguard 7) |
 | Respec | `RESPEC_FEE`, `respecQuote()` | exact refund of the coins paid; first free, then a 10% fee |
 | Variants | `P3_VARIANTS`, `VARIANT_PRICE` | 7 (one per ability), 40,000 coins each |
-| Paints | `P3_PAINTS`, `P3_PAINT_ORDER`, `PAINT_PRICE` | 5 per ship (base, Board, shop, Threat 3, Threat 10); shop paint 50,000 coins |
+| Paints | `P3_PAINTS`, `P3_PAINT_ORDER`, `PAINT_PRICE` | 6 per ship (base, Board, shop, Threat 3, Threat 10, Starlight); shop paint 50,000 coins; Starlight `#8fa8ff` comes with the Supporter Pack (`p35PaintsRegister()`) |
 | Boss freeze resistance (Cryo Nova, Permafrost) | `BOSS_FREEZE`, `freezeEnemy()` | bosses freeze for 30% of the duration, then 2 s immune after thawing |
 | Purchase confirm | `ARM_GUARD_MS`, `SKIP_ARM_MS`, `p3bArmTap()` | a second tap 350-2,500 ms after the first confirms |
 | Victory-screen safety bank | `expPendingRun()`, `expBankPending()`, `save.pendingRun` | the clear is committed like Collect at the next launch |
