@@ -261,6 +261,12 @@ Aegis Orbs also need Aegis Shield), and the evolution is offered in the next sec
   Abilities** (1 slot, 2 more from Hardpoints) and they fire on their own cooldown from the first
   second. **Upgrades → Abilities** levels each one (Lv 1-10, coins), shows its live numbers and holds
   its variant. A ★ PURE run (meta off) switches abilities off; a clean run keeps them.
+- **Hardpoints** (2.2, Upgrades, right after the coin upgrades): six coin rows for bigger builds in
+  every run. Weapon slots 4 → 5 → 6, passive slots 4 → 5 → 6 and ability slots 1 → 2 → 3; a second
+  tier needs the first, rows of 5,000+ coins arm then confirm, and the notes say when your weapon
+  pool or unlocked abilities can't fill the slot yet. Saves from before 2.2 keep 6 + 6 (all four
+  weapon/passive rows owned). The weapon and passive caps act in runs through the Phase 3.5 · B
+  card rules; ability slots act at once.
 
 ### 🪙 Economy & quality-of-life
 
@@ -512,7 +518,8 @@ Keep the grant inside the reward callback so closing the ad early grants nothing
 | Abilities: cooldowns and formula level | `P35_ABIL` (`cd0`, `cd10`, `flMax`, `fr`), `p35AbilCd()` | Tempest 4.5 → 3.2 s, Meteor 6 → 4.2 s, Singularity 9 → 6.3 s, Cryo 7 → 5 s, Chrono 12 → 9 s, Annihilation 14 → 10 s, Midas 30 → 22 s (Lv 1 → Lv 10); fire rate shortens the `fr` ones by up to ×1.4; never under 0.5 s |
 | Abilities: damage | `P35_ABIL_DMG_K`, `p35DmgK()` | 0.6 × (0.6 at Lv 1 … 1.0 at Lv 10) of the old ultimate formula |
 | Abilities: levels | `p35AbilCost()`, `P35_ABIL_MAX` | Lv L → L+1 costs ⌊300 · 1.45^(L−1)⌋ coins (300 … 5,862; 18,219 per ability); Lv 1-10 |
-| Abilities: slots | `P35_SLOT_PRICE`, `save.p35.hp.a` | 1 free; slot 2 6,000, slot 3 40,000 coins (Hardpoints) |
+| Abilities: slots | `P35_SLOT_PRICE` (reads `P35_HP_PRICE.a`), `save.p35.hp.a` | 1 free; slot 2 6,000, slot 3 40,000 coins (Hardpoints) |
+| Hardpoints | `P35_HP_PRICE`, `save.p35.hp` (`w`, `p`, `a`, 0-2 each) | passive 1,500 / 12,000 · weapon 3,000 / 20,000 · ability 6,000 / 40,000 coins (82,500 in all; the tuner may move them ±50%) |
 | Ability Tune (late cards, Builder B) | `P35_TUNE` | +25% damage and −8% cooldown per stack, max 3; Chrono +0.4 s slow, Midas +1.5 s rush |
 | Ship-bound weapon pool | `P35_SHIP_WEAPONS`, `p35InPool()` | Vanguard: Blaster, Nova Pulse, Aegis Shield · Reaper: Scatter · Bastion: Orbs · Specter: Swarm · Sovereign: Rail Beam |
 | Ship prices | `SHIPS` (A14 patch in the Phase 3.5 region) | Reaper 800, Bastion 2,500, Specter 24,000, Sovereign 60,000 coins |

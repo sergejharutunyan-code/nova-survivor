@@ -2703,6 +2703,7 @@ function renderMeta() {
     list.appendChild(el);
   }
   p3bShopExtras();                                      // Phase 3 · B: respec button + Charge Rack
+  if (typeof p35RenderHardpoints === 'function') p35RenderHardpoints();   // Phase 3.5 · A (7.2): Upgrades → Hardpoints
 }
 
 // ---- wave-skip upgrade (roadmap 1.3) — buy the right to start runs at a SECTOR START (11, 21, 31).
@@ -6315,7 +6316,8 @@ const P35_ABIL = {                                 // cd0 → cd10 s · flMax = 
 const P35_ABIL_DMG_K = 0.6;                        // main tuning knob (12.5): damage = today's formula × 0.6 × (0.6 at Lv 1 … 1.0 at Lv 10)
 const P35_ABIL_MAX = 10;
 const P35_TUNE = { dmg: 0.25, cd: 0.08, max: 3, chrono: 0.4, goldrush: 1.5 };   // Ability Tune per stack (late cards dealt by B, 7.4)
-const P35_SLOT_PRICE = [0, 6000, 40000];           // ability slot 1 is free; slots 2 and 3 are the Hardpoints rows a1 / a2 (7.2)
+const P35_HP_PRICE = { p: [1500, 12000], w: [3000, 20000], a: [6000, 40000] };   // Hardpoints tiers 1 / 2 in coins (7.2; tuner ±50%, 12.5)
+const P35_SLOT_PRICE = [0].concat(P35_HP_PRICE.a);  // ability slot 1 is free; slots 2 and 3 are the Hardpoints rows a1 / a2
 function p35AbilCost(L) { return Math.floor(300 * Math.pow(1.45, L - 1) + 1e-6); }   // Lv L → L+1: 300, 435, 630 … 5,862 (18,219 per ability)
 function p35Fl(k, L) { const T = P35_ABIL[k]; return T ? 1 + (L - 1) * (T.flMax - 1) / 9 : 1; }   // formula level (radius, chains, duration)
 function p35DmgK(L) { return P35_ABIL_DMG_K * (0.6 + 0.4 * (L - 1) / 9); }
@@ -6426,6 +6428,7 @@ function p35LoadoutAbilities(live) {
   }
   box.innerHTML = tiles.join('');
   box.classList.toggle('off', !!off);
+  p35CapLine(live);
   const note = $('abilNote');
   if (note) { note.hidden = !!live && !off; note.textContent = off ? 'Off in ★ PURE runs.' : 'Tap a slot to change it. Upgrades → Abilities levels them.'; }
   if (live) return;                                // mid-run (Pause → Loadout): read-only, #loadoutLiveNote covers it
@@ -6436,7 +6439,7 @@ function p35LoadoutAbilities(live) {
     else p35OpenPick(+t);
   });
 }
-function p35OpenUpgrades(anchor) {                 // Loadout → Upgrades, scrolled to a section (#hpList once step 7 adds it)
+function p35OpenUpgrades(anchor) {                 // Loadout → Upgrades, scrolled to a section (#hpList: its #hpHead heading)
   hide('stats');
   const mb = $('metaBtn'); if (mb && mb.onclick) mb.onclick();
   const el = $(anchor) || $('weaponCodex');
@@ -6536,6 +6539,75 @@ function p35RenderAbilities() {
   });
   list.querySelectorAll('[data-varbuy]').forEach(b => b.onclick = () => { const k = b.dataset.varbuy; p3bArmTap('var:' + k, () => buyVariant(k), renderSpecialWeapons); });
   list.querySelectorAll('[data-var]').forEach(b => b.onclick = () => { if (setVariant(b.dataset.var, b.dataset.v === '1')) SFX.buy(); });
+}
+
+// ---- 7.2 Upgrades → Hardpoints (#hpHead + #hpList, after the coin meta): bigger builds in every run. Six rows, all coins.
+// The w / p tiers raise the run's weapon / passive caps through B's p35bCaps (7.6); the a tiers add ability slots at once
+// (p35Slots). Rows of P35_ARM_MIN+ arm then confirm. Logged as unlocks (p3bLog 'hardpoint'), never in P3_KINDS.
+const P35_HP_ROWS = [['w', 1], ['w', 2], ['p', 1], ['p', 2], ['a', 1], ['a', 2]];   // the mock's order (7.6): weapons, passives, abilities
+const P35_HP_ICON = { w: 'gun', p: 'gear', a: 'tempest' };
+const p35Ord = (n) => n + (n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th');
+function p35HpStep(t, n) { const b = t === 'a' ? 0 : 3; return (b + n) + ' → ' + (b + n + 1); }   // 'w', 1 → "4 → 5"; 'a', 1 → "1 → 2"
+function p35HpTitle(t, n) { return (t === 'w' ? 'Weapon' : t === 'p' ? 'Passive' : 'Ability') + ' slots <span class="lvltag">' + p35HpStep(t, n) + '</span>'; }
+function p35HpNote(t, n) {                         // the line under each row (7.2)
+  if (t === 'p') return 'Hold a ' + p35Ord(4 + n) + ' passive in every run.';
+  if (t === 'w') {
+    const pool = p35PoolKeys().length;
+    return 'Carry a ' + p35Ord(4 + n) + ' weapon in every run.' + (pool < 4 + n ? ' Your pool has ' + pool + ' weapons: buy a ship to fill this slot.' : '');
+  }
+  const u = P35_ABIL_KEYS.filter(p35AbilUnlocked).length;
+  return 'Equip a ' + p35Ord(n + 1) + ' ability.' + (u >= n + 1 ? ''
+    : u ? ' You have ' + u + ' abilit' + (u === 1 ? 'y' : 'ies') + ': unlock more in Missions → Lifetime.'
+    : ' You have no ability yet: unlock one in Missions → Lifetime.');
+}
+function p35RenderHardpoints() {
+  const list = $('hpList'); if (!list) return;
+  const hp = P35().hp;
+  list.innerHTML = P35_HP_ROWS.map(([t, n]) => {
+    const have = (hp[t] | 0) >= n, open = (hp[t] | 0) === n - 1, price = P35_HP_PRICE[t][n - 1], id = 'hp:' + t + n;
+    const armed = open && p3bArmed(id);
+    const right = have ? '<button disabled>OWNED</button>'
+      : !open ? `<span class="hp-after">After ${p35HpStep(t, 1)}</span>`
+      : `<button data-hp="${t}${n}" class="${armed ? 'armed' : ''}" ${save.coins >= price ? '' : 'disabled'}>${armed ? '<small>Tap again</small>' : ''}${ico('coin', 14)} ${commas(price)}</button>`;
+    return `<div class="shop-item hp-item${have ? ' owned' : ''}${!have && !open ? ' hp-wait' : ''}" id="hp-${t}${n}"><div class="ic">${ico(P35_HP_ICON[t], 26)}</div>`
+      + `<div class="info"><h4>${p35HpTitle(t, n)}</h4><p>${p35HpNote(t, n)}</p></div>${right}</div>`;
+  }).join('');
+  list.querySelectorAll('[data-hp]').forEach(b => b.onclick = () => {
+    const t = b.dataset.hp.charAt(0), n = +b.dataset.hp.charAt(1), price = P35_HP_PRICE[t][n - 1];
+    if (price >= P35_ARM_MIN && save.coins >= price) p3bArmTap('hp:' + t + n, () => p35BuyHp(t), p35RenderHardpoints);
+    else { p3bDisarm(); p35BuyHp(t); }
+  });
+}
+function p35BuyHp(t) {                             // the next tier of t ('w' | 'p' | 'a'); a tier 2 row needs tier 1 (it is the next one)
+  if (!P35_HP_PRICE[t] || !p35Gate()) return false;
+  const hp = P35().hp, n = (hp[t] | 0) + 1; if (n > 2) return false;
+  const price = P35_HP_PRICE[t][n - 1];
+  if (save.coins < price) { toast('Not enough ' + ico('coin', 13)); return false; }
+  save.coins -= price; hp[t] = n; p3bLog('hardpoint', t + n, 'shop');
+  let msg = t === 'a' ? 'ability slot ' + (n + 1) : (4 + n) + (t === 'w' ? ' weapon' : ' passive') + ' slots in every run';
+  if (t === 'a') {                                 // the new slot fills itself like an unlock does (4.1): the best unequipped ability
+    const eq = P35().abil.eq, act = eq.slice(0, n);
+    let k = eq[n];
+    if (!k || !p35AbilUnlocked(k) || act.includes(k)) {
+      k = null; for (const x of P35_ABIL_KEYS) if (p35AbilUnlocked(x) && !act.includes(x) && (!k || p35AbilLv(x) > p35AbilLv(k))) k = x;
+      eq[n] = k;
+    }
+    for (let j = n + 1; j < 3; j++) if (k && eq[j] === k) eq[j] = null;
+    msg += k ? ' · <b>' + WEAPONS[k].name + '</b> equipped' : ': equip it in Loadout';
+  }
+  persist(); refreshWallet(); SFX.buy();
+  toast(ico(P35_HP_ICON[t], 15) + ' Hardpoints · ' + msg, 1900);
+  p3bShopRefresh(); return true;
+}
+function p35CapLine(live) {                        // 7.6 #capLine under Combat Stats. Shown once B's caps act in runs (p35bCaps);
+  const el = $('capLine'); if (!el) return;        // B may draw its own text with p35bCapLine(live)
+  if (typeof p35bCapLine === 'function') { const h = p35bCapLine(live); el.hidden = !h; el.innerHTML = h || ''; return; }
+  if (typeof p35bCaps !== 'function') { el.hidden = true; return; }
+  const hp = P35().hp, pure = live ? G.metaOn === false : save.useMeta === false, a = p35Slots(), pl = live && G.player;
+  const w = pl && pl.slotCap ? pl.slotCap : Math.max(3, (pure ? 4 : 4 + (hp.w | 0)) + ((p3Rule(save.ship) || {}).slotDelta | 0));
+  const ps = pl && pl.pCap ? pl.pCap : pure ? 4 : 4 + (hp.p | 0);
+  el.hidden = false;
+  el.innerHTML = `Every run: ${w} weapons · ${ps} passives · ${pure ? 'abilities off' : a + (a === 1 ? ' ability' : ' abilities')} (Hardpoints in Upgrades)`;
 }
 
 // ---- 9.3 the Store: Free coins · Supply Crates (unchanged) · Fast Forward (coins, or the pack) · Passes and boosts.
@@ -6638,7 +6710,8 @@ function novaPhase35Exports() {
       AD_PER_DAY: P35_AD_PER_DAY, AD_GE: P35_AD_GE, LOGIN_GE: LOGIN_REWARDS.map(r => Object.assign({}, r)), FIRST_CLEAR_GE: FIRST_CLEAR.ge, FIRST_CLEAR_MIN: FIRST_CLEAR.min,
       SHIP_PRICE: Object.keys(SHIPS).reduce((o, k) => { o[k] = SHIPS[k].cost | 0; return o; }, {}), FF_PRICE: P35_FF_PRICE.slice(), ARM_MIN: P35_ARM_MIN,
       SHIP_WEAPONS: JSON.parse(JSON.stringify(P35_SHIP_WEAPONS)), ABIL: JSON.parse(JSON.stringify(P35_ABIL)), ABIL_COST: p35AbilCost,
-      ABIL_DMG_K: P35_ABIL_DMG_K, ABIL_MAX: P35_ABIL_MAX, TUNE: Object.assign({}, P35_TUNE), SLOT_PRICE: P35_SLOT_PRICE.slice() }),
+      ABIL_DMG_K: P35_ABIL_DMG_K, ABIL_MAX: P35_ABIL_MAX, TUNE: Object.assign({}, P35_TUNE), SLOT_PRICE: P35_SLOT_PRICE.slice(),
+      HP_PRICE: JSON.parse(JSON.stringify(P35_HP_PRICE)) }),
     coins: (ge, min) => p35Coins(ge, min), adLeft: p35AdLeft, claimAd: p35ClaimAd, onRunLogged: p35OnRunLogged,
     renderStore: p35RenderStore, buyFF: p35BuyFF, FF_PRICE: P35_FF_PRICE, BOOSTS: P35_BOOSTS, ARM_MIN: P35_ARM_MIN,
     inPool: (k) => p35InPool(k), pool: () => p35PoolKeys(), SHIP_WEAPONS: P35_SHIP_WEAPONS,
@@ -6647,6 +6720,7 @@ function novaPhase35Exports() {
       : P35().abil.eq.slice(0, p35Slots()).filter(p35AbilUnlocked).map(k => ({ key: k, abil: p35AbilLv(k), level: p35Fl(k, p35AbilLv(k)) })),
     abilCd: (k, L, fr) => p35AbilCd({ key: k, abil: L | 0 || 1 }, { fireRateMult: fr || 1 }), abilStats: p35AbilStats,
     openPick: p35OpenPick, renderAbilities: p35RenderAbilities, off: false,
+    buyHp: p35BuyHp, renderHardpoints: p35RenderHardpoints, hp: () => Object.assign({}, P35().hp),
     setRef: (n) => { const P = P35(); P.ref = p35Int(n, P35_REF_MIN, P35_REF_MAX); if (p35Ok()) persist(); return P.ref; },
     migrate: (obj, log) => {                       // dry run on a plain object (saves.js): storage untouched
       const o = obj && typeof obj === 'object' ? obj : save;
