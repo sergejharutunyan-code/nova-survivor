@@ -101,7 +101,7 @@ h2.danger{color:#ff6b78;text-shadow:0 0 24px rgba(255,77,94,.35);}
 .speed-btn{font-size:14px;min-width:52px;}
 .speed-btn.calm{color:var(--gem);}
 .speed-btn.fast{color:var(--coin);}
-.shop-item button.gemcost{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;}
+.shop-item button.gemcost,.shop-item button.coincost{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;}
 .gc-row{display:inline-flex;align-items:center;gap:4px;}
 .usd-eq{display:block;font-size:10px;font-weight:600;letter-spacing:.02em;opacity:.72;}
 .shop-item button:disabled .usd-eq{opacity:.6;}
@@ -216,7 +216,7 @@ h2.danger{color:#ff6b78;text-shadow:0 0 24px rgba(255,77,94,.35);}
   box-shadow:inset 0 1px 0 var(--hilite);}
 .chip b{font-weight:700;letter-spacing:.02em;}
 .chip.big{font-size:16px;padding:7px 15px 7px 10px;}
-.chip.coin b{color:var(--coin);} .chip.gem b{color:var(--gem);} .chip.power b{color:var(--coin);} .chip.wave b{color:var(--amber);}
+.chip.coin b{color:var(--coin);} .chip.gem b{color:var(--gem);} .chip.key b{color:var(--amber-core);} .chip.power b{color:var(--coin);} .chip.wave b{color:var(--amber);}
 .chip .lbl{color:var(--dim);font-weight:500;text-transform:uppercase;font-size:.82em;letter-spacing:.1em;}
 .wallet{display:flex;gap:8px;align-items:center;}
 
@@ -691,9 +691,10 @@ h2 .go-sub{display:block;font-size:.46em;letter-spacing:.2em;color:var(--dim);fo
   display:inline-flex;align-items:center;justify-content:center;gap:5px;flex:0 0 auto;
   background:var(--cta);box-shadow:inset 0 1px 0 rgba(255,241,214,.6),0 4px 12px rgba(255,106,31,.2);transition:transform .12s var(--ease);}
 .shop-item button .sic,.goal-item button .sic{color:inherit;}
-.shop-item button.gemcost,.goal-item button.gemcost{color:#2b1a03;border-color:rgba(255,236,180,.7);background:var(--foil);
+.shop-item button.gemcost,.goal-item button.gemcost,.shop-item button.coincost,.goal-item button.coincost{color:#2b1a03;border-color:rgba(255,236,180,.7);background:var(--foil);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 4px 12px rgba(214,160,60,.18);}
 .shop-item button.gemcost .ic-gem,.goal-item button.gemcost .ic-gem{color:#0d4a5e;}
+.shop-item button.coincost .ic-coin,.goal-item button.coincost .ic-coin{color:#5a3a06;}   /* Phase 3.5: coin prices and claims on the foil */
 .shop-item button:disabled,.goal-item button:disabled{background:rgba(255,255,255,.04);color:var(--faint);border-color:var(--hair);box-shadow:none;cursor:default;animation:none;}
 .shop-item button:disabled .sic{opacity:.7;}
 .shop-item button:active:not(:disabled),.goal-item button:active:not(:disabled){transform:scale(.95);}
@@ -782,6 +783,7 @@ h2 .go-sub{display:block;font-size:.46em;letter-spacing:.2em;color:var(--dim);fo
 @media (max-width:380px){ .icon-btn{width:34px;height:34px;border-radius:11px;} }
 #settings{z-index:60;}
 .settings-card{gap:10px;max-height:calc(100% - 8px);overflow-y:auto;}
+.settings-card>*{flex-shrink:0;}   /* Phase 3.5: the card scrolls at 360x640 instead of squeezing Done to 30 px (shot.js Settings check) */
 .settings-card h2{font-size:clamp(24px,7vw,32px);}
 .set-list{display:flex;flex-direction:column;gap:6px;width:100%;}
 .set-row{display:flex;align-items:center;gap:12px;width:100%;padding:11px 12px;border-radius:12px;cursor:pointer;text-align:left;
@@ -1123,6 +1125,82 @@ h2 .go-sub{display:block;font-size:.46em;letter-spacing:.2em;color:var(--dim);fo
 .codex-mod.locked{color:var(--faint);background:rgba(255,255,255,.02);border:1px dashed var(--hair2);cursor:pointer;}
 .codex-lock{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:var(--faint);}
 
+/* ===== PHASE 3.5 · A: Store (no premium currency) ===== */
+.p35-link{display:inline-flex;align-items:center;min-height:32px;margin:2px 0 0;padding:4px 0;background:none;border:0;color:var(--ice);
+  font:inherit;font-size:12px;text-decoration:underline;text-underline-offset:3px;cursor:pointer;text-align:left;}
+.shop-item.p35-flash{animation:p35Flash 1.2s var(--ease) 1;}
+@keyframes p35Flash{0%,100%{box-shadow:none;}30%{box-shadow:0 0 0 2px var(--coin),0 0 18px rgba(245,196,81,.35);}}
+
+/* PHASE 3.5 · A: ship pool — the Hangar "Brings" line flows as text (was one inline-flex row with a single weapon),
+   evolution codex rows whose weapon or partner comes with a ship you do not own, the Board hint */
+.ship-wpn { display: block; line-height: 1.5; }
+.ship-wpn .p35-w { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+.ship-wpn .p35-bl { color: var(--dim); font-weight: 600; }
+.evo-row.p35-out .ic, .evo-row.p35-out .evo-arrow, .evo-row.p35-out .evo-ic,
+.evo-row.p35-out .info > :not(.p35-pool) { opacity: .45; }
+.p35-pool { color: var(--ice); }
+.p35-pool b { color: #fff; }
+.p35-hint { color: var(--dim); font-style: normal; }
+
+/* PHASE 3.5 · A: abilities — Loadout tiles (#abilSlots), the picker sheet (#abilPick), Upgrades → Abilities rows, HUD tray */
+.abil-section{width:var(--content);display:flex;flex-direction:column;gap:8px;}
+.abil-section > .shop-section,.abil-section > .toggle-note{width:100%;}
+.abil-slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;}
+.abil-tile{min-height:96px;border-radius:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:8px 6px;
+  border:1px solid var(--hair2);background:rgba(14,19,30,.6);color:var(--txt);text-align:center;cursor:pointer;font:inherit;min-width:0;}
+.abil-tile b{font-family:var(--font-display);font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;line-height:1.15;overflow-wrap:anywhere;}
+.abil-tile small{font-size:11px;color:var(--dim);line-height:1.3;display:inline-flex;align-items:center;gap:3px;flex-wrap:wrap;justify-content:center;}
+.abil-tile small.v{color:var(--amber);font-weight:700;}
+.abil-tile.eq{border-color:rgba(255,176,58,.45);background:linear-gradient(180deg,rgba(40,30,22,.75),rgba(12,13,18,.75));}
+.abil-tile.eq > .sic{color:var(--r-legend);}
+.abil-tile.empty{border-style:dashed;border-color:rgba(255,255,255,.22);}
+.abil-tile.empty .plus{font-size:24px;line-height:1;color:var(--dim);font-weight:300;}
+.abil-tile.locked{opacity:.72;}
+.abil-tile.locked small .sic{color:var(--coin);}
+.abil-tile.first{grid-column:1 / -1;min-height:64px;flex-direction:row;gap:10px;padding:10px 14px;text-align:left;justify-content:flex-start;}
+.abil-tile.first small{font-size:12px;color:var(--txt);justify-content:flex-start;}
+.abil-tile:disabled{cursor:default;}
+.abil-tile:active:not(:disabled){transform:scale(.97);}
+.abil-slots.off .abil-tile{opacity:.4;filter:grayscale(.6);}
+.abil-note{margin-top:-2px;color:var(--dim);font-weight:500;}
+#abilPick{z-index:32;--content:min(480px,100%);}
+.abil-row{min-height:56px;padding-top:8px;padding-bottom:8px;}
+.abil-row .ic{width:38px;height:38px;}
+.abil-row.here{border-color:rgba(255,176,58,.45);}
+.ab-item .info .ab-stats{color:var(--txt);}
+.ab-item .var-buy{min-width:0;min-height:32px;margin-top:7px;padding:6px 12px;display:inline-flex;align-items:center;gap:5px;font-size:12px;}
+.ab-item .var-buy.armed{width:auto;justify-content:center;}
+#abilPickTitle{font-size:clamp(18px,5.4vw,24px);}
+.ab-item button.coincost .ab-next{font-family:var(--font-display);font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;}
+.ab-foot{font-size:11.5px;}
+.abil-tray{display:flex;gap:6px;pointer-events:none;}
+.abil-ic{position:relative;width:26px;height:26px;border-radius:8px;display:flex;align-items:center;justify-content:center;overflow:hidden;
+  background:rgba(8,12,19,.74);border:1px solid rgba(255,176,58,.35);color:var(--r-legend);}
+.abil-ic::after{content:"";position:absolute;inset:0;background:conic-gradient(rgba(3,5,10,.74) var(--cd,0%),transparent 0);}
+.abil-ic.ready{border-color:rgba(255,176,58,.75);box-shadow:0 0 8px rgba(255,176,58,.4);}
+/* PHASE 3.5 · A: Upgrades → Hardpoints (#hpList, 7.2) and the Loadout cap line (#capLine, shown once B's caps act) */
+.hp-item.owned{border-color:rgba(61,220,151,.35);}
+.hp-item .hp-after{flex:0 0 auto;min-width:84px;text-align:center;font-family:var(--font-display);font-size:11.5px;font-weight:700;
+  letter-spacing:.06em;text-transform:uppercase;color:var(--faint);white-space:nowrap;}
+.hp-item.hp-wait .ic{opacity:.55;}
+.cap-line{color:var(--dim);font-weight:500;}
+/* PHASE 3.5 · A: the one-time 2.2 notice (#p35Notice, 9.5), in the v2 store notice's style */
+#p35Notice{z-index:46;}
+.p35n-card{gap:10px;}
+.p35n-card h2{font-size:clamp(20px,6.2vw,28px);display:inline-flex;align-items:center;gap:8px;}
+.p35n-card h2 .ic-coin{color:var(--coin);}
+.store-notice.p35n li{align-items:flex-start;}
+.store-notice.p35n li span small{display:block;font-size:11.5px;color:var(--dim);}
+.store-notice.p35n li b,.store-notice.p35n .sn-total b{color:var(--coin);display:inline-flex;align-items:center;gap:3px;}
+.store-notice.p35n li.p35n-sub{margin-left:14px;background:transparent;color:var(--dim);font-size:12px;padding-top:3px;padding-bottom:3px;}
+.store-notice.p35n .sn-total{display:flex;justify-content:space-between;align-items:center;padding:0 10px;}
+.store-notice.p35n .sn-kept{color:var(--txt);}
+.store-notice.p35n .p35n-new{margin:4px 0 0;padding-top:12px;border-top:1px solid var(--hair);font-family:var(--font-display);font-size:13px;
+  font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--txt);}
+.store-notice.p35n .p35n-list{list-style:disc;padding-left:18px;gap:6px;}
+.store-notice.p35n .p35n-list li{display:list-item;background:none;border:0;padding:0;color:var(--dim);}
+.store-notice.p35n .p35n-new:first-child{margin-top:0;padding-top:0;border-top:0;}
+
 </style>
 </head>
 <body>
@@ -1143,6 +1221,7 @@ h2 .go-sub{display:block;font-size:.46em;letter-spacing:.2em;color:var(--dim);fo
         <div class="hud-bars">
           <div class="bar hp"><div id="hpFill" class="fill"></div><span id="hpText">100/100</span></div>
           <div class="bar xp"><div id="xpFill" class="fill"></div><span id="xpText">Lv 1</span></div>
+          <div id="abilTray" class="abil-tray hidden" aria-hidden="true"></div>
         </div>
         <div class="hud-stats">
           <span class="chip wave"><span class="i" data-ico="fastforward" data-size="14"></span><span class="lbl">Wave</span><b id="waveChip">1</b><small id="waveOf" class="wave-of">/40</small><small id="rungTag" class="rung-tag hidden"></small></span>
@@ -1154,7 +1233,7 @@ h2 .go-sub{display:block;font-size:.46em;letter-spacing:.2em;color:var(--dim);fo
       </div>
       <div id="waveBanner" class="wave-banner"></div>
       <!-- first-run controls hint (roadmap 1.5): game.js hides it on the first movement -->
-      <div id="ctrlHint" class="ctrl-hint hidden" aria-live="polite"><span class="ch-ico i" data-ico="target" data-size="22"></span><b><span class="hint-touch">Touch &amp; drag to steer</span><span class="hint-keys">Steer with WASD / arrows</span></b><small>Weapons fire on their own · grab the XP gems to level up</small></div>
+      <div id="ctrlHint" class="ctrl-hint hidden" aria-live="polite"><span class="ch-ico i" data-ico="target" data-size="22"></span><b><span class="hint-touch">Touch &amp; drag to steer</span><span class="hint-keys">Steer with WASD / arrows</span></b><small>Weapons fire on their own · grab the XP shards to level up</small></div>
       <button id="speedBtn" class="round-btn speed-btn" aria-label="Game speed">1x</button>
       <button id="pauseBtn" class="round-btn" aria-label="Pause"><span class="i" data-ico="pause"></span></button>
     </div>
@@ -1165,7 +1244,7 @@ h2 .go-sub{display:block;font-size:.46em;letter-spacing:.2em;color:var(--dim);fo
         <div class="menu-callsign"><span class="mc-dot"></span>Nova Fleet</div>
         <div class="wallet">
           <span class="chip coin big"><span class="i" data-ico="coin" data-size="18"></span><b id="coinBal">0</b></span>
-          <span class="chip gem big"><span class="i" data-ico="gem" data-size="18"></span><b id="gemBal">0</b></span>
+          <span class="chip key big" title="Crate Keys"><span class="i" data-ico="cratekey" data-size="18"></span><b id="keyBal">0</b></span>
           <button id="settingsBtn" class="icon-btn" aria-label="Settings" title="Settings"><span class="i" data-ico="gear" data-size="18"></span></button>
         </div>
       </div>
@@ -1203,11 +1282,11 @@ h2 .go-sub{display:block;font-size:.46em;letter-spacing:.2em;color:var(--dim);fo
             <button id="statsBtn" class="btn tile"><span class="i" data-ico="stats" data-size="20"></span><span class="t-label">Loadout</span><span class="t-sub">Stats · Records</span></button>
             <button id="metaBtn" class="btn tile"><span class="i" data-ico="upgrades" data-size="20"></span><span class="t-label">Upgrades</span><span class="t-sub">Permanent</span><span id="metaBadge" class="badge hidden">!</span></button>
           </div>
-          <button id="premiumBtn" class="btn gold store-bar"><span class="i" data-ico="store" data-size="20"></span><span class="sb-text"><span class="sb-label">Premium Store</span><span class="sb-sub">Passes · Speed · Crates · Gems</span></span><span class="sb-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 6l6 6-6 6"/></svg></span></button>
+          <button id="premiumBtn" class="btn gold store-bar"><span class="i" data-ico="store" data-size="20"></span><span class="sb-text"><span class="sb-label">Store</span><span class="sb-sub">Free coins · Crates · Passes</span></span><span class="sb-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 6l6 6-6 6"/></svg></span></button>
         </div>
         <p class="hint"><span class="hint-touch">Touch &amp; drag anywhere to steer</span><span class="hint-keys">WASD / arrow keys to steer</span> · weapons fire automatically</p>
       </div>
-      <p class="version">v2.1</p>
+      <p class="version">v2.2</p>
     </div>
 
     <!-- ===== Level-up card picker ===== -->
@@ -1247,7 +1326,6 @@ h2 .go-sub{display:block;font-size:.46em;letter-spacing:.2em;color:var(--dim);fo
         <div><span>Kills</span><b id="goKills">0</b></div>
         <div><span>Coins earned</span><b id="goCoins">0</b></div>
       </div>
-      <button id="reviveBtn" class="btn gold big">REVIVE <span class="cost"><span class="i" data-ico="gem" data-size="14"></span> <b id="reviveCost">5</b></span><small id="reviveUsd" class="usd-eq rv-usd"></small></button>
       <button id="adReviveBtn" class="btn"><span class="i" data-ico="ad"></span> Free Revive <span class="cost">AD</span></button>
       <button id="adDoubleBtn" class="btn"><span class="i" data-ico="ad"></span> Double Coins <span class="cost">AD</span></button>
       <p id="reviveLeft" class="revive-left"></p>
@@ -1283,7 +1361,6 @@ h2 .go-sub{display:block;font-size:.46em;letter-spacing:.2em;color:var(--dim);fo
         <h2><span class="i" data-ico="rocket"></span> Hangar</h2>
         <span class="wallet">
           <span class="chip coin"><span class="i" data-ico="coin" data-size="15"></span><b id="coinBal3">0</b></span>
-          <span class="chip gem"><span class="i" data-ico="gem" data-size="15"></span><b id="gemBal4">0</b></span>
         </span>
       </div>
       <p class="pane-sub">Each ship starts with its own weapon and flies differently.</p>
@@ -1321,13 +1398,16 @@ h2 .go-sub{display:block;font-size:.46em;letter-spacing:.2em;color:var(--dim);fo
       <div id="metaQty" class="qty-row"></div>
       <div id="metaList" class="shop-list"></div>
 
+      <h3 class="shop-section" id="hpHead"><span class="i" data-ico="nut" data-size="15"></span> Hardpoints · bigger builds in every run</h3>
+      <div id="hpList" class="shop-list"></div>
+
       <h3 class="shop-section" id="rackHead"><span class="i" data-ico="chest" data-size="15"></span> Charge Rack · +1 starting charge per slot</h3>
       <div id="rackList" class="shop-list"></div>
 
       <h3 class="shop-section"><span class="i" data-ico="fastforward" data-size="15"></span> Wave Skip · start later (unlock by reaching the wave)</h3>
       <div id="skipList" class="shop-list"></div>
 
-      <h3 class="shop-section"><span class="i" data-ico="beam" data-size="15"></span> Special Weapons · unlock via Missions, variants for coins</h3>
+      <h3 class="shop-section" id="abilHead"><span class="i" data-ico="tempest" data-size="15"></span> Abilities · unlock via Missions, level up with coins</h3>
       <div id="weaponCodex" class="shop-list"></div>
 
       <h3 class="shop-section"><span class="i" data-ico="starburst" data-size="15"></span> Evolution Codex · recipes found in caches</h3>
@@ -1344,12 +1424,18 @@ h2 .go-sub{display:block;font-size:.46em;letter-spacing:.2em;color:var(--dim);fo
       </div>
       <h3 class="shop-section">Combat Stats</h3>
       <div id="statGrid" class="stat-grid"></div>
+      <p id="capLine" class="toggle-note cap-line" hidden></p>
+      <div id="abilSection" class="abil-section">
+        <h3 class="shop-section"><span class="i" data-ico="tempest" data-size="15"></span> Abilities · fire on their own</h3>
+        <div id="abilSlots" class="abil-slots"></div>
+        <p id="abilNote" class="toggle-note abil-note">Tap a slot to change it. Upgrades → Abilities levels them.</p>
+      </div>
       <h3 class="shop-section" id="compSection">Active Components</h3>
       <div id="compList" class="comp-list"></div>
       <h3 class="shop-section" id="ladderHead"><span class="i" data-ico="threat" data-size="15"></span> Threat Ladder</h3>
       <div id="ladderGrid" class="ladder-grid"></div>
       <p id="loadoutLiveNote" class="toggle-note" hidden>Change between runs: these switches apply from the next launch.</p>
-      <label class="relic-toggle meta-toggle"><input type="checkbox" id="metaToggle" checked /> <span>Use coin upgrades &amp; relics — switch off for a <b>★ PURE</b> run (a star on the ladder grid; also needs ×2 Coins off, a Wave 1 start and no mutator)</span></label>
+      <label class="relic-toggle meta-toggle"><input type="checkbox" id="metaToggle" checked /> <span>Use coin upgrades, abilities &amp; relics — switch off for a <b>★ PURE</b> run (a star on the ladder grid; also needs ×2 Coins off, a Wave 1 start and no mutator)</span></label>
       <label class="relic-toggle"><input type="checkbox" id="relicToggle" checked /> <span>Deploy premium relics (loot-crate gear) — switch off for a <b>CLEAN</b> run</span></label>
       <label class="relic-toggle" hidden><input type="checkbox" id="coinDoublerToggle" checked /> <span>×2 Coins active — switch off for a <b>CLEAN</b> run</span></label>
       <h3 class="shop-section" id="recordSection"><span class="i" data-ico="trophy" data-size="15"></span> Records · Personal Bests</h3>
@@ -1365,11 +1451,21 @@ h2 .go-sub{display:block;font-size:.46em;letter-spacing:.2em;color:var(--dim);fo
       <button class="btn close" data-close="stats"><span class="i" data-ico="back" data-size="16"></span> Back</button>
     </div>
 
+    <!-- ===== Phase 3.5: ability picker (Loadout → Abilities slot) ===== -->
+    <div id="abilPick" class="screen overlay hidden">
+      <div class="shop-head">
+        <h2 id="abilPickTitle"><span class="i" data-ico="tempest"></span> Equip</h2>
+      </div>
+      <p class="pane-sub">Changes apply from your next run. An ability sits in one slot only.</p>
+      <div id="abilPickList" class="shop-list"></div>
+      <button class="btn close" data-close="abilPick"><span class="i" data-ico="back" data-size="16"></span> Back</button>
+    </div>
+
     <!-- ===== Missions: daily challenges + lifetime quests + mastery ===== -->
     <div id="goals" class="screen overlay hidden">
       <div class="shop-head">
         <h2><span class="i" data-ico="quests"></span> Missions</h2>
-        <span class="chip gem big"><span class="i" data-ico="gem" data-size="18"></span><b id="gemBal3">0</b></span>
+        <span class="chip coin big"><span class="i" data-ico="coin" data-size="18"></span><b id="coinBal4">0</b></span>
       </div>
       <div class="tabs">
         <button class="tab active" data-tab="chal">Daily <span class="badge tab-badge hidden" id="tabBadgeChal"></span></button>
@@ -1382,7 +1478,7 @@ h2 .go-sub{display:block;font-size:.46em;letter-spacing:.2em;color:var(--dim);fo
         <div id="chalList" class="goal-list"></div>
       </div>
       <div id="questPane" class="goal-pane hidden">
-        <p class="pane-sub">Lifetime tracks — each unlocks step by step as you finish others, ending in an ultimate weapon.</p>
+        <p class="pane-sub">Lifetime tracks — each unlocks step by step as you finish others, ending in an ability.</p>
         <div id="questList" class="goal-list"></div>
       </div>
       <div id="masteryPane" class="goal-pane hidden">
@@ -1396,15 +1492,18 @@ h2 .go-sub{display:block;font-size:.46em;letter-spacing:.2em;color:var(--dim);fo
       <button class="btn close" data-close="goals"><span class="i" data-ico="back" data-size="16"></span> Back</button>
     </div>
 
-    <!-- ===== Premium store (breadth, not power — store pivot v2) ===== -->
+    <!-- ===== Store (breadth, not power; Phase 3.5: no premium currency, rendered by p35RenderStore) ===== -->
     <div id="premiumshop" class="screen overlay hidden">
       <div class="shop-head">
-        <h2 class="gold-text"><span class="i" data-ico="gem"></span> Premium Store</h2>
-        <span class="chip gem big"><span class="i" data-ico="gem" data-size="18"></span><b id="gemBal2">0</b></span>
+        <h2 class="gold-text"><span class="i" data-ico="store"></span> Store</h2>
+        <span class="wallet">
+          <span class="chip coin"><span class="i" data-ico="coin" data-size="15"></span><b id="coinBal5">0</b></span>
+          <span class="chip key" title="Crate Keys"><span class="i" data-ico="cratekey" data-size="15"></span><b id="keyBal2">0</b></span>
+        </span>
       </div>
 
-      <h3 class="shop-section"><span class="i" data-ico="fastforward" data-size="15"></span> Speed &amp; Economy</h3>
-      <div id="p2wList" class="shop-list"></div>
+      <h3 class="shop-section"><span class="i" data-ico="ad" data-size="15"></span> Free coins</h3>
+      <div id="p35Free" class="shop-list"></div>
 
       <h3 class="shop-section"><span class="i" data-ico="chest" data-size="15"></span> Supply Crate · earn-only</h3>
       <div class="gacha">
@@ -1419,9 +1518,12 @@ h2 .go-sub{display:block;font-size:.46em;letter-spacing:.2em;color:var(--dim);fo
         <p class="crate-note">Relics apply while "Deploy crate relics" is on (Loadout). Switch it off for a clean run.</p>
       </div>
 
-      <h3 class="shop-section"><span class="i" data-ico="store" data-size="15"></span> Passes &amp; Gems</h3>
+      <h3 class="shop-section"><span class="i" data-ico="fastforward" data-size="15"></span> Fast Forward</h3>
+      <div id="p2wList" class="shop-list"></div>
+
+      <h3 class="shop-section"><span class="i" data-ico="store" data-size="15"></span> Passes &amp; boosts</h3>
       <div id="iapList" class="shop-list"></div>
-      <p class="disclaimer">Purchases and ads are <b>simulated</b> in this build. Gem prices show an approximate real-money equivalent at the best gem-pack rate. See README for wiring real Google Play billing on Android.</p>
+      <p class="disclaimer">Purchases and ads are <b>simulated</b> in this build. NOVA has <b>no premium currency</b>: coins are earned by playing, and real money buys only the passes, speed and ×2 Coins above. No ship, weapon or power is ever sold.</p>
 
       <button class="btn close" data-close="premiumshop"><span class="i" data-ico="back" data-size="16"></span> Back</button>
     </div>
@@ -1434,6 +1536,15 @@ h2 .go-sub{display:block;font-size:.46em;letter-spacing:.2em;color:var(--dim);fo
       <div class="gacha-again-row">
         <button class="btn gold hidden" id="gachaAgain"></button>
         <button class="btn primary" id="gachaClose">Awesome!</button>
+      </div>
+    </div>
+
+    <!-- ===== Phase 3.5: the one-time 2.2 notice (gems became coins; abilities, ship-bound weapons), filled by p35ShowNotice ===== -->
+    <div id="p35Notice" class="screen overlay hidden" role="dialog" aria-modal="true" aria-labelledby="p35NoticeTitle">
+      <div class="modal-card p35n-card">
+        <h2 id="p35NoticeTitle">Build identity update</h2>
+        <div id="p35NoticeBody" class="store-notice p35n"></div>
+        <button class="btn primary" id="p35NoticeOk" data-close="p35Notice">Got it</button>
       </div>
     </div>
 
@@ -1464,7 +1575,7 @@ h2 .go-sub{display:block;font-size:.46em;letter-spacing:.2em;color:var(--dim);fo
         <label class="set-row"><span class="set-txt"><b>Damage numbers</b><small>Floating numbers when you hit enemies</small></span><input type="checkbox" id="setDmg" class="set-switch" /></label>
         <div class="set-row set-gfx" id="setGfxRow"><span class="set-txt"><b>Graphics quality</b><small id="setGfxNote">Adapts to your device</small></span><div class="gfx-seg" role="radiogroup" aria-label="Graphics quality"><button type="button" role="radio" data-gfx="auto">Auto</button><button type="button" role="radio" data-gfx="high">High</button><button type="button" role="radio" data-gfx="medium">Medium</button><button type="button" role="radio" data-gfx="low">Low</button></div></div>
       </div>
-      <p id="setAbout" class="set-about">NOVA SURVIVOR v2.1</p>
+      <p id="setAbout" class="set-about">NOVA SURVIVOR v2.2</p>
       <button class="btn primary" data-close="settings">Done</button>
       </div>
     </div>
@@ -1480,7 +1591,7 @@ h2 .go-sub{display:block;font-size:.46em;letter-spacing:.2em;color:var(--dim);fo
         <div id="rsMuts" class="rs-muts"></div>
         <p id="rsMutDesc" class="rs-mutdesc" aria-live="polite"></p>
         <h3 class="shop-section">Pure run</h3>
-        <label class="relic-toggle"><input type="checkbox" id="rsMeta" checked /> <span>Use coin upgrades &amp; relics — off = <b>★ PURE</b> (also needs ×2 Coins off, a Wave 1 start and no mutator)</span></label>
+        <label class="relic-toggle"><input type="checkbox" id="rsMeta" checked /> <span>Use coin upgrades, abilities &amp; relics — off = <b>★ PURE</b> (also needs ×2 Coins off, a Wave 1 start and no mutator)</span></label>
         <p id="rsPureNote" class="rs-note rs-purenote"></p>
         <button class="btn primary" data-close="runSetup">Done</button>
       </div>
@@ -5131,7 +5242,7 @@ const deepClone = (o) => (typeof structuredClone === 'function') ? structuredClo
 const SAVE_KEY = 'nova_survivor_save_v2';
 const SAVE_KEY_V1 = 'nova_survivor_save_v1', SAVE_BACKUP_KEY = 'nova_survivor_save_v1_backup';   // store pivot: v1 -> v2 migration
 const DEFAULT_SAVE = {
-  coins: 0, gems: 25,
+  coins: 0,   // Phase 3.5: no gems (a new save starts with nothing, as before; 2.1 saves are converted by p35Norm)
   meta:   { might:0, vitality:0, swift:0, greed:0, magnet:0, haste:0 },
   // megaDmg/guardian/vip/arsenal/gameSpeed are RETIRED (v2 store pivot) — kept only so old saves merge; they never apply.
   // speedPlus = owned premium Fast-Forward tiers above real time (1 = 1.33x, 2 = 1.67x)
@@ -5148,21 +5259,21 @@ const DEFAULT_SAVE = {
   quests: { slayer:0, survivor:0, tycoon:0, ascend:0, boss:0, veteran:0, purist:0 },
   // progress toward the CURRENT active step, counted only since it became active
   questProg: { slayer:0, survivor:0, tycoon:0, ascend:0, boss:0, veteran:0, purist:0 },
-  // ultimate weapons unlocked at the end of quest trails
+  // abilities (the former ultimates) unlocked at the end of quest trails; Phase 3.5 keeps the name so every reader works
   unlockedWeapons: [],
   // daily challenge set
   daily:  { date:'', tier:0, chals:[] },
   // pilot ships (hangar)
   ships: ['vanguard'], ship: 'vanguard',
-  // daily login streak + rewarded-ad free-gem counter
+  // daily login streak (the Free Coins ad counter is save.p35.ad, Phase 3.5)
   login:  { last:'', streak:0 },
-  adGems: { date:'', n:0 },
   // mastery tier — lifetime weapon-evolution + per-ship piloting achievements
   mastery: { evolved:[], shipKills:{}, shipRuns:{}, shipBestTime:{}, shipBestLevel:{}, claimed:{} },
   // Phase 2: module keys taken, fork ids taken ('nova.sunder'), weapon keys ever maxed (codex hints)
   codex: { mods:[], forks:[], maxed:[] },
   pity:   0, muted:0, useRelics:true, battleLog:[],
 };
+const P35_BOOT_RAW = (function () { try { return localStorage.getItem(SAVE_KEY) || localStorage.getItem(SAVE_KEY_V1); } catch (_) { return null; } })();   // Phase 3.5 · A: the stored save before this boot writes it (pre-2.2 backup, p35Norm)
 let save = load();
 persist();   // write the (possibly migrated) save under the v2 key right away
 function load() {
@@ -5190,7 +5301,6 @@ function load() {
       questProg: { ...DEFAULT_SAVE.questProg, ...(s.questProg||{}) },
       daily:     { ...DEFAULT_SAVE.daily,     ...(s.daily||{})     },
       login:     { ...DEFAULT_SAVE.login,     ...(s.login||{})     },
-      adGems:    { ...DEFAULT_SAVE.adGems,    ...(s.adGems||{})    },
       mastery:   { ...deepClone(DEFAULT_SAVE.mastery), ...(s.mastery||{}),
                    evolved: Array.isArray(s.mastery&&s.mastery.evolved) ? s.mastery.evolved : [] },
       unlockedWeapons: Array.isArray(s.unlockedWeapons) ? s.unlockedWeapons : [],
@@ -5338,9 +5448,6 @@ const WEAPONS = {
                  desc:'Periodically triggers a GOLD RUSH: for a few seconds, every kill drops bonus gold.' },
 };
 const WEAPON_KEYS = Object.keys(WEAPONS);
-// Ultimates join the level-up cards from this pilot level: the core weapons come first, so an ultimate takes a late slot
-// instead of crowding them out (taken at Lv 2-5 they left 1-2 normal weapons; tools/bot/README.md, "Ultimates balance")
-const ULT_MIN_LEVEL = 12;
 const KB_BASE = 80;   // reference knockback impulse; each weapon's `kb` scales it (then ×player.knockback ÷ enemy mass)
 
 const STAT_UPS = [
@@ -5456,6 +5563,7 @@ function newPlayer() {
     mods: [], areaMult: 1, slotCap: 6, phoenixUsed: false,     // Phase 2 modules (2.2)
   };
   p3ApplyPlayer(player);                                       // Phase 3: ship rule + ladder / mutator offsets
+  if (typeof p35ApplyPlayer === 'function') p35ApplyPlayer(player);   // Phase 3.5 · A4: abilities from Loadout; caps (B) through the same hook
   player.hp = player.maxHp;
   return player;
 }
@@ -6335,8 +6443,9 @@ function updateWeapons(dt) {
     if (w._cd > 0) continue;
     // Ultimates ignore fire-rate scaling; their cooldown shrinks with their OWN level instead.
     w._cd = def.unique ? def.cd * Math.max(0.5, 1 - (w.level-1)*0.08) : def.cd / (p.fireRateMult * (G.hasteT > 0 ? 1.35 : 1));   // Phase 3 · B Haste Field
-    DSRC = w.key; fireWeapon(w, def, p); DSRC = null;   // attribution (spec §6.2), ultimates included
+    DSRC = w.key; fireWeapon(w, def, p); DSRC = null;   // attribution (spec §6.2)
   }
+  if (typeof p35AbilityTick === 'function') p35AbilityTick(dt);   // Phase 3.5 · A3: equipped abilities fire on their own cooldowns
   updateOrbs(dt); updateShield(dt);
 }
 // base projectile count per normal weapon, before multishot + overcharge multiplier
@@ -6667,7 +6776,7 @@ function pointSegDist2(px,py,ax,ay,bx,by){
   const cx=ax+t*dx, cy=ay+t*dy; return dist2(px,py,cx,cy);
 }
 
-// ------------------------------------------------------------------ ULTIMATE weapons
+// ------------------------------------------------------------------ ABILITIES (the former ULTIMATE weapons; Phase 3.5: fired by p35AbilityTick)
 // the enemy with the most neighbours within R (best cluster to hit)
 function densestPoint(R=150) {
   const arr = G.enemies; let best = null, bc = -1;
@@ -7455,8 +7564,8 @@ function toast(msg, ms=1200, prio=false) {
   clearTimeout(toastT); toastT = setTimeout(()=>el.classList.add('hidden'), ms);
 }
 function refreshWallet() {
-  for (const id of ['coinBal','coinBal2','coinBal3']) { const el=$(id); if(el) el.textContent = fmt(save.coins); }
-  for (const id of ['gemBal','gemBal2','gemBal3','gemBal4']) { const el=$(id); if(el) el.textContent = fmt(save.gems); }
+  for (const id of ['coinBal','coinBal2','coinBal3','coinBal4','coinBal5']) { const el=$(id); if(el) el.textContent = fmt(save.coins); }
+  for (const id of ['keyBal','keyBal2']) { const el=$(id); if(el) el.textContent = fmt(save.crateKeys | 0); }   // Phase 3.5: no gems; Crate Keys
 }
 
 function nextStartWave() { return save.skipOn === false ? 1 : allowedStartWaves().filter(w => w <= (save.startWave || 1)).pop() || 1; }   // sector starts only (1.3)
@@ -7513,7 +7622,7 @@ function gameOver() {
   $('goKills').textContent = G.kills;
   const gw = $('goWave'); if (gw) gw.textContent = G.bestWave;
   $('goCoins').innerHTML = ico('coin',18)+' '+fmt(earned);
-  // revives are capped per run (1 gem + 1 ad) and one ad coin-doubler per run — see renderReviveButtons()
+  // one ad revive per run and one ad coin-doubler per run (Phase 3.5: the gem revive is gone) — see renderReviveButtons()
   renderReviveButtons();
   expResultsText();                              // YOU FELL / ENDLESS - reached wave N (1.1)
   show('gameover');
@@ -7540,14 +7649,7 @@ function rewardsToastText() {                    // after a run: Board feats fir
   const bt = p3bToastText();                     // Phase 3 · B (also clears the run's feat count)
   return ready > 0 ? ico('quests',16)+' '+(bt || ready+' reward'+(ready>1?'s':'')+' ready to claim!') : '';
 }
-function reviveCost(){ return 5 + G.revives*5; }
-function doRevive(free=false) {
-  if (!free) {
-    if (gemRevivesLeft() <= 0) { toast('No gem revives left this run'); return; }
-    const cost = reviveCost();
-    if (save.gems < cost) { toast('Not enough '+ico('gem',13)); return; }
-    save.gems -= cost; G.revives++; persist(); refreshWallet();
-  }
+function doRevive() {                            // the ad revive (Phase 3.5: the paid gem revive is removed, 9.2)
   const p = G.player; p.hp = p.maxHp; p.invuln = 2.5;
   // clear nearby threats
   for (const e of G.enemies) {
@@ -7581,13 +7683,13 @@ function cardPool(p) {
   for (const w of p.weapons) {
     if (w.level < WEAPONS[w.key].max && !B.has('wl.' + w.key)) pool.push({ kind:'wlvl', key:w.key, weight:3 });
   }
-  // new weapons (ultimates only appear once unlocked via quests); Twin Core lowers the slot cap to 5
+  // new weapons (Phase 3.5: abilities are never dealt; only weapons in the ship pool); Twin Core lowers the slot cap to 5
   if (p.weapons.length < (p.slotCap || 6)) {
     for (const k of WEAPON_KEYS) {
       if (getW(p,k) || B.has('wn.' + k)) continue;
       const def = WEAPONS[k];
-      if (def.unique && (!save.unlockedWeapons.includes(k) || p.level < ULT_MIN_LEVEL)) continue;   // ultimates: unlocked, from Lv 12
-      pool.push({ kind:'wnew', key:k, weight: def.unique ? 4 : 2 });   // bias unlocked ultimates
+      if (def.unique || (typeof p35InPool === 'function' && !p35InPool(k))) continue;   // Phase 3.5 · A1: abilities fire on their own (Loadout); ship-bound pool (5.6)
+      pool.push({ kind:'wnew', key:k, weight: 2 });
     }
   }
   // stats (amplifiers and Lethal Focus included) — only offered until their natural cap, and when eligible
@@ -7620,6 +7722,7 @@ function rollCards(exclude) {
       chosen[li] = pick(opts);
     }
   }
+  if (chosen.length < N && G.p35ex == null && G.player === p) G.p35ex = p.level;   // Phase 3.5 run log v4: rec.ex (first hand that needed late cards or fillers)
   // fewer cards left in the pool than the hand holds: top up with Repair Kit, Supply Cache, Windfall (in that order), each at
   // most once. A hand never repeats a card: with an exhausted pool a 4-card hand (Decree, Wild Draft) shrinks to 3.
   for (const f of FILLERS()) { if (chosen.length >= N) break; if (!exclude || !exclude.has(cardId(f))) chosen.push(f); }
@@ -7819,6 +7922,7 @@ function renderMeta() {
     list.appendChild(el);
   }
   p3bShopExtras();                                      // Phase 3 · B: respec button + Charge Rack
+  if (typeof p35RenderHardpoints === 'function') p35RenderHardpoints();   // Phase 3.5 · A (7.2): Upgrades → Hardpoints
 }
 
 // ---- wave-skip upgrade (roadmap 1.3) — buy the right to start runs at a SECTOR START (11, 21, 31).
@@ -7844,7 +7948,7 @@ function renderWeaponCodex() {
     const d = WEAPONS[k], owned = save.unlockedWeapons.includes(k), q = src[k];
     const status = owned ? `<span class="lvltag ult">${ico('trophy',12)} UNLOCKED</span>`
                          : `<span class="lvltag">${ico('lock',12)} LOCKED</span>`;
-    const how = owned ? `Appears in your level-up card choices from Lv ${ULT_MIN_LEVEL}.`
+    const how = owned ? 'Equip it in Loadout → Abilities.'
               : q ? `Finish the <b>${q.name}</b> lifetime mission — ${q.verb} ${fmt(q.steps[q.steps.length-1].target)} ${q.unit}.`
                   : 'Locked.';
     return `<div class="shop-item${owned?'':' locked-item'}"><div class="ic">${ico(d.icon,26)}</div>
@@ -7904,119 +8008,28 @@ function cycleStartWave(dir) {
 }
 
 // ================================================================== STORE PIVOT (Phase 0 B — roadmap 0.8-0.14)
-// Decision #19: sell breadth, not power. Combat-power items are retired (refunded by migrateSave); what remains
-// is convenience (Fast Forward above real time), economy (×2 coins), passes and gem packs. Billing and ads stay
-// SIMULATED behind the two hooks: simulatedPurchase() and playRewardedAd().
+// Decision #19: sell breadth, not power. Combat-power items are retired (refunded by migrateSave). Phase 3.5: NOVA has
+// no premium currency (gems are converted to coins once, PHASE 3.5 · A); money buys only the passes, the Fast Forward
+// Pack and ×2 Coins, and p35RenderStore draws the whole Store. Billing and ads stay SIMULATED behind the two hooks:
+// simulatedPurchase() and playRewardedAd().
 const RETIRED_P2W = ['Mega Damage', 'VIP Pass', 'Guardian Angel', 'Starting Arsenal'];
-const P2W_DEFS = [
-  { key:'speedPlus',   icon:'fastforward', name:'Fast Forward', cost:540, step:3, max:2,
-    desc:'Unlock speeds above real time: tier 1 adds 1.33x, tier 2 adds 1.67x. Real time (1x) and Calm 0.67x / 0.33x are always free. Switch any time with the in-run speed button.' },
-  { key:'coinDoubler', icon:'coin', name:'×2 Coins — Forever', cost:100, once:true,
-    desc:'Permanently double all coins earned. Economy only, no combat power. Switch it off in Loadout for a clean run.' },
-];
-// simulated IAP — `usd` is the list price; bonus labels are COMPUTED against the smallest pack so they stay honest
-const IAP_DEFS = [
-  { gems:50,   usd:0.99,  icon:'gem',      name:'Pouch of Gems' },
-  { gems:300,  usd:4.99,  icon:'gemstack', name:'Stack of Gems' },
-  { gems:800,  usd:9.99,  icon:'vault',    name:'Vault of Gems' },
-  { gems:2000, usd:19.99, icon:'whale',    name:'Whale Hoard' },
-];
 const PASS_DEFS = [
   { key:'adFree',    usd:3.99, icon:'ad',    name:'Ad-Free Pass',
-    desc:'Every rewarded-ad button (free gems, free revive, double coins) gives its reward instantly, with no ad. One-time purchase.' },
-  { key:'supporter', usd:4.99, icon:'crown', name:'Supporter Pack', gems:150,
-    desc:'Ad-Free Pass + 150 gems + a Supporter badge on the main menu. No combat power — just thanks for backing NOVA.',
-    upgUsd:0.99, upgDesc:'You already own the Ad-Free Pass, so this upgrade is just 150 gems + a Supporter badge on the main menu. No combat power.' },
+    desc:'Every rewarded-ad button (free coins, free revive, double coins) gives its reward instantly, with no ad. One-time purchase.' },
+  { key:'supporter', usd:4.99, icon:'crown', name:'Supporter Pack',
+    desc:'Ad-Free Pass + the Starlight paint for every ship + a Supporter badge on the main menu. No combat power, just thanks for backing NOVA.',
+    upgUsd:0.99, upgDesc:'You already own the Ad-Free Pass, so this upgrade is the Starlight paints + the Supporter badge. No combat power.' },
 ];
 const usd = (v) => '$' + v.toFixed(2);
-const IAP_BASE_RATE = IAP_DEFS[0].gems / IAP_DEFS[0].usd;                                       // gems per $ of the smallest pack
-const BEST_USD_PER_GEM = Math.min(...IAP_DEFS.map(d => d.usd / d.gems));                        // best (biggest-pack) rate
-function iapBonusPct(d) { return Math.round(((d.gems / d.usd) / IAP_BASE_RATE - 1) * 100); }
-const WORST_USD_PER_GEM = Math.max(...IAP_DEFS.map(d => d.usd / d.gems));                       // smallest-pack rate
-function gemUsd(g) { return '≈ ' + usd(g * BEST_USD_PER_GEM) + '–' + usd(g * WORST_USD_PER_GEM); }   // real-money range: biggest pack .. smallest pack
-function gemCostBtn(cost) { return `<span class="gc-row">${ico('gem',14)} ${fmt(cost)}</span><small class="usd-eq">${gemUsd(cost)}</small>`; }
-
-function renderP2W() {
-  const list = $('p2wList'); if (!list) return; list.innerHTML = '';
-  for (const d of P2W_DEFS) {
-    const owned = save.p2w[d.key] | 0;
-    const maxed = d.once ? owned >= 1 : owned >= d.max;
-    const cost = Math.floor(d.cost * Math.pow(d.step || 1, d.once ? 0 : owned));   // tiered defs scale exponentially
-    const tag = d.once ? (owned ? 'OWNED' : '') : `Tier ${owned}/${d.max}`;
-    let name = d.name;
-    if (d.key === 'speedPlus') name += ' ' + (maxed ? '1.67x' : SPEEDS[SPEED_FREE_TOP + owned + 1].label);
-    const can = !maxed && save.gems >= cost;
-    const el = document.createElement('div'); el.className = 'shop-item';
-    el.innerHTML = `<div class="ic">${ico(d.icon,26)}</div>
-      <div class="info"><h4>${name} ${tag ? `<span class="lvltag">${tag}</span>` : ''}</h4><p>${d.desc}</p></div>
-      <button class="gemcost" ${maxed || !can ? 'disabled' : ''}>${maxed ? (d.once ? 'OWNED' : 'MAX') : gemCostBtn(cost)}</button>`;
-    if (!maxed) el.querySelector('button').onclick = () => {
-      if (save.gems < cost) { toast('Not enough ' + ico('gem',13) + ' — grab some below!'); return; }
-      save.gems -= cost; save.p2w[d.key] = owned + 1;
-      if (d.key === 'speedPlus') { save.speedSel = speedTopOwned(); updateSpeedBtn(); }   // auto-select the new top speed
-      persist(); refreshWallet(); renderP2W(); SFX.buy();
-      toast(name + ' unlocked!');
-    };
-    list.appendChild(el);
-  }
-  const note = document.createElement('p'); note.className = 'retired-note';
-  note.innerHTML = `${ico('lock',13)} <b>Retired:</b> ${RETIRED_P2W.join(', ')}. Combat power is no longer sold; earlier purchases were refunded in gems at full price.`;
-  list.appendChild(note);
-}
+function renderP2W() { p35RenderStore(); }      // Phase 3.5: the Store is drawn by p35RenderStore (PHASE 3.5 · A)
 // === REAL BILLING HOOK: replace the body with a Google Play / App Store purchase; call onGranted() on success ===
 function simulatedPurchase(sku, onGranted) {
   onGranted();
   return true;
 }
-function renderIAP() {
-  const list = $('iapList'); if (!list) return; list.innerHTML = '';
-  const noAds = !!(save.adFree || save.supporter);
-  // rewarded-ad freebie first — builds the daily shop-check habit
-  {
-    const left = adGemsLeft();
-    const el = document.createElement('div'); el.className = 'shop-item';
-    el.innerHTML = `<div class="ic">${ico('ad',26)}</div>
-      <div class="info"><h4>Free Gems <span class="lvltag">${left}/${FREE_GEMS_PER_DAY} today</span></h4><p>${noAds ? 'Ad-free: tap for' : 'Watch a short ad for'} ${FREE_GEM_AMT} gems</p></div>
-      <button ${left <= 0 ? 'disabled' : ''}>${left <= 0 ? 'Tomorrow' : 'FREE'}</button>`;
-    if (left > 0) el.querySelector('button').onclick = () => playRewardedAd(() => {
-      save.adGems.n++; save.gems += FREE_GEM_AMT;
-      persist(); refreshWallet(); renderIAP(); renderP2W(); SFX.coin();
-      toast('+' + FREE_GEM_AMT + ' ' + ico('gem',14) + (noAds ? '' : ' &nbsp;<span style="opacity:.6">(simulated ad)</span>'));
-    });
-    list.appendChild(el);
-  }
-  // passes (breadth, not power)
-  for (const d of PASS_DEFS) {
-    const owned = d.key === 'adFree' ? noAds : !!save.supporter;
-    const upg = d.key === 'supporter' && !owned && !!save.adFree && d.upgUsd != null;   // already own Ad-Free: upgrade price
-    const price = upg ? d.upgUsd : d.usd;
-    const el = document.createElement('div'); el.className = 'shop-item pass-item';
-    el.innerHTML = `<div class="ic">${ico(d.icon,26)}</div>
-      <div class="info"><h4>${d.name} ${owned ? '<span class="lvltag">OWNED</span>' : ''}</h4><p>${upg ? d.upgDesc : d.desc}</p></div>
-      <button class="gemcost" ${owned ? 'disabled' : ''}>${owned ? 'OWNED' : usd(price)}</button>`;
-    if (!owned) el.querySelector('button').onclick = () => simulatedPurchase(d.key, () => {
-      save.adFree = 1;
-      if (d.key === 'supporter') { save.supporter = 1; save.gems += d.gems || 0; }
-      persist(); refreshWallet(); renderIAP(); renderP2W(); updateSupporterBadge(); SFX.legend();
-      toast(d.name + ' unlocked &nbsp;<span style="opacity:.6">(simulated)</span>', 1800);
-    });
-    list.appendChild(el);
-  }
-  for (const d of IAP_DEFS) {
-    const b = iapBonusPct(d);
-    const el = document.createElement('div'); el.className = 'shop-item';
-    el.innerHTML = `<div class="ic">${ico(d.icon,26)}</div>
-      <div class="info"><h4>${d.name} ${b > 0 ? `<span class="lvltag">+${b}% gems/$</span>` : ''}</h4><p>${fmt(d.gems)} gems${b > 0 ? ` · ${b}% more gems per dollar than the ${usd(IAP_DEFS[0].usd)} pouch` : ''}</p></div>
-      <button class="gemcost">${usd(d.usd)}</button>`;
-    el.querySelector('button').onclick = () => simulatedPurchase('gems_' + d.gems, () => {
-      save.gems += d.gems; persist(); refreshWallet(); renderP2W(); SFX.legend();
-      toast('+' + fmt(d.gems) + ' ' + ico('gem',14) + ' added &nbsp;<span style="opacity:.6">(simulated)</span>');
-    });
-    list.appendChild(el);
-  }
-}
+function renderIAP() { p35RenderStore(); }      // Phase 3.5: Free Coins, passes and boosts (p35RenderStore)
 
-// ---- rewarded ads (simulated). Placements: free gems (3/day), free revive (1/run), double coins (1/run).
+// ---- rewarded ads (simulated). Placements: free coins (3/day, p35ClaimAd), free revive (1/run), double coins (1/run).
 let adCb = null;
 function playRewardedAd(onDone) {
   // Ad-Free Pass / Supporter Pack: the reward is granted instantly, no ad
@@ -8029,12 +8042,6 @@ function playRewardedAd(onDone) {
     requestAnimationFrame(() => { fill.style.transition = 'width 2.2s linear'; fill.style.width = '100%'; });
   }
   setTimeout(() => { hide('adOverlay'); const cb = adCb; adCb = null; if (cb) cb(); }, 2300);
-}
-const FREE_GEMS_PER_DAY = 3, FREE_GEM_AMT = 5;
-function adGemsLeft() {
-  const today = todayStr();
-  if (save.adGems.date !== today) { save.adGems.date = today; save.adGems.n = 0; }
-  return FREE_GEMS_PER_DAY - save.adGems.n;
 }
 // cosmetic Supporter badge on the main menu (no gameplay effect)
 function updateSupporterBadge() {
@@ -8064,27 +8071,31 @@ function renderHangar() {
   for (const key in SHIPS) {
     const d = SHIPS[key], owned = save.ships.includes(key), sel = save.ship === key;
     const el = document.createElement('div'); el.className = 'shop-item' + (sel ? ' selected-ship' : '');
+    const armed = !owned && typeof p3bArmed === 'function' && p3bArmed('ship:' + key);   // Phase 3.5 · A15: 5,000+ arms first
     const btn = sel ? '<button disabled>EQUIPPED</button>'
       : owned ? '<button>EQUIP</button>'
-      : d.cur === 'gems' ? `<button class="gemcost">${gemCostBtn(d.cost)}</button>`
-      : `<button>${ico('coin',14)} ${fmt(d.cost)}</button>`;
+      : `<button class="${armed ? 'armed' : ''}">${armed ? '<small>Tap again</small>' : ''}${ico('coin',14)} ${commas(d.cost)}</button>`;
     el.innerHTML = `<canvas class="ship-cv" width="144" height="144" data-ship="${key}"></canvas>
       <div class="info">
         <h4>${d.name} <span class="ship-role">${d.role}</span></h4>
-        <p class="ship-wpn">${ico('rocket',12)} ${WEAPONS[d.weapon].name}</p>
+        <p class="ship-wpn">${typeof p35ShipBrings === 'function' ? p35ShipBrings(key) : ico('rocket',12) + ' ' + WEAPONS[d.weapon].name}</p>
         <p>${d.desc}</p>
         <p class="ship-rule">${p3RuleLine(key)}</p>
         ${shipModChips(d.mods)}
       </div>${btn}`;
     const b = el.querySelector('button');
     if (!sel) b.onclick = () => {
-      if (!owned) {
-        const wallet = d.cur === 'gems' ? 'gems' : 'coins';
-        if (save[wallet] < d.cost) { toast('Not enough '+ico(wallet==='gems'?'gem':'coin',13)); return; }
-        save[wallet] -= d.cost; save.ships.push(key); p3bLog('ship', key, 'shop'); SFX.legend();
-        toast(d.name+' unlocked!', 1600);
-      } else SFX.buy();
-      save.ship = key; persist(); refreshWallet(); renderHangar(); updateShipTag(); renderRungSelect();
+      const buy = () => {
+        if (!owned) {
+          if (save.coins < d.cost) { toast('Not enough '+ico('coin',13)); return; }   // Phase 3.5: every ship is priced in coins
+          save.coins -= d.cost; save.ships.push(key); p3bLog('ship', key, 'shop'); SFX.legend();
+          toast(d.name+' unlocked!', 1600);
+        } else SFX.buy();
+        save.ship = key; persist(); refreshWallet(); renderHangar(); updateShipTag(); renderRungSelect();
+      };
+      if (!owned && d.cost >= P35_ARM_MIN && save.coins >= d.cost && typeof p3bArmTap === 'function') { p3bArmTap('ship:' + key, buy, renderHangar); return; }   // A15
+      if (typeof p3bDisarm === 'function') p3bDisarm();
+      buy();
     };
     list.appendChild(el);
   }
@@ -8101,8 +8112,10 @@ function updateShipTag() {
 }
 
 // ---- daily login streak (7-day cycle)
+// Phase 3.5: gem-equivalents (ge) paid in coins at the reference run income (p35Coins, 9.1); days 1/3/5 never pay less
+// than the old 50 / 120 / 250 coins; day 7 adds a Crate Key (the key-source wrapper below)
 const LOGIN_REWARDS = [
-  { coins:50 }, { gems:5 }, { coins:120 }, { gems:8 }, { coins:250 }, { gems:12 }, { gems:30 },
+  { ge:4, min:50 }, { ge:5 }, { ge:8, min:120 }, { ge:8 }, { ge:12, min:250 }, { ge:12 }, { ge:30 },
 ];
 // today's claimable day index, or null if already claimed. A missed day PAUSES the 7-day cycle:
 // you pick up on the next tile whenever you come back (nothing resets).
@@ -8119,17 +8132,16 @@ function renderDaily() {
     : 'Claim a reward each day you play — missed days never reset it';
   $('dailyGrid').innerHTML = LOGIN_REWARDS.map((r, i) => {
     const cls = i < idx ? 'past' : i === idx ? 'today' : '';
-    return `<div class="day-tile ${cls}"><span class="d">Day ${i+1}</span>${ico(r.gems?'gem':'coin',22)}<b>${r.gems||r.coins}</b>${i === 6 ? `<small class="key-bonus">+1 ${ico('cratekey',13)} Key</small>` : ''}</div>`;
+    return `<div class="day-tile ${cls}"><span class="d">Day ${i+1}</span>${ico('coin',22)}<b>${fmt(p35Coins(r.ge, r.min))}</b>${i === 6 ? `<small class="key-bonus">+1 ${ico('cratekey',13)} Key</small>` : ''}</div>`;
   }).join('');
 }
 function claimDaily() {
   const idx = loginDayIndex(); if (idx === null) { hide('daily'); return; }
   const r = LOGIN_REWARDS[idx];
-  if (r.coins) save.coins += r.coins;
-  if (r.gems) save.gems += r.gems;
+  const got = p35Grant(r.ge, 'login', r.min);      // Phase 3.5: coins (9.1)
   save.login.last = todayStr(); save.login.streak++;
   persist(); refreshWallet(); SFX.legend();
-  toast('Day '+(idx+1)+' reward claimed &nbsp;+'+(r.gems ? r.gems+' '+ico('gem',14) : r.coins+' '+ico('coin',14)), 1800);
+  toast('Day '+(idx+1)+' reward claimed · +'+commas(got)+' '+ico('coin',14), 1800);
   hide('daily');
 }
 
@@ -8191,7 +8203,8 @@ function renderStats(mode='base') {
   } else {
     const m = save.meta, p = save.p2w, r = save.relics;
     for (const d of META_DEFS)  if (m[d.key] > 0) comps.push([d.icon, d.name, 'Lv '+m[d.key], 'meta']);
-    for (const d of P2W_DEFS) { const o = p[d.key]; if (o > 0) comps.push([d.icon, d.name, d.once?'OWNED':('Tier '+o), 'p2w']); }
+    if ((p.speedPlus | 0) > 0) comps.push(['fastforward', 'Fast Forward', (p.speedPlus | 0) >= 2 ? '1.33× + 1.67×' : '1.33×', 'p2w']);   // Phase 3.5 (P2W_DEFS is gone)
+    if (p.coinDoubler) comps.push(['coin', '×2 Coins, forever', 'OWNED', 'p2w']);
     for (const k in r) if (r[k] > 0) { const [ic,nm] = RELIC_META[k]; comps.push([ic, 'Relic · '+nm, '+'+r[k], 'relic']); }
   }
   $('compSection').textContent = live ? 'Equipped Weapons' : 'Active Components';
@@ -8199,7 +8212,7 @@ function renderStats(mode='base') {
   $('compList').innerHTML = comps.length
     ? comps.map(([ic,nm,tag,cls]) =>
         `<div class="comp-row c-${cls}"><span class="ic">${ico(ic,18)}</span><span class="nm">${nm}</span><span class="tag">${tag}</span></div>`).join('')
-    : `<p class="empty-hint">No permanent upgrades yet. Earn coins in runs for <b>Upgrades</b>, and spend gems in the <b>Premium Store</b> — everything you buy shows up here.</p>`;
+    : `<p class="empty-hint">No permanent upgrades yet. Earn coins in runs for <b>Upgrades</b> and <b>Hardpoints</b>; the <b>Store</b> sells passes and speed. Everything you own shows here.</p>`;
 
   p3StatsExtras(!!live);                          // Phase 3: rule line, meta toggle, Threat ladder grid
 
@@ -8239,7 +8252,7 @@ function renderStats(mode='base') {
   }
 }
 
-// ---- SUPPLY CRATE (store pivot 0.10): EARN-ONLY. Opened with Crate Keys earned in play — never sold for gems
+// ---- SUPPLY CRATE (store pivot 0.10): EARN-ONLY. Opened with Crate Keys earned in play — never sold
 // or money. One key = one pull = one permanent stat relic. No ×100 pulls.
 const CRATE_PITY = 10;                                      // the 10th pull of a dry streak is forced to Legendary
 const KEY_SOURCES = { boss:1, ultra:3, login7:1, questEvery:2 };
@@ -8357,39 +8370,29 @@ function closeGachaResult() {
   };
 }
 
-// ---- PAID REVIVES are capped per run (0.11): 1 gem revive + 1 ad revive
-const REVIVE_CAP = { gems:1, ad:1 };
-function gemRevivesLeft() { return Math.max(0, REVIVE_CAP.gems - (G.revives | 0)); }
+// ---- REVIVES are capped per run (0.11): Phase 3.5 removes the paid gem revive; the ad revive (1 per run) stays,
+// and the Ad-Free Pass makes it a free tap
+const REVIVE_CAP = { ad:1 };
 function adRevivesLeft()  { return G.adRevived ? 0 : REVIVE_CAP.ad; }
 function renderReviveButtons() {
   const noAds = !!(save.adFree || save.supporter);
-  const gl = gemRevivesLeft(), al = adRevivesLeft(), cost = reviveCost();
-  const rb = $('reviveBtn');
-  if (rb) {
-    rb.style.display = gl > 0 && !earlyRuns() ? 'flex' : 'none';   // 1.5: no gem offers during the first two runs
-    rb.disabled = false; rb.style.opacity = save.gems >= cost ? 1 : .5;
-    const rc = $('reviveCost'); if (rc) rc.textContent = cost;
-    const ru = $('reviveUsd'); if (ru) ru.textContent = gemUsd(cost);
-  }
+  const al = adRevivesLeft();
   const ab = $('adReviveBtn');
   if (ab) { ab.style.display = al > 0 ? 'flex' : 'none'; const c = ab.querySelector('.cost'); if (c) c.textContent = noAds ? 'FREE' : 'AD'; }
   const db = $('adDoubleBtn');
   if (db) { db.style.display = G.adDoubled ? 'none' : 'flex'; const c = db.querySelector('.cost'); if (c) c.textContent = noAds ? 'FREE' : 'AD'; }
   const left = $('reviveLeft');
-  if (left) left.innerHTML = earlyRuns() ? (al > 0 ? `Revives left this run: <b>${al}</b> ${noAds ? 'free' : 'ad'}` : 'No revives left this run')
-    : (gl + al) > 0
-    ? `Revives left this run: <b>${gl}</b> gem · <b>${al}</b> ${noAds ? 'free' : 'ad'}`
-    : 'No revives left this run';
+  if (left) left.innerHTML = al > 0 ? `Revives left this run: <b>${al}</b> ${noAds ? 'free' : 'ad'}` : 'No revives left this run';
 }
 
 // ---- CLEAN RUNS (0.14, decision #15) — the ONE place that decides it.
 // Clean (owner decision #15) = crate relics switched off AND no premium-shop boost active. ×2 Coins is the one
-// boost still sold, so it has its own on/off switch (save.useCoinDoubler). Gem ships and Fast Forward speeds
+// boost still sold, so it has its own on/off switch (save.useCoinDoubler). Every ship (all are coin-priced) and Fast Forward speeds
 // (faster is harder, not stronger) do not affect it. Legacy combat boosts are refunded and zeroed by migrateSave.
 const PAID_COMBAT_KEYS = ['megaDmg', 'vip', 'guardian', 'arsenal'];
 function paidCombatBoostsActive() { const p = save.p2w || {}; return PAID_COMBAT_KEYS.filter(k => (p[k] | 0) > 0); }
 function isCleanLoadout() { return !relicsActive() && !coinDoublerActive() && paidCombatBoostsActive().length === 0; }
-const CLEAN_RULE = 'crate relics off and ×2 Coins off (no paid boosts); gem ships and Fast Forward are allowed';
+const CLEAN_RULE = 'crate relics off and ×2 Coins off (no paid boosts); every ship and Fast Forward are allowed';
 function applyCleanRuleText() {
   const purist = QUEST_FIELDS.find(q => q.id === 'purist');
   if (purist) purist.unit = 'in a clean run (crate relics off, no paid boosts), from Wave 1';
@@ -8408,9 +8411,9 @@ function showStoreNotice() {
   const lines = Array.isArray(n.lines) ? n.lines : [], kept = Array.isArray(n.kept) ? n.kept : [];
   t.innerHTML = ico('store',24) + ' Store update';
   items.innerHTML = `<div class="store-notice">
-    <p>NOVA no longer sells combat power, and real time (1x) is now free for everyone. Gems you spent on items that were retired or became free are back in your wallet at full price:</p>
-    ${lines.length ? `<ul>${lines.map(l => `<li><span>${l.label}</span><b>+${commas(l.gems|0)} ${ico('gem',13)}</b></li>`).join('')}</ul>
-    <p class="sn-total">Total refunded: <b>+${commas(n.refund|0)} ${ico('gem',14)}</b></p>` : ''}
+    <p>NOVA no longer sells combat power, and real time (1x) is now free for everyone. What you spent on items that were retired or became free is back in your wallet at full price, in coins:</p>
+    ${lines.length ? `<ul>${lines.map(l => `<li><span>${l.label}</span><b>+${commas((l.gems|0) * P35_R)} ${ico('coin',13)}</b></li>`).join('')}</ul>
+    <p class="sn-total">Total refunded: <b>+${commas((n.refund|0) * P35_R)} ${ico('coin',14)}</b></p>` : ''}
     ${kept.map(k => `<p class="sn-kept">${ico('fastforward',13)} ${k}</p>`).join('')}
     <p class="sn-foot">Relics you already own are kept. Crates now open with Crate Keys earned in play (bosses, login day 7, quests).</p>
   </div>`;
@@ -8433,8 +8436,8 @@ function questSteps(base, mult, count) {
 // agg 'sum'  => each step counts events accumulated SINCE the step became active (resets on claim)
 // agg 'max'  => each step needs a single run (after activation) to hit the target
 // Progress only counts AFTER a track unlocks — nothing earned beforehand carries over.
-// The final step of every trail unlocks that track's ULTIMATE weapon.
-// Roadmap 1.4 re-pace for 40-wave expeditions (rewards unchanged: 22, 20, … 6 gems per step).
+// The final step of every trail unlocks that track's ability (Phase 3.5: equipped in Loadout, never a card).
+// Roadmap 1.4 re-pace for 40-wave expeditions (rewards unchanged: 22, 20, … 6 per step; Phase 3.5: ge paid in coins).
 // Ascendant ends at L45 (bots: mid L42 at W30, L46 at W35, L49-50 at W40) instead of L53, which only an Endless run
 // reached. Boss Hunter totals 66 bosses (≈17 full clears at 4 bosses each) instead of 144 (36 clears).
 const EXP_ASCEND_STEPS = [5, 7, 9, 12, 15, 19, 24, 30, 37, 45].map((t, i) => ({ target: t, reward: Math.max(6, 22 - i*2) }));
@@ -8639,8 +8642,8 @@ function updateTabBadges() {
 function claimChallenge(i) {
   const c = save.daily.chals[i];
   if (!c || c.claimed || challengeEffProg(c) < c.target) return;
-  c.prog = challengeEffProg(c); c.claimed = true; save.gems += c.reward;
-  persist(); refreshWallet(); SFX.legend(); toast('Challenge complete &nbsp;+'+c.reward+' '+ico('gem',14), 1600);
+  c.prog = challengeEffProg(c); c.claimed = true; const got = p35Grant(c.reward, 'daily');   // Phase 3.5: c.reward is in ge
+  persist(); refreshWallet(); SFX.legend(); toast('Challenge complete · +'+commas(got)+' '+ico('coin',14), 1600);
   renderChallenges(); updateBadges();
 }
 function claimQuest(id) {
@@ -8650,23 +8653,24 @@ function claimQuest(id) {
   if (!step || questProgressVal(f) < step.target) return;
   save.quests[id] = idx + 1;
   save.questProg[id] = 0;                 // the next step starts counting fresh
-  save.gems += step.reward;
+  const got = p35Grant(step.reward, 'quest');       // Phase 3.5: step.reward is in ge
   let unlocked = null;
   if (save.quests[id] >= f.steps.length && f.weapon && !save.unlockedWeapons.includes(f.weapon)) {
     save.unlockedWeapons.push(f.weapon); unlocked = f.weapon; p3bLog('weapon', f.weapon, 'quest:' + id);   // finished the trail!
+    if (typeof p35OnAbilityUnlock === 'function') p35OnAbilityUnlock(f.weapon);   // Phase 3.5 · A7: Lv 1, auto-equip into an empty slot
   }
   persist(); refreshWallet(); SFX.legend();
   if (unlocked) showWeaponUnlock(unlocked);
-  else toast('Quest complete &nbsp;+'+step.reward+' '+ico('gem',14), 1600);
+  else toast('Quest complete · +'+commas(got)+' '+ico('coin',14), 1600);
   renderQuests(); updateBadges();
 }
 function showWeaponUnlock(key) {
   const d = WEAPONS[key];
-  $('gachaTitle').innerHTML = ico('sword',24) + ' ULTIMATE UNLOCKED!';
+  $('gachaTitle').innerHTML = ico('sword',24) + ' ABILITY UNLOCKED!';   // Phase 3.5 · A5: ultimates are abilities (Loadout), never cards
   $('gachaItems').innerHTML =
     `<div class="gacha-card r-legend"><div class="ic">${ico(d.icon,40)}</div><div class="nm">${d.name}</div>
-     <div class="rr">Ultimate</div>
-     <div class="g-desc" style="max-width:150px">${d.desc}<br><b>Now appears in your level-up choices from Lv ${ULT_MIN_LEVEL}.</b></div></div>`;
+     <div class="rr">Ability</div>
+     <div class="g-desc" style="max-width:150px">${d.desc}<br><b>${typeof p35UnlockLine === 'function' ? p35UnlockLine(key) : 'Equip it in Loadout → Abilities. It fires on its own from the first wave.'}</b></div></div>`;
   $('gachaAgain').classList.add('hidden');   // not a crate pull — no "pull again" here
   show('gachaResult');
 }
@@ -8680,8 +8684,8 @@ function renderChallenges() {
   list.innerHTML = save.daily.chals.map((c,i) => {
     const prog = challengeEffProg(c), pct = clamp(prog/c.target*100,0,100), can = !c.claimed && prog>=c.target;
     const btn = c.claimed ? `<button disabled>✓ Done</button>`
-      : can ? `<button class="gemcost claimable" data-cidx="${i}">Claim ${ico('gem',13)}${c.reward}</button>`
-      : `<button disabled>${ico('gem',13)}${c.reward}</button>`;
+      : can ? `<button class="coincost claimable" data-cidx="${i}">Claim ${ico('coin',13)}${commas(p35Coins(c.reward))}</button>`
+      : `<button disabled>${ico('coin',13)}${commas(p35Coins(c.reward))}</button>`;
     return `<div class="goal-item ${c.claimed?'done':''}"><div class="ic">${ico(c.icon,24)}</div>
       <div class="info"><h4>${challengeName(c)}</h4>
       <div class="pbar"><div class="pfill" style="width:${pct}%"></div><span>${fmt(Math.min(prog,c.target))}/${fmt(c.target)}</span></div></div>${btn}</div>`;
@@ -8703,9 +8707,9 @@ function renderQuests() {
     const isFinal = done === f.steps.length-1;
     const wd = f.weapon ? WEAPONS[f.weapon] : null;
     const reward = isFinal && wd
-      ? `<button class="gemcost ${can?'claimable':''}" ${can?`data-qid="${f.id}"`:'disabled'}>${ico(wd.icon,15)} Unlock</button>`
-      : (can ? `<button class="gemcost claimable" data-qid="${f.id}">Claim ${ico('gem',13)}${step.reward}</button>`
-             : `<button disabled>${ico('gem',13)}${step.reward}</button>`);
+      ? `<button class="coincost ${can?'claimable':''}" ${can?`data-qid="${f.id}"`:'disabled'}>${ico(wd.icon,15)} Unlock</button>`
+      : (can ? `<button class="coincost claimable" data-qid="${f.id}">Claim ${ico('coin',13)}${commas(p35Coins(step.reward))}</button>`
+             : `<button disabled>${ico('coin',13)}${commas(p35Coins(step.reward))}</button>`);
     const finalHint = isFinal && wd ? ` <span class="lvltag ult">${ico('trophy',12)} ${wd.name}</span>` : '';
     return `<div class="goal-item ${isFinal?'final':''}"><div class="ic">${ico(f.icon,24)}</div>
       <div class="info"><h4>${f.name} <span class="lvltag">Tier ${done+1}/${f.steps.length}</span>${finalHint}</h4>
@@ -8723,8 +8727,8 @@ function renderMastery() {
       ? `<span class="lvltag">${ico('power',12)} WEAPON</span>`
       : `<span class="lvltag ult">${ico('rocket',12)} HANGAR</span>`;
     const btn = claimed ? `<button disabled>✓ Done</button>`
-      : done ? `<button class="gemcost claimable" data-mid="${d.id}">Claim ${ico('gem',13)}${d.reward}</button>`
-      : `<button disabled>${ico('gem',13)}${d.reward}</button>`;
+      : done ? `<button class="coincost claimable" data-mid="${d.id}">Claim ${ico('coin',13)}${commas(p35Coins(d.reward))}</button>`
+      : `<button disabled>${ico('coin',13)}${commas(p35Coins(d.reward))}</button>`;
     return `<div class="goal-item ${claimed?'done':''}"><div class="ic">${ico(d.icon,24)}</div>
       <div class="info"><h4>${d.name} ${tierTag}</h4><p class="qsub">${d.desc}</p>
       <div class="pbar"><div class="pfill" style="width:${pct}%"></div><span>${fmtT(d,Math.min(cur,tgt))}/${fmtT(d,tgt)}</span></div></div>${btn}</div>`;
@@ -8734,9 +8738,9 @@ function renderMastery() {
 function claimMastery(id) {
   const d = MASTERY_DEFS.find(x => x.id === id);
   if (!d || !masteryClaimable(d)) return;
-  save.mastery.claimed[id] = true; save.gems += d.reward;
+  save.mastery.claimed[id] = true; const got = p35Grant(d.reward, 'mastery');   // Phase 3.5: d.reward is in ge
   persist(); refreshWallet(); SFX.legend();
-  toast(ico('trophy',16)+' Mastery complete &nbsp;+'+d.reward+' '+ico('gem',14), 1600);
+  toast(ico('trophy',16)+' Mastery complete · +'+commas(got)+' '+ico('coin',14), 1600);
   renderMastery(); updateBadges();
 }
 function switchGoalTab(tab) {
@@ -8752,7 +8756,7 @@ function switchGoalTab(tab) {
 // Settings, record-scaled daily targets + local-clock migration, qualifying runs, time-based drag
 // and the local run log. Hooks elsewhere: update() → dragUpdate/rlTick, startRun → rlStart,
 // gameOver → rlDeath, finalizeRun → rlFinish, applyCard → rlCard, hurtPlayer call sites → rlHit.
-const GAME_VERSION = '2.1';
+const GAME_VERSION = '2.2';
 const RUNLOG_KEY = 'nova_runlog_v1', RUNLOG_MAX = 100, RL_MAX_LEVELUPS = 150;   // 0.6 run log (below)
 // 0.3 — a run counts for the Veteran quest (and per-ship run mastery) only after 4 waves were actually
 // PLAYED: that is "reach wave 5" from a normal start. Wave-based (not minutes) so it means the same
@@ -9067,7 +9071,7 @@ function dailyClockMigrate() {
     if (utc > loc) {
       if (save.daily && save.daily.date === utc) save.daily.date = loc;
       if (save.login && save.login.last === utc) save.login.last = loc;
-      if (save.adGems && save.adGems.date === utc) save.adGems.date = loc;
+      const ad = save.p35 ? save.p35.ad : save.adGems; if (ad && ad.date === utc) ad.date = loc;   // Phase 3.5: the Free Coins counter (p35.ad)
     }
     const d = save.daily;
     if (d && d.date === loc && d.v !== 2 && Array.isArray(d.chals) && !d.chals.some(c => c && c.claimed)) {
@@ -9094,7 +9098,7 @@ function curSpeed() { try { const m = typeof gameSpeedMult === 'function' ? +gam
 function rlStart(startWave) {
   let relics = null; try { relics = typeof relicsActive === 'function' ? (relicsActive() ? 1 : 0) : null; } catch (_) {}
   RL = { ts: Date.now(), ship: save.ship || 'vanguard', sw: startWave, real: 0, spd: {}, lastM: -1, lastK: '',
-         lu: [], luCut: 0, rr: 0, gems0: save.gems, relics, deaths: [],
+         lu: [], luCut: 0, rr: 0, cl: 0, relics, deaths: [],   // Phase 3.5: cl = clock coins paid during the run (p35Grant)
          ch: { b:0, l:0, s:0, rc:0, rcoin:0, coinsSpent:0 }, ban: [], cache: [], fork: [], decT: [], finT: null };   // Phase 2 (v2)
   RL_HIT.k = ''; RL_HIT.src = null;
   p3RlStart(startWave);                          // Phase 3 (v3): minHpS, boss, surge
@@ -9130,25 +9134,26 @@ function rlWrite(arr) {
   }
   return false;
 }
-function rlRecord(earned, outcome) {             // the finished run's v3 run-log record (rlCommit adds play + feats)
+function rlRecord(earned, outcome) {             // the finished run's v4 run-log record (rlCommit adds play + feats; Phase 3.5: v4)
   if (!RL) return null;
   try {
     const p = G.player || {}, r1 = (x) => Math.round((+x || 0) * 10) / 10, spd = {};
     for (const k in RL.spd) spd[k] = r1(RL.spd[k]);
     const last = RL.deaths[RL.deaths.length - 1] || { w: G.wave, k: 'unknown' };
     const rec = {
-      v: 3, cy: 1, ts: RL.ts, ver: GAME_VERSION, ship: RL.ship, sw: RL.sw, ew: G.bestWave, wp: G.runWaves || 0,
+      v: 4, cy: 1, ts: RL.ts, ver: GAME_VERSION, ship: RL.ship, sw: RL.sw, ew: G.bestWave, wp: G.runWaves || 0,
       dur: r1(RL.real), wall: Math.round((Date.now() - RL.ts) / 1000), sim: r1(G.time), spd,
       cause: last, deaths: RL.deaths.length, lvl: p.level || 1,
       wpn: (p.weapons || []).map(w => w.key + ':' + w.level + (w.evolved ? 'E' : '')),
       lu: RL.lu, luCut: RL.luCut || undefined, rr: RL.rr,
-      rev: { gem: G.revives || 0, ad: G.adRevived ? 1 : 0, guardian: p.guardianUsed ? 1 : 0 }, adx2: G.adDoubled ? 1 : 0,
-      gems: save.gems - RL.gems0, coins: earned | 0, kills: G.kills | 0, bosses: G.bossesKilled | 0,
+      rev: { gem: 0, ad: G.adRevived ? 1 : 0, guardian: p.guardianUsed ? 1 : 0 }, adx2: G.adDoubled ? 1 : 0,   // v4: no gem revive (0 for old readers)
+      coins: earned | 0, cl: RL.cl | 0, x2: coinDoublerActive() ? 1 : 0, kills: G.kills | 0, bosses: G.bossesKilled | 0,   // v4: no gems; cl clock coins, x2 ×2 Coins on
       relics: RL.relics, clean: G.cleanRun ? 1 : 0, skip: G.skippedStart ? 1 : 0, q: runQualifies() ? 1 : 0,
       out: outcome || 'fell', cleared: G.cleared ? 1 : 0, clearT: G.clearTime != null ? r1(G.clearTime) : undefined,   // 1.1 expedition outcome
     };
     Object.assign(rec, p2RunLogFields());          // Phase 2: ch, ban, cache, fork, mods, kill, dmg, dec, gapMax, gapMed
     Object.assign(rec, p3RunLogFields());          // Phase 3 (v3): rung, mut, meta, pure, rule, hand, ch0, minHpS, boss, ultT, crit, surge, unl
+    if (typeof p35RunLogFields === 'function') Object.assign(rec, p35RunLogFields());   // Phase 3.5 (v4): abil, caps, pool, pass, of, ex
     return rec;
   } catch (_) { return null; }
 }
@@ -9158,7 +9163,10 @@ function rlCommit(rec, real) {                   // lifetime play time, Board fe
     save.playSec = Math.round(((+save.playSec || 0) + (+real || 0)) * 10) / 10; rec.play = Math.round(save.playSec);
     rec.feats = typeof p3bOnRunLogged === 'function' ? (p3bOnRunLogged(rec) || []) : [];   // B: Board feats completed by this run
     const arr = rlRead();
-    if (!arr.some(r => r && r.ts === rec.ts)) { arr.push(rec); while (arr.length > RUNLOG_MAX) arr.shift(); rlWrite(arr); }
+    if (!arr.some(r => r && r.ts === rec.ts)) {
+      if (typeof p35OnRunLogged === 'function') p35OnRunLogged(rec);   // Phase 3.5 · A: the reference run income (9.1), once per run
+      arr.push(rec); while (arr.length > RUNLOG_MAX) arr.shift(); rlWrite(arr);
+    }
   } catch (_) {}
 }
 function rlFinish(earned) {
@@ -9169,7 +9177,7 @@ function rlFinish(earned) {
 }
 function runLogJson() {
   return JSON.stringify({ game: 'NOVA SURVIVOR', ver: GAME_VERSION, exported: new Date().toISOString(),
-    fields: 'sw/ew start/end wave · wp waves played · dur active real s · wall s · sim game s · spd real s per speed multiplier · lu [level, offered, taken index|id|skip, rerolls, t game s, acts (B banish L lock S skip R charge reroll C coin reroll)] · ch run charge totals {b,l,s,rc,rcoin,coinsSpent} · ban banished ids · cache [wave, src S|P|U, offered ids, taken index|salvage, t] · fork [weapon, fork, wave, t] · mods modules held · kill/dmg by weapon · dec real decisions, gapMax/gapMed s between them (to the w40 finale) · rev revives · gems delta · q counts for Veteran · v3: rung 0-10 · mut mutator id · meta 1 = coin meta + relics on · pure 1 = ★ pure run (meta off, clean, W1) · rule ship rule id · hand level-up hand size · ch0 starting charges {b,l,s,r} · minHpS min HP fraction per sector · boss {wave: {k pattern, hit pattern hits taken, kill, t s}} · ultT finale s · crit crit chance at the end · surge Elite Surge waves · play lifetime real play s · unl unlocks this run · feats Board feats · evo evolved weapons · top level: unlocks [play s, kind, id, src] and playSec (the unlock timeline)',
+    fields: 'sw/ew start/end wave · wp waves played · dur active real s · wall s · sim game s · spd real s per speed multiplier · lu [level, offered, taken index|id|skip, rerolls, t game s, acts (B banish L lock S skip R charge reroll C coin reroll)] · ch run charge totals {b,l,s,rc,rcoin,coinsSpent} · ban banished ids · cache [wave, src S|P|U, offered ids, taken index|salvage, t] · fork [weapon, fork, wave, t] · mods modules held · kill/dmg by weapon · dec real decisions, gapMax/gapMed s between them (to the w40 finale) · rev revives (gem always 0 since v4) · cl clock coins paid during the run (v4) · x2 1 = ×2 Coins on (v4) · abil [ability, level 1-10, Tune stacks] equipped (v4) · caps [weapon cap, passive cap] (v4) · pool weapons in the ship pool (v4) · pass passives held (v4) · of Overflow stacks (v4) · ex first level whose hand needed late cards or fillers (v4) · q counts for Veteran · v3: rung 0-10 · mut mutator id · meta 1 = coin meta + relics on · pure 1 = ★ pure run (meta off, clean, W1) · rule ship rule id · hand level-up hand size · ch0 starting charges {b,l,s,r} · minHpS min HP fraction per sector · boss {wave: {k pattern, hit pattern hits taken, kill, t s}} · ultT finale s · crit crit chance at the end · surge Elite Surge waves · play lifetime real play s · unl unlocks this run · feats Board feats · evo evolved weapons · top level: unlocks [play s, kind, id, src] and playSec (the unlock timeline)',
     runs: rlRead(), unlocks: Array.isArray(save.unlockLog) ? save.unlockLog : [], playSec: Math.round(+save.playSec || 0) }, null, 1);   // Phase 3 · B: the unlock timeline
 }
 function renderRunLogInfo() {
@@ -9676,7 +9684,8 @@ function renderEvoCodex() {
       <p class="qsub">${d.name} at Lv ${d.max} + ${st.title} ×${r.n}${r.partner ? ' + own ' + WEAPONS[r.partner].name : ''} · from a cache</p>`;
     else info = `<h4>??? <span class="lvltag">${ico(d.icon, 12)} ${d.name}</span></h4><p class="evo-clue">“${r.clue}”</p>`
       + (tier === 1 ? `<p class="qsub evo-hint">Catalyst: <span class="evo-cat">${ico(st.icon, 15)}</span> <b>${st.title}</b> ×${r.n}${r.partner ? ' · needs a partner weapon' : ''}</p>` : '<p class="qsub">Max this weapon to learn more.</p>');
-    return `<div class="shop-item evo-row t${tier}"><div class="ic">${ico(d.icon, 26)}</div><span class="evo-arrow">→</span>${evoIc}<div class="info">${info}</div></div>`;
+    const pn = typeof p35CodexPoolNote === 'function' ? p35CodexPoolNote(k) : '';   // Phase 3.5 · A13: weapon or partner outside the ship pool → dimmed + the ship to buy
+    return `<div class="shop-item evo-row t${tier}${pn ? ' p35-out' : ''}"><div class="ic">${ico(d.icon, 26)}</div><span class="evo-arrow">→</span>${evoIc}<div class="info">${info}${pn}</div></div>`;
   });
   const modsHave = MODULE_KEYS.filter(k => cx.mods.includes(k)).length;
   const modIcons = MODULE_KEYS.map(k => p3bCodexMod(k, cx)).join('');   // Phase 3 · B: locked modules show a lock and their Board feat
@@ -9753,9 +9762,9 @@ function novaPhase2AExports() {
 const EXPEDITION_WAVES = 40;
 const EXP_CLEAR_BONUS = 0.1;                  // clearing pays +10% of the coins earned this run (skip starts earn less;
                                               // 0.5 lifted whole-expedition coins/min ~50% over Phase 0)
-const FIRST_CLEAR = { keys: 3, gems: 100 };   // first-ever clear (also marks Endless as unlocked in the save)
+const FIRST_CLEAR = { keys: 3, ge: 100, min: 2000 };   // first-ever clear (also marks Endless as unlocked); Phase 3.5: 100 ge, at least 2,000 coins
 const FIRST_BOSS_KEYS = 1;                    // 1.5: bonus Crate Key at the first-ever boss kill
-const EARLY_RUNS = 2;                         // 1.5: no gem offers / premium nudges before run 3
+const EARLY_RUNS = 2;                         // 1.5: no store offers before run 3
 
 function earlyRuns() { return ((save.lifeStats && save.lifeStats.runs) | 0) < EARLY_RUNS; }
 // New save fields are NOT in DEFAULT_SAVE on purpose: the load() merge would hand an old save "fresh" defaults.
@@ -9905,7 +9914,7 @@ function expVictory() {
     if (!X.bestTime || G.time < X.bestTime) { X.bestTime = G.time; rec.best = true; }
     if (!sh.best || G.time < sh.best) { sh.best = G.time; rec.shipBest = true; }
   }
-  if (rec.first) { X.firstClear = Date.now(); grantCrateKeys(FIRST_CLEAR.keys); save.gems += FIRST_CLEAR.gems; }
+  if (rec.first) { X.firstClear = Date.now(); grantCrateKeys(FIRST_CLEAR.keys); rec.fc = p35Grant(FIRST_CLEAR.ge, 'firstclear', FIRST_CLEAR.min); }
   G.victoryRec = rec;
   p3OnClear();                                             // Phase 3: ladder record, first-clear key, paint, rung unlock, ★
   // the clear is recorded now, so the run must survive an app kill on the victory screen: the pending run holds its
@@ -9956,7 +9965,7 @@ function expShowVictory() {
              + ' <span class="tag bl-ship">' + shipName + '</span>' + p3TagsHtml());
   const X = save.exp, rw = [];
   rw.push(`<li><span>Expedition bonus <small>+${Math.round(EXP_CLEAR_BONUS * 100)}% of run coins</small></span><b class="c">+${fmt(G.clearBonus)} ${ico('coin', 14)}</b></li>`);
-  if (rec.first) rw.push(`<li class="first"><span>FIRST CLEAR! <small>Endless unlocked</small></span><b>+${FIRST_CLEAR.keys} ${ico('cratekey', 14)} +${FIRST_CLEAR.gems} ${ico('gem', 14)}</b></li>`);
+  if (rec.first) rw.push(`<li class="first"><span>FIRST CLEAR! <small>Endless unlocked</small></span><b>+${FIRST_CLEAR.keys} ${ico('cratekey', 14)} +${commas(rec.fc || 0)} ${ico('coin', 14)}</b></li>`);
   else if (rec.best) rw.push(`<li><span>New best clear time</span><b>${mmss(G.time)}</b></li>`);
   else if (rec.shipBest) rw.push(`<li><span>Fastest clear in the ${shipName}</span><b>${mmss(G.time)}</b></li>`);
   p3VictoryRows(rw);                                       // Phase 3: rung bonus, first-clear key, paint, unlock, ★
@@ -10519,7 +10528,7 @@ function p3StatsExtras(live) {                     // renderStats: rule line, pu
   const list = $('compList'), rule = live && G.rule ? G.rule : p3Rule(save.ship);
   const ps = p3PureNext();                         // the one rule (meta off, clean, W1, no mutator)
   if (list) list.insertAdjacentHTML('afterbegin', `<p class="ship-rule comp-rule">${ico(rule.icon, 13)} <b>${rule.name}</b> · ${rule.desc} <i>${rule.trade}</i></p>`
-    + (!live && ps.on ? `<div class="comp-row c-pure${ps.ok ? '' : ' off'}"><span class="ic">★</span><span class="nm">Coin upgrades &amp; relics off`
+    + (!live && ps.on ? `<div class="comp-row c-pure${ps.ok ? '' : ' off'}"><span class="ic">★</span><span class="nm">Coin upgrades, abilities &amp; relics off`
        + (ps.ok ? ': a pure run' : ` · <span class="rs-why">${p3PureWhy(ps)}</span>`) + `</span><span class="tag">PURE</span></div>` : ''));
   const mt = $('metaToggle'), rt = $('relicToggle'), ct = $('coinDoublerToggle'), off = save.useMeta === false, open = p3LadderOpen();
   const rowOf = (el) => el && el.closest ? el.closest('label') : null;
@@ -10531,6 +10540,7 @@ function p3StatsExtras(live) {                     // renderStats: rule line, pu
   // the Threat Ladder grid appears with the menu's rung row (the first expedition clear)
   const hd = $('ladderHead'), gr = $('ladderGrid'); if (hd) hd.classList.toggle('hidden', !open); if (gr) gr.classList.toggle('hidden', !open);
   if (open) renderLadderGrid();
+  if (typeof p35LoadoutAbilities === 'function') p35LoadoutAbilities(live);   // Phase 3.5 · A9: the Abilities tiles (#abilSlots)
 }
 
 // ---- wiring (null-safe) + boot normalization
@@ -10715,7 +10725,7 @@ const P3_VARIANTS = {
   cryo:        { id:'permafrost', short:'Permafrost', name:'Permafrost',           desc:'Radius ×0.65; freezes 1.75× longer for ×1.5 damage. Bosses resist: 30% of the freeze, then 2 s immune.' },
   chrono:      { id:'haste',      short:'Haste',      name:'Haste Field',          desc:'Instead of slowing enemies, you get fire rate ×1.35 and move speed ×1.2 for 2.5 s + 0.5 s per level.' },
   annihilate:  { id:'focus',      short:'Focus',      name:'Focused Annihilation', desc:'Hits only the 12 toughest enemies on screen for ×3 damage; cooldown ×0.85.' },
-  goldrush:    { id:'insight',    short:'Insight',    name:'Insight Rush',         desc:'During the rush each kill drops an extra XP gem worth the victim\'s XP instead of bonus gold.' },
+  goldrush:    { id:'insight',    short:'Insight',    name:'Insight Rush',         desc:'During the rush each kill drops an extra XP shard worth the victim\'s XP instead of bonus gold.' },
 };
 function buyVariant(k) {
   const V = P3_VARIANTS[k]; if (!V) return false;
@@ -11115,10 +11125,10 @@ function p3bFeatRow(f, open, B) {
     + (M ? `<small class="feat-rwd">${M.short || M.desc}${M.coin ? ' · +' + Math.round(M.coin * 100) + '% coins' : ''}</small>` : '') + `</span></span>`;
   const btn = cl ? '<button disabled>✓</button>' : done ? `<button class="claimable" data-feat="${f.id}">CLAIM</button>` : '';
   return `<div class="goal-item feat${cl ? ' done' : ''}${done && !cl ? ' ready' : ''}"><div class="ic">${ico(f.icon, 24)}</div>`
-    + `<div class="info"><h4>${f.name}</h4><p class="qsub">${f.cond}</p>${chip}</div>${btn}</div>`;
+    + `<div class="info"><h4>${f.name}</h4><p class="qsub">${f.cond}${typeof p35FeatHint === 'function' ? p35FeatHint(f, done) : ''}</p>${chip}</div>${btn}</div>`;
 }
 
-// ---- 5.8 Upgrades: respec button (#metaQty), Charge Rack (#rackList), special weapons + variants (#weaponCodex)
+// ---- 5.8 Upgrades: respec button (#metaQty), Charge Rack (#rackList), abilities + variants (#weaponCodex; Phase 3.5 · A6 draws it)
 function p3bShopExtras() {                         // renderMeta hook
   const q = $('metaQty');
   if (q) {
@@ -11147,13 +11157,14 @@ function renderRack() {
   list.querySelectorAll('[data-rack]').forEach(b => b.onclick = () => { const k = b.dataset.rack; p3bArmTap('rack:' + k, () => buyRack(k), renderRack); });
 }
 function renderSpecialWeapons() {
+  if (typeof p35RenderAbilities === 'function') { p35RenderAbilities(); return; }   // Phase 3.5 · A6: Upgrades → Abilities
   const list = $('weaponCodex'); if (!list) return;
   const src = {}; for (const f of QUEST_FIELDS) if (f.weapon) src[f.weapon] = f;
   list.innerHTML = WEAPON_KEYS.filter(k => WEAPONS[k].unique).map(k => {
     const d = WEAPONS[k], owned = save.unlockedWeapons.includes(k), q = src[k], V = P3_VARIANTS[k];
     const has = !!V && isUnlocked('variant', k), on = has && !!(save.varSel || {})[k];
     const status = owned ? `<span class="lvltag ult">${ico('trophy', 12)} UNLOCKED</span>` : `<span class="lvltag">${ico('lock', 12)} LOCKED</span>`;
-    const how = owned ? `Appears in your level-up card choices from Lv ${ULT_MIN_LEVEL}.`
+    const how = owned ? 'Equip it in Loadout → Abilities.'
       : q ? `Finish the <b>${q.name}</b> lifetime mission — ${q.verb} ${fmt(q.steps[q.steps.length - 1].target)} ${q.unit}.` : 'Locked.';
     let vline = '', btn = '';
     if (V) {
@@ -11180,8 +11191,9 @@ function p3bCodexNote() {
   return n ? `<p class="qsub codex-lock">${ico('lock', 12)} ${n} module${n > 1 ? 's' : ''} locked · unlock them with Board feats (Missions)</p>` : '';
 }
 
-// ---- 5.9 Hangar: a paint row (5 swatches) under every owned ship
+// ---- 5.9 Hangar: a paint row (5 swatches; 6 with Phase 3.5's Starlight) under every owned ship
 function p3bPaintSource(P) {
+  if (P.slot === 'sup') return 'Supporter Pack (Store)';                 // Phase 3.5 · A: the Starlight paint
   if (P.slot === 'board') { const f = p3bFeatFor('paint', P.id); return 'Board feat: ' + (f ? f.name : '?'); }
   if (P.slot === 'shop') return p3bNum(PAINT_PRICE) + ' coins';
   if (P.slot === 'r3') return 'first Threat 3 clear with the ' + SHIPS[P.ship].name;
@@ -11263,10 +11275,738 @@ function novaPhase3BExports() {
     if (m) toast(ico('lock', 14) + ' <b>' + m.title + '</b> · unlock it on the Board: ' + (f ? f.name + ' (' + f.cond + ')' : '?'), 2400);
   });
 })();
+if (typeof p35PaintsRegister === 'function') p35PaintsRegister();   // Phase 3.5 · A: Starlight paints exist before p3bNorm checks paintSel
 p3bNorm();
 p3bGrandfather();
 persist();
 // ===== end PHASE 3 · B =====
+
+// ===== PHASE 3.5 · A =====
+// Build identity, part A (docs/phase35-build-identity.md, 14.1): the one-time 2.2 migration (10) with its backup and
+// deep-copy swap, gems phased out (9), coin ships (6), the ship-bound weapon pool (5), abilities (4) and Hardpoints (7.2).
+// Hooks outside this region are one line each. Calls into Phase 3.5 · B (p35b…) are typeof-guarded, so the game runs
+// without B. save.p35 belongs to p35Norm (never DEFAULT_SAVE). Sell breadth, not power: everything here costs coins.
+
+// ---- 10: the 2.2 migration
+const P35_R = 120;                                           // coins per gem (9.4): the tuner may raise it, never lower it
+const P35_BACKUP_KEY = 'nova_survivor_save_pre35_backup';    // the raw stored save from before 2.2: written once, never overwritten
+const P35_REF_MIN = 400, P35_REF_MAX = 25000;                // reference run income clamp (9.1); a new save starts at 400
+const P35_GEM_SHIPS = { specter: 800, sovereign: 1500 };     // 2.1 sold these two only for gems: owning one proves the spend
+const P35_WEAPONS = WEAPON_KEYS.filter(k => !WEAPONS[k].unique);    // the 7 weapons of 2.1 (an existing pilot's pool)
+const P35_ABIL_KEYS = WEAPON_KEYS.filter(k => WEAPONS[k].unique);   // the 7 former ultimates, now abilities (4)
+const P35_LATE_MAX = 20;                                     // later gem conversions kept in p35.late (a 2.1 downgrade, 10.2)
+const p35Obj = (o) => (o && typeof o === 'object' && !Array.isArray(o)) ? o : {};
+const p35Int = (v, lo, hi) => { const n = Math.floor(+v); return isFinite(n) ? Math.max(lo, Math.min(hi, n)) : lo; };
+function p35Shape(o) {                             // the normalized save.p35 block (10.3); unknown keys are kept
+  const P = Object.assign({}, p35Obj(o)), hp = p35Obj(P.hp), ab = p35Obj(P.abil), lv0 = p35Obj(ab.lv), ad = p35Obj(P.ad), lv = {};
+  for (const k in lv0) lv[k] = p35Int(lv0[k], 1, 10);
+  const eq = Array.isArray(ab.eq) ? ab.eq : [], pool = [];
+  if (Array.isArray(P.pool)) for (const k of P.pool) if (typeof k === 'string' && k && !pool.includes(k)) pool.push(k);
+  P.v = 1;
+  P.ref = P.ref == null ? P35_REF_MIN : p35Int(P.ref, P35_REF_MIN, P35_REF_MAX);
+  P.pool = pool;
+  P.hp = Object.assign({}, hp, { w: p35Int(hp.w, 0, 2), p: p35Int(hp.p, 0, 2), a: p35Int(hp.a, 0, 2) });
+  P.abil = Object.assign({}, ab, { eq: [0, 1, 2].map(i => typeof eq[i] === 'string' && eq[i] ? eq[i] : null), lv });
+  P.ad = { date: typeof ad.date === 'string' ? ad.date : '', n: p35Int(ad.n, 0, 99) };
+  P.gf = Object.assign({}, p35Obj(P.gf));
+  P.notice = P.notice && typeof P.notice === 'object' && !Array.isArray(P.notice) ? P.notice : null;
+  P.late = Array.isArray(P.late) ? P.late.filter(Array.isArray).slice(-P35_LATE_MAX) : [];
+  return P;
+}
+function p35RunBase(r, x2Now) {                    // 9.1: a run's banked coins without ×2 Coins and without the ad double
+  const x2 = r.x2 != null ? !!r.x2 : (!r.clean && x2Now);   // run-log v3 has no x2 field: a non-clean run of a ×2 owner counts as doubled
+  return Math.max(0, +r.coins || 0) / (x2 ? 2 : 1) / (r.adx2 ? 2 : 1);
+}
+function p35RefSeed(s, log) {                      // 10.2 step 6: the median base of the last 10 runs of 3+ waves, else coins per run
+  const x2Now = !!(s.p2w && s.p2w.coinDoubler) && s.useCoinDoubler !== false;
+  const b = (Array.isArray(log) ? log : []).filter(r => r && (+r.wp || 0) >= 3 && !r.wk).slice(-10).map(r => p35RunBase(r, x2Now)).sort((x, y) => x - y);
+  let v;
+  if (b.length) { const m = b.length >> 1; v = b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; }
+  else { const L = p35Obj(s.lifeStats); v = (+L.coins || 0) / Math.max(1, +L.runs || 0); }
+  return p35Int(Math.round(v), P35_REF_MIN, P35_REF_MAX);
+}
+function p35Kept(s) {                              // paid items a 2.1 save keeps without a credit (9.4), for the notice
+  const p = p35Obj(s.p2w), k = [];
+  if ((p.speedPlus | 0) >= 1) k.push((p.speedPlus | 0) >= 2 ? 'ff2' : 'ff1');
+  if (p.coinDoubler) k.push('x2');
+  if (s.adFree) k.push('adfree');
+  if (s.supporter) k.push('sup');
+  return k;
+}
+// 10.2 once (save.p35v !== 1), steps 2-8, on a deep copy of a plain save object. Storage is never touched here: p35Norm
+// writes the backup first and swaps the result in; NOVA.p35.migrate is the dry run. ctx: { log, today, failAt, bk }.
+function p35Migrate(src, ctx) {
+  ctx = ctx || {};
+  const s = JSON.parse(JSON.stringify(src)), num = (v) => (typeof v === 'number' && isFinite(v) && v > 0) ? Math.floor(v) : 0;
+  const runs = num(p35Obj(s.lifeStats).runs);
+  const unl = (Array.isArray(s.unlockedWeapons) ? s.unlockedWeapons : []).filter(k => P35_ABIL_KEYS.includes(k));
+  const logU = (kind, id, why) => { if (!Array.isArray(s.unlockLog)) s.unlockLog = []; s.unlockLog.push([Math.round(+s.playSec || 0), kind, id, why]); };
+  const P = s.p35 = p35Shape(s.p35), gf = {};                           // 2. shape
+  if (ctx.bk) P.bk = 1;                                                 // a backup exists (NOVA.p35.check asks for it)
+  if (runs >= 1) {                                                      // 3. grandfather: 2.1 gave every run all 7 weapons, 6 + 6 slots
+    for (const k of P35_WEAPONS) if (!P.pool.includes(k)) P.pool.push(k);
+    gf.pool = 1;
+    for (const t of ['w', 'p']) while (P.hp[t] < 2) { P.hp[t]++; logU('hardpoint', t + P.hp[t], 'grandfather'); }
+    gf.caps = 1;
+    if (unl.length >= 2 && P.hp.a < 1) { P.hp.a = 1; logU('hardpoint', 'a1', 'grandfather'); gf.slot2 = 1; }
+  }
+  for (const k of unl) if (!P.abil.lv[k]) P.abil.lv[k] = 1;            // 4. every unlocked ability at Lv 1, equipped in the order earned
+  for (const k of unl) {
+    if (P.abil.eq.includes(k)) continue;
+    const i = P.abil.eq.indexOf(null); if (i < 0 || i > P.hp.a) break;
+    P.abil.eq[i] = k;
+  }
+  if (ctx.failAt === 'credits') throw new Error('test failure at credits');
+  const g = num(s.gems), credits = { gems: g * P35_R, ships: {}, earlier: 0, total: 0 }, spent = {};   // 5. gems become coins (9.4)
+  for (const k in P35_GEM_SHIPS) if (Array.isArray(s.ships) && s.ships.includes(k)) { spent[k] = P35_GEM_SHIPS[k]; credits.ships[k] = P35_GEM_SHIPS[k] * P35_R; }
+  credits.total = credits.gems + Object.keys(credits.ships).reduce((a, k) => a + credits.ships[k], 0);
+  s.coins = (typeof s.coins === 'number' && isFinite(s.coins) ? s.coins : 0) + credits.total;   // not lifeStats.coins: nothing was earned in play
+  if (s.supporter) for (const ship in SHIPS) {                          // the Supporter Pack's 150 gems become the Starlight paints
+    const id = ship + '.sup', U = s.unlocks = p35Obj(s.unlocks), L = U.paint = Array.isArray(U.paint) ? U.paint : [];
+    if (!L.includes(id)) { L.push(id); logU('paint', id, 'supporter'); }
+  }
+  const sn = s.storeNotice;                                             // a pending v1 store notice (same boot): its gems are in g already
+  if (sn && typeof sn === 'object') { credits.earlier = num(sn.refund); s.storeNotice = null; }
+  const ad = p35Obj(s.adGems);                                          // today's free-ad count carries over to the Free Coins counter
+  if (ctx.today && ad.date === ctx.today) P.ad = { date: ad.date, n: p35Int(ad.n, 0, 99) };
+  delete s.gems; delete s.adGems;
+  P.ref = p35RefSeed(s, ctx.log);                                       // 6. ref seed
+  P.gf = Object.assign(P.gf, gf);
+  if (runs >= 1) P.notice = { gems: g, ships: spent, credit: credits.total, kept: p35Kept(s), earlier: credits.earlier, shown: 0, gf: Object.assign({}, gf) };   // 7. notice data
+  s.p35v = 1;                                                           // 8. the guard: no step above can apply twice
+  return { save: s, credits, notice: P.notice };
+}
+function p35Repair(s) {                            // every boot (10.2): cheap, idempotent repairs on a migrated save
+  const P = s.p35 = p35Shape(s.p35), unl = (Array.isArray(s.unlockedWeapons) ? s.unlockedWeapons : []).filter(k => P35_ABIL_KEYS.includes(k));
+  if ('gems' in s) {                               // a 2.1 downgrade (its DEFAULT_SAVE writes gems: 25) or a bad import: convert, no notice (15)
+    const g = Math.floor(+s.gems); delete s.gems;
+    if (g > 0 && isFinite(g)) { s.coins = (typeof s.coins === 'number' && isFinite(s.coins) ? s.coins : 0) + g * P35_R; P.late.push([Math.round(+s.playSec || 0), g]); P.late = P.late.slice(-P35_LATE_MAX); }
+  }
+  delete s.adGems;
+  for (const k of unl) if (!P.abil.lv[k]) P.abil.lv[k] = 1;
+  const eq = [];                                   // 3 slots, no duplicates, only unlocked abilities (slots above 1 + hp.a stay stored)
+  for (let i = 0; i < 3; i++) { const k = P.abil.eq[i]; eq.push(k && unl.includes(k) && !eq.includes(k) ? k : null); }
+  P.abil.eq = eq;
+  return P;
+}
+const p35FailFlag = () => { try { const N = window.NOVA; return N && N.p35 && typeof N.p35.__failAt === 'string' ? N.p35.__failAt : null; } catch (_) { return null; } };
+let P35_VOLATILE = null;                           // this boot's migration failed: a computed p35 block in memory only, retried next boot
+function P35() { return save.p35v === 1 && save.p35 && typeof save.p35 === 'object' ? save.p35 : (P35_VOLATILE || (P35_VOLATILE = p35Shape(null))); }
+function p35Ok() { return save.p35v === 1 && !!save.p35; }   // purchases that store into save.p35 wait for a finished migration
+function p35Norm() {                               // boot, after p3bNorm / p3bGrandfather (10.1)
+  if (save.p35v !== 1) {
+    const failAt = p35FailFlag();                  // test hook (13.1): set on window.NOVA.p35 before game.js runs
+    try {
+      if (failAt === 'backup') throw new Error('test failure at backup');
+      let bk = 0;                                  // 1. backup: the raw stored string, never overwritten (a new save has none)
+      if (localStorage.getItem(P35_BACKUP_KEY) != null) bk = 1;
+      else if (P35_BOOT_RAW) { localStorage.setItem(P35_BACKUP_KEY, P35_BOOT_RAW); bk = 1; }
+      const r = p35Migrate(save, { log: rlRead(), today: todayStr(), failAt, bk });
+      if (failAt === 'swap') throw new Error('test failure at swap');
+      for (const k of Object.keys(save)) if (!(k in r.save)) delete save[k];   // the swap: the migrated copy becomes the save
+      Object.assign(save, r.save);
+    } catch (e) {
+      console.warn('NOVA 2.2 save update did not finish; the save is unchanged and the update runs again next boot.', e && e.message);
+      try { P35_VOLATILE = p35Migrate(save, { log: rlRead(), today: todayStr() }).save.p35; } catch (_) { P35_VOLATILE = null; }
+      return;
+    }
+  }
+  p35Repair(save);
+  persist();
+}
+function p35Backup() { try { const r = localStorage.getItem(P35_BACKUP_KEY); return r ? JSON.parse(r) : null; } catch (_) { return null; } }
+function p35Check() {                              // NOVA.p35.check (11) → { ok, problems }
+  const pr = [], s = save, P = s.p35;
+  if (s.p35v !== 1) pr.push('p35v ' + s.p35v);
+  if ('gems' in s) pr.push('gems present'); if ('adGems' in s) pr.push('adGems present');
+  if (!P || typeof P !== 'object') { pr.push('no save.p35'); return { ok: false, problems: pr }; }
+  const unl = Array.isArray(s.unlockedWeapons) ? s.unlockedWeapons : [], eq = P.abil && P.abil.eq;
+  if (!Array.isArray(eq) || eq.length !== 3) pr.push('abil.eq shape');
+  else {
+    const on = eq.filter(Boolean);
+    if (new Set(on).size !== on.length) pr.push('abil.eq duplicates');
+    for (const k of on) if (!unl.includes(k) || !P35_ABIL_KEYS.includes(k)) pr.push('abil.eq not unlocked: ' + k);
+  }
+  for (const t of ['w', 'p', 'a']) { const v = P.hp && P.hp[t]; if (!(v === 0 || v === 1 || v === 2)) pr.push('hp.' + t + ' ' + v); }
+  for (const k in (P.abil && P.abil.lv) || {}) { const v = P.abil.lv[k]; if (!(v >= 1 && v <= 10 && v === Math.floor(v))) pr.push('abil.lv.' + k + ' ' + v); }
+  if (!(P.ref >= P35_REF_MIN && P.ref <= P35_REF_MAX)) pr.push('ref ' + P.ref);
+  if (P.bk) {
+    const b = p35Backup();
+    if (!b) pr.push('backup missing');
+    else {                                         // nothing the old save owned may be missing now
+      const sup = (have, had, what) => { if (Array.isArray(had)) for (const x of had) if (!(Array.isArray(have) && have.includes(x))) pr.push(what + ' lost: ' + x); };
+      sup(s.ships, b.ships, 'ship'); sup(s.unlockedWeapons, b.unlockedWeapons, 'ability');
+      for (const k in p35Obj(b.unlocks)) sup((s.unlocks || {})[k], b.unlocks[k], 'unlocks.' + k);
+    }
+  }
+  return { ok: !pr.length, problems: pr };
+}
+function p35State() {                              // NOVA.p35.state (11): a copy of the p35 block
+  const P = P35();
+  return JSON.parse(JSON.stringify({ v: P.v, ref: P.ref, pool: P.pool, hp: P.hp, abil: P.abil, ad: P.ad, gf: P.gf, notice: P.notice, late: P.late, p35v: save.p35v === 1 ? 1 : 0 }));
+}
+// ---- 9.1 gem-equivalents (ge): every reward table keeps its numbers and pays coins that grow with the player
+const P35_GE_K = 0.0125, P35_GE_FLOOR = 8;        // coins per ge = max(GE_FLOOR, GE_K × ref): 100 at a mid player's ref of 8,000
+const P35_AD_PER_DAY = 3, P35_AD_GE = 5;           // Free Coins: 3 a day × 5 ge (an Ad-Free owner taps, no ad)
+function p35Coins(ge, min) {                       // displayed at render, recomputed on claim: amounts only move after a run
+  const k = Math.max(P35_GE_FLOOR, P35_GE_K * P35().ref);
+  return Math.max(min | 0, Math.round((+ge || 0) * k / 10) * 10);
+}
+function p35Grant(ge, src, min) {                  // pays a clock reward in coins; the caller persists and refreshes
+  const c = p35Coins(ge, min);
+  save.coins += c;
+  if (RL) RL.cl = (RL.cl || 0) + c;                // run log v4 `cl`: clock coins paid while a run is in progress (pause → Missions)
+  return c;
+}
+function p35OnRunLogged(rec) {                     // rlCommit (once per run): ref = 0.8·ref + 0.2·base, runs of 3+ waves, no weeklies
+  if (!rec || !p35Ok() || (+rec.wp || 0) < 3 || rec.wk) return;
+  const P = save.p35, r = rec.x2 != null ? rec : Object.assign({}, rec, { x2: coinDoublerActive() ? 1 : 0 });
+  P.ref = p35Int(Math.round(0.8 * P.ref + 0.2 * p35RunBase(r, false)), P35_REF_MIN, P35_REF_MAX);
+}
+function p35AdLeft() {                             // Free Coins left today (the counter resets at local midnight)
+  const ad = P35().ad, today = todayStr();
+  if (ad.date !== today) { ad.date = today; ad.n = 0; }
+  return Math.max(0, P35_AD_PER_DAY - ad.n);
+}
+function p35ClaimAd(after) {                       // a rewarded ad (an instant tap with Ad-Free) → 5 ge in coins
+  if (p35AdLeft() <= 0 || !p35Ok()) return;
+  playRewardedAd(() => {
+    if (p35AdLeft() <= 0) return;
+    save.p35.ad.n++; const c = p35Grant(P35_AD_GE, 'ad');
+    persist(); refreshWallet(); SFX.coin();
+    toast('Free coins · +' + commas(c) + ' ' + ico('coin', 14) + (save.adFree || save.supporter ? '' : ' &nbsp;<span style="opacity:.6">(simulated ad)</span>'), 1600);
+    if (after) after();
+  });
+}
+// ---- 6: every ship is priced in coins (A14). 2.1 sold the Specter and the Sovereign for gems only.
+Object.assign(SHIPS.specter, { cost: 24000, cur: 'coins' });
+Object.assign(SHIPS.sovereign, { cost: 60000, cur: 'coins' });
+const P35_ARM_MIN = 5000;                          // a purchase of 5,000+ coins arms on the first tap and buys on the second (6.1)
+
+// ---- 5: ship-bound weapons. Owning a ship adds its weapons to the level-up pool of every ship, account-wide;
+// a weapon outside the pool is never dealt (cardPool A1 → new-weapon cards, the early-weapon guarantee and the wave skip).
+const P35_SHIP_WEAPONS = { vanguard: ['blaster', 'nova', 'shield'], reaper: ['spread'], bastion: ['orbit'],
+                           specter: ['missile'], sovereign: ['laser'] };   // Phase 4.4 adds corsair: ['harpoon', 'mines']
+function p35OwnPool(k) {                           // the account's pool: grandfathered (p35.pool) or brought by an owned ship
+  if ((P35().pool || []).includes(k)) return true;
+  return save.ships.some(s => (P35_SHIP_WEAPONS[s] || []).includes(k));
+}
+function p35InPool(k) {                            // a normal weapon may be dealt in this run
+  if (G.p4Lend && G.p4Lend.guns && G.p4Lend.guns.includes(k)) return true;   // Phase 4.3 weekly (its fixed loadout lends guns)
+  return p35OwnPool(k);
+}
+function p35PoolKeys() { return P35_WEAPONS.filter(p35OwnPool); }
+function p35ShipOf(k) { for (const s in SHIPS) if ((P35_SHIP_WEAPONS[s] || []).includes(k)) return s; return null; }
+(function p35PoolAssert() {                        // boot assertion (5.6), console only: every ship brings its own signature weapon
+  for (const s in SHIPS) if (!(P35_SHIP_WEAPONS[s] || []).includes(SHIPS[s].weapon)) console.warn('[p35] ' + s + ' does not bring its signature weapon ' + SHIPS[s].weapon);
+})();
+function p35ShipBrings(key) {                      // Hangar .ship-wpn line (A12, 5.5): what buying / owning this ship adds to the pool
+  const ws = (P35_SHIP_WEAPONS[key] || []).filter(k => WEAPONS[k]);
+  const names = (ks) => ks.map(k => `<span class="p35-w">${ico(WEAPONS[k].icon, 12)} ${WEAPONS[k].name}</span>`).join(' · ');
+  const lead = (t) => `<span class="p35-bl">${t}</span> `, also = ' · <span class="p35-bl">already in your pool</span>';
+  if (!ws.length) return `${ico('rocket', 12)} ${WEAPONS[SHIPS[key].weapon].name}`;
+  if (save.ships.includes(key)) return lead('Brings:') + names(ws);
+  const fresh = ws.filter(k => !p35OwnPool(k)), had = ws.filter(k => p35OwnPool(k));
+  if (!fresh.length) return lead('Brings:') + names(ws) + also;   // grandfathered: the purchase never claims a weapon it does not add
+  return lead('Brings to every ship:') + names(fresh) + (had.length ? ' · ' + names(had) + also : '');
+}
+function p35CodexPoolNote(k) {                     // evolution codex row (A13, 5.4): '' when the weapon and its partner are in the pool
+  const r = EVO_RECIPES[k] || {};
+  return [k, r.partner].filter(w => w && WEAPONS[w] && !p35OwnPool(w)).map(w => {
+    const s = p35ShipOf(w);
+    return s ? `<p class="qsub p35-pool">${ico('rocket', 12)} Needs the <b>${SHIPS[s].name}</b>: buy it in the Hangar to add the ${WEAPONS[w].name}.</p>` : '';
+  }).join('');
+}
+function p35FeatHint(f, done) {                    // Board (4.6): Full Rack needs a 4th weapon in the pool
+  return f.id === 't1_arsenal' && !done && p35PoolKeys().length < 4 ? ' <i class="p35-hint">(a 4th weapon comes with your first new ship)</i>' : '';
+}
+
+// ---- 4: abilities. The 7 former ultimates sit in ability slots (Loadout), fire on their own cooldown from the first
+// second at their coin-bought level (1-10) and are never dealt as cards (cardPool A1). Slots: 1 + save.p35.hp.a (max 3).
+// An ability is a weapon-shaped object { key, abil: L, level: fl(L), _cd } handed to the existing uniqueFire, so every
+// formula and variant (p3bVariantFire) works unchanged; damage is scaled by dmgK through p.damageMult for the call.
+const P35_ABIL = {                                 // cd0 → cd10 s · flMax = formula level at Lv 10 · fr: fire rate shortens the cooldown (≤ ×1.4)
+  tempest:     { cd0: 4.5, cd10: 3.2, flMax: 5, fr: 1 },
+  meteor:      { cd0: 6,   cd10: 4.2, flMax: 5, fr: 1 },
+  singularity: { cd0: 9,   cd10: 6.3, flMax: 5, fr: 1 },
+  cryo:        { cd0: 7,   cd10: 5.0, flMax: 4, fr: 1 },
+  chrono:      { cd0: 12,  cd10: 9,   flMax: 3, fr: 0 },
+  annihilate:  { cd0: 14,  cd10: 10,  flMax: 5, fr: 1 },
+  goldrush:    { cd0: 30,  cd10: 22,  flMax: 1, fr: 0 },
+};
+const P35_ABIL_DMG_K = 0.6;                        // main tuning knob (12.5): damage = today's formula × 0.6 × (0.6 at Lv 1 … 1.0 at Lv 10)
+const P35_ABIL_MAX = 10;
+const P35_TUNE = { dmg: 0.25, cd: 0.08, max: 3, chrono: 0.4, goldrush: 1.5 };   // Ability Tune per stack (late cards dealt by B, 7.4)
+const P35_HP_PRICE = { p: [1500, 12000], w: [3000, 20000], a: [6000, 40000] };   // Hardpoints tiers 1 / 2 in coins (7.2; tuner ±50%, 12.5)
+const P35_SLOT_PRICE = [0].concat(P35_HP_PRICE.a);  // ability slot 1 is free; slots 2 and 3 are the Hardpoints rows a1 / a2
+function p35AbilCost(L) { return Math.floor(300 * Math.pow(1.45, L - 1) + 1e-6); }   // Lv L → L+1: 300, 435, 630 … 5,862 (18,219 per ability)
+function p35Fl(k, L) { const T = P35_ABIL[k]; return T ? 1 + (L - 1) * (T.flMax - 1) / 9 : 1; }   // formula level (radius, chains, duration)
+function p35DmgK(L) { return P35_ABIL_DMG_K * (0.6 + 0.4 * (L - 1) / 9); }
+function p35TuneN(p, k) { return Math.min(P35_TUNE.max, ((p && p.p35tune) || {})[k] | 0); }
+function p35AbilCd(a, p) {                         // the cooldown after a cast (14.3): level, fire rate (fr), Ability Tune; never under 0.5 s
+  const T = P35_ABIL[a.key]; if (!T) return 1;
+  const L = clamp(a.abil | 0 || 1, 1, P35_ABIL_MAX);
+  let cd = T.cd0 + (T.cd10 - T.cd0) * (L - 1) / 9;
+  if (T.fr && p) cd /= Math.min(1.4, 1 + 0.25 * ((+p.fireRateMult || 1) - 1));
+  const n = p35TuneN(p, a.key); if (n) cd *= 1 - P35_TUNE.cd * n;
+  return Math.max(0.5, cd);
+}
+function p35Slots() { return 1 + clamp(P35().hp.a | 0, 0, 2); }
+function p35AbilUnlocked(k) { return !!P35_ABIL[k] && save.unlockedWeapons.includes(k); }
+function p35AbilLv(k) { return clamp(((P35().abil || {}).lv || {})[k] | 0 || 1, 1, P35_ABIL_MAX); }
+function p35AbilObj(k, L, i) { return { key: k, abil: L, level: p35Fl(k, L), _cd: 1.0 + 0.6 * i }; }   // first casts at 1.0 / 1.6 / 2.2 s
+function p35Off() { return !!(window.NOVA && NOVA.p35 && NOVA.p35.off); }
+function p35ApplyPlayer(player) {                  // newPlayer hook (A4), after p3ApplyPlayer: abilities here, the caps from B (p35bCaps)
+  player.p35of = {}; player.p35tune = {}; player.abil = []; G.p35ex = null;
+  if (typeof p35bCaps === 'function') p35bCaps(player);
+  if (G.p4Lend) {                                  // Phase 4.3 weekly: the week's lent ability at Lv 5 in 1 slot; the player's own are off
+    const k = G.p4Lend.abil; if (k && P35_ABIL[k]) player.abil.push(p35AbilObj(k, 5, 0));
+  } else if (G.metaOn !== false && !p35Off()) {    // ★ PURE (meta off) switches abilities off, like every coin upgrade; clean runs keep them
+    const eq = P35().abil.eq || [], seen = {};
+    for (let i = 0; i < p35Slots(); i++) {
+      const k = eq[i];
+      if (!k || seen[k] || !p35AbilUnlocked(k)) continue;   // nulls, locked keys, duplicates
+      seen[k] = 1; player.abil.push(p35AbilObj(k, p35AbilLv(k), player.abil.length));
+    }
+  }
+  p35DrawTray(player);
+}
+let p35TrayT = 0;
+function p35AbilityTick(dt) {                      // updateWeapons hook (A3), after the weapon loop: never in the menu or a level-up
+  const p = G.player;
+  if (p && p.abil) for (const a of p.abil) {
+    const def = WEAPONS[a.key]; if (!def) continue;
+    a._cd -= dt; if (a._cd > 0) continue;
+    a._cd = p35AbilCd(a, p);                       // uniqueFire may shorten it (0.3 s retry with no target, Focus ×0.85)
+    const n = p35TuneN(p, a.key), dm = p.damageMult;
+    p.damageMult = dm * p35DmgK(a.abil) * (1 + P35_TUNE.dmg * n);   // hazards (meteor, black hole) keep the value from the cast
+    DSRC = a.key;                                  // kills and damage book to the ability's key (rec.kill / rec.dmg)
+    try { uniqueFire(a, def, p); } finally { p.damageMult = dm; DSRC = null; }
+    if (n && a.key === 'chrono') { if (G.var && G.var.chrono) G.hasteT = (G.hasteT || 0) + P35_TUNE.chrono * n; else G.slowT += P35_TUNE.chrono * n; }
+    if (n && a.key === 'goldrush') G.goldRush = (G.goldRush || 0) + P35_TUNE.goldrush * n;
+  }
+  p35TrayT += dt; if (p35TrayT >= 0.1) { p35TrayT = 0; p35DrawTray(p); }   // the HUD tray at 10 Hz, no per-frame DOM writes
+}
+function p35DrawTray(p) {                          // HUD #abilTray: 1-3 icons under the XP bar with a conic cooldown sweep
+  const el = $('abilTray'); if (!el) return;
+  const A = (p && p.abil) || [], sig = A.map(a => a.key).join(',');
+  if (el.dataset.sig !== sig) {
+    el.dataset.sig = sig; el.classList.toggle('hidden', !A.length);
+    el.innerHTML = A.map(a => `<span class="abil-ic" title="${WEAPONS[a.key].name}">${ico(WEAPONS[a.key].icon, 16)}</span>`).join('');
+  }
+  for (let i = 0; i < A.length; i++) {
+    const c = el.children[i]; if (!c) continue;
+    const f = clamp(A[i]._cd / (p35AbilCd(A[i], p) || 1), 0, 1);
+    c.style.setProperty('--cd', Math.round(f * 100) + '%'); c.classList.toggle('ready', f <= 0);
+  }
+}
+function p35RunLogFields() {                       // rlRecord (run log v4, 10.4): abilities, caps, pool, passives, Overflow, exhaustion
+  const p = G.player || {}, of = p.p35of || {}, sl = p.statLvl || {};
+  return {
+    abil: (p.abil || []).map(a => [a.key, a.abil | 0, p35TuneN(p, a.key)]),
+    caps: [p.slotCap | 0, p.pCap | 0],             // pCap is B's (0 before the passive cap exists)
+    pool: P35_WEAPONS.filter(p35InPool).length,
+    pass: typeof p35bPassCount === 'function' ? p35bPassCount(p) : Object.keys(sl).filter(k => sl[k] > 0).length,
+    of: Object.keys(of).reduce((n, k) => n + (of[k] | 0), 0),
+    ex: G.p35ex != null ? G.p35ex : null,
+  };
+}
+
+// unlock (A7) and its popup line (A5)
+let p35AutoEq = null;                              // { k, slot } of the last auto-equip, for showWeaponUnlock
+function p35OnAbilityUnlock(k) {                   // claimQuest after the unlock (A7): Lv 1, and the first empty slot if there is one
+  if (!P35_ABIL[k]) return;
+  const P = P35(), eq = P.abil.eq; p35AutoEq = null;
+  if (!P.abil.lv[k]) P.abil.lv[k] = 1;
+  const open = eq.slice(0, p35Slots());
+  if (open.includes(k)) return;
+  const i = open.findIndex(x => !x); if (i < 0) return;
+  eq[i] = k; p35AutoEq = { k: k, slot: i + 1 };
+  toast(ico(WEAPONS[k].icon, 15) + ' <b>' + WEAPONS[k].name + '</b> equipped in slot ' + (i + 1), 1800);
+}
+function p35UnlockLine(k) {
+  return (p35AutoEq && p35AutoEq.k === k ? 'Equipped in slot ' + p35AutoEq.slot + '.' : 'Equip it in Loadout → Abilities.') + ' It fires on its own from the first wave.';
+}
+
+// Loadout → Abilities tiles (A9) and the picker sheet #abilPick
+function p35Gate() {                               // purchases that store into save.p35 wait for a finished 2.2 migration
+  if (p35Ok()) return true;
+  toast(ico('lock', 14) + ' Restart NOVA to finish the 2.2 update first', 2200); return false;
+}
+function p35LoadoutAbilities(live) {
+  const box = $('abilSlots'); if (!box) return;
+  const P = P35(), slots = p35Slots(), eq = P.abil.eq || [], none = !P35_ABIL_KEYS.some(p35AbilUnlocked);
+  const off = live ? G.metaOn === false : save.useMeta === false, dis = live ? ' disabled' : '';
+  const tiles = [];
+  for (let i = 0; i < 3; i++) {
+    const k = eq[i];
+    if (i >= slots) tiles.push(`<button type="button" class="abil-tile locked" data-abt="hp"${dis}>${ico('lock', 20)}<b>Slot ${i + 1}</b><small>${ico('coin', 11)} ${commas(P35_SLOT_PRICE[i])} · Hardpoints</small></button>`);
+    else if (none && i === 0) tiles.push(`<button type="button" class="abil-tile first" data-abt="quest"${dis}>${ico('quests', 22)}<small>Finish a lifetime mission (Slayer or Survivor) to unlock your first ability.</small></button>`);
+    else if (k && p35AbilUnlocked(k)) {
+      const V = P3_VARIANTS[k], von = !!V && isUnlocked('variant', k) && !!(save.varSel || {})[k];
+      tiles.push(`<button type="button" class="abil-tile eq" data-abt="${i}"${dis}>${ico(WEAPONS[k].icon, 24)}<b>${WEAPONS[k].name}</b><small>Lv ${p35AbilLv(k)}</small>${von ? `<small class="v">${V.short} ✓</small>` : ''}</button>`);
+    } else tiles.push(`<button type="button" class="abil-tile empty" data-abt="${i}"${dis}><span class="plus">+</span><small>Empty · tap to equip</small></button>`);
+  }
+  box.innerHTML = tiles.join('');
+  box.classList.toggle('off', !!off);
+  p35CapLine(live);
+  const note = $('abilNote');
+  if (note) { note.hidden = !!live && !off; note.textContent = off ? 'Off in ★ PURE runs.' : 'Tap a slot to change it. Upgrades → Abilities levels them.'; }
+  if (live) return;                                // mid-run (Pause → Loadout): read-only, #loadoutLiveNote covers it
+  box.querySelectorAll('[data-abt]').forEach(b => b.onclick = () => {
+    const t = b.dataset.abt;
+    if (t === 'hp') p35OpenUpgrades('hpList');
+    else if (t === 'quest') { hide('stats'); renderGoals(); show('goals'); switchGoalTab('quest'); }
+    else p35OpenPick(+t);
+  });
+}
+function p35OpenUpgrades(anchor) {                 // Loadout → Upgrades, scrolled to a section (#hpList: its #hpHead heading)
+  hide('stats');
+  const mb = $('metaBtn'); if (mb && mb.onclick) mb.onclick();
+  const el = $(anchor) || $('weaponCodex');
+  if (el) setTimeout(() => { const hd = el.previousElementSibling; (hd && hd.classList.contains('shop-section') ? hd : el).scrollIntoView({ block: 'start' }); }, 30);
+}
+let p35PickSlot = 0;
+function p35OpenPick(slot) {
+  p35PickSlot = clamp(slot | 0, 0, p35Slots() - 1);
+  p35RenderPick(); show('abilPick');
+}
+function p35RenderPick() {
+  const list = $('abilPickList'), head = $('abilPickTitle'); if (!list) return;
+  const P = P35(), eq = P.abil.eq, s = p35PickSlot, src = {};
+  for (const f of QUEST_FIELDS) if (f.weapon) src[f.weapon] = f;
+  if (head) head.innerHTML = ico('tempest', 22) + ' Equip an ability · Slot ' + (s + 1);
+  list.innerHTML = P35_ABIL_KEYS.map(k => {
+    const d = WEAPONS[k], own = p35AbilUnlocked(k), at = eq.slice(0, p35Slots()).indexOf(k);
+    let tag = '', btn = '';
+    if (!own) tag = `${ico('lock', 12)} ${src[k] ? src[k].name + ' trail' : 'Locked'}`;
+    else if (at === s) { tag = '✓ here'; btn = `<button type="button" data-pk="rm">Remove</button>`; }
+    else if (at >= 0) { tag = 'Slot ' + (at + 1); btn = `<button type="button" data-pk="${k}">Move here</button>`; }
+    else btn = `<button type="button" class="coincost" data-pk="${k}">Equip</button>`;
+    return `<div class="shop-item abil-row${own ? '' : ' locked-item'}${at === s ? ' here' : ''}"><div class="ic">${ico(d.icon, 24)}</div>`
+      + `<div class="info"><h4>${d.name}${own ? ` <span class="lvltag ult">Lv ${p35AbilLv(k)}</span>` : ''}</h4><p class="qsub">${tag || 'Not equipped'}</p></div>${btn}</div>`;
+  }).join('');
+  list.querySelectorAll('[data-pk]').forEach(b => b.onclick = () => { p35Equip(p35PickSlot, b.dataset.pk === 'rm' ? null : b.dataset.pk); hide('abilPick'); SFX.buy(); });
+}
+function p35Equip(slot, k) {                       // equip k into slot (a "Move here" swaps the two slots); null empties it. Persists at once.
+  const P = P35(), eq = P.abil.eq, s = clamp(slot | 0, 0, 2);
+  if (k != null && !p35AbilUnlocked(k)) return eq.slice();
+  const from = k != null ? eq.indexOf(k) : -1;
+  if (from >= 0 && from !== s) eq[from] = eq[s] || null;   // the swap; an ability sits in one slot only
+  eq[s] = k || null;
+  for (let i = 0; i < 3; i++) if (i !== s && k != null && eq[i] === k) eq[i] = null;
+  persist();
+  if (G.state === 'menu' && $('stats') && !$('stats').classList.contains('hidden')) p35LoadoutAbilities(false);
+  if (k) toast(ico(WEAPONS[k].icon, 15) + ' <b>' + WEAPONS[k].name + '</b> in slot ' + (s + 1) + ' · from your next run', 1500);
+  return eq.slice();
+}
+
+// Upgrades → Abilities (A6): levels for coins, the variants (same ids, price and toggles), the live numbers of 4.2
+function p35AbilStats(k, L) {                      // the numbers at level L, at ×1 damage (the run's damage bonus multiplies them)
+  const fl = p35Fl(k, L), dk = p35DmgK(L), cd = p35AbilCd({ key: k, abil: L }, null).toFixed(1) + ' s', r = (x) => Math.round(x);
+  switch (k) {
+    case 'tempest':     return `Every ${cd} · ${Math.ceil(4 + fl * 2)} chains · ${r((40 + fl * 18) * dk)} damage each`;
+    case 'meteor':      return `Every ${cd} · radius ${r(150 + fl * 22)} · ${r((120 + fl * 45) * dk)} damage`;
+    case 'singularity': return `Every ${cd} · radius ${r(150 + fl * 22)} · pulls and burns, then implodes for ${r((22 + fl * 8) * dk * 3)}`;
+    case 'cryo':        return `Every ${cd} · radius ${r(180 + fl * 26)} · freezes ${(1.6 + fl * 0.35).toFixed(1)} s · ${r((16 + fl * 7) * dk)} damage`;
+    case 'chrono':      return `Every ${cd} · slows every enemy for ${(2.5 + fl * 0.5).toFixed(1)} s`;
+    case 'annihilate':  return `Every ${cd} · ${r((90 + fl * 45) * dk)} damage to every enemy on screen`;
+    case 'goldrush':    return `Every ${cd} · a ${(6 + fl * 1.5).toFixed(1)} s gold rush: bonus gold per kill`;
+  }
+  return '';
+}
+function p35BuyLevel(k) {
+  if (!p35AbilUnlocked(k) || !p35Gate()) return false;
+  const L = p35AbilLv(k); if (L >= P35_ABIL_MAX) return false;
+  const c = p35AbilCost(L);
+  if (save.coins < c) { toast('Not enough ' + ico('coin', 13)); return false; }
+  save.coins -= c; P35().abil.lv[k] = L + 1;       // levels are not unlocks: no p3bLog (10.3)
+  persist(); refreshWallet(); SFX.buy();
+  toast(ico(WEAPONS[k].icon, 15) + ' <b>' + WEAPONS[k].name + '</b> Lv ' + (L + 1), 1300);
+  p35RenderAbilities(); return true;
+}
+function p35RenderAbilities() {
+  const list = $('weaponCodex'); if (!list) return;
+  const src = {}; for (const f of QUEST_FIELDS) if (f.weapon) src[f.weapon] = f;
+  const eq = P35().abil.eq.slice(0, p35Slots());
+  list.innerHTML = P35_ABIL_KEYS.map(k => {
+    const d = WEAPONS[k], owned = p35AbilUnlocked(k), q = src[k], V = P3_VARIANTS[k], L = p35AbilLv(k), at = eq.indexOf(k);
+    const has = !!V && isUnlocked('variant', k), on = has && !!(save.varSel || {})[k];
+    const status = owned ? `<span class="lvltag ult">Lv ${L}/${P35_ABIL_MAX}</span>${at >= 0 ? ` <span class="lvltag">Slot ${at + 1}</span>` : ''}`
+      : `<span class="lvltag">${ico('lock', 12)} LOCKED</span>`;
+    const how = owned ? p35AbilStats(k, L)
+      : q ? `Finish the <b>${q.name}</b> lifetime mission — ${q.verb} ${fmt(q.steps[q.steps.length - 1].target)} ${q.unit}.` : 'Locked.';
+    let vline = '';
+    if (V) {
+      vline = `<p class="var-line${owned ? '' : ' dim'}"><b>Variant · ${V.name}:</b> ${V.desc}</p>`;
+      if (has) vline += `<div class="var-tgl" role="group" aria-label="${d.name} behaviour"><button type="button" class="${on ? '' : 'on'}" data-var="${k}" data-v="0">Standard</button>`
+        + `<button type="button" class="${on ? 'on' : ''}" data-var="${k}" data-v="1">${V.short}</button></div>`;
+      else if (owned) { const va = p3bArmed('var:' + k);
+        vline += `<button type="button" data-varbuy="${k}" class="var-buy${va ? ' armed' : ''}" ${save.coins >= VARIANT_PRICE ? '' : 'disabled'}>${va ? '<small>Tap again</small>' : ''}${ico('coin', 13)} ${p3bNum(VARIANT_PRICE)} · ${V.short}</button>`; }
+    }
+    let btn = '';
+    if (owned) {
+      if (L >= P35_ABIL_MAX) btn = '<button disabled>MAX</button>';
+      else { const c = p35AbilCost(L), armed = p3bArmed('ablv:' + k);
+        btn = `<button class="coincost${armed ? ' armed' : ''}" data-ablv="${k}" ${save.coins >= c ? '' : 'disabled'}>${armed ? '<small>Tap again</small>' : ''}<span class="ab-next">Lv ${L + 1}</span><span>${ico('coin', 13)} ${commas(c)}</span></button>`; }
+    }
+    return `<div class="shop-item sw-item ab-item${owned ? '' : ' locked-item'}" id="ab-${k}"><div class="ic">${ico(d.icon, 26)}</div>`
+      + `<div class="info"><h4>${d.name} ${status}</h4><p>${d.desc}</p><p class="qsub ab-stats">${how}</p>${vline}</div>${btn}</div>`;
+  }).join('') + `<p class="pane-sub ab-foot">Damage shown at ×1: your run's damage bonus multiplies it, and fire rate shortens most cooldowns (up to ×1.4). Equip abilities in Loadout.</p>`;
+  list.querySelectorAll('[data-ablv]').forEach(b => b.onclick = () => {
+    const k = b.dataset.ablv, c = p35AbilCost(p35AbilLv(k));
+    if (c >= P35_ARM_MIN && save.coins >= c) p3bArmTap('ablv:' + k, () => p35BuyLevel(k), p35RenderAbilities);
+    else { p3bDisarm(); p35BuyLevel(k); }
+  });
+  list.querySelectorAll('[data-varbuy]').forEach(b => b.onclick = () => { const k = b.dataset.varbuy; p3bArmTap('var:' + k, () => buyVariant(k), renderSpecialWeapons); });
+  list.querySelectorAll('[data-var]').forEach(b => b.onclick = () => { if (setVariant(b.dataset.var, b.dataset.v === '1')) SFX.buy(); });
+}
+
+// ---- 7.2 Upgrades → Hardpoints (#hpHead + #hpList, after the coin meta): bigger builds in every run. Six rows, all coins.
+// The w / p tiers raise the run's weapon / passive caps through B's p35bCaps (7.6); the a tiers add ability slots at once
+// (p35Slots). Rows of P35_ARM_MIN+ arm then confirm. Logged as unlocks (p3bLog 'hardpoint'), never in P3_KINDS.
+const P35_HP_ROWS = [['w', 1], ['w', 2], ['p', 1], ['p', 2], ['a', 1], ['a', 2]];   // the mock's order (7.6): weapons, passives, abilities
+const P35_HP_ICON = { w: 'gun', p: 'gear', a: 'tempest' };
+const p35Ord = (n) => n + (n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th');
+function p35HpStep(t, n) { const b = t === 'a' ? 0 : 3; return (b + n) + ' → ' + (b + n + 1); }   // 'w', 1 → "4 → 5"; 'a', 1 → "1 → 2"
+function p35HpTitle(t, n) { return (t === 'w' ? 'Weapon' : t === 'p' ? 'Passive' : 'Ability') + ' slots <span class="lvltag">' + p35HpStep(t, n) + '</span>'; }
+function p35HpNote(t, n) {                         // the line under each row (7.2)
+  if (t === 'p') return 'Hold a ' + p35Ord(4 + n) + ' passive in every run.';
+  if (t === 'w') {
+    const pool = p35PoolKeys().length;
+    return 'Carry a ' + p35Ord(4 + n) + ' weapon in every run.' + (pool < 4 + n ? ' Your pool has ' + pool + ' weapons: buy a ship to fill this slot.' : '');
+  }
+  const u = P35_ABIL_KEYS.filter(p35AbilUnlocked).length;
+  return 'Equip a ' + p35Ord(n + 1) + ' ability.' + (u >= n + 1 ? ''
+    : u ? ' You have ' + u + ' abilit' + (u === 1 ? 'y' : 'ies') + ': unlock more in Missions → Lifetime.'
+    : ' You have no ability yet: unlock one in Missions → Lifetime.');
+}
+function p35RenderHardpoints() {
+  const list = $('hpList'); if (!list) return;
+  const hp = P35().hp;
+  list.innerHTML = P35_HP_ROWS.map(([t, n]) => {
+    const have = (hp[t] | 0) >= n, open = (hp[t] | 0) === n - 1, price = P35_HP_PRICE[t][n - 1], id = 'hp:' + t + n;
+    const armed = open && p3bArmed(id);
+    const right = have ? '<button disabled>OWNED</button>'
+      : !open ? `<span class="hp-after">After ${p35HpStep(t, 1)}</span>`
+      : `<button data-hp="${t}${n}" class="${armed ? 'armed' : ''}" ${save.coins >= price ? '' : 'disabled'}>${armed ? '<small>Tap again</small>' : ''}${ico('coin', 14)} ${commas(price)}</button>`;
+    return `<div class="shop-item hp-item${have ? ' owned' : ''}${!have && !open ? ' hp-wait' : ''}" id="hp-${t}${n}"><div class="ic">${ico(P35_HP_ICON[t], 26)}</div>`
+      + `<div class="info"><h4>${p35HpTitle(t, n)}</h4><p>${p35HpNote(t, n)}</p></div>${right}</div>`;
+  }).join('');
+  list.querySelectorAll('[data-hp]').forEach(b => b.onclick = () => {
+    const t = b.dataset.hp.charAt(0), n = +b.dataset.hp.charAt(1), price = P35_HP_PRICE[t][n - 1];
+    if (price >= P35_ARM_MIN && save.coins >= price) p3bArmTap('hp:' + t + n, () => p35BuyHp(t), p35RenderHardpoints);
+    else { p3bDisarm(); p35BuyHp(t); }
+  });
+}
+function p35BuyHp(t) {                             // the next tier of t ('w' | 'p' | 'a'); a tier 2 row needs tier 1 (it is the next one)
+  if (!P35_HP_PRICE[t] || !p35Gate()) return false;
+  const hp = P35().hp, n = (hp[t] | 0) + 1; if (n > 2) return false;
+  const price = P35_HP_PRICE[t][n - 1];
+  if (save.coins < price) { toast('Not enough ' + ico('coin', 13)); return false; }
+  save.coins -= price; hp[t] = n; p3bLog('hardpoint', t + n, 'shop');
+  let msg = t === 'a' ? 'ability slot ' + (n + 1) : (4 + n) + (t === 'w' ? ' weapon' : ' passive') + ' slots in every run';
+  if (t === 'a') {                                 // the new slot fills itself like an unlock does (4.1): the best unequipped ability
+    const eq = P35().abil.eq, act = eq.slice(0, n);
+    let k = eq[n];
+    if (!k || !p35AbilUnlocked(k) || act.includes(k)) {
+      k = null; for (const x of P35_ABIL_KEYS) if (p35AbilUnlocked(x) && !act.includes(x) && (!k || p35AbilLv(x) > p35AbilLv(k))) k = x;
+      eq[n] = k;
+    }
+    for (let j = n + 1; j < 3; j++) if (k && eq[j] === k) eq[j] = null;
+    msg += k ? ' · <b>' + WEAPONS[k].name + '</b> equipped' : ': equip it in Loadout';
+  }
+  persist(); refreshWallet(); SFX.buy();
+  toast(ico(P35_HP_ICON[t], 15) + ' Hardpoints · ' + msg, 1900);
+  p3bShopRefresh(); return true;
+}
+function p35CapLine(live) {                        // 7.6 #capLine under Combat Stats. Shown once B's caps act in runs (p35bCaps);
+  const el = $('capLine'); if (!el) return;        // B may draw its own text with p35bCapLine(live)
+  if (typeof p35bCapLine === 'function') { const h = p35bCapLine(live); el.hidden = !h; el.innerHTML = h || ''; return; }
+  if (typeof p35bCaps !== 'function') { el.hidden = true; return; }
+  const hp = P35().hp, pure = live ? G.metaOn === false : save.useMeta === false, a = p35Slots(), pl = live && G.player;
+  const w = pl && pl.slotCap ? pl.slotCap : Math.max(3, (pure ? 4 : 4 + (hp.w | 0)) + ((p3Rule(save.ship) || {}).slotDelta | 0));
+  const ps = pl && pl.pCap ? pl.pCap : pure ? 4 : 4 + (hp.p | 0);
+  el.hidden = false;
+  el.innerHTML = `Every run: ${w} weapons · ${ps} passives · ${pure ? 'abilities off' : a + (a === 1 ? ' ability' : ' abilities')} (Hardpoints in Upgrades)`;
+}
+
+// ---- 9.2 / 14.1 step 8: the Starlight paint slot (the Supporter Pack's former 150 gems). The Phase 3 generation loop has
+// run before this region loads, so each ship's '.sup' paint is registered here explicitly; the call sits before p3bNorm
+// (a hoisted function: it reads only Phase 3 tables), which would otherwise reset a selected Starlight paint to base.
+// A ship added later registers its own '.sup' paint the same way (Phase 4.4 grants it to Supporter owners).
+function p35PaintsRegister() {
+  const S = P3_PAINT_SLOTS.sup = P3_PAINT_SLOTS.sup || { name: 'Starlight', hex: {} };
+  for (const ship in SHIPS) {
+    if (!S.hex[ship]) S.hex[ship] = '#8fa8ff';
+    const id = ship + '.sup';
+    if (!P3_PAINTS[id]) P3_PAINTS[id] = { id, ship, slot: 'sup', name: S.name, hex: S.hex[ship] };
+  }
+  if (P3_PAINT_ORDER.indexOf('sup') < 0) P3_PAINT_ORDER.push('sup');
+}
+p35PaintsRegister();
+
+// ---- 9.5 the one-time notice #p35Notice: on the first menu after the 2.2 update, for saves with runs >= 1 (the data is
+// written by p35Migrate). "Got it" (or Escape / back) sets notice.shown = 1; the data stays for NOVA.p35.check().
+const P35_KEPT_NAME = { ff1: 'Fast Forward 1.33×', ff2: 'Fast Forward 1.33× and 1.67×', x2: '×2 Coins', adfree: 'Ad-Free Pass',
+  sup: 'Supporter badge + the Starlight paints' };
+function p35NoticeHtml(n) {
+  const g = n.gems | 0, ships = n.ships && typeof n.ships === 'object' ? n.ships : {}, gf = n.gf || {};
+  const sk = Object.keys(ships).filter(k => SHIPS[k] && (ships[k] | 0) > 0), conv = g > 0 || sk.length > 0;
+  const plus = (v) => `<b>+${commas(v)} ${ico('coin', 13)}</b>`;
+  let body = '';
+  if (conv) {                                      // the first block: only for a save that had gems or a gem ship
+    const kept = (Array.isArray(n.kept) ? n.kept : []).map(k => P35_KEPT_NAME[k]).filter(Boolean);
+    body += `<p class="p35n-lead">NOVA no longer has a premium currency. Everything in the game is earned by playing. Real money only buys passes, speed and ×2 Coins: never ships, weapons or power.</p>`
+      + `<p>Your gems became coins (1 gem = ${P35_R}):</p><ul>`
+      + (g > 0 ? `<li><span>Gem balance · ${commas(g)} gems</span>${plus(g * P35_R)}</li>` : '')
+      + ((n.earlier | 0) > 0 ? `<li class="p35n-sub"><span>of which earlier refunds · ${commas(n.earlier | 0)} gems</span>${plus((n.earlier | 0) * P35_R)}</li>` : '')
+      + sk.map(k => `<li><span>Spent on the ${SHIPS[k].name} · ${commas(ships[k] | 0)} gems<small>(the ${SHIPS[k].name} stays yours)</small></span>${plus((ships[k] | 0) * P35_R)}</li>`).join('')
+      + `</ul><p class="sn-total"><span>Total</span>${plus(n.credit | 0)}</p>`
+      + (kept.length ? `<p class="sn-kept">Kept: ${kept.join(', ')}.</p>` : '');
+  }
+  body += `<h3 class="p35n-new">Also new in 2.2</h3><ul class="p35n-list">`
+    + `<li>Ultimates are now abilities: equip them in Loadout. Your unlocks and variants are kept.</li>`
+    + `<li>Ships bring weapons to your level-ups.${gf.pool && gf.caps ? ' You keep all ' + P35_WEAPONS.length + ' weapons and 6 weapon + 6 passive slots.' : ''}</li></ul>`;
+  return { title: conv ? ico('coin', 22) + ' No more gems' : ico('tempest', 22) + ' Build identity update', body };
+}
+function p35ShowNotice(force) {                    // → true when shown; force (tests, shot.js) ignores shown and the menu wait
+  const n = P35().notice;
+  if (!n || typeof n !== 'object' || (!force && (n.shown || !p35Ok()))) return false;
+  const el = $('p35Notice'), t = $('p35NoticeTitle'), body = $('p35NoticeBody'); if (!el || !t || !body) return false;
+  if (!force && G.state !== 'menu') { setTimeout(() => { try { p35ShowNotice(); } catch (_) {} }, 2000); return false; }   // a run is up: after it
+  const h = p35NoticeHtml(n); t.innerHTML = h.title; body.innerHTML = h.body;
+  show('p35Notice'); el.scrollTop = 0; return true;
+}
+function p35NoticeDone() { const n = P35().notice; if (n && typeof n === 'object' && !n.shown && p35Ok()) { n.shown = 1; persist(); } }
+(function p35NoticeWire() {                        // the [data-close] wiring (boot) hides the sheet; this listener records the dismissal
+  const b = $('p35NoticeOk'); if (b) b.addEventListener('click', p35NoticeDone);
+})();
+
+// ---- 9.3 the Store: Free coins · Supply Crates (unchanged) · Fast Forward (coins, or the pack) · Passes and boosts.
+// One currency, coins, earned by playing. Money buys only the passes, the Fast Forward Pack and ×2 Coins (all simulated).
+const P35_FF_PRICE = [40000, 120000];             // Fast Forward 1.33× / 1.67× in coins (1.67× needs 1.33×)
+const P35_BOOSTS = [
+  { key:'coinDoubler', usd:2.99, icon:'coin', name:'×2 Coins, forever',
+    desc:'Double all coins earned. Economy only, no combat power. Switch it off in Loadout for clean runs.' },
+  { key:'ffPack', usd:2.99, icon:'fastforward', name:'Fast Forward Pack',
+    desc:'Both speeds above real time: 1.33× and 1.67×. Faster is harder, not stronger. Real time stays free.' },
+];
+function p35GrantSupporterPaints() { let n = 0; for (const ship in SHIPS) if (grantUnlock('paint', ship + '.sup', 'supporter')) n++; return n; }
+function p35BuyFF(t) {                             // Fast Forward tier t (1 = 1.33×, 2 = 1.67×) for coins
+  const sp = save.p2w.speedPlus | 0, price = P35_FF_PRICE[t - 1];
+  if (sp >= t || (t === 2 && sp < 1) || save.coins < price) return false;
+  save.coins -= price; save.p2w.speedPlus = t;
+  save.speedSel = speedTopOwned(); updateSpeedBtn();          // the new top speed is selected, as before
+  persist(); refreshWallet(); SFX.buy();
+  toast(ico('fastforward', 14) + ' Fast Forward ' + (t === 1 ? '1.33×' : '1.67×') + ' unlocked', 1600);
+  return true;
+}
+function p35BuyMoney(d) {                          // a simulated real-money product (9.3); Phase 4.1 wires the provider layer
+  simulatedPurchase(d.key, () => {
+    if (d.key === 'adFree') save.adFree = 1;
+    else if (d.key === 'supporter') { save.adFree = 1; save.supporter = 1; p35GrantSupporterPaints(); }
+    else if (d.key === 'coinDoubler') { save.p2w.coinDoubler = 1; applyCleanRuleText(); }
+    else if (d.key === 'ffPack') { save.p2w.speedPlus = Math.max(save.p2w.speedPlus | 0, 2); save.speedSel = speedTopOwned(); updateSpeedBtn(); }
+    persist(); refreshWallet(); updateSupporterBadge(); SFX.legend(); p35RenderStore();
+    toast(d.name + ' unlocked &nbsp;<span style="opacity:.6">(simulated)</span>', 1800);
+  });
+}
+function p35StoreOwned(key) {
+  const p = save.p2w || {};
+  return key === 'adFree' ? !!(save.adFree || save.supporter) : key === 'supporter' ? !!save.supporter
+    : key === 'coinDoubler' ? !!p.coinDoubler : key === 'ffPack' ? (p.speedPlus | 0) >= 2 : false;
+}
+function p35RenderStore() {                        // renderP2W / renderIAP delegate here (the menu Store button calls both)
+  const noAds = !!(save.adFree || save.supporter), row = (id, ic, h, body, btn) =>
+    `<div class="shop-item"${id ? ` id="${id}"` : ''}><div class="ic">${ico(ic, 26)}</div><div class="info"><h4>${h}</h4>${body}</div>${btn}</div>`;
+  const free = $('p35Free');
+  if (free) {
+    const left = p35AdLeft();
+    free.innerHTML = row('', 'ad', 'Free Coins <span class="lvltag">' + left + '/' + P35_AD_PER_DAY + ' today</span>',
+      `<p>${noAds ? 'Tap for' : 'Watch a short ad for'} ${ico('coin', 13)} ${commas(p35Coins(P35_AD_GE))}. Resets at midnight.</p>`,
+      left > 0 ? '<button data-p35ad>FREE</button>' : '<button disabled>Tomorrow</button>');
+    const b = free.querySelector('[data-p35ad]'); if (b) b.onclick = () => p35ClaimAd(p35RenderStore);
+  }
+  const ff = $('p2wList');
+  if (ff) {
+    const sp = save.p2w.speedPlus | 0, txt = ['Adds 1.33×, a speed above real time. Real time (1×) and Calm 0.67× / 0.33× are always free; switch with the in-run speed button.',
+      'Adds 1.67× on top of 1.33×. Faster is harder, not stronger.'];
+    ff.innerHTML = [1, 2].map(t => {
+      const owned = sp >= t, price = P35_FF_PRICE[t - 1], needs = t === 2 && sp < 1, armed = !owned && p3bArmed('ff:' + t);
+      const btn = owned ? '<button disabled>OWNED</button>' : needs ? `<button disabled>${ico('lock', 13)} 1.33× first</button>`
+        : `<button data-p35ff="${t}" class="coincost${armed ? ' armed' : ''}" ${save.coins >= price ? '' : 'disabled'}>${armed ? '<small>Tap again</small>' : ''}${ico('coin', 14)} ${commas(price)}</button>`;
+      return row('', 'fastforward', 'Fast Forward ' + (t === 1 ? '1.33×' : '1.67×') + (owned ? ' <span class="lvltag">OWNED</span>' : ''),
+        `<p>${txt[t - 1]}</p>` + (owned || p35StoreOwned('ffPack') ? '' : '<button type="button" class="p35-link" data-p35pack>or get both in the Fast Forward Pack</button>'), btn);
+    }).join('') + `<p class="retired-note">${ico('lock', 13)} <b>Retired:</b> ${RETIRED_P2W.join(', ')}. Combat power is no longer sold; earlier purchases were refunded at full price (now in coins).</p>`;
+    ff.querySelectorAll('[data-p35ff]').forEach(b => b.onclick = () => {
+      const t = +b.dataset.p35ff;
+      if (P35_FF_PRICE[t - 1] >= P35_ARM_MIN) p3bArmTap('ff:' + t, () => { p35BuyFF(t); p35RenderStore(); }, p35RenderStore);
+      else if (p35BuyFF(t)) p35RenderStore();
+    });
+    ff.querySelectorAll('[data-p35pack]').forEach(b => b.onclick = () => {
+      const el = $('p35pack'); if (!el) return;
+      el.scrollIntoView({ block: 'center', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+      el.classList.remove('p35-flash'); void el.offsetWidth; el.classList.add('p35-flash');
+    });
+  }
+  const pass = $('iapList');
+  if (pass) {
+    pass.innerHTML = PASS_DEFS.concat(P35_BOOSTS).map(d => {
+      const owned = p35StoreOwned(d.key), upg = d.key === 'supporter' && !owned && !!save.adFree && d.upgUsd != null;
+      return row(d.key === 'ffPack' ? 'p35pack' : '', d.icon, d.name + (owned ? ' <span class="lvltag">OWNED</span>' : ''), `<p>${upg ? d.upgDesc : d.desc}</p>`,
+        `<button class="coincost" data-p35buy="${d.key}" ${owned ? 'disabled' : ''}>${owned ? 'OWNED' : usd(upg ? d.upgUsd : d.usd)}</button>`);
+    }).join('');
+    pass.querySelectorAll('[data-p35buy]').forEach(b => b.onclick = () => { const d = PASS_DEFS.concat(P35_BOOSTS).find(x => x.key === b.dataset.p35buy); if (d && !p35StoreOwned(d.key)) p35BuyMoney(d); });
+  }
+  refreshWallet();
+}
+function p35Give(kind, id) {                       // NOVA.p35.give (11, tests and bot profiles): 'ship' | 'ability' | 'hp' ('w'|'p'|'a') | 'pool' (key or 'all')
+  const P = P35();
+  if (kind === 'ship' && SHIPS[id] && !save.ships.includes(id)) save.ships.push(id);
+  else if (kind === 'ability' && P35_ABIL[id] && !save.unlockedWeapons.includes(id)) { save.unlockedWeapons.push(id); p35OnAbilityUnlock(id); }
+  else if (kind === 'hp' && /^[wpa]$/.test(id)) P.hp[id] = Math.min(2, (P.hp[id] | 0) + 1);
+  else if (kind === 'pool') for (const k of (id === 'all' ? P35_WEAPONS : [id])) { if (P35_WEAPONS.includes(k) && !P.pool.includes(k)) P.pool.push(k); }
+  if (p35Ok()) persist();
+  return p35State();
+}
+function p35SetLevel(k, L) {                       // NOVA.p35.level (tests): sets an unlocked ability's level 1-10
+  if (!p35AbilUnlocked(k)) return null;
+  P35().abil.lv[k] = clamp(L | 0 || 1, 1, P35_ABIL_MAX); if (p35Ok()) persist();
+  return P35().abil.lv[k];
+}
+function novaPhase35Exports() {
+  if (!window.NOVA) return;
+  NOVA.p35 = {
+    state: p35State, check: p35Check, backup: p35Backup,
+    tables: () => ({ R: P35_R, GE_K: P35_GE_K, GE_FLOOR: P35_GE_FLOOR, REF_MIN: P35_REF_MIN, REF_MAX: P35_REF_MAX,
+      AD_PER_DAY: P35_AD_PER_DAY, AD_GE: P35_AD_GE, LOGIN_GE: LOGIN_REWARDS.map(r => Object.assign({}, r)), FIRST_CLEAR_GE: FIRST_CLEAR.ge, FIRST_CLEAR_MIN: FIRST_CLEAR.min,
+      SHIP_PRICE: Object.keys(SHIPS).reduce((o, k) => { o[k] = SHIPS[k].cost | 0; return o; }, {}), FF_PRICE: P35_FF_PRICE.slice(), ARM_MIN: P35_ARM_MIN,
+      SHIP_WEAPONS: JSON.parse(JSON.stringify(P35_SHIP_WEAPONS)), ABIL: JSON.parse(JSON.stringify(P35_ABIL)), ABIL_COST: p35AbilCost,
+      ABIL_DMG_K: P35_ABIL_DMG_K, ABIL_MAX: P35_ABIL_MAX, TUNE: Object.assign({}, P35_TUNE), SLOT_PRICE: P35_SLOT_PRICE.slice(),
+      HP_PRICE: JSON.parse(JSON.stringify(P35_HP_PRICE)) }),
+    coins: (ge, min) => p35Coins(ge, min), adLeft: p35AdLeft, claimAd: p35ClaimAd, onRunLogged: p35OnRunLogged,
+    renderStore: p35RenderStore, buyFF: p35BuyFF, FF_PRICE: P35_FF_PRICE, BOOSTS: P35_BOOSTS, ARM_MIN: P35_ARM_MIN,
+    inPool: (k) => p35InPool(k), pool: () => p35PoolKeys(), SHIP_WEAPONS: P35_SHIP_WEAPONS,
+    give: p35Give, equip: (slot, k) => p35Equip(slot, k == null ? null : k), level: p35SetLevel,
+    abil: () => (G.player && G.player.abil && G.state !== 'menu') ? G.player.abil
+      : P35().abil.eq.slice(0, p35Slots()).filter(p35AbilUnlocked).map(k => ({ key: k, abil: p35AbilLv(k), level: p35Fl(k, p35AbilLv(k)) })),
+    abilCd: (k, L, fr) => p35AbilCd({ key: k, abil: L | 0 || 1 }, { fireRateMult: fr || 1 }), abilStats: p35AbilStats,
+    openPick: p35OpenPick, renderAbilities: p35RenderAbilities, off: false,
+    buyHp: p35BuyHp, renderHardpoints: p35RenderHardpoints, hp: () => Object.assign({}, P35().hp),
+    showNotice: (force) => p35ShowNotice(!!force), noticeHtml: (n) => p35NoticeHtml(n || P35().notice || {}),
+    setRef: (n) => { const P = P35(); P.ref = p35Int(n, P35_REF_MIN, P35_REF_MAX); if (p35Ok()) persist(); return P.ref; },
+    migrate: (obj, log) => {                       // dry run on a plain object (saves.js): storage untouched
+      const o = obj && typeof obj === 'object' ? obj : save;
+      if (o.p35v === 1) { const c = JSON.parse(JSON.stringify(o)), c0 = +o.coins || 0; p35Repair(c); return { save: c, credits: { gems: (+c.coins || 0) - c0, ships: {}, earlier: 0, total: (+c.coins || 0) - c0 }, notice: null }; }
+      return p35Migrate(o, { log: Array.isArray(log) ? log : rlRead(), today: todayStr(), failAt: NOVA.p35 && NOVA.p35.__failAt });
+    },
+    __failAt: null,
+  };
+}
+p35Norm();
+setTimeout(() => { try { p35ShowNotice(); } catch (_) {} }, 1500);   // 9.5: the first menu after the update (the v2 store notice's slot)
+// ===== end PHASE 3.5 · A =====
 
 // ================================================================== wire up
 $('playBtn').onclick    = () => { startRun(); };
@@ -11303,7 +12043,6 @@ $('pauseGoalsBtn').onclick = () => { renderGoals(); show('goals'); };
 // surrender counts as a DEFEAT (run is banked) instead of a cold quit
 $('quitBtn').onclick    = () => { gameOver(); };
 // level-up action row + cache screen: wired in PHASE 2 · A (p2Wire)
-$('reviveBtn').onclick  = () => doRevive(false);
 $('claimBtn').onclick   = () => {
   const msg = finalizeRun(); G.state='menu'; hideToast(); hide('gameover'); refreshWallet(); show('menu'); expMenuRefresh();
   if (msg) toast(msg, 2400);                     // after show('menu'): the toast sits on the menu, not under the closing results card
@@ -11383,7 +12122,7 @@ window.NOVA = {
   projCount, baseProj, applyCard,
   QUEST_FIELDS, CHAL_POOL, WEAPONS, SHIPS, LOGIN_REWARDS,
   MASTERY_DEFS, renderMastery, claimMastery, masteryClaimable,
-  loginDayIndex, claimDaily, playRewardedAd, adGemsLeft,
+  loginDayIndex, claimDaily, playRewardedAd, adGemsLeft: () => 0,   // Phase 3.5: gems are gone (Free Coins: NOVA.p35.adLeft); alias kept one version
   // deterministic frame-stepping for headless tests / balance sims
   step: (dt = 0.016, n = 1) => { for (let i = 0; i < n; i++) update(dt); },
   render, bossKeysFor,
@@ -11393,11 +12132,12 @@ novaPhase1aExports();
 novaPhase2AExports();
 novaPhase3AExports();
 if (typeof novaPhase3BExports === 'function') novaPhase3BExports();
+if (typeof novaPhase35Exports === 'function') novaPhase35Exports();
 // store-pivot debug/test handles (Phase 0 B) — separate from the NOVA literal on purpose
 Object.assign(window.NOVA, {
   migrateSave, SAVE_KEY, SAVE_KEY_V1, SAVE_BACKUP_KEY, SPEEDS, gameSpeedMult, curSpeedIdx, cycleGameSpeed, speedTopOwned, COIN_YIELD,
-  P2W_DEFS, IAP_DEFS, PASS_DEFS, iapBonusPct, gemUsd, doPull, crateOdds, grantCrateKeys, KEY_SOURCES, renderCrate,
-  gemRevivesLeft, adRevivesLeft, REVIVE_CAP, isCleanLoadout, paidCombatBoostsActive, showStoreNotice, renderP2W, renderIAP,
+  PASS_DEFS, doPull, crateOdds, grantCrateKeys, KEY_SOURCES, renderCrate,
+  adRevivesLeft, REVIVE_CAP, isCleanLoadout, paidCombatBoostsActive, showStoreNotice, renderP2W, renderIAP,
 });
 // Phase 1a B handles (sector boss patterns 1.2, music 1.6, auto quality 1.7) - separate from the literal on purpose
 Object.assign(window.NOVA, {
