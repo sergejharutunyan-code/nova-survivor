@@ -2475,7 +2475,7 @@ function cardPool(p) {
   }
   // stats (amplifiers and Lethal Focus included) — only offered until their natural cap, and when eligible
   for (const s of STAT_UPS) {
-    if ((p.statLvl[s.key]||0) < s.max && (!s.req || s.req(p)) && (!s.gated || isUnlocked('card', s.key)) && !B.has('st.' + s.key)) pool.push({ kind:'stat', key:s.key, weight: s.weight || 2 });
+    if ((p.statLvl[s.key]||0) < s.max && (!s.req || s.req(p)) && (!s.gated || isUnlocked('card', s.key)) && !B.has('st.' + s.key) && (typeof p35bPassOk !== 'function' || p35bPassOk(p, s.key))) pool.push({ kind:'stat', key:s.key, weight: s.weight || 2 });
   }
   // OVERCHARGE — unlocked once ANY gun (Blaster, Scatter, Swarm) is fully upgraded; multiplies projectiles 1 → 2.5
   if (p.projMult < 2.5 && !B.has('oc') && p.weapons.some(w => GUN_KEYS.includes(w.key) && w.level >= WEAPONS[w.key].max))
@@ -2545,6 +2545,7 @@ function renderCards() {
     else if (c.kind === 'heal')  { icon='heartplus'; title='Repair Kit'; desc='Instantly restore 35% HP'; tag='RECOVER'; }
     else if (c.kind === 'coins') { icon='coin'; title='Windfall'; desc='+' + p2CoinUnit() + ' coins for this run'; tag='BONUS'; }
     else { const s=STAT_UPS.find(x=>x.key===c.key); if (!s) return; const lv=(p.statLvl[c.key]||0), n=p3StatStep(p,s); icon=s.icon; title=s.title; desc=s.desc; tag='UPGRADE '+(lv+1)+(n>1?'-'+(lv+n):'')+'/'+s.max+(n>1?' · ×'+n:''); if (s.amp || s.key === 'critdmg') kind='amp'; if (s.tags && !c.tags) c.tags = s.tags; }
+    if (typeof p35bTag === 'function') tag = p35bTag(c, tag);   // Phase 3.5 · B4: NEW PASSIVE · / NEW WEAPON · LAST SLOT
     if (c === G.lockShown) { kind = 'locked'; tag = 'LOCKED · ' + tag; }
     const lockedNext = G.locked && cardId(G.locked) === cardId(c);
     const chips = (c.tags || []).map(t => `<i class="tag-chip">${t}</i>`).join('') + (lockedNext ? `<i class="tag-chip lock-chip">${ico('lock',10)} NEXT LEVEL-UP</i>` : '');
@@ -4138,6 +4139,7 @@ function p2UpdateLuUi() {
   } else {
     if (tt) tt.textContent = 'LEVEL UP!';
     if (sub) sub.textContent = G.pendingLevels > 1 ? 'Choose your power · ' + G.pendingLevels + ' upgrades queued' : 'Choose your power';
+    if (sub && typeof p35bSlotLine === 'function') sub.innerHTML = p35bSlotLine(G.pendingLevels);   // Phase 3.5 · B5: the run's slots
   }
   if (acts) acts.classList.toggle('hidden', fork);
   const btn = (id, n, can, on) => { const b = $(id); if (!b) return; b.disabled = !can; b.classList.toggle('on', !!on); };
@@ -6830,6 +6832,24 @@ function p35bCapLine(live) {                       // A's p35CapLine draws this 
   return `${pl ? 'This run' : 'Every run'}: ${c.w} weapons · ${c.p} passives · ${pure ? 'abilities off' : a + (a === 1 ? ' ability' : ' abilities')} (Hardpoints in Upgrades)`;
 }
 
+// ---- 7.1 / 7.6 the passive gate (cardPool B1), the level-up slot line (B5) and the card tags (B4)
+function p35bPassOk(p, key) {                      // a stat card for a passive you don't hold needs a free passive slot
+  if (!p || !p.pCap || (p.statLvl[key] | 0) > 0) return true;
+  return p35bPassCount(p) < p.pCap;
+}
+function p35bSlotLine(queued) {                    // #luSub during a run: "Weapons 3/4 · Passives 4/4 · full" (+ " · 2 upgrades queued")
+  const p = G.player; if (!p || !p.pCap) return queued > 1 ? 'Choose your power · ' + queued + ' upgrades queued' : 'Choose your power';
+  const chip = (t, n, cap) => n >= cap ? `<b class="p35b-full">${t} ${n}/${cap} · full</b>` : `${t} ${n}/${cap}`;
+  return `<span class="p35b-slots">${chip('Weapons', p.weapons.length, p.slotCap || 6)} · ${chip('Passives', p35bPassCount(p), p.pCap)}</span>` +
+    (queued > 1 ? ` <span class="p35b-q">· ${queued} upgrades queued</span>` : '');
+}
+function p35bTag(c, tag) {                         // the slot a card takes: a new passive, or a new weapon into the last free slot
+  const p = G.player; if (!c || !p || !p.pCap) return tag;
+  if (c.kind === 'stat' && !((p.statLvl[c.key] | 0) > 0)) return 'NEW\u00a0PASSIVE · ' + tag.replace(/ /g, '\u00a0');   // wraps only after the prefix
+  if (c.kind === 'wnew' && WEAPONS[c.key] && !WEAPONS[c.key].unique && p.weapons.length + 1 >= (p.slotCap || 6)) return 'NEW WEAPON · LAST SLOT';
+  return tag;
+}
+
 // ---- 7.5 the ship rule and the module that move the weapon cap (B7 region patches)
 delete SHIP_RULES.reaper.slotCap;                  // One Gun Short: the Hardpoints cap − 1 (3 at base, 5 at full); passives unchanged
 SHIP_RULES.reaper.slotDelta = -1;
@@ -6845,6 +6865,8 @@ function p35bExports() {
   NOVA.p35b = {
     caps: (p) => p35bCapsInfo(p),
     passives: (p) => p35bPassives(p || G.player),
+    slotLine: () => p35bSlotLine(G.pendingLevels | 0).replace(/<[^>]+>/g, ''),
+    hand: (cards) => { if (G.state !== 'levelup' || !Array.isArray(cards)) return false; G.pendingCards = cards; renderCards(); return true; },   // tests, shot.js
     tables: () => ({ CAP: Object.assign({}, P35B_CAP), CAP_WEEKLY: P35B_CAP_WEEKLY, CAP_MIN_W: P35B_CAP_MIN_W }),
   };
 }

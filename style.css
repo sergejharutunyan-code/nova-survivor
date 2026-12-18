@@ -1189,3 +1189,10 @@ h2 .go-sub{display:block;font-size:.46em;letter-spacing:.2em;color:var(--dim);fo
 .store-notice.p35n .p35n-list{list-style:disc;padding-left:18px;gap:6px;}
 .store-notice.p35n .p35n-list li{display:list-item;background:none;border:0;padding:0;color:var(--dim);}
 .store-notice.p35n .p35n-new:first-child{margin-top:0;padding-top:0;border-top:0;}
+
+/* =====================================================================
+   PHASE 3.5 · B — per-run caps (level-up slot line), late cards, the pause build strip, the Build view and Combos
+   ===================================================================== */
+#luSub .p35b-slots{white-space:nowrap;}
+#luSub .p35b-full{color:var(--amber);font-weight:700;}
+#luSub .p35b-q{white-space:nowrap;}
