@@ -8,6 +8,7 @@
 // coins per 10.5), the pre-2.2 backup equals the pre-boot raw string, boot 2 changes nothing, a failure injected at the
 // credits step leaves the save untouched and the next boot credits exactly once, and a 2.1 downgrade's gems: 25 is
 // converted quietly. The fixtures keep their gems: they are old saves.
+// Phase 3.5 · B (14.2): NOVA.p35b.caps() on each fixture's menu (weapon / passive caps, pool) after both boots (EXP35B).
 'use strict';
 const { chromium } = require('playwright');
 const path = require('path');
@@ -193,6 +194,22 @@ const EXP35 = {   // coins after boot 1; pool size; hp w/p/a; equipped abilities
                notice: { gems: 150, ships: {}, credit: 18000, earlier: 0, kept: ['adfree', 'sup'] } },
 };
 const fxRaw = (fx) => fx.store[KEY] ? JSON.stringify(fx.store[KEY]) : fx.store[KEY_V1] ? JSON.stringify(fx.store[KEY_V1]) : null;
+// ---- Phase 3.5 · B (spec 14.2): NOVA.p35b.caps() on the menu = what the next run starts with. Weapon cap 4 + hp.w (+ the ship
+// rule's slotDelta: Reaper −1), passive cap 4 + hp.p; pool = weapons in the account's pool (fresh: Vanguard's 3, else grandfathered 7).
+const EXP35B = {   // [w, p, pool] per fixture after migration (10.5): ship, hp w/p
+  fresh:     [4, 4, 3],   // vanguard, hp 0/0
+  p2mid:     [6, 6, 7],   // bastion, hp 2/2
+  p1a:       [5, 6, 7],   // reaper (slotDelta −1), hp 2/2
+  v1:        [6, 6, 7],   // vanguard, hp 2/2
+  sovereign: [6, 6, 7],   // sovereign, hp 2/2
+  veteran:   [6, 6, 7],   // specter, hp 2/2
+  sup:       [6, 6, 7],   // vanguard, hp 2/2
+};
+function checkP35B(fx, info, fail) {
+  const X = EXP35B[fx.name], c = info.p35b; if (!X) { fail('no Phase 3.5 · B expectations for ' + fx.name); return; }
+  if (!c) { fail('NOVA.p35b missing'); return; }
+  if (c.w !== X[0] || c.p !== X[1] || c.pool !== X[2] || c.poolLeft !== X[2] || c.wHeld !== 0 || c.pHeld !== 0) fail('p35b.caps ' + JSON.stringify(c) + ' want w/p/pool ' + X.join('/'));
+}
 function checkP35(fx, s, info, fail) {
   const X = EXP35[fx.name]; if (!X) { fail('no Phase 3.5 expectations for ' + fx.name); return; }
   const P = s.p35 || {}, raw = fxRaw(fx), b = raw ? JSON.parse(raw) : null, I = info.p35;
@@ -377,6 +394,7 @@ const SNAP = ([bkKey, src, boot]) => Object.assign({ save: JSON.parse(JSON.strin
           const st = JSON.stringify(Object.assign({}, localStorage)), d = NOVA.p35.migrate(src, []);
           return { coins: d.save.coins, total: d.credits.total, p35v: d.save.p35v, untouched: JSON.stringify(Object.assign({}, localStorage)) === st };
         })() : null } : null,
+        p35b: NOVA.p35b ? NOVA.p35b.caps() : null,      // Phase 3.5 · B
         unl: Object.fromEntries(Object.keys(NOVA.SHIPS).map(k => [k, NOVA.p3 ? NOVA.p3.unlockedRung(k) : null])),
         sovMods: NOVA.SHIPS.sovereign.mods, base: NOVA.baseStats(),
         p3b: NOVA.p3b ? { mods: Object.keys(NOVA.p2.MODULES).filter(k => NOVA.p3b.isUnlocked('module', k)), claimable: NOVA.p3b.claimable(),
@@ -406,6 +424,7 @@ const SNAP = ([bkKey, src, boot]) => Object.assign({ save: JSON.parse(JSON.strin
       if (!fx.bOnly) checkA(fx, info.save, info, fail);
       for (const c of B_CHECKS) c(fx, info.save, info, fail);
       checkP35(fx, info.save, info, fail);         // Phase 3.5 · A, every fixture (veteran included)
+      checkP35B(fx, info, fail);                   // Phase 3.5 · B: NOVA.p35b.caps (14.2)
       checkNoticeUI(fx, info, i + 1, fail);
     });
     const VOL = ['daily', 'login', 'playSec'];      // volatile keys (13.1), plus p35.ad (the Free Coins counter)

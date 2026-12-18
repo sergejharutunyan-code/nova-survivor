@@ -6784,10 +6784,71 @@ function novaPhase35Exports() {
     },
     __failAt: null,
   };
+  if (typeof p35bExports === 'function') p35bExports();   // Phase 3.5 · B: NOVA.p35b (11)
 }
 p35Norm();
 setTimeout(() => { try { p35ShowNotice(); } catch (_) {} }, 1500);   // 9.5: the first menu after the update (the v2 store notice's slot)
 // ===== end PHASE 3.5 · A =====
+
+// ===== PHASE 3.5 · B =====
+// Per-run caps (Hardpoints, spec 7), late hands (Overflow and Ability Tune, 7.4), the pause build strip, the Build view and
+// the combination guide (8). Edits outside this region are one-line hooks (B1-B6, B8, B11, the lock and refill hooks).
+
+// ---- 7.1 / 7.6 per-run caps. The 4 + 4 base caps are an owner decision (12.5): the Hardpoints tiers add 0-2 to each.
+const P35B_CAP = { w: 4, p: 4 };                   // base weapon / passive caps (★ PURE runs use these: Hardpoints are coin upgrades)
+const P35B_CAP_WEEKLY = 5;                         // Phase 4.3 weekly (G.p4Lend): a fixed 5 + 5
+const P35B_CAP_MIN_W = 3;                          // a ship rule never takes the weapon cap below 3 (Twin Core keeps its own floor)
+function p35bCapsFor(rule, pure, weekly) {        // → { w, p } at run start: base + Hardpoints, then the ship rule's slotDelta
+  const hp = P35().hp || {};
+  const w = pure ? P35B_CAP.w : weekly ? P35B_CAP_WEEKLY : P35B_CAP.w + clamp(hp.w | 0, 0, 2);
+  const p = pure ? P35B_CAP.p : weekly ? P35B_CAP_WEEKLY : P35B_CAP.p + clamp(hp.p | 0, 0, 2);
+  return { w: Math.max(P35B_CAP_MIN_W, w + ((rule && rule.slotDelta) | 0)), p };
+}
+function p35bCaps(player) {                        // p35ApplyPlayer (newPlayer, after p3ApplyPlayer): the run's caps
+  const c = p35bCapsFor(p3RunRule(), G.metaOn === false, !!G.p4Lend);
+  player.slotCap = c.w; player.pCap = c.p;
+  player.p35w0 = c.w;                              // the starting weapon cap: Spare Hardpoint adds at most 1 to it
+}
+function p35bLive(p) { return !!p && p === G.player && G.state !== 'menu'; }
+function p35bPassives(p) { const sl = (p && p.statLvl) || {}; return Object.keys(sl).filter(k => sl[k] > 0); }
+function p35bPassCount(p) { return p35bPassives(p).length; }   // one slot per distinct stat card, however many stacks (7.3)
+function p35bPoolLeft(p) {                         // pool weapons a new-weapon card could still bring: not held, not banished
+  const B = p35bLive(p) && G.banished ? G.banished : null;
+  return P35_WEAPONS.filter(k => p35InPool(k) && !(p && getW(p, k)) && !(B && B.has('wn.' + k))).length;
+}
+function p35bCapsInfo(p) {                         // NOVA.p35b.caps(p?): the live run's caps, else what the next run starts with
+  p = p || (G.state !== 'menu' ? G.player : null);
+  const pool = P35_WEAPONS.filter(p35InPool).length;
+  if (p && p.pCap) return { w: p.slotCap | 0, p: p.pCap | 0, wHeld: p.weapons.length, pHeld: p35bPassCount(p), pool, poolLeft: p35bPoolLeft(p) };
+  const c = p35bCapsFor(p3Rule(save.ship), save.useMeta === false, false);
+  return { w: c.w, p: c.p, wHeld: 0, pHeld: 0, pool, poolLeft: pool };
+}
+function p35bCapLine(live) {                       // A's p35CapLine draws this under Combat Stats (#capLine, 7.6)
+  const pl = live && G.player && G.player.pCap ? G.player : null;
+  const c = pl ? { w: pl.slotCap, p: pl.pCap } : p35bCapsFor(p3Rule(save.ship), save.useMeta === false, false);
+  const pure = live ? G.metaOn === false : save.useMeta === false, a = p35Slots();
+  return `${pl ? 'This run' : 'Every run'}: ${c.w} weapons · ${c.p} passives · ${pure ? 'abilities off' : a + (a === 1 ? ' ability' : ' abilities')} (Hardpoints in Upgrades)`;
+}
+
+// ---- 7.5 the ship rule and the module that move the weapon cap (B7 region patches)
+delete SHIP_RULES.reaper.slotCap;                  // One Gun Short: the Hardpoints cap − 1 (3 at base, 5 at full); passives unchanged
+SHIP_RULES.reaper.slotDelta = -1;
+SHIP_RULES.reaper.trade = 'One weapon slot fewer.';
+Object.assign(MODULES.hardpoint, {                 // Spare Hardpoint: +1 weapon slot once per run, only with a pool weapon left to fill it
+  desc: '+1 weapon slot this run',
+  req: p => !!p && p.weapons.length >= (p.slotCap || 6) - 1 && (p.slotCap || 6) < (p.p35w0 || p.slotCap || 6) + 1 && p35bPoolLeft(p) > 0,
+  apply: p => { p.slotCap = Math.min((p.p35w0 || p.slotCap || 6) + 1, (p.slotCap || 6) + 1); p.damageMult *= 0.88; },
+});
+
+// ---- 11: NOVA.p35b (from novaPhase35Exports)
+function p35bExports() {
+  NOVA.p35b = {
+    caps: (p) => p35bCapsInfo(p),
+    passives: (p) => p35bPassives(p || G.player),
+    tables: () => ({ CAP: Object.assign({}, P35B_CAP), CAP_WEEKLY: P35B_CAP_WEEKLY, CAP_MIN_W: P35B_CAP_MIN_W }),
+  };
+}
+// ===== end PHASE 3.5 · B =====
 
 // ================================================================== wire up
 $('playBtn').onclick    = () => { startRun(); };
