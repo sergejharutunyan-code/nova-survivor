@@ -363,11 +363,29 @@
       <p class="eyebrow">Run suspended</p>
       <h2>Paused</h2>
       <div id="pauseP2" class="pause-p2"></div>
+      <div id="pauseBuild" class="pause-build"></div>
       <button id="resumeBtn" class="btn primary big"><span class="i" data-ico="play"></span> Resume</button>
+      <button id="pauseBuildBtn" class="btn"><span class="i" data-ico="book"></span> Build &amp; Combos</button>
       <button id="pauseStatsBtn" class="btn"><span class="i" data-ico="stats"></span> Stats</button>
       <button id="pauseGoalsBtn" class="btn"><span class="i" data-ico="quests"></span> Missions <span id="pauseGoalsBadge" class="badge hidden"></span></button>
       <button id="pauseSettingsBtn" class="btn"><span class="i" data-ico="gear"></span> Settings</button>
       <button id="quitBtn" class="btn danger-btn"><span class="i" data-ico="flag"></span> End Run (counts as defeat)</button>
+      </div>
+    </div>
+
+    <!-- ===== Phase 3.5 · B: run build view (Pause → Build & Combos): the build and the combination guide ===== -->
+    <div id="buildView" class="screen overlay hidden" aria-label="Run build">
+      <div class="bv-sheet">
+        <p class="eyebrow bv-eyebrow" id="bvEyebrow">Run build</p>
+        <div class="tabs bv-tabs" role="tablist" aria-label="Run build">
+          <button type="button" class="tab active" id="bvTabBuild" data-bvtab="build" role="tab" aria-selected="true" aria-controls="bvBuild">Build</button>
+          <button type="button" class="tab" id="bvTabCombos" data-bvtab="combos" role="tab" aria-selected="false" aria-controls="bvCombos">Combos</button>
+        </div>
+        <div class="bv-cols">
+          <section id="bvBuild" class="bv-pane" role="tabpanel" aria-labelledby="bvTabBuild"></section>
+          <section id="bvCombos" class="bv-pane bv-off" role="tabpanel" aria-labelledby="bvTabCombos"></section>
+        </div>
+        <button class="btn close" data-close="buildView"><span class="i" data-ico="back" data-size="16"></span> Back</button>
       </div>
     </div>
 

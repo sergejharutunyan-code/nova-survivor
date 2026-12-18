@@ -4455,6 +4455,7 @@ function p2RenderPause() {
     + (mods.length ? `<div class="p2-mods">${mods.map(k => { const m = MODULES[k]; if (!m) return '';
         return `<span class="p2-mod${k === 'phoenix' && p.phoenixUsed ? ' used' : ''}" data-rar="${m.rar}">${ico(m.icon, 14)} ${m.title}</span>`; }).join('')}</div>`
       : '<p class="p2-none">No modules yet · open caches to find them</p>');
+  if (typeof p35bRenderPause === 'function') p35bRenderPause();   // Phase 3.5 · B8: the build strip (#pauseBuild)
 }
 
 // ---- codex (Upgrades screen): evolution recipes in three hint tiers, modules found, forks tried
@@ -6813,6 +6814,7 @@ function p35bCaps(player) {                        // p35ApplyPlayer (newPlayer,
   const c = p35bCapsFor(p3RunRule(), G.metaOn === false, !!G.p4Lend);
   player.slotCap = c.w; player.pCap = c.p;
   player.p35w0 = c.w;                              // the starting weapon cap: Spare Hardpoint adds at most 1 to it
+  G.p35bTab = 'build';                             // the Build view's tab, remembered for this run (8.2)
 }
 function p35bLive(p) { return !!p && p === G.player && G.state !== 'menu'; }
 function p35bPassives(p) { const sl = (p && p.statLvl) || {}; return Object.keys(sl).filter(k => sl[k] > 0); }
@@ -6965,6 +6967,152 @@ function p35bForceLate() {                         // NOVA.p35b.forceLate (tests
   return p35bLateAll(p).map(cardId);
 }
 
+// ---- 8: the pause strip (B8), the Build view (B10, B11) and the combination guide (Combos). Read-only views of the run:
+// texts reuse EVO_RECIPES clues, STAT_UPS titles, WEAPONS evolve names and PHASE2_FORKS, at the codex's discovery tier.
+function p35bEsc(t) { return String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); }
+function p35bChips(p) {                            // "Weapons 3/4 · Passives 4/4 · Abilities 2/2" (a full weapon / passive cap in the accent)
+  const c = p35bCapsInfo(p), off = G.metaOn === false && !G.p4Lend, aCap = G.p4Lend ? 1 : p35Slots();
+  const chip = (t, n, cap) => `<span class="p35b-chip${n >= cap ? ' full' : ''}">${t} ${n}/${cap}</span>`;
+  return chip('Weapons', c.wHeld, c.w) + '<i>·</i>' + chip('Passives', c.pHeld, c.p) + '<i>·</i>' +
+    (off ? '<span class="p35b-chip">Abilities off</span>' : `<span class="p35b-chip">Abilities ${((p && p.abil) || []).length}/${aCap}</span>`);
+}
+function p35bRenderPause() {                       // #pauseBuild under #pauseP2: the slot chips and the held weapons (28 px, level badge)
+  const el = $('pauseBuild'), p = G.player; if (!el) return;
+  if (!p || !p.pCap) { el.innerHTML = ''; return; }
+  el.innerHTML = `<div class="pb-chips">${p35bChips(p)}</div><div class="pb-wpns">` + p.weapons.slice(0, 7).map(w => {
+    const d = WEAPONS[w.key];
+    return `<span class="pb-w${w.evolved ? ' evo' : ''}" title="${p35bEsc(d.name)}">${ico(d.icon, 20)}<i>${w.level}${w.evolved ? '★' : ''}</i></span>`;
+  }).join('') + '</div>';
+}
+function p35bRow(icon, name, sub, val, cls) {
+  return `<div class="bv-row${cls ? ' ' + cls : ''}"><span class="bv-ic">${ico(icon, 20)}</span><span class="bv-t"><b>${name}</b>${sub ? `<small>${sub}</small>` : ''}</span>${val ? `<span class="bv-v">${val}</span>` : ''}</div>`;
+}
+function p35bBuildHtml(p) {                        // the Build tab (8.2)
+  const c = p35bCapsInfo(p), h = [`<h3 class="bv-colh">Build</h3><div class="bv-chips">${p35bChips(p)}</div>`];
+  h.push('<p class="bv-sec">Weapons</p>');
+  for (const w of p.weapons) {
+    const d = WEAPONS[w.key], f = phase2Fork(w), notes = [];
+    if (w.evolved && d.evolve) notes.push('★ Evolved · ' + d.evolve.name);
+    else if (recipeMet(p, w.key)) notes.push('Evolution ready · open a cache');
+    if (f) notes.push('Fork · ' + f.title);
+    else if (PHASE2_FORKS[w.key] && w.level < FORK_LEVEL) notes.push('Fork at Lv ' + FORK_LEVEL);
+    h.push(p35bRow(d.icon, d.name, notes.join(' · '), 'Lv ' + w.level + '/' + d.max, w.evolved ? 'evo' : ''));
+  }
+  const free = (p.slotCap || 6) - p.weapons.length;
+  if (free > 0) h.push(`<p class="bv-free">⊕ ${free} free slot${free > 1 ? 's' : ''}${c.poolLeft ? '' : ' · buy a ship to add weapons'}</p>`);
+  if (p.projMult > 1.001) h.push(p35bRow('power', 'Overcharge', 'guns', '×' + p.projMult.toFixed(2)));
+  h.push('<p class="bv-sec">Passives</p>');
+  const ks = p35bPassives(p);
+  for (const k of ks) {
+    const st = STAT_UPS.find(x => x.key === k); if (!st) continue;
+    const of = ((p.p35of || {})[k]) | 0;
+    h.push(p35bRow(st.icon, st.title, of ? '+' + of + ' overflow' : '', (p.statLvl[k] | 0) + '/' + st.max));
+  }
+  if (!ks.length) h.push('<p class="bv-none">No passives yet · stat cards take a passive slot</p>');
+  h.push('<p class="bv-sec">Modules</p>');
+  const mods = p.mods || [];
+  h.push(mods.length ? `<div class="p2-mods bv-mods">${mods.map(k => { const m = MODULES[k]; if (!m) return '';
+    return `<span class="p2-mod${k === 'phoenix' && p.phoenixUsed ? ' used' : ''}" data-rar="${m.rar}">${ico(m.icon, 14)} ${m.title}${k === 'phoenix' && p.phoenixUsed ? ' · used' : ''}</span>`; }).join('')}</div>`
+    : '<p class="bv-none">No modules yet · open caches to find them</p>');
+  h.push('<p class="bv-sec">Abilities</p>');
+  if (G.metaOn === false && !G.p4Lend) h.push('<p class="bv-none">Abilities off (★ PURE run)</p>');
+  else if (!(p.abil || []).length) h.push('<p class="bv-none">No ability equipped · Loadout → Abilities</p>');
+  else for (const a of p.abil) {
+    const d = WEAPONS[a.key], n = p35TuneN(p, a.key), V = P3_VARIANTS[a.key], sub = [];
+    if (n) sub.push('+' + n + ' tune');
+    if (V && G.var && G.var[a.key]) sub.push(V.name);
+    sub.push('every ' + p35AbilCd(a, p).toFixed(1) + ' s');
+    h.push(p35bRow(d.icon, d.name, sub.join(' · '), 'Lv ' + (a.abil | 0)));
+  }
+  return h.join('');
+}
+function p35bGuide(p) {                            // NOVA.p35b.guide: one entry per evolution recipe, at the codex's discovery tier
+  const cx = save.codex || { maxed: [], forks: [] }, ev = (save.mastery && save.mastery.evolved) || [];
+  return Object.keys(EVO_RECIPES).filter(k => WEAPONS[k] && WEAPONS[k].evolve).map(k => {
+    const d = WEAPONS[k], r = EVO_RECIPES[k], st = STAT_UPS.find(x => x.key === r.stat) || { title: r.stat };
+    const tier = ev.includes(k) ? 2 : (cx.maxed || []).includes(k) ? 1 : 0, w = p ? getW(p, k) : null;
+    const parts = [{ name: d.name, have: w ? w.level : 0, need: d.max },
+                   { name: tier >= 1 ? st.title : '???', have: p ? (p.statLvl[r.stat] | 0) : 0, need: r.n }];
+    if (r.partner) parts.push({ name: tier >= 2 ? WEAPONS[r.partner].name : 'partner weapon', have: p && getW(p, r.partner) ? 1 : 0, need: 1 });
+    const inPool = p35InPool(k) && (!r.partner || p35InPool(r.partner));
+    const state = w && w.evolved ? 'evolved' : p && recipeMet(p, k) ? 'ready' : !inPool ? 'outpool' : w ? 'held' : 'notheld';
+    const prog = parts.reduce((a, x) => a + Math.min(1, x.have / x.need), 0) / parts.length;
+    return { k, tier, state, parts, prog: Math.round(prog * 1000) / 1000 };
+  });
+}
+function p35bComboRow(g, p) {                      // one recipe as the Combos tab draws it (8.3)
+  const d = WEAPONS[g.k], r = EVO_RECIPES[g.k], st = STAT_UPS.find(x => x.key === r.stat) || { title: r.stat }, P = g.parts;
+  const ok = (x) => x.have >= x.need ? ' ✓' : '', clue = `<small class="bv-clue">“${r.clue}”</small>`;
+  const anon = `??? · ${d.name}`;
+  let title, lines = '';
+  if (g.state === 'evolved') title = `★ ${d.evolve.name} · evolved`;
+  else if (g.state === 'ready') { title = g.tier >= 2 ? `★ ${d.evolve.name} · ready` : `${anon} · ready`; lines = '<small>Open a cache to evolve.</small>'; }
+  else {
+    title = g.tier >= 2 ? d.evolve.name : anon;
+    if (g.tier < 2) lines += clue;
+    if (g.state === 'held') {
+      const lv = `Lv ${P[0].have}/${P[0].need}${ok(P[0])}`, cat = `${st.title} ${Math.min(P[1].have, P[1].need)}/${P[1].need}${ok(P[1])}`;
+      if (g.tier >= 2) lines += `<small>${d.name} ${lv} · ${cat}${r.partner ? ` · ${P[2].name} ${P[2].have ? '✓' : '✗'}` : ''}</small>`;
+      else if (g.tier === 1) lines += `<small>${lv} · Catalyst: ${cat}${r.partner ? ` · needs a partner weapon${P[2].have ? ' ✓' : ''}` : ''}</small>`;
+      else lines += `<small>${lv} · Max this weapon to learn more.</small>`;
+    } else if (g.state === 'notheld') lines += '<small>Not in this build</small>';
+    else lines += [g.k, r.partner].filter(x => x && WEAPONS[x] && !p35InPool(x)).map(x => {
+      const sh = p35ShipOf(x); return sh ? `<small class="p35-pool">Needs the <b>${SHIPS[sh].name}</b>: buy it in the Hangar to add the ${WEAPONS[x].name}.</small>` : '';
+    }).join('');
+  }
+  const cls = 'bv-combo s-' + g.state + (g.state === 'notheld' || g.state === 'outpool' ? ' dim' : '');
+  return `<div class="${cls}"><span class="bv-ic${g.tier < 2 && g.state !== 'evolved' ? ' evo-sil' : ''}">${ico(d.icon, 20)}</span><span class="bv-t"><b>${title}</b>${lines}</span></div>`;
+}
+function p35bCombosHtml(p) {                       // the Combos tab: evolutions (ready → held by progress → in pool → not in pool), then forks / Overcharge / amps
+  const G2 = p35bGuide(p), rank = { ready: 0, evolved: 1, held: 2, notheld: 3, outpool: 4 };
+  G2.sort((a, b) => (rank[a.state] - rank[b.state]) || (b.prog - a.prog));
+  const main = G2.filter(g => g.state !== 'outpool'), out = G2.filter(g => g.state === 'outpool');
+  const h = ['<h3 class="bv-colh">Combos</h3><p class="bv-sec">Evolutions · this run</p>'];
+  h.push(main.map(g => p35bComboRow(g, p)).join(''));
+  if (out.length) h.push(`<details class="bv-out"><summary>Not in your pool (${out.length})</summary>${out.map(g => p35bComboRow(g, p)).join('')}</details>`);
+  h.push('<p class="bv-sec">Also in this run</p>');
+  const cx = save.codex || { forks: [] }, forks = p.weapons.filter(w => PHASE2_FORKS[w.key]);
+  const fk = forks.map(w => {
+    const d = WEAPONS[w.key], f = phase2Fork(w);
+    if (f) return `${d.name} ✓ ${f.title}`;
+    const known = PHASE2_FORKS[w.key].map(x => (cx.forks || []).includes(w.key + '.' + x.id) ? x.title : '???');
+    return `${d.name} (Lv ${w.level}${known.some(x => x !== '???') ? ': ' + known.join(' or ') : ''})`;
+  });
+  h.push(`<p class="bv-also">${ico('swirl', 14)} Forks at Lv ${FORK_LEVEL}: ${fk.length ? fk.join(' · ') : 'none in this build'}</p>`);
+  const guns = p.weapons.filter(w => GUN_KEYS.includes(w.key)).sort((a, b) => b.level / WEAPONS[b.key].max - a.level / WEAPONS[a.key].max);
+  const oc = p.projMult > 1.001 ? `Overcharge ×${p.projMult.toFixed(2)} taken${p.projMult >= 2.5 - 1e-9 ? ' · max' : ''}`
+    : guns.length ? `Overcharge: max a gun (${WEAPONS[guns[0].key].name} Lv ${guns[0].level}/${WEAPONS[guns[0].key].max}${guns[0].level >= WEAPONS[guns[0].key].max ? ' ✓' : ''})`
+    : 'Overcharge: max a gun (no gun in this build)';
+  h.push(`<p class="bv-also">${ico('power', 14)} ${oc}</p>`);
+  const full = p35bPassCount(p) >= (p.pCap || 99);
+  const amps = forks.map(w => { const s2 = STAT_UPS.find(x => x.amp === w.key); if (!s2) return '';
+    const n = p.statLvl[s2.key] | 0; return `${s2.title} boosts ${WEAPONS[w.key].name} (${n}/${s2.max}${!n && full ? ' · passives full' : ''})`; }).filter(Boolean);
+  h.push(`<p class="bv-also">${ico('nova', 14)} Amplifiers: ${amps.length ? amps.join(' · ') : 'none in this build'}</p>`);
+  return h.join('');
+}
+function p35bSetTab(t) {                           // Build | Combos (≥ 900 px wide: both columns, the tabs hide)
+  G.p35bTab = t === 'combos' ? 'combos' : 'build';
+  document.querySelectorAll('#buildView [data-bvtab]').forEach(b => { const on = b.dataset.bvtab === G.p35bTab; b.classList.toggle('active', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
+  const B = $('bvBuild'), C = $('bvCombos');
+  if (B) B.classList.toggle('bv-off', G.p35bTab !== 'build'); if (C) C.classList.toggle('bv-off', G.p35bTab !== 'combos');
+}
+function p35bOpenBuild(tab) {                      // #pauseBuildBtn (B11) and NOVA.p35b.openBuild: render, then show('buildView'); the run stays paused
+  const p = G.player; if (!p || !p.pCap || G.state === 'menu') return false;
+  if (G.state === 'play') pauseGame();
+  const e = $('bvEyebrow'); if (e) e.textContent = `Run build · Wave ${G.wave} · Lv ${p.level}`;
+  const B = $('bvBuild'), C = $('bvCombos');
+  if (B) B.innerHTML = p35bBuildHtml(p);
+  if (C) C.innerHTML = p35bCombosHtml(p);
+  p35bSetTab(tab || G.p35bTab || 'build');
+  show('buildView');
+  const v = $('buildView'); if (v) v.scrollTop = 0;
+  return true;
+}
+(function p35bWire() {                             // B11: the pause button and the tabs (Back: data-close, wired with the others below)
+  const b = $('pauseBuildBtn'); if (b) b.onclick = () => p35bOpenBuild();
+  document.querySelectorAll('#buildView [data-bvtab]').forEach(t => t.onclick = () => { p35bSetTab(t.dataset.bvtab); const v = $('buildView'); if (v) v.scrollTop = 0; });
+})();
+
 // ---- 7.5 the ship rule and the module that move the weapon cap (B7 region patches)
 delete SHIP_RULES.reaper.slotCap;                  // One Gun Short: the Hardpoints cap − 1 (3 at base, 5 at full); passives unchanged
 SHIP_RULES.reaper.slotDelta = -1;
@@ -6982,6 +7130,8 @@ function p35bExports() {
     passives: (p) => p35bPassives(p || G.player),
     slotLine: () => p35bSlotLine(G.pendingLevels | 0).replace(/<[^>]+>/g, ''),
     late: (p) => p35bLateAll(p || G.player),
+    openBuild: (tab) => p35bOpenBuild(tab),
+    guide: (p) => p35bGuide(p || (G.state !== 'menu' ? G.player : null)).map(g => ({ k: g.k, tier: g.tier, state: g.state, parts: g.parts })),
     forceLate: p35bForceLate,
     hand: (cards) => { if (G.state !== 'levelup' || !Array.isArray(cards)) return false; G.pendingCards = cards; renderCards(); return true; },   // tests, shot.js
     tables: () => ({ CAP: Object.assign({}, P35B_CAP), CAP_WEEKLY: P35B_CAP_WEEKLY, CAP_MIN_W: P35B_CAP_MIN_W }),
