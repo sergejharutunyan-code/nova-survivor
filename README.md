@@ -266,8 +266,23 @@ Aegis Orbs also need Aegis Shield), and the evolution is offered in the next sec
   every run. Weapon slots 4 → 5 → 6, passive slots 4 → 5 → 6 and ability slots 1 → 2 → 3; a second
   tier needs the first, rows of 5,000+ coins arm then confirm, and the notes say when your weapon
   pool or unlocked abilities can't fill the slot yet. Saves from before 2.2 keep 6 + 6 (all four
-  weapon/passive rows owned). The weapon and passive caps act in runs through the Phase 3.5 · B
-  card rules; ability slots act at once.
+  weapon/passive rows owned). Every tier acts from your next run.
+- **Per-run caps** (2.2): a run carries 4 weapons and 4 passives plus your Hardpoints tiers (★ PURE
+  runs: 4 + 4). A passive takes one slot however many times you stack it. The level-up shows your
+  slots (*Weapons 3/4 · Passives 4/4 · full*); a card that opens a new passive slot is tagged **NEW
+  PASSIVE**, and a new weapon into your last free slot **NEW WEAPON · LAST SLOT**. The Reaper carries
+  one weapon slot fewer; Twin Core takes one for the run, and Spare Hardpoint adds one (once per run,
+  when your pool still has a weapon to fill it).
+- **Late cards** (2.2): when a capped build has nothing left to deal, level-ups offer **Overflow** (a
+  maxed passive again at half value, up to half its stacks once more) and **Ability Tune** (+25%
+  damage and −8% cooldown for an equipped ability, up to 3 times; Chrono Field +0.4 s slow, Midas
+  Protocol +1.5 s rush) before Repair Kit, Supply Cache or Windfall. They can be locked and skipped,
+  not banished.
+- **Build & Combos** (2.2, pause): the pause card shows your slots and weapons at a glance. **Build &
+  Combos** opens the run's build (weapons with forks and evolutions, passives with Overflow, modules,
+  abilities with Tune) and a combination guide: this run's evolutions with their parts and what is
+  missing, at the tier you have discovered, and the recipes that need a ship you don't own yet. On a
+  wide screen both sit side by side; Escape or Android back closes it before resuming.
 - **Ships bring weapons** (2.2): level-ups deal the weapons your owned ships bring. The Vanguard
   brings the Plasma Blaster, Nova Pulse and Aegis Shield; every other ship adds its signature weapon
   (Scatter Cannon, Aegis Orbs, Homing Swarm, Rail Beam) to the runs of every ship you fly. The Hangar
@@ -322,7 +337,7 @@ After the first expedition clear, progress widens instead of inflating stats
 
 - **Ship rules.** Each ship has one rule-changing passive and a real trade-off, shown in the Hangar
   and the Loadout. Vanguard *Quartermaster*: +1 of every charge, charges cap at 7. Reaper *One Gun
-  Short*: stat cards count double, 5 weapon slots. Bastion *Bulwark Core*: orbs deal +10% damage per
+  Short*: stat cards count double, one weapon slot fewer. Bastion *Bulwark Core*: orbs deal +10% damage per
   100 max HP, all damage −15%. Specter *Keen Edge*: each 1% crit chance adds +2% crit damage,
   non-crit hits −10%. Sovereign *Decree*: 4 cards per level-up, no base Reroll or Skip, coin
   rerolls cost double.
@@ -509,7 +524,7 @@ Keep the grant inside the reward callback so closing the ad early grants nothing
 | Threat ladder: per-rung steps | `LADDER` `hpStep`, `dmgStep`, `rateStep`, `coinStep`, `xpStep`; `ladderParams()` | enemy HP ×1.14 per rung (compounding); damage +9%, spawn rate +3%, coins +15%, XP +3% per rung |
 | Threat ladder: composition | `LADDER` `affixFloor`, `escortN`, `addsFill`, `addsRamp`, `surgeK`, `surgeChance`, `bossHpK`, `bossCdK`, `twinHpK`; `RUNG_TEXT` | affixes 8 waves early from Threat 2 (16 from Threat 9); 2 Brute escorts from Threat 3; boss-wave adds while the field is under 55% of the cap, ×1.6; Elite Surge 25% elites; sector bosses HP ×1.25, cooldowns ×0.8 from Threat 8; twin-finale HP ×0.6 each |
 | Threat ladder: rewards | `LADDER` `keyFirstClear`, `paintRungs`; `p3OnClear()` | 1 Crate Key per first clear; paints at Threat 3 and 10 |
-| Ship rules | `SHIP_RULES` (`chargeStart`, `chargeCap`, `statStep`, `statOnce`, `slotCap`, `orbHpK`, `critPerCrit`, `nonCrit`, `handDelta`, `rerollK`) | Vanguard +1 each charge, cap 7 · Reaper stat cards ×2 (amplifiers, Reinforce, Nanobots once), 5 slots · Bastion orbs +10% per 100 max HP, damage ×0.85 · Specter +2% crit damage per 1% crit, non-crits ×0.9 · Sovereign +1 card, −1 Reroll and Skip, coin rerolls ×2 |
+| Ship rules | `SHIP_RULES` (`chargeStart`, `chargeCap`, `statStep`, `statOnce`, `slotDelta`, `orbHpK`, `critPerCrit`, `nonCrit`, `handDelta`, `rerollK`) | Vanguard +1 each charge, cap 7 · Reaper stat cards ×2 (amplifiers, Reinforce, Nanobots once), one weapon slot fewer (`slotDelta` −1 since 2.2; was 5 slots) · Bastion orbs +10% per 100 max HP, damage ×0.85 · Specter +2% crit damage per 1% crit, non-crits ×0.9 · Sovereign +1 card, −1 Reroll and Skip, coin rerolls ×2 |
 | Mutators | `P3_MUTATORS` `params`, `coin`; `p3bMutatorParams()` | Horde spawn rate ×1.6, HP ×0.8, coins and XP per kill ×0.625 · Glass Hull max HP ×0.5, damage ×1.25 · Elite Hunt affixes 14 waves early, elites ×2, elite coins ×1/3 · Big Game spawn rate ×0.6, HP ×1.7, damage ×1.25, coins and XP per kill ×1.6 · Wild Draft +1 card, unweighted · coin bonus +10% (Wild Draft 0) |
 | ★ PURE rule | `p3PureState()`, `p3PureNext()` | coin upgrades and relics off + clean loadout (×2 Coins off) + Wave 1 + no mutator |
 | Board | `FEATS`, `BOARD_TIERS`, `p3bFeatsMet()` | 22 feats in 4 tiers; 3 feats open the next tier |
@@ -532,6 +547,9 @@ Keep the grant inside the reward callback so closing the ad early grants nothing
 | Abilities: slots | `P35_SLOT_PRICE` (reads `P35_HP_PRICE.a`), `save.p35.hp.a` | 1 free; slot 2 6,000, slot 3 40,000 coins (Hardpoints) |
 | Hardpoints | `P35_HP_PRICE`, `save.p35.hp` (`w`, `p`, `a`, 0-2 each) | passive 1,500 / 12,000 · weapon 3,000 / 20,000 · ability 6,000 / 40,000 coins (82,500 in all; the tuner may move them ±50%) |
 | Ability Tune (late cards, Builder B) | `P35_TUNE` | +25% damage and −8% cooldown per stack, max 3; Chrono +0.4 s slow, Midas +1.5 s rush |
+| Per-run caps | `P35B_CAP`, `P35B_CAP_WEEKLY`, `P35B_CAP_MIN_W`, `p35bCapsFor()` | 4 weapons + 4 passives, plus the Hardpoints tiers (0-2 each); ★ PURE runs 4 + 4; the weekly (Phase 4) a fixed 5 + 5; a ship rule never takes the weapon cap below 3 |
+| Reaper and Spare Hardpoint (B patches) | `SHIP_RULES.reaper.slotDelta`, `MODULES.hardpoint` | Reaper one weapon slot fewer (−1: 3 at base, 5 with both weapon tiers); Spare Hardpoint +1 weapon slot once per run (max the run's starting cap + 1), damage ×0.88, only while an unused weapon is left in the pool |
+| Overflow (late cards) | `P35B_OF_K`, `P35B_OF`, `P35B_LATE_W` | a maxed passive again at 0.5× its card (tuning 0.4-0.6), up to ⌈max / 2⌉ extra stacks: Amplify +9%, Rapid Fire +7%, Thrusters ×1.06, Reinforce +15 HP, Nanobots +0.4 HP/s, Targeting Array +10%, Knockback +0.15, Magnet ×1.225, Brilliance +10%, Adrenaline +4% fire / ×1.04 speed, Lethal Focus +17.5% crit damage (non-crits −2.5%); never Multishot, Precision, amplifiers or trade-off cards. Each late card (Overflow, Ability Tune) has draw weight 2 |
 | Ship-bound weapon pool | `P35_SHIP_WEAPONS`, `p35InPool()` | Vanguard: Blaster, Nova Pulse, Aegis Shield · Reaper: Scatter · Bastion: Orbs · Specter: Swarm · Sovereign: Rail Beam |
 | Ship prices | `SHIPS` (A14 patch in the Phase 3.5 region) | Reaper 800, Bastion 2,500, Specter 24,000, Sovereign 60,000 coins |
 | Purchase confirm threshold | `P35_ARM_MIN` | coin purchases of 5,000+ arm on the first tap |

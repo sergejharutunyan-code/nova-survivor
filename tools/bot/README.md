@@ -31,7 +31,7 @@ conditions of earlier sweeps (all 7 weapons, 6 weapon and 6 passive slots once B
 | `analyze.js` | per-wave medians and economy over the runs of one tag | instant |
 | `dailies.js` | the roadmap 0.1 exit test: 30 days of daily challenges against real runs | 2-4 min |
 | `knockback.js` | knockback distance across frame rates and speed tiers (roadmap 0.4) | 10 s |
-| `soak.js` | invulnerable soak to wave N; fails on any console error, NaN, a missing run-log v3 record or (with `--purity`) a director number off its pure function | 5-20 s |
+| `soak.js` | invulnerable soak to wave N; fails on any console error, NaN, a missing run-log v3 record, (with `--purity`) a director number off its pure function or (with `--nofiller W`) a filler card dealt before wave W | 5-20 s |
 | `saves.js` | Phase 3 spec 9.6 + Phase 3.5 spec 13.1: save fixtures (new, Phase 2 mid, Phase 1a, v1, Sovereign owner, veteran, Supporter) booted twice; checks migrations (gems → coins at R = 120, exact credits, the backup, the 2.2 notice as drawn), idempotency and that nothing earned changes; the failure injection and the 2.1 downgrade; then B's actions (claim duplicate, respec math, Rack prices) | 60 s |
 | `pacing.js` | Phase 3 spec 8.3 / 9.4, Phase 3.5 spec 12.4 / 13.3: simulated new players over 20 h on a library of real bot runs; unlock timeline, gaps, ship / Hardpoint / ability-level times, the R check and the verdicts | 10 s (+ the library) |
 | `dpsbench.js` | Phase 2 spec 3.3 DPS bench: weapons/forks vs frozen grunts (crowd + single) at dt 1/60 and 1/120; fails on a >8% frame-rate gap. The ±25% fork band is informational: a frozen dense crowd overstates area weapons, so in-run kill share (`analyze.js --p2`) is the binding balance test | 10 s |
@@ -106,7 +106,7 @@ node tools/bot/batch.js p3r strong 1,2,3,4 40 --ships vanguard,bastion --rungs 2
 node tools/bot/analyze.js p3r mid,strong --summary --p3                     # per ship x rung tables + the 9.1 / 9.2 / 9.3 verdicts
 node tools/bot/soak.js --waves 60 --rung 10 --purity                       # also --ship S, --pure, --assist 0
 node tools/bot/saves.js                                                    # save fixtures (spec 9.6)
-node tools/shot.js . shots phone360                                        # 360x640 + the Phase 3 screens and layout checks (also phone, desktop)
+node tools/shot.js . shots phone360                                        # 360x640 + the Phase 3 screens and layout checks (also phone, landscape, desktop)
 ```
 
 - `bot.js --rung R` forces the rung (the unlock check is bypassed); `--pure` switches coin meta and relics off. Rung 8
@@ -214,6 +214,43 @@ node tools/bot/pacing.js                                        # --lib pace35,p
   then boots again and diffs (idempotency). `--failAt credits` injects a migration failure; the downgrade fixture is a 2.1 save
   played after 2.2 (`p35v: 1` with `gems: 25`): +3,000 coins, no notice.
 - `tools/shot.js` adds the Phase 3.5 · A screens and the gem text check (no visible "gem" anywhere but the one-time notice).
+
+### Phase 3.5 · B (per-run caps, late hands, the Build view)
+
+Spec sections 7, 8 and 12-13. A run carries `slotCap` weapons and `pCap` passives: 4 + 4 plus the Hardpoints tiers (★ PURE
+runs 4 + 4), the Reaper one weapon fewer. A passive is one slot however many stacks it holds. When the capped pool can't fill
+a hand, **late cards** are dealt before the fillers (Repair Kit, Supply Cache, Windfall): **Overflow** (`ov.<stat>` in the run
+log, a maxed passive again at half value) and **Ability Tune** (`at.<ability>`). `NOVA.p35b` has `caps()`, `passives()`,
+`late()`, `forceLate()` (fills and maxes everything: the next hand is late), `handInfo(hand)` (the 8.1 view of a hand: real
+decision, late and filler counts), `guide()` and `tables()`.
+
+```sh
+node tools/bot/soak.js --ship reaper --waves 40 --nofiller 35 --hp 0,1,0 --abil tempest:2   # the Reaper check (14.2): no filler before w35
+node tools/bot/analyze.js p35 mid35 --late                                                   # 12.3 "Late hands": filler share, rec.ex, late cards
+node tools/shot.js . shots landscape                                                         # 640x360: the whole suite, with the pause scroll check
+```
+
+- Bot valuation (spec 12.1): an Overflow card scores half its stat card; Ability Tune scores 8 for a damage ability and 4 for
+  Chrono Field and Midas Protocol. Late cards are never banished (the game refuses) and the bot doesn't lock them. A late hand
+  that scores under 20 is rerolled and under 12 skipped, as any hand. Run files' `build` adds `pCap`, `of` and `tune`.
+- `soak.js --nofiller W` (default 35) classifies every hand the card-0 pilot is dealt, with `NOVA.p35b.handInfo`: a real decision
+  (2+ cards in 2+ categories), a hand with late cards, a hand with a filler, or a single-category regular hand (three stat
+  cards, say: still a choice, not a real decision by the 8.1 metric). It fails if a hand dealt before wave W holds a filler and
+  prints the counts before / after W, the first late hand, `rec.ex`, the caps, the passives held and the Overflow / Tune stacks.
+  The Reaper check above uses `early35`'s Hardpoints and ability (the first preset that owns the Reaper); it passes on seeds
+  1-16. Without any ability (Overflow only, 3 weapons + 4 passives) 3 of seeds 1-8 deal a filler from wave 29-34: two of the
+  four passives were ones that can't overflow (Multishot, Precision) or Lethal Focus ran out (2 stacks), so fewer than three
+  distinct late cards were left (a tuning note, not a check).
+- `analyze.js --late` (spec 12.3 / 13.5), per profile and ship: clear rate, the caps, how often they are full at the end and
+  the median level / wave the last free slot was taken, `rec.ex` (median; a run that never ran out counts as above any level),
+  late cards dealt and taken per run, Overflow and Tune stacks, and the hands before wave 40 that hold a filler (a level-up's
+  `t` mapped to its wave by the per-wave end times). Gates at `mid35`: filler hands ≤ 10% of the hands before w40 (also printed
+  for the Reaper alone) and median `rec.ex` ≥ 38. A hand of Overflow cards only is one category (stat), so it is not a real
+  decision in the 8.1 cadence metric; Overflow with Ability Tune is.
+- `tools/shot.js` adds the B screens (`<mode>-p35b-01-levelup` … `-06-combos-more`): the level-up slot line with NEW PASSIVE and
+  LAST SLOT tags, a late hand (Overflow and Ability Tune only), the pause strip, the Build view (two 440 px columns on desktop),
+  the Combos tab and the Escape order (the view first, then resume). The `landscape` mode (640×360) runs the whole suite; there
+  the pause overlay must scroll and Resume be reachable. `saves.js` checks `NOVA.p35b.caps()` on every fixture.
 
 ### Daily-challenge exit test
 

@@ -13,6 +13,10 @@
 //   Soak assist (default on; --assist 0 restores the Phase 2 behaviour): the motionless card-0 pilot vacuums XP gems
 //   (pickup range >= 600) and, once a boss wave has lasted 150 s of game time, the bosses take damage through
 //   NOVA.dealDamage (the real kill path). Without it an orbit-only Bastion never reaches the w10 boss (also true at 07e158e).
+//   Phase 3.5 · B (spec 7.4, 14.2): [--nofiller W] (default 35) classifies every level-up hand the card-0 pilot is dealt with
+//   NOVA.p35b.handInfo (the cadence metric of 8.1): a real decision (2+ cards in 2+ categories), a hand with late cards (Overflow,
+//   Ability Tune), a hand with a filler (Repair Kit, Supply Cache, Windfall), or a single-category regular hand. FAIL if any hand
+//   dealt before wave W holds a filler. The Reaper check: node tools/bot/soak.js --ship reaper --waves 40 --nofiller 35
 'use strict';
 const { chromium } = require('playwright');
 const path = require('path');
@@ -34,6 +38,7 @@ const abil = typeof args.abil === 'string' ? (args.abil === 'all' ? [['meteor', 
 const hpArg = typeof args.hp === 'string' ? args.hp.split(',').map(x => Math.max(0, Math.min(2, +x | 0))) : null;
 const hp = hpArg ? [hpArg[0] | 0, hpArg[1] | 0, hpArg[2] | 0] : [0, 0, Math.min(2, Math.max(0, abil.length - 1))];
 const fleet = typeof args.fleet === 'string' ? args.fleet.split(',').filter(Boolean) : [], wpool = args.wpool === 'all' ? 'all' : 'own';
+const nofiller = args.nofiller == null ? null : args.nofiller === true ? 35 : +args.nofiller;   // Phase 3.5 · B: no filler before this wave
 if (ults) console.log('note: --ults only unlocks abilities in 2.2 (never dealt as cards); use --abil k:L to equip them');
 (async () => {
   const t0 = Date.now();
@@ -63,12 +68,25 @@ if (ults) console.log('note: --ults only unlocks abilities in 2.2 (never dealt a
   const before = await page.evaluate(() => NOVA.runLog().length);
   let res; const pur = [];
   for (;;) {   // chunks keep each evaluate short
-    res = await page.evaluate(({ waves, dt, purity, assist }) => {
+    res = await page.evaluate(({ waves, dt, purity, assist, nofiller }) => {
       window.requestAnimationFrame = (cb) => { window.__frameCb = cb; return 0; };
       const G = NOVA.G; let n = 0, nan = 0, maxAlive = 0, cleared = window.__cleared || 0; const pur = [];
       window.__purW = window.__purW || {};
+      const NF = nofiller != null && NOVA.p35b && NOVA.p35b.handInfo ? (window.__nf = window.__nf || { pre: { n: 0, real: 0, late: 0, other: 0, fill: 0 },
+        post: { n: 0, real: 0, late: 0, other: 0, fill: 0 }, forks: 0, fills: [], others: [], firstLate: null, firstFill: null, last: null }) : null;
+      const nfHand = () => {                                                         // Phase 3.5 · B: classify each dealt hand once
+        if (NF.last === G.pendingCards) return; NF.last = G.pendingCards;
+        if (G.pickMode === 'fork') { NF.forks++; return; }
+        const h = NOVA.p35b.handInfo(G.pendingCards), B = G.wave < nofiller ? NF.pre : NF.post, at = [G.wave, G.player.level];
+        const ids = G.pendingCards.map(c => c.kind + (c.key ? '.' + c.key : '')).join('|');
+        B.n++;
+        if (h.filler) { B.fill++; if (!NF.firstFill) NF.firstFill = at; if (B === NF.pre && NF.fills.length < 8) NF.fills.push('w' + at[0] + ' L' + at[1] + ' ' + ids); }
+        if (h.late) { B.late++; if (!NF.firstLate) NF.firstLate = at; }
+        if (h.real) B.real++;
+        if (!h.real && !h.late && !h.filler) { B.other++; if (B === NF.pre && NF.others.length < 4) NF.others.push('w' + at[0] + ' L' + at[1] + ' ' + ids); }
+      };
       while (n++ < 6000 && G.wave < waves) {
-        if (G.state === 'levelup' && G.pendingCards.length) NOVA.applyCard(G.pendingCards[0]);
+        if (G.state === 'levelup' && G.pendingCards.length) { if (NF) nfHand(); NOVA.applyCard(G.pendingCards[0]); }
         if (G.state === 'cache' && NOVA.p2) NOVA.p2.pickCache(0);                  // Phase 2 caches (fork mode = card 0 above)
         if (G.state === 'victory' && NOVA.expeditionContinue) { cleared = cleared || G.wave; NOVA.expeditionContinue(); if (G.state === 'cache' && NOVA.p2) NOVA.p2.pickCache(0); }   // 1.1 finale → Endless (+ finale cache)
         G.player.invuln = 1; G.player.hp = G.player.maxHp;
@@ -96,9 +114,11 @@ if (ults) console.log('note: --ults only unlocks abilities in 2.2 (never dealt a
       if (window.__frameCb) window.__frameCb(performance.now());   // one real render of the late state
       const kb = G.killBy || {}, kAll = Object.keys(kb).reduce((a, k) => a + kb[k], 0) || 1;
       return { cleared, wave: G.wave, time: G.time, kills: G.kills, level: G.player.level, nan, maxAlive, state: G.state, pur, p3: NOVA.p3 ? NOVA.p3.state() : null, assist: window.__assist || 0,
-        weapons: G.player.weapons.map(w => w.key + ':' + w.level),
+        weapons: G.player.weapons.map(w => w.key + ':' + w.level), nf: NF ? Object.assign({}, NF, { last: null }) : null,
+        caps: NOVA.p35b ? NOVA.p35b.caps() : null, of: Object.assign({}, G.player.p35of || {}), tune: Object.assign({}, G.player.p35tune || {}),
+        pass: Object.keys(G.player.statLvl || {}).filter(k => G.player.statLvl[k] > 0).map(k => k + ':' + G.player.statLvl[k]),
         abil: (G.player.abil || []).map(a => a.key + ':' + a.abil + ' ' + Math.round((kb[a.key] || 0) / kAll * 100) + '%') };
-    }, { waves, dt, purity, assist });
+    }, { waves, dt, purity, assist, nofiller });
     pur.push(...res.pur);
     if (res.nan || res.wave >= waves) break;
   }
@@ -106,11 +126,22 @@ if (ults) console.log('note: --ults only unlocks abilities in 2.2 (never dealt a
   const purOk = !purity || (pur.length >= 2 * [15, 25, 35].filter(w => w < waves).length && pur.every(x => x.ok));
   const v3 = !!(end.last && end.last.v >= 3 && end.last.rung != null);
   const abilOk = !abil.length || (Array.isArray(end.last && end.last.abil) && end.last.abil.length === Math.min(abil.length, 1 + hp[2]));   // run log v4 rec.abil
-  const ok = !errors.length && !res.nan && res.wave >= waves && end.n === before + 1 && purOk && v3 && abilOk;
+  const nf = res.nf, nfOk = nofiller == null || (!!nf && nf.pre.fill === 0);   // Phase 3.5 · B: no filler before wave W
+  const ok = !errors.length && !res.nan && res.wave >= waves && end.n === before + 1 && purOk && v3 && abilOk && nfOk;
   console.log(`soak ${ok ? 'PASS' : 'FAIL'}: ${res.p3 ? (res.p3.rule + ' r' + res.p3.rung + (res.p3.mut ? ' ' + res.p3.mut : '') + (res.p3.pure ? ' pure' : '') + ' ') : ''}${pool ? 'pool ' + pool + ' ' : ''}wave ${res.wave} (expedition cleared at ${res.cleared || '-'}) game ${Math.round(res.time)}s kills ${res.kills} level ${res.level} maxAlive ${res.maxAlive} nan ${res.nan} ` +
     `runlog +${end.n - before} (ew ${end.last && end.last.ew}, ${end.last && end.last.lu.length} level-ups, ${end.last && end.last.cache ? end.last.cache.length : 0} caches, v${end.last && end.last.v}, hand ${end.last && end.last.hand}, surge ${end.last && end.last.surge}) ` +
     (purity ? `purity ${purOk ? 'PASS' : 'FAIL'} (${pur.length} probes) ` : '') + (abil.length ? `abilities ${res.abil.join(', ')} (share of kills; rec v${end.last && end.last.v} abil ${abilOk ? 'ok' : 'MISSING'}) ` : '') + `assisted bosses ${res.assist} errors ${errors.length} wall ${Math.round((Date.now() - t0) / 1000)}s`);
   if (purity && !purOk) console.log(JSON.stringify(pur));
+  if (nofiller != null) {
+    if (!nf) console.log('nofiller FAIL: NOVA.p35b.handInfo is missing (a build before Phase 3.5 · B)');
+    else {
+      const b = (x) => `${x.n} hands: ${x.real} real decisions, ${x.late} with late cards, ${x.other} single-category, ${x.fill} with a filler`;
+      const c = res.caps, ofN = Object.values(res.of).reduce((a, v) => a + v, 0), tuN = Object.values(res.tune).reduce((a, v) => a + v, 0);
+      console.log(`nofiller w${nofiller} ${nfOk ? 'PASS' : 'FAIL'}: before w${nofiller} ${b(nf.pre)} · w${nofiller}+ ${b(nf.post)} · ${nf.forks} fork picks · first late hand ${nf.firstLate ? 'w' + nf.firstLate[0] + ' Lv ' + nf.firstLate[1] : '-'} · first filler ${nf.firstFill ? 'w' + nf.firstFill[0] + ' Lv ' + nf.firstFill[1] : '-'} · rec.ex ${end.last && end.last.ex} · caps ${c ? c.w + '/' + c.p + ' held ' + c.wHeld + '/' + c.pHeld : '-'} (${res.pass.join(' ')}) · Overflow ${ofN} ${JSON.stringify(res.of)} · Tune ${tuN} ${JSON.stringify(res.tune)}`);
+      for (const x of nf.fills) console.log('  filler before w' + nofiller + ': ' + x);
+      for (const x of nf.others) console.log('  single-category before w' + nofiller + ': ' + x);
+    }
+  }
   if (errors.length) console.log(errors.slice(0, 10).join('\n'));
   await browser.close();
   process.exit(ok ? 0 : 1);

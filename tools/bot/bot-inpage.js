@@ -322,6 +322,8 @@
       case 'heal': return hpPct < 0.6 ? 80 : 1;
       case 'charge': return 4;
       case 'coins': return 2;
+      case 'overflow': return 0.5 * scoreCard({ kind: 'stat', key: c.key }, p);   // Phase 3.5 · B (12.1): half its stat card
+      case 'abtune': return c.key === 'chrono' || c.key === 'goldrush' ? 4 : 8;    // Ability Tune: 8 for a damage ability, 4 for Chrono / Midas
     }
     return 0;
   }
@@ -549,7 +551,8 @@
              statLvl: Object.assign({}, p.statLvl || {}), slotCap: p.slotCap || 6, dm: +p.damageMult.toFixed(3), fr: +p.fireRateMult.toFixed(3),
              maxHp: Math.round(p.maxHp), regen: +(p.regen || 0).toFixed(2), projBonus: p.projBonus || 0, projMult: p.projMult || 1, crit: +(p.crit || 0).toFixed(3),
              mods: (p.mods || []).slice(), ultPolicy: S.ultPolicy, forcedUlt: S.forcedUlt || 0, lu: S.luLog,
-             abil: (p.abil || []).map(a => ({ k: a.key, l: a.abil })) };   // Phase 3.5 · A: the equipped abilities
+             abil: (p.abil || []).map(a => ({ k: a.key, l: a.abil })),     // Phase 3.5 · A: the equipped abilities
+             pCap: p.pCap || 0, of: Object.assign({}, p.p35of || {}), tune: Object.assign({}, p.p35tune || {}) };   // Phase 3.5 · B: passive cap, late stacks
   }
   window.__BOT = { S, decide, runWave, sheetDps, scoreCard, scoreCache, resolveLevelups, setMove, build };
 })();

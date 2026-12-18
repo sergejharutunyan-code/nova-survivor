@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Screenshot smoke test for NOVA SURVIVOR (dev tool, not shipped to players).
 //
-//   node tools/shot.js [gameRoot] [outDir] [phone|phone360|desktop]
+//   node tools/shot.js [gameRoot] [outDir] [phone|phone360|landscape|desktop]
 //
 // Loads <gameRoot>/index.html over file:// in headless Chromium (Playwright) and saves:
 //   <mode>-1-menu.png  <mode>-2-hangar.png  <mode>-3-upgrades.png  <mode>-4-play-early.png
@@ -17,6 +17,11 @@
 // armed row) and Abilities, the Hangar (brings lines, an armed ship), the Store, the 2.2 notice, the HUD ability tray, victory,
 // results and a death, with the layout checks. The gem text check (no visible /\bgems?\b/i; #p35Notice exempt) runs on every
 // checked screen, including the brand-new save's menu, Hangar, Upgrades, Store and HUD.
+// Phase 3.5 · B screens (spec 13.4, <mode>-p35b-01-levelup … p35b-06-combos-more) on the fixture started at wave 1 (caps 5/5): the
+// level-up slot line with NEW PASSIVE and LAST SLOT tags, a late hand (NOVA.p35b.forceLate: Overflow and Ability Tune only), the
+// pause strip (fits at a height >= 600; at 640x360 the overlay scrolls and Resume is reachable), the Build view (two 440 px columns,
+// no tabs on desktop), the Combos tab and the Escape order, with the layout and gem text checks. landscape = 640x360 (a phone on its
+// side): the whole suite runs there too.
 // Exit code 1 if any console or page error was captured or a layout, text or screen check failed.
 const path = require('path');
 const fs = require('fs');
@@ -24,9 +29,10 @@ const { chromium } = require('playwright');
 
 const root = path.resolve(process.argv[2] || path.join(__dirname, '..'));
 const outDir = path.resolve(process.argv[3] || path.join(__dirname, 'shots'));
-const mode = process.argv[4] === 'desktop' ? 'desktop' : process.argv[4] === 'phone360' ? 'phone360' : 'phone';
+const mode = ['desktop', 'phone360', 'landscape'].includes(process.argv[4]) ? process.argv[4] : 'phone';
 const VIEW = mode === 'desktop' ? { width: 1280, height: 800, deviceScaleFactor: 1 }
-  : mode === 'phone360' ? { width: 360, height: 640, deviceScaleFactor: 1 } : { width: 430, height: 880, deviceScaleFactor: 1 };
+  : mode === 'phone360' ? { width: 360, height: 640, deviceScaleFactor: 1 }
+  : mode === 'landscape' ? { width: 640, height: 360, deviceScaleFactor: 1 } : { width: 430, height: 880, deviceScaleFactor: 1 };   // landscape: Phase 3.5 · B
 
 (async () => {
   fs.mkdirSync(outDir, { recursive: true });
@@ -88,7 +94,8 @@ const VIEW = mode === 'desktop' ? { width: 1280, height: 800, deviceScaleFactor:
   const p3 = await phase3Shots(browser, errors).catch(e => ({ fail: ['phase3Shots: ' + (e && e.message || e)] }));
   const p3b = await phase3BShots(browser, errors).catch(e => ({ fail: ['phase3BShots: ' + (e && e.message || e)] }));   // Phase 3 · B screens
   const p35a = await phase35AShots(browser, errors).catch(e => ({ fail: ['phase35AShots: ' + (e && e.message || e)] }));   // Phase 3.5 · A screens
-  p3.fail = (p3.fail || []).concat(p3b.fail || [], p35a.fail || [], mainFail); p3.shotsB = p3b.shots; p3.shots35a = p35a.shots;
+  const p35b = await phase35BShots(browser, errors).catch(e => ({ fail: ['phase35BShots: ' + (e && e.message || e)] }));   // Phase 3.5 · B screens
+  p3.fail = (p3.fail || []).concat(p3b.fail || [], p35a.fail || [], p35b.fail || [], mainFail); p3.shotsB = p3b.shots; p3.shots35a = p35a.shots; p3.shots35b = p35b.shots;
   fs.writeFileSync(path.join(outDir, `${mode}-summary.json`), JSON.stringify({ mode, errors, summary, p3 }, null, 2));
   console.log(JSON.stringify({ mode, errors: errors.length, summary, p3fail: p3.fail }));
   await browser.close();
@@ -407,6 +414,117 @@ async function phase35AShots(browser, errors) {
   await page.waitForTimeout(400);
   want('death screen', await open('gameover'), 'hidden');
   await shot('16-death'); await check('death');
+  await page.close();
+  return { shots, fail };
+}
+
+// ---- Phase 3.5 · B screens (spec 13.4, 14.2 step 5) on the p3 fixture started at wave 1: Hardpoints 1/1/1 = caps 5 weapons / 5
+// passives, a pool of 5, Tempest + Meteor equipped. Toasts are hidden before each shot (setup toasts would cover the cards).
+function p35bFixture() { const f = p3Fixture(); f.skipOn = false; return f; }
+async function phase35BShots(browser, errors) {
+  const page = await browser.newPage({ viewport: { width: VIEW.width, height: VIEW.height }, deviceScaleFactor: 1, hasTouch: mode !== 'desktop' });
+  page.on('pageerror', e => errors.push('pageerror (p35b): ' + e.message));
+  page.on('console', m => { if (m.type() === 'error') errors.push('console (p35b): ' + m.text()); });
+  await page.addInitScript((sv) => { try { if (location.protocol === 'file:' && window.name !== 'p35bfix') {
+    localStorage.clear(); localStorage.setItem('nova_survivor_save_v2', sv); window.name = 'p35bfix'; } } catch (_) {} }, JSON.stringify(p35bFixture()));
+  const fail = [], shots = [], wide = VIEW.width >= 900;
+  const shot = async (n) => { await page.evaluate(() => { const t = document.getElementById('toast'); if (t) t.style.visibility = 'hidden'; });
+    await page.screenshot({ path: path.join(outDir, `${mode}-p35b-${n}.png`) }); shots.push(n); };
+  const check = async (name) => { await layoutCheck(page, fail, 'p35b ' + name); await gemCheck(page, fail, 'p35b ' + name); };
+  const tap = (sel) => page.evaluate((q) => { const el = document.querySelector(q); if (!el) throw new Error('no ' + q); el.click(); }, sel);
+  const open = (id) => page.evaluate((i) => !document.getElementById(i).classList.contains('hidden'), id);
+  const want = (name, ok, got) => { if (!ok) fail.push('p35b ' + name + ': ' + JSON.stringify(got)); };
+  const tags = () => page.evaluate(() => [...document.querySelectorAll('#cards .card')].map(c => ({ tag: c.querySelector('.lvl').textContent.replace(/\u00a0/g, ' '), title: c.querySelector('h3').textContent })));
+  await page.goto('file://' + path.join(root, 'index.html')); await page.waitForTimeout(2400);
+  await page.evaluate(() => document.querySelectorAll('[data-close]').forEach(b => { const el = document.getElementById(b.dataset.close); if (el && !el.classList.contains('hidden')) b.click(); }));
+  await page.waitForTimeout(250);
+  // 1. a level-up with 4 of 5 weapons and 2 of 5 passives: the slot line, NEW PASSIVE (Rapid Fire) and LAST SLOT (Aegis Shield) tags
+  const lu = await page.evaluate(() => {
+    document.getElementById('playBtn').click();
+    const G = NOVA.G, p = G.player; p.invuln = 1e9; NOVA.step(1 / 60, 30);
+    p.weapons = [{ key: 'blaster', level: 4 }, { key: 'nova', level: 3 }, { key: 'spread', level: 3 }, { key: 'orbit', level: 2 }];
+    G.state = 'levelup'; G.pendingLevels = 9;
+    for (const [k, n] of [['dmg', 3], ['hp', 2]]) for (let i = 0; i < n; i++) NOVA.applyCard({ kind: 'stat', key: k, weight: 2 });
+    G.pendingLevels = 0; G.pickMode = 'level'; G.state = 'play';
+    G.gems.push({ x: p.x, y: p.y, vx: 0, vy: 0, xp: p.xpNext * 1.2, r: 5 });
+    for (let i = 0; i < 60 && G.state !== 'levelup'; i++) NOVA.step(1 / 60, 1);
+    const dealt = G.state === 'levelup';
+    NOVA.p35b.hand([{ kind: 'stat', key: 'fire', weight: 2 }, { kind: 'wlvl', key: 'nova', weight: 3 }, { kind: 'wnew', key: 'shield', weight: 2 }]);
+    return { dealt, state: G.state, pool: NOVA.p35.pool().length, caps: NOVA.p35b.caps(), sub: document.getElementById('luSub').textContent, full: !!document.querySelector('#luSub .p35b-full') };
+  });
+  await page.waitForTimeout(700);                   // the cards' entrance animation
+  const t1 = await tags();
+  want('level-up dealt (want state levelup, a pool of 5, caps 5/5 holding 4/2)', lu.dealt && lu.pool === 5 && lu.caps.w === 5 && lu.caps.p === 5 && lu.caps.wHeld === 4 && lu.caps.pHeld === 2, lu);
+  want('slot line (want "Weapons 4/5 · Passives 2/5", no full cap)', lu.sub === 'Weapons 4/5 · Passives 2/5' && !lu.full, lu.sub);
+  want('NEW PASSIVE / LAST SLOT tags', t1.length === 3 && /^NEW PASSIVE · UPGRADE 1\/\d+$/.test(t1[0].tag) && t1[2].tag === 'NEW WEAPON · LAST SLOT' && !/^NEW/.test(t1[1].tag), t1);
+  await shot('01-levelup'); await check('levelup');
+  // 2. a late hand: every slot full and maxed (forceLate), the hand the game deals is Overflow / Ability Tune only; then a fixed one
+  const lt = await page.evaluate(() => {
+    const ids = NOVA.p35b.forceLate(), dealt = NOVA.rollCards();
+    const L = NOVA.p35b.late(), by = (k, key) => L.find(c => c.kind === k && c.key === key);
+    NOVA.p35b.hand([by('overflow', 'dmg'), by('abtune', 'tempest'), by('overflow', 'hp')].filter(Boolean));
+    return { ids, dealt: dealt.map(c => c.kind + '.' + c.key), allLate: dealt.length === 3 && dealt.every(c => c.kind === 'overflow' || c.kind === 'abtune'),
+      sub: document.getElementById('luSub').textContent, caps: NOVA.p35b.caps() };
+  });
+  await page.waitForTimeout(700);
+  const t2 = await tags();
+  want('late hand dealt (want 3 cards, Overflow / Ability Tune only)', lt.allLate && lt.ids.some(x => /^ov\./.test(x)) && lt.ids.some(x => /^at\./.test(x)), lt);
+  want('slot line at full caps', lt.sub === 'Weapons 5/5 · full · Passives 5/5 · full', lt.sub);
+  want('late cards (want Overflow · Amplify 1/6, Tempest Tune 1/3, Overflow · Reinforce)', t2.length === 3 && t2[0].title === 'Overflow · Amplify' && t2[0].tag === 'OVERFLOW 1/6'
+    && / Tune$/.test(t2[1].title) && t2[1].tag === 'ABILITY TUNE 1/3' && /^Overflow · /.test(t2[2].title) && /^OVERFLOW 1\/\d$/.test(t2[2].tag), t2);
+  await shot('02-late-hand'); await check('late-hand');
+  // 3. take Overflow · Amplify, back to play, then pause: the strip (chips + 5 weapon tiles)
+  await page.evaluate(() => { const G = NOVA.G; document.querySelector('#cards .card').click();
+    for (let g = 0; g < 12 && G.state !== 'play'; g++) { if (G.state === 'cache' && NOVA.p2) NOVA.p2.pickCache(0); else if (G.state === 'levelup') NOVA.applyCard(G.pendingCards[0]); }
+    NOVA.step(1 / 60, 5); document.getElementById('pauseBtn').click(); });
+  await page.waitForTimeout(400);
+  const pm = await page.evaluate(() => { const ov = document.getElementById('pause'), rs = document.getElementById('resumeBtn').getBoundingClientRect();
+    return { open: !ov.classList.contains('hidden'), state: NOVA.G.state, of: NOVA.G.player.p35of, chips: document.querySelector('#pauseBuild .pb-chips').textContent,
+      tiles: document.querySelectorAll('#pauseBuild .pb-w').length, scrollH: ov.scrollHeight, clientH: ov.clientHeight, resume: [Math.round(rs.top), Math.round(rs.bottom)], h: innerHeight }; });
+  want('pause strip (want chips "Weapons 5/5·Passives 5/5·Abilities 2/2", 5 tiles, Overflow taken)', pm.open && pm.state === 'pause' && pm.chips === 'Weapons 5/5·Passives 5/5·Abilities 2/2'
+    && pm.tiles === 5 && pm.of && pm.of.dmg === 1, pm);
+  await shot('03-pause'); await check('pause');
+  if (VIEW.height >= 600) want('pause fits without scrolling (height >= 600)', pm.scrollH <= pm.clientH + 1 && pm.resume[1] <= pm.h, pm);
+  else {
+    want('pause overlay scrolls at ' + VIEW.width + 'x' + VIEW.height, pm.scrollH > pm.clientH, pm);
+    await page.evaluate(() => document.getElementById('resumeBtn').scrollIntoView({ block: 'center' })); await page.waitForTimeout(200);
+    const rs = await page.evaluate(() => { const r = document.getElementById('resumeBtn').getBoundingClientRect(); return [Math.round(r.top), Math.round(r.bottom), innerHeight, document.getElementById('pause').scrollTop]; });
+    want('Resume reachable by scrolling (want the overlay scrolled and Resume inside the viewport)', rs[3] > 0 && rs[0] >= 0 && rs[1] <= rs[2], rs);
+    await shot('03-pause-scrolled'); await check('pause-scrolled');
+  }
+  // 4. the Build view over the pause card (z 31 > 20): eyebrow, rows; phone = Build | Combos tabs, desktop = two 440 px columns
+  await tap('#pauseBuildBtn'); await page.waitForTimeout(400);
+  const bv = await page.evaluate(() => { const v = document.getElementById('buildView'), B = document.getElementById('bvBuild'), C = document.getElementById('bvCombos');
+    const vis = (e) => !!e && getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().height > 0;
+    return { open: !v.classList.contains('hidden'), state: NOVA.G.state, eyebrow: document.getElementById('bvEyebrow').textContent,
+      z: [+getComputedStyle(v).zIndex, +getComputedStyle(document.getElementById('pause')).zIndex], rows: [...B.querySelectorAll('.bv-row .bv-t > b')].map(e => e.textContent),
+      wnames: [].concat(...Object.values(NOVA.WEAPONS).map(d => [d.name].concat(d.evolve ? [d.evolve.name] : []))),
+      tabs: vis(document.querySelector('.bv-tabs')), b: vis(B), c: vis(C), sel: [...document.querySelectorAll('#buildView [role=tab]')].map(t => t.getAttribute('aria-selected')).join(','),
+      cols: [B, C].map(e => Math.round(e.getBoundingClientRect().width)), sheet: Math.round(document.querySelector('.bv-sheet').getBoundingClientRect().height) }; });
+  want('build view open over the pause card, run paused', bv.open && bv.state === 'pause' && bv.z[0] > bv.z[1], bv);
+  want('build eyebrow (want "Run build · Wave N · Lv L")', /^Run build · Wave \d+ · Lv \d+$/i.test(bv.eyebrow), bv.eyebrow);
+  want('build rows (want the 5 weapons first, then the passives and abilities)', bv.rows.length >= 12 && bv.rows.slice(0, 5).every(n => bv.wnames.includes(n)) && !bv.wnames.includes(bv.rows[5]), bv.rows);
+  delete bv.wnames;
+  if (wide) want('desktop: two 440 px columns, no tabs, sheet <= 720', bv.b && bv.c && !bv.tabs && bv.cols[0] === 440 && bv.cols[1] === 440 && bv.sheet <= 720, bv);
+  else want('phone: the Build tab (aria-selected), Combos hidden', bv.tabs && bv.b && !bv.c && bv.sel === 'true,false', bv);
+  await shot('04-build'); await check('build');
+  // 5. the Combos tab (phone) / column (desktop), then the "Not in your pool" group opened
+  if (!wide) { await tap('#bvTabCombos'); await page.waitForTimeout(250); }
+  const cb = await page.evaluate(() => ({ sel: [...document.querySelectorAll('#buildView [role=tab]')].map(t => t.getAttribute('aria-selected')).join(','), tab: NOVA.G.p35bTab,
+    combos: document.querySelectorAll('#bvCombos .bv-combo').length, vis: getComputedStyle(document.getElementById('bvCombos')).display !== 'none', out: !!document.querySelector('#bvCombos details') }));
+  want('combos (want the tab selected on phones, rows shown)', cb.vis && cb.combos >= 3 && (wide || (cb.sel === 'false,true' && cb.tab === 'combos')), cb);
+  await shot('05-combos'); await check('combos');
+  await page.evaluate(() => { const d = document.querySelector('#bvCombos details'); if (d) d.open = true;
+    const sc = innerWidth >= 900 ? document.getElementById('bvCombos') : document.getElementById('buildView'); sc.scrollTop = sc.scrollHeight; });
+  await page.waitForTimeout(200);
+  await shot('06-combos-more'); await check('combos-more');
+  // 6. Escape / Android back: the first closes the view (the pause card stays), the second resumes
+  await page.keyboard.press('Escape'); await page.waitForTimeout(200);
+  const e1 = { bv: await open('buildView'), pause: await open('pause'), state: await page.evaluate(() => NOVA.G.state) };
+  want('Escape 1 closes the Build view, the pause card stays', !e1.bv && e1.pause && e1.state === 'pause', e1);
+  await page.keyboard.press('Escape'); await page.waitForTimeout(200);
+  const e2 = { pause: await open('pause'), state: await page.evaluate(() => NOVA.G.state) };
+  want('Escape 2 resumes', !e2.pause && e2.state === 'play', e2);
   await page.close();
   return { shots, fail };
 }

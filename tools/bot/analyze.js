@@ -1,4 +1,4 @@
-// Aggregate bot runs: node tools/bot/analyze.js <tag> [profiles csv] [--json out.json] [--summary] [--p2] [--p3] [--ults] [--abil]
+// Aggregate bot runs: node tools/bot/analyze.js <tag> [profiles csv] [--json out.json] [--summary] [--p2] [--p3] [--ults] [--abil] [--late]
 //   [--seeds 1-4 | 1,2,5] (only these seeds)   (reads tools/bot/runs/)
 // --p2: the Phase 2 exit tests (spec 8.1 decision gaps, 8.2 kill share, 8.4 charge usage), forks, caches, clear rate.
 // --p3: Phase 3 tables per profile x ship x rung (n, reach w40, clears, median length, coins/min whole run / cleared runs,
@@ -10,6 +10,9 @@
 // --abil: Phase 3.5 abilities (spec 12.3 / 13.5): kill share per ability when equipped and of all equipped abilities together
 //       (abilities count in the denominator), waves 1-30 against 31-40 (from the per-wave kill totals `kb`, bot.js since 3.5), and
 //       Midas: coins/min and clear rate of the runs that equip it against those that don't, over the profiles given.
+// --late: Phase 3.5 · B caps and late hands (spec 7.4, 12.3 "Late hands", 13.5), per profile and ship: the hands dealt before
+//       wave 40 that hold a filler (gate <= 10% at mid35, Reaper included), rec.ex (gate: median >= 38 at mid35), late cards dealt /
+//       taken per run, Overflow and Ability Tune stacks, the caps and when they filled, and the late hands that are real decisions.
 // Run log v3 (Phase 3) and v4 (Phase 3.5: abil, caps, pool, pass, of, ex) records are both read.
 // Per profile & wave: medians over the seeds that were still alive at that wave.
 'use strict';
@@ -356,5 +359,80 @@ if (process.argv.includes('--abil')) {
     res.midas = { with: a, without: b, clearWith: ca, clearWithout: cb };
   }
   out.abil = res;
+}
+// ---- Phase 3.5 · B: caps and late hands (spec 7.4, 12.3 "Late hands", 13.5), from each run file's run-log record (v4: lu, caps,
+// pass, of, ex, abil) and the per-wave end times (a level-up's t → its wave). A hand is the one shown at the pick (after rerolls).
+// rec.ex = the first level whose hand needed late cards or fillers; a run that never ran out counts as above any level in the
+// median. "Filled" = the level / wave at which the last free slot was taken (new weapons and distinct passives taken, read
+// against the final caps: Twin Core and Spare Hardpoint move the cap mid-run). A late hand is a real decision by the 8.1 metric
+// only with 2+ categories: a hand of Overflow cards only is one category (stat), so it is not; Overflow + Ability Tune is.
+if (process.argv.includes('--late')) {
+  const FILL = /^(hl|cn|ch)$/, LATE = /^(ov|at)\./, AMP = /^st\.(ampNova|ampOrbit|ampLaser|critdmg)$/;
+  const CAT = { wn: 'wnew', wl: 'wlvl', oc: 'oc', ev: 'evolve', ov: 'stat', at: 'abil', md: 'module' };
+  const realHand = (ids, acts) => {                  // p2RealLevelUp on the logged card ids
+    if (acts) return true;
+    const cats = new Set(); let n = 0;
+    for (const id of ids) { const a = id.split('.')[0]; if (FILL.test(id) || a === 'fk') continue; n++; cats.add(a === 'st' ? (AMP.test(id) ? 'amp' : 'stat') : CAT[a] || a); }
+    return n >= 2 && cats.size >= 2;
+  };
+  const P = (x) => x == null || !isFinite(x) ? '-' : Math.round(x * 100) + '%';
+  const medInf = (a) => { const b = a.map(x => x == null ? Infinity : x).sort((x, y) => x - y); if (!b.length) return null; const m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; };
+  const fx = (x) => x == null ? '-' : x === Infinity ? 'never' : f(x, Number.isInteger(x) ? 0 : 1);
+  const res = {};
+  for (const prof of profiles) {
+    const files = fs.readdirSync(dir).filter(fn => fn.startsWith(tag + '-' + prof + '-s') && fn.endsWith('.json'));
+    const runs = files.map(fn => JSON.parse(fs.readFileSync(path.join(dir, fn)))).filter(r => r.p2 && r.p2.rec && Array.isArray(r.p2.rec.lu) && seedOk(r.seed));
+    if (!runs.length) { console.log(`\n### ${tag} / ${prof}: no run-log records (p2.rec.lu)`); continue; }
+    const rows = runs.map(r => {
+      const rec = r.p2.rec, caps = Array.isArray(rec.caps) ? rec.caps : [0, 0], ends = (r.waves || []).map(w => [w.wave, w.time]);
+      const waveAt = (t) => { for (const [w, e] of ends) if (t <= e + 0.5) return w; return ends.length ? ends[ends.length - 1][0] : null; };
+      const o = { ship: r.ship || 'vanguard', cleared: !!(r.expedition && r.expedition.cleared), v: rec.v || null, caps, pass: rec.pass, ex: rec.ex == null ? null : rec.ex,
+        of: rec.of | 0, tune: Array.isArray(rec.abil) ? rec.abil.reduce((a, x) => a + (x[2] | 0), 0) : 0, nAbil: Array.isArray(rec.abil) ? rec.abil.length : 0,
+        hands: 0, pre: 0, preFill: 0, fill: 0, late: 0, lateReal: 0, lateOnlyOv: 0, dealt: 0, taken: 0, ov: 0, at: 0, wFull: null, pFull: null, firstLate: null,
+        wEnd: (rec.wpn || []).length, gapMax: rec.gapMax };
+      let wN = 1; const pSet = new Set();
+      for (const e of rec.lu) {
+        const lvl = e[0], ids = String(e[1] || '').split('|').filter(Boolean), taken = e[2], w = waveAt(e[4]), acts = e[5];
+        const fill = ids.some(x => FILL.test(x)), late = ids.filter(x => LATE.test(x));
+        o.hands++; if (fill) o.fill++;
+        if (w != null && w < 40) { o.pre++; if (fill) o.preFill++; }
+        if (late.length) {
+          o.late++; o.dealt += late.length; if (!o.firstLate) o.firstLate = [lvl, w];
+          if (realHand(ids, acts)) o.lateReal++; else if (ids.every(x => x.startsWith('ov.') || FILL.test(x))) o.lateOnlyOv++;
+        }
+        const tid = typeof taken === 'number' ? ids[taken] : taken;
+        if (tid && LATE.test(tid)) { o.taken++; if (tid.startsWith('ov.')) o.ov++; else o.at++; }
+        if (tid && tid.startsWith('wn.') && ++wN >= caps[0] && caps[0] && !o.wFull) o.wFull = [lvl, w];
+        if (tid && tid.startsWith('st.')) { pSet.add(tid); if (caps[1] && pSet.size >= caps[1] && !o.pFull) o.pFull = [lvl, w]; }
+      }
+      return o;
+    });
+    const sum1 = (k) => sum(rows.map(x => x[k])), n = rows.length;
+    const stat = (rs) => ({ n: rs.length, clear: rs.filter(x => x.cleared).length / rs.length, caps: rs.length ? med(rs.map(x => x.caps[0])) + '/' + med(rs.map(x => x.caps[1])) : '-',
+      wFullEnd: rs.filter(x => x.caps[0] && x.wEnd >= x.caps[0]).length / rs.length, pFullEnd: rs.filter(x => x.caps[1] && x.pass >= x.caps[1]).length / rs.length,
+      wFull: rs.filter(x => x.wFull), pFull: rs.filter(x => x.pFull),
+      ex: medInf(rs.map(x => x.ex)), exN: rs.filter(x => x.ex != null).length, pre: sum(rs.map(x => x.pre)), preFill: sum(rs.map(x => x.preFill)),
+      late: sum(rs.map(x => x.late)), lateReal: sum(rs.map(x => x.lateReal)), lateOnlyOv: sum(rs.map(x => x.lateOnlyOv)), hands: sum(rs.map(x => x.hands)),
+      dealt: rs.length ? sum(rs.map(x => x.dealt)) / rs.length : null, taken: rs.length ? sum(rs.map(x => x.taken)) / rs.length : null, withLate: rs.filter(x => x.late).length,
+      of: med(rs.map(x => x.of)), tune: med(rs.filter(x => x.nAbil).map(x => x.tune)), ofMax: Math.max(0, ...rs.map(x => x.of)), tuneMax: Math.max(0, ...rs.map(x => x.tune)) });
+    const fl = (a, i) => a.length ? `L${fx(med(a.map(x => x[i][0])))} w${fx(med(a.map(x => x[i][1])))} (${a.length})` : '-';
+    const ships = [...new Set(rows.map(x => x.ship))].sort(), byShip = ships.map(s => [s, rows.filter(x => x.ship === s)]);
+    console.log(`\n### ${tag} / ${prof}: caps and late hands (n=${n}, run log v${[...new Set(rows.map(x => x.v))].join('/')}; filled = median level / wave the last free slot was taken (runs))`);
+    console.log('| ship | n | clear | caps w/p | weapons full at end | passives full at end | weapons filled | passives filled | rec.ex median (runs that ran out) | runs with late hands | late cards dealt / taken per run | Overflow stacks med (max) | Tune stacks med (max) | filler hands before w40 |');
+    console.log('|---|---|---|---|---|---|---|---|---|---|---|---|---|---|');
+    const line = (name, rs) => { const s = stat(rs);
+      console.log(`| ${name} | ${s.n} | ${P(s.clear)} | ${s.caps} | ${P(s.wFullEnd)} | ${P(s.pFullEnd)} | ${fl(s.wFull, 'wFull')} | ${fl(s.pFull, 'pFull')} | ${fx(s.ex)} (${s.exN}) | ${s.withLate} | ${f(s.dealt, 1)} / ${f(s.taken, 1)} | ${fx(s.of)} (${s.ofMax}) | ${fx(s.tune)} (${s.tuneMax}) | ${s.preFill}/${s.pre} = ${P(s.pre ? s.preFill / s.pre : null)} |`);
+      return s; };
+    const per = {}; for (const [sh, rs] of byShip) per[sh] = line(sh, rs);
+    const all = ships.length > 1 ? line('all', rows) : per[ships[0]];
+    const gate = prof === 'mid35', g = (ok) => gate ? (ok ? 'PASS' : 'FAIL') : 'info';
+    const rp = per.reaper;
+    console.log(`late hands: ${all.late} of ${all.hands} hands hold a late card; ${all.lateReal} are real decisions by the 8.1 metric, ${all.lateOnlyOv} hold only Overflow cards (one category, so not real) · hands with a filler: ${sum1('fill')} of ${all.hands}`);
+    console.log(`gate filler hands before w40 <= 10% (mid35, Reaper included): ${all.preFill}/${all.pre} = ${P(all.pre ? all.preFill / all.pre : null)} ${g(all.pre && all.preFill / all.pre <= 0.10)}` +
+      (rp ? ` · Reaper alone ${rp.preFill}/${rp.pre} = ${P(rp.pre ? rp.preFill / rp.pre : null)} ${g(rp.pre && rp.preFill / rp.pre <= 0.10)}` : ''));
+    console.log(`gate median rec.ex >= 38 (mid35): ${fx(all.ex)} (${all.exN} of ${n} runs ran out) ${g(all.ex != null && all.ex >= 38)}` + (rp ? ` · Reaper ${fx(rp.ex)} (${rp.exN} of ${rp.n})` : ''));
+    res[prof] = { n, all, per };
+  }
+  out.late = res;
 }
 if (ji > 0) fs.writeFileSync(process.argv[ji + 1], JSON.stringify(out, null, 1));
