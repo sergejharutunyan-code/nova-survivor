@@ -437,7 +437,8 @@ const SNAP = ([bkKey, src, boot]) => Object.assign({ save: JSON.parse(JSON.strin
       fails.push('not idempotent: ' + diff.join(', '));
     }
     for (const e of errors) fails.push(e);
-    console.log(`${fails.length ? 'FAIL' : 'PASS'} ${fx.name}${fails.length ? '\n  ' + fails.slice(0, 12).join('\n  ') : ''}`);
+    const cb = snaps[snaps.length - 1].p35b;      // Phase 3.5 · B: the caps the next run starts with (14.2 done-when table)
+    console.log(`${fails.length ? 'FAIL' : 'PASS'} ${fx.name}${cb ? ` (caps: ${cb.w} weapons, ${cb.p} passives, pool ${cb.pool})` : ''}${fails.length ? '\n  ' + fails.slice(0, 12).join('\n  ') : ''}`);
     if (fails.length) bad++;
   }
   if (!only || only.includes('actionsB')) bad += await actionsB(browser);
