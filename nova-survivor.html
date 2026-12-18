@@ -1201,6 +1201,76 @@ h2 .go-sub{display:block;font-size:.46em;letter-spacing:.2em;color:var(--dim);fo
 .store-notice.p35n .p35n-list li{display:list-item;background:none;border:0;padding:0;color:var(--dim);}
 .store-notice.p35n .p35n-new:first-child{margin-top:0;padding-top:0;border-top:0;}
 
+/* =====================================================================
+   PHASE 3.5 · B — per-run caps (level-up slot line), late cards, the pause build strip, the Build view and Combos
+   ===================================================================== */
+#luSub .p35b-slots{white-space:nowrap;}
+#luSub .p35b-full{color:var(--amber);font-weight:700;}
+#luSub .p35b-q{white-space:nowrap;}
+/* the pause strip (#pauseBuild, 8.1): slot chips, then the held weapons as 28 px icons with a level badge */
+.pause-build{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%;}
+.pause-build:empty{display:none;}
+.pb-chips,.bv-chips{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2px 6px;font-size:12px;color:var(--dim);}
+.pb-chips i,.bv-chips i{font-style:normal;color:var(--faint);}
+.p35b-chip{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums;}
+.p35b-chip.full{color:var(--amber);font-weight:700;}
+.pb-wpns{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;}
+.pb-w{position:relative;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:8px;
+  border:1px solid var(--hair2);background:rgba(255,255,255,.04);}
+.pb-w i{position:absolute;right:-5px;bottom:-5px;min-width:16px;height:15px;padding:0 3px;border-radius:6px;font-style:normal;
+  font-family:var(--font-display);font-size:10px;font-weight:800;line-height:15px;text-align:center;color:#0b0f18;background:var(--ice);}
+.pb-w.evo{border-color:rgba(255,77,141,.5);}
+.pb-w.evo i{background:#ff9cc4;}
+@media (max-height:700px){ .pause-card{gap:8px;} .pause-card h2{margin-bottom:2px;} }   /* the strip and Build & Combos still fit 360×640 */
+/* the Build view (#buildView, 8.2-8.3): a sheet over the pause card; ≥ 900 px wide, two 440 px columns that scroll on their own */
+#buildView{z-index:31;--content:min(480px,100%);}
+.bv-sheet{width:var(--content);display:flex;flex-direction:column;align-items:stretch;gap:10px;text-align:left;}
+.bv-eyebrow{align-self:center;text-align:center;}
+.bv-tabs{width:100%;}
+.bv-cols{display:flex;flex-direction:column;gap:10px;}
+.bv-pane{display:flex;flex-direction:column;gap:7px;}
+.bv-pane.bv-off{display:none;}
+.bv-colh{display:none;}
+.bv-chips{justify-content:flex-start;font-size:13px;padding:2px 2px 0;}
+.bv-sec{font-family:var(--font-display);font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--faint);margin:6px 2px 0;}
+.bv-row,.bv-combo{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;border:1px solid var(--hair);background:rgba(14,19,30,.62);}
+.bv-ic{flex:0 0 auto;width:32px;height:32px;border-radius:9px;display:flex;align-items:center;justify-content:center;border:1px solid var(--hair2);background:rgba(255,255,255,.04);}
+.bv-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;}
+.bv-t > b{font-family:var(--font-display);font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--txt);line-height:1.2;}
+.bv-t small b{color:var(--txt);}
+.bv-t small{font-size:11.5px;color:var(--dim);line-height:1.35;}
+.bv-t small.bv-clue{font-style:italic;}
+.bv-v{flex:0 0 auto;font-family:var(--font-display);font-size:12.5px;font-weight:700;color:var(--ice);font-variant-numeric:tabular-nums;white-space:nowrap;}
+.bv-row.evo{border-color:rgba(255,77,141,.4);}
+.bv-free{font-size:12px;color:var(--dim);padding:7px 10px;border:1px dashed rgba(255,255,255,.2);border-radius:12px;margin:0;}
+.bv-none{font-size:12px;color:var(--faint);margin:0 2px;}
+.bv-mods{justify-content:flex-start;}
+.bv-combo{align-items:flex-start;}
+.bv-combo.s-ready{border-color:rgba(255,176,58,.5);background:linear-gradient(180deg,rgba(44,34,18,.75),rgba(12,13,16,.75));}
+.bv-combo.s-evolved{border-color:rgba(255,77,141,.4);}
+.bv-combo.dim{opacity:.62;}
+.bv-combo .bv-ic.evo-sil svg{filter:brightness(0);opacity:.55;}
+.bv-combo .bv-ic.evo-sil{background:rgba(255,255,255,.06);}
+.bv-out{border:1px solid var(--hair);border-radius:12px;padding:0 8px;}
+.bv-out summary{cursor:pointer;min-height:36px;display:flex;align-items:center;gap:6px;font-family:var(--font-display);font-size:12px;font-weight:700;
+  letter-spacing:.1em;text-transform:uppercase;color:var(--dim);list-style:none;}
+.bv-out summary::-webkit-details-marker{display:none;}
+.bv-out summary::before{content:"▸";color:var(--amber);}
+.bv-out[open] summary::before{content:"▾";}
+.bv-out[open]{padding-bottom:8px;}
+.bv-out .bv-combo{margin-top:6px;}
+.bv-also{display:flex;align-items:flex-start;gap:6px;font-size:12px;line-height:1.4;color:var(--dim);margin:0 2px;}
+.bv-also .sic{flex:0 0 auto;margin-top:1px;color:var(--amber);}
+.bv-sheet > .btn.close{align-self:center;}
+@media (min-width:900px){
+  #buildView{--content:min(900px,100%);}
+  .bv-sheet{max-height:720px;}
+  .bv-tabs{display:none;}
+  .bv-cols{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:repeat(2,440px);grid-template-rows:minmax(0,1fr);gap:20px;justify-content:center;}
+  .bv-pane,.bv-pane.bv-off{display:flex;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-right:4px;}
+  .bv-colh{display:block;font-family:var(--font-display);font-size:13px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--txt);margin:0 2px;}
+}
+
 </style>
 </head>
 <body>
@@ -1554,11 +1624,29 @@ h2 .go-sub{display:block;font-size:.46em;letter-spacing:.2em;color:var(--dim);fo
       <p class="eyebrow">Run suspended</p>
       <h2>Paused</h2>
       <div id="pauseP2" class="pause-p2"></div>
+      <div id="pauseBuild" class="pause-build"></div>
       <button id="resumeBtn" class="btn primary big"><span class="i" data-ico="play"></span> Resume</button>
+      <button id="pauseBuildBtn" class="btn"><span class="i" data-ico="book"></span> Build &amp; Combos</button>
       <button id="pauseStatsBtn" class="btn"><span class="i" data-ico="stats"></span> Stats</button>
       <button id="pauseGoalsBtn" class="btn"><span class="i" data-ico="quests"></span> Missions <span id="pauseGoalsBadge" class="badge hidden"></span></button>
       <button id="pauseSettingsBtn" class="btn"><span class="i" data-ico="gear"></span> Settings</button>
       <button id="quitBtn" class="btn danger-btn"><span class="i" data-ico="flag"></span> End Run (counts as defeat)</button>
+      </div>
+    </div>
+
+    <!-- ===== Phase 3.5 · B: run build view (Pause → Build & Combos): the build and the combination guide ===== -->
+    <div id="buildView" class="screen overlay hidden" aria-label="Run build">
+      <div class="bv-sheet">
+        <p class="eyebrow bv-eyebrow" id="bvEyebrow">Run build</p>
+        <div class="tabs bv-tabs" role="tablist" aria-label="Run build">
+          <button type="button" class="tab active" id="bvTabBuild" data-bvtab="build" role="tab" aria-selected="true" aria-controls="bvBuild">Build</button>
+          <button type="button" class="tab" id="bvTabCombos" data-bvtab="combos" role="tab" aria-selected="false" aria-controls="bvCombos">Combos</button>
+        </div>
+        <div class="bv-cols">
+          <section id="bvBuild" class="bv-pane" role="tabpanel" aria-labelledby="bvTabBuild"></section>
+          <section id="bvCombos" class="bv-pane bv-off" role="tabpanel" aria-labelledby="bvTabCombos"></section>
+        </div>
+        <button class="btn close" data-close="buildView"><span class="i" data-ico="back" data-size="16"></span> Back</button>
       </div>
     </div>
 
@@ -6344,7 +6432,7 @@ function rollDamage(base) {
   const p = G.player, crit = Math.random() < Math.min(1, p.crit);
   // Lethal Focus (PHASE 2 · B): critMult already holds +0.35/stack; non-crit hits lose 5% per stack
   // Phase 3 Keen Edge (G.keen, Specter): crit damage + 2 × crit chance, non-crit hits ×0.9
-  const lf = (p.statLvl && p.statLvl.critdmg) || 0, K = G.keen;
+  const lf = ((p.statLvl && p.statLvl.critdmg) || 0) + (p.p35lf || 0), K = G.keen;   // p35lf: Phase 3.5 · B Overflow stacks (×0.5 each)
   return { dmg: base * (crit ? p.critMult + (K ? K.cm * Math.min(1, p.crit) : 0) : (lf ? 1 - 0.05*lf : 1) * (K ? K.non : 1)), crit };
 }
 function killEnemy(e) {
@@ -7694,7 +7782,7 @@ function cardPool(p) {
   }
   // stats (amplifiers and Lethal Focus included) — only offered until their natural cap, and when eligible
   for (const s of STAT_UPS) {
-    if ((p.statLvl[s.key]||0) < s.max && (!s.req || s.req(p)) && (!s.gated || isUnlocked('card', s.key)) && !B.has('st.' + s.key)) pool.push({ kind:'stat', key:s.key, weight: s.weight || 2 });
+    if ((p.statLvl[s.key]||0) < s.max && (!s.req || s.req(p)) && (!s.gated || isUnlocked('card', s.key)) && !B.has('st.' + s.key) && (typeof p35bPassOk !== 'function' || p35bPassOk(p, s.key))) pool.push({ kind:'stat', key:s.key, weight: s.weight || 2 });
   }
   // OVERCHARGE — unlocked once ANY gun (Blaster, Scatter, Swarm) is fully upgraded; multiplies projectiles 1 → 2.5
   if (p.projMult < 2.5 && !B.has('oc') && p.weapons.some(w => GUN_KEYS.includes(w.key) && w.level >= WEAPONS[w.key].max))
@@ -7723,6 +7811,7 @@ function rollCards(exclude) {
     }
   }
   if (chosen.length < N && G.p35ex == null && G.player === p) G.p35ex = p.level;   // Phase 3.5 run log v4: rec.ex (first hand that needed late cards or fillers)
+  if (chosen.length < N && typeof p35bLateCards === 'function') for (const c of p35bLateCards(p, chosen, exclude)) { if (chosen.length >= N) break; chosen.push(c); }   // Phase 3.5 · B2: Overflow, Ability Tune
   // fewer cards left in the pool than the hand holds: top up with Repair Kit, Supply Cache, Windfall (in that order), each at
   // most once. A hand never repeats a card: with an exhausted pool a 4-card hand (Decree, Wild Draft) shrinks to 3.
   for (const f of FILLERS()) { if (chosen.length >= N) break; if (!exclude || !exclude.has(cardId(f))) chosen.push(f); }
@@ -7764,6 +7853,7 @@ function renderCards() {
     else if (c.kind === 'heal')  { icon='heartplus'; title='Repair Kit'; desc='Instantly restore 35% HP'; tag='RECOVER'; }
     else if (c.kind === 'coins') { icon='coin'; title='Windfall'; desc='+' + p2CoinUnit() + ' coins for this run'; tag='BONUS'; }
     else { const s=STAT_UPS.find(x=>x.key===c.key); if (!s) return; const lv=(p.statLvl[c.key]||0), n=p3StatStep(p,s); icon=s.icon; title=s.title; desc=s.desc; tag='UPGRADE '+(lv+1)+(n>1?'-'+(lv+n):'')+'/'+s.max+(n>1?' · ×'+n:''); if (s.amp || s.key === 'critdmg') kind='amp'; if (s.tags && !c.tags) c.tags = s.tags; }
+    if (typeof p35bTag === 'function') tag = p35bTag(c, tag);   // Phase 3.5 · B4: NEW PASSIVE · / NEW WEAPON · LAST SLOT
     if (c === G.lockShown) { kind = 'locked'; tag = 'LOCKED · ' + tag; }
     const lockedNext = G.locked && cardId(G.locked) === cardId(c);
     const chips = (c.tags || []).map(t => `<i class="tag-chip">${t}</i>`).join('') + (lockedNext ? `<i class="tag-chip lock-chip">${ico('lock',10)} NEXT LEVEL-UP</i>` : '');
@@ -7778,6 +7868,7 @@ function renderCards() {
 }
 // pure mutation — no UI/SFX, so it can also drive the silent auto-build on wave-skip
 function applyCardEffect(c) {
+  if (typeof p35bApply === 'function' && p35bApply(c)) return;   // Phase 3.5 · B3: Overflow, Ability Tune (late cards)
   const p = G.player;
   if (c.kind === 'wnew') {
     p.weapons.push({ key:c.key, level:1 });
@@ -9272,8 +9363,8 @@ function rerollCoinCost() {              // n = coin rerolls already made in THI
   return Math.max(5, Math.round(REROLL_K * (1 << n) * lootMult(G.wave) * (p ? p.coinMult : 1) * COIN_YIELD * (G.rerollK || 1)));   // Phase 3 Decree ×2
 }
 function p2Banishable(c) { return !!c && (c.kind === 'wnew' || c.kind === 'wlvl' || c.kind === 'stat' || c.kind === 'overcharge'); }
-function p2Lockable(c)   { return p2Banishable(c) && c !== G.lockShown; }
-function p2CardValid(c)  { const id = cardId(c); return !!G.player && cardPool(G.player).some(x => cardId(x) === id); }
+function p2Lockable(c)   { return (p2Banishable(c) || (typeof p35bIsLate === 'function' && p35bIsLate(c))) && c !== G.lockShown; }   // Phase 3.5 · B: late cards lock, never banish
+function p2CardValid(c)  { const id = cardId(c); if (typeof p35bIsLate === 'function' && p35bIsLate(c)) return p35bLateValid(c); return !!G.player && cardPool(G.player).some(x => cardId(x) === id); }
 function p2RunStart() {
   Object.assign(G, { charges: p3ChargeStart(), banished: new Set(), locked: null, lockShown: null, coinRerolls: 0, luActs: '',
     pickMode: 'level', luMode: null, skipArm: 0, caches: [], cacheSrc: null, cacheCards: null, p2Met: new Set(), p2ChainQ: [],
@@ -9294,6 +9385,7 @@ function p2CardTap(i) {
 function p2DrawOne(exclude) {            // one fresh weighted card that is not on screen (banish refill); null = nothing distinct left
   const bag = cardPool(G.player).filter(c => !exclude.has(cardId(c)));
   if (bag.length) return weightedTake(bag);
+  if (typeof p35bLateCards === 'function') { const lc = p35bLateCards(G.player, [], exclude); if (lc.length) return lc[0]; }   // Phase 3.5 · B: late cards before fillers
   return FILLERS().find(f => !exclude.has(cardId(f))) || null;
 }
 function p2Banish(i) {
@@ -9357,6 +9449,7 @@ function p2UpdateLuUi() {
   } else {
     if (tt) tt.textContent = 'LEVEL UP!';
     if (sub) sub.textContent = G.pendingLevels > 1 ? 'Choose your power · ' + G.pendingLevels + ' upgrades queued' : 'Choose your power';
+    if (sub && typeof p35bSlotLine === 'function') sub.innerHTML = p35bSlotLine(G.pendingLevels);   // Phase 3.5 · B5: the run's slots
   }
   if (acts) acts.classList.toggle('hidden', fork);
   const btn = (id, n, can, on) => { const b = $(id); if (!b) return; b.disabled = !can; b.classList.toggle('on', !!on); };
@@ -9669,6 +9762,7 @@ function p2RenderPause() {
     + (mods.length ? `<div class="p2-mods">${mods.map(k => { const m = MODULES[k]; if (!m) return '';
         return `<span class="p2-mod${k === 'phoenix' && p.phoenixUsed ? ' used' : ''}" data-rar="${m.rar}">${ico(m.icon, 14)} ${m.title}</span>`; }).join('')}</div>`
       : '<p class="p2-none">No modules yet · open caches to find them</p>');
+  if (typeof p35bRenderPause === 'function') p35bRenderPause();   // Phase 3.5 · B8: the build strip (#pauseBuild)
 }
 
 // ---- codex (Upgrades screen): evolution recipes in three hint tiers, modules found, forks tried
@@ -12003,10 +12097,356 @@ function novaPhase35Exports() {
     },
     __failAt: null,
   };
+  if (typeof p35bExports === 'function') p35bExports();   // Phase 3.5 · B: NOVA.p35b (11)
 }
 p35Norm();
 setTimeout(() => { try { p35ShowNotice(); } catch (_) {} }, 1500);   // 9.5: the first menu after the update (the v2 store notice's slot)
 // ===== end PHASE 3.5 · A =====
+
+// ===== PHASE 3.5 · B =====
+// Per-run caps (Hardpoints, spec 7), late hands (Overflow and Ability Tune, 7.4), the pause build strip, the Build view and
+// the combination guide (8). Edits outside this region are one-line hooks (B1-B6, B8, B11, the lock and refill hooks).
+
+// ---- 7.1 / 7.6 per-run caps. The 4 + 4 base caps are an owner decision (12.5): the Hardpoints tiers add 0-2 to each.
+const P35B_CAP = { w: 4, p: 4 };                   // base weapon / passive caps (★ PURE runs use these: Hardpoints are coin upgrades)
+const P35B_CAP_WEEKLY = 5;                         // Phase 4.3 weekly (G.p4Lend): a fixed 5 + 5
+const P35B_CAP_MIN_W = 3;                          // a ship rule never takes the weapon cap below 3 (Twin Core keeps its own floor)
+function p35bCapsFor(rule, pure, weekly) {        // → { w, p } at run start: base + Hardpoints, then the ship rule's slotDelta
+  const hp = P35().hp || {};
+  const w = pure ? P35B_CAP.w : weekly ? P35B_CAP_WEEKLY : P35B_CAP.w + clamp(hp.w | 0, 0, 2);
+  const p = pure ? P35B_CAP.p : weekly ? P35B_CAP_WEEKLY : P35B_CAP.p + clamp(hp.p | 0, 0, 2);
+  return { w: Math.max(P35B_CAP_MIN_W, w + ((rule && rule.slotDelta) | 0)), p };
+}
+function p35bCaps(player) {                        // p35ApplyPlayer (newPlayer, after p3ApplyPlayer): the run's caps
+  const c = p35bCapsFor(p3RunRule(), G.metaOn === false, !!G.p4Lend);
+  player.slotCap = c.w; player.pCap = c.p;
+  player.p35w0 = c.w;                              // the starting weapon cap: Spare Hardpoint adds at most 1 to it
+  G.p35bTab = 'build';                             // the Build view's tab, remembered for this run (8.2)
+}
+function p35bLive(p) { return !!p && p === G.player && G.state !== 'menu'; }
+function p35bPassives(p) { const sl = (p && p.statLvl) || {}; return Object.keys(sl).filter(k => sl[k] > 0); }
+function p35bPassCount(p) { return p35bPassives(p).length; }   // one slot per distinct stat card, however many stacks (7.3)
+function p35bPoolLeft(p) {                         // pool weapons a new-weapon card could still bring: not held, not banished
+  const B = p35bLive(p) && G.banished ? G.banished : null;
+  return P35_WEAPONS.filter(k => p35InPool(k) && !(p && getW(p, k)) && !(B && B.has('wn.' + k))).length;
+}
+function p35bCapsInfo(p) {                         // NOVA.p35b.caps(p?): the live run's caps, else what the next run starts with
+  p = p || (G.state !== 'menu' ? G.player : null);
+  const pool = P35_WEAPONS.filter(p35InPool).length;
+  if (p && p.pCap) return { w: p.slotCap | 0, p: p.pCap | 0, wHeld: p.weapons.length, pHeld: p35bPassCount(p), pool, poolLeft: p35bPoolLeft(p) };
+  const c = p35bCapsFor(p3Rule(save.ship), save.useMeta === false, false);
+  return { w: c.w, p: c.p, wHeld: 0, pHeld: 0, pool, poolLeft: pool };
+}
+function p35bCapLine(live) {                       // A's p35CapLine draws this under Combat Stats (#capLine, 7.6)
+  const pl = live && G.player && G.player.pCap ? G.player : null;
+  const c = pl ? { w: pl.slotCap, p: pl.pCap } : p35bCapsFor(p3Rule(save.ship), save.useMeta === false, false);
+  const pure = live ? G.metaOn === false : save.useMeta === false, a = p35Slots();
+  return `${pl ? 'This run' : 'Every run'}: ${c.w} weapons · ${c.p} passives · ${pure ? 'abilities off' : a + (a === 1 ? ' ability' : ' abilities')} (Hardpoints in Upgrades)`;
+}
+
+// ---- 7.1 / 7.6 the passive gate (cardPool B1), the level-up slot line (B5) and the card tags (B4)
+function p35bPassOk(p, key) {                      // a stat card for a passive you don't hold needs a free passive slot
+  if (!p || !p.pCap || (p.statLvl[key] | 0) > 0) return true;
+  return p35bPassCount(p) < p.pCap;
+}
+function p35bSlotLine(queued) {                    // #luSub during a run: "Weapons 3/4 · Passives 4/4 · full" (+ " · 2 upgrades queued")
+  const p = G.player; if (!p || !p.pCap) return queued > 1 ? 'Choose your power · ' + queued + ' upgrades queued' : 'Choose your power';
+  const chip = (t, n, cap) => n >= cap ? `<b class="p35b-full">${t} ${n}/${cap} · full</b>` : `${t} ${n}/${cap}`;
+  return `<span class="p35b-slots">${chip('Weapons', p.weapons.length, p.slotCap || 6)} · ${chip('Passives', p35bPassCount(p), p.pCap)}</span>` +
+    (queued > 1 ? ` <span class="p35b-q">· ${queued} upgrades queued</span>` : '');
+}
+function p35bTag(c, tag) {                         // the slot a card takes: a new passive, or a new weapon into the last free slot
+  const p = G.player; if (!c || !p || !p.pCap) return tag;
+  if (c.kind === 'stat' && !((p.statLvl[c.key] | 0) > 0)) return 'NEW\u00a0PASSIVE · ' + tag.replace(/ /g, '\u00a0');   // wraps only after the prefix
+  if (c.kind === 'wnew' && WEAPONS[c.key] && !WEAPONS[c.key].unique && p.weapons.length + 1 >= (p.slotCap || 6)) return 'NEW WEAPON · LAST SLOT';
+  return tag;
+}
+
+// ---- 7.4 late cards: dealt only when the regular pool can't fill the hand (rollCards B2), before the fillers.
+// Overflow: a held passive at its stack cap, again at P35B_OF_K of its value, up to ceil(max / 2) extra stacks (p.p35of).
+// Ability Tune: an equipped ability, +25% damage and −8% cooldown per stack (A's tick, P35_TUNE), max 3 (p.p35tune).
+// Neither takes a slot or writes statLvl. They can be locked and skipped, never banished (p2Banishable is unchanged).
+const P35B_OF_K = 0.5;                             // Overflow value vs the card (tuning 0.4-0.6, 12.5)
+const P35B_LATE_W = 2;                             // weight of each late card in the hand draw
+const P35B_OF = {                                  // the full card's increment: add (+v) or mul (×(1 + (v − 1)·K)). Excluded: Multishot,
+  dmg:     { v: 0.18 }, fire: { v: 0.14 }, speed: { m: 1.12 }, hp: { v: 30 }, regen: { v: 0.8 },   // Precision, amplifiers, trade-off cards
+  range:   { v: 0.20 }, knock: { v: 0.3 }, magnet: { m: 1.45 }, xp: { v: 0.20 }, haste2: { v: 0.08, m: 1.08 }, critdmg: { v: 0.35 },
+};
+function p35bOfVal(key) {                          // { v, m } of one Overflow stack
+  const O = P35B_OF[key] || {}, K = P35B_OF_K;
+  return { v: (O.v || 0) * K, m: O.m ? 1 + (O.m - 1) * K : 1 };
+}
+function p35bNum(x) { return String(Math.round(x * 10) / 10); }
+function p35bOfDesc(key) {                         // the card's text at Overflow value
+  const o = p35bOfVal(key), pc = (x) => p35bNum(x * 100) + '%';
+  switch (key) {
+    case 'dmg':     return '+' + pc(o.v) + ' damage';
+    case 'fire':    return '+' + pc(o.v) + ' fire rate';
+    case 'speed':   return '+' + pc(o.m - 1) + ' move speed';
+    case 'hp':      return '+' + p35bNum(o.v) + ' max HP & heal';
+    case 'regen':   return '+' + p35bNum(o.v) + ' HP/sec regen';
+    case 'range':   return '+' + pc(o.v) + ' firing range';
+    case 'knock':   return '+' + p35bNum(o.v) + ' knockback force';
+    case 'magnet':  return '+' + pc(o.m - 1) + ' pickup range';
+    case 'xp':      return '+' + pc(o.v) + ' XP gain';
+    case 'haste2':  return '+' + pc(o.v) + ' fire & +' + pc(o.m - 1) + ' speed';
+    case 'critdmg': return '+' + pc(o.v) + ' crit damage; non-crit hits −' + pc(0.05 * P35B_OF_K);
+  }
+  return '';
+}
+function p35bOfApply(p, key) {                     // one Overflow stack (the card's own apply at P35B_OF_K)
+  const o = p35bOfVal(key);
+  switch (key) {
+    case 'dmg':     p.damageMult += o.v; break;
+    case 'fire':    p.fireRateMult += o.v; break;
+    case 'speed':   p.moveSpeed *= o.m; break;
+    case 'hp':      p.maxHp += o.v; p.hp = Math.min(p.maxHp, p.hp + o.v); break;
+    case 'regen':   p.regen += o.v; break;
+    case 'range':   p.rangeMult += o.v; break;
+    case 'knock':   p.knockback += o.v; break;
+    case 'magnet':  p.pickupRange *= o.m; break;
+    case 'xp':      p.xpMult += o.v; break;
+    case 'haste2':  p.fireRateMult += o.v; p.moveSpeed *= o.m; break;
+    case 'critdmg': p.critMult += o.v; p.p35lf = (p.p35lf || 0) + P35B_OF_K; break;   // rollDamage: non-crit −5% per Lethal Focus stack
+  }
+}
+function p35bTuneDesc(key) {
+  const T = P35_TUNE, cd = '−' + p35bNum(T.cd * 100) + '% cooldown';
+  if (key === 'chrono') return '+' + p35bNum(T.chrono) + ' s ' + (G.var && G.var.chrono ? 'haste' : 'slow') + ' per cast, ' + cd;
+  if (key === 'goldrush') return '+' + p35bNum(T.goldrush) + ' s rush per cast, ' + cd;
+  return '+' + p35bNum(T.dmg * 100) + '% damage, ' + cd;
+}
+function p35bIsLate(c) { return !!c && (c.kind === 'overflow' || c.kind === 'abtune'); }
+function p35bLateFor(p, kind, key) {               // the late card (kind, key) if it can be dealt now, else null
+  if (!p || !p.statLvl) return null;
+  if (kind === 'overflow') {
+    const s = STAT_UPS.find(x => x.key === key); if (!s || !P35B_OF[key]) return null;
+    const n = ((p.p35of || {})[key]) | 0, cap = Math.ceil(s.max / 2);
+    if ((p.statLvl[key] | 0) < s.max || n >= cap) return null;
+    return { kind, key, weight: P35B_LATE_W, icon: s.icon, title: 'Overflow · ' + s.title, desc: p35bOfDesc(key) + ' (half value, past the cap)',
+             tag: 'OVERFLOW ' + (n + 1) + '/' + cap };
+  }
+  if (kind === 'abtune') {
+    const d = WEAPONS[key]; if (!d || !(p.abil || []).some(a => a.key === key)) return null;
+    const n = p35TuneN(p, key); if (n >= P35_TUNE.max) return null;
+    return { kind, key, weight: P35B_LATE_W, icon: d.icon, title: d.name + ' Tune', desc: p35bTuneDesc(key), tag: 'ABILITY TUNE ' + (n + 1) + '/' + P35_TUNE.max };
+  }
+  return null;
+}
+function p35bLateAll(p) {                          // every late card dealable now: Overflow (STAT_UPS order), then Ability Tune (slot order)
+  const out = [];
+  for (const s of STAT_UPS) { const c = p35bLateFor(p, 'overflow', s.key); if (c) out.push(c); }
+  for (const a of (p && p.abil) || []) { const c = p35bLateFor(p, 'abtune', a.key); if (c) out.push(c); }
+  return out;
+}
+function p35bLateCards(p, chosen, exclude) {       // rollCards B2 / the banish refill: weighted order, none already in the hand or excluded
+  const have = new Set((chosen || []).map(cardId));
+  const bag = p35bLateAll(p).filter(c => !have.has(cardId(c)) && !(exclude && exclude.has(cardId(c))));
+  const out = []; while (bag.length) out.push(weightedTake(bag));
+  return out;
+}
+function p35bLateValid(c) {                        // a locked late card at the next level-up: still dealable? (fresh text: stacks may have moved)
+  const f = p35bLateFor(G.player, c.kind, c.key); if (!f) return false;
+  Object.assign(c, f); return true;
+}
+function p35bApply(c) {                            // applyCardEffect B3: true when c was a late card
+  if (!p35bIsLate(c)) return false;
+  const p = G.player; if (!p || !p35bLateFor(p, c.kind, c.key)) return true;
+  if (!p.p35of) p.p35of = {}; if (!p.p35tune) p.p35tune = {};
+  if (c.kind === 'overflow') { p35bOfApply(p, c.key); p.p35of[c.key] = (p.p35of[c.key] | 0) + 1; }
+  else p.p35tune[c.key] = Math.min(P35_TUNE.max, (p.p35tune[c.key] | 0) + 1);
+  return true;
+}
+CARD_ABBR.overflow = 'ov'; CARD_ABBR.abtune = 'at';  // B6: cardId ov.dmg / at.meteor (run log, banish and lock ids)
+P2_CAT.overflow = 'stat'; P2_CAT.abtune = 'abil';    // B6: p2RealLevelUp categories (late cards are real decisions)
+function p35bForceLate() {                         // NOVA.p35b.forceLate (tests, shot.js): max everything held and fill the free slots,
+  const p = G.player; if (!p || G.state === 'menu') return null;   // so the regular pool is empty and the next hand is late
+  for (const k of P35_WEAPONS) if (p.weapons.length < (p.slotCap || 6) && p35InPool(k) && !getW(p, k)) p.weapons.push({ key: k, level: 1 });
+  for (const w of p.weapons) w.level = Math.max(w.level, WEAPONS[w.key].max);
+  for (let i = 0; i < 8 && typeof phase2ForkOffers === 'function'; i++) { const f = phase2ForkOffers(p); if (!f.length) break; applyForkCard(f[0]); }
+  if (p.weapons.some(w => GUN_KEYS.includes(w.key))) p.projMult = Math.max(p.projMult, 2.5);   // no Overcharge left
+  const keys = p35bPassives(p);
+  for (const k of ['dmg', 'fire', 'hp', 'regen', 'speed', 'range', 'magnet', 'xp', 'knock', 'haste2']) if (keys.length < p.pCap && !keys.includes(k)) keys.push(k);
+  for (const k of keys) {
+    const s = STAT_UPS.find(x => x.key === k); if (!s) continue;
+    for (let i = p.statLvl[k] | 0; i < s.max; i++) { s.apply(p); p.statLvl[k] = i + 1; }
+  }
+  return p35bLateAll(p).map(cardId);
+}
+
+// ---- 8: the pause strip (B8), the Build view (B10, B11) and the combination guide (Combos). Read-only views of the run:
+// texts reuse EVO_RECIPES clues, STAT_UPS titles, WEAPONS evolve names and PHASE2_FORKS, at the codex's discovery tier.
+function p35bEsc(t) { return String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); }
+function p35bChips(p) {                            // "Weapons 3/4 · Passives 4/4 · Abilities 2/2" (a full weapon / passive cap in the accent)
+  const c = p35bCapsInfo(p), off = G.metaOn === false && !G.p4Lend, aCap = G.p4Lend ? 1 : p35Slots();
+  const chip = (t, n, cap) => `<span class="p35b-chip${n >= cap ? ' full' : ''}">${t} ${n}/${cap}</span>`;
+  return chip('Weapons', c.wHeld, c.w) + '<i>·</i>' + chip('Passives', c.pHeld, c.p) + '<i>·</i>' +
+    (off ? '<span class="p35b-chip">Abilities off</span>' : `<span class="p35b-chip">Abilities ${((p && p.abil) || []).length}/${aCap}</span>`);
+}
+function p35bRenderPause() {                       // #pauseBuild under #pauseP2: the slot chips and the held weapons (28 px, level badge)
+  const el = $('pauseBuild'), p = G.player; if (!el) return;
+  if (!p || !p.pCap) { el.innerHTML = ''; return; }
+  el.innerHTML = `<div class="pb-chips">${p35bChips(p)}</div><div class="pb-wpns">` + p.weapons.slice(0, 7).map(w => {
+    const d = WEAPONS[w.key];
+    return `<span class="pb-w${w.evolved ? ' evo' : ''}" title="${p35bEsc(d.name)}">${ico(d.icon, 20)}<i>${w.level}${w.evolved ? '★' : ''}</i></span>`;
+  }).join('') + '</div>';
+}
+function p35bRow(icon, name, sub, val, cls) {
+  return `<div class="bv-row${cls ? ' ' + cls : ''}"><span class="bv-ic">${ico(icon, 20)}</span><span class="bv-t"><b>${name}</b>${sub ? `<small>${sub}</small>` : ''}</span>${val ? `<span class="bv-v">${val}</span>` : ''}</div>`;
+}
+function p35bBuildHtml(p) {                        // the Build tab (8.2)
+  const c = p35bCapsInfo(p), h = [`<h3 class="bv-colh">Build</h3><div class="bv-chips">${p35bChips(p)}</div>`];
+  h.push('<p class="bv-sec">Weapons</p>');
+  for (const w of p.weapons) {
+    const d = WEAPONS[w.key], f = phase2Fork(w), notes = [];
+    if (w.evolved && d.evolve) notes.push('★ Evolved · ' + d.evolve.name);
+    else if (recipeMet(p, w.key)) notes.push('Evolution ready · open a cache');
+    if (f) notes.push('Fork · ' + f.title);
+    else if (PHASE2_FORKS[w.key] && w.level < FORK_LEVEL) notes.push('Fork at Lv ' + FORK_LEVEL);
+    h.push(p35bRow(d.icon, d.name, notes.join(' · '), 'Lv ' + w.level + '/' + d.max, w.evolved ? 'evo' : ''));
+  }
+  const free = (p.slotCap || 6) - p.weapons.length;
+  if (free > 0) h.push(`<p class="bv-free">⊕ ${free} free slot${free > 1 ? 's' : ''}${c.poolLeft ? '' : ' · buy a ship to add weapons'}</p>`);
+  if (p.projMult > 1.001) h.push(p35bRow('power', 'Overcharge', 'guns', '×' + p.projMult.toFixed(2)));
+  h.push('<p class="bv-sec">Passives</p>');
+  const ks = p35bPassives(p);
+  for (const k of ks) {
+    const st = STAT_UPS.find(x => x.key === k); if (!st) continue;
+    const of = ((p.p35of || {})[k]) | 0;
+    h.push(p35bRow(st.icon, st.title, of ? '+' + of + ' overflow' : '', (p.statLvl[k] | 0) + '/' + st.max));
+  }
+  if (!ks.length) h.push('<p class="bv-none">No passives yet · stat cards take a passive slot</p>');
+  h.push('<p class="bv-sec">Modules</p>');
+  const mods = p.mods || [];
+  h.push(mods.length ? `<div class="p2-mods bv-mods">${mods.map(k => { const m = MODULES[k]; if (!m) return '';
+    return `<span class="p2-mod${k === 'phoenix' && p.phoenixUsed ? ' used' : ''}" data-rar="${m.rar}">${ico(m.icon, 14)} ${m.title}${k === 'phoenix' && p.phoenixUsed ? ' · used' : ''}</span>`; }).join('')}</div>`
+    : '<p class="bv-none">No modules yet · open caches to find them</p>');
+  h.push('<p class="bv-sec">Abilities</p>');
+  if (G.metaOn === false && !G.p4Lend) h.push('<p class="bv-none">Abilities off (★ PURE run)</p>');
+  else if (!(p.abil || []).length) h.push('<p class="bv-none">No ability equipped · Loadout → Abilities</p>');
+  else for (const a of p.abil) {
+    const d = WEAPONS[a.key], n = p35TuneN(p, a.key), V = P3_VARIANTS[a.key], sub = [];
+    if (n) sub.push('+' + n + ' tune');
+    if (V && G.var && G.var[a.key]) sub.push(V.name);
+    sub.push('every ' + p35AbilCd(a, p).toFixed(1) + ' s');
+    h.push(p35bRow(d.icon, d.name, sub.join(' · '), 'Lv ' + (a.abil | 0)));
+  }
+  return h.join('');
+}
+function p35bGuide(p) {                            // NOVA.p35b.guide: one entry per evolution recipe, at the codex's discovery tier
+  const cx = save.codex || { maxed: [], forks: [] }, ev = (save.mastery && save.mastery.evolved) || [];
+  return Object.keys(EVO_RECIPES).filter(k => WEAPONS[k] && WEAPONS[k].evolve).map(k => {
+    const d = WEAPONS[k], r = EVO_RECIPES[k], st = STAT_UPS.find(x => x.key === r.stat) || { title: r.stat };
+    const tier = ev.includes(k) ? 2 : (cx.maxed || []).includes(k) ? 1 : 0, w = p ? getW(p, k) : null;
+    const parts = [{ name: d.name, have: w ? w.level : 0, need: d.max },
+                   { name: tier >= 1 ? st.title : '???', have: p ? (p.statLvl[r.stat] | 0) : 0, need: r.n }];
+    if (r.partner) parts.push({ name: tier >= 2 ? WEAPONS[r.partner].name : 'partner weapon', have: p && getW(p, r.partner) ? 1 : 0, need: 1 });
+    const inPool = p35InPool(k) && (!r.partner || p35InPool(r.partner));
+    const state = w && w.evolved ? 'evolved' : p && recipeMet(p, k) ? 'ready' : !inPool ? 'outpool' : w ? 'held' : 'notheld';
+    const prog = parts.reduce((a, x) => a + Math.min(1, x.have / x.need), 0) / parts.length;
+    return { k, tier, state, parts, prog: Math.round(prog * 1000) / 1000 };
+  });
+}
+function p35bComboRow(g, p) {                      // one recipe as the Combos tab draws it (8.3)
+  const d = WEAPONS[g.k], r = EVO_RECIPES[g.k], st = STAT_UPS.find(x => x.key === r.stat) || { title: r.stat }, P = g.parts;
+  const ok = (x) => x.have >= x.need ? ' ✓' : '', clue = `<small class="bv-clue">“${r.clue}”</small>`;
+  const anon = `??? · ${d.name}`;
+  let title, lines = '';
+  if (g.state === 'evolved') title = `★ ${d.evolve.name} · evolved`;
+  else if (g.state === 'ready') { title = g.tier >= 2 ? `★ ${d.evolve.name} · ready` : `${anon} · ready`; lines = '<small>Open a cache to evolve.</small>'; }
+  else {
+    title = g.tier >= 2 ? d.evolve.name : anon;
+    if (g.tier < 2) lines += clue;
+    if (g.state === 'held') {
+      const lv = `Lv ${P[0].have}/${P[0].need}${ok(P[0])}`, cat = `${st.title} ${Math.min(P[1].have, P[1].need)}/${P[1].need}${ok(P[1])}`;
+      if (g.tier >= 2) lines += `<small>${d.name} ${lv} · ${cat}${r.partner ? ` · ${P[2].name} ${P[2].have ? '✓' : '✗'}` : ''}</small>`;
+      else if (g.tier === 1) lines += `<small>${lv} · Catalyst: ${cat}${r.partner ? ` · needs a partner weapon${P[2].have ? ' ✓' : ''}` : ''}</small>`;
+      else lines += `<small>${lv} · Max this weapon to learn more.</small>`;
+    } else if (g.state === 'notheld') lines += '<small>Not in this build</small>';
+    else lines += [g.k, r.partner].filter(x => x && WEAPONS[x] && !p35InPool(x)).map(x => {
+      const sh = p35ShipOf(x); return sh ? `<small class="p35-pool">Needs the <b>${SHIPS[sh].name}</b>: buy it in the Hangar to add the ${WEAPONS[x].name}.</small>` : '';
+    }).join('');
+  }
+  const cls = 'bv-combo s-' + g.state + (g.state === 'notheld' || g.state === 'outpool' ? ' dim' : '');
+  return `<div class="${cls}"><span class="bv-ic${g.tier < 2 && g.state !== 'evolved' ? ' evo-sil' : ''}">${ico(d.icon, 20)}</span><span class="bv-t"><b>${title}</b>${lines}</span></div>`;
+}
+function p35bCombosHtml(p) {                       // the Combos tab: evolutions (ready → held by progress → in pool → not in pool), then forks / Overcharge / amps
+  const G2 = p35bGuide(p), rank = { ready: 0, evolved: 1, held: 2, notheld: 3, outpool: 4 };
+  G2.sort((a, b) => (rank[a.state] - rank[b.state]) || (b.prog - a.prog));
+  const main = G2.filter(g => g.state !== 'outpool'), out = G2.filter(g => g.state === 'outpool');
+  const h = ['<h3 class="bv-colh">Combos</h3><p class="bv-sec">Evolutions · this run</p>'];
+  h.push(main.map(g => p35bComboRow(g, p)).join(''));
+  if (out.length) h.push(`<details class="bv-out"><summary>Not in your pool (${out.length})</summary>${out.map(g => p35bComboRow(g, p)).join('')}</details>`);
+  h.push('<p class="bv-sec">Also in this run</p>');
+  const cx = save.codex || { forks: [] }, forks = p.weapons.filter(w => PHASE2_FORKS[w.key]);
+  const fk = forks.map(w => {
+    const d = WEAPONS[w.key], f = phase2Fork(w);
+    if (f) return `${d.name} ✓ ${f.title}`;
+    const known = PHASE2_FORKS[w.key].map(x => (cx.forks || []).includes(w.key + '.' + x.id) ? x.title : '???');
+    return `${d.name} (Lv ${w.level}${known.some(x => x !== '???') ? ': ' + known.join(' or ') : ''})`;
+  });
+  h.push(`<p class="bv-also">${ico('swirl', 14)} Forks at Lv ${FORK_LEVEL}: ${fk.length ? fk.join(' · ') : 'none in this build'}</p>`);
+  const guns = p.weapons.filter(w => GUN_KEYS.includes(w.key)).sort((a, b) => b.level / WEAPONS[b.key].max - a.level / WEAPONS[a.key].max);
+  const oc = p.projMult > 1.001 ? `Overcharge ×${p.projMult.toFixed(2)} taken${p.projMult >= 2.5 - 1e-9 ? ' · max' : ''}`
+    : guns.length ? `Overcharge: max a gun (${WEAPONS[guns[0].key].name} Lv ${guns[0].level}/${WEAPONS[guns[0].key].max}${guns[0].level >= WEAPONS[guns[0].key].max ? ' ✓' : ''})`
+    : 'Overcharge: max a gun (no gun in this build)';
+  h.push(`<p class="bv-also">${ico('power', 14)} ${oc}</p>`);
+  const full = p35bPassCount(p) >= (p.pCap || 99);
+  const amps = forks.map(w => { const s2 = STAT_UPS.find(x => x.amp === w.key); if (!s2) return '';
+    const n = p.statLvl[s2.key] | 0; return `${s2.title} boosts ${WEAPONS[w.key].name} (${n}/${s2.max}${!n && full ? ' · passives full' : ''})`; }).filter(Boolean);
+  h.push(`<p class="bv-also">${ico('nova', 14)} Amplifiers: ${amps.length ? amps.join(' · ') : 'none in this build'}</p>`);
+  return h.join('');
+}
+function p35bSetTab(t) {                           // Build | Combos (≥ 900 px wide: both columns, the tabs hide)
+  G.p35bTab = t === 'combos' ? 'combos' : 'build';
+  document.querySelectorAll('#buildView [data-bvtab]').forEach(b => { const on = b.dataset.bvtab === G.p35bTab; b.classList.toggle('active', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
+  const B = $('bvBuild'), C = $('bvCombos');
+  if (B) B.classList.toggle('bv-off', G.p35bTab !== 'build'); if (C) C.classList.toggle('bv-off', G.p35bTab !== 'combos');
+}
+function p35bOpenBuild(tab) {                      // #pauseBuildBtn (B11) and NOVA.p35b.openBuild: render, then show('buildView'); the run stays paused
+  const p = G.player; if (!p || !p.pCap || G.state === 'menu') return false;
+  if (G.state === 'play') pauseGame();
+  const e = $('bvEyebrow'); if (e) e.textContent = `Run build · Wave ${G.wave} · Lv ${p.level}`;
+  const B = $('bvBuild'), C = $('bvCombos');
+  if (B) B.innerHTML = p35bBuildHtml(p);
+  if (C) C.innerHTML = p35bCombosHtml(p);
+  p35bSetTab(tab || G.p35bTab || 'build');
+  show('buildView');
+  const v = $('buildView'); if (v) v.scrollTop = 0;
+  return true;
+}
+(function p35bWire() {                             // B11: the pause button and the tabs (Back: data-close, wired with the others below)
+  const b = $('pauseBuildBtn'); if (b) b.onclick = () => p35bOpenBuild();
+  document.querySelectorAll('#buildView [data-bvtab]').forEach(t => t.onclick = () => { p35bSetTab(t.dataset.bvtab); const v = $('buildView'); if (v) v.scrollTop = 0; });
+})();
+
+// ---- 7.5 the ship rule and the module that move the weapon cap (B7 region patches)
+delete SHIP_RULES.reaper.slotCap;                  // One Gun Short: the Hardpoints cap − 1 (3 at base, 5 at full); passives unchanged
+SHIP_RULES.reaper.slotDelta = -1;
+SHIP_RULES.reaper.trade = 'One weapon slot fewer.';
+Object.assign(MODULES.hardpoint, {                 // Spare Hardpoint: +1 weapon slot once per run, only with a pool weapon left to fill it
+  desc: '+1 weapon slot this run',
+  req: p => !!p && p.weapons.length >= (p.slotCap || 6) - 1 && (p.slotCap || 6) < (p.p35w0 || p.slotCap || 6) + 1 && p35bPoolLeft(p) > 0,
+  apply: p => { p.slotCap = Math.min((p.p35w0 || p.slotCap || 6) + 1, (p.slotCap || 6) + 1); p.damageMult *= 0.88; },
+});
+
+// ---- 11: NOVA.p35b (from novaPhase35Exports)
+function p35bExports() {
+  NOVA.p35b = {
+    caps: (p) => p35bCapsInfo(p),
+    passives: (p) => p35bPassives(p || G.player),
+    slotLine: () => p35bSlotLine(G.pendingLevels | 0).replace(/<[^>]+>/g, ''),
+    late: (p) => p35bLateAll(p || G.player),
+    openBuild: (tab) => p35bOpenBuild(tab),
+    guide: (p) => p35bGuide(p || (G.state !== 'menu' ? G.player : null)).map(g => ({ k: g.k, tier: g.tier, state: g.state, parts: g.parts })),
+    forceLate: p35bForceLate,
+    hand: (cards) => { if (G.state !== 'levelup' || !Array.isArray(cards)) return false; G.pendingCards = cards; renderCards(); return true; },   // tests, shot.js
+    tables: () => ({ CAP: Object.assign({}, P35B_CAP), CAP_WEEKLY: P35B_CAP_WEEKLY, CAP_MIN_W: P35B_CAP_MIN_W }),
+    handInfo: (cards) => { const h = Array.isArray(cards) ? cards : G.pendingCards || [];   // tools (soak.js --nofiller): the cadence metric's view of a hand
+      return { n: h.length, real: p2RealLevelUp(h, ''), late: h.filter(p35bIsLate).length, filler: h.filter(isFiller).length }; },
+  };
+}
+// ===== end PHASE 3.5 · B =====
 
 // ================================================================== wire up
 $('playBtn').onclick    = () => { startRun(); };
