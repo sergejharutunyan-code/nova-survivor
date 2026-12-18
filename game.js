@@ -1125,7 +1125,7 @@ function rollDamage(base) {
   const p = G.player, crit = Math.random() < Math.min(1, p.crit);
   // Lethal Focus (PHASE 2 · B): critMult already holds +0.35/stack; non-crit hits lose 5% per stack
   // Phase 3 Keen Edge (G.keen, Specter): crit damage + 2 × crit chance, non-crit hits ×0.9
-  const lf = (p.statLvl && p.statLvl.critdmg) || 0, K = G.keen;
+  const lf = ((p.statLvl && p.statLvl.critdmg) || 0) + (p.p35lf || 0), K = G.keen;   // p35lf: Phase 3.5 · B Overflow stacks (×0.5 each)
   return { dmg: base * (crit ? p.critMult + (K ? K.cm * Math.min(1, p.crit) : 0) : (lf ? 1 - 0.05*lf : 1) * (K ? K.non : 1)), crit };
 }
 function killEnemy(e) {
@@ -2504,6 +2504,7 @@ function rollCards(exclude) {
     }
   }
   if (chosen.length < N && G.p35ex == null && G.player === p) G.p35ex = p.level;   // Phase 3.5 run log v4: rec.ex (first hand that needed late cards or fillers)
+  if (chosen.length < N && typeof p35bLateCards === 'function') for (const c of p35bLateCards(p, chosen, exclude)) { if (chosen.length >= N) break; chosen.push(c); }   // Phase 3.5 · B2: Overflow, Ability Tune
   // fewer cards left in the pool than the hand holds: top up with Repair Kit, Supply Cache, Windfall (in that order), each at
   // most once. A hand never repeats a card: with an exhausted pool a 4-card hand (Decree, Wild Draft) shrinks to 3.
   for (const f of FILLERS()) { if (chosen.length >= N) break; if (!exclude || !exclude.has(cardId(f))) chosen.push(f); }
@@ -2560,6 +2561,7 @@ function renderCards() {
 }
 // pure mutation — no UI/SFX, so it can also drive the silent auto-build on wave-skip
 function applyCardEffect(c) {
+  if (typeof p35bApply === 'function' && p35bApply(c)) return;   // Phase 3.5 · B3: Overflow, Ability Tune (late cards)
   const p = G.player;
   if (c.kind === 'wnew') {
     p.weapons.push({ key:c.key, level:1 });
@@ -4054,8 +4056,8 @@ function rerollCoinCost() {              // n = coin rerolls already made in THI
   return Math.max(5, Math.round(REROLL_K * (1 << n) * lootMult(G.wave) * (p ? p.coinMult : 1) * COIN_YIELD * (G.rerollK || 1)));   // Phase 3 Decree ×2
 }
 function p2Banishable(c) { return !!c && (c.kind === 'wnew' || c.kind === 'wlvl' || c.kind === 'stat' || c.kind === 'overcharge'); }
-function p2Lockable(c)   { return p2Banishable(c) && c !== G.lockShown; }
-function p2CardValid(c)  { const id = cardId(c); return !!G.player && cardPool(G.player).some(x => cardId(x) === id); }
+function p2Lockable(c)   { return (p2Banishable(c) || (typeof p35bIsLate === 'function' && p35bIsLate(c))) && c !== G.lockShown; }   // Phase 3.5 · B: late cards lock, never banish
+function p2CardValid(c)  { const id = cardId(c); if (typeof p35bIsLate === 'function' && p35bIsLate(c)) return p35bLateValid(c); return !!G.player && cardPool(G.player).some(x => cardId(x) === id); }
 function p2RunStart() {
   Object.assign(G, { charges: p3ChargeStart(), banished: new Set(), locked: null, lockShown: null, coinRerolls: 0, luActs: '',
     pickMode: 'level', luMode: null, skipArm: 0, caches: [], cacheSrc: null, cacheCards: null, p2Met: new Set(), p2ChainQ: [],
@@ -4076,6 +4078,7 @@ function p2CardTap(i) {
 function p2DrawOne(exclude) {            // one fresh weighted card that is not on screen (banish refill); null = nothing distinct left
   const bag = cardPool(G.player).filter(c => !exclude.has(cardId(c)));
   if (bag.length) return weightedTake(bag);
+  if (typeof p35bLateCards === 'function') { const lc = p35bLateCards(G.player, [], exclude); if (lc.length) return lc[0]; }   // Phase 3.5 · B: late cards before fillers
   return FILLERS().find(f => !exclude.has(cardId(f))) || null;
 }
 function p2Banish(i) {
@@ -6850,6 +6853,118 @@ function p35bTag(c, tag) {                         // the slot a card takes: a n
   return tag;
 }
 
+// ---- 7.4 late cards: dealt only when the regular pool can't fill the hand (rollCards B2), before the fillers.
+// Overflow: a held passive at its stack cap, again at P35B_OF_K of its value, up to ceil(max / 2) extra stacks (p.p35of).
+// Ability Tune: an equipped ability, +25% damage and −8% cooldown per stack (A's tick, P35_TUNE), max 3 (p.p35tune).
+// Neither takes a slot or writes statLvl. They can be locked and skipped, never banished (p2Banishable is unchanged).
+const P35B_OF_K = 0.5;                             // Overflow value vs the card (tuning 0.4-0.6, 12.5)
+const P35B_LATE_W = 2;                             // weight of each late card in the hand draw
+const P35B_OF = {                                  // the full card's increment: add (+v) or mul (×(1 + (v − 1)·K)). Excluded: Multishot,
+  dmg:     { v: 0.18 }, fire: { v: 0.14 }, speed: { m: 1.12 }, hp: { v: 30 }, regen: { v: 0.8 },   // Precision, amplifiers, trade-off cards
+  range:   { v: 0.20 }, knock: { v: 0.3 }, magnet: { m: 1.45 }, xp: { v: 0.20 }, haste2: { v: 0.08, m: 1.08 }, critdmg: { v: 0.35 },
+};
+function p35bOfVal(key) {                          // { v, m } of one Overflow stack
+  const O = P35B_OF[key] || {}, K = P35B_OF_K;
+  return { v: (O.v || 0) * K, m: O.m ? 1 + (O.m - 1) * K : 1 };
+}
+function p35bNum(x) { return String(Math.round(x * 10) / 10); }
+function p35bOfDesc(key) {                         // the card's text at Overflow value
+  const o = p35bOfVal(key), pc = (x) => p35bNum(x * 100) + '%';
+  switch (key) {
+    case 'dmg':     return '+' + pc(o.v) + ' damage';
+    case 'fire':    return '+' + pc(o.v) + ' fire rate';
+    case 'speed':   return '+' + pc(o.m - 1) + ' move speed';
+    case 'hp':      return '+' + p35bNum(o.v) + ' max HP & heal';
+    case 'regen':   return '+' + p35bNum(o.v) + ' HP/sec regen';
+    case 'range':   return '+' + pc(o.v) + ' firing range';
+    case 'knock':   return '+' + p35bNum(o.v) + ' knockback force';
+    case 'magnet':  return '+' + pc(o.m - 1) + ' pickup range';
+    case 'xp':      return '+' + pc(o.v) + ' XP gain';
+    case 'haste2':  return '+' + pc(o.v) + ' fire & +' + pc(o.m - 1) + ' speed';
+    case 'critdmg': return '+' + pc(o.v) + ' crit damage; non-crit hits −' + pc(0.05 * P35B_OF_K);
+  }
+  return '';
+}
+function p35bOfApply(p, key) {                     // one Overflow stack (the card's own apply at P35B_OF_K)
+  const o = p35bOfVal(key);
+  switch (key) {
+    case 'dmg':     p.damageMult += o.v; break;
+    case 'fire':    p.fireRateMult += o.v; break;
+    case 'speed':   p.moveSpeed *= o.m; break;
+    case 'hp':      p.maxHp += o.v; p.hp = Math.min(p.maxHp, p.hp + o.v); break;
+    case 'regen':   p.regen += o.v; break;
+    case 'range':   p.rangeMult += o.v; break;
+    case 'knock':   p.knockback += o.v; break;
+    case 'magnet':  p.pickupRange *= o.m; break;
+    case 'xp':      p.xpMult += o.v; break;
+    case 'haste2':  p.fireRateMult += o.v; p.moveSpeed *= o.m; break;
+    case 'critdmg': p.critMult += o.v; p.p35lf = (p.p35lf || 0) + P35B_OF_K; break;   // rollDamage: non-crit −5% per Lethal Focus stack
+  }
+}
+function p35bTuneDesc(key) {
+  const T = P35_TUNE, cd = '−' + p35bNum(T.cd * 100) + '% cooldown';
+  if (key === 'chrono') return '+' + p35bNum(T.chrono) + ' s ' + (G.var && G.var.chrono ? 'haste' : 'slow') + ' per cast, ' + cd;
+  if (key === 'goldrush') return '+' + p35bNum(T.goldrush) + ' s rush per cast, ' + cd;
+  return '+' + p35bNum(T.dmg * 100) + '% damage, ' + cd;
+}
+function p35bIsLate(c) { return !!c && (c.kind === 'overflow' || c.kind === 'abtune'); }
+function p35bLateFor(p, kind, key) {               // the late card (kind, key) if it can be dealt now, else null
+  if (!p || !p.statLvl) return null;
+  if (kind === 'overflow') {
+    const s = STAT_UPS.find(x => x.key === key); if (!s || !P35B_OF[key]) return null;
+    const n = ((p.p35of || {})[key]) | 0, cap = Math.ceil(s.max / 2);
+    if ((p.statLvl[key] | 0) < s.max || n >= cap) return null;
+    return { kind, key, weight: P35B_LATE_W, icon: s.icon, title: 'Overflow · ' + s.title, desc: p35bOfDesc(key) + ' (half value, past the cap)',
+             tag: 'OVERFLOW ' + (n + 1) + '/' + cap };
+  }
+  if (kind === 'abtune') {
+    const d = WEAPONS[key]; if (!d || !(p.abil || []).some(a => a.key === key)) return null;
+    const n = p35TuneN(p, key); if (n >= P35_TUNE.max) return null;
+    return { kind, key, weight: P35B_LATE_W, icon: d.icon, title: d.name + ' Tune', desc: p35bTuneDesc(key), tag: 'ABILITY TUNE ' + (n + 1) + '/' + P35_TUNE.max };
+  }
+  return null;
+}
+function p35bLateAll(p) {                          // every late card dealable now: Overflow (STAT_UPS order), then Ability Tune (slot order)
+  const out = [];
+  for (const s of STAT_UPS) { const c = p35bLateFor(p, 'overflow', s.key); if (c) out.push(c); }
+  for (const a of (p && p.abil) || []) { const c = p35bLateFor(p, 'abtune', a.key); if (c) out.push(c); }
+  return out;
+}
+function p35bLateCards(p, chosen, exclude) {       // rollCards B2 / the banish refill: weighted order, none already in the hand or excluded
+  const have = new Set((chosen || []).map(cardId));
+  const bag = p35bLateAll(p).filter(c => !have.has(cardId(c)) && !(exclude && exclude.has(cardId(c))));
+  const out = []; while (bag.length) out.push(weightedTake(bag));
+  return out;
+}
+function p35bLateValid(c) {                        // a locked late card at the next level-up: still dealable? (fresh text: stacks may have moved)
+  const f = p35bLateFor(G.player, c.kind, c.key); if (!f) return false;
+  Object.assign(c, f); return true;
+}
+function p35bApply(c) {                            // applyCardEffect B3: true when c was a late card
+  if (!p35bIsLate(c)) return false;
+  const p = G.player; if (!p || !p35bLateFor(p, c.kind, c.key)) return true;
+  if (!p.p35of) p.p35of = {}; if (!p.p35tune) p.p35tune = {};
+  if (c.kind === 'overflow') { p35bOfApply(p, c.key); p.p35of[c.key] = (p.p35of[c.key] | 0) + 1; }
+  else p.p35tune[c.key] = Math.min(P35_TUNE.max, (p.p35tune[c.key] | 0) + 1);
+  return true;
+}
+CARD_ABBR.overflow = 'ov'; CARD_ABBR.abtune = 'at';  // B6: cardId ov.dmg / at.meteor (run log, banish and lock ids)
+P2_CAT.overflow = 'stat'; P2_CAT.abtune = 'abil';    // B6: p2RealLevelUp categories (late cards are real decisions)
+function p35bForceLate() {                         // NOVA.p35b.forceLate (tests, shot.js): max everything held and fill the free slots,
+  const p = G.player; if (!p || G.state === 'menu') return null;   // so the regular pool is empty and the next hand is late
+  for (const k of P35_WEAPONS) if (p.weapons.length < (p.slotCap || 6) && p35InPool(k) && !getW(p, k)) p.weapons.push({ key: k, level: 1 });
+  for (const w of p.weapons) w.level = Math.max(w.level, WEAPONS[w.key].max);
+  for (let i = 0; i < 8 && typeof phase2ForkOffers === 'function'; i++) { const f = phase2ForkOffers(p); if (!f.length) break; applyForkCard(f[0]); }
+  if (p.weapons.some(w => GUN_KEYS.includes(w.key))) p.projMult = Math.max(p.projMult, 2.5);   // no Overcharge left
+  const keys = p35bPassives(p);
+  for (const k of ['dmg', 'fire', 'hp', 'regen', 'speed', 'range', 'magnet', 'xp', 'knock', 'haste2']) if (keys.length < p.pCap && !keys.includes(k)) keys.push(k);
+  for (const k of keys) {
+    const s = STAT_UPS.find(x => x.key === k); if (!s) continue;
+    for (let i = p.statLvl[k] | 0; i < s.max; i++) { s.apply(p); p.statLvl[k] = i + 1; }
+  }
+  return p35bLateAll(p).map(cardId);
+}
+
 // ---- 7.5 the ship rule and the module that move the weapon cap (B7 region patches)
 delete SHIP_RULES.reaper.slotCap;                  // One Gun Short: the Hardpoints cap − 1 (3 at base, 5 at full); passives unchanged
 SHIP_RULES.reaper.slotDelta = -1;
@@ -6866,6 +6981,8 @@ function p35bExports() {
     caps: (p) => p35bCapsInfo(p),
     passives: (p) => p35bPassives(p || G.player),
     slotLine: () => p35bSlotLine(G.pendingLevels | 0).replace(/<[^>]+>/g, ''),
+    late: (p) => p35bLateAll(p || G.player),
+    forceLate: p35bForceLate,
     hand: (cards) => { if (G.state !== 'levelup' || !Array.isArray(cards)) return false; G.pendingCards = cards; renderCards(); return true; },   // tests, shot.js
     tables: () => ({ CAP: Object.assign({}, P35B_CAP), CAP_WEEKLY: P35B_CAP_WEEKLY, CAP_MIN_W: P35B_CAP_MIN_W }),
   };
