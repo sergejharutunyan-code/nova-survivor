@@ -6313,15 +6313,15 @@ function p35FeatHint(f, done) {                    // Board (4.6): Full Rack nee
 // An ability is a weapon-shaped object { key, abil: L, level: fl(L), _cd } handed to the existing uniqueFire, so every
 // formula and variant (p3bVariantFire) works unchanged; damage is scaled by dmgK through p.damageMult for the call.
 const P35_ABIL = {                                 // cd0 → cd10 s · flMax = formula level at Lv 10 · fr: fire rate shortens the cooldown (≤ ×1.4)
-  tempest:     { cd0: 4.5, cd10: 3.2, flMax: 5, fr: 1 },
-  meteor:      { cd0: 6,   cd10: 4.2, flMax: 5, fr: 1 },
-  singularity: { cd0: 9,   cd10: 6.3, flMax: 5, fr: 1 },
-  cryo:        { cd0: 7,   cd10: 5.0, flMax: 4, fr: 1 },
-  chrono:      { cd0: 12,  cd10: 9,   flMax: 3, fr: 0 },
-  annihilate:  { cd0: 14,  cd10: 10,  flMax: 5, fr: 1 },
-  goldrush:    { cd0: 30,  cd10: 22,  flMax: 1, fr: 0 },
+  tempest:     { cd0: 9.5,  cd10: 9,    flMax: 5, fr: 1 },   // tuned (spec 12.5, "Tuned values"): fewer, bigger casts at K 0.8
+  meteor:      { cd0: 13.2, cd10: 9.25, flMax: 5, fr: 1 },
+  singularity: { cd0: 18,   cd10: 12.6, flMax: 5, fr: 1 },
+  cryo:        { cd0: 7,    cd10: 5.0,  flMax: 4, fr: 1 },
+  chrono:      { cd0: 12,   cd10: 9,    flMax: 3, fr: 0 },
+  annihilate:  { cd0: 19,   cd10: 13.5, flMax: 5, fr: 1 },
+  goldrush:    { cd0: 72,   cd10: 54,   flMax: 1, fr: 0 },   // Midas: rush 7.5 s per 72 → 54 s (Lv 10 uptime 14%: ≤ +30% coins/min)
 };
-const P35_ABIL_DMG_K = 0.6;                        // main tuning knob (12.5): damage = today's formula × 0.6 × (0.6 at Lv 1 … 1.0 at Lv 10)
+const P35_ABIL_DMG_K = 0.8;                        // main tuning knob (12.5): damage = today's formula × 0.8 × (0.6 at Lv 1 … 1.0 at Lv 10)
 const P35_ABIL_MAX = 10;
 const P35_TUNE = { dmg: 0.25, cd: 0.08, max: 3, chrono: 0.4, goldrush: 1.5 };   // Ability Tune per stack (late cards dealt by B, 7.4)
 const P35_HP_PRICE = { p: [1500, 12000], w: [3000, 20000], a: [6000, 40000] };   // Hardpoints tiers 1 / 2 in coins (7.2; tuner ±50%, 12.5)
