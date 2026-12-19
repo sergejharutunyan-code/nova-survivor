@@ -350,7 +350,16 @@ if (process.argv.includes('--abil')) {
     console.log(`all equipped abilities together: ${P(allShare)} of kills (pooled over ${withA.length} runs) · gate ${gAll}`);
     console.log(`late scaling: waves 1-30 ${P(e)} · waves 31-40 ${P(l)} (mean per run, ${lateRows.length} runs that reached w40 with per-wave kills)` +
       (e != null && l != null ? ` · ratio ${(l / Math.max(1e-9, e)).toFixed(2)} (gate >= 0.7 at late35: ${prof === 'late35' ? (l >= 0.7 * e ? 'PASS' : 'FAIL') : 'info'})` : ''));
-    res[prof] = { n, per, allShare, early: e, late: l };
+    // 8.2a / 8.2b as 12.3 reads them: abilities count in the denominator (--p2 prints the weapons-only shares)
+    const pooledAll = {}; let totAll = 0;
+    for (const x of rows) for (const k of SRC) { const v = x.kill[k] || 0; pooledAll[k] = (pooledAll[k] || 0) + v; totAll += v; }
+    const top = SRC.slice().sort((a, b) => (pooledAll[b] || 0) - (pooledAll[a] || 0))[0], topShare = totAll ? (pooledAll[top] || 0) / totAll : null;
+    const owned = (k) => mean(rows.map(x => { const lv = {}; for (const w of (x.r.p2 && x.r.p2.rec && x.r.p2.rec.wpn) || []) { const m = /^(\w+):(\d+)/.exec(w); if (m) lv[m[1]] = +m[2]; }
+      return (lv[k] || 0) >= 4 && den(x.kill) ? (x.kill[k] || 0) / den(x.kill) : null; }));
+    const bar = 0.6 * Math.max(owned('blaster') || 0, owned('missile') || 0);
+    console.log(`8.2a top pooled source (abilities in the denominator): ${top} ${P(topShare)} (gate <= 40%: ${topShare != null && topShare <= 0.4 ? 'PASS' : 'FAIL'}) · ` +
+      `8.2b share when owned (Lv >= 4): ` + ['nova', 'orbit', 'laser'].map(k => `${k} ${P(owned(k))}${owned(k) == null ? '' : owned(k) >= bar ? ' PASS' : ' FAIL'}`).join(', ') + ` vs bar 0.6 x max(blaster ${P(owned('blaster'))}, missile ${P(owned('missile'))}) = ${P(bar)}`);
+    res[prof] = { n, per, allShare, early: e, late: l, top, topShare, owned: Object.fromEntries(['blaster', 'missile', 'nova', 'orbit', 'laser'].map(k => [k, owned(k)])), bar };
   }
   const mid = all.filter(x => x.eq.includes('goldrush')), non = all.filter(x => !x.eq.includes('goldrush'));
   if (mid.length && non.length) {

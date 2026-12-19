@@ -19,7 +19,7 @@
   // DIRS: (1,0) (1,1) (0,1) (-1,1) (-1,0) (-1,-1) (0,-1) (1,-1)
   const S = { down: {}, moveX: 0, moveY: 0, mode: 'idle', decideEvery: 6, tick: 0, hardBase: 20, hardK: 0.35, roomK: 1, aggrBase: 0.55, aggrK: 0.9,
               cards: [], lastHp: new Map(), seen: new WeakSet(), coinSeen: new WeakSet(), firstHit: new WeakMap(), born: new WeakMap(),
-              ultPolicy: 'normal', luLog: [], forcedUlt: 0 };   // luLog: [level, t, every card id dealt (rerolls, banishes), taken]
+              ultPolicy: 'normal', wpnFill: 'five', luLog: [], forcedUlt: 0 };   // luLog: [level, t, every card id dealt (rerolls, banishes), taken]
   function key(k, on) {
     if (!!S.down[k] === on) return;
     S.down[k] = on;
@@ -294,6 +294,10 @@
     const norm = p.weapons.filter(w => !isUlt(w.key)), ults = p.weapons.length - norm.length;
     return norm.length >= 3 && norm.every(w => w.level >= 4) && p.weapons.length + 1 < (p.slotCap || 6) && ults < 2;
   }
+  // Phase 3.5 tuning (--wpnFill): five (the default, the Phase 2 rule) = new weapons up to 5, a 6th scores 12 even when the run
+  // has a 6th slot (Hardpoint W2); cap = a new weapon scores as one (48-53) while a weapon slot is free. Filling the 6th slot
+  // spreads the run's level-ups over 6 weapons and clears less (vet35 -12.5 pp), so five stays the yardstick of the 12.2 bands.
+  function newWpnMax(p) { return S.wpnFill === 'cap' ? Math.max(5, p.slotCap || 6) : 5; }
   function scoreCard(c, p) {
     const hpPct = p.hp / p.maxHp;
     const valued = S.ultPolicy === 'normal' || S.ultPolicy === 'sixth';
@@ -308,7 +312,7 @@
       case 'fork': return 90;
       case 'overcharge': return 58;
       case 'wlvl': return (WPN_PRI[c.key] || 45) + (NOVA.WEAPONS[c.key].unique ? 4 : 0);
-      case 'wnew': return (p.weapons.length < 5 ? (p.weapons.length < 3 ? 53 : 48) + (NOVA.WEAPONS[c.key].unique ? 6 : 0) - (c.key === 'shield' || (c.key === 'chrono' && valued) ? 14 : 0) : 12) + recipeBonus(c, p);
+      case 'wnew': return (p.weapons.length < newWpnMax(p) ? (p.weapons.length < 3 ? 53 : 48) + (NOVA.WEAPONS[c.key].unique ? 6 : 0) - (c.key === 'shield' || (c.key === 'chrono' && valued) ? 14 : 0) : 12) + recipeBonus(c, p);
       case 'stat': {
         if (AMP_W[c.key]) { const w = p.weapons.find(x => x.key === AMP_W[c.key]); return 46 + (w && w.level >= 4 ? 6 : 0); }
         if (c.key === 'critdmg') return p.crit >= 0.3 ? 38 : 8;
@@ -440,6 +444,7 @@
     const bf = rec.boss ? { start: null, end: null, maxHp: 0, ultra: false, name: '' } : null;
     const maxTicks = Math.round((opts.maxWaveTime || 240) / dt);
     if (opts.ultPolicy) S.ultPolicy = opts.ultPolicy;
+    if (opts.wpnFill) S.wpnFill = opts.wpnFill;
     while (rec.ticks < maxTicks) {
       if (S.tick % S.decideEvery === 0) { S.policy = opts.policy; if (opts.policy >= 2) decide2(); else decide(); }
       S.modeCount = S.modeCount || {};
