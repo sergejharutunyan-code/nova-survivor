@@ -626,10 +626,12 @@ The rows are the 7 evolution recipes (9 after Phase 4.4), using the discovery ti
 | Tier 2, in progress | `Solar Flare` | `Nova Pulse Lv 5/7 · Reinforce 3/4` and, with a partner, `· Aegis Shield ✓/✗`. A ✓ marks each met part. |
 | Tier 1 | `??? · Aegis Shield` + the clue in quotes | `Lv 7/7 ✓ · Catalyst: Nanobots 1/3`. A partner shows as "needs a partner weapon", unnamed (as in the codex). |
 | Tier 0 | `??? · Plasma Blaster` + the clue | `Lv 4/7 · Max this weapon to learn more.` |
+| Held, out of reach (release fix, section 20) | as its tier, dimmed | its progress line, with " · passives full" after a catalyst at 0 when the passive slots are full, and " · weapons full" after a missing partner when the weapon slots are full (the Amplifiers line's wording) |
 | Not held, in pool | as its tier, dimmed | "Not in this build" (no progress line) |
 | Weapon or partner outside the pool | in a collapsed group **"Not in your pool (2)"** | "Needs the Sovereign: buy it in the Hangar to add the Rail Beam." The tier rules still apply to the title. |
 
-The order is: ready → held, sorted by progress → in pool, not held → the not-in-pool group. Progress =
+The order is: ready → held, sorted by progress → in pool, not held, and held but out of reach (by progress) → the
+not-in-pool group. Progress =
 (weapon level / max + catalyst stacks / n + partner) / parts.
 
 An **"Also in this run"** block (three lines) follows:

@@ -7102,12 +7102,18 @@ function p35bGuide(p) {                            // NOVA.p35b.guide: one entry
     const inPool = p35InPool(k) && (!r.partner || p35InPool(r.partner));
     const state = w && w.evolved ? 'evolved' : p && recipeMet(p, k) ? 'ready' : !inPool ? 'outpool' : w ? 'held' : 'notheld';
     const prog = parts.reduce((a, x) => a + Math.min(1, x.have / x.need), 0) / parts.length;
-    return { k, tier, state, parts, prog: Math.round(prog * 1000) / 1000 };
+    const block = [];                              // release fix (review F07): a held recipe this run can't finish as things stand
+    if (p && state === 'held') {
+      if (!parts[1].have && p35bPassCount(p) >= (p.pCap || 99)) block.push('passives');   // catalyst not held, passive slots full
+      if (r.partner && !parts[2].have && p.weapons.length >= (p.slotCap || 6)) block.push('weapons');   // partner not held, weapon slots full
+    }
+    return { k, tier, state, parts, prog: Math.round(prog * 1000) / 1000, block };
   });
 }
 function p35bComboRow(g, p) {                      // one recipe as the Combos tab draws it (8.3)
   const d = WEAPONS[g.k], r = EVO_RECIPES[g.k], st = STAT_UPS.find(x => x.key === r.stat) || { title: r.stat }, P = g.parts;
   const ok = (x) => x.have >= x.need ? ' ✓' : '', clue = `<small class="bv-clue">“${r.clue}”</small>`;
+  const B = g.block || [], pf = B.includes('passives') ? ' · passives full' : '', wf = B.includes('weapons') ? ' · weapons full' : '';
   const anon = `??? · ${d.name}`;
   let title, lines = '';
   if (g.state === 'evolved') title = `★ ${d.evolve.name} · evolved`;
@@ -7116,21 +7122,22 @@ function p35bComboRow(g, p) {                      // one recipe as the Combos t
     title = g.tier >= 2 ? d.evolve.name : anon;
     if (g.tier < 2) lines += clue;
     if (g.state === 'held') {
-      const lv = `Lv ${P[0].have}/${P[0].need}${ok(P[0])}`, cat = `${st.title} ${Math.min(P[1].have, P[1].need)}/${P[1].need}${ok(P[1])}`;
-      if (g.tier >= 2) lines += `<small>${d.name} ${lv} · ${cat}${r.partner ? ` · ${P[2].name} ${P[2].have ? '✓' : '✗'}` : ''}</small>`;
-      else if (g.tier === 1) lines += `<small>${lv} · Catalyst: ${cat}${r.partner ? ` · needs a partner weapon${P[2].have ? ' ✓' : ''}` : ''}</small>`;
-      else lines += `<small>${lv} · Max this weapon to learn more.</small>`;
+      const lv = `Lv ${P[0].have}/${P[0].need}${ok(P[0])}`, cat = `${st.title} ${Math.min(P[1].have, P[1].need)}/${P[1].need}${ok(P[1])}${pf}`;
+      if (g.tier >= 2) lines += `<small>${d.name} ${lv} · ${cat}${r.partner ? ` · ${P[2].name} ${P[2].have ? '✓' : '✗'}${wf}` : ''}</small>`;
+      else if (g.tier === 1) lines += `<small>${lv} · Catalyst: ${cat}${r.partner ? ` · needs a partner weapon${P[2].have ? ' ✓' : ''}${wf}` : ''}</small>`;
+      else lines += `<small>${lv} · Max this weapon to learn more${pf}${wf}.</small>`;
     } else if (g.state === 'notheld') lines += '<small>Not in this build</small>';
     else lines += [g.k, r.partner].filter(x => x && WEAPONS[x] && !p35InPool(x)).map(x => {
       const sh = p35ShipOf(x); return sh ? `<small class="p35-pool">Needs the <b>${SHIPS[sh].name}</b>: buy it in the Hangar to add the ${WEAPONS[x].name}.</small>` : '';
     }).join('');
   }
-  const cls = 'bv-combo s-' + g.state + (g.state === 'notheld' || g.state === 'outpool' ? ' dim' : '');
+  const cls = 'bv-combo s-' + g.state + (g.state === 'notheld' || g.state === 'outpool' || B.length ? ' dim' : '') + (B.length ? ' blocked' : '');
   return `<div class="${cls}"><span class="bv-ic${g.tier < 2 && g.state !== 'evolved' ? ' evo-sil' : ''}">${ico(d.icon, 20)}</span><span class="bv-t"><b>${title}</b>${lines}</span></div>`;
 }
 function p35bCombosHtml(p) {                       // the Combos tab: evolutions (ready → held by progress → in pool → not in pool), then forks / Overcharge / amps
   const G2 = p35bGuide(p), rank = { ready: 0, evolved: 1, held: 2, notheld: 3, outpool: 4 };
-  G2.sort((a, b) => (rank[a.state] - rank[b.state]) || (b.prog - a.prog));
+  const rk = (g) => g.block && g.block.length ? rank.notheld : rank[g.state];   // review F07: out of reach ranks with "not in this build"
+  G2.sort((a, b) => (rk(a) - rk(b)) || (b.prog - a.prog));
   const main = G2.filter(g => g.state !== 'outpool'), out = G2.filter(g => g.state === 'outpool');
   const h = ['<h3 class="bv-colh">Combos</h3><p class="bv-sec">Evolutions · this run</p>'];
   h.push(main.map(g => p35bComboRow(g, p)).join(''));
@@ -7196,7 +7203,7 @@ function p35bExports() {
     slotLine: () => p35bSlotLine(G.pendingLevels | 0).replace(/<[^>]+>/g, ''),
     late: (p) => p35bLateAll(p || G.player),
     openBuild: (tab) => p35bOpenBuild(tab),
-    guide: (p) => p35bGuide(p || (G.state !== 'menu' ? G.player : null)).map(g => ({ k: g.k, tier: g.tier, state: g.state, parts: g.parts })),
+    guide: (p) => p35bGuide(p || (G.state !== 'menu' ? G.player : null)).map(g => ({ k: g.k, tier: g.tier, state: g.state, parts: g.parts, block: g.block })),
     forceLate: p35bForceLate,
     hand: (cards) => { if (G.state !== 'levelup' || !Array.isArray(cards)) return false; G.pendingCards = cards; renderCards(); return true; },   // tests, shot.js
     tables: () => ({ CAP: Object.assign({}, P35B_CAP), CAP_WEEKLY: P35B_CAP_WEEKLY, CAP_MIN_W: P35B_CAP_MIN_W, TUNE_W0: P35B_TUNE_W0, TUNE_P: P35B_TUNE_P }),
