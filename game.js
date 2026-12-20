@@ -286,7 +286,9 @@ const SHIPS = {
   sovereign: { name:'Sovereign', sprite:'ship_sovereign', weapon:'laser',   cost:1500, cur:'gems', role:'Flagship',
                // sidegrade: Phase 3 Decree (4-card level-ups) replaces the fire-rate and XP bonuses (owner approved, no refund).
                // 2026-12-20 (spec 18.4, ship spread): speed −10% → −5%, pickup range −30% → −15%; Decree unchanged
-               desc:'Command flagship: four options at every level-up, but slow, short-ranged and short on rerolls.', mods:{ dmg:0.10, speed:-0.05, magnet:-0.15 } },
+               // release fix (review B1, 2026-12-20): hull +10% (the spread failed on fresh seeds 101-148); the rest unchanged.
+               // Seeds 149-196: 34/48 (31/48 without), spread 29 pp, still over 25 pp: an owner call (spec 20)
+               desc:'Command flagship: four options at every level-up, but slow, short-ranged and short on rerolls.', mods:{ dmg:0.10, hp:0.10, speed:-0.05, magnet:-0.15 } },
 };
 if (!SHIPS[save.ship] || !save.ships.includes(save.ship)) save.ship = 'vanguard';
 

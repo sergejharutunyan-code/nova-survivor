@@ -1726,6 +1726,26 @@ per seed, ship and build, Wilson 95% intervals for clear rates, bootstrap 95% in
   27 pp. It still takes about 1.5× the damage of the next-worst ship (3.4% of max HP per second against 2.3%). If the owner
   wants margin, the next lever is the same one: speed −5% → 0, or +10% hull. That would cost the Sovereign its "slow" line,
   so it is an owner call. Damage does not help.
+- **Release fix B1 (code review, 2026-12-20; section 20).** On fresh seeds 101-148 the review read the Sovereign at 32/48 =
+  67% [53-78] against the Bastion's 48/48: spread 33 pp [20, 47], so the edge pass above was the luck of seeds 1-48. The
+  Sovereign gets **+10% hull** (`mods.hp 0.10`); damage +10%, speed −5%, pickup −15% and Decree are unchanged, and the
+  "slow" line still holds. Measured on new seeds 149-196, 48 runs per ship, no tuning on them:
+
+  | Ship (`mid35`, seeds 149-196) | Clear |
+  |---|---|
+  | Vanguard | 46/48 = 96% [86-99] |
+  | Reaper | 45/48 = 94% [83-98] |
+  | Bastion | 48/48 = 100% [93-100] |
+  | Specter | 44/48 = 92% [80-97] |
+  | Sovereign, +10% hull | **34/48 = 71%** [57-82] |
+  | Sovereign without it (same seeds) | 31/48 = 65% [50-77]; paired +6.2 pp [−7.2, +19.7] (7 runs cleared only with it, 4 only without) |
+  | spread, best − worst (≤ 25 pp) | **29 pp** [16, 43]: **still over** on the point estimate |
+  | Specter / Sovereign − best of V/R/B (≤ +5 pp) | −8 / −29: not the best ship |
+
+  `mid35` as a whole: 217/240 = 90.4% [86-94] (band 70-90%; the review read 85% [79-89] on seeds 101-148). At `late35`
+  (seeds 101-108) every ship clears 8/8, the Sovereign included. As the review asked, no further knob was tried: the
+  remaining gap (the Bastion has cleared 144/144 across the three seed sets) is an owner call between speed −5% → 0, a
+  Bastion trim and a wider band.
 
 #### 4. Borderline bands, read again (18.3 items 2, 5 and 6, and the 8.2b note)
 
