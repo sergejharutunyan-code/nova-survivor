@@ -126,7 +126,8 @@ function checkA(fx, s, info, fail) {
   if (fx.name === 'sovereign') {
     if (s.coins !== 222960) fail('sovereign coins ' + s.coins + ' (want 3,000 + 333 × 120 + 1,500 × 120)');
     if (!s.ships.includes('sovereign') || s.ship !== 'sovereign') fail('sovereign not owned / equipped');
-    if (!eq(info.sovMods, { dmg: 0.10, speed: -0.10, magnet: -0.30 })) fail('sovereign mods ' + JSON.stringify(info.sovMods));
+    // Phase 3 sidegrade (no fire-rate / XP bonus); speed and pickup range from 2026-12-20 (spec 18.4): −10% / −30% → −5% / −15%
+    if (!eq(info.sovMods, { dmg: 0.10, speed: -0.05, magnet: -0.15 })) fail('sovereign mods ' + JSON.stringify(info.sovMods));
   }
   if (fx.name === 'p2mid' && info.base.maxHp <= 100) fail('p2mid meta not applied to baseStats');
 }

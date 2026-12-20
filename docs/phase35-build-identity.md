@@ -1568,11 +1568,12 @@ Smaller notes:
 
 ### 18.4 Follow-ups (2026-12-20)
 
-After the tuning the owner took four of the 18.3 recommendations (items 1, 3 and 4 here, and the borderline bands of items
-2, 5 and 6 read again), on top of the 2026-12-18 coin decision (section 19). Each change below is the smallest that passes
-its gate. The commands and the full tables are in `tools/bot/README.md`, "Phase 3.5 follow-ups". Measurements as in 18:
-deterministic bot runs per seed, ship and build, Wilson 95% intervals for clear rates, bootstrap 95% intervals for kill
-shares and ratios; "before" is the tuned build (t2 runs, b4c39f2 / d11b09d).
+After the tuning the owner took up the 18.3 recommendations: items 1, 3 and 4 (here items 1-3), and a second reading of
+the borderline bands of items 2, 5 and 6 (item 4). Item 5 reads the final build's bands, gates and checks. This comes on
+top of the 2026-12-18 coin decision (section 19). Each change below is the smallest that passes its gate. The commands
+and the full tables are in `tools/bot/README.md`, "Phase 3.5 follow-ups". Measurements as in 18: deterministic bot runs
+per seed, ship and build, Wilson 95% intervals for clear rates, bootstrap 95% intervals for kill shares and ratios;
+"before" is the tuned build (t2 runs, b4c39f2 / d11b09d).
 
 #### 1. Ability Tune from wave 31 (7.4; closes 18.3 item 1)
 
@@ -1594,7 +1595,8 @@ shares and ratios; "before" is the tuned build (t2 runs, b4c39f2 / d11b09d).
 - **Meteor makes room.** Solo Meteor Lv 10 sat at 14.5% (cap 15%). The chance is per ability, so a solo Meteor gets about as
   many Meteor Tunes as `late35`'s Meteor, and every chance that lifts the ratio adds 1 pp to it: 15.4% at P 0.10 and 15.6%
   at P 0.15, where the ratio is 0.67 and 0.72. Meteor's cooldown goes up 8%: 13.2 → 9.25 s becomes **14.2 → 10 s**
-  (`flMax` 4.5 unchanged). At +6% (14 → 9.8 s) solo Meteor stays at 15.2%; at +13% (14.5 → 10.5 s) it drops to 13.1%.
+  (`flMax` 4.5 unchanged). At +6% (14 → 9.8 s) solo Meteor stays at 15.2% (P 0.20); at +13% (14.5 → 10.5 s, P 0.15)
+  it drops to 13.0%.
 - **Deal-chance sweep** (`late35`, n = 40, bot 55): P 0.10 → 0.9 Tune stacks per run, ratio 0.67; P 0.15 → 2.0, 0.72;
   P 1/3 → 3.3, 0.87. With Meteor at 14 → 9.8 s: P 0.15 → 0.75, P 0.20 → 0.76.
 - **Results** (n = 40 = seeds 1-8 × 5 ships; solo profiles at mid35's base):
@@ -1732,16 +1734,55 @@ All on the final build (items 1-3).
   - 8.2a: the top pooled source is Aegis Orbs at 26% (≤ 40%).
 - **Counted unlocks and Board feats at 20 h:** the bands are set to the content, **45-56** and **15-21** (were 40-52 and
   12-19).
-  - `pacing.js` on the 160-run library reads **54** and **21**, so both pass.
-  - Every other 12.4 check still passes: Specter 4.3 h, Sovereign 9.8 h, Hardpoint A2 7.7 h, longest gap 119 min.
+  - `pacing.js` on the tuned build's 160-run library reads **54** and **21**, so both pass, and every other 12.4 check still
+    passes (Specter 4.3 h, Sovereign 9.8 h, Hardpoint A2 7.7 h, longest gap 119 min). The final build's library reads 53
+    and 21 (last bullet).
   - Why these bands:
     - 54 is the catalogue minus one or two items, and a 3.5 player finishes every Board feat but Ghost Protocol by about
       10 h.
     - No price inside the 12.5 ranges keeps three items locked at 20 h without breaking the ship and Hardpoint bands:
       Hardpoints +50% still gave 53 and pushed A2 past 10 h (18.3 item 6).
   - `pacing.js` now checks 45-56 / 15-21.
-  - The model uses the tuned build's library. Items 1-3 leave the income unchanged, paired against the tuned build:
-    `mid35` coins per minute +0.4% (mean ratio +1.2% [−4.0, +6.0]), `late35` +0.6% (+1.9% [−1.7, +6.8]).
+  - Items 1-3 change the early runs' income, so the library is re-recorded on the final build (the 160 runs of 13.3 under
+    the tags `pc6`, `pc6r`, `pc6x`). Paired against the tuned build:
+    - `fresh35` (40 runs): coins per minute +49%; the runs last longer (median end wave 18, was 16) and 2 clear (0
+      before). Only item 2 reaches these runs (no ability, the Vanguard): a small pool often deals one-category hands,
+      and they now get a second category.
+    - `early35` (80 runs): median +19%, but the mean ratio is −1.6% [−22.7, +23.9]. The library's 12-run early cells
+      moved the other way (`early35` 4 clears of 12, against 6).
+    - `mid35` +0.4% (mean ratio +1.2% [−4.0, +6.0]), `late35` +0.6% (+1.9% [−1.7, +6.8]), `strong35` +0.9%.
+  - `pacing.js --lib pc6,pc6r,pc6x` (the final library) passes every 12.4 check: unlocks **53**, feats **21** at 20 h;
+    Specter 4.7 h, Sovereign 10.9 h (4.3 / 9.8 h on the tuned library); Hardpoint A2 8.6 h; first unlock 8.3 min; median
+    gap 16.6 min; longest gap 137 min (was 119; band ≤ 150); R check 82.6 coins per ge.
+
+#### 5. The final build: bands, gates and checks
+
+The before → after tables, with intervals, are in `tools/bot/README.md`, "Phase 3.5 follow-ups".
+- **12.2:** every band passes at the spec's n except `mid35`, which reads 98% [87-100] at n = 40 (39/40; the Sovereign
+  drew 8/8 on seeds 1-8). The rate sits at the band's top: 91% [83-96] at n = 80 (the tuned build also read 91%) and 89%
+  [84-92] at n = 240. Recommendation: read `mid35` at n ≥ 80, as `vet35` is. No game change was made.
+- **12.3:** every gate passes:
+  - solo Lv 10 shares at most 13.5% (Meteor);
+  - all equipped abilities 14.7% at `late35` and 22.9% at `strong35`;
+  - `late35` ratio 0.77 [0.73-0.81];
+  - Midas +26% coins per minute (+26.5% under Horde);
+  - Chrono and Cryo lift the clear rate by +5.0 and +7.5 pp;
+  - 8.1 cadence at `early35` 87% (the Reaper 87%);
+  - no filler in the late hands.
+
+  8.4's Lock at `fresh35` stays at 85%, as before.
+- **12.4:** every check passes on the final library (item 4).
+- **To watch:** Threat 10 deals two-card hands, and item 2's swap acts on each one that holds one category. On the
+  paired seeds 1-4 Threat 10 reads 30% against 50% (−20 pp [−45, +5]; 2 runs against 6, not significant). The 30-60%
+  band holds at n = 40.
+- **Checks:** these all pass with 0 errors:
+  - `saves.js` (the sovereign fixture now expects the new stats);
+  - `shot.js` in all four modes;
+  - `dailies.js` and `dpsbench.js`;
+  - the 40-wave soaks of every ship (`--abil all --purity`);
+  - the Reaper's `--nofiller 35` soak;
+  - the w60 Threat 10 soak (max alive 203);
+  - the single-file build over `file://`.
 
 ## 19. Owner decision 2026-12-18: no coins sold
 
@@ -1785,3 +1826,5 @@ revive (1 per run). Purchases and ads stay simulated until Phase 4.1.
 - `tools/bot/saves.js` checks the new notice lead, and that the notice no longer sells ×2 Coins.
 - Mutation checks: putting the ×2 Coins boost and the Double Coins button back fails `shot.js` on 6 screens. An Ad-Free
   text that promises free coins also fails it. The old notice lead fails `saves.js`.
+- On the final build (2026-12-20) these checks pass in all four `shot.js` modes. The single-file build's Store offers no
+  coins either (the `file://` test of 18.4 item 5).

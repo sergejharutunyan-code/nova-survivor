@@ -1244,3 +1244,200 @@ late waves its kills are limited by casts and damage.
 | `soak.js --waves 60 --rung 10 --abil all` | PASS to w60, 0 errors, max alive 203 (≤ 205) |
 | `python3 build-standalone.py` → `nova-survivor.html` over `file://`, every other request aborted | boots at 360×640 and 1280×800 (fonts inlined), Specter 35,000 / Sovereign 80,000, Tempest Lv 10 cooldown 8 s, a run starts and plays; 0 requests aborted, 0 errors |
 | the bot runs behind these tables (about 4,000, baseline and scratch copies included) | 0 page errors |
+
+
+## Phase 3.5 follow-ups
+
+Spec `docs/phase35-build-identity.md`, 18.4 (the four follow-ups) and 19 (no coins sold, 2026-12-18).
+- **Before:** the tuned build (b4c39f2; d11b09d has the same game). Its runs are tagged t2 (t2x for seeds 9-40, t2r for
+  Threat 10, t1 / t1h for the arms its round 2 did not touch).
+- **After:** five commits on top of it, and step 6 changes no game code:
+  - f39cbd6: coins are earned in play only;
+  - 547551f: Ability Tune from wave 31;
+  - 15383e2: one-category hands;
+  - 6aee771: Sovereign stats;
+  - 55073c6: `--overflow off` and the pacing bands.
+- **Statistics:** runs are deterministic per seed, ship and build. Clear rates carry a Wilson 95% interval. Kill shares
+  and ratios carry a bootstrap 95% interval over runs. Differences carry a paired bootstrap interval over the same
+  (seed, ship). The spread carries a Newcombe interval.
+
+**Bot valuation (12.1).** The bot scores Ability Tune 8 (damage) / 4 (Chrono, Midas) before wave 31, as 12.1 has it. From
+wave 31 it scores 55 / 41 / 12: above any weapon level and stat card, below Overcharge, a fork, an evolution or an emergency
+repair (`bot-inpage.js` `scoreCard`, case `abtune`).
+- At 8 the bot never takes Tune from a regular hand: 0 stacks in 40 `late35` runs.
+- At 55 at every wave, it spends an `early35` Tempest Lv 2's three stacks on the first one-category hands, which costs
+  `early35` 11 pp of clears.
+
+**New in the tools:**
+- `bot.js --overflow off`: no Overflow card is dealt. It sets `NOVA.p35b.ofOff`, which `p35bLateFor` reads. It is the
+  "without" arm of the Threat 10 check; `batch.js` passes it through.
+- `pacing.js` checks the content's bands: counted unlocks 45-56 and Board feats 15-21 at 20 h (before: 40-52 and 12-19).
+- `saves.js`: the sovereign fixture expects the Sovereign's new stats.
+
+```sh
+# every 12.2 band and 12.3 gate on the final build (CONC=3: 4 CPUs, never more than 3 bot browsers)
+SH=vanguard,reaper,bastion,specter,sovereign; S8=1,2,3,4,5,6,7,8
+CONC=3 node tools/bot/batch.js fin fresh35 $(seq -s, 1 40) 40
+CONC=3 node tools/bot/batch.js fin early35 $(seq -s, 1 40) 40 --ships vanguard,reaper       # spec n: seeds 1-20
+CONC=3 node tools/bot/batch.js fin mid35 $(seq -s, 1 48) 40 --ships $SH                    # spec n: seeds 1-8; spread: 48 per ship
+CONC=3 node tools/bot/batch.js fin late35,strong35 $S8 40 --ships $SH
+CONC=3 node tools/bot/batch.js fin vet35 $(seq -s, 1 16) 40 --ships $SH                    # n = 80
+CONC=3 node tools/bot/batch.js finr strong35 $S8 40 --ships $SH --rungs 10                 # Threat 10, n = 40
+CONC=3 node tools/bot/batch.js finr0 strong35 $S8 40 --ships $SH --rungs 10 --abil ,       # no ability
+CONC=3 node tools/bot/batch.js finro strong35 $S8 40 --ships $SH --rungs 10 --overflow off  # no Overflow
+CONC=3 node tools/bot/batch.js fin solo:none,solo:goldrush:10,solo:chrono:10,solo:cryo:10,solo:tempest:10,solo:meteor:10,solo:singularity:10,solo:annihilate:10 $S8 40 --ships $SH
+CONC=3 node tools/bot/batch.js finh solo:none,solo:goldrush:10 $S8 40 --ships $SH --mutator horde
+node tools/bot/analyze.js fin mid35 --abil --summary --seeds 1-16                          # 8.2a / 8.2b at n = 80
+node tools/bot/analyze.js fin late35,strong35 --abil --summary                             # all equipped, late scaling
+node tools/bot/analyze.js fin mid35 --late --summary --seeds 1-8                           # late hands, rec.ex
+node tools/bot/analyze.js fin fresh35,early35,mid35,late35,strong35,vet35 --p2 --summary  # 8.1 cadence, 8.4
+node tools/bot/soak.js --ship reaper --waves 40 --nofiller 35 --hp 0,1,0 --abil tempest:2  # the Reaper's hands
+# 12.4: the 13.3 library on the final build under the tags pc6 / pc6r / pc6x, then
+node tools/bot/pacing.js --lib pc6,pc6r,pc6x
+```
+
+The `fin` runs were gathered from the steps' own runs wherever the final build is the same for that ship and profile:
+`early35` from step 3, `mid35` / `late35` from step 3 for the Vanguard, Reaper, Bastion and Specter and from step 4 for the
+Sovereign, `vet35` and Threat 10 from step 5. 15 of 15 re-runs on the final build (`mid35` seeds 1-2 × 5 ships, `early35`
+seed 1 × 2, `vet35` seed 1 × 3) matched them exactly: kills per wave, coins, last wave and game time.
+
+### Final build: 12.2 bands (spec n; bigger samples after the semicolon)
+
+| profile (n) | band | before (tuned) | after | verdict |
+|---|---|---|---|---|
+| `fresh35` (Vanguard × 40) | past w10 ≥ 75%, median end wave ≥ 14 | 88% [74-95], w16, 0 clears | 85% [71-93], w18, 2 clears | PASS |
+| `early35` (V, R × 20) | 20-50% | 38% [24-53]; 80 runs 41% [31-52] | 38% [24-53]; 80 runs 35% [25-46] | PASS |
+| `mid35` (5 × 8) | 70-90%, 12-16 min | 88% [74-95], 14.2 min; 80 runs 91% [83-96] | **98%** [87-100], 14.5 min (the Sovereign drew 8/8); 80 runs 91% [83-96] (paired +0.0 pp [−7.5, +7.5]); 240 runs **89%** [84-92] | **FAIL** at n = 40 (3 runs over); 1 run over at n = 80, as before; PASS at n = 240 |
+| `late35` (5 × 8) | 85-100% | 100% [91-100] | 100% [91-100] | PASS |
+| `strong35` rung 0 (5 × 8) | 100% | 100% [91-100] | 100% [91-100] | PASS |
+| `strong35` Threat 10 (5 × 8) | **30-60%** (was 5-40% at n = 20) | 50% [30-70] (n = 20); no abilities 45% [26-66] | **38%** [24-53] (seeds 1-4: 30%, paired −20 pp [−45, +5], 2 vs 6 runs); no abilities 33% [20-48] | PASS |
+| `vet35` (5 × 16) | 73-89% | 88% [78-93] | **84%** [74-90] (n = 40: 80%) | PASS |
+| `mid35` spread (n = 8 per ship; 48 per ship after the semicolon) | best − worst ≤ 25 pp | 50 pp (Sovereign 4/8); the tuned Sovereign over 48 seeds 73% [59-83]; items 1 + 2: 40 pp [25, 54] | 13 pp; **25 pp** [12, 39] (Bastion 100%, Sovereign 75%; 96 Sovereign runs 73%: 27 pp) | PASS at its edge |
+| `mid35` paid ships | Specter / Sovereign ≤ best V/R/B + 5 | 88 / 50 vs 100 | 100 / 100 vs 100; 48 per ship: 85 / 75 vs 100 | PASS |
+
+### Final build: 12.3 gates (spec n)
+
+| gate | before (tuned) | after | verdict |
+|---|---|---|---|
+| 8.2a top pooled source at `mid35` (abilities counted) ≤ 40% | Blaster 26% | Nova Pulse 27% (80 runs: Aegis Orbs 26%) | PASS |
+| solo Lv 10 kill share ≤ 15% each | Tempest 6.2, Meteor 14.5 [13.8-15.3], Singularity 12.6, Annihilation 11.0, Cryo 3.2, Chrono 0, Midas 0 | Tempest 6.2, Meteor 13.5 [12.7-14.3], Singularity 12.8 [12.0-13.4], Annihilation 12.1 [11.2-12.9], Cryo 3.6, Chrono 0, Midas 0 | PASS |
+| all equipped at `late35` 5-25% | 13.8% [13.0-14.6] | 14.7% [13.9-15.6] | PASS |
+| all equipped at `strong35` ≤ 25% | 22.2% [20.4-24.1] | 22.9% [21.5-24.4] | PASS |
+| 8.2b at `mid35`: Nova / Orbs / Rail Beam ≥ 0.6 × max(Blaster, Missile) | 28.2 / **26.5** / 42.3 vs 26.7 (80 runs: 28.0 / 27.8 / 40.2 vs 25.1) | 30 / 33 / 37 vs 23.4 (80 runs: 28 / 31 / 37 vs 24.6) | PASS |
+| Midas Lv 10: coins/min ≤ +30%, clear ≥ without − 10 pp | +26%, −5 | +26.0% (mean ratio +25.1% [21.5, 29.0]), +2.5 pp | PASS |
+| Midas Lv 10 under Horde | +23%, ±0 | +26.5% (mean ratio +23.5% [16.2, 30.9]), −2.5 pp | PASS |
+| Chrono Lv 10 clear lift ≤ +12 pp | +10 | +5.0 pp [−10.0, +20.0] | PASS |
+| Cryo Lv 10 clear lift ≤ +12 pp | +5.0 | +7.5 pp [−2.5, +17.5] | PASS |
+| `late35` ratio (share w31-40 ≥ 0.7 × share w1-30) | **0.63** [0.58-0.68] | **0.77** [0.73-0.81]; 2.5 Tune stacks per run | PASS |
+| 8.1: max gap ≤ 90 s in ≥ 80% of the w40 runs, per profile and the Reaper alone; median ≤ 45 s | `early35` **67%** (Reaper 70%; 80 runs 73%, Reaper 70%); every other profile 100% | `early35` 82% at n = 40 (Reaper 12/14), 80 runs **87%** [70-95] (Reaper 20/23 = 87%); every other profile 100% (`fresh35`: the 2 runs that reach w40); medians 13.8-15.3 s | PASS |
+| late hands at `mid35`: filler ≤ 10%, median rec.ex ≥ 38 | 0%, never (2 of 40 ran out) | 0% (0 of 1,916 hands; the Reaper 0 of 381), never (0 of 40 ran out) | PASS |
+| 8.4 Banish / Lock ≥ 90% | every profile but `fresh35` (98% / 83%) | the same: every profile ≥ 99% but `fresh35` (98% / 85%) | no regression |
+
+### Final build: 12.4 pacing (`pacing.js`, 10 players, 20 h; the 160-run library, the spec's 96-run set in brackets)
+
+Items 1-3 change the early runs (paired against the tuned build: `fresh35` coins per minute +49%, the runs last longer and
+2 of 40 clear; `early35` median +19%, mean ratio −1.6% [−22.7, +23.9]; `mid35` +0.4%, `late35` +0.6%, `strong35` +0.9%), so
+the library is re-recorded on the final build with the 13.3 commands under the tags `pc6`, `pc6r`, `pc6x` (`mid35` and
+`late35` seeds 1-4 are the `fin` runs). Its 12-run early cells moved the other way: `early35` cleared 4 of 12 (6 on the
+tuned build), median coins per run 1,775 (4,069).
+
+| check | band | before (tuned library) | after (final library) | verdict |
+|---|---|---|---|---|
+| counted unlocks at 20 h | **45-56** (was 40-52) | 54 [53] | 53 [53] | PASS |
+| first unlock | ≤ 30 min | 8.8 min [8.8] | 8.3 min [8.3] | PASS |
+| unlocks in the first hour | ≥ 2 | 14.5 [8] | 14 [14] | PASS |
+| median gap | ≤ 40 min | 16.5 min [16] | 16.6 min [16.8] | PASS |
+| longest gap | ≤ 150 min | 119 min [118.6] | 137.2 min [127.7] | PASS |
+| Board feats at 20 h | **15-21** (was 12-19) | 21 [21] | 21 [21] | PASS |
+| kinds reached | 8 of 8 | 8 [8] | 8 [8] | PASS |
+| Reaper | ≤ 2 h | 0.7 h [0.6] | 0.6 h [0.6] | PASS |
+| Bastion | ≤ 3.5 h | 1.0 h [1.1] | 1.1 h [1.3] | PASS |
+| Specter | 4-7 h | 4.3 h [4.7] | 4.7 h [5.5] | PASS |
+| Sovereign | 8-13 h | 9.8 h [10.6] | 10.9 h [11.6] | PASS |
+| players with all 5 ships by 13 h | ≥ 8 of 10 | 10 [10] | 10 [10] | PASS |
+| Hardpoints P1 / W1 / A1 / P2 / W2 / A2 | ≤ 2.5 / 4 / 5 / 6 / 8 / 10 h | 1.0 / 1.3 / 1.8 / 2.9 / 4.7 / 7.7 h [A2 8.4] | 1.0 / 1.3 / 1.9 / 3.1 / 5.2 / 8.6 h [A2 9.3] | PASS |
+| equipped ability level at 10 h | ≥ 4 | 10 [9.3] | 9 [9] | PASS |
+| equipped ability level at 20 h | ≥ 7 | 10 [10] | 10 [10] | PASS |
+| R check: coins per ge over 20 h | ≤ R = 120 | 88.9 [81.6] | 82.6 [73.9] | PASS; R stays 120 |
+
+```sh
+node tools/bot/pacing.js --lib pc6,pc6r,pc6x     # the final build's 160-run library
+node tools/bot/pacing.js --lib pc6,pc6r          # its 96-run spec set
+```
+
+### What was tried (scratch copies; n = 40 = seeds 1-8 × 5 ships unless stated)
+
+**Ability Tune: deal chance and bot value** (item 1; `late35`, solo Meteor at `mid35`'s base). The chance is per equipped
+ability with stacks left, per dealt hand, from wave 31.
+
+| deal chance | Meteor cooldown (Lv 0 → 10) | bot's Tune value (damage / Chrono / Midas) | Tune stacks per `late35` run | `late35` ratio | solo Meteor Lv 10 |
+|---|---|---|---|---|---|
+| none (tuned build) | 13.2 → 9.25 s | 8 / 4 / 4 | 0 | 0.63 [0.58-0.68] | 14.5% |
+| 0.15 | 13.2 → 9.25 s | 8 / 4 / 4 (12.1) | 0 | 0.62 | — |
+| 0.15 | 13.2 → 9.25 s | 49 / 35 / 12 (an ultimate's level card) | 0.6 | 0.64 | — |
+| 1/3 | 13.2 → 9.25 s | 49 / 35 / 12 | 1.45 | 0.70 [0.65-0.76] | 15.7% |
+| 1/3 | 13.2 → 9.25 s | 55 / 41 / 12 | 3.3 | 0.87 [0.80-0.95] | — |
+| 0.10 | 13.2 → 9.25 s | 55 / 41 / 12 | 0.9 | 0.67 [0.63-0.72] | 15.4% |
+| 0.15 | 13.2 → 9.25 s | 55 / 41 / 12 | 2.0 | 0.72 [0.67-0.79] | 15.6% |
+| 0.15 | 14 → 9.8 s | 55 / 41 / 12 | — | 0.75 [0.69-0.81] | 14.9% |
+| 0.20 | 14 → 9.8 s | 55 / 41 / 12 | — | 0.76 [0.71-0.82] | 15.2% |
+| 0.15 | 13.2 → 9.25 s, `flMax` 4.0 | 55 / 41 / 12 | — | — | 13.1% |
+| 0.15 | 14.5 → 10.5 s | 55 / 41 / 12 | — | — | 13.0% |
+| 0.20 | 14.5 → 10.5 s | 55 / 41 / 12 | — | — | 13.1% (n = 80) |
+| **0.20 (shipped)** | **14.2 → 10 s** | 55 / 41 / 12 | 2.2 | **0.75** [0.68-0.81] | **14.2%** (n = 80: 14.3%) |
+
+**One-category hands: the bot's Tune value before wave 31** (item 2; `early35`, n = 80 = seeds 1-40 × Vanguard, Reaper):
+
+| build, bot | cadence, all w40 runs | Reaper alone | clear |
+|---|---|---|---|
+| item 1 only | 26/36 = 72% | 15/24 = 63% | 40% |
+| items 1 + 2, Tune 55 at every wave | 16/24 = 67% | 10/17 = 59% | 29% [20-39] |
+| **items 1 + 2, Tune 8 / 4 before w31, 55 / 41 / 12 from w31 (shipped)** | **26/30 = 87%** | **20/23 = 87%** | 35% [25-46] |
+
+At 55 the bot spends a Tempest Lv 2's three Tune stacks on the first three one-category hands, and the stat-only hands
+come back.
+
+**The Sovereign** (item 3; `mid35`, Sovereign × seeds 1-48; the details are in the spec, 18.4 item 3):
+- Base Skip back, then base Skip and Reroll back: 10/24 = 10/24 = 10/24 (seeds 1-24), identical runs. The bot never skips or
+  rerolls a four-card hand, so Decree's trade-offs are inert at its level. Decree is unchanged.
+- Items 1-2 against the tuned build: the deaths move to w31-40, but the deal draws new random numbers from w31, so the pairs
+  are matched only to w30. A Tune deal gated at Lv 5 (never at `mid35`), and a bot that never takes a low-level Tune, were
+  tried; neither helps. Pooled, deal on against deal off: 10 against 4 discordant runs, p ≈ 0.18.
+- Late-wave metrics (w31-40, seeds 1-24): DPS ÷ incoming HP per second is 0.98-1.05 for every ship, but the Sovereign takes
+  4.5% of its max HP per second (Bastion 1.0, Vanguard 1.7, Specter 2.1, Reaper 2.3).
+
+| `SHIPS.sovereign.mods` | Clear (seeds 1-48) | Damage taken, w31-40 |
+|---|---|---|
+| damage +10%, speed −10%, pickup −30% (before) | 29/48 = 60% [46-73] | 4.5% max HP/s |
+| pickup −15% | 31/48 = 65% [50-77] | — |
+| **pickup −15%, speed −5% (shipped)** | **36/48 = 75%** [61-85]; 96 runs 70/96 = 73% [63-81] | 3.4% |
+| pickup −15%, speed −5%, damage +15% | 34/48 = 71% [57-82] | — |
+
+**Threat 10 and Overflow** (item 4; `strong35 --rungs 10`, seeds 1-8 × 5 ships): with Overflow 15/40, `--overflow off`
+the same 40 runs (identical kills per wave, coins and last wave: no Threat 10 hand ever held an Overflow card), no ability
+(`--abil ,`) 13/40.
+
+### Not met, and why (details: spec 18.4)
+
+| check | after | why | recommendation |
+|---|---|---|---|
+| `mid35` 70-90% at the spec's n = 40 | 98% [87-100] | seeds 1-8 are a lucky draw for the Sovereign (8/8; 75% over 48 seeds). The rate sits at the band's top: 91% at n = 80 (the tuned build also read 91%), 89% [84-92] at n = 240 | read `mid35` at n ≥ 80, as `vet35` is, or raise the band's top; no game change made |
+| `mid35` spread ≤ 25 pp | 25 pp [12, 39] at 48 per ship; 27 pp against the 96-run Sovereign | the Sovereign still takes about 1.5× the damage of the next-worst ship in w31-40 (3.4% of max HP per second against 2.3%) | owner call: speed −5% → 0, or +10% hull (damage does not help) |
+
+To watch: at Threat 10 the paired seeds 1-4 read 30% against the tuned build's 50% (−20 pp [−45, +5], 2 against 6 runs,
+not significant). Threat 10 deals two-card hands, and item 2's swap acts on every such hand that holds one category; no run
+matches the tuned build at w30. The new band (30-60%, n = 40) holds: 38% [24-53], 33% without abilities.
+
+### Verification (final build)
+
+| check | result |
+|---|---|
+| `saves.js` | every fixture PASS (fresh, p2mid, p1a, v1, sovereign, veteran, sup, B actions, failure injection, downgrade). The sovereign fixture now expects the new mods (+10% damage, −5% speed, −15% pickup); it still expected −10% / −30% |
+| `tools/shot.js` phone / phone360 / landscape / desktop | 0 errors, 0 failed checks (layout, gem text, the coin-offer check and the Store line-up) |
+| `dailies.js` | PASS, 30 days × 4 saves |
+| `dpsbench.js` | PASS (1/60 vs 1/120 within 8% for every build), no page errors |
+| `soak.js --waves 40 --abil all --purity`, 5 ships | PASS, 0 errors, purity PASS; max alive 72-201 |
+| `soak.js --ship reaper --waves 40 --nofiller 35 --hp 0,1,0 --abil tempest:2` | PASS: 46 hands before w35, all real decisions, none single-category, none with a filler |
+| `soak.js --waves 60 --rung 10 --abil all --purity` | PASS to w60, 0 errors, max alive 203 (≤ 205), purity PASS |
+| `python3 build-standalone.py` → `nova-survivor.html` over `file://`, every other request aborted | boots at 360×640 and 1280×800 (fonts inlined, 0 requests aborted), the Store sells no coins, the Hangar shows the Sovereign's +10% DMG / −5% SPEED / −15% PICKUP, a run starts and plays; 0 errors |
+| the bot runs behind these tables (3,114, scratch copies included) | 0 page errors; 6 stalls (a wave over `--maxWaveTime`, counted as a non-clear) |

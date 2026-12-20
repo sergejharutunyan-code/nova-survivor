@@ -344,7 +344,8 @@ After the first expedition clear, progress widens instead of inflating stats
   Short*: stat cards count double, one weapon slot fewer. Bastion *Bulwark Core*: orbs deal +10% damage per
   100 max HP, all damage −15%. Specter *Keen Edge*: each 1% crit chance adds +2% crit damage,
   non-crit hits −10%. Sovereign *Decree*: 4 cards per level-up, no base Reroll or Skip, coin
-  rerolls cost double.
+  rerolls cost double, no fire-rate or XP bonus (since 2026-12-20 its speed and pickup-range
+  penalties are −5% and −15%).
 - **Threat ladder.** Each ship has 10 Threat rungs; clearing a rung opens the next. A rung changes
   the fight, not just the numbers: earlier elite affixes, boss escorts, one fewer starting charge,
   Elite Surge waves, two-card hands, tougher sector bosses and, at Threat 10, two ultimates at once
@@ -555,7 +556,7 @@ Keep the grant inside the reward callback so closing the ad early grants nothing
 | One-category hands (2026-12-20) | `p35bOneCat()`, `p35bCat()` (the `p2DealHand` hook `p35bHand()`) | a dealt hand whose cards are all one category of the 8.1 cadence metric (weapon new / level, stat, amplifier, Overcharge, ability) swaps its lightest card (never the locked one) for a card of another category: a regular pool card first, else a late card (in practice an Ability Tune); no knob, and a hand with two categories draws no extra random |
 | Per-run caps | `P35B_CAP`, `P35B_CAP_WEEKLY`, `P35B_CAP_MIN_W`, `p35bCapsFor()` | 4 weapons + 4 passives, plus the Hardpoints tiers (0-2 each); ★ PURE runs 4 + 4; the weekly (Phase 4) a fixed 5 + 5; a ship rule never takes the weapon cap below 3 |
 | Reaper and Spare Hardpoint (B patches) | `SHIP_RULES.reaper.slotDelta`, `MODULES.hardpoint` | Reaper one weapon slot fewer (−1: 3 at base, 5 with both weapon tiers); Spare Hardpoint +1 weapon slot once per run (max the run's starting cap + 1), damage ×0.88, only while an unused weapon is left in the pool |
-| Overflow (late cards) | `P35B_OF_K`, `P35B_OF`, `P35B_LATE_W` | a maxed passive again at 0.5× its card (tuning 0.4-0.6), up to ⌈max / 2⌉ extra stacks: Amplify +9%, Rapid Fire +7%, Thrusters ×1.06, Reinforce +15 HP, Nanobots +0.4 HP/s, Targeting Array +10%, Knockback +0.15, Magnet ×1.225, Brilliance +10%, Adrenaline +4% fire / ×1.04 speed, Lethal Focus +17.5% crit damage (non-crits −2.5%); never Multishot, Precision, amplifiers or trade-off cards. Each late card (Overflow, Ability Tune) has draw weight 2 |
+| Overflow (late cards) | `P35B_OF_K`, `P35B_OF`, `P35B_LATE_W`; `NOVA.p35b.ofOff` (tests and `bot.js --overflow off`: no Overflow is dealt; default `false`) | a maxed passive again at 0.5× its card (tuning 0.4-0.6), up to ⌈max / 2⌉ extra stacks: Amplify +9%, Rapid Fire +7%, Thrusters ×1.06, Reinforce +15 HP, Nanobots +0.4 HP/s, Targeting Array +10%, Knockback +0.15, Magnet ×1.225, Brilliance +10%, Adrenaline +4% fire / ×1.04 speed, Lethal Focus +17.5% crit damage (non-crits −2.5%); never Multishot, Precision, amplifiers or trade-off cards. Each late card (Overflow, Ability Tune) has draw weight 2 |
 | Ship-bound weapon pool | `P35_SHIP_WEAPONS`, `p35InPool()` | Vanguard: Blaster, Nova Pulse, Aegis Shield · Reaper: Scatter · Bastion: Orbs · Specter: Swarm · Sovereign: Rail Beam |
 | Ship prices | `SHIPS` (A14 patch in the Phase 3.5 region) | Reaper 800, Bastion 2,500, Specter 35,000, Sovereign 80,000 coins |
 | Sovereign stats (2026-12-20) | `SHIPS.sovereign.mods` | +10% damage, −5% speed, −15% pickup range (was −10% and −30%; spec 18.4). Its *Decree* rule is unchanged |
