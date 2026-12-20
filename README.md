@@ -265,9 +265,10 @@ Aegis Orbs also need Aegis Shield), and the evolution is offered in the next sec
   its variant. A ★ PURE run (meta off) switches abilities off; a clean run keeps them.
 - **Hardpoints** (2.2, Upgrades, right after the coin upgrades): six coin rows for bigger builds in
   every run. Weapon slots 4 → 5 → 6, passive slots 4 → 5 → 6 and ability slots 1 → 2 → 3; a second
-  tier needs the first, rows of 5,000+ coins arm then confirm, and the notes say when your weapon
-  pool or unlocked abilities can't fill the slot yet. Saves from before 2.2 keep 6 + 6 (all four
-  weapon/passive rows owned). Every tier acts from your next run.
+  tier needs the first, a row of 5,000+ coins (or of a quarter of your coins or more) arms then
+  confirms, and the notes say when your weapon pool or unlocked abilities can't fill the slot yet.
+  Saves from before 2.2 keep 6 + 6 (all four weapon/passive rows owned). Every tier acts from your
+  next run.
 - **Per-run caps** (2.2): a run carries 4 weapons and 4 passives plus your Hardpoints tiers (★ PURE
   runs: 4 + 4). A passive takes one slot however many times you stack it. The level-up shows your
   slots (*Weapons 3/4 · Passives 4/4 · full*); a card that opens a new passive slot is tagged **NEW
@@ -364,7 +365,9 @@ After the first expedition clear, progress widens instead of inflating stats
   a **respec** of the coin upgrades (exact refund; the first is free, then a 10% fee), one
   **variant** per ability (switch freely between runs) and shop **paints**. Every purchase
   arms on the first tap ("Tap again") and confirms on a second tap 0.35-2.5 s later, so a double
-  tap never buys.
+  tap never buys. The 2.2 coin purchases (ships, ability levels, Hardpoints, Fast Forward) arm the same
+  way when the price is 5,000+ coins or a quarter of your coins or more; a cheaper one buys on one tap,
+  and a second tap on the same row within 0.35 s is ignored, so a double tap buys it once.
 - **Nothing lost.** A clear survives an app kill on the victory screen: the next launch commits it
   exactly as Collect would (coins, records, run log, Board feats). Escape, and the Android back
   button, close the open sheet first, then pause or resume a run.
@@ -560,7 +563,7 @@ Keep the grant inside the reward callback so closing the ad early grants nothing
 | Ship-bound weapon pool | `P35_SHIP_WEAPONS`, `p35InPool()` | Vanguard: Blaster, Nova Pulse, Aegis Shield · Reaper: Scatter · Bastion: Orbs · Specter: Swarm · Sovereign: Rail Beam |
 | Ship prices | `SHIPS` (A14 patch in the Phase 3.5 region) | Reaper 800, Bastion 2,500, Specter 35,000, Sovereign 80,000 coins |
 | Sovereign stats (2026-12-20) | `SHIPS.sovereign.mods` | +10% damage, −5% speed, −15% pickup range (was −10% and −30%; spec 18.4). Its *Decree* rule is unchanged |
-| Purchase confirm threshold | `P35_ARM_MIN` | coin purchases of 5,000+ arm on the first tap |
+| Purchase confirm threshold | `P35_ARM_MIN`, `P35_ARM_SHARE`, `p35CoinTap()` | 2.2 coin purchases (ships, ability levels, Hardpoints, Fast Forward) of 5,000+ coins or 25%+ of the coins held arm on the first tap; a repeat buy of the same row within `ARM_GUARD_MS` (350 ms) is ignored (release fix, 2026-12-20) |
 | Gem conversion (2.1 saves) | `P35_R`, `P35_GEM_SHIPS` | 1 gem = 120 coins (the tuner may raise it, never lower it); an owned Specter / Sovereign credits 800 / 1,500 gems |
 | Reward clocks pay coins | `p35Coins()`, `P35_GE_K`, `P35_GE_FLOOR` | gem-equivalents (ge) × max(8, 0.0125 × reference income), rounded to 10 (100 coins per ge at a reference of 8,000) |
 | Reference run income | `P35_REF_MIN`, `P35_REF_MAX`, `p35OnRunLogged()`, `save.p35.ref` | ref = 0.8 · ref + 0.2 · the run's base coins (runs of 3+ waves, without ×2 Coins; older records also without the retired ad double), clamped 400-25,000; a new save starts at 400 |

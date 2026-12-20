@@ -2880,7 +2880,7 @@ function renderHangar() {
         } else SFX.buy();
         save.ship = key; persist(); refreshWallet(); renderHangar(); updateShipTag(); renderRungSelect();
       };
-      if (!owned && d.cost >= P35_ARM_MIN && save.coins >= d.cost && typeof p3bArmTap === 'function') { p3bArmTap('ship:' + key, buy, renderHangar); return; }   // A15
+      if (!owned && typeof p35CoinTap === 'function') { p35CoinTap('ship:' + key, d.cost, buy, renderHangar); return; }   // A15 + review F01/F12: 5,000+ or 25%+ of the coins arms first
       if (typeof p3bDisarm === 'function') p3bDisarm();
       buy();
     };
@@ -5642,6 +5642,7 @@ function p3bArmTap(id, onConfirm, redraw) {      // → 'arm' | 'guard' | 'confi
   clearTimeout(p3bArm.timer);
   p3bArm = { id: id, t: now, timer: setTimeout(() => { if (p3bArm.id === id) { p3bArm = { id: null, t: 0, timer: 0 }; if (redraw) redraw(); } }, SKIP_ARM_MS + 60) };
   if (redraw) redraw();
+  p3bArm.t = performance.now();                    // release fix: the guard counts from the armed redraw, so a 2nd tap queued behind a slow repaint is still a double tap
   return 'arm';
 }
 
@@ -6256,6 +6257,14 @@ function p35OnRunLogged(rec) {                     // rlCommit (once per run): r
 Object.assign(SHIPS.specter, { cost: 35000, cur: 'coins' });     // tuned (12.5 knob 3; spec 24,000): pacing 12.4 Specter 4-7 h
 Object.assign(SHIPS.sovereign, { cost: 80000, cur: 'coins' });   // tuned (12.5 knob 3; spec 60,000): Sovereign 8-13 h
 const P35_ARM_MIN = 5000;                          // a purchase of 5,000+ coins arms on the first tap and buys on the second (6.1)
+const P35_ARM_SHARE = 0.25;                        // release fix (review F12): so does one of 25%+ of the coins held (a new player's first big buy)
+let p35LastBuy = { id: null, t: 0 };               // release fix (review F01): the last 2.2 coin purchase, by row
+function p35CoinTap(id, price, buy, redraw) {      // every 2.2 coin purchase (ships, ability levels, Hardpoints, Fast Forward) → 'guard' | 'arm' | 'confirm' | 'buy'
+  if (p35LastBuy.id === id && performance.now() - p35LastBuy.t < ARM_GUARD_MS) return 'guard';   // a double tap: the row's next price slid under the finger
+  const done = () => { if (buy() !== false) p35LastBuy = { id: id, t: performance.now() }; };
+  if (save.coins >= price && (price >= P35_ARM_MIN || price >= P35_ARM_SHARE * save.coins)) return p3bArmTap(id, done, redraw);
+  p3bDisarm(); done(); return 'buy';
+}
 
 // ---- 5: ship-bound weapons. Owning a ship adds its weapons to the level-up pool of every ship, account-wide;
 // a weapon outside the pool is never dealt (cardPool A1 → new-weapon cards, the early-weapon guarantee and the wave skip).
@@ -6529,9 +6538,8 @@ function p35RenderAbilities() {
       + `<div class="info"><h4>${d.name} ${status}</h4><p>${d.desc}</p><p class="qsub ab-stats">${how}</p>${vline}</div>${btn}</div>`;
   }).join('') + `<p class="pane-sub ab-foot">Damage shown at ×1: your run's damage bonus multiplies it, and fire rate shortens most cooldowns (up to ×1.4). Equip abilities in Loadout.</p>`;
   list.querySelectorAll('[data-ablv]').forEach(b => b.onclick = () => {
-    const k = b.dataset.ablv, c = p35AbilCost(p35AbilLv(k));
-    if (c >= P35_ARM_MIN && save.coins >= c) p3bArmTap('ablv:' + k, () => p35BuyLevel(k), p35RenderAbilities);
-    else { p3bDisarm(); p35BuyLevel(k); }
+    const k = b.dataset.ablv;
+    p35CoinTap('ablv:' + k, p35AbilCost(p35AbilLv(k)), () => p35BuyLevel(k), p35RenderAbilities);
   });
   list.querySelectorAll('[data-varbuy]').forEach(b => b.onclick = () => { const k = b.dataset.varbuy; p3bArmTap('var:' + k, () => buyVariant(k), renderSpecialWeapons); });
   list.querySelectorAll('[data-var]').forEach(b => b.onclick = () => { if (setVariant(b.dataset.var, b.dataset.v === '1')) SFX.buy(); });
@@ -6569,9 +6577,8 @@ function p35RenderHardpoints() {
       + `<div class="info"><h4>${p35HpTitle(t, n)}</h4><p>${p35HpNote(t, n)}</p></div>${right}</div>`;
   }).join('');
   list.querySelectorAll('[data-hp]').forEach(b => b.onclick = () => {
-    const t = b.dataset.hp.charAt(0), n = +b.dataset.hp.charAt(1), price = P35_HP_PRICE[t][n - 1];
-    if (price >= P35_ARM_MIN && save.coins >= price) p3bArmTap('hp:' + t + n, () => p35BuyHp(t), p35RenderHardpoints);
-    else { p3bDisarm(); p35BuyHp(t); }
+    const t = b.dataset.hp.charAt(0), n = +b.dataset.hp.charAt(1);
+    p35CoinTap('hp:' + t + n, P35_HP_PRICE[t][n - 1], () => p35BuyHp(t), p35RenderHardpoints);
   });
 }
 function p35BuyHp(t) {                             // the next tier of t ('w' | 'p' | 'a'); a tier 2 row needs tier 1 (it is the next one)
@@ -6708,8 +6715,7 @@ function p35RenderStore() {                        // renderP2W / renderIAP dele
       + ` ×2 Coins is no longer sold; ${save.p2w.coinDoubler ? 'you keep yours (switch it in Loadout).' : 'owners keep it.'}</p>`;
     ff.querySelectorAll('[data-p35ff]').forEach(b => b.onclick = () => {
       const t = +b.dataset.p35ff;
-      if (P35_FF_PRICE[t - 1] >= P35_ARM_MIN) p3bArmTap('ff:' + t, () => { p35BuyFF(t); p35RenderStore(); }, p35RenderStore);
-      else if (p35BuyFF(t)) p35RenderStore();
+      p35CoinTap('ff:' + t, P35_FF_PRICE[t - 1], () => { const ok = p35BuyFF(t); p35RenderStore(); return ok; }, p35RenderStore);
     });
     ff.querySelectorAll('[data-p35pack]').forEach(b => b.onclick = () => {
       const el = $('p35pack'); if (!el) return;
@@ -6748,7 +6754,7 @@ function novaPhase35Exports() {
     state: p35State, check: p35Check, backup: p35Backup,
     tables: () => ({ R: P35_R, GE_K: P35_GE_K, GE_FLOOR: P35_GE_FLOOR, REF_MIN: P35_REF_MIN, REF_MAX: P35_REF_MAX,
       LOGIN_GE: LOGIN_REWARDS.map(r => Object.assign({}, r)), FIRST_CLEAR_GE: FIRST_CLEAR.ge, FIRST_CLEAR_MIN: FIRST_CLEAR.min,
-      SHIP_PRICE: Object.keys(SHIPS).reduce((o, k) => { o[k] = SHIPS[k].cost | 0; return o; }, {}), FF_PRICE: P35_FF_PRICE.slice(), ARM_MIN: P35_ARM_MIN,
+      SHIP_PRICE: Object.keys(SHIPS).reduce((o, k) => { o[k] = SHIPS[k].cost | 0; return o; }, {}), FF_PRICE: P35_FF_PRICE.slice(), ARM_MIN: P35_ARM_MIN, ARM_SHARE: P35_ARM_SHARE,
       SHIP_WEAPONS: JSON.parse(JSON.stringify(P35_SHIP_WEAPONS)), ABIL: JSON.parse(JSON.stringify(P35_ABIL)), ABIL_COST: p35AbilCost,
       ABIL_DMG_K: P35_ABIL_DMG_K, ABIL_MAX: P35_ABIL_MAX, TUNE: Object.assign({}, P35_TUNE), SLOT_PRICE: P35_SLOT_PRICE.slice(),
       HP_PRICE: JSON.parse(JSON.stringify(P35_HP_PRICE)) }),
