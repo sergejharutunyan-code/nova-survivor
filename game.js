@@ -6132,9 +6132,12 @@ function p35Kept(s) {                              // paid items a 2.1 save keep
 }
 // 10.2 once (save.p35v !== 1), steps 2-8, on a deep copy of a plain save object. Storage is never touched here: p35Norm
 // writes the backup first and swaps the result in; NOVA.p35.migrate is the dry run. ctx: { log, today, failAt, bk }.
+// release fix (review F1): a number or a numeric string ("23456", as a hand-edited 2.1 save may hold) → a finite number, else NaN
+function p35Num(v) { const n = typeof v === 'number' ? v : typeof v === 'string' && /\S/.test(v) ? +v : NaN; return isFinite(n) ? n : NaN; }
+const P35_CREDIT_MAX = 1e12;                       // review F1: the first migration's credit never exceeds this (gems: 2e306 made coins Infinity → null)
 function p35Migrate(src, ctx) {
   ctx = ctx || {};
-  const s = JSON.parse(JSON.stringify(src)), num = (v) => (typeof v === 'number' && isFinite(v) && v > 0) ? Math.floor(v) : 0;
+  const s = JSON.parse(JSON.stringify(src)), num = (v) => { const n = p35Num(v); return n > 0 ? Math.floor(n) : 0; };   // review F1: strings coerced
   const runs = num(p35Obj(s.lifeStats).runs);
   const unl = (Array.isArray(s.unlockedWeapons) ? s.unlockedWeapons : []).filter(k => P35_ABIL_KEYS.includes(k));
   const logU = (kind, id, why) => { if (!Array.isArray(s.unlockLog)) s.unlockLog = []; s.unlockLog.push([Math.round(+s.playSec || 0), kind, id, why]); };
@@ -6154,10 +6157,11 @@ function p35Migrate(src, ctx) {
     P.abil.eq[i] = k;
   }
   if (ctx.failAt === 'credits') throw new Error('test failure at credits');
-  const g = num(s.gems), credits = { gems: g * P35_R, ships: {}, earlier: 0, total: 0 }, spent = {};   // 5. gems become coins (9.4)
+  const g = Math.min(num(s.gems), Math.floor(P35_CREDIT_MAX / P35_R)), credits = { gems: g * P35_R, ships: {}, earlier: 0, total: 0 }, spent = {};   // 5. gems become coins (9.4)
   for (const k in P35_GEM_SHIPS) if (Array.isArray(s.ships) && s.ships.includes(k)) { spent[k] = P35_GEM_SHIPS[k]; credits.ships[k] = P35_GEM_SHIPS[k] * P35_R; }
-  credits.total = credits.gems + Object.keys(credits.ships).reduce((a, k) => a + credits.ships[k], 0);
-  s.coins = (typeof s.coins === 'number' && isFinite(s.coins) ? s.coins : 0) + credits.total;   // not lifeStats.coins: nothing was earned in play
+  credits.total = Math.min(P35_CREDIT_MAX, credits.gems + Object.keys(credits.ships).reduce((a, k) => a + credits.ships[k], 0));
+  const c0 = p35Num(s.coins);                      // review F1: "23456" counts (it was zeroed); NaN / negative → 0
+  s.coins = (c0 > 0 ? c0 : 0) + credits.total;     // not lifeStats.coins: nothing was earned in play
   if (s.supporter) for (const ship in SHIPS) {                          // the Supporter Pack's 150 gems become the Starlight paints
     const id = ship + '.sup', U = s.unlocks = p35Obj(s.unlocks), L = U.paint = Array.isArray(U.paint) ? U.paint : [];
     if (!L.includes(id)) { L.push(id); logU('paint', id, 'supporter'); }
@@ -6181,9 +6185,10 @@ function p35Migrate(src, ctx) {
 function p35Repair(s) {                            // every boot (10.2): cheap, idempotent repairs on a migrated save
   const P = s.p35 = p35Shape(s.p35), unl = (Array.isArray(s.unlockedWeapons) ? s.unlockedWeapons : []).filter(k => P35_ABIL_KEYS.includes(k));
   if ('gems' in s) {                               // a 2.1 downgrade (its DEFAULT_SAVE writes gems: 25) or a bad import: convert, no notice (15)
-    const raw = Math.floor(+s.gems), g = Math.min(P35_LATE_CAP, raw); delete s.gems;   // review F2: capped at 25 gems a boot, so 2.1's
+    const raw = Math.floor(p35Num(s.gems)), g = Math.min(P35_LATE_CAP, raw); delete s.gems;   // review F2: capped at 25 gems a boot, so 2.1's
     if (g > 0 && isFinite(raw)) {                  // simulated gem packs / Free Gems ads never become coins; p35.late logs the raw count
-      s.coins = (typeof s.coins === 'number' && isFinite(s.coins) ? s.coins : 0) + g * P35_R; P.late.push([Math.round(+s.playSec || 0), raw]); P.late = P.late.slice(-P35_LATE_MAX);
+      const c0 = p35Num(s.coins);                  // review F1: the same coercion as the first migration
+      s.coins = (c0 > 0 ? c0 : 0) + g * P35_R; P.late.push([Math.round(+s.playSec || 0), raw]); P.late = P.late.slice(-P35_LATE_MAX);
     }
   }
   delete s.adGems;

@@ -930,6 +930,12 @@ Specter and Sovereign in the Hangar, whose ownership step 5 reads as a gem purch
    the Sovereign is owned (R = 120). Starlight paints go to Supporter owners. A pending `save.storeNotice` is
    merged (9.4). `delete save.gems; delete save.adGems` (today's ad count is carried into `p35.ad` when its
    date is today).
+   The numbers read in steps 3 and 5 (`lifeStats.runs`, `gems`, `coins`) go through `p35Num` (release fix,
+   section 20, review F1): a numeric string such as `"23456"`, which a hand-edited 2.1 save can hold, counts as
+   its number (2.1 used it as one; before the fix the migration zeroed such coins and dropped such gems).
+   Anything else that is not a finite number ≥ 0 counts as 0, and the credit is capped at 1e12 coins
+   (`P35_CREDIT_MAX`; `gems: 2e306` made the coins `Infinity`, stored as `null`). The every-boot conversion
+   below reads `gems` and `coins` the same way.
 6. **`ref` seed.** The median `base` coins (9.1) of the last 10 run-log records with `wp ≥ 3`. With no
    records, `lifeStats.coins / max(1, lifeStats.runs)`. Clamped to [400, 25,000].
 7. **Notice data.** `p35.notice = { gems: g, ships: { specter: 800 }, credit: total, kept: ['ff1','x2'],
@@ -991,6 +997,7 @@ It drops `gems`, and `rev.gem` is always 0. `CARD_ABBR` gains `ov`/`at`. `analyz
 | `vet` | 250,000 coins, 900 gems, all 5 ships, 7 abilities, 400 runs | **634,000** (+108,000 + 96,000 + 180,000); hp 2/2/1; eq `[tempest, chrono, null]`; all 7 variants kept |
 | new: `sup` | 1,000 coins, 150 gems, Ad-Free + Supporter, 3 runs | 19,000; 5 Starlight paints unlocked; Ad-Free and Supporter kept |
 | new: `fresh` (no stored save) | — | 0 coins, no gems, pool `[]`, hp 0/0/0, `ref` 400, no backup, no notice |
+| shapes (`--only shapes`, review F1) | `p2mid` with `coins: "23456"`; `p1a` with `gems: "60"` and `runs: "35"`; `p1a` with `gems: 2e306` | **40,256**; **12,600**, pool 7, hp 2/2/0; 5,400 + 999,999,999,960 (whole gems up to 1e12); boot 2 changes nothing |
 
 ---
 

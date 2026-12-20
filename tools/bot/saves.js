@@ -1,6 +1,6 @@
 // Save-fixture harness (Phase 3 spec 9.6): each fixture is written to localStorage before the game loads, the game is
 // booted twice, and the save is checked after each boot. Fails on any console / page error or failed assertion.
-//   node tools/bot/saves.js [--root DIR] [--only name,name]   (names: fixtures, actionsB, fail, downgrade)
+//   node tools/bot/saves.js [--root DIR] [--only name,name]   (names: fixtures, actionsB, fail, downgrade, shapes)
 // Builder A asserts its own fields (useMeta, ladder, rungSel, playSec, p3v) and that nothing earned changes.
 // Builder B adds its assertions (starter pool, grandfathered modules, feats done-not-claimed, respec math, claim
 // duplicate) in the marked B section: a checkB(fx, s, info) per fixture, run after A's checks.
@@ -318,26 +318,56 @@ async function failInjection(browser) {
   return fails.length ? 1 : 0;
 }
 // downgrade (13.1): a migrated save that 2.1 wrote back (its DEFAULT_SAVE adds gems: 25 and adGems) gains 25 × R coins,
-// loses the fields, gets no notice and logs one p35.late entry
+// loses the fields, gets no notice and logs one p35.late entry. Release fix (review F2): 2,025 gems (2.1's simulated
+// 2,000-gem pack bought there) still convert only 25 (P35_LATE_CAP); p35.late logs the raw 2,025.
 async function downgrade(browser) {
-  // boot 1 migrates p2mid; boot 2 runs on that storage after a 2.1 boot wrote it back (gems: 25, adGems, notice shown)
-  const fails = [];
+  // boot 1 migrates p2mid; boot 2 runs on that storage after a 2.1 boot wrote it back (gems, adGems, notice shown)
+  const fails = [], lates = [];
   const one = await bootStore(browser, { [KEY]: JSON.stringify(p2mid) });
-  const s = JSON.parse(one.dump[KEY]);
-  s.gems = 25; s.adGems = { date: '', n: 0 }; if (s.p35 && s.p35.notice) s.p35.notice.shown = 1;   // what a 2.1 boot writes back
-  const before = { coins: s.coins, notice: s.p35 && s.p35.notice };
-  const two = await bootStore(browser, Object.assign({}, one.dump, { [KEY]: JSON.stringify(s) }), { evaluate: () => {
-    const s = JSON.parse(localStorage.getItem('nova_survivor_save_v2'));
-    return { coins: s.coins, gems: 'gems' in s, adGems: 'adGems' in s, late: s.p35 && s.p35.late, notice: s.p35 && s.p35.notice, p35v: s.p35v, ok: NOVA.p35.check() }; } });
-  const r = two.result;
-  const want = (ok, m) => { if (!ok) fails.push(m); };
-  want(r.coins === before.coins + 25 * R, 'coins ' + before.coins + ' -> ' + r.coins + ' (want +' + 25 * R + ')');
-  want(!r.gems && !r.adGems, 'gems / adGems not deleted');
-  want(Array.isArray(r.late) && r.late.length === 1 && r.late[0][1] === 25, 'p35.late ' + JSON.stringify(r.late));
-  want(JSON.stringify(r.notice) === JSON.stringify(before.notice), 'notice changed: ' + JSON.stringify(r.notice));
-  want(r.p35v === 1 && r.ok.ok, 'p35v / check ' + JSON.stringify(r.ok));
-  for (const e of one.errors.concat(two.errors)) fails.push(e);
-  console.log(`${fails.length ? 'FAIL' : 'PASS'} downgrade (gems: 25 -> +${25 * R} coins, late ${JSON.stringify(r.late)}, no notice)${fails.length ? '\n  ' + fails.join('\n  ') : ''}`);
+  for (const g of [25, 2025]) {
+    const s = JSON.parse(one.dump[KEY]);
+    s.gems = g; s.adGems = { date: '', n: 0 }; if (s.p35 && s.p35.notice) s.p35.notice.shown = 1;   // what a 2.1 boot writes back
+    const before = { coins: s.coins, notice: s.p35 && s.p35.notice };
+    const two = await bootStore(browser, Object.assign({}, one.dump, { [KEY]: JSON.stringify(s) }), { evaluate: () => {
+      const s = JSON.parse(localStorage.getItem('nova_survivor_save_v2'));
+      return { coins: s.coins, gems: 'gems' in s, adGems: 'adGems' in s, late: s.p35 && s.p35.late, notice: s.p35 && s.p35.notice, p35v: s.p35v, ok: NOVA.p35.check() }; } });
+    const r = two.result;
+    const want = (ok, m) => { if (!ok) fails.push('gems ' + g + ': ' + m); };
+    want(r.coins === before.coins + 25 * R, 'coins ' + before.coins + ' -> ' + r.coins + ' (want +' + 25 * R + ')');
+    want(!r.gems && !r.adGems, 'gems / adGems not deleted');
+    want(Array.isArray(r.late) && r.late.length === 1 && r.late[0][1] === g, 'p35.late ' + JSON.stringify(r.late));
+    want(JSON.stringify(r.notice) === JSON.stringify(before.notice), 'notice changed: ' + JSON.stringify(r.notice));
+    want(r.p35v === 1 && r.ok.ok, 'p35v / check ' + JSON.stringify(r.ok));
+    for (const e of two.errors) fails.push(e);
+    lates.push(JSON.stringify(r.late));
+  }
+  for (const e of one.errors) fails.push(e);
+  console.log(`${fails.length ? 'FAIL' : 'PASS'} downgrade (gems: 25 or 2,025 -> +${25 * R} coins, late ${lates.join(' / ')}, no notice)${fails.length ? '\n  ' + fails.join('\n  ') : ''}`);
+  return fails.length ? 1 : 0;
+}
+// shapes (release fix, review F1): numbers a hand-edited 2.1 save holds as strings, and a huge gem count. 2.1 used "23456"
+// coins and "140" gems as numbers; the migration counts them (it zeroed the coins and dropped the gems), grandfathers
+// runs: "35", and clamps the credit to 1e12 (gems: 2e306 made the coins Infinity, stored as null). Boot 2 changes nothing.
+async function shapes(browser) {
+  const fails = [], want = (ok, m) => { if (!ok) fails.push(m); };
+  const SH = [
+    { name: 'string coins', fx: Object.assign({}, p2mid, { coins: '23456' }), coins: 23456 + 140 * R },
+    { name: 'string gems and runs', fx: Object.assign({}, p1a, { gems: '60', lifeStats: Object.assign({}, p1a.lifeStats, { runs: '35' }) }), coins: 5400 + 60 * R, hp: [2, 2, 0], pool: 7 },
+    { name: 'huge gems', fx: Object.assign({}, p1a, { gems: 2e306 }), coins: 5400 + Math.floor(1e12 / R) * R },   // whole gems up to 1e12 coins
+  ];
+  const EV = () => { const s = JSON.parse(localStorage.getItem('nova_survivor_save_v2'));
+    return { coins: s.coins, live: NOVA.save.coins, gems: 'gems' in s, hp: s.p35 && s.p35.hp, pool: s.p35 && (s.p35.pool || []).length, ok: NOVA.p35.check().ok }; };
+  for (const c of SH) {
+    const one = await bootStore(browser, { [KEY]: JSON.stringify(c.fx) }, { evaluate: EV });
+    const two = await bootStore(browser, one.dump, { evaluate: EV });
+    const a = one.result, b = two.result;
+    want(a.coins === c.coins && a.live === c.coins, c.name + ': coins ' + JSON.stringify(a.coins) + ' want ' + c.coins);
+    if (c.hp) want(JSON.stringify([a.hp.w, a.hp.p, a.hp.a]) === JSON.stringify(c.hp) && a.pool === c.pool, c.name + ': not grandfathered ' + JSON.stringify([a.hp, a.pool]));
+    want(!a.gems && a.ok, c.name + ': gems left or check() not ok');
+    want(b.coins === a.coins && b.ok, c.name + ': boot 2 changed coins to ' + b.coins);
+    for (const e of one.errors.concat(two.errors)) fails.push(c.name + ': ' + e);
+  }
+  console.log(`${fails.length ? 'FAIL' : 'PASS'} shapes (string coins / gems / runs counted and grandfathered, credit clamped to 1e12)${fails.length ? '\n  ' + fails.join('\n  ') : ''}`);
   return fails.length ? 1 : 0;
 }
 
@@ -451,6 +481,7 @@ const SNAP = ([bkKey, src, boot]) => Object.assign({ save: JSON.parse(JSON.strin
   if (!only || only.includes('actionsB')) bad += await actionsB(browser);
   if (!only || only.includes('fail')) bad += await failInjection(browser);
   if (!only || only.includes('downgrade')) bad += await downgrade(browser);
+  if (!only || only.includes('shapes')) bad += await shapes(browser);
   await browser.close();
   console.log(bad ? `saves: ${bad} fixture(s) failed` : 'saves: all fixtures PASS');
   process.exit(bad ? 1 : 0);
