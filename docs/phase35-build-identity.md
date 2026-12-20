@@ -1011,6 +1011,8 @@ NOVA.p35 = {                                   // A
   state()           → { v, ref, pool, hp, abil, ad, gf, notice }
   check()           → { ok, problems[] }       // no gems/adGems; p35v 1; eq valid; hp 0-2; lv 1-10; backup present
                                                //   when a stored save existed; ships/unlocks/variants ⊇ backup's
+                                               //   (release fix I1: "present" = the key exists; an unreadable save's
+                                               //   backup is its raw string, which does not parse and skips the ⊇ test)
   tables()          → { R, GE_K, GE_FLOOR, REF_MIN, REF_MAX, SHIP_PRICE, HP_PRICE, ABIL, ABIL_COST(L),
                         ABIL_DMG_K, AD_PER_DAY, AD_GE, LOGIN_GE, FIRST_CLEAR_GE, SHIP_WEAPONS }
   coins(ge)         → coins at the current ref

@@ -6239,10 +6239,11 @@ function p35Check() {                              // NOVA.p35.check (11) → { 
   for (const t of ['w', 'p', 'a']) { const v = P.hp && P.hp[t]; if (!(v === 0 || v === 1 || v === 2)) pr.push('hp.' + t + ' ' + v); }
   for (const k in (P.abil && P.abil.lv) || {}) { const v = P.abil.lv[k]; if (!(v >= 1 && v <= 10 && v === Math.floor(v))) pr.push('abil.lv.' + k + ' ' + v); }
   if (!(P.ref >= P35_REF_MIN && P.ref <= P35_REF_MAX)) pr.push('ref ' + P.ref);
-  if (P.bk) {
-    const b = p35Backup();
-    if (!b) pr.push('backup missing');
-    else {                                         // nothing the old save owned may be missing now
+  if (P.bk) {                                      // release fix (review I1): the backup key must exist; an unreadable save
+    let raw = null; try { raw = localStorage.getItem(P35_BACKUP_KEY); } catch (_) {}   // (bad JSON boots as a new save) is
+    const b = p35Backup();                         // backed up as its raw string, which is present but does not parse
+    if (raw == null) pr.push('backup missing');
+    else if (b && typeof b === 'object') {         // nothing the old save owned may be missing now
       const sup = (have, had, what) => { if (Array.isArray(had)) for (const x of had) if (!(Array.isArray(have) && have.includes(x))) pr.push(what + ' lost: ' + x); };
       sup(s.ships, b.ships, 'ship'); sup(s.unlockedWeapons, b.unlockedWeapons, 'ability');
       for (const k in p35Obj(b.unlocks)) sup((s.unlocks || {})[k], b.unlocks[k], 'unlocks.' + k);
