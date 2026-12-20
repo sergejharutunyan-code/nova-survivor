@@ -6158,13 +6158,18 @@ function p35Migrate(src, ctx) {
     if (!L.includes(id)) { L.push(id); logU('paint', id, 'supporter'); }
   }
   const sn = s.storeNotice;                                             // a pending v1 store notice (same boot): its gems are in g already
-  if (sn && typeof sn === 'object') { credits.earlier = num(sn.refund); s.storeNotice = null; }
+  let earlierLines = [];                                                // release fix (review F04): what those gems refunded, by name
+  if (sn && typeof sn === 'object') {
+    credits.earlier = num(sn.refund); s.storeNotice = null;
+    earlierLines = (Array.isArray(sn.lines) ? sn.lines : []).map(l => l && typeof l === 'object' ? String(l.label || '').replace(/\s*\(.*\)\s*$/, '').slice(0, 48) : '')
+      .filter(Boolean).slice(0, 8);                                     // 'Game Speed ×2 (0.67x — now free)' → 'Game Speed ×2'
+  }
   const ad = p35Obj(s.adGems);                                          // today's free-ad count (inert: Free Coins retired 2026-12-18)
   if (ctx.today && ad.date === ctx.today) P.ad = { date: ad.date, n: p35Int(ad.n, 0, 99) };
   delete s.gems; delete s.adGems;
   P.ref = p35RefSeed(s, ctx.log);                                       // 6. ref seed
   P.gf = Object.assign(P.gf, gf);
-  if (runs >= 1) P.notice = { gems: g, ships: spent, credit: credits.total, kept: p35Kept(s), earlier: credits.earlier, shown: 0, gf: Object.assign({}, gf) };   // 7. notice data
+  if (runs >= 1) P.notice = { gems: g, ships: spent, credit: credits.total, kept: p35Kept(s), earlier: credits.earlier, earlierLines: earlierLines, shown: 0, gf: Object.assign({}, gf) };   // 7. notice data
   s.p35v = 1;                                                           // 8. the guard: no step above can apply twice
   return { save: s, credits, notice: P.notice };
 }
@@ -6645,13 +6650,14 @@ function p35NoticeHtml(n) {
   const g = n.gems | 0, ships = n.ships && typeof n.ships === 'object' ? n.ships : {}, gf = n.gf || {};
   const sk = Object.keys(ships).filter(k => SHIPS[k] && (ships[k] | 0) > 0), conv = g > 0 || sk.length > 0;
   const plus = (v) => `<b>+${commas(v)} ${ico('coin', 13)}</b>`;
+  const el = (Array.isArray(n.earlierLines) ? n.earlierLines : []).filter(x => typeof x === 'string' && x).slice(0, 8).map(p3Esc);
   let body = '';
   if (conv) {                                      // the first block: only for a save that had gems or a gem ship
     const kept = (Array.isArray(n.kept) ? n.kept : []).map(k => P35_KEPT_NAME[k]).filter(Boolean);
     body += `<p class="p35n-lead">NOVA no longer has a premium currency. Everything in the game is earned by playing. Real money only buys passes and speed above real time: never coins, ships, weapons or power.</p>`
       + `<p>Your gems became coins (1 gem = ${P35_R}):</p><ul>`
       + (g > 0 ? `<li><span>Gem balance · ${commas(g)} gems</span>${plus(g * P35_R)}</li>` : '')
-      + ((n.earlier | 0) > 0 ? `<li class="p35n-sub"><span>of which earlier refunds · ${commas(n.earlier | 0)} gems</span>${plus((n.earlier | 0) * P35_R)}</li>` : '')
+      + ((n.earlier | 0) > 0 ? `<li class="p35n-sub"><span>incl. ${commas(n.earlier | 0)} gems refunded earlier ${el.length ? 'for ' + el.join(', ') : '(retired store items)'}</span></li>` : '')   // review F04: part of the balance above, no + of its own
       + sk.map(k => `<li><span>Spent on the ${SHIPS[k].name} · ${commas(ships[k] | 0)} gems<small>(the ${SHIPS[k].name} stays yours)</small></span>${plus((ships[k] | 0) * P35_R)}</li>`).join('')
       + `</ul><p class="sn-total"><span>Total</span>${plus(n.credit | 0)}</p>`
       + (kept.length ? `<p class="sn-kept">Kept: ${kept.join(', ')}.</p>` : '');

@@ -182,17 +182,18 @@ const R = 120, BK_KEY = 'nova_survivor_save_pre35_backup', AB0 = [null, null, nu
 const EXP35 = {   // coins after boot 1; pool size; hp w/p/a; equipped abilities; ref seed (lifeStats.coins / runs, clamped 400-25,000)
   fresh:     { coins: 0, pool: 0, hp: [0, 0, 0], eq: AB0, ref: 400, notice: null },
   p2mid:     { coins: 23456 + 140 * R, pool: 7, hp: [2, 2, 1], eq: ['tempest', 'meteor', null], ref: 3417,
-               notice: { gems: 140, ships: {}, credit: 16800, earlier: 0, kept: ['ff1', 'x2'] } },
+               notice: { gems: 140, ships: {}, credit: 16800, earlier: 0, earlierLines: [], kept: ['ff1', 'x2'] } },
   p1a:       { coins: 5400 + 60 * R, pool: 7, hp: [2, 2, 0], eq: ['tempest', null, null], ref: 2000,
-               notice: { gems: 60, ships: {}, credit: 7200, earlier: 0, kept: [] } },
+               notice: { gems: 60, ships: {}, credit: 7200, earlier: 0, earlierLines: [], kept: [] } },
   v1:        { coins: 900 + 810 * R, pool: 7, hp: [2, 2, 0], eq: AB0, ref: 400,
-               notice: { gems: 810, ships: {}, credit: 97200, earlier: 760, kept: ['ff1'] } },
+               notice: { gems: 810, ships: {}, credit: 97200, earlier: 760, kept: ['ff1'],   // review F04: the refunded items by name
+                         earlierLines: ['Mega Damage +50% ×2', 'VIP Pass', 'Guardian Angel', 'Game Speed ×2', 'Game Speed ×3'] } },
   sovereign: { coins: 3000 + 333 * R + 1500 * R, pool: 7, hp: [2, 2, 0], eq: AB0, ref: 1000,
-               notice: { gems: 333, ships: { sovereign: 1500 }, credit: 219960, earlier: 0, kept: [] } },
+               notice: { gems: 333, ships: { sovereign: 1500 }, credit: 219960, earlier: 0, earlierLines: [], kept: [] } },
   veteran:   { coins: 250000 + 900 * R + 800 * R + 1500 * R, pool: 7, hp: [2, 2, 1], eq: ['tempest', 'chrono', null], ref: 7500,
-               notice: { gems: 900, ships: { specter: 800, sovereign: 1500 }, credit: 384000, earlier: 0, kept: [] } },
+               notice: { gems: 900, ships: { specter: 800, sovereign: 1500 }, credit: 384000, earlier: 0, earlierLines: [], kept: [] } },
   sup:       { coins: 1000 + 150 * R, pool: 7, hp: [2, 2, 0], eq: AB0, ref: 833, starlight: 5,
-               notice: { gems: 150, ships: {}, credit: 18000, earlier: 0, kept: ['adfree', 'sup'] } },
+               notice: { gems: 150, ships: {}, credit: 18000, earlier: 0, earlierLines: [], kept: ['adfree', 'sup'] } },
 };
 const fxRaw = (fx) => fx.store[KEY] ? JSON.stringify(fx.store[KEY]) : fx.store[KEY_V1] ? JSON.stringify(fx.store[KEY_V1]) : null;
 // ---- Phase 3.5 · B (spec 14.2): NOVA.p35b.caps() on the menu = what the next run starts with. Weapon cap 4 + hp.w (+ the ship
@@ -238,7 +239,7 @@ function checkP35(fx, s, info, fail) {
   if (!X.notice) { if (N) fail('notice data on a new save'); }
   else if (!N) fail('notice data missing');
   else {
-    for (const k of ['gems', 'ships', 'credit', 'earlier', 'kept']) if (!eq(N[k], X.notice[k])) fail('notice.' + k + ' ' + JSON.stringify(N[k]) + ' want ' + JSON.stringify(X.notice[k]));
+    for (const k of ['gems', 'ships', 'credit', 'earlier', 'earlierLines', 'kept']) if (!eq(N[k], X.notice[k])) fail('notice.' + k + ' ' + JSON.stringify(N[k]) + ' want ' + JSON.stringify(X.notice[k]));
     if (N.credit !== s.coins - (b ? b.coins : 0)) fail('notice total ' + N.credit + ' != coins gained ' + (s.coins - (b ? b.coins : 0)));
   }
   if (s.storeNotice) fail('the v1 store notice was not merged');
@@ -268,7 +269,8 @@ function checkNoticeUI(fx, info, boot, fail) {
     if (N.gems > 0 && !has('Gem balance · ' + num(N.gems) + ' gems+' + num(N.gems * R))) fail('notice gem line missing');
     for (const k in N.ships) { const nm = k.charAt(0).toUpperCase() + k.slice(1);
       if (!has('Spent on the ' + nm + ' · ' + num(N.ships[k]) + ' gems(the ' + nm + ' stays yours)+' + num(N.ships[k] * R))) fail('notice ship line missing: ' + k); }
-    if (N.earlier > 0 && !has('of which earlier refunds · ' + num(N.earlier) + ' gems+' + num(N.earlier * R))) fail('notice earlier-refunds line missing');
+    if (N.earlier > 0 && !has('incl. ' + num(N.earlier) + ' gems refunded earlier for ' + N.earlierLines.join(', '))) fail('notice earlier-refunds line missing (review F04: named, no + of its own)');
+    if (ui.lines.some(l => l.indexOf('+' + num(N.earlier * R)) >= 0) && N.earlier > 0) fail('notice shows the earlier refunds as a credit of their own');
     if (!has('Total+' + num(N.credit))) fail('notice total line missing');
   }
   if (!has('Also new in 2.2')) fail('notice: no "Also new in 2.2"');

@@ -798,8 +798,9 @@ Play Console). Phase 4.1 wires these five SKUs through the provider layer.
   'supporter')` for every ship), so their 150-gem bonus is now a cosmetic they keep and the coins they got
   from it are kept too.
 - A pending v1 store notice (`save.storeNotice`, from `migrateSave` in the same boot) is merged: its gem lines
-  were already added to the balance, so the 3.5 notice lists them as "of which earlier refunds" (× R) and
-  `storeNotice` is cleared.
+  were already added to the balance, so the 3.5 notice lists them under the gem balance as a plain sub-line,
+  "incl. N gems refunded earlier for <the v1 items>" (no + or gold of its own: they are inside the balance; the
+  labels are kept in `p35.notice.earlierLines`, section 20), and `storeNotice` is cleared.
 
 Example: the `saves.js` Sovereign owner (3,000 coins, 333 gems, Sovereign) ends with 3,000 + 39,960 + 180,000
 = **222,960 coins**.
@@ -974,7 +975,7 @@ It drops `gems`, and `rev.gem` is always 0. `CARD_ABBR` gains `ov`/`at`. `analyz
 |---|---|---|
 | `p2mid` | 23,456 coins, 140 gems, V/B/R, Tempest + Meteor, ×2 Coins, FF 1, 120 runs | **40,256** coins; pool 7; hp 2/2/1; eq `[tempest, meteor, null]`; ×2 Coins and FF 1 kept |
 | `p1a` | 5,400 coins, 60 gems, V/R, Tempest, 35 runs | **12,600**; pool 7; hp 2/2/0; eq `[tempest, null, null]` |
-| `v1` (v1 key) | 900 coins, 50 gems + 760 v1 refunds, 6 runs | **98,100**; the v2 store notice is merged into the 3.5 notice as "earlier refunds 760 gems → 91,200 ⓒ"; pool 7; hp 2/2/0 |
+| `v1` (v1 key) | 900 coins, 50 gems + 760 v1 refunds, 6 runs | **98,100**; the v2 store notice is merged into the 3.5 notice as "incl. 760 gems refunded earlier for Mega Damage +50% ×2, VIP Pass, Guardian Angel, Game Speed ×2, Game Speed ×3"; pool 7; hp 2/2/0 |
 | `sov` | 3,000 coins, 333 gems, Sovereign, 20 runs | **222,960** (3,000 + 39,960 + 180,000); Sovereign kept; pool 7; hp 2/2/0 |
 | `vet` | 250,000 coins, 900 gems, all 5 ships, 7 abilities, 400 runs | **634,000** (+108,000 + 96,000 + 180,000); hp 2/2/1; eq `[tempest, chrono, null]`; all 7 variants kept |
 | new: `sup` | 1,000 coins, 150 gems, Ad-Free + Supporter, 3 runs | 19,000; 5 Starlight paints unlocked; Ad-Free and Supporter kept |
