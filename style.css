@@ -1118,6 +1118,11 @@ h2 .go-sub{display:block;font-size:.46em;letter-spacing:.2em;color:var(--dim);fo
 /* ===== PHASE 3.5 · A: Store (no premium currency) ===== */
 .p35-link{display:inline-flex;align-items:center;min-height:32px;margin:2px 0 0;padding:4px 0;background:none;border:0;color:var(--ice);
   font:inherit;font-size:12px;text-decoration:underline;text-underline-offset:3px;cursor:pointer;text-align:left;}
+/* release fix (review F03): inside a .shop-item the link must not pick up the row's buy-button look (.shop-item button) */
+.shop-item button.p35-link{min-width:0;min-height:32px;padding:4px 0;border:0;border-radius:0;background:none;box-shadow:none;color:var(--ice);
+  font-family:inherit;font-size:12px;font-weight:400;letter-spacing:0;text-transform:none;text-decoration:underline;text-underline-offset:3px;
+  display:inline-flex;justify-content:flex-start;flex:0 1 auto;animation:none;transition:opacity .12s;}
+.shop-item button.p35-link:active:not(:disabled){transform:none;opacity:.7;}
 .shop-item.p35-flash{animation:p35Flash 1.2s var(--ease) 1;}
 @keyframes p35Flash{0%,100%{box-shadow:none;}30%{box-shadow:0 0 0 2px var(--coin),0 0 18px rgba(245,196,81,.35);}}
 

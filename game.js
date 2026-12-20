@@ -6681,7 +6681,8 @@ function p35NoticeDone() { const n = P35().notice; if (n && typeof n === 'object
 const P35_FF_PRICE = [40000, 120000];             // Fast Forward 1.33× / 1.67× in coins (1.67× needs 1.33×)
 const P35_BOOSTS = [
   { key:'ffPack', usd:2.99, icon:'fastforward', name:'Fast Forward Pack',
-    desc:'Both speeds above real time: 1.33× and 1.67×. Faster is harder, not stronger. Real time stays free.' },
+    desc:'Both speeds above real time: 1.33× and 1.67×. Faster is harder, not stronger. Real time stays free.',
+    ownDesc:'Adds 1.67× (you own 1.33×). Faster is harder, not stronger. Real time stays free.' },   // release fix (review F13): a 1.33× owner
 ];
 function p35GrantSupporterPaints() { let n = 0; for (const ship in SHIPS) if (grantUnlock('paint', ship + '.sup', 'supporter')) n++; return n; }
 function p35BuyFF(t) {                             // Fast Forward tier t (1 = 1.33×, 2 = 1.67×) for coins
@@ -6719,7 +6720,7 @@ function p35RenderStore() {                        // renderP2W / renderIAP dele
       const btn = owned ? '<button disabled>OWNED</button>' : needs ? `<button disabled>${ico('lock', 13)} 1.33× first</button>`
         : `<button data-p35ff="${t}" class="coincost${armed ? ' armed' : ''}" ${save.coins >= price ? '' : 'disabled'}>${armed ? '<small>Tap again</small>' : ''}${ico('coin', 14)} ${commas(price)}</button>`;
       return row('', 'fastforward', 'Fast Forward ' + (t === 1 ? '1.33×' : '1.67×') + (owned ? ' <span class="lvltag">OWNED</span>' : ''),
-        `<p>${txt[t - 1]}</p>` + (owned || p35StoreOwned('ffPack') ? '' : '<button type="button" class="p35-link" data-p35pack>or get both in the Fast Forward Pack</button>'), btn);
+        `<p>${txt[t - 1]}</p>` + (sp >= 1 ? '' : '<button type="button" class="p35-link" data-p35pack>or get both in the Fast Forward Pack</button>'), btn);   // review F13: not once 1.33× is owned
     }).join('') + `<p class="retired-note">${ico('lock', 13)} <b>Retired:</b> ${RETIRED_P2W.join(', ')}. Combat power is no longer sold; earlier purchases were refunded at full price (now in coins).`
       + ` ×2 Coins is no longer sold; ${save.p2w.coinDoubler ? 'you keep yours (switch it in Loadout).' : 'owners keep it.'}</p>`;
     ff.querySelectorAll('[data-p35ff]').forEach(b => b.onclick = () => {
@@ -6736,7 +6737,8 @@ function p35RenderStore() {                        // renderP2W / renderIAP dele
   if (pass) {
     pass.innerHTML = PASS_DEFS.concat(P35_BOOSTS).map(d => {
       const owned = p35StoreOwned(d.key), upg = d.key === 'supporter' && !owned && !!save.adFree && d.upgUsd != null;
-      return row(d.key === 'ffPack' ? 'p35pack' : '', d.icon, d.name + (owned ? ' <span class="lvltag">OWNED</span>' : ''), `<p>${upg ? d.upgDesc : d.desc}</p>`,
+      const half = d.key === 'ffPack' && !owned && (save.p2w.speedPlus | 0) === 1;   // owns 1.33× only: the pack adds 1.67× (same price)
+      return row(d.key === 'ffPack' ? 'p35pack' : '', d.icon, d.name + (owned ? ' <span class="lvltag">OWNED</span>' : ''), `<p>${upg ? d.upgDesc : half ? d.ownDesc : d.desc}</p>`,
         `<button class="coincost" data-p35buy="${d.key}" ${owned ? 'disabled' : ''}>${owned ? 'OWNED' : usd(upg ? d.upgUsd : d.usd)}</button>`);
     }).join('');
     pass.querySelectorAll('[data-p35buy]').forEach(b => b.onclick = () => { const d = PASS_DEFS.concat(P35_BOOSTS).find(x => x.key === b.dataset.p35buy); if (d && !p35StoreOwned(d.key)) p35BuyMoney(d); });

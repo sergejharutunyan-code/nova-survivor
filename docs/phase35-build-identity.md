@@ -755,7 +755,7 @@ The menu store bar (index.html L93) changes from "Premium Store" / "Passes · Sp
 |---|---|
 | Free coins | "Free Coins · 2/3 today" with "Watch a short ad for ⓒ 500" (Ad-Free: "Tap for ⓒ 500"). The counter resets at local midnight (`p35.ad`). |
 | Supply Crates | unchanged (keys, odds and pity shown before every pull) |
-| Fast Forward | 1.33× ⓒ 40,000 · 1.67× ⓒ 120,000, each with an "or get both in the Fast Forward Pack" link to the pack row |
+| Fast Forward | 1.33× ⓒ 40,000 · 1.67× ⓒ 120,000, each with an "or get both in the Fast Forward Pack" text link to the pack row until 1.33× is owned; a 1.33× owner's pack reads "Adds 1.67× (you own 1.33×)", same price (section 20) |
 | Passes and boosts | see the table below |
 | (footer) | disclaimer, below |
 
