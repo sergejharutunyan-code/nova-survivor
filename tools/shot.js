@@ -295,7 +295,7 @@ async function phase3BShots(browser, errors) {
 function p35aFixture() {
   const f = p3Fixture(), y = new Date(Date.now() - 864e5);
   f.login = { last: y.getFullYear() + '-' + String(y.getMonth() + 1).padStart(2, '0') + '-' + String(y.getDate()).padStart(2, '0'), streak: 3 };   // login popup at boot
-  f.coins = 30000;   // Hardpoints passive 5 → 6 (12,000) and the Specter (24,000) can arm; ability slot 3 (40,000) cannot
+  f.coins = 36000;   // Hardpoints passive 5 → 6 (12,000) and the Specter (35,000) can arm; ability slot 3 (40,000) cannot
   return f;
 }
 async function phase35AShots(browser, errors) {
@@ -352,7 +352,7 @@ async function phase35AShots(browser, errors) {
     return { armed: !!b && b.classList.contains('armed'), txt: b ? b.textContent.replace(/\s+/g, ' ').trim() : '', owned: document.querySelectorAll('#hpList .hp-item.owned').length,
       rows: document.querySelectorAll('#hpList .hp-item').length, coins: NOVA.save.coins, hpP: NOVA.p35.hp().p }; });
   want('hardpoints arm (want P2 armed "Tap again · 12,000", 3 owned of 6, no purchase)', hp.armed && /Tap again/.test(hp.txt) && /12,000/.test(hp.txt)
-    && hp.owned === 3 && hp.rows === 6 && hp.coins === 30000 && hp.hpP === 1, hp);
+    && hp.owned === 3 && hp.rows === 6 && hp.coins === 36000 && hp.hpP === 1, hp);
   // Upgrades → Abilities (levels with coins, slots, variants)
   await top('#abilHead'); await page.waitForTimeout(150);
   await shot('07-upgrades-abilities'); await check('upgrades-abilities');
@@ -361,7 +361,7 @@ async function phase35AShots(browser, errors) {
     locked: document.querySelectorAll('#weaponCodex .ab-item.locked-item').length, rows: document.querySelectorAll('#weaponCodex .ab-item').length }));
   want('upgrades abilities (want Tempest Lv 3/10 with a Lv 4 button, the rest locked)', /Lv 3\/10/.test(ab.tempest) && /Lv 4/.test(ab.next) && ab.locked === ab.rows - 2, ab);
   await tap('#metashop [data-close]'); await page.waitForTimeout(200);
-  // Hangar: what each ship brings, then the Specter (24,000) armed by one tap
+  // Hangar: what each ship brings, then the Specter (35,000) armed by one tap
   await tap('#hangarBtn'); await page.waitForTimeout(600);
   await shot('08-hangar'); await check('hangar');
   const br = await page.evaluate(() => [...document.querySelectorAll('#shipList .shop-item')].filter(r => r.querySelector('canvas[data-ship]'))
@@ -375,7 +375,7 @@ async function phase35AShots(browser, errors) {
   await shot('09-hangar-armed'); await check('hangar-armed');
   const sp = await page.evaluate(() => { const b = document.querySelector('#shipList canvas[data-ship="specter"]').closest('.shop-item').querySelector('button');
     return { armed: b.classList.contains('armed'), txt: b.textContent.replace(/\s+/g, ' ').trim(), own: NOVA.save.ships.includes('specter'), coins: NOVA.save.coins }; });
-  want('hangar arm (want the Specter armed "Tap again · 24,000", not bought)', sp.armed && /Tap again/.test(sp.txt) && /24,000/.test(sp.txt) && !sp.own && sp.coins === 30000, sp);
+  want('hangar arm (want the Specter armed "Tap again · 35,000", not bought)', sp.armed && /Tap again/.test(sp.txt) && /35,000/.test(sp.txt) && !sp.own && sp.coins === 36000, sp);
   await tap('#hangar [data-close]'); await page.waitForTimeout(200);
   // the Store (top, then the passes at the bottom)
   await tap('#premiumBtn'); await page.waitForTimeout(500);

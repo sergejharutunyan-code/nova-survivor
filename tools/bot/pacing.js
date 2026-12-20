@@ -1,8 +1,8 @@
 // Unlock pacing (Phase 3 spec 8.3 / 9.4; Phase 3.5 spec 12.4 / 13.3): when does a NEW player unlock each item over the first 20 hours?
 //   node tools/bot/pacing.js [--lib pace35,pace35r,pace35x] [--players 10] [--hours 20] [--seed0 1] [--tag pace35] [--root DIR]
-//     [--shipFund 0.40] [--optShips 0.25] [--options 0.30] (shares of each loop's coins: the ship fund while a ship is unowned, and
+//     [--shipFund 0.30] [--optShips 0.25] [--options 0.30] (shares of each loop's coins: the ship fund while a ship is unowned, and
 //     the options fund while ships remain / after) · what-ifs (12.5 knobs): [--price variant=15000,paint=9000,rack=5200/10000/16000/26000,
-//     hpp=1500/12000,hpw=3000/20000,hpa=6000/40000,specter=24000,sovereign=60000,abil=300/1.45] [--tierNeed 4] (feats per Board tier)
+//     hpp=1500/12000,hpw=3000/20000,hpa=6000/40000,specter=35000,sovereign=80000,abil=300/1.45] [--tierNeed 4] (feats per Board tier)
 // Step 1 (the run library) is real bot runs of the real game: run-log v3 / v4 records in p2.rec, any profile with a meta level
 // (lvN or the 3.5 presets: fresh35 = lv0, early35 = lv6, mid35 = lv15, late35 = lv25, strong35 = lv40). The 3.5 library (160 runs,
 // the Phase 3 library's meta cells lv0/3/6/10/15/20/25/30: the presets plus pace35x cells between them, Phase 3.5 tuning):
@@ -20,7 +20,7 @@
 // Step 2 simulates players from a new save, one library run per loop. The game's own rules decide every unlock: the Board feats
 // through NOVA.p3b.lifeFold / featsMet in a live page of the real game; prices, quest steps and the clocks through
 // NOVA.p3b.tables() and NOVA.p35.tables(). The 12.4 model: every clock pays ge through coins(ge) = max(min, round10(ge × max(8,
-// 0.0125 × ref))) with ref moved per run as in the game (0.8 ref + 0.2 run coins, runs of 3+ waves, clamp 400-25,000); 40% of the
+// 0.0125 × ref))) with ref moved per run as in the game (0.8 ref + 0.2 run coins, runs of 3+ waves, clamp 400-25,000); 30% of the
 // coins go to a ship fund while a ship is unowned (bought in price order); 25% (30% once every ship is owned) go to options, spent
 // Hardpoints first (cheapest first; a weapon tier waits until the pool can fill it), then skip tiers, Rack, variants and shop
 // paints cheapest first; the rest buys meta and equipped-ability levels, cheapest level first. Abilities unlock at the end of a
@@ -38,7 +38,7 @@ const root = path.resolve(args.root || path.join(__dirname, '..', '..'));
 const runsDir = path.join(__dirname, 'runs');
 const libTags = String(args.lib || 'pace35,pace35r,pace35x').split(',').filter(Boolean);
 const PLAYERS = +(args.players || 10), HOURS = +(args.hours || 20), SEED0 = +(args.seed0 || 1);
-const SHIP_FUND = args.shipFund != null ? +args.shipFund : 0.40;   // 12.4: the ship fund while any ship is unowned
+const SHIP_FUND = args.shipFund != null ? +args.shipFund : 0.30;   // the ship fund while any ship is unowned (12.4 said 40%; 12.5 knob 6, tuned: spec 18)
 const OPT_SHIPS = args.optShips != null ? +args.optShips : 0.25;   // options while ships remain
 const OPT_SHARE = args.options != null ? +args.options : 0.30;     // options once every ship is owned
 const tag = args.tag || libTags[0];
