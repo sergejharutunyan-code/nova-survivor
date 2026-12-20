@@ -1,13 +1,21 @@
 // Unlock pacing (Phase 3 spec 8.3 / 9.4; Phase 3.5 spec 12.4 / 13.3): when does a NEW player unlock each item over the first 20 hours?
-//   node tools/bot/pacing.js [--lib pace35,pace35r] [--players 10] [--hours 20] [--seed0 1] [--tag pace35] [--root DIR]
+//   node tools/bot/pacing.js [--lib pace35,pace35r,pace35x] [--players 10] [--hours 20] [--seed0 1] [--tag pace35] [--root DIR]
 //     [--shipFund 0.40] [--optShips 0.25] [--options 0.30] (shares of each loop's coins: the ship fund while a ship is unowned, and
 //     the options fund while ships remain / after) · what-ifs (12.5 knobs): [--price variant=15000,paint=9000,rack=5200/10000/16000/26000,
 //     hpp=1500/12000,hpw=3000/20000,hpa=6000/40000,specter=24000,sovereign=60000,abil=300/1.45] [--tierNeed 4] (feats per Board tier)
 // Step 1 (the run library) is real bot runs of the real game: run-log v3 / v4 records in p2.rec, any profile with a meta level
-// (lvN or the 3.5 presets: fresh35 = lv0, early35 = lv6, mid35 = lv15, late35 = lv25, strong35 = lv40). The 3.5 library (~160 runs):
+// (lvN or the 3.5 presets: fresh35 = lv0, early35 = lv6, mid35 = lv15, late35 = lv25, strong35 = lv40). The 3.5 library (160 runs,
+// the Phase 3 library's meta cells lv0/3/6/10/15/20/25/30: the presets plus pace35x cells between them, Phase 3.5 tuning):
 //   node tools/bot/batch.js pace35  fresh35,early35 1,2,3,4 40 --ships vanguard,reaper,bastion
 //   node tools/bot/batch.js pace35  mid35,late35    1,2,3,4 40 --ships vanguard,reaper,bastion,specter,sovereign
 //   node tools/bot/batch.js pace35r mid35,late35    1,2     40 --ships vanguard,bastion --rungs 1,2,3,4
+//   node tools/bot/batch.js pace35x lv3  1,2,3,4 40 --ships vanguard,reaper,bastion
+//   node tools/bot/batch.js pace35x lv10 1,2,3,4 40 --ships vanguard,reaper,bastion --fleet vanguard,reaper --hp 1,1,0 --abil tempest:3
+//   node tools/bot/batch.js pace35x lv20 1,2,3,4 40 --ships vanguard,reaper,bastion,specter,sovereign --fleet vanguard,reaper,bastion,specter
+//     --hp 2,2,1 --abil tempest:6,chrono:4
+//   node tools/bot/batch.js pace35x lv30 1,2,3,4 40 --ships vanguard,reaper,bastion,specter,sovereign --fleet vanguard,reaper,bastion,specter,sovereign
+//     --hp 2,2,2 --abil meteor:9,tempest:9,chrono:7
+// Without pace35x the cells jump lv0 -> 6 -> 15 -> 25 and a player between two cells plays the lower one's runs (slower).
 // (the Phase 3 library, tags pace / pacer, still loads with --lib pace,pacer: its runs had the 2.1 pool and no abilities).
 // Step 2 simulates players from a new save, one library run per loop. The game's own rules decide every unlock: the Board feats
 // through NOVA.p3b.lifeFold / featsMet in a live page of the real game; prices, quest steps and the clocks through
@@ -28,7 +36,7 @@ for (let i = 2; i < process.argv.length; i++) {
 }
 const root = path.resolve(args.root || path.join(__dirname, '..', '..'));
 const runsDir = path.join(__dirname, 'runs');
-const libTags = String(args.lib || 'pace35,pace35r').split(',').filter(Boolean);
+const libTags = String(args.lib || 'pace35,pace35r,pace35x').split(',').filter(Boolean);
 const PLAYERS = +(args.players || 10), HOURS = +(args.hours || 20), SEED0 = +(args.seed0 || 1);
 const SHIP_FUND = args.shipFund != null ? +args.shipFund : 0.40;   // 12.4: the ship fund while any ship is unowned
 const OPT_SHIPS = args.optShips != null ? +args.optShips : 0.25;   // options while ships remain
