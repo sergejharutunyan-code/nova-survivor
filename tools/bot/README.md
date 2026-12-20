@@ -238,8 +238,8 @@ node tools/shot.js . shots landscape                                            
 
 - Bot valuation (spec 12.1): an Overflow card scores half its stat card; Ability Tune scores 8 for a damage ability and 4 for
   Chrono Field and Midas Protocol. Since the 2026-12-20 follow-up (Tune also in regular hands from w31, spec 18.4) Tune scores
-  55 for a damage ability, 41 for Chrono Field and 12 for Midas Protocol ("Phase 3.5 follow-ups" below). Late cards are never
-  banished (the game refuses) and the bot doesn't lock them. A late hand
+  55 for a damage ability, 41 for Chrono Field and 12 for Midas Protocol from wave 31, and keeps 8 / 4 before it ("Phase 3.5
+  follow-ups" below). Late cards are never banished (the game refuses) and the bot doesn't lock them. A late hand
   that scores under 20 is rerolled and under 12 skipped, as any hand. Run files' `build` adds `pCap`, `of` and `tune`.
 - `soak.js --nofiller W` (default 35) classifies every hand the card-0 pilot is dealt, with `NOVA.p35b.handInfo`: a real decision
   (2+ cards in 2+ categories), a hand with late cards, a hand with a filler, or a single-category regular hand (three stat

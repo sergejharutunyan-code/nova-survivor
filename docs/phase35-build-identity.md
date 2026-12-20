@@ -478,7 +478,8 @@ skipped. They count as real decisions in the cadence metric: `p2RealLevelUp` map
 `ov.dmg` / `at.meteor`. With a full Decree or Wild Draft 4-card hand, the 4th card now comes from the late
 cards before the fillers.
 
-Follow-up (18.4, 2026-12-20): from wave 31 an Ability Tune card can also come in a regular hand.
+Follow-ups (18.4, 2026-12-20): from wave 31 an Ability Tune card can also come in a regular hand, and a hand whose cards
+are all of one category swaps one card for a card of another category (8.1).
 
 Estimate, for when exhaustion happens: with the base caps and Vanguard's 3 weapons, a run holds about 18 weapon
 levels + 4 passives × ~5.5-8 stacks + 2 forks + 5 Overcharge = 47-57 picks, against ~45-50 levels by wave 40.
@@ -1580,11 +1581,12 @@ shares and ratios; "before" is the tuned build (t2 runs, b4c39f2 / d11b09d).
   matched the old build's kills at w30. Knobs `P35B_TUNE_W0` (31) and `P35B_TUNE_P`; code `p35bTuneDeal` and the
   `p2DealHand` hook `p35bHand` (B region).
 - **Bot (12.1).** Tune scored 8 (damage) / 4 (Chrono, Midas), which only had to beat the fillers of an exhausted hand. In a
-  regular hand 8 never wins: 0 Tune stacks in 40 `late35` runs at P 0.15 (ratio 0.62). The bot now scores a damage
-  ability's Tune **55**: above any weapon level (45-52) and stat card, below Overcharge (58), a fork, an evolution or an
-  emergency repair. That is the what-if's player, who takes Tune when it is offered. Chrono scores **41** (the −14 of a
-  weapon without damage) and Midas **12** (a coin card). At 49, the score of an ultimate's level card in Phase 3, the bot
-  takes 1 Tune offer in 5, and even a Tune card in every hand (P 1/3) reaches only 0.70 [0.65-0.76].
+  regular hand 8 never wins: 0 Tune stacks in 40 `late35` runs at P 0.15 (ratio 0.62). From wave 31 the bot now scores a
+  damage ability's Tune **55**: above any weapon level (45-52) and stat card, below Overcharge (58), a fork, an evolution or
+  an emergency repair. That is the what-if's player, who takes Tune when it is offered in the last sector. Chrono scores
+  **41** (the −14 of a weapon without damage) and Midas **12** (a coin card). At 49, the score of an ultimate's level card
+  in Phase 3, the bot takes 1 Tune offer in 5, and even a Tune card in every hand (P 1/3) reaches only 0.70 [0.65-0.76].
+  Before wave 31 Tune keeps 8 / 4 (item 2 says why).
 - **Meteor makes room.** Solo Meteor Lv 10 sat at 14.5% (cap 15%). The chance is per ability, so a solo Meteor gets about as
   many Meteor Tunes as `late35`'s Meteor, and every chance that lifts the ratio adds 1 pp to it: 15.4% at P 0.10 and 15.6%
   at P 0.15, where the ratio is 0.67 and 0.72. Meteor's cooldown goes up 8%: 13.2 → 9.25 s becomes **14.2 → 10 s**
@@ -1605,3 +1607,30 @@ shares and ratios; "before" is the tuned build (t2 runs, b4c39f2 / d11b09d).
 
   The bot never takes Midas Tune (12) and rarely Chrono Tune (0.1 stacks per `late35` run). `late35` and `strong35` still
   clear 40/40. Tempest, Cryo and Chrono solo are read again in the final table (`tools/bot/README.md`).
+
+#### 2. One-category hands (8.1; closes 18.3 item 3)
+
+- **Rule (7.4 / 8.1, new).** When a dealt hand's cards are all of one category of the cadence metric (`p2RealLevelUp`: new
+  weapon, weapon level, stat, amplifier, Overcharge, ability; fillers and forks don't count), its lightest card (never the
+  locked card) is swapped for a card of another category: a regular pool card the draw passed over, else a late card (in
+  practice an Ability Tune for an equipped ability with stacks left; Overflow is a stat card). The swap draws one random
+  number only when it happens: a hand that already holds two categories is dealt exactly as before (cards and random
+  draws), as B did for the late-card hook. Code `p35bCat`, `p35bOneCat` in the `p35bHand` hook.
+- **Bot.** With Tune at 55 at every wave, the bot took the swapped-in Tempest Lv 2 Tune over every stat card: the three
+  stacks were gone after three such hands, the Reaper's stat-only hands came back (`early35` cadence 67%, Reaper 59%), and
+  `early35` lost 11 pp of clears (29% [20-39] against 40%). Before wave 31 the bot keeps the 12.1 value (8 / 4): it keeps
+  building its passives, so the Tune card stays in the pool as the hand's second category. From wave 31 it scores 55 as in
+  item 1. Item 1's gates hold on the item 1 + 2 build (the swap changes some hands before w31, so these are new samples):
+  `late35` ratio 0.78 [0.73-0.82], all equipped 14.8%; solo Meteor 13.6% [12.8-14.4].
+- **Results** (`early35`, n = 80 = seeds 1-40 × Vanguard and Reaper; cadence over the runs that reach w40):
+
+  | Check (8.1, gate) | Before (tuned) | Item 1 only | Item 1 + 2 |
+  |---|---|---|---|
+  | max gap ≤ 90 s, all runs (≥ 80%) | 24/33 = 73% [56-85] | 26/36 = 72% [56-84] | **26/30 = 87%** [70-95] |
+  | max gap ≤ 90 s, Reaper alone (≥ 80%) | 16/23 = 70% [49-84] | 15/24 = 63% [43-79] | **20/23 = 87%** [68-95] |
+  | median gap (≤ 45 s) | 15.1 s | 15.1 s | 14.5 s |
+  | clear rate (band 20-50%) | 33/80 = 41% [31-52] | 32/80 = 40% [30-51] | 28/80 = 35% [25-46] |
+
+  The clear rate's change is inside the noise (paired against item 1 only: −5 pp [−21, +11]); the Reaper clears 21/40 (23/40
+  before). The Reaper check (`soak.js --ship reaper --waves 40 --nofiller 35 --hp 0,1,0 --abil tempest:2`) passes: 45 hands
+  before w35, all real decisions, none single-category, none with a filler.

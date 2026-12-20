@@ -6954,9 +6954,27 @@ function p35bTuneDeal(p, hand, lk) {               // from wave 31: at most one 
   const i = Math.floor(Math.random() / P35B_TUNE_P);   // one draw per hand: the i-th ability (slot order), P35B_TUNE_P each
   return i < opts.length && p35bSwapIn(hand, opts[i], lk);
 }
+// ---- 8.1 one-category hands (Phase 3.5 follow-up, 2026-12-20; spec 18.4): a dealt hand whose cards are all of one category
+// (the cadence metric's categories, p2RealLevelUp) swaps its lightest card (never the locked one) for a card of another
+// category: a regular pool card the draw passed over, else a late card (in practice an Ability Tune for an equipped ability
+// with stacks left; Overflow counts as a stat card). A hand that already holds two categories draws no random and is unchanged.
+function p35bCat(c) {                              // the card's category in p2RealLevelUp; null for fillers and forks
+  if (!c || isFiller(c) || c.kind === 'fork') return null;
+  if (c.kind === 'stat') { const s = STAT_UPS.find(x => x.key === c.key); return s && (s.amp || s.key === 'critdmg') ? 'amp' : 'stat'; }
+  return P2_CAT[c.kind] || c.kind;
+}
+function p35bOneCat(p, hand, lk) {                 // true when a card was swapped in
+  const cats = new Set(); for (const c of hand) { const k = p35bCat(c); if (k) cats.add(k); }
+  if (cats.size !== 1) return false;
+  const cat = cats.values().next().value, have = new Set(hand.map(cardId)), other = (c) => p35bCat(c) !== cat && !have.has(cardId(c));
+  let opts = cardPool(p).filter(other);
+  if (!opts.length) opts = p35bLateAll(p).filter(other);
+  return opts.length > 0 && p35bSwapIn(hand, opts.length > 1 ? weightedTake(opts) : opts[0], lk);
+}
 function p35bHand(hand, lk) {                      // p2DealHand hook (C1): the dealt hand after the late-hand rules (in place)
   const p = G.player; if (!p || !Array.isArray(hand) || !hand.length) return hand;
   p35bTuneDeal(p, hand, lk);
+  p35bOneCat(p, hand, lk);
   return hand;
 }
 function p35bForceLate() {                         // NOVA.p35b.forceLate (tests, shot.js): max everything held and fill the free slots,

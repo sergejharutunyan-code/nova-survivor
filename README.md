@@ -279,8 +279,9 @@ Aegis Orbs also need Aegis Shield), and the evolution is offered in the next sec
   damage and −8% cooldown for an equipped ability, up to 3 times; Chrono Field +0.4 s slow, Midas
   Protocol +1.5 s rush) before Repair Kit, Supply Cache or Windfall. From wave 31 an Ability Tune
   card can also come in any hand (each equipped ability with Tune left: 1 hand in 5, at most one Tune
-  card per hand), so your abilities keep growing in the last sector. Late cards can be locked and
-  skipped, not banished.
+  card per hand), so your abilities keep growing in the last sector. A hand whose cards are all of
+  one kind (three stat cards, say) swaps one of them for another kind: a card the draw passed over,
+  else an Ability Tune. Late cards can be locked and skipped, not banished.
 - **Build & Combos** (2.2, pause): the pause card shows your slots and weapons at a glance. **Build &
   Combos** opens the run's build (weapons with forks and evolutions, passives with Overflow, modules,
   abilities with Tune) and a combination guide: this run's evolutions with their parts and what is
@@ -551,6 +552,7 @@ Keep the grant inside the reward callback so closing the ad early grants nothing
 | Abilities: slots | `P35_SLOT_PRICE` (reads `P35_HP_PRICE.a`), `save.p35.hp.a` | 1 free; slot 2 6,000, slot 3 40,000 coins (Hardpoints) |
 | Hardpoints | `P35_HP_PRICE`, `save.p35.hp` (`w`, `p`, `a`, 0-2 each) | passive 1,500 / 12,000 · weapon 3,000 / 20,000 · ability 6,000 / 40,000 coins (82,500 in all; the tuner may move them ±50%) |
 | Ability Tune (late cards, Builder B; regular hands from w31, 2026-12-20) | `P35_TUNE`, `P35B_TUNE_W0`, `P35B_TUNE_P`, `p35bTuneDeal()` | +25% damage and −8% cooldown per stack, max 3; Chrono +0.4 s slow, Midas +1.5 s rush. From wave 31 (`P35B_TUNE_W0`) each dealt hand (and reroll) deals each equipped ability with stacks left with chance 0.2 (`P35B_TUNE_P`), at most one Tune card per hand, in place of the lightest card (never the locked one); waves 1-30 deal as before |
+| One-category hands (2026-12-20) | `p35bOneCat()`, `p35bCat()` (the `p2DealHand` hook `p35bHand()`) | a dealt hand whose cards are all one category of the 8.1 cadence metric (weapon new / level, stat, amplifier, Overcharge, ability) swaps its lightest card (never the locked one) for a card of another category: a regular pool card first, else a late card (in practice an Ability Tune); no knob, and a hand with two categories draws no extra random |
 | Per-run caps | `P35B_CAP`, `P35B_CAP_WEEKLY`, `P35B_CAP_MIN_W`, `p35bCapsFor()` | 4 weapons + 4 passives, plus the Hardpoints tiers (0-2 each); ★ PURE runs 4 + 4; the weekly (Phase 4) a fixed 5 + 5; a ship rule never takes the weapon cap below 3 |
 | Reaper and Spare Hardpoint (B patches) | `SHIP_RULES.reaper.slotDelta`, `MODULES.hardpoint` | Reaper one weapon slot fewer (−1: 3 at base, 5 with both weapon tiers); Spare Hardpoint +1 weapon slot once per run (max the run's starting cap + 1), damage ×0.88, only while an unused weapon is left in the pool |
 | Overflow (late cards) | `P35B_OF_K`, `P35B_OF`, `P35B_LATE_W` | a maxed passive again at 0.5× its card (tuning 0.4-0.6), up to ⌈max / 2⌉ extra stacks: Amplify +9%, Rapid Fire +7%, Thrusters ×1.06, Reinforce +15 HP, Nanobots +0.4 HP/s, Targeting Array +10%, Knockback +0.15, Magnet ×1.225, Brilliance +10%, Adrenaline +4% fire / ×1.04 speed, Lethal Focus +17.5% crit damage (non-crits −2.5%); never Multishot, Precision, amplifiers or trade-off cards. Each late card (Overflow, Ability Tune) has draw weight 2 |

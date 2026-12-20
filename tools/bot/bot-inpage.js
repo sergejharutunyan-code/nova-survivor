@@ -327,13 +327,19 @@
       case 'charge': return 4;
       case 'coins': return 2;
       case 'overflow': return 0.5 * scoreCard({ kind: 'stat', key: c.key }, p);   // Phase 3.5 · B (12.1): half its stat card
-      // Ability Tune. Spec 12.1 scored it 8 (damage) / 4 (Chrono, Midas), only to beat the fillers of an exhausted hand; since the
-      // 2026-12-20 follow-up (spec 18.4) it also comes in regular hands from w31, where 8 never wins (0 Tune stacks in 40 late35
-      // runs). A damage ability's Tune now scores 55: over any weapon level (45-52) and stat card, under Overcharge (58), a fork,
-      // an evolution or an emergency repair, i.e. the tuner's what-if player who takes Tune when it is offered (at 49, an
-      // ultimate's level card in Phase 3, the bot takes 1 offer in 5). Chrono keeps the -14 of a weapon without damage (41);
-      // Midas scores as a coin card (12, as Salvager). Late cards are still never banished or locked.
-      case 'abtune': return c.key === 'goldrush' ? 12 : c.key === 'chrono' ? 41 : 55;
+      // Ability Tune. Spec 12.1 scored it 8 (damage) / 4 (Chrono, Midas), only to beat the fillers of an exhausted hand. Since the
+      // 2026-12-20 follow-up (spec 18.4) it also comes in regular hands from wave 31 (NOVA.p35b TUNE_W0), where 8 never wins (0
+      // Tune stacks in 40 late35 runs). From that wave a damage ability's Tune scores 55: over any weapon level (45-52) and stat
+      // card, under Overcharge (58), a fork, an evolution or an emergency repair, i.e. the tuner's what-if player who takes Tune
+      // in the last sector (at 49, an ultimate's level card in Phase 3, the bot takes 1 offer in 5). Chrono keeps the -14 of a
+      // weapon without damage (41); Midas scores as a coin card (12, as Salvager). Before that wave Tune keeps the 12.1 value: it
+      // comes only in an exhausted or a one-category hand, and the bot keeps building its passives (at 55 there, early35 took
+      // Tempest Lv 2 Tune over every stat card and lost 11 pp of clears). Late cards are still never banished or locked.
+      case 'abtune': {
+        const w0 = (NOVA.p35b && NOVA.p35b.tables && NOVA.p35b.tables().TUNE_W0) || 31;
+        if ((NOVA.G.wave | 0) < w0) return c.key === 'chrono' || c.key === 'goldrush' ? 4 : 8;
+        return c.key === 'goldrush' ? 12 : c.key === 'chrono' ? 41 : 55;
+      }
     }
     return 0;
   }
