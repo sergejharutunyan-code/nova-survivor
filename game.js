@@ -284,8 +284,9 @@ const SHIPS = {
   specter:   { name:'Specter',   sprite:'ship_specter',   weapon:'missile', cost:800,  cur:'gems', role:'Assassin',
                desc:'Fast and fragile. The sharper its aim, the deadlier its crits.', mods:{ speed:0.15, crit:0.10, hp:-0.10 } },
   sovereign: { name:'Sovereign', sprite:'ship_sovereign', weapon:'laser',   cost:1500, cur:'gems', role:'Flagship',
-               // sidegrade: Phase 3 Decree (4-card level-ups) replaces the fire-rate and XP bonuses (owner approved, no refund)
-               desc:'Command flagship: four options at every level-up, but slow, short-ranged and short on rerolls.', mods:{ dmg:0.10, speed:-0.10, magnet:-0.30 } },
+               // sidegrade: Phase 3 Decree (4-card level-ups) replaces the fire-rate and XP bonuses (owner approved, no refund).
+               // 2026-12-20 (spec 18.4, ship spread): speed −10% → −5%, pickup range −30% → −15%; Decree unchanged
+               desc:'Command flagship: four options at every level-up, but slow, short-ranged and short on rerolls.', mods:{ dmg:0.10, speed:-0.05, magnet:-0.15 } },
 };
 if (!SHIPS[save.ship] || !save.ships.includes(save.ship)) save.ship = 'vanguard';
 

@@ -1513,7 +1513,7 @@ was changed.
    - **Why the knobs can't reach it.** The ladder and the enemies are fixed this phase.
    - **Recommendation** (owner): move the band to about 30-60%, or make rung 10 harder in the 4.x ladder pass.
 3. **`early35` decision cadence** (8.1: max gap ≤ 90 s in ≥ 80% of the runs that reach w40, per profile and for the Reaper
-   alone):
+   alone; fixed in 18.4, item 2):
    - **Evidence.** 78% before (Reaper 69%), **67%** after (Reaper 70%; 80 runs: 73%).
      - Every gap over 90 s is a Reaper run between w25 and w39.
      - Its weapon cap is 3 (4 + 4 base caps, Reaper −1) and all three weapons are maxed.
@@ -1524,7 +1524,7 @@ was changed.
    - **Recommendation** (7.4): a hand whose cards are all one category swaps one card for a late card of another category,
      Ability Tune when an ability is equipped. The alternative is a Reaper weapon cap of 4 below the first weapon
      Hardpoint, which is an owner decision because it touches the base caps and a ship rule.
-4. **`mid35` ship spread** (best − worst ≤ 25 pp):
+4. **`mid35` ship spread** (best − worst ≤ 25 pp; see 18.4, item 3):
    - **Evidence.** 13 pp before, **50 pp** after (n = 8 per ship: Sovereign 4/8). Over 32 seeds the Sovereign clears
      78% (baseline), 72% (round 1) and 72% (round 2), against 100% for the Bastion and the Reaper in every build.
      - The gap comes from the Sovereign's rule (Decree: 4 cards, but no base Reroll or Skip, coin rerolls at double
@@ -1634,3 +1634,67 @@ shares and ratios; "before" is the tuned build (t2 runs, b4c39f2 / d11b09d).
   The clear rate's change is inside the noise (paired against item 1 only: −5 pp [−21, +11]); the Reaper clears 21/40 (23/40
   before). The Reaper check (`soak.js --ship reaper --waves 40 --nofiller 35 --hp 0,1,0 --abil tempest:2`) passes: 45 hands
   before w35, all real decisions, none single-category, none with a filler.
+
+#### 3. The Sovereign (12.2 ship spread; closes 18.3 item 4)
+
+- **Base Skip and Reroll are inert for the bot.** Giving back the base Skip, then the base Reroll as well, left all 24
+  Sovereign runs (`mid35`, seeds 1-24) exactly as they were: 10/24 each time, with the same coins and last waves. With four
+  cards the bot's best card never falls under its reroll bar (20) or its skip bar (12), and it never pays for a reroll, so
+  Decree's charge trade-offs never come into play at the bot's level. **Decree stays as the owner approved it:** 4 cards,
+  no base Reroll or Skip, coin rerolls cost double, no fire-rate or XP bonus.
+- **Do items 1-2 cost the Sovereign?** Sovereign only, `mid35`, seeds 1-48. "Paired" pairs the same seed against the tuned
+  build:
+
+  | Build | Clear | Deaths ≤ w30 / w31-40 | Paired vs tuned (only tuned / only this) |
+  |---|---|---|---|
+  | tuned (t2) | 35/48 = 73% [59-83] | 8 / 5 | — |
+  | item 1 | 30/48 = 63% [48-75] | 8 / 10 | −10.4 pp [−18.8, −2.1] (5 / 0) |
+  | item 1, bot scores Tune 5 lower per level under Lv 8 (took 0 stacks) | 32/48 = 67% [53-78] | 8 / 8 | −6.3 pp [−16.7, +4.2] (5 / 2) |
+  | items 1 + 2 (shipped bot: 0.8 Tune stacks per run) | 29/48 = 60% [46-73] | 7 / 12 | −12.5 pp [−27.1, +2.1] (10 / 4) |
+  | items 1 + 2, bot scores Tune 5 lower per level under Lv 8 (0 stacks) | 29/48 = 60% [46-73] | 7 / 12 | −12.5 pp (10 / 4) |
+
+  - The deaths move into the last sector, where item 1 deals its Tune cards.
+  - But from wave 31 the deal draws one random number per hand, so every later card, spawn and crit is a new random sample:
+    these pairs are matched only up to w30.
+  - The counter-test uses the final stats below. With Ability Tune dealt only to abilities at Lv 5 or more (so never at
+    `mid35`, Tempest 4 and Chrono 3), the Sovereign cleared 33/48 against 36/48 with the deal on (only deal-on 4, only
+    deal-off 1).
+  - Over all these pairs the deal-on build lost 10 and won 4 (sign test p ≈ 0.18).
+  - The bot's Tune value is not the cause either: the Sovereign clears the same whether the bot takes the Tune or not.
+  - So any cost is under about 10 pp and not established, and no rule changes.
+- **Why the Sovereign trails** (waves 31-40, seeds 1-24):
+  - Every ship's damage keeps up with the incoming enemy HP (effective DPS ÷ incoming HP per second 0.98-1.05).
+  - But the Sovereign takes **4.5%** of its max HP per second, against 1.0-2.3% for the other four (Bastion 1.0, Vanguard
+    1.7, Specter 2.1, Reaper 2.3). Slow, and with a short pickup range, it gets caught.
+- **One knob at a time** (Sovereign, `mid35`, seeds 1-48):
+
+  | Stats (`SHIPS.sovereign.mods`) | Clear | Damage taken w31-40 (% max HP/s) |
+  |---|---|---|
+  | damage +10%, speed −10%, pickup −30% (before) | 29/48 = 60% [46-73] | 4.5 |
+  | pickup −15% | 31/48 = 65% [50-77] | — |
+  | pickup −15%, speed −5% | **36/48 = 75%** [61-85]; 96 runs: **70/96 = 73%** [63-81] | 3.4 |
+  | pickup −15%, speed −5%, damage +15% | 34/48 = 71% [57-82] | — |
+
+  The damage step adds nothing, as the late-wave numbers predicted, so it stays at +10%.
+- **Shipped:** speed −10% → **−5%** and pickup range −30% → **−15%**; damage +10% and Decree are unchanged. The Hangar's
+  stat chips read `SHIPS.sovereign.mods`, so they update themselves. The ship's line ("slow, short-ranged and short on
+  rerolls") still holds.
+- **Results** (`mid35`, seeds 1-48 for every ship). The other four ships' stats are unchanged, so their runs are the items
+  1 + 2 build's:
+
+  | Ship | Before (items 1 + 2) | After |
+  |---|---|---|
+  | Vanguard | 45/48 = 94% [83-98] | same |
+  | Reaper | 43/48 = 90% [78-95] | same |
+  | Bastion | 48/48 = 100% [93-100] | same |
+  | Specter | 41/48 = 85% [73-93] | same |
+  | Sovereign | 29/48 = 60% [46-73] | **36/48 = 75%** [61-85] (96 runs: 70/96 = 73% [63-81]) |
+  | spread, best − worst (≤ 25 pp) | 40 pp [25, 54] | **25 pp** [12, 39]: passes at the edge (27 pp against the 96-run Sovereign) |
+  | Specter / Sovereign − best of V/R/B (≤ +5 pp) | −15 / −40 | −15 / −25 |
+
+  `mid35` as a whole clears 213/240 = 89% [84-92] (band 70-90%). At `late35` the Sovereign clears every run (24/24, seeds
+  1-24), as the other four ships do (32/32, seeds 1-8), so it is not the best ship anywhere.
+- **Not fully met.** The gate passes at seeds 1-48 but sits on its edge; across 96 runs the Sovereign trails the Bastion by
+  27 pp. It still takes about 1.5× the damage of the next-worst ship (3.4% of max HP per second against 2.3%). If the owner
+  wants margin, the next lever is the same one: speed −5% → 0, or +10% hull. That would cost the Sovereign its "slow" line,
+  so it is an owner call. Damage does not help.
