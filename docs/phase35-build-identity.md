@@ -11,7 +11,7 @@ Contents
 7. Per-run caps (Hardpoints) · 8. Pause: build view and combination guide · 9. No premium currency ·
 10. Migration · 11. `NOVA.p35` / `NOVA.p35b` · 12. Re-tuning and exit tests · 13. Tooling · 14. Build split ·
 15. Risks · 16. ROADMAP text · 17. Owner confirmations · 18. Tuned values (and the 2026-12-20 follow-ups, 18.4) ·
-19. Owner decision 2026-12-18: no coins sold
+19. Owner decision 2026-12-18: no coins sold · 20. Release fixes (review)
 
 ---
 
@@ -1877,3 +1877,88 @@ become coins (before the cap, one "Whale Hoard" tap paid 243,000 coins: probe of
   text that promises free coins also fails it. The old notice lead fails `saves.js`.
 - On the final build (2026-12-20) these checks pass in all four `shot.js` modes. The single-file build's Store offers no
   coins either (the `file://` test of 18.4 item 5).
+
+## 20. Release fixes (review)
+
+Two reviews of the 2.2 build were fixed on 2026-12-20, from f2ee911: a UX review (F01-F14) and a code and balance review
+(F1-F3, I1, I2, B1 and a harness note). `GAME_VERSION` stays `'2.2'`. No save loses anything: the migration and
+`p35Norm` stay idempotent (`saves.js`), no coins are sold or paid for ads, and Decree is unchanged.
+
+### 20.1 UX review
+
+| Fix | Finding | Change | Check |
+|---|---|---|---|
+| G1 | F01 (major): a double tap bought two ability levels. F12: 2.2 coin buys under 5,000 had no confirm | `p35CoinTap`, every 2.2 coin purchase (ships, ability levels, Hardpoints, Fast Forward): one of **5,000+ coins or 25%+ of the coins held** arms on the first tap and buys on the second. A second tap on the same row within 350 ms of a buy does nothing (the next price slid under the finger). `p3bArmTap`'s guard starts after the armed redraw | `t-buy.js` 28/28 (mouse and touch double taps, 77-127 ms apart); the old build bought twice |
+| G2 | F06 (major): a skip start filled the passive slots with random 1-stack passives | `p35bSkipPick`: the skip's level-ups take held stats first, a new passive only while fewer than ⌊passive cap / 2⌋ are held, then a re-deal; otherwise the XP is banked for the player to pick | `t-skip.js` 54/54; bot below |
+| G3 | F02: Loadout's ability tiles dropped the player on the main menu after Back | the tiles open Upgrades / Missions over the Loadout (`#metashop` z 31) and scroll to the Hardpoint row; Back returns to the Loadout, redrawn | `t-loadout.js` at 1280×800, 360×640, 640×360 |
+| G4 | F03, F13: "or get both" rendered as a buy button; a 1.33× owner was sold both speeds | a plain link (`.p35-link`), hidden once 1.33× is owned; a 1.33× owner reads "Adds 1.67× (you own 1.33×)" | `t-store.js` |
+| G5 | F04: a v1 player's notice looked double-counted | the earlier v1 refunds are one sub-line inside the gem credit, "incl. 760 gems refunded earlier for Mega Damage +50% ×2, …", with no "+" (`p35.notice.earlierLines`) | `t-notice.js`; `saves.js` v1 |
+| G6 | F05: variant toggles clipped at 360 px | the toggle or buy button sits on its own full-width row (`.ab-var`) | `t-vartgl.js` |
+| G7 | F07: Combos listed out-of-reach evolutions as in progress | " · passives full" / " · weapons full", dimmed, ranked with the out-of-reach rows (8.3); `NOVA.p35b.guide` exports `block` | `t-combos.js` |
+| G8 | F10: variant texts said "per level" | `p35VarDesc(k, L)` prints the numbers at the ability's level (4.3); `NOVA.p35.varDesc` | `t-var.js`: every variant at Lv 1 and Lv 10 in a run, text = measured |
+| G9 | F08: Overflow · Knockback read +0.2 | `p35bNum`: 2 decimals when needed (+0.15) | `t-of.js` |
+| G10 | F11: the login calendar zig-zagged | day floors 50 / 60 / 120 / 130 / 250 / 260 / 300 coins: day 7 pays most (9.1) | `pacing.js`: every 12.4 line unchanged |
+| G11 | F09: README "you can push further with money" | "You push further with coins you earn: …" | — |
+| G12 | F14: the Reaper's card said "Fewer hardpoints" | "One weapon slot fewer, but most upgrades count twice." | — |
+
+**Skip starts with the bot** (G2; `vet35` + `mid`, seeds 1-16, `--start` 11 / 21 / 31, n = 32 per start, 0 errors in
+192 runs). No start got weaker; the bot's own picks at the banked level-ups beat the old random passives:
+
+| Start | Before (f2ee911) | After | Difference |
+|---|---|---|---|
+| w11 | 23/32 = 72% [55-84] | 29/32 = 91% [76-97] | +18.8 pp [−0.7, +37.1] |
+| w21 | 12/32 = 38% [23-55] | 27/32 = 84% [68-93] | +46.9 pp [+23.3, +63.9] |
+| w31 | 10/32 = 31% [18-49] | 14/32 = 44% [28-61] | +12.5 pp [−10.8, +34.0] |
+
+### 20.2 Code and balance review
+
+| Fix | Finding | Change | Check |
+|---|---|---|---|
+| F3 | A Specter or Sovereign bought with coins while the update was pending counted as a gem purchase on the retry (+61,000 / +100,000 coins net) | the Hangar gates both ships while `p35Ok()` is false (`p35Gate`), at the tap and in `buy()` (10.2) | failure injection at backup, credits and swap: the ship neither arms nor buys, and boot 2 credits the gems only (52,000; the old build paid 113,000); with no failure it buys |
+| F2 | 2.1's simulated gem packs became coins on a 2.1 round trip (2,025 gems → +243,000) | `P35_LATE_CAP`: at most 25 gems a boot; `p35.late` logs the raw count (10.2, risk 9, 19) | 2.1 (09cd227) and 2.2 on one origin: +3,000; `saves.js` downgrade with 25 and 2,025 gems |
+| F1 | Numbers stored as text: coins zeroed, gems dropped, runs not grandfathered | `p35Num` reads `lifeStats.runs`, `gems` and `coins`; the credit is capped at 1e12 (`P35_CREDIT_MAX`; 10.2 step 5) | `saves.js` shapes (10.5); the old build fails all three |
+| I1 | `check()` said "backup missing" for a save that was unreadable at boot | the backup is present when its key exists; the "nothing lost" test runs when it parses (11) | bad JSON, `"hello"` and `[1,2,3]` saves check ok; removing the key still reports |
+| I2 | spec 7.4 rounded two Overflow values | Magnet +22.5% (×1.225), Lethal Focus +17.5% / −2.5% | docs only |
+| harness | `file://` reloads can lose localStorage under load | `saves.js` never reloads (each boot is a fresh page on the previous boot's storage); each boot now waits for the game (20 s), and a boot on which it never came up without a page error runs once more | a dead page: retry, then a harness message; a page that throws: fails at once |
+| B1 (major) | The `mid35` ship spread failed on fresh seeds: 33 pp [20, 47] | Sovereign **+10% hull**; damage +10%, speed −5%, pickup −15% and Decree unchanged (18.4 item 3) | below |
+
+**B1** (`mid35`, new seeds 149-196, 48 runs per ship, 0 errors; table in 18.4 item 3): the Sovereign clears 34/48 = 71%
+[57-82], against 31/48 = 65% [50-77] without the hull on the same seeds (paired +6.2 pp [−7.2, +19.7]). The Bastion
+clears 48/48, so the spread is **29 pp [16, 43], still over 25 pp** on the point estimate. The Sovereign is not the best
+ship anywhere. As the review asked, no further knob was tried (20.3). `mid35` as a whole: 217/240 = 90.4% [86-94].
+
+**Gates on the final build** (seeds 101-108 × 5 ships, n = 40 each, 0 errors; Wilson intervals for rates, bootstrap over
+runs for shares and ratios):
+
+| Gate (12.3) | Result |
+|---|---|
+| `late35` clear | 40/40 [91-100]; every ship 8/8 |
+| `late35` all equipped abilities (5-25%) | 14.6% [13.8-15.5]: Tempest 4.5%, Meteor 10.2%, Chrono 0.0% |
+| `late35` late-scaling ratio (≥ 0.7) | 0.76 [0.70-0.82] |
+| solo Meteor Lv 10 (≤ 15%) | 13.6% [12.8-14.3]; clear 35/40 |
+| Midas Lv 10 against no ability, paired by seed and ship (≤ +30% coins/min; clear ≥ −10 pp) | +27.6% [+22.1, +33.7] (ratio of means; `analyze.js`'s ratio of medians +27.5% [+23.3, +36.0]); clear 34/40 against 30/40 |
+
+Every gate passes on its point estimate, as the spec reads its gates; the Midas interval reaches past +30%. The B1
+measurements ran on a snapshot (1bf3c5f + B1). Ten re-runs on the final build (seeds 149 and 153, every ship) match those
+runs wave for wave, so later commits did not change the run.
+
+### 20.3 For the owner
+
+1. **The Sovereign.** With +10% hull the spread is 29 pp [16, 43], over the 25 pp gate. The Bastion has cleared 144/144
+   `mid35` runs across seeds 1-48, 101-148 and 149-196. The next levers are speed −5% → 0 (the "slow" line goes), a Bastion
+   trim, or a wider band.
+2. **Skip starts are stronger** (G2): a w21 start now clears close to a full run (84% against 38%).
+3. **`mid35` sits at the band's top:** 90.4% [86-94] on seeds 149-196, 85% [79-89] on 101-148 (band 70-90%).
+4. **Midas** reads +27.6% coins per minute, under the +30% cap, but its interval reaches +33.7%.
+
+### 20.4 Checks (final build)
+
+These all pass with 0 errors:
+- `node --check` on every script; the six game files parse at ES2019 (Chrome 87 / Safari 14 safe);
+- `saves.js`: every fixture, the B actions, failure injection, the downgrade (25 and 2,025 gems) and the shapes;
+- `shot.js` in all four modes (layout, coin-offer and Store line-up checks included);
+- `dailies.js`: 30 days × 4 saves (12 fresh runs);
+- the 40-wave soak of the Sovereign (`--abil all --purity`);
+- the single-file build over `file://` at 360×640 and 1280×800, with every outside request aborted (none was made): it
+  boots as v2.2, a run plays, the Store sells no coins, and the Hangar shows the Sovereign's +10% DMG / +10% HULL /
+  −5% SPEED / −15% PICKUP.

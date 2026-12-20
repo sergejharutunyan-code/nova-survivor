@@ -450,7 +450,7 @@ switch and the clean-run rule), and the only rewarded ad left is the free revive
 |---|---|---|
 | Ad-Free Pass | 3.99 | the free revive (1 per run) is instant, with no ad |
 | Supporter Pack | 4.99 (0.99 as an upgrade for Ad-Free owners) | the Ad-Free Pass, the Starlight paint for every ship and a menu badge |
-| Fast Forward Pack | 2.99 | both speeds above real time (1.33× and 1.67×; also sold for coins) |
+| Fast Forward Pack | 2.99 | both speeds above real time (1.33× and 1.67×; also sold for coins). A 1.33× owner reads "Adds 1.67× (you own 1.33×)" and no longer sees the "or get both" link |
 
 Every reward clock (login days, dailies, quests, mastery, the first clear) pays **gem-equivalents** in
 coins that scale with your reference run income (`p35Coins`). Play sets local prices per country (check them in the Play
@@ -465,7 +465,12 @@ Sovereign also credits the gems it cost (96,000 / 180,000 coins, the ship stays 
 owners get the Starlight paints. The untouched pre-2.2 save is kept under the localStorage key
 `nova_survivor_save_pre35_backup`, and a one-time notice on the first menu ("No more gems", or "Build
 identity update" for a save that had no gems) lists every credit, what was kept and what else is new.
-A brand-new save never sees it.
+A brand-new save never sees it. A v1 player's earlier store refunds show as one line inside the gem
+credit ("incl. 760 gems refunded earlier for …"), not as a second credit. The conversion reads numbers
+a hand-edited save holds as text (`"23456"` coins count) and caps the credit at 1e12 coins. If the
+update fails on a boot, the save stays as it was and the update runs again on the next boot; until then,
+Hardpoints, ability levels and the Specter and Sovereign wait ("Restart NOVA to finish the 2.2 update
+first"), so the retry cannot misread them.
 
 ## 📺 Wiring REAL rewarded ads (AdMob)
 

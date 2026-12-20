@@ -1441,3 +1441,49 @@ matches the tuned build at w30. The new band (30-60%, n = 40) holds: 38% [24-53]
 | `soak.js --waves 60 --rung 10 --abil all --purity` | PASS to w60, 0 errors, max alive 203 (≤ 205), purity PASS |
 | `python3 build-standalone.py` → `nova-survivor.html` over `file://`, every other request aborted | boots at 360×640 and 1280×800 (fonts inlined, 0 requests aborted), the Store sells no coins, the Hangar shows the Sovereign's +10% DMG / −5% SPEED / −15% PICKUP, a run starts and plays; 0 errors |
 | the bot runs behind these tables (3,114, scratch copies included) | 0 page errors; 6 stalls (a wave over `--maxWaveTime`, counted as a non-clear) |
+
+## Release fixes (review, 2026-12-20)
+
+Details: spec section 20. Run tags in `runs/` (not committed): `rf` = the B1 build (1bf3c5f + Sovereign +10% hull),
+`rf0` = the Sovereign on the same seeds without the hull (1bf3c5f), `rfh` = re-runs on the final build, `dlyrf` = dailies.
+Intervals: Wilson for rates, Newcombe / paired for differences, bootstrap over runs for shares and ratios.
+
+### B1: the Sovereign, +10% hull (`mid35`, new seeds 149-196, 48 runs per ship, 0 errors)
+
+| Ship | Clear |
+|---|---|
+| Vanguard | 46/48 = 96% [86-99] |
+| Reaper | 45/48 = 94% [83-98] |
+| Bastion | 48/48 = 100% [93-100] |
+| Specter | 44/48 = 92% [80-97] |
+| Sovereign, +10% hull | 34/48 = 71% [57-82] |
+| Sovereign without it (`rf0`) | 31/48 = 65% [50-77]; paired +6.2 pp [−7.2, +19.7] (7 against 4) |
+| spread, best − worst (≤ 25 pp) | 29 pp [16, 43]: **not met** (owner call, spec 20.3) |
+| all ships | 217/240 = 90.4% [86-94] (band 70-90%) |
+
+### Gates on the final build (seeds 101-108 × 5 ships, n = 40 each, 0 errors)
+
+| Gate | Result |
+|---|---|
+| `late35` clear / all abilities (5-25%) / ratio (≥ 0.7) | 40/40 [91-100] / 14.6% [13.8-15.5] / 0.76 [0.70-0.82] |
+| solo Meteor Lv 10 (≤ 15%) | 13.6% [12.8-14.3] |
+| Midas Lv 10 against `solo:none`, paired (≤ +30% coins/min) | +27.6% [+22.1, +33.7]; medians +27.5% [+23.3, +36.0]; clear 34/40 against 30/40 |
+
+### Skip starts after G2 (`vet35` + `mid`, seeds 1-16, n = 32 per start, 0 errors)
+
+| Start | Before (f2ee911) | After |
+|---|---|---|
+| w11 | 72% [55-84] | 91% [76-97] (+18.8 pp [−0.7, +37.1]) |
+| w21 | 38% [23-55] | 84% [68-93] (+46.9 pp [+23.3, +63.9]) |
+| w31 | 31% [18-49] | 44% [28-61] (+12.5 pp [−10.8, +34.0]) |
+
+### Verification (final build)
+
+| check | result |
+|---|---|
+| `saves.js` | every fixture PASS (fresh, p2mid, p1a, v1, sovereign with the new mods, veteran, sup, B actions, failure injection, downgrade with 25 and 2,025 gems, shapes) |
+| `tools/shot.js` phone / phone360 / landscape / desktop | exit 0, 0 errors, 0 failed checks |
+| `dailies.js` | PASS, 30 days × 4 saves (12 fresh runs, 0 errors) |
+| `soak.js --ship sovereign --waves 40 --abil all --purity` | PASS, 0 errors, purity PASS, max alive 117 |
+| determinism | 10 `mid35` re-runs on the final build (seeds 149 and 153, every ship) match the `rf` runs wave for wave |
+| `python3 build-standalone.py` → `nova-survivor.html` over `file://` | 360×640 and 1280×800: boots as v2.2, a run plays, the Store sells no coins, the Sovereign shows +10% HULL; 0 outside requests, 0 errors |
