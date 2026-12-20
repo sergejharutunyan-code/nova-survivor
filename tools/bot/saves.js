@@ -250,8 +250,10 @@ function checkP35(fx, s, info, fail) {
     if (!I.dry.untouched) fail('dry run wrote to storage');
   }
 }
-// The 2.2 notice as drawn (9.5): boot 1 shows it for every save with notice data (the exact title, the gem lines and the
-// total), "Got it" stores shown = 1, and boot 2 does not show it again. A new save never sees it.
+// The 2.2 notice as drawn (9.5): boot 1 shows it for every save with notice data (the exact title, the lead, the gem lines
+// and the total), "Got it" stores shown = 1, and boot 2 does not show it again. A new save never sees it. The lead follows the
+// owner decision of 2026-12-18 (no coins sold): money buys only passes and speed above real time, never coins.
+const NOTICE_LEAD = 'NOVA no longer has a premium currency. Everything in the game is earned by playing. Real money only buys passes and speed above real time: never coins, ships, weapons or power.';
 function checkNoticeUI(fx, info, boot, fail) {
   const X = EXP35[fx.name], ui = info.ui; if (!X || !ui) return;
   const W = (t) => String(t).replace(/\s+/g, ''), has = (t) => ui.lines.includes(W(t)), num = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
@@ -260,6 +262,8 @@ function checkNoticeUI(fx, info, boot, fail) {
   const N = X.notice, conv = N.gems > 0 || Object.keys(N.ships).length > 0;
   if (ui.title !== (conv ? 'No more gems' : 'Build identity update')) fail('notice title ' + JSON.stringify(ui.title));
   if (conv) {
+    if (!has(NOTICE_LEAD)) fail('notice lead (want "' + NOTICE_LEAD + '")');
+    if (ui.lines.some(l => /money.*×2Coins|×2Coins.*money/i.test(l))) fail('the notice still sells ×2 Coins');
     if (N.gems > 0 && !has('Gem balance · ' + num(N.gems) + ' gems+' + num(N.gems * R))) fail('notice gem line missing');
     for (const k in N.ships) { const nm = k.charAt(0).toUpperCase() + k.slice(1);
       if (!has('Spent on the ' + nm + ' · ' + num(N.ships[k]) + ' gems(the ' + nm + ' stays yours)+' + num(N.ships[k] * R))) fail('notice ship line missing: ' + k); }
@@ -427,7 +431,7 @@ const SNAP = ([bkKey, src, boot]) => Object.assign({ save: JSON.parse(JSON.strin
       checkP35B(fx, info, fail);                   // Phase 3.5 · B: NOVA.p35b.caps (14.2)
       checkNoticeUI(fx, info, i + 1, fail);
     });
-    const VOL = ['daily', 'login', 'playSec'];      // volatile keys (13.1), plus p35.ad (the Free Coins counter)
+    const VOL = ['daily', 'login', 'playSec'];      // volatile keys (13.1), plus p35.ad (the old free-ad counter, inert since 2026-12-18)
     const strip1 = (s) => { const o = Object.assign({}, s); for (const k of VOL) delete o[k];
       if (o.p35) { o.p35 = Object.assign({}, o.p35); delete o.p35.ad; if (o.p35.notice) { o.p35.notice = Object.assign({}, o.p35.notice); delete o.p35.notice.shown; } }   // boot 1's "Got it"
       return o; };

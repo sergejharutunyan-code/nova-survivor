@@ -287,8 +287,8 @@ async function simulate(page, T, X, L, seed) {
   for (const [name, v, ok, band] of checks) { const p = ok(v); pass = pass && p; console.log(`  ${p ? 'PASS' : 'FAIL'}  ${name}: ${v}  (band ${band})`); }
   console.log('limits: the bot never skips and seldom rerolls; library runs stand in for ships / rungs they lack (Vanguard, then a lower rung);');
   console.log('        players shop by a fixed rule (ship fund, Hardpoints first among options, then the cheapest; meta and equipped');
-  console.log('        abilities cheapest level first); the clock adds 3 s per choice screen and 30 s of menus per run; Free Coins and');
-  console.log('        mastery are not counted. Playtester unlockLog exports replace this model once 5+ exist.');
+  console.log('        abilities cheapest level first); the clock adds 3 s per choice screen and 30 s of menus per run; mastery is');
+  console.log('        not counted, and no ad pays coins (2026-12-18). Playtester unlockLog exports replace this model once 5+ exist.');
   if (errors.length) console.log('page errors: ' + errors.slice(0, 5).join(' | '));
   const out = path.join(runsDir, `pacing-${tag}.json`);
   fs.writeFileSync(out, JSON.stringify({ lib: libTags, players: PLAYERS, hours: HOURS, shipFund: SHIP_FUND, optShips: OPT_SHIPS, optShare: OPT_SHARE, price: args.price || null, tierNeed, pass,

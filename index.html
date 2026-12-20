@@ -91,7 +91,7 @@
             <button id="statsBtn" class="btn tile"><span class="i" data-ico="stats" data-size="20"></span><span class="t-label">Loadout</span><span class="t-sub">Stats · Records</span></button>
             <button id="metaBtn" class="btn tile"><span class="i" data-ico="upgrades" data-size="20"></span><span class="t-label">Upgrades</span><span class="t-sub">Permanent</span><span id="metaBadge" class="badge hidden">!</span></button>
           </div>
-          <button id="premiumBtn" class="btn gold store-bar"><span class="i" data-ico="store" data-size="20"></span><span class="sb-text"><span class="sb-label">Store</span><span class="sb-sub">Free coins · Crates · Passes</span></span><span class="sb-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 6l6 6-6 6"/></svg></span></button>
+          <button id="premiumBtn" class="btn gold store-bar"><span class="i" data-ico="store" data-size="20"></span><span class="sb-text"><span class="sb-label">Store</span><span class="sb-sub">Crates · Speed · Passes</span></span><span class="sb-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 6l6 6-6 6"/></svg></span></button>
         </div>
         <p class="hint"><span class="hint-touch">Touch &amp; drag anywhere to steer</span><span class="hint-keys">WASD / arrow keys to steer</span> · weapons fire automatically</p>
       </div>
@@ -136,7 +136,6 @@
         <div><span>Coins earned</span><b id="goCoins">0</b></div>
       </div>
       <button id="adReviveBtn" class="btn"><span class="i" data-ico="ad"></span> Free Revive <span class="cost">AD</span></button>
-      <button id="adDoubleBtn" class="btn"><span class="i" data-ico="ad"></span> Double Coins <span class="cost">AD</span></button>
       <p id="reviveLeft" class="revive-left"></p>
       <button id="claimBtn" class="btn primary">Collect &amp; Continue</button>
       </div>
@@ -301,7 +300,7 @@
       <button class="btn close" data-close="goals"><span class="i" data-ico="back" data-size="16"></span> Back</button>
     </div>
 
-    <!-- ===== Store (breadth, not power; Phase 3.5: no premium currency, rendered by p35RenderStore) ===== -->
+    <!-- ===== Store (breadth, not power; Phase 3.5: no premium currency and, since 2026-12-18, no coins sold; rendered by p35RenderStore) ===== -->
     <div id="premiumshop" class="screen overlay hidden">
       <div class="shop-head">
         <h2 class="gold-text"><span class="i" data-ico="store"></span> Store</h2>
@@ -310,9 +309,6 @@
           <span class="chip key" title="Crate Keys"><span class="i" data-ico="cratekey" data-size="15"></span><b id="keyBal2">0</b></span>
         </span>
       </div>
-
-      <h3 class="shop-section"><span class="i" data-ico="ad" data-size="15"></span> Free coins</h3>
-      <div id="p35Free" class="shop-list"></div>
 
       <h3 class="shop-section"><span class="i" data-ico="chest" data-size="15"></span> Supply Crate · earn-only</h3>
       <div class="gacha">
@@ -330,9 +326,9 @@
       <h3 class="shop-section"><span class="i" data-ico="fastforward" data-size="15"></span> Fast Forward</h3>
       <div id="p2wList" class="shop-list"></div>
 
-      <h3 class="shop-section"><span class="i" data-ico="store" data-size="15"></span> Passes &amp; boosts</h3>
+      <h3 class="shop-section"><span class="i" data-ico="store" data-size="15"></span> Passes &amp; packs</h3>
       <div id="iapList" class="shop-list"></div>
-      <p class="disclaimer">Purchases and ads are <b>simulated</b> in this build. NOVA has <b>no premium currency</b>: coins are earned by playing, and real money buys only the passes, speed and ×2 Coins above. No ship, weapon or power is ever sold.</p>
+      <p class="disclaimer">Purchases and ads are <b>simulated</b> in this build. NOVA has <b>no premium currency</b>: coins are earned by playing, and real money buys only the passes above and the speeds above real time. No coins, ship, weapon or power is ever sold.</p>
 
       <button class="btn close" data-close="premiumshop"><span class="i" data-ico="back" data-size="16"></span> Back</button>
     </div>

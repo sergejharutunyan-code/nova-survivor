@@ -22,6 +22,11 @@
 // pause strip (fits at a height >= 600; at 640x360 the overlay scrolls and Resume is reachable), the Build view (two 440 px columns,
 // no tabs on desktop), the Combos tab and the Escape order, with the layout and gem text checks. landscape = 640x360 (a phone on its
 // side): the whole suite runs there too.
+// Owner decision 2026-12-18 (no coins sold): the coin-offer check runs on every Store and end-of-run screen (the new save's Store,
+// the fixture's Store, victory, results and a death): no offer (a button or a Store row) pays coins for an ad or for money, and
+// no text there promises free, doubled or bonus coins. The Store lists exactly the Ad-Free Pass, the Supporter Pack and the Fast
+// Forward Pack for money, no Free Coins row, and its retired note tells ×2 Coins owners they keep it; a death offers only the
+// ad revive.
 // Exit code 1 if any console or page error was captured or a layout, text or screen check failed.
 const path = require('path');
 const fs = require('fs');
@@ -61,6 +66,7 @@ const VIEW = mode === 'desktop' ? { width: 1280, height: 800, deviceScaleFactor:
     await page.waitForTimeout(600);
     await shot(name);
     await gemCheck(page, mainFail, 'new-' + name.slice(2));
+    if (btn === '#premiumBtn') { await coinOfferCheck(page, mainFail, 'new-store'); await storeLineup(page, mainFail, 'new-store', false); }
     await closeOverlays(); await page.waitForTimeout(300);
   }
 
@@ -153,6 +159,45 @@ async function gemCheck(page, fail, name) {
     return out;
   });
   for (const x of hits.slice(0, 6)) fail.push(name + ': gem text ' + x);
+}
+// Owner decision 2026-12-18: no coins are ever sold. On the Store and the end-of-run screens (#premiumshop, #gameover, #victory and
+// the ad overlay), no offer pays coins for an ad or for money. An offer is a visible button or Store row (.shop-item); it is an ad
+// offer when it shows the ad icon, an "AD" price tag or the words ad / watch, a money offer when it shows a $ price, and it offers
+// coins when it shows the coin icon, the word coin(s) or "×2". Any text there that promises free, doubled or bonus coins fails too.
+async function coinOfferCheck(page, fail, name) {
+  const hits = await page.evaluate(() => {
+    const out = [], scopes = ['premiumshop', 'gameover', 'victory', 'adOverlay'].map(id => document.getElementById(id)).filter(el => el && !el.classList.contains('hidden'));
+    const shown = (el) => { if (el.closest('.hidden')) return false; const st = getComputedStyle(el); return st.display !== 'none' && st.visibility !== 'hidden' && el.getClientRects().length > 0; };
+    const txt = (el) => el.textContent.replace(/\s+/g, ' ').trim();
+    const promise = /\b(free|double|doubled|bonus|extra)\s+coins?\b|\bcoins?\s+(doubled|for (an? )?ads?)\b|\bwatch\b[^.]*\bcoins?\b/i;
+    for (const sc of scopes) {
+      const units = new Set([...sc.querySelectorAll('.shop-item')].filter(shown));
+      sc.querySelectorAll('button').forEach(b => { if (shown(b) && !b.closest('.shop-item')) units.add(b); });
+      for (const u of units) {
+        const t = txt(u), ad = !!u.querySelector('.ic-ad, .icw-ad') || [...u.querySelectorAll('.cost')].some(c => /^\s*AD\s*$/.test(c.textContent)) || /\b(ads?|watch)\b/i.test(t);
+        const money = /\$\s?\d/.test(t), coins = !!u.querySelector('.ic-coin, .icw-coin') || /\bcoins?\b|×\s?2\b/i.test(t);
+        if ((ad || money) && coins) out.push('#' + sc.id + ' offers coins for ' + (money ? 'money' : 'an ad') + ': "' + t.slice(0, 80) + '"');
+      }
+      const walker = document.createTreeWalker(sc, NodeFilter.SHOW_TEXT);
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) if (promise.test(n.nodeValue) && n.parentElement && shown(n.parentElement)) out.push('#' + sc.id + ' promises coins: "' + n.nodeValue.trim().slice(0, 80) + '"');
+    }
+    return out;
+  });
+  for (const x of hits.slice(0, 6)) fail.push(name + ': ' + x);
+}
+// The Store's line-up since 2026-12-18: money buys only the Ad-Free Pass, the Supporter Pack and the Fast Forward Pack, no Free
+// Coins row, and the retired note says ×2 Coins is no longer sold (owner: "you keep yours"; anyone else: "owners keep it").
+async function storeLineup(page, fail, name, owner) {
+  const r = await page.evaluate(() => {
+    const items = [...document.querySelectorAll('#iapList .shop-item h4')].map(h => h.textContent.replace(/\s+/g, ' ').trim());
+    const note = (document.querySelector('#p2wList .retired-note') || {}).textContent || '';
+    return { items, note: note.replace(/\s+/g, ' ').trim(), free: !!document.getElementById('p35Free'), sub: (document.querySelector('#premiumBtn .sb-sub') || {}).textContent || '',
+      money: [...document.querySelectorAll('#premiumshop button')].filter(b => /\$\s?\d/.test(b.textContent)).length };
+  });
+  const want = (ok, what) => { if (!ok) fail.push(name + ': store line-up ' + what + ' ' + JSON.stringify(r)); };
+  want(r.items.length === 3 && /^Ad-Free Pass/.test(r.items[0]) && /^Supporter Pack/.test(r.items[1]) && /^Fast Forward Pack/.test(r.items[2]), '(want Ad-Free, Supporter, Fast Forward Pack)');
+  want(!r.free && !/free coins/i.test(r.sub), '(no Free Coins row or store-bar line)');
+  want(/×2 Coins is no longer sold/.test(r.note) && (owner ? /you keep yours/.test(r.note) : /owners keep it/.test(r.note)), '(retired note for ' + (owner ? 'an owner' : 'a non-owner') + ')');
 }
 async function phase3Shots(browser, errors) {
   const page = await browser.newPage({ viewport: { width: VIEW.width, height: VIEW.height }, deviceScaleFactor: 1, hasTouch: mode !== 'desktop' });
@@ -377,11 +422,17 @@ async function phase35AShots(browser, errors) {
     return { armed: b.classList.contains('armed'), txt: b.textContent.replace(/\s+/g, ' ').trim(), own: NOVA.save.ships.includes('specter'), coins: NOVA.save.coins }; });
   want('hangar arm (want the Specter armed "Tap again · 35,000", not bought)', sp.armed && /Tap again/.test(sp.txt) && /35,000/.test(sp.txt) && !sp.own && sp.coins === 36000, sp);
   await tap('#hangar [data-close]'); await page.waitForTimeout(200);
-  // the Store (top, then the passes at the bottom)
+  // the Store (top, then the passes at the bottom): no coins for ads or money (2026-12-18), the line-up, the retired note
   await tap('#premiumBtn'); await page.waitForTimeout(500);
-  await shot('10-store'); await check('store');
+  await shot('10-store'); await check('store'); await coinOfferCheck(page, fail, 'store'); await storeLineup(page, fail, 'store', false);
   await page.evaluate(() => { const s = document.getElementById('premiumshop'); s.scrollTop = s.scrollHeight; }); await page.waitForTimeout(200);
-  await shot('11-store-passes');
+  await shot('11-store-passes'); await coinOfferCheck(page, fail, 'store-passes');
+  await page.evaluate(() => { NOVA.save.p2w.coinDoubler = 1; NOVA.save.adFree = 1; NOVA.save.supporter = 1; NOVA.p35.renderStore(); });   // an owner of ×2 Coins, Ad-Free and Supporter
+  await page.waitForTimeout(150);
+  await coinOfferCheck(page, fail, 'store-owner'); await storeLineup(page, fail, 'store-owner', true);
+  const own = await page.evaluate(() => [...document.querySelectorAll('#iapList .shop-item')].map(r => r.querySelector('h4').textContent.replace(/\s+/g, ' ').trim() + ' | ' + r.querySelector('button').textContent.trim()));
+  want('store for an owner (Ad-Free and Supporter OWNED, the pack for sale)', own.length === 3 && /OWNED$/.test(own[0]) && /OWNED$/.test(own[1]) && /\$2\.99$/.test(own[2]), own);
+  await page.evaluate(() => { NOVA.save.p2w.coinDoubler = 0; NOVA.save.adFree = 0; NOVA.save.supporter = 0; NOVA.p35.renderStore(); });
   await tap('#premiumshop [data-close]'); await page.waitForTimeout(200);
   // the one-time 2.2 notice (forced: the fixture marks it shown)
   await page.evaluate(() => NOVA.p35.showNotice(true)); await page.waitForTimeout(300);
@@ -404,8 +455,8 @@ async function phase35AShots(browser, errors) {
   want('HUD tray (want 2 abilities, on screen, in play)', tr.open && tr.n === 2 && tr.top >= 0 && tr.bottom <= tr.h && tr.state === 'play', tr);
   // victory at wave 40, then the results card
   await page.evaluate(() => { const G = NOVA.G; G.wave = 39; G.waveT = 0; NOVA.advanceWave(); for (const e of G.enemies.slice()) if (e.boss && !e.dead) NOVA.killEnemy(e); NOVA.step(1 / 60, 2); NOVA.expShowVictory(); });
-  await page.waitForTimeout(500); await shot('14-victory'); await check('victory');
-  await page.evaluate(() => NOVA.expeditionExtract()); await page.waitForTimeout(400); await shot('15-results'); await check('results');
+  await page.waitForTimeout(500); await shot('14-victory'); await check('victory'); await coinOfferCheck(page, fail, 'victory');
+  await page.evaluate(() => NOVA.expeditionExtract()); await page.waitForTimeout(400); await shot('15-results'); await check('results'); await coinOfferCheck(page, fail, 'results');
   // a death (the ad revive offer)
   await tap('#claimBtn'); await page.waitForTimeout(500);   // Collect & Continue → the menu
   await page.evaluate(() => document.querySelectorAll('[data-close]').forEach(b => { const el = document.getElementById(b.dataset.close); if (el && !el.classList.contains('hidden')) b.click(); }));
@@ -413,7 +464,9 @@ async function phase35AShots(browser, errors) {
   await page.evaluate(() => { NOVA.save.skipOn = false; document.getElementById('playBtn').click(); const p = NOVA.G.player; NOVA.step(1 / 60, 30); p.invuln = 0; p.shield = 0; NOVA.hurtPlayer(1e9); NOVA.step(1 / 60, 30); });
   await page.waitForTimeout(400);
   want('death screen', await open('gameover'), 'hidden');
-  await shot('16-death'); await check('death');
+  await shot('16-death'); await check('death'); await coinOfferCheck(page, fail, 'death');
+  const go = await page.evaluate(() => ({ dbl: !!document.getElementById('adDoubleBtn'), ads: [...document.querySelectorAll('#gameover button')].filter(b => getComputedStyle(b).display !== 'none' && b.querySelector('.ic-ad, .icw-ad')).map(b => b.id) }));
+  want('death offers only the ad revive (no double-coins button)', !go.dbl && go.ads.length === 1 && go.ads[0] === 'adReviveBtn', go);
   await page.close();
   return { shots, fail };
 }

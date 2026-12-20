@@ -2357,7 +2357,7 @@ function startRun() {
     time:0, kills:0, dmgBy:{}, killBy:{}, runCoins:0, runXp:0, runWaves:0, spawnT:0, threat:3, nextType:null, sector:0, relocT:0, xpMark:0,
     runSeed:(Math.random() * 4) | 0, bossesKilled:0, bossesAlive:0, bossEvent:0, ultraIndex:0, revives:0, finalized:false, pendingLevels:0,
     wave:startWave, waveT:0, bossWave:false, bestWave:startWave,
-    slowT:0, flash:0, zoom:1, adRevived:false, adDoubled:false,
+    slowT:0, flash:0, zoom:1, adRevived:false,
     endless:false, cleared:false, extracted:false, clearTime:null, clearBonus:0, outcome:null,   // 1.1 expedition
   });
   p3RunStart(startWave);                           // Phase 3: rung, mutator, meta toggle, ship rule (G.lp frozen for the run)
@@ -2793,15 +2793,16 @@ function cycleStartWave(dir) {
 
 // ================================================================== STORE PIVOT (Phase 0 B — roadmap 0.8-0.14)
 // Decision #19: sell breadth, not power. Combat-power items are retired (refunded by migrateSave). Phase 3.5: NOVA has
-// no premium currency (gems are converted to coins once, PHASE 3.5 · A); money buys only the passes, the Fast Forward
-// Pack and ×2 Coins, and p35RenderStore draws the whole Store. Billing and ads stay SIMULATED behind the two hooks:
+// no premium currency (gems are converted to coins once, PHASE 3.5 · A); money buys only the passes and the Fast Forward
+// Pack, and p35RenderStore draws the whole Store. Owner decision 2026-12-18: no coins are ever sold, coins are earned in
+// play (×2 Coins left the Store, owners keep it; no ad pays coins). Billing and ads stay SIMULATED behind the two hooks:
 // simulatedPurchase() and playRewardedAd().
 const RETIRED_P2W = ['Mega Damage', 'VIP Pass', 'Guardian Angel', 'Starting Arsenal'];
 const PASS_DEFS = [
   { key:'adFree',    usd:3.99, icon:'ad',    name:'Ad-Free Pass',
-    desc:'Every rewarded-ad button (free coins, free revive, double coins) gives its reward instantly, with no ad. One-time purchase.' },
+    desc:'The free revive (1 per run) is instant, with no ad. One-time purchase.' },
   { key:'supporter', usd:4.99, icon:'crown', name:'Supporter Pack',
-    desc:'Ad-Free Pass + the Starlight paint for every ship + a Supporter badge on the main menu. No combat power, just thanks for backing NOVA.',
+    desc:'Ad-Free Pass (the free revive with no ad) + the Starlight paint for every ship + a Supporter badge on the main menu. No combat power, just thanks for backing NOVA.',
     upgUsd:0.99, upgDesc:'You already own the Ad-Free Pass, so this upgrade is the Starlight paints + the Supporter badge. No combat power.' },
 ];
 const usd = (v) => '$' + v.toFixed(2);
@@ -2811,9 +2812,10 @@ function simulatedPurchase(sku, onGranted) {
   onGranted();
   return true;
 }
-function renderIAP() { p35RenderStore(); }      // Phase 3.5: Free Coins, passes and boosts (p35RenderStore)
+function renderIAP() { p35RenderStore(); }      // Phase 3.5: the passes and the Fast Forward Pack (p35RenderStore)
 
-// ---- rewarded ads (simulated). Placements: free coins (3/day, p35ClaimAd), free revive (1/run), double coins (1/run).
+// ---- rewarded ads (simulated). One placement: the free revive (1 per run). Since 2026-12-18 no ad pays coins (the
+// double-coins button and the Store's Free Coins are gone); the Ad-Free Pass and the Supporter Pack skip the revive's ad.
 let adCb = null;
 function playRewardedAd(onDone) {
   // Ad-Free Pass / Supporter Pack: the reward is granted instantly, no ad
@@ -3163,15 +3165,13 @@ function renderReviveButtons() {
   const al = adRevivesLeft();
   const ab = $('adReviveBtn');
   if (ab) { ab.style.display = al > 0 ? 'flex' : 'none'; const c = ab.querySelector('.cost'); if (c) c.textContent = noAds ? 'FREE' : 'AD'; }
-  const db = $('adDoubleBtn');
-  if (db) { db.style.display = G.adDoubled ? 'none' : 'flex'; const c = db.querySelector('.cost'); if (c) c.textContent = noAds ? 'FREE' : 'AD'; }
   const left = $('reviveLeft');
   if (left) left.innerHTML = al > 0 ? `Revives left this run: <b>${al}</b> ${noAds ? 'free' : 'ad'}` : 'No revives left this run';
 }
 
 // ---- CLEAN RUNS (0.14, decision #15) — the ONE place that decides it.
-// Clean (owner decision #15) = crate relics switched off AND no premium-shop boost active. ×2 Coins is the one
-// boost still sold, so it has its own on/off switch (save.useCoinDoubler). Every ship (all are coin-priced) and Fast Forward speeds
+// Clean (owner decision #15) = crate relics switched off AND no premium-shop boost active. ×2 Coins (no longer sold since
+// 2026-12-18; owners keep it) has its own on/off switch (save.useCoinDoubler). Every ship (all are coin-priced) and Fast Forward speeds
 // (faster is harder, not stronger) do not affect it. Legacy combat boosts are refunded and zeroed by migrateSave.
 const PAID_COMBAT_KEYS = ['megaDmg', 'vip', 'guardian', 'arsenal'];
 function paidCombatBoostsActive() { const p = save.p2w || {}; return PAID_COMBAT_KEYS.filter(k => (p[k] | 0) > 0); }
@@ -3855,7 +3855,7 @@ function dailyClockMigrate() {
     if (utc > loc) {
       if (save.daily && save.daily.date === utc) save.daily.date = loc;
       if (save.login && save.login.last === utc) save.login.last = loc;
-      const ad = save.p35 ? save.p35.ad : save.adGems; if (ad && ad.date === utc) ad.date = loc;   // Phase 3.5: the Free Coins counter (p35.ad)
+      const ad = save.p35 ? save.p35.ad : save.adGems; if (ad && ad.date === utc) ad.date = loc;   // Phase 3.5: the old free-ad counter (p35.ad, inert since 2026-12-18)
     }
     const d = save.daily;
     if (d && d.date === loc && d.v !== 2 && Array.isArray(d.chals) && !d.chals.some(c => c && c.claimed)) {
@@ -3930,7 +3930,7 @@ function rlRecord(earned, outcome) {             // the finished run's v4 run-lo
       cause: last, deaths: RL.deaths.length, lvl: p.level || 1,
       wpn: (p.weapons || []).map(w => w.key + ':' + w.level + (w.evolved ? 'E' : '')),
       lu: RL.lu, luCut: RL.luCut || undefined, rr: RL.rr,
-      rev: { gem: 0, ad: G.adRevived ? 1 : 0, guardian: p.guardianUsed ? 1 : 0 }, adx2: G.adDoubled ? 1 : 0,   // v4: no gem revive (0 for old readers)
+      rev: { gem: 0, ad: G.adRevived ? 1 : 0, guardian: p.guardianUsed ? 1 : 0 }, adx2: 0,   // v4: no gem revive; no ad doubles coins since 2026-12-18 (both 0 for old readers)
       coins: earned | 0, cl: RL.cl | 0, x2: coinDoublerActive() ? 1 : 0, kills: G.kills | 0, bosses: G.bossesKilled | 0,   // v4: no gems; cl clock coins, x2 ×2 Coins on
       relics: RL.relics, clean: G.cleanRun ? 1 : 0, skip: G.skippedStart ? 1 : 0, q: runQualifies() ? 1 : 0,
       out: outcome || 'fell', cleared: G.cleared ? 1 : 0, clearT: G.clearTime != null ? r1(G.clearTime) : undefined,   // 1.1 expedition outcome
@@ -6094,7 +6094,7 @@ function p35Shape(o) {                             // the normalized save.p35 bl
   P.pool = pool;
   P.hp = Object.assign({}, hp, { w: p35Int(hp.w, 0, 2), p: p35Int(hp.p, 0, 2), a: p35Int(hp.a, 0, 2) });
   P.abil = Object.assign({}, ab, { eq: [0, 1, 2].map(i => typeof eq[i] === 'string' && eq[i] ? eq[i] : null), lv });
-  P.ad = { date: typeof ad.date === 'string' ? ad.date : '', n: p35Int(ad.n, 0, 99) };
+  P.ad = { date: typeof ad.date === 'string' ? ad.date : '', n: p35Int(ad.n, 0, 99) };   // the retired Free Coins counter (inert since 2026-12-18)
   P.gf = Object.assign({}, p35Obj(P.gf));
   P.notice = P.notice && typeof P.notice === 'object' && !Array.isArray(P.notice) ? P.notice : null;
   P.late = Array.isArray(P.late) ? P.late.filter(Array.isArray).slice(-P35_LATE_MAX) : [];
@@ -6154,7 +6154,7 @@ function p35Migrate(src, ctx) {
   }
   const sn = s.storeNotice;                                             // a pending v1 store notice (same boot): its gems are in g already
   if (sn && typeof sn === 'object') { credits.earlier = num(sn.refund); s.storeNotice = null; }
-  const ad = p35Obj(s.adGems);                                          // today's free-ad count carries over to the Free Coins counter
+  const ad = p35Obj(s.adGems);                                          // today's free-ad count (inert: Free Coins retired 2026-12-18)
   if (ctx.today && ad.date === ctx.today) P.ad = { date: ad.date, n: p35Int(ad.n, 0, 99) };
   delete s.gems; delete s.adGems;
   P.ref = p35RefSeed(s, ctx.log);                                       // 6. ref seed
@@ -6234,7 +6234,8 @@ function p35State() {                              // NOVA.p35.state (11): a cop
 }
 // ---- 9.1 gem-equivalents (ge): every reward table keeps its numbers and pays coins that grow with the player
 const P35_GE_K = 0.0125, P35_GE_FLOOR = 8;        // coins per ge = max(GE_FLOOR, GE_K × ref): 100 at a mid player's ref of 8,000
-const P35_AD_PER_DAY = 3, P35_AD_GE = 5;           // Free Coins: 3 a day × 5 ge (an Ad-Free owner taps, no ad)
+// Owner decision 2026-12-18: no coins are ever sold. The Store's Free Coins ad (3 a day × 5 ge) is retired with its
+// constants and NOVA.p35 exports; every clock left here pays for play (dailies, login, quests, mastery, first clear).
 function p35Coins(ge, min) {                       // displayed at render, recomputed on claim: amounts only move after a run
   const k = Math.max(P35_GE_FLOOR, P35_GE_K * P35().ref);
   return Math.max(min | 0, Math.round((+ge || 0) * k / 10) * 10);
@@ -6249,21 +6250,6 @@ function p35OnRunLogged(rec) {                     // rlCommit (once per run): r
   if (!rec || !p35Ok() || (+rec.wp || 0) < 3 || rec.wk) return;
   const P = save.p35, r = rec.x2 != null ? rec : Object.assign({}, rec, { x2: coinDoublerActive() ? 1 : 0 });
   P.ref = p35Int(Math.round(0.8 * P.ref + 0.2 * p35RunBase(r, false)), P35_REF_MIN, P35_REF_MAX);
-}
-function p35AdLeft() {                             // Free Coins left today (the counter resets at local midnight)
-  const ad = P35().ad, today = todayStr();
-  if (ad.date !== today) { ad.date = today; ad.n = 0; }
-  return Math.max(0, P35_AD_PER_DAY - ad.n);
-}
-function p35ClaimAd(after) {                       // a rewarded ad (an instant tap with Ad-Free) → 5 ge in coins
-  if (p35AdLeft() <= 0 || !p35Ok()) return;
-  playRewardedAd(() => {
-    if (p35AdLeft() <= 0) return;
-    save.p35.ad.n++; const c = p35Grant(P35_AD_GE, 'ad');
-    persist(); refreshWallet(); SFX.coin();
-    toast('Free coins · +' + commas(c) + ' ' + ico('coin', 14) + (save.adFree || save.supporter ? '' : ' &nbsp;<span style="opacity:.6">(simulated ad)</span>'), 1600);
-    if (after) after();
-  });
 }
 // ---- 6: every ship is priced in coins (A14). 2.1 sold the Specter and the Sovereign for gems only.
 Object.assign(SHIPS.specter, { cost: 35000, cur: 'coins' });     // tuned (12.5 knob 3; spec 24,000): pacing 12.4 Specter 4-7 h
@@ -6645,7 +6631,7 @@ function p35NoticeHtml(n) {
   let body = '';
   if (conv) {                                      // the first block: only for a save that had gems or a gem ship
     const kept = (Array.isArray(n.kept) ? n.kept : []).map(k => P35_KEPT_NAME[k]).filter(Boolean);
-    body += `<p class="p35n-lead">NOVA no longer has a premium currency. Everything in the game is earned by playing. Real money only buys passes, speed and ×2 Coins: never ships, weapons or power.</p>`
+    body += `<p class="p35n-lead">NOVA no longer has a premium currency. Everything in the game is earned by playing. Real money only buys passes and speed above real time: never coins, ships, weapons or power.</p>`
       + `<p>Your gems became coins (1 gem = ${P35_R}):</p><ul>`
       + (g > 0 ? `<li><span>Gem balance · ${commas(g)} gems</span>${plus(g * P35_R)}</li>` : '')
       + ((n.earlier | 0) > 0 ? `<li class="p35n-sub"><span>of which earlier refunds · ${commas(n.earlier | 0)} gems</span>${plus((n.earlier | 0) * P35_R)}</li>` : '')
@@ -6671,12 +6657,12 @@ function p35NoticeDone() { const n = P35().notice; if (n && typeof n === 'object
   const b = $('p35NoticeOk'); if (b) b.addEventListener('click', p35NoticeDone);
 })();
 
-// ---- 9.3 the Store: Free coins · Supply Crates (unchanged) · Fast Forward (coins, or the pack) · Passes and boosts.
-// One currency, coins, earned by playing. Money buys only the passes, the Fast Forward Pack and ×2 Coins (all simulated).
+// ---- 9.3 the Store: Supply Crates (unchanged) · Fast Forward (coins, or the pack) · Passes and packs.
+// One currency, coins, earned by playing. Money buys only the passes and the Fast Forward Pack (all simulated). Owner
+// decision 2026-12-18: no coins are ever sold. ×2 Coins left the Store (owners keep it: save.p2w.coinDoubler, the Loadout
+// switch and the clean-run rule are unchanged) and the Free Coins row is gone; the retired note tells owners they keep it.
 const P35_FF_PRICE = [40000, 120000];             // Fast Forward 1.33× / 1.67× in coins (1.67× needs 1.33×)
 const P35_BOOSTS = [
-  { key:'coinDoubler', usd:2.99, icon:'coin', name:'×2 Coins, forever',
-    desc:'Double all coins earned. Economy only, no combat power. Switch it off in Loadout for clean runs.' },
   { key:'ffPack', usd:2.99, icon:'fastforward', name:'Fast Forward Pack',
     desc:'Both speeds above real time: 1.33× and 1.67×. Faster is harder, not stronger. Real time stays free.' },
 ];
@@ -6694,7 +6680,6 @@ function p35BuyMoney(d) {                          // a simulated real-money pro
   simulatedPurchase(d.key, () => {
     if (d.key === 'adFree') save.adFree = 1;
     else if (d.key === 'supporter') { save.adFree = 1; save.supporter = 1; p35GrantSupporterPaints(); }
-    else if (d.key === 'coinDoubler') { save.p2w.coinDoubler = 1; applyCleanRuleText(); }
     else if (d.key === 'ffPack') { save.p2w.speedPlus = Math.max(save.p2w.speedPlus | 0, 2); save.speedSel = speedTopOwned(); updateSpeedBtn(); }
     persist(); refreshWallet(); updateSupporterBadge(); SFX.legend(); p35RenderStore();
     toast(d.name + ' unlocked &nbsp;<span style="opacity:.6">(simulated)</span>', 1800);
@@ -6703,19 +6688,11 @@ function p35BuyMoney(d) {                          // a simulated real-money pro
 function p35StoreOwned(key) {
   const p = save.p2w || {};
   return key === 'adFree' ? !!(save.adFree || save.supporter) : key === 'supporter' ? !!save.supporter
-    : key === 'coinDoubler' ? !!p.coinDoubler : key === 'ffPack' ? (p.speedPlus | 0) >= 2 : false;
+    : key === 'ffPack' ? (p.speedPlus | 0) >= 2 : false;
 }
 function p35RenderStore() {                        // renderP2W / renderIAP delegate here (the menu Store button calls both)
-  const noAds = !!(save.adFree || save.supporter), row = (id, ic, h, body, btn) =>
+  const row = (id, ic, h, body, btn) =>
     `<div class="shop-item"${id ? ` id="${id}"` : ''}><div class="ic">${ico(ic, 26)}</div><div class="info"><h4>${h}</h4>${body}</div>${btn}</div>`;
-  const free = $('p35Free');
-  if (free) {
-    const left = p35AdLeft();
-    free.innerHTML = row('', 'ad', 'Free Coins <span class="lvltag">' + left + '/' + P35_AD_PER_DAY + ' today</span>',
-      `<p>${noAds ? 'Tap for' : 'Watch a short ad for'} ${ico('coin', 13)} ${commas(p35Coins(P35_AD_GE))}. Resets at midnight.</p>`,
-      left > 0 ? '<button data-p35ad>FREE</button>' : '<button disabled>Tomorrow</button>');
-    const b = free.querySelector('[data-p35ad]'); if (b) b.onclick = () => p35ClaimAd(p35RenderStore);
-  }
   const ff = $('p2wList');
   if (ff) {
     const sp = save.p2w.speedPlus | 0, txt = ['Adds 1.33×, a speed above real time. Real time (1×) and Calm 0.67× / 0.33× are always free; switch with the in-run speed button.',
@@ -6726,7 +6703,8 @@ function p35RenderStore() {                        // renderP2W / renderIAP dele
         : `<button data-p35ff="${t}" class="coincost${armed ? ' armed' : ''}" ${save.coins >= price ? '' : 'disabled'}>${armed ? '<small>Tap again</small>' : ''}${ico('coin', 14)} ${commas(price)}</button>`;
       return row('', 'fastforward', 'Fast Forward ' + (t === 1 ? '1.33×' : '1.67×') + (owned ? ' <span class="lvltag">OWNED</span>' : ''),
         `<p>${txt[t - 1]}</p>` + (owned || p35StoreOwned('ffPack') ? '' : '<button type="button" class="p35-link" data-p35pack>or get both in the Fast Forward Pack</button>'), btn);
-    }).join('') + `<p class="retired-note">${ico('lock', 13)} <b>Retired:</b> ${RETIRED_P2W.join(', ')}. Combat power is no longer sold; earlier purchases were refunded at full price (now in coins).</p>`;
+    }).join('') + `<p class="retired-note">${ico('lock', 13)} <b>Retired:</b> ${RETIRED_P2W.join(', ')}. Combat power is no longer sold; earlier purchases were refunded at full price (now in coins).`
+      + ` ×2 Coins is no longer sold; ${save.p2w.coinDoubler ? 'you keep yours (switch it in Loadout).' : 'owners keep it.'}</p>`;
     ff.querySelectorAll('[data-p35ff]').forEach(b => b.onclick = () => {
       const t = +b.dataset.p35ff;
       if (P35_FF_PRICE[t - 1] >= P35_ARM_MIN) p3bArmTap('ff:' + t, () => { p35BuyFF(t); p35RenderStore(); }, p35RenderStore);
@@ -6768,12 +6746,12 @@ function novaPhase35Exports() {
   NOVA.p35 = {
     state: p35State, check: p35Check, backup: p35Backup,
     tables: () => ({ R: P35_R, GE_K: P35_GE_K, GE_FLOOR: P35_GE_FLOOR, REF_MIN: P35_REF_MIN, REF_MAX: P35_REF_MAX,
-      AD_PER_DAY: P35_AD_PER_DAY, AD_GE: P35_AD_GE, LOGIN_GE: LOGIN_REWARDS.map(r => Object.assign({}, r)), FIRST_CLEAR_GE: FIRST_CLEAR.ge, FIRST_CLEAR_MIN: FIRST_CLEAR.min,
+      LOGIN_GE: LOGIN_REWARDS.map(r => Object.assign({}, r)), FIRST_CLEAR_GE: FIRST_CLEAR.ge, FIRST_CLEAR_MIN: FIRST_CLEAR.min,
       SHIP_PRICE: Object.keys(SHIPS).reduce((o, k) => { o[k] = SHIPS[k].cost | 0; return o; }, {}), FF_PRICE: P35_FF_PRICE.slice(), ARM_MIN: P35_ARM_MIN,
       SHIP_WEAPONS: JSON.parse(JSON.stringify(P35_SHIP_WEAPONS)), ABIL: JSON.parse(JSON.stringify(P35_ABIL)), ABIL_COST: p35AbilCost,
       ABIL_DMG_K: P35_ABIL_DMG_K, ABIL_MAX: P35_ABIL_MAX, TUNE: Object.assign({}, P35_TUNE), SLOT_PRICE: P35_SLOT_PRICE.slice(),
       HP_PRICE: JSON.parse(JSON.stringify(P35_HP_PRICE)) }),
-    coins: (ge, min) => p35Coins(ge, min), adLeft: p35AdLeft, claimAd: p35ClaimAd, onRunLogged: p35OnRunLogged,
+    coins: (ge, min) => p35Coins(ge, min), onRunLogged: p35OnRunLogged,   // adLeft / claimAd: retired with Free Coins (2026-12-18)
     renderStore: p35RenderStore, buyFF: p35BuyFF, FF_PRICE: P35_FF_PRICE, BOOSTS: P35_BOOSTS, ARM_MIN: P35_ARM_MIN,
     inPool: (k) => p35InPool(k), pool: () => p35PoolKeys(), SHIP_WEAPONS: P35_SHIP_WEAPONS,
     give: p35Give, equip: (slot, k) => p35Equip(slot, k == null ? null : k), level: p35SetLevel,
@@ -7150,15 +7128,6 @@ $('dailyClaim').onclick = () => claimDaily();
 $('adReviveBtn').onclick = () => {
   if (G.adRevived || adRevivesLeft() <= 0) return;
   playRewardedAd(() => { G.adRevived = true; doRevive(true); toast(ico('ad',15)+' Free revive!', 1500); });
-};
-$('adDoubleBtn').onclick = () => {
-  if (G.adDoubled) return;
-  playRewardedAd(() => {
-    G.adDoubled = true; G.runCoins *= 2;
-    $('goCoins').innerHTML = ico('coin',18)+' '+fmt(Math.round(G.runCoins));
-    $('adDoubleBtn').style.display = 'none';
-    SFX.coin(); toast('Coins doubled &nbsp;'+ico('coin',14)+' ×2!', 1600);
-  });
 };
 $('goalsBtn').onclick   = () => { renderGoals(); show('goals'); };
 $('metaBtn').onclick    = () => { expClearUpgradeDot(); renderMeta(); renderSkip(); renderWeaponCodex(); renderEvoCodex(); refreshWallet(); show('metashop'); };

@@ -11,11 +11,11 @@ with roguelite level-ups, meta progression, and a **fair, breadth-first store wi
 ![NOVA SURVIVOR v2.0: main menu, a sector boss fight, and a Crimson Expanse wave](showcase.jpg)
 
 - **Touch-first** — floating joystick + auto-firing weapons (also playable with WASD/mouse).
-- **Built-in monetization hooks**: an Ad-Free Pass, a Supporter Pack, ×2 Coins and a Fast Forward Pack
-  (the only things money buys), rewarded ads (free coins, a free revive, double coins) and one coin
-  currency for everything else. Every ship is earned with coins. Crates are **earn-only**, and their
-  odds are shown before every pull. Purchases are simulated, and one hook (`simulatedPurchase`) shows
-  where real billing goes.
+- **Built-in monetization hooks**: an Ad-Free Pass, a Supporter Pack and a Fast Forward Pack (the only
+  things money buys; **no coins are ever sold**), one rewarded ad (a free revive, once per run) and one
+  coin currency, earned in play, for everything else. Every ship is earned with coins. Crates are
+  **earn-only**, and their odds are shown before every pull. Purchases are simulated, and one hook
+  (`simulatedPurchase`) shows where real billing goes.
 
 ```
 platform/
@@ -137,13 +137,14 @@ JS/CSS into **`nova-survivor.html`**, one fully-offline file you can open direct
 6. **A fair store with no premium currency** (v2.0 store pivot, v2.2). Coins are the only currency and
    are earned by playing: they buy upgrades, ships (sidegrades), Hardpoints, ability levels and the
    **Fast Forward** speeds above real time. Money buys only an **Ad-Free Pass**, a **Supporter Pack**
-   (the Starlight paints and a badge), **×2 Coins** and the **Fast Forward Pack**. Nothing that raises
-   combat power is sold. **Supply crates** of permanent stat relics (Common → Mythic, 10-pull pity) open
+   (the Starlight paints and a badge) and the **Fast Forward Pack**. **No coins are sold** (owner
+   decision, 2026-12-18): ×2 Coins left the Store (owners keep it) and no ad pays coins. Nothing that
+   raises combat power is sold. **Supply crates** of permanent stat relics (Common → Mythic, 10-pull pity) open
    only with **Crate Keys** earned from sector bosses, ultimates, day 7 of the login cycle and quest
    steps. The full odds are shown before every pull. Relics can be **toggled off**: a *clean* run means
    relics off and no paid boosts.
-7. **Come back tomorrow** — daily login streak (7-day escalating rewards), daily challenges,
-   and the daily Free Coins ad form the habit loop.
+7. **Come back tomorrow** — daily login streak (7-day escalating rewards) and daily challenges
+   form the habit loop.
 8. **Missions, three tiers deep** — short-term, long-term, and identity goals, each paying coins that
    grow with your run income.
 
@@ -289,8 +290,8 @@ Aegis Orbs also need Aegis Shield), and the evolution is offered in the next sec
   shows what a ship brings before you buy it, and an evolution codex row names the ship that adds a
   missing weapon. Saves from before 2.2 keep all 7 weapons.
 - **One currency** (2.2): gems are gone. Ships, Hardpoints, ability levels and every option cost coins
-  earned by playing, and the reward clocks (login days, dailies, quests, mastery, Free Coins, the first
-  clear) pay coins that grow with your run income. See [the Store](#-the-store-and-real-purchases).
+  earned by playing, and the reward clocks (login days, dailies, quests, mastery, the first clear) pay
+  coins that grow with your run income. No coins are sold, and no ad pays coins. See [the Store](#-the-store-and-real-purchases).
 
 ### 🪙 Economy & quality-of-life
 
@@ -375,8 +376,8 @@ Built to match what's working in the survivors-like market:
 - **A character roster** is the retention backbone of Survivor.io & co. — "endless things to
   unlock" is what keeps D7+ retention alive.
 - **Rewarded ads** are roughly a third of revenue for top mobile survivors-likes (Survivor.io runs
-  ~65/35 IAP/ads). This build ships three standard placements: free revive, double-coins on the
-  results screen, and daily free coins in the Store (all simulated, one hook to make real).
+  ~65/35 IAP/ads). This build ships one opt-in placement, the free revive (once per run; simulated,
+  one hook to make real). Since 2026-12-18 no ad pays coins: coins are earned in play only.
 - **Daily login streaks** + daily challenges are the standard habit layer.
 - Deliberately **no energy system** and no hard paywall — the two loudest churn complaints in
   player reviews of the genre leader.
@@ -430,19 +431,20 @@ above). Without it the game never sees the button and Android's default applies 
 
 ## 💳 The Store and real purchases
 
-**No premium currency.** NOVA has one currency, coins, earned by playing. Real money buys only an
-Ad-Free Pass, a Supporter Pack, ×2 Coins and Fast Forward speeds above real time. No ship, weapon,
-ability or power is ever sold, and nothing random is sold.
+**No premium currency, and no coins sold.** NOVA has one currency, coins, earned by playing. Real money
+buys only an Ad-Free Pass, a Supporter Pack and Fast Forward speeds above real time. No coins, ship,
+weapon, ability or power is ever sold, and nothing random is sold. Since the owner decision of
+2026-12-18 coins are earned in play only: ×2 Coins left the Store (owners keep it, with its Loadout
+switch and the clean-run rule), and the only rewarded ad left is the free revive (once per run).
 
 | Product | List price (USD) | Grants |
 |---|---|---|
-| Ad-Free Pass | 3.99 | every rewarded-ad button gives its reward at once, with no ad |
+| Ad-Free Pass | 3.99 | the free revive (1 per run) is instant, with no ad |
 | Supporter Pack | 4.99 (0.99 as an upgrade for Ad-Free owners) | the Ad-Free Pass, the Starlight paint for every ship and a menu badge |
-| ×2 Coins, forever | 2.99 | double coins; a Loadout switch turns it off for clean runs |
 | Fast Forward Pack | 2.99 | both speeds above real time (1.33× and 1.67×; also sold for coins) |
 
-Free Coins (3 rewarded ads a day) and every reward clock pay **gem-equivalents** in coins that scale
-with your reference run income (`p35Coins`). Play sets local prices per country (check them in the Play
+Every reward clock (login days, dailies, quests, mastery, the first clear) pays **gem-equivalents** in
+coins that scale with your reference run income (`p35Coins`). Play sets local prices per country (check them in the Play
 Console). Purchases are **simulated** by `simulatedPurchase()` in [game.js](game.js) (`=== REAL BILLING
 HOOK ===`). Real billing comes with ROADMAP 4.1: a provider-agnostic purchase layer with simulated
 providers, an entitlement ledger, restore and refund handling, and a guide for RevenueCat or our own
@@ -458,9 +460,9 @@ A brand-new save never sees it.
 
 ## 📺 Wiring REAL rewarded ads (AdMob)
 
-The three rewarded-ad placements (free revive, double coins, daily Free Coins) are **simulated** by
+The one rewarded-ad placement (the free revive, once per run; no ad pays coins) is **simulated** by
 `playRewardedAd()` in [game.js](game.js) — find the comment **`=== REAL AD HOOK ===`**. To make
-them real on Android:
+it real on Android:
 
 ```powershell
 npm install @capacitor-community/admob
@@ -481,7 +483,7 @@ Keep the grant inside the reward callback so closing the ad early grants nothing
 | Weapon evolutions (pairings, multipliers) | `WEAPONS` `evolve:{…}`, `rollCards()`, `fireWeapon()` |
 | Pilot ships (roster, costs, perks) | `SHIPS`, `baseStats()`, sprite palettes in [sprites.js](sprites.js) `SHIP_PALS` |
 | Daily login rewards | `LOGIN_REWARDS`, `loginDayIndex()` |
-| Rewarded-ad placements | `playRewardedAd()`, `P35_AD_PER_DAY` / `P35_AD_GE` (Free Coins), game-over buttons |
+| Rewarded-ad placement (the free revive only; no ad pays coins) | `playRewardedAd()`, `#adReviveBtn`, `REVIVE_CAP` |
 | Level-up stat cards | `STAT_UPS` |
 | Enemy types & behaviors | `E_DEF`, `enemyTypeFor()`, `killEnemy()` |
 | Wave engine (timing, boss waves) | `WAVE_TIME`, `BOSS_EVERY`, `updateWaves()`, `advanceWave()` |
@@ -503,7 +505,7 @@ Keep the grant inside the reward callback so closing the ad early grants nothing
 | Save versioning and migration | `SAVE_KEY` (v2), `migrateSave()`, backup key `nova_survivor_save_v1_backup` |
 | Headless test bot (balance, dailies, soak, knockback) | [tools/bot/](tools/bot/) |
 | Meta (coin) shop | `META_DEFS` |
-| Store (Free Coins, Fast Forward, passes, ×2 Coins) | `p35RenderStore()`, `PASS_DEFS`, `P35_BOOSTS`, `P35_FF_PRICE`, `simulatedPurchase()` |
+| Store (Fast Forward, passes; no coins sold) | `p35RenderStore()`, `PASS_DEFS`, `P35_BOOSTS`, `P35_FF_PRICE`, `simulatedPurchase()` |
 | Supply crate (earn-only keys, odds, pity) | `GACHA`, `CRATE_PITY`, `doPull()`, `save.crateKeys` |
 | Revive limits | `REVIVE_CAP` |
 | Starting save / economy | `DEFAULT_SAVE` (no gems since 2.2) |
@@ -555,11 +557,10 @@ Keep the grant inside the reward callback so closing the ad early grants nothing
 | Purchase confirm threshold | `P35_ARM_MIN` | coin purchases of 5,000+ arm on the first tap |
 | Gem conversion (2.1 saves) | `P35_R`, `P35_GEM_SHIPS` | 1 gem = 120 coins (the tuner may raise it, never lower it); an owned Specter / Sovereign credits 800 / 1,500 gems |
 | Reward clocks pay coins | `p35Coins()`, `P35_GE_K`, `P35_GE_FLOOR` | gem-equivalents (ge) × max(8, 0.0125 × reference income), rounded to 10 (100 coins per ge at a reference of 8,000) |
-| Reference run income | `P35_REF_MIN`, `P35_REF_MAX`, `p35OnRunLogged()`, `save.p35.ref` | ref = 0.8 · ref + 0.2 · the run's base coins (runs of 3+ waves, no ×2 or ad double), clamped 400-25,000; a new save starts at 400 |
+| Reference run income | `P35_REF_MIN`, `P35_REF_MAX`, `p35OnRunLogged()`, `save.p35.ref` | ref = 0.8 · ref + 0.2 · the run's base coins (runs of 3+ waves, without ×2 Coins; older records also without the retired ad double), clamped 400-25,000; a new save starts at 400 |
 | Clock rewards in ge | `LOGIN_REWARDS`, `FIRST_CLEAR`, daily / quest / mastery `reward` | login 4 / 5 / 8 / 8 / 12 / 12 / 30 (days 1 / 3 / 5 never under 50 / 120 / 250 coins; day 7 adds a Crate Key); dailies 10-14; first clear 100 ge (at least 2,000 coins) + 3 keys |
-| Free Coins | `P35_AD_PER_DAY`, `P35_AD_GE`, `save.p35.ad` | 3 a day × 5 ge (Ad-Free owners skip the ad) |
 | Fast Forward for coins | `P35_FF_PRICE` | 1.33× 40,000 coins, then 1.67× 120,000 coins (or the Fast Forward Pack) |
-| Store products | `P35_BOOSTS`, `p35RenderStore()` | ×2 Coins 2.99, Fast Forward Pack 2.99 (USD list prices; Ad-Free and Supporter as in the Store section) |
+| Store products | `P35_BOOSTS`, `p35RenderStore()` | Fast Forward Pack 2.99 (USD list price; Ad-Free and Supporter as in the Store section). No coins are sold: ×2 Coins (2.99 until 2026-12-18) left the Store, owners keep it (`save.p2w.coinDoubler`) |
 | Later conversions (2.1 downgrade) | `P35_LATE_MAX`, `save.p35.late` | gems a 2.1 build wrote after 2.2 convert on the next boot at the same rate, no notice; the last 20 kept |
 
 Reset your save anytime from the browser console:
