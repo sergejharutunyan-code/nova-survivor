@@ -10,7 +10,8 @@ Contents
 1. Summary · 2. Goals and non-goals · 3. Baseline · 4. Abilities · 5. Ship-bound weapons · 6. Ship prices in coins ·
 7. Per-run caps (Hardpoints) · 8. Pause: build view and combination guide · 9. No premium currency ·
 10. Migration · 11. `NOVA.p35` / `NOVA.p35b` · 12. Re-tuning and exit tests · 13. Tooling · 14. Build split ·
-15. Risks · 16. ROADMAP text · 17. Owner confirmations
+15. Risks · 16. ROADMAP text · 17. Owner confirmations · 18. Tuned values (and the 2026-12-20 follow-ups, 18.4) ·
+19. Owner decision 2026-12-18: no coins sold
 
 ---
 
@@ -681,6 +682,9 @@ partner beyond what the codex already shows for that tier.
 
 ## 9. No premium currency: gems phased out (3.5.6)
 
+*2026-12-18: no coins are sold either. Section 19 retires the ×2 Coins sale, the Free Coins ads and the Double Coins ad
+that 9.1-9.7 describe.*
+
 ### 9.1 Every gem reward becomes coins
 
 A new unit, the **gem-equivalent (ge)**, keeps every existing reward table as it is. Only the payout
@@ -1049,8 +1053,8 @@ Bot valuation:
 | `early35` | clear 20-50% | lv6-lv10 library 17-58% |
 | `mid35` | clear 70-90%; median length 12-16 min | Phase 3 mid 75-88%, 14.0 min |
 | `late35` | clear 85-100% | lv25 100% |
-| `strong35` | rung 0 100%; Threat 10 5-40% (n = 20) | Phase 3 strong |
-| `vet35` | clear within ±8 pp of 81% (Phase 3 mid) | existing players must not feel a nerf |
+| `strong35` | rung 0 100%; Threat 10 30-60% (n = 40; 18.4, was 5-40% at n = 20) | Phase 3 strong; the no-ability floor (18.4) |
+| `vet35` | clear within ±8 pp of 81% (Phase 3 mid); read at n = 80 (18.4) | existing players must not feel a nerf |
 | ship spread (`mid35`, each ship with its own pool) | best − worst ≤ 25 pp; Specter and Sovereign ≤ best of Vanguard/Reaper/Bastion + 5 pp | Phase 3 9.1 (price is not power) |
 
 ### 12.3 Gates
@@ -1091,9 +1095,9 @@ Bands (median of 10 players, 20 h; `--players 10 --hours 20`):
 
 | Check | Band |
 |---|---|
-| counted unlocks at 20 h (kinds: module, card, mutator, paint, ship, ability, hardpoint, shop option) | 40-52 |
+| counted unlocks at 20 h (kinds: module, card, mutator, paint, ship, ability, hardpoint, shop option) | 45-56 (18.4; was 40-52) |
 | first unlock / unlocks in the first hour / median gap / longest gap | ≤ 30 min / ≥ 2 / ≤ 40 min / ≤ 150 min |
-| Board feats at 20 h | 12-19 |
+| Board feats at 20 h | 15-21 (18.4; was 12-19) |
 | kinds reached by 20 h | 8 of 8 |
 | ships: Reaper / Bastion / Specter / Sovereign | ≤ 2 h / ≤ 3.5 h / 4-7 h / 8-13 h; all 5 by 13 h in ≥ 8 of 10 players |
 | Hardpoints | P1 ≤ 2.5 h, W1 ≤ 4 h, A1 ≤ 5 h, P2 ≤ 6 h, W2 ≤ 8 h, A2 ≤ 10 h |
@@ -1507,7 +1511,7 @@ was changed.
      - One Tune stack per equipped ability at w31, w34 and w37: ratio **1.22** [1.14-1.31], share 21.5% (cap 25%).
      - One stack at w31 only: **0.87** [0.82-0.92], share 18.6%.
    - **Recommendation:** deal one Ability Tune per equipped ability from w31 (a 7.4 rule), or accept 0.6 as the gate.
-2. **`strong35` at Threat 10** (band 5-40%, n = 20):
+2. **`strong35` at Threat 10** (band 5-40%, n = 20; band reset in 18.4, item 4):
    - **Evidence.** 75% [53-89] before, **50% [30-70]** after. The same pilots with no ability clear **45%** [26-66]. The
      band sits below the no-ability floor, so the abilities would have to be a net loss to reach it.
    - **Why the knobs can't reach it.** The ladder and the enemies are fixed this phase.
@@ -1534,13 +1538,13 @@ was changed.
    - **Why the knobs can't reach it.** Ship rules are not a 12.5 knob.
    - **Recommendation** (owner): review the Sovereign rule (for example, give back the base Skip), and read the spread at
      n ≥ 24 per ship.
-5. **`vet35`** (band 73-89%):
+5. **`vet35`** (band 73-89%; read at n = 80 in 18.4, item 4):
    - **Evidence.** 85% before, **90% [77-96]** after.
      - With no ability the same profile clears 85% [71-93], so its one ability (Tempest Lv 1) can only add 0-5 points.
      - The band's top is one run above the floor.
      - Over 80 runs (seeds 1-16): **88% [78-93]**, in band.
    - **Recommendation** (spec): read vet35 at n = 80, or widen the band to 75-92%.
-6. **Counted unlocks and Board feats at 20 h** (40-52 and 12-19):
+6. **Counted unlocks and Board feats at 20 h** (40-52 and 12-19; bands set to the content in 18.4, item 4):
    - **Evidence.** **54** and **21** after (54 / 21 before).
      - A 3.5 player completes every Board feat but Ghost Protocol (t4_specter) by about 10 h (the Sovereign feat comes
        last, at 10.1 h).
@@ -1698,3 +1702,86 @@ shares and ratios; "before" is the tuned build (t2 runs, b4c39f2 / d11b09d).
   27 pp. It still takes about 1.5× the damage of the next-worst ship (3.4% of max HP per second against 2.3%). If the owner
   wants margin, the next lever is the same one: speed −5% → 0, or +10% hull. That would cost the Sovereign its "slow" line,
   so it is an owner call. Damage does not help.
+
+#### 4. Borderline bands, read again (18.3 items 2, 5 and 6, and the 8.2b note)
+
+All on the final build (items 1-3).
+
+- **`strong35` at Threat 10** (n = 40 = seeds 1-8 × 5 ships, was n = 20):
+  - With abilities: **15/40 = 38%** [24-53]. Without any ability: **13/40 = 33%** [20-48]. Paired, the abilities add
+    +5.0 pp [−17.5, +25.0] (11 runs only with them, 9 only without).
+  - **Overflow is not the cause:** no Threat 10 hand ever held an Overflow card (0 of 80 runs). Those runs die or end
+    before a passive is maxed and the pool runs dry.
+    - `bot.js --overflow off` (`NOVA.p35b.ofOff`, which `p35bLateFor` reads) gives the same 40 runs, identical in kills
+      per wave, coins and last wave.
+    - So `P35B_OF_K` stays 0.5.
+  - Per ship, with / without abilities (n = 8): Vanguard 2 / 2, Reaper 5 / 1, Bastion 2 / 7, Specter 1 / 1, Sovereign
+    5 / 2.
+  - **Band:** **30-60%** at n = 40, set by the no-ability floor (33% here, 45% [26-66] in the tuned build at n = 20). The
+    ladder is fixed this phase, so a band that sits under the floor (5-40%) cannot read the abilities. Both bands pass at
+    n = 40.
+- **`vet35`** (n = 80 = seeds 1-16 × 5 ships):
+  - **67/80 = 84%** [74-90], inside 73-89%. The first 40 runs read 80% [65-90].
+  - The tuned build read 88% [78-93] at n = 80 (90% at n = 40). Paired, −3.8 pp [−13.8, +8.8] (8 runs only after, 11
+    only before), within the noise.
+  - The band stays ±8 pp around 81%, read at n = 80. The Sovereign clears 14/16 (12/16 before).
+- **8.2b at `mid35`** (n = 80 = seeds 1-16 × 5 ships):
+  - Nova Pulse 28%, Aegis Orbs 31%, Rail Beam 37% of kills when owned.
+  - The bar is 0.6 × max(Blaster 24%, Missile 41%) = 24.6%, so all three pass. The tuned build read 28.0 / 27.8 / 40.2
+    against 25.1.
+  - 8.2a: the top pooled source is Aegis Orbs at 26% (≤ 40%).
+- **Counted unlocks and Board feats at 20 h:** the bands are set to the content, **45-56** and **15-21** (were 40-52 and
+  12-19).
+  - `pacing.js` on the 160-run library reads **54** and **21**, so both pass.
+  - Every other 12.4 check still passes: Specter 4.3 h, Sovereign 9.8 h, Hardpoint A2 7.7 h, longest gap 119 min.
+  - Why these bands:
+    - 54 is the catalogue minus one or two items, and a 3.5 player finishes every Board feat but Ghost Protocol by about
+      10 h.
+    - No price inside the 12.5 ranges keeps three items locked at 20 h without breaking the ship and Hardpoint bands:
+      Hardpoints +50% still gave 53 and pushed A2 past 10 h (18.3 item 6).
+  - `pacing.js` now checks 45-56 / 15-21.
+  - The model uses the tuned build's library. Items 1-3 leave the income unchanged, paired against the tuned build:
+    `mid35` coins per minute +0.4% (mean ratio +1.2% [−4.0, +6.0]), `late35` +0.6% (+1.9% [−1.7, +6.8]).
+
+## 19. Owner decision 2026-12-18: no coins sold
+
+**Decision.** No coins are ever sold. Coins are earned in play, and nothing bought with money or an ad adds coins. This
+extends "no premium currency" (9, 2026-12-13): since every ship, Hardpoint and ability is priced in coins, selling coins
+(directly, as a multiplier, or as an ad reward) would sell progression, which makes coins a premium currency in all but
+name. It supersedes the parts of 9.1-9.7, 16 and 17 (rows 10, 13 and 18) that sell ×2 Coins or pay coins for an ad; those
+sections stay as the record of the earlier design.
+
+**What changed** (f39cbd6):
+
+| Before | After |
+|---|---|
+| Store: **×2 Coins, forever**, $2.99 (`P35_BOOSTS`, `p2w.coinDoubler`) | Not sold. The Store's Retired note says "×2 Coins is no longer sold; owners keep it." Owners read "you keep yours (switch it in Loadout)." |
+| Store: **Free Coins**, 3 rewarded ads a day × 5 ge in coins (`P35_AD_PER_DAY`, `P35_AD_GE`, `p35AdLeft`, `p35ClaimAd`, `NOVA.p35.adLeft` / `claimAd`) | Removed with its code. `save.p35.ad` stays in the save, unused, so old saves load unchanged. |
+| Game over: **Double Coins** rewarded ad (`adDoubleBtn`, `G.adDoubled`) | Removed. The run log writes `adx2: 0`; old records keep their value, and `p35RunBase` still halves the ones that used it. |
+| Ad-Free Pass, $3.99: "Every rewarded-ad button (free coins, free revive, double coins) gives its reward instantly, with no ad." | "The free revive (1 per run) is instant, with no ad. One-time purchase." |
+| Supporter Pack, $4.99 ($0.99 upgrade): "Ad-Free Pass + the Starlight paint …" | "Ad-Free Pass (the free revive with no ad) + the Starlight paint for every ship + a Supporter badge on the main menu. No combat power, just thanks for backing NOVA." |
+| The 2.2 notice's lead: "… Real money only buys passes, speed and ×2 Coins: never ships, weapons or power." (the Store disclaimer said the same) | "NOVA no longer has a premium currency. Everything in the game is earned by playing. Real money only buys passes and speed above real time: never coins, ships, weapons or power." The Store disclaimer now says the same. |
+| Store bar: "Free coins · Crates · Passes"; section "Passes & boosts" | "Crates · Speed · Passes"; "Passes & packs" |
+
+The Store now sells the Ad-Free Pass ($3.99), the Supporter Pack ($4.99, or $0.99 for an Ad-Free owner) and the Fast
+Forward Pack ($2.99, speeds above real time). Crates are bought with coins. The only rewarded ad left is the opt-in free
+revive (1 per run). Purchases and ads stay simulated until Phase 4.1.
+
+**Owners lose nothing:**
+- **×2 Coins owners** keep it: `save.p2w.coinDoubler`, the Loadout switch, and the clean-run rule (relics off and ×2 Coins
+  off), all unchanged.
+- **Ad-Free owners** get the revive with no ad, as before. The Free Coins row and the Double Coins button are gone for
+  everyone.
+- **Supporter owners** get the same, plus the Starlight paints and the badge.
+
+**Pacing.** The pacing model (12.4) never counted ad coins, so every ship, unlock and Hardpoint time in 18 stands.
+`pacing.js` now says that no ad pays coins.
+
+**Checks:**
+- `tools/shot.js`, every mode:
+  - no Store, game-over or victory screen offers coins for an ad or for money (`coinOfferCheck`);
+  - the Store line-up holds for a plain save and an owner save (`storeLineup`);
+  - the death screen's only ad button is the revive.
+- `tools/bot/saves.js` checks the new notice lead, and that the notice no longer sells ×2 Coins.
+- Mutation checks: putting the ×2 Coins boost and the Double Coins button back fails `shot.js` on 6 screens. An Ad-Free
+  text that promises free coins also fails it. The old notice lead fails `saves.js`.

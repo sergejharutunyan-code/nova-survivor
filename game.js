@@ -6891,9 +6891,11 @@ function p35bTuneDesc(key) {
   return '+' + p35bNum(T.dmg * 100) + '% damage, ' + cd;
 }
 function p35bIsLate(c) { return !!c && (c.kind === 'overflow' || c.kind === 'abtune'); }
+function p35bOfOff() { return !!(window.NOVA && NOVA.p35b && NOVA.p35b.ofOff); }   // tests, the bot (--overflow off): no Overflow dealt
 function p35bLateFor(p, kind, key) {               // the late card (kind, key) if it can be dealt now, else null
   if (!p || !p.statLvl) return null;
   if (kind === 'overflow') {
+    if (p35bOfOff()) return null;
     const s = STAT_UPS.find(x => x.key === key); if (!s || !P35B_OF[key]) return null;
     const n = ((p.p35of || {})[key]) | 0, cap = Math.ceil(s.max / 2);
     if ((p.statLvl[key] | 0) < s.max || n >= cap) return null;
@@ -7162,6 +7164,7 @@ function p35bExports() {
     hand: (cards) => { if (G.state !== 'levelup' || !Array.isArray(cards)) return false; G.pendingCards = cards; renderCards(); return true; },   // tests, shot.js
     tables: () => ({ CAP: Object.assign({}, P35B_CAP), CAP_WEEKLY: P35B_CAP_WEEKLY, CAP_MIN_W: P35B_CAP_MIN_W, TUNE_W0: P35B_TUNE_W0, TUNE_P: P35B_TUNE_P }),
     dealHand: () => (G.state === 'levelup' ? p2DealHand() : null),   // tests: one hand as the level-up deals it (not shown)
+    ofOff: false,                    // tests, the bot (--overflow off): true = no Overflow card is dealt (p35bOfOff, spec 18.4)
     handInfo: (cards) => { const h = Array.isArray(cards) ? cards : G.pendingCards || [];   // tools (soak.js --nofiller): the cadence metric's view of a hand
       return { n: h.length, real: p2RealLevelUp(h, ''), late: h.filter(p35bIsLate).length, filler: h.filter(isFiller).length }; },
   };

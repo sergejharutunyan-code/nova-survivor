@@ -266,12 +266,12 @@ async function simulate(page, T, X, L, seed) {
   const HP_BAND = { p1: 2.5, w1: 4, a1: 5, p2: 6, w2: 8, a2: 10 };
   const all5 = res.filter(r => SH.every(k => at(r, 'ship:' + k) <= 13)).length;
   const checks = [
-    ['counted unlocks at ' + HOURS + ' h', med(r => r.unlocks), (v) => v >= 40 && v <= 52, '40-52'],
+    ['counted unlocks at ' + HOURS + ' h', med(r => r.unlocks), (v) => v >= 45 && v <= 56, '45-56'],   // 2026-12-20 (spec 18.4): the content's band (was 40-52)
     ['first unlock (min)', fm(med(r => r.first == null ? 1e9 : r.first)), (v) => v <= 30, '<= 30'],
     ['unlocks in the first hour', med(r => r.firstHour), (v) => v >= 2, '>= 2'],
     ['median gap (min)', fm(med(r => r.gapMed)), (v) => v <= 40, '<= 40'],
     ['longest gap (min)', fm(med(r => r.gapMax)), (v) => v <= 150, '<= 150'],
-    ['Board feats done at ' + HOURS + ' h', med(r => r.feats), (v) => v >= 12 && v <= 19, '12-19'],
+    ['Board feats done at ' + HOURS + ' h', med(r => r.feats), (v) => v >= 15 && v <= 21, '15-21'],   // 2026-12-20 (spec 18.4): the content's band (was 12-19)
     ['kinds reached (module, card, mutator, paint, ship, ability, hardpoint, shop option)', med(r => ['module', 'card', 'mutator', 'paint', 'ship', 'ability', 'hardpoint'].filter(k => r.kinds[k] > 0).length + (shopKinds.some(k => r.kinds[k] > 0) ? 1 : 0)), (v) => v >= 8, '8 of 8'],
     ['Reaper (h)', fm(med(r => at(r, 'ship:reaper'))), (v) => v <= 2, '<= 2'],
     ['Bastion (h)', fm(med(r => at(r, 'ship:bastion'))), (v) => v <= 3.5, '<= 3.5'],

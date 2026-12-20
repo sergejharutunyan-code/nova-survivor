@@ -18,6 +18,7 @@
 //   the solo base (mid35) with no ability equipped: the "no ability" arm of the 12.3 Chrono / Cryo Nova and Midas gates.
 //   [--wpnFill five|cap] (Phase 3.5 tuning): five (default) = the Phase 2 rule, new weapons up to 5 even with a 6th slot; cap = new
 //   weapons up to the run's weapon cap (fills Hardpoint W2's 6th slot). See README "Phase 3.5 tuning".
+//   [--overflow off] (2026-12-20, spec 18.4): no Overflow card is dealt (NOVA.p35b.ofOff), for the Threat 10 with / without test.
 // Steps the actual update loop (NOVA.step) tick by tick with an in-page bot (bot-inpage.js).
 // Defaults: --root = this repository, --out = tools/bot/runs/run-<profile>-s<seed>.json. See README.md.
 'use strict';
@@ -44,6 +45,7 @@ const rackN = Math.max(0, Math.min(4, +(args.rack || 0) | 0)), variants = args.v
 const ULT_ALL = ['tempest', 'meteor', 'singularity', 'cryo', 'chrono', 'annihilate', 'goldrush'];
 const ults = typeof args.ults === 'string' ? (args.ults === 'all' ? ULT_ALL.slice() : args.ults.split(',').filter(Boolean)) : null;   // owned ultimates (special weapons)
 const ultPolicy = ['normal', 'eager', 'decline', 'fit', 'sixth'].includes(args.ultPolicy) ? args.ultPolicy : 'normal';   // bot policy for ultimates
+const overflowOff = args.overflow === 'off';   // 2026-12-20 (spec 18.4): --overflow off = no Overflow card is dealt (NOVA.p35b.ofOff)
 const wpnFill = args.wpnFill === 'cap' ? 'cap' : 'five';   // Phase 3.5 tuning: new weapons up to 5 (five, the Phase 2 rule) or up to the run's weapon cap (cap)
 const out = args.out || path.join(__dirname, 'runs', `run-${profile}-s${seed}${rung != null ? '-r' + rung : ''}${mutator ? '-' + mutator : ''}.json`);
 fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true });
@@ -91,7 +93,7 @@ const onVictory = args.onVictory === 'continue' ? 'continue' : 'extract';   // w
   await page.waitForTimeout(2200);
   const daily = page.locator('#daily [data-close="daily"]').first();
   if (await daily.isVisible().catch(() => false)) await daily.click().catch(() => {});
-  const p35got = await page.evaluate(({ LV, ship, startWave, skipAvgXp, rung, pure, pool, mutator, rackN, variants, ults, p35 }) => {
+  const p35got = await page.evaluate(({ LV, ship, startWave, skipAvgXp, rung, pure, pool, mutator, rackN, variants, ults, p35, overflowOff }) => {
     window.requestAnimationFrame = (cb) => { window.__frameCb = cb; return 0; };   // stop the real-time loop (keep the callback for debug renders)
     const s = NOVA.save;
     for (const k of ['might', 'vitality', 'swift', 'haste', 'magnet', 'greed']) s.meta[k] = LV;
@@ -110,13 +112,14 @@ const onVictory = args.onVictory === 'continue' ? 'continue' : 'extract';   // w
       ['reroll', 'banish', 'lock', 'skip'].forEach((k, i) => { s.rack[k] = i < rackN ? 1 : 0; });
       if (variants) NOVA.p3b.setVariants(true);
     }
+    if (overflowOff && NOVA.p35b) NOVA.p35b.ofOff = true;                                                // --overflow off
     if (!NOVA.p35) return null;                                                                           // Phase 3.5 · A (12.1)
     for (const k of p35.fleet) NOVA.p35.give('ship', k);
     if (p35.wpool === 'all') NOVA.p35.give('pool', 'all');
     const h = NOVA.p35.hp(); ['w', 'p', 'a'].forEach((t, i) => { for (let n = h[t] | 0; n < p35.hp[i]; n++) NOVA.p35.give('hp', t); });
     p35.abil.forEach(([k, L], i) => { NOVA.p35.give('ability', k); NOVA.p35.level(k, L); NOVA.p35.equip(i, k); });
     return { pool: NOVA.p35.pool(), hp: NOVA.p35.hp(), abil: NOVA.p35.abil().map(a => a.key + ':' + a.abil) };
-  }, { LV, ship, startWave, skipAvgXp, rung, pure, pool, mutator, rackN, variants, ults, p35 });
+  }, { LV, ship, startWave, skipAvgXp, rung, pure, pool, mutator, rackN, variants, ults, p35, overflowOff });
   await page.click('#playBtn');
   await page.waitForTimeout(50);
   const waves = [];
@@ -163,7 +166,7 @@ const onVictory = args.onVictory === 'continue' ? 'continue' : 'extract';   // w
   const p3 = { rung: p3state ? p3state.rung : rung, mut: p3state ? p3state.mut : mutator, pure: p3state ? p3state.pure : pure,
                lv: LV, pool, rack: rackN, variants, ults, ultPolicy, wpnFill, rule: p3state ? p3state.rule : null, hand: p3state ? p3state.hand : null };
   const p35out = Object.assign({}, p35, { got: p35got, run: p35run });   // asked (fleet, wpool, hp, abil), set, and live at the start
-  const result = { onVictory, expedition, p2, p3, p35: p35out, build, tune: args.tune || null, policy: +(args.policy || 4), root, profile, LV, seed, dt, startWave, ship, start, dead, stalled, deathWave: dead ? waves[waves.length - 1].wave : null,
+  const result = { onVictory, expedition, p2, p3, p35: p35out, build, tune: args.tune || null, overflow: overflowOff ? 'off' : 'on', policy: +(args.policy || 4), root, profile, LV, seed, dt, startWave, ship, start, dead, stalled, deathWave: dead ? waves[waves.length - 1].wave : null,
                    lastWave: waves[waves.length - 1].wave, cleared: waves.some(w => w.victory), clearTime: (waves.find(w => w.victory) || {}).clearTime || null, gameTime: waves[waves.length - 1].time, wallSec: (Date.now() - t0) / 1000, errors, waves };
   fs.writeFileSync(out, JSON.stringify(result, null, 1));
   console.log(`EXPEDITION ${profile} s${seed}${p3.rung ? ' r' + p3.rung : ''}${p3.mut ? ' ' + p3.mut : ''}${p3.pure ? ' pure' : ''} pool ${pool}${p35run ? ' · weapons ' + p35run.pool.length + ' · hp ' + p35.hp.join('/') + ' · abil ' + (p35run.abil.join(',') || '-') : ''}: ${expedition.outcome} at wave ${expedition.endWave} after ${(expedition.time / 60).toFixed(2)} min, coins ${Math.round(expedition.coins)}, first level-up ${expedition.firstLvlT == null ? '-' : expedition.firstLvlT.toFixed(1) + 's'}, bosses ${expedition.bossFights.map(b => 'w' + b.wave + ':' + b.dur.toFixed(0) + 's' + (b.killed ? '' : '!')).join(' ')}`);
