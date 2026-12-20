@@ -139,6 +139,7 @@ h2.danger{color:#ff6b78;text-shadow:0 0 24px rgba(255,77,94,.35);}
   overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;}
 .overlay > *{flex:0 0 auto;}
 #stats,#goals{z-index:30;}
+#metashop{z-index:31;}                            /* release fix (review F02): Upgrades opens over the Loadout (Back returns to it) */
 #gachaResult{z-index:45;}
 #adOverlay{z-index:95;}
 

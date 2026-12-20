@@ -209,9 +209,10 @@ That is a different thing, and those strings are unchanged.
 └──────────────────────────────────────┘
 ```
 - An empty tile shows a dashed outline, "+" and "Empty · tap to equip". A locked tile shows the lock, "Slot N"
-  and "ⓒ price · Hardpoints". Tapping it opens Upgrades scrolled to `#hpList`.
+  and "ⓒ price · Hardpoints". Tapping it opens Upgrades over the Loadout, scrolled to that slot's own row
+  (`#hp-a1` / `#hp-a2`, centred and flashed); Back and Escape return to the Loadout, redrawn (section 20).
 - With no abilities unlocked, slot 1 reads: "Finish a lifetime mission (Slayer or Survivor) to unlock your
-  first ability." and tapping opens Missions → Lifetime.
+  first ability." and tapping opens Missions → Lifetime over the Loadout (Back returns to it).
 - In a pure run setup (meta off), the tiles dim (`.off`) under the note "Off in ★ PURE runs." Mid-run (Pause
   → Stats), tiles are read-only and the existing `#loadoutLiveNote` covers them.
 

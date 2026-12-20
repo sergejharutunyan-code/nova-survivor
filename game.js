@@ -6427,7 +6427,7 @@ function p35LoadoutAbilities(live) {
   const tiles = [];
   for (let i = 0; i < 3; i++) {
     const k = eq[i];
-    if (i >= slots) tiles.push(`<button type="button" class="abil-tile locked" data-abt="hp"${dis}>${ico('lock', 20)}<b>Slot ${i + 1}</b><small>${ico('coin', 11)} ${commas(P35_SLOT_PRICE[i])} · Hardpoints</small></button>`);
+    if (i >= slots) tiles.push(`<button type="button" class="abil-tile locked" data-abt="hp${i}"${dis}>${ico('lock', 20)}<b>Slot ${i + 1}</b><small>${ico('coin', 11)} ${commas(P35_SLOT_PRICE[i])} · Hardpoints</small></button>`);
     else if (none && i === 0) tiles.push(`<button type="button" class="abil-tile first" data-abt="quest"${dis}>${ico('quests', 22)}<small>Finish a lifetime mission (Slayer or Survivor) to unlock your first ability.</small></button>`);
     else if (k && p35AbilUnlocked(k)) {
       const V = P3_VARIANTS[k], von = !!V && isUnlocked('variant', k) && !!(save.varSel || {})[k];
@@ -6442,16 +6442,22 @@ function p35LoadoutAbilities(live) {
   if (live) return;                                // mid-run (Pause → Loadout): read-only, #loadoutLiveNote covers it
   box.querySelectorAll('[data-abt]').forEach(b => b.onclick = () => {
     const t = b.dataset.abt;
-    if (t === 'hp') p35OpenUpgrades('hpList');
-    else if (t === 'quest') { hide('stats'); renderGoals(); show('goals'); switchGoalTab('quest'); }
+    if (t === 'hp1' || t === 'hp2') p35OpenUpgrades('hp-a' + t.slice(2));   // the slot's own Hardpoint row (slot 2 = A1, slot 3 = A2)
+    else if (t === 'quest') { renderGoals(); show('goals'); switchGoalTab('quest'); }   // over the Loadout: Back / Escape return to it
     else p35OpenPick(+t);
   });
 }
-function p35OpenUpgrades(anchor) {                 // Loadout → Upgrades, scrolled to a section (#hpList: its #hpHead heading)
-  hide('stats');
+// Loadout → Upgrades over the Loadout (release fix, review F02: #metashop z 31 > #stats 30, so Back / Escape return to the
+// Loadout, which redraws on the way back), scrolled to a row (centred, fully in view, flashed) or to a section's heading
+function p35OpenUpgrades(anchor) {
   const mb = $('metaBtn'); if (mb && mb.onclick) mb.onclick();
   const el = $(anchor) || $('weaponCodex');
-  if (el) setTimeout(() => { const hd = el.previousElementSibling; (hd && hd.classList.contains('shop-section') ? hd : el).scrollIntoView({ block: 'start' }); }, 30);
+  if (!el) return;
+  setTimeout(() => {
+    const hd = el.previousElementSibling, row = el.classList.contains('shop-item');
+    (row ? el : hd && hd.classList.contains('shop-section') ? hd : el).scrollIntoView({ block: row ? 'center' : 'start' });
+    if (row) { el.classList.remove('p35-flash'); void el.offsetWidth; el.classList.add('p35-flash'); }
+  }, 30);
 }
 let p35PickSlot = 0;
 function p35OpenPick(slot) {
@@ -7230,6 +7236,10 @@ $('gachaAgain').onclick = () => doPull(lastPull.n);
 $('gachaClose').onclick = () => closeGachaResult();
 document.querySelectorAll('#goals .tab').forEach(t => t.onclick = () => switchGoalTab(t.dataset.tab));
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => hide(b.dataset.close));
+['metashop', 'goals'].forEach(id => {              // release fix (review F02): back from Upgrades / Missions opened over the Loadout,
+  const b = document.querySelector('[data-close="' + id + '"]');   // the Loadout redraws (a slot bought, an ability unlocked)
+  if (b) b.addEventListener('click', () => { if (G.state === 'menu' && !$('stats').classList.contains('hidden')) renderStats('base'); });
+});
 // Escape / Android back, one rule: the topmost open sheet with a Back / Done / close button closes first (Settings, Run
 // Setup, Loadout, Missions, Hangar, Upgrades, Store, Daily, the crate result); then Escape / back pauses or resumes a
 // run. Screens that need a choice (level-up, cache, results, victory) never close this way.
