@@ -478,6 +478,8 @@ skipped. They count as real decisions in the cadence metric: `p2RealLevelUp` map
 `ov.dmg` / `at.meteor`. With a full Decree or Wild Draft 4-card hand, the 4th card now comes from the late
 cards before the fillers.
 
+Follow-up (18.4, 2026-12-20): from wave 31 an Ability Tune card can also come in a regular hand.
+
 Estimate, for when exhaustion happens: with the base caps and Vanguard's 3 weapons, a run holds about 18 weapon
 levels + 4 passives × ~5.5-8 stacks + 2 forks + 5 Overcharge = 47-57 picks, against ~45-50 levels by wave 40.
 So late cards appear mostly in Reaper runs (double stacks) and long Endless runs. The cadence gate (12.3)
@@ -1444,7 +1446,7 @@ interval, and every kill share and ratio has a bootstrap 95% interval over runs.
 |---|---|---|---|
 | 1 · `ABIL_DMG_K` | 0.6 | **0.8** | K alone cannot pass: at the range floor 0.4, solo Meteor only reaches its 15% cap (15.0%) and `strong35` stays over 25% (25.3%). Every cut of K or of casts lost the late waves first, because the hits stop killing tanky enemies: the late-scaling ratio went 0.69 → 0.57 from K 0.6 to 0.4 (n = 20). Fewer, bigger casts (K 0.8, the top of the range, with longer cooldowns) pass every share cap and keep the ratio where it was (0.65 → 0.63 [0.58-0.68] at n = 40; see 18.3). |
 | 2 · Tempest `cd0 → cd10`, `flMax` | 4.5 → 3.2 s, 5 | **8.5 → 8 s, 3.5** | Tempest Lv 2 carried `early35` (57%, band 20-50%; 20% with no ability), and at Lv 10 it was the largest part of `strong35`'s 31.9% (cap 25%). Round 1 tried 9.5 → 9 s at `flMax` 5. Under it Nova Pulse's `mid35` kill share fell below the 8.2b bar (21% against 26% at n = 40; 24.1% against 24.2% at n = 80), probably because fewer chain hits leave fewer enemies for Nova to finish. At 8.5 → 8 s and 3.5, Nova is back at 28% (n = 40 and n = 80). |
-| 2 · Meteor Strike | 6 → 4.2 s, `flMax` 5 | **13.2 → 9.25 s, 4.5** | Solo Lv 10 kill share 22.5% (cap 15%). Longer cooldowns alone stop at about 15%, because each cast lands on a denser crowd (9.75 s gave 15.5%). `flMax` 4.5 trims the radius 260 → 249 and the damage formula 345 → 322.5: 14.5% [13.8-15.3]. |
+| 2 · Meteor Strike | 6 → 4.2 s, `flMax` 5 | **13.2 → 9.25 s, 4.5** (18.4: 14.2 → 10 s) | Solo Lv 10 kill share 22.5% (cap 15%). Longer cooldowns alone stop at about 15%, because each cast lands on a denser crowd (9.75 s gave 15.5%). `flMax` 4.5 trims the radius 260 → 249 and the damage formula 345 → 322.5: 14.5% [13.8-15.3]. |
 | 2 · Singularity | 9 → 6.3 s | **18 → 12.6 s** | Solo Lv 10 share 18.7% (cap 15%), and room under `strong35`'s 25% cap (Meteor + Tempest + Singularity at Lv 10 took 31.9%). |
 | 2 · Annihilation | 14 → 10 s | **19 → 13.5 s** | Keeps its damage per second at K 0.8 (solo 11.2% → 11.0%). |
 | 2 · Cryo Nova | 7 → 5 s | **8 → 6 s** | K 0.8 raised its damage × 1.33, and the Lv 10 clear lift went from +10 to +12.5 pp (cap +12). At 8 → 6 s: +5.0 pp [−10, +20], 3.2% of the kills. |
@@ -1492,7 +1494,7 @@ and a gem balance that bought a ship at 800 / 1,500 gems still buys it (96,000 �
 Each item lists the evidence, why the 12.5 knobs cannot reach it, and a recommendation. Nothing listed as fixed in 12.5
 was changed.
 
-1. **`late35` late-scaling ratio** (gate ≥ 0.7):
+1. **`late35` late-scaling ratio** (gate ≥ 0.7; fixed in 18.4, item 1):
    - **Evidence.** 0.65 [0.60-0.70] before, **0.63 [0.58-0.68]** after. Ten K / cooldown / `flMax` sets gave 0.52-0.69
      (n = 20-40), none of them above the baseline.
      - Tempest's chain hit stops killing grunts at about w21 (grunt HP 180 at w20, 405 at w35). From w26 its share is
@@ -1558,3 +1560,48 @@ Smaller notes:
   slot 6 (`tools/bot/README.md`, "The bot's 6th weapon"). Playtests should check whether players feel the same.
 - **Tempest Lv 10.** At round 1, solo Tempest Lv 10 cleared 7.5 points below no ability (McNemar p 0.45); after round 2:
   +5.0 pp [−7.5, +17.5]. Both are inside the noise at n = 40.
+
+### 18.4 Follow-ups (2026-12-20)
+
+After the tuning the owner took four of the 18.3 recommendations (items 1, 3 and 4 here, and the borderline bands of items
+2, 5 and 6 read again), on top of the 2026-12-18 coin decision (section 19). Each change below is the smallest that passes
+its gate. The commands and the full tables are in `tools/bot/README.md`, "Phase 3.5 follow-ups". Measurements as in 18:
+deterministic bot runs per seed, ship and build, Wilson 95% intervals for clear rates, bootstrap 95% intervals for kill
+shares and ratios; "before" is the tuned build (t2 runs, b4c39f2 / d11b09d).
+
+#### 1. Ability Tune from wave 31 (7.4; closes 18.3 item 1)
+
+- **Rule (7.4, new).** From wave 31 an equipped ability with Tune stacks left can come as an Ability Tune card in a regular
+  hand. Every dealt hand (the level-up's hand and each reroll) deals each such ability with chance `P35B_TUNE_P` = **0.2**
+  (one random number per hand), and a hand holds at most one Tune card from this rule. The card takes the place of the
+  hand's lightest card, as the early-weapon guarantee does, never the locked card. It stays a choice: it can be taken,
+  skipped, locked or rerolled past, never banished. An exhausted hand still fills with every late card before the fillers.
+  Before wave 31 the rule draws no random number, so a run deals exactly as before up to wave 30: all 40 `late35` runs
+  matched the old build's kills at w30. Knobs `P35B_TUNE_W0` (31) and `P35B_TUNE_P`; code `p35bTuneDeal` and the
+  `p2DealHand` hook `p35bHand` (B region).
+- **Bot (12.1).** Tune scored 8 (damage) / 4 (Chrono, Midas), which only had to beat the fillers of an exhausted hand. In a
+  regular hand 8 never wins: 0 Tune stacks in 40 `late35` runs at P 0.15 (ratio 0.62). The bot now scores a damage
+  ability's Tune **55**: above any weapon level (45-52) and stat card, below Overcharge (58), a fork, an evolution or an
+  emergency repair. That is the what-if's player, who takes Tune when it is offered. Chrono scores **41** (the −14 of a
+  weapon without damage) and Midas **12** (a coin card). At 49, the score of an ultimate's level card in Phase 3, the bot
+  takes 1 Tune offer in 5, and even a Tune card in every hand (P 1/3) reaches only 0.70 [0.65-0.76].
+- **Meteor makes room.** Solo Meteor Lv 10 sat at 14.5% (cap 15%). The chance is per ability, so a solo Meteor gets about as
+  many Meteor Tunes as `late35`'s Meteor, and every chance that lifts the ratio adds 1 pp to it: 15.4% at P 0.10 and 15.6%
+  at P 0.15, where the ratio is 0.67 and 0.72. Meteor's cooldown goes up 8%: 13.2 → 9.25 s becomes **14.2 → 10 s**
+  (`flMax` 4.5 unchanged). At +6% (14 → 9.8 s) solo Meteor stays at 15.2%; at +13% (14.5 → 10.5 s) it drops to 13.1%.
+- **Deal-chance sweep** (`late35`, n = 40, bot 55): P 0.10 → 0.9 Tune stacks per run, ratio 0.67; P 0.15 → 2.0, 0.72;
+  P 1/3 → 3.3, 0.87. With Meteor at 14 → 9.8 s: P 0.15 → 0.75, P 0.20 → 0.76.
+- **Results** (n = 40 = seeds 1-8 × 5 ships; solo profiles at mid35's base):
+
+  | Gate (12.3) | Before | After |
+  |---|---|---|
+  | `late35` late-scaling ratio (≥ 0.7) | 0.63 [0.58-0.68] | **0.75** [0.68-0.81] |
+  | `late35` all equipped abilities (5-25%) | 13.8% | 14.3% [13.5-15.2] |
+  | `strong35` all equipped abilities (≤ 25%) | 22.2% | 21.5% [20.2-22.7] |
+  | solo Meteor Lv 10 (≤ 15%) | 14.5% | 14.2% [13.4-14.9] (80 runs: 14.3%) |
+  | solo Singularity / Annihilation Lv 10 (≤ 15%) | 12.6% / 11.0% | 13.6% / 12.0% |
+  | Midas Lv 10 coins/min vs no ability (≤ +30%), clear rate (≥ −10 pp) | +26%, −5 | +27.6%, −5 |
+  | Tune stacks per run: `late35` / `strong35` / solo Meteor | 0 / 0 / 0 | 2.2 / 3.5 / 1.5 |
+
+  The bot never takes Midas Tune (12) and rarely Chrono Tune (0.1 stacks per `late35` run). `late35` and `strong35` still
+  clear 40/40. Tempest, Cryo and Chrono solo are read again in the final table (`tools/bot/README.md`).

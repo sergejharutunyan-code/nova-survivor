@@ -46,7 +46,7 @@ const DEFAULT_SAVE = {
   daily:  { date:'', tier:0, chals:[] },
   // pilot ships (hangar)
   ships: ['vanguard'], ship: 'vanguard',
-  // daily login streak (the Free Coins ad counter is save.p35.ad, Phase 3.5)
+  // daily login streak (save.p35.ad: the retired Free Coins ad counter, inert since 2026-12-18)
   login:  { last:'', streak:0 },
   // mastery tier — lifetime weapon-evolution + per-ship piloting achievements
   mastery: { evolved:[], shipKills:{}, shipRuns:{}, shipBestTime:{}, shipBestLevel:{}, claimed:{} },
@@ -2513,11 +2513,11 @@ function rollCards(exclude) {
 // a hand for this level-up: the locked card (if any) keeps slot 1 through rerolls
 function p2DealHand() {
   const lk = G.lockShown;
-  if (!lk) return rollCards();
+  if (!lk) return typeof p35bHand === 'function' ? p35bHand(rollCards(), null) : rollCards();   // Phase 3.5 · C1: Tune from w31
   const hand = rollCards(new Set([cardId(lk)]));
   if (hand.length >= p3HandSize()) hand.pop();    // a short hand (exhausted pool) keeps all its cards
   hand.unshift(lk);
-  return hand;
+  return typeof p35bHand === 'function' ? p35bHand(hand, lk) : hand;   // Phase 3.5 · C1 (the locked card is never swapped)
 }
 // "MAX LEVEL" tag of the card that maxes a weapon: hints the evolution only once it has been discovered
 function p2MaxTag(key) {
@@ -6301,7 +6301,7 @@ function p35FeatHint(f, done) {                    // Board (4.6): Full Rack nee
 const P35_ABIL = {                                 // cd0 → cd10 s · flMax = formula level at Lv 10 · fr: fire rate shortens the cooldown (≤ ×1.4)
   // tuned (12.5 knobs 1-2; spec section 18 "Tuned values"): fewer, bigger casts at K 0.8 (spec: K 0.6, cooldowns about half these)
   tempest:     { cd0: 8.5,  cd10: 8,    flMax: 3.5, fr: 1 },   // spec 4.5 → 3.2, flMax 5
-  meteor:      { cd0: 13.2, cd10: 9.25, flMax: 4.5, fr: 1 },   // spec 6 → 4.2, flMax 5 (solo Lv 10 kill share ≤ 15%)
+  meteor:      { cd0: 14.2, cd10: 10,   flMax: 4.5, fr: 1 },   // spec 6 → 4.2, flMax 5; 18.4: 13.2 → 9.25 s → +8% (solo Lv 10 ≤ 15% with Tune from w31)
   singularity: { cd0: 18,   cd10: 12.6, flMax: 5,   fr: 1 },   // spec 9 → 6.3
   cryo:        { cd0: 8,    cd10: 6,    flMax: 4,   fr: 1 },   // spec 7 → 5 (Lv 10 clear lift ≤ +12 pp)
   chrono:      { cd0: 12,   cd10: 9,    flMax: 3,   fr: 0 },   // spec
@@ -6310,7 +6310,7 @@ const P35_ABIL = {                                 // cd0 → cd10 s · flMax = 
 };
 const P35_ABIL_DMG_K = 0.8;                        // main tuning knob (12.5; spec 0.6): damage = today's formula × 0.8 × (0.6 at Lv 1 … 1.0 at Lv 10)
 const P35_ABIL_MAX = 10;
-const P35_TUNE = { dmg: 0.25, cd: 0.08, max: 3, chrono: 0.4, goldrush: 1.5 };   // Ability Tune per stack (late cards dealt by B, 7.4)
+const P35_TUNE = { dmg: 0.25, cd: 0.08, max: 3, chrono: 0.4, goldrush: 1.5 };   // Ability Tune per stack (cards dealt by B: late hands, regular hands from w31)
 const P35_HP_PRICE = { p: [1500, 12000], w: [3000, 20000], a: [6000, 40000] };   // Hardpoints tiers 1 / 2 in coins (7.2; tuner ±50%, 12.5)
 const P35_SLOT_PRICE = [0].concat(P35_HP_PRICE.a);  // ability slot 1 is free; slots 2 and 3 are the Hardpoints rows a1 / a2
 function p35AbilCost(L) { return Math.floor(300 * Math.pow(1.45, L - 1) + 1e-6); }   // Lv L → L+1: 300, 435, 630 … 5,862 (18,219 per ability)
@@ -6834,7 +6834,8 @@ function p35bTag(c, tag) {                         // the slot a card takes: a n
   return tag;
 }
 
-// ---- 7.4 late cards: dealt only when the regular pool can't fill the hand (rollCards B2), before the fillers.
+// ---- 7.4 late cards: dealt when the regular pool can't fill the hand (rollCards B2), before the fillers; from wave 31 an
+// Ability Tune card can also come in a regular hand (p35bTuneDeal, below).
 // Overflow: a held passive at its stack cap, again at P35B_OF_K of its value, up to ceil(max / 2) extra stacks (p.p35of).
 // Ability Tune: an equipped ability, +25% damage and −8% cooldown per stack (A's tick, P35_TUNE), max 3 (p.p35tune).
 // Neither takes a slot or writes statLvl. They can be locked and skipped, never banished (p2Banishable is unchanged).
@@ -6931,6 +6932,33 @@ function p35bApply(c) {                            // applyCardEffect B3: true w
 }
 CARD_ABBR.overflow = 'ov'; CARD_ABBR.abtune = 'at';  // B6: cardId ov.dmg / at.meteor (run log, banish and lock ids)
 P2_CAT.overflow = 'stat'; P2_CAT.abtune = 'abil';    // B6: p2RealLevelUp categories (late cards are real decisions)
+
+// ---- 7.4 from wave 31 (Phase 3.5 follow-up, 2026-12-20; spec 18.4): Ability Tune also enters the regular hands, so the
+// equipped abilities keep scaling in the last sector (12.3 late-run scaling). Every dealt hand (p2DealHand: the hand and each
+// reroll) deals each equipped ability with Tune stacks left with chance P35B_TUNE_P, at most one Tune card per hand. The Tune
+// card takes the place of the hand's lightest card (the early-weapon guarantee's rule), never the locked card, and it stays a
+// choice. Before P35B_TUNE_W0 no random is drawn, so a run deals exactly as before up to wave 31.
+const P35B_TUNE_W0 = 31;                           // the first wave whose regular hands may hold an Ability Tune card
+const P35B_TUNE_P = 0.2;                           // deal chance per equipped ability with stacks left, per dealt hand (tuned, 18.4)
+function p35bSwapIn(hand, c, lk) {                 // c takes the place of the lightest card (the first on ties), never the locked card
+  let li = -1;
+  for (let i = 0; i < hand.length; i++) { if (lk && hand[i] === lk) continue; if (li < 0 || (hand[i].weight || 0) < (hand[li].weight || 0)) li = i; }
+  if (li >= 0) hand[li] = c;
+  return li >= 0;
+}
+function p35bTuneDeal(p, hand, lk) {               // from wave 31: at most one Ability Tune card into a dealt hand
+  if ((G.wave | 0) < P35B_TUNE_W0 || hand.some(c => c && c.kind === 'abtune')) return false;
+  const have = new Set(hand.map(cardId)), opts = [];
+  for (const a of p.abil || []) { const c = p35bLateFor(p, 'abtune', a.key); if (c && !have.has(cardId(c))) opts.push(c); }
+  if (!opts.length) return false;
+  const i = Math.floor(Math.random() / P35B_TUNE_P);   // one draw per hand: the i-th ability (slot order), P35B_TUNE_P each
+  return i < opts.length && p35bSwapIn(hand, opts[i], lk);
+}
+function p35bHand(hand, lk) {                      // p2DealHand hook (C1): the dealt hand after the late-hand rules (in place)
+  const p = G.player; if (!p || !Array.isArray(hand) || !hand.length) return hand;
+  p35bTuneDeal(p, hand, lk);
+  return hand;
+}
 function p35bForceLate() {                         // NOVA.p35b.forceLate (tests, shot.js): max everything held and fill the free slots,
   const p = G.player; if (!p || G.state === 'menu') return null;   // so the regular pool is empty and the next hand is late
   for (const k of P35_WEAPONS) if (p.weapons.length < (p.slotCap || 6) && p35InPool(k) && !getW(p, k)) p.weapons.push({ key: k, level: 1 });
@@ -7113,7 +7141,8 @@ function p35bExports() {
     guide: (p) => p35bGuide(p || (G.state !== 'menu' ? G.player : null)).map(g => ({ k: g.k, tier: g.tier, state: g.state, parts: g.parts })),
     forceLate: p35bForceLate,
     hand: (cards) => { if (G.state !== 'levelup' || !Array.isArray(cards)) return false; G.pendingCards = cards; renderCards(); return true; },   // tests, shot.js
-    tables: () => ({ CAP: Object.assign({}, P35B_CAP), CAP_WEEKLY: P35B_CAP_WEEKLY, CAP_MIN_W: P35B_CAP_MIN_W }),
+    tables: () => ({ CAP: Object.assign({}, P35B_CAP), CAP_WEEKLY: P35B_CAP_WEEKLY, CAP_MIN_W: P35B_CAP_MIN_W, TUNE_W0: P35B_TUNE_W0, TUNE_P: P35B_TUNE_P }),
+    dealHand: () => (G.state === 'levelup' ? p2DealHand() : null),   // tests: one hand as the level-up deals it (not shown)
     handInfo: (cards) => { const h = Array.isArray(cards) ? cards : G.pendingCards || [];   // tools (soak.js --nofiller): the cadence metric's view of a hand
       return { n: h.length, real: p2RealLevelUp(h, ''), late: h.filter(p35bIsLate).length, filler: h.filter(isFiller).length }; },
   };
@@ -7225,7 +7254,7 @@ window.NOVA = {
   projCount, baseProj, applyCard,
   QUEST_FIELDS, CHAL_POOL, WEAPONS, SHIPS, LOGIN_REWARDS,
   MASTERY_DEFS, renderMastery, claimMastery, masteryClaimable,
-  loginDayIndex, claimDaily, playRewardedAd, adGemsLeft: () => 0,   // Phase 3.5: gems are gone (Free Coins: NOVA.p35.adLeft); alias kept one version
+  loginDayIndex, claimDaily, playRewardedAd, adGemsLeft: () => 0,   // Phase 3.5: gems are gone, and no ad pays coins (2026-12-18); alias kept one version
   // deterministic frame-stepping for headless tests / balance sims
   step: (dt = 0.016, n = 1) => { for (let i = 0; i < n; i++) update(dt); },
   render, bossKeysFor,

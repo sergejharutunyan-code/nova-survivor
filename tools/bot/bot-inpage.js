@@ -327,7 +327,13 @@
       case 'charge': return 4;
       case 'coins': return 2;
       case 'overflow': return 0.5 * scoreCard({ kind: 'stat', key: c.key }, p);   // Phase 3.5 · B (12.1): half its stat card
-      case 'abtune': return c.key === 'chrono' || c.key === 'goldrush' ? 4 : 8;    // Ability Tune: 8 for a damage ability, 4 for Chrono / Midas
+      // Ability Tune. Spec 12.1 scored it 8 (damage) / 4 (Chrono, Midas), only to beat the fillers of an exhausted hand; since the
+      // 2026-12-20 follow-up (spec 18.4) it also comes in regular hands from w31, where 8 never wins (0 Tune stacks in 40 late35
+      // runs). A damage ability's Tune now scores 55: over any weapon level (45-52) and stat card, under Overcharge (58), a fork,
+      // an evolution or an emergency repair, i.e. the tuner's what-if player who takes Tune when it is offered (at 49, an
+      // ultimate's level card in Phase 3, the bot takes 1 offer in 5). Chrono keeps the -14 of a weapon without damage (41);
+      // Midas scores as a coin card (12, as Salvager). Late cards are still never banished or locked.
+      case 'abtune': return c.key === 'goldrush' ? 12 : c.key === 'chrono' ? 41 : 55;
     }
     return 0;
   }
