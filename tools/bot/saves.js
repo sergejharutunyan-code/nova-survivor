@@ -278,8 +278,12 @@ function checkNoticeUI(fx, info, boot, fail) {
 }
 // One boot of the game on a given localStorage ({ key: raw string }). Each boot gets its own browser context, seeded by its
 // init script, and hands back the storage it leaves, so "the next boot" is a fresh page on exactly that storage. (On a
-// file:// page.reload(), headless Chromium sometimes comes back to an empty localStorage, which made boot 2 flaky.)
-async function bootStore(browser, store, opts) {
+// file:// page.reload(), headless Chromium sometimes comes back to an empty localStorage, which made boot 2 flaky; no
+// boot here reloads, so that case cannot occur.) A busy machine can take longer than the fixed wait to boot: the boot first
+// waits for the game (up to 20 s), and a page on which the game never came up without a page error is a harness miss,
+// tried once more before it counts (review harness note).
+const gameUp = () => !!(window.NOVA && window.NOVA.save && window.NOVA.p35 && typeof window.NOVA.p35.check === 'function');
+async function bootStore(browser, store, opts, retried) {
   opts = opts || {};
   const ctx = await browser.newContext({ viewport: { width: 430, height: 880 }, deviceScaleFactor: 1 });
   const page = await ctx.newPage(), errors = [];
@@ -288,7 +292,14 @@ async function bootStore(browser, store, opts) {
   await page.addInitScript(([st, failAt]) => { try { if (location.protocol === 'file:' && window.name !== 'fx') { window.name = 'fx';
     localStorage.clear(); for (const k in st) localStorage.setItem(k, st[k]);
     if (failAt) window.NOVA = { p35: { __failAt: failAt } }; } } catch (_) {} }, [store, opts.failAt || null]);
-  await page.goto('file://' + root + '/index.html'); await page.waitForTimeout(opts.wait || 2600);
+  await page.goto('file://' + root + '/index.html');
+  const up = await page.waitForFunction(gameUp, null, { timeout: 20000 }).then(() => true, () => false);
+  if (!up) {
+    await ctx.close();
+    if (!errors.length && !retried) { console.log('  (harness: the game did not come up in 20 s; booting once more)'); return bootStore(browser, store, opts, true); }
+    throw new Error('the game did not come up in 20 s' + (retried ? ' (twice, no page error: a harness or machine problem)' : '') + (errors.length ? ': ' + errors.join(' | ') : ''));
+  }
+  await page.waitForTimeout(opts.wait || 2600);
   const result = opts.evaluate ? await page.evaluate(opts.evaluate, opts.arg === undefined ? null : opts.arg) : null;
   const dump = await page.evaluate(() => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); o[k] = localStorage.getItem(k); } return o; });
   await ctx.close();
@@ -381,7 +392,9 @@ async function actionsB(browser) {
   fx.ladder = { vanguard: { c: [4, 2, 1, 1, 0, 0, 0, 0, 0, 0, 0], p: z11() } };   // a Threat 3 clear made before B landed → Ember paint
   await page.addInitScript((sv) => { try { if (location.protocol === 'file:' && window.name !== 'fx') { window.name = 'fx';
     localStorage.clear(); localStorage.setItem('nova_survivor_save_v2', sv); } } catch (_) {} }, JSON.stringify(fx));
-  await page.goto('file://' + root + '/index.html'); await page.waitForTimeout(2600);
+  await page.goto('file://' + root + '/index.html');
+  await page.waitForFunction(gameUp, null, { timeout: 20000 }).catch(() => errors.push('harness: the game did not come up in 20 s'));
+  await page.waitForTimeout(2600);
   const r = await page.evaluate(() => {
     const S = NOVA.save, B = NOVA.p3b, o = {};
     o.ember = B.isUnlocked('paint', 'vanguard.r3'); o.emberLog = S.unlockLog.some(e => e[2] === 'vanguard.r3' && e[3] === 'grandfather');
