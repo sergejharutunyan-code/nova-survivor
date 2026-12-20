@@ -469,8 +469,8 @@ The hand is drawn in this order (`rollCards` L2501):
    - **Overflow** for a held passive at its stack cap: the card again at **half value**, up to `ceil(max/2)`
      extra stacks. These are dealt for Amplify (+9% damage, ×6), Rapid Fire (+7%, ×5), Thrusters (×1.06, ×4),
      Reinforce (+15 HP, ×6), Nanobots (+0.4 HP/s, ×4), Targeting Array (+10%, ×3), Knockback (+0.15, ×4),
-     Magnet (×1.2, ×3), Brilliance (+10%, ×4), Adrenaline (+4% / +4%, ×4) and Lethal Focus (+17% crit damage,
-     non-crit −2%, ×2). Excluded: Multishot (whole projectiles), Precision (the crit chance cap), amplifiers
+     Magnet (+22.5% pickup range, i.e. ×1.225, ×3), Brilliance (+10%, ×4), Adrenaline (+4% / +4%, ×4) and Lethal
+     Focus (+17.5% crit damage, non-crit −2.5%, ×2; exact half values, as the cards read, release fix I2). Excluded: Multishot (whole projectiles), Precision (the crit chance cap), amplifiers
      and trade-off cards. Card: title "Overflow · Amplify", tag "OVERFLOW 1/6", text "+9% damage (half value,
      past the cap)". Weight 2. Stored in `p.p35of[key]`, never in `statLvl`.
    - **Ability Tune** for each equipped ability: +25% damage and −8% cooldown per stack (Chrono +0.4 s slow,
