@@ -2902,10 +2902,11 @@ function updateShipTag() {
 }
 
 // ---- daily login streak (7-day cycle)
-// Phase 3.5: gem-equivalents (ge) paid in coins at the reference run income (p35Coins, 9.1); days 1/3/5 never pay less
-// than the old 50 / 120 / 250 coins; day 7 adds a Crate Key (the key-source wrapper below)
+// Phase 3.5: gem-equivalents (ge) paid in coins at the reference run income (p35Coins, 9.1); day 7 adds a Crate Key (the
+// key-source wrapper below). Floors (release fix, review F11): 50 / 60 / 120 / 130 / 250 / 260 / 300, so the calendar never
+// pays less than the day before (days 1 / 3 / 5 keep the old 50 / 120 / 250; at ref 400 it was 50, 40, 120, 64, 250, 96, 240)
 const LOGIN_REWARDS = [
-  { ge:4, min:50 }, { ge:5 }, { ge:8, min:120 }, { ge:8 }, { ge:12, min:250 }, { ge:12 }, { ge:30 },
+  { ge:4, min:50 }, { ge:5, min:60 }, { ge:8, min:120 }, { ge:8, min:130 }, { ge:12, min:250 }, { ge:12, min:260 }, { ge:30, min:300 },
 ];
 // today's claimable day index, or null if already claimed. A missed day PAUSES the 7-day cycle:
 // you pick up on the next tile whenever you come back (nothing resets).

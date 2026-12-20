@@ -710,7 +710,7 @@ Rewards therefore grow with the player, stay worth "a share of a run" and can't 
 | Clock | Before | After (ge, unchanged numbers) | Coins at ref 400 / 8,000 / 20,000 |
 |---|---|---|---|
 | Daily challenge (3 per day) | 10-14 gems (`CHAL_POOL`) | 10-14 ge | 80-110 / 1,000-1,400 / 2,500-3,500 |
-| Login, days 1-7 | 50 coins, 5 gems, 120 coins, 8 gems, 250 coins, 12 gems, 30 gems + 1 key | 4, 5, 8, 8, 12, 12, 30 ge + 1 key on day 7. Days 1/3/5 never pay less than 50 / 120 / 250. | day 7: 240 / 3,000 / 7,500 |
+| Login, days 1-7 | 50 coins, 5 gems, 120 coins, 8 gems, 250 coins, 12 gems, 30 gems + 1 key | 4, 5, 8, 8, 12, 12, 30 ge + 1 key on day 7. Days 1-7 never pay less than 50 / 60 / 120 / 130 / 250 / 260 / 300 (release fix, section 20: was 50 / – / 120 / – / 250 / – / –, which zig-zagged 50, 40, 120, 64, 250, 96, 240 at ref 400). | day 7: 300 / 3,000 / 7,500 |
 | Quest step i | `max(6, 22 − 2i)` gems; Purist 22/20/18/16/30; a Crate Key every 2nd step | the same as ge; keys unchanged | 50-180 / 600-2,200 / 1,500-5,500 |
 | Mastery | 12 (each evolution), 60 (all evolutions), 50 (all ships), 15 (Vanguard), 18 (other ships) | the same as ge | 100-480 / 1,200-6,000 |
 | First expedition clear | 100 gems + 3 keys | 100 ge (minimum 2,000 coins) + 3 keys | 2,000 / 10,000 / 25,000 |
