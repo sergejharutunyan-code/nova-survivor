@@ -938,8 +938,10 @@ Specter and Sovereign in the Hangar, whose ownership step 5 reads as a gem purch
 
 **Every boot (`p35v === 1`).** These are cheap, idempotent repairs:
 - If `save.gems` exists (a downgrade to 2.1 wrote `gems: 25` through its `DEFAULT_SAVE`, or a bad import),
-  convert it at R, delete it and append `[playSec, g]` to `p35.late`. No notice. This is an accepted, tiny
-  exploit (15).
+  convert **at most 25 gems** (`P35_LATE_CAP`, 2.1's starting gems) at R, delete it and append `[playSec, raw
+  gem count]` to `p35.late`. No notice. This is an accepted, tiny exploit (15): 3,000 coins per loop at most.
+  The cap (release fix, section 20, review F2) keeps 2.1's simulated gem packs and Free Gems ads from turning
+  into coins (one 2,000-gem "Whale Hoard" tap in a 2.1 build on the same storage paid 243,000 coins).
 - `eq` length 3, no duplicates, only unlocked keys, slots beyond `1 + hp.a` ignored (kept in the array).
 - `hp.*` clamped to 0-2, `lv[k]` clamped to 1-10, `ref` clamped.
 - Specter and Sovereign stay owned if present (never removed).
@@ -1297,7 +1299,7 @@ Size: A is about 900-1,100 lines and B about 600-800. Tuning takes 2-3 days.
 | 6 | A gem mention survives | the `shot.js` text regex on every screen, plus a reviewer grep of `-i gem` in index.html and game.js, reviewed line by line (internal XP-orb names allowed) |
 | 7 | Old tools read `rec.gems` or `adGemsLeft` | the alias stays one version; `analyze.js` reads v3 and v4 |
 | 8 | Revenue mix shifts (gem packs gone) | #19 revenue lines updated; ARPDAU measured at soft launch (Phase 4 exit tests) |
-| 9 | Downgrade loop (2.1 writes 25 gems, 2.2 converts them) | accepted: needs a 2.1 build on the same storage origin and pays 3,000 coins per loop; logged in `p35.late` |
+| 9 | Downgrade loop (2.1 writes 25 gems, 2.2 converts them) | accepted: needs a 2.1 build on the same storage origin and pays 3,000 coins per loop; logged in `p35.late`. The conversion is capped at 25 gems per boot (`P35_LATE_CAP`, release fix F2), so gems bought or ad-earned in a 2.1 build never become coins; `p35.late` logs the raw count |
 | 10 | Pause card height on short screens | the overlay scrolls; `shot.js` at 640×360 asserts Resume is reachable |
 | 11 | Upgrades gets longer (4,606 px + ~700) | Hardpoints sits right after meta, where players already look; no other change |
 | 12 | Phase 4 drafts assume gems or ultimates | the Phase 4 spec second pass (17, last row) |
@@ -1439,7 +1441,7 @@ Phase 0 has no open items. Every other unfinished line, open note and owner-only
 | 16 | Midas as an ability | **support: rush 7.5 s per 30 → 22 s, ≤ +30% coins/min** | — |
 | 17 | The notice | **every save with ≥ 1 run, once** | — |
 | 18 | USD list prices | **Ad-Free 3.99, Supporter 4.99 (0.99 upgrade), ×2 Coins 2.99, Fast Forward Pack 2.99** | — |
-| 19 | The 2.1 downgrade loop | **accepted** (logged, tiny) | keep a `gems: 0` tombstone in the save |
+| 19 | The 2.1 downgrade loop | **accepted** (logged, tiny; capped at 25 gems per boot since the release fixes, section 19) | keep a `gems: 0` tombstone in the save |
 | 20 | Phase 4 follow-ups | the weekly's fixed loadout (5 + 5 caps, a lent ability of the week at Lv 5), the Corsair coin price, the store SKUs above | settled in the Phase 4 spec's second pass |
 
 ---
@@ -1825,6 +1827,13 @@ revive (1 per run). Purchases and ads stay simulated until Phase 4.1.
 - **Ad-Free owners** get the revive with no ad, as before. The Free Coins row and the Double Coins button are gone for
   everyone.
 - **Supporter owners** get the same, plus the Starlight paints and the badge.
+
+**The 2.1 downgrade** (release fix, review F2, 2026-12-20). A 2.1 build on the same storage (its single-file build next to
+2.2's over `file://`, or a sideloaded downgrade) can still write gems: its `DEFAULT_SAVE` adds 25, and its simulated gem
+packs and Free Gems ads add more. 2.2 converts at most **25 gems per boot** (`P35_LATE_CAP`), which is the accepted loop of
+risk 9 (3,000 coins), and logs the raw count in `p35.late` for support. Gems from 2.1's money or ads therefore never
+become coins (before the cap, one "Whale Hoard" tap paid 243,000 coins: probe of the code review, re-run on the fix:
+256 → 3,256 coins, `late [[0, 2025]]`).
 
 **Pacing.** The pacing model (12.4) never counted ad coins, so every ship, unlock and Hardpoint time in 18 stands.
 `pacing.js` now says that no ad pays coins.

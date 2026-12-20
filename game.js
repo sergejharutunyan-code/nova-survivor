@@ -6091,6 +6091,7 @@ const P35_GEM_SHIPS = { specter: 800, sovereign: 1500 };     // 2.1 sold these t
 const P35_WEAPONS = WEAPON_KEYS.filter(k => !WEAPONS[k].unique);    // the 7 weapons of 2.1 (an existing pilot's pool)
 const P35_ABIL_KEYS = WEAPON_KEYS.filter(k => WEAPONS[k].unique);   // the 7 former ultimates, now abilities (4)
 const P35_LATE_MAX = 20;                                     // later gem conversions kept in p35.late (a 2.1 downgrade, 10.2)
+const P35_LATE_CAP = 25;                                     // release fix (review F2): at most 2.1's starting 25 gems convert per boot
 const p35Obj = (o) => (o && typeof o === 'object' && !Array.isArray(o)) ? o : {};
 const p35Int = (v, lo, hi) => { const n = Math.floor(+v); return isFinite(n) ? Math.max(lo, Math.min(hi, n)) : lo; };
 function p35Shape(o) {                             // the normalized save.p35 block (10.3); unknown keys are kept
@@ -6180,8 +6181,10 @@ function p35Migrate(src, ctx) {
 function p35Repair(s) {                            // every boot (10.2): cheap, idempotent repairs on a migrated save
   const P = s.p35 = p35Shape(s.p35), unl = (Array.isArray(s.unlockedWeapons) ? s.unlockedWeapons : []).filter(k => P35_ABIL_KEYS.includes(k));
   if ('gems' in s) {                               // a 2.1 downgrade (its DEFAULT_SAVE writes gems: 25) or a bad import: convert, no notice (15)
-    const g = Math.floor(+s.gems); delete s.gems;
-    if (g > 0 && isFinite(g)) { s.coins = (typeof s.coins === 'number' && isFinite(s.coins) ? s.coins : 0) + g * P35_R; P.late.push([Math.round(+s.playSec || 0), g]); P.late = P.late.slice(-P35_LATE_MAX); }
+    const raw = Math.floor(+s.gems), g = Math.min(P35_LATE_CAP, raw); delete s.gems;   // review F2: capped at 25 gems a boot, so 2.1's
+    if (g > 0 && isFinite(raw)) {                  // simulated gem packs / Free Gems ads never become coins; p35.late logs the raw count
+      s.coins = (typeof s.coins === 'number' && isFinite(s.coins) ? s.coins : 0) + g * P35_R; P.late.push([Math.round(+s.playSec || 0), raw]); P.late = P.late.slice(-P35_LATE_MAX);
+    }
   }
   delete s.adGems;
   for (const k of unl) if (!P.abil.lv[k]) P.abil.lv[k] = 1;

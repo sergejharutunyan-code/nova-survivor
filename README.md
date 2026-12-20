@@ -572,7 +572,7 @@ Keep the grant inside the reward callback so closing the ad early grants nothing
 | Clock rewards in ge | `LOGIN_REWARDS`, `FIRST_CLEAR`, daily / quest / mastery `reward` | login 4 / 5 / 8 / 8 / 12 / 12 / 30 (days 1-7 never under 50 / 60 / 120 / 130 / 250 / 260 / 300 coins, so no day pays less than the one before; day 7 adds a Crate Key); dailies 10-14; first clear 100 ge (at least 2,000 coins) + 3 keys |
 | Fast Forward for coins | `P35_FF_PRICE` | 1.33× 40,000 coins, then 1.67× 120,000 coins (or the Fast Forward Pack) |
 | Store products | `P35_BOOSTS`, `p35RenderStore()` | Fast Forward Pack 2.99 (USD list price; Ad-Free and Supporter as in the Store section). No coins are sold: ×2 Coins (2.99 until 2026-12-18) left the Store, owners keep it (`save.p2w.coinDoubler`) |
-| Later conversions (2.1 downgrade) | `P35_LATE_MAX`, `save.p35.late` | gems a 2.1 build wrote after 2.2 convert on the next boot at the same rate, no notice; the last 20 kept |
+| Later conversions (2.1 downgrade) | `P35_LATE_CAP`, `P35_LATE_MAX`, `save.p35.late` | gems a 2.1 build wrote after 2.2 convert on the next boot at the same rate, at most 25 per boot (2.1's starting gems: its gem packs and ads never become coins), no notice; the raw count is logged, the last 20 kept |
 
 Reset your save anytime from the browser console:
 ```js
