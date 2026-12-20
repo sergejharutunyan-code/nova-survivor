@@ -6901,7 +6901,7 @@ function p35bOfVal(key) {                          // { v, m } of one Overflow s
   const O = P35B_OF[key] || {}, K = P35B_OF_K;
   return { v: (O.v || 0) * K, m: O.m ? 1 + (O.m - 1) * K : 1 };
 }
-function p35bNum(x) { return String(Math.round(x * 10) / 10); }
+function p35bNum(x) { return String(Math.round(x * 100) / 100); }   // release fix (review F08): 2 decimals when needed (Knockback +0.15, was +0.2)
 function p35bOfDesc(key) {                         // the card's text at Overflow value
   const o = p35bOfVal(key), pc = (x) => p35bNum(x * 100) + '%';
   switch (key) {
