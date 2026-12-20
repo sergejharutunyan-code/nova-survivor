@@ -2877,12 +2877,15 @@ function renderHangar() {
     if (!sel) b.onclick = () => {
       const buy = () => {
         if (!owned) {
+          if (P35_GEM_SHIPS[key] && !p35Ok()) return p35Gate();   // release fix (review F3): while the 2.2 update is pending, a coin-bought
+                                                                 // Specter / Sovereign would read as a gem purchase on the retry (credit)
           if (save.coins < d.cost) { toast('Not enough '+ico('coin',13)); return; }   // Phase 3.5: every ship is priced in coins
           save.coins -= d.cost; save.ships.push(key); p3bLog('ship', key, 'shop'); SFX.legend();
           toast(d.name+' unlocked!', 1600);
         } else SFX.buy();
         save.ship = key; persist(); refreshWallet(); renderHangar(); updateShipTag(); renderRungSelect();
       };
+      if (!owned && P35_GEM_SHIPS[key] && !p35Ok()) { p35Gate(); return; }   // review F3: no arm either (the same gate as Hardpoints / ability levels)
       if (!owned && typeof p35CoinTap === 'function') { p35CoinTap('ship:' + key, d.cost, buy, renderHangar); return; }   // A15 + review F01/F12: 5,000+ or 25%+ of the coins arms first
       if (typeof p3bDisarm === 'function') p3bDisarm();
       buy();

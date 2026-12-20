@@ -909,7 +909,10 @@ reloads, so an imported 2.1 save takes the same path and is converted once.
 **Atomicity.** The first-time migration works on a **deep copy** (`JSON.parse(JSON.stringify(save))`),
 sets `p35v = 1` on the copy, and only then copies the result back into `save` and calls `persist()` once.
 An exception before that swap leaves `save` untouched and `p35v` unset, and the next boot tries again. This
-is checked by failure injection (13.1). No credit can ever apply twice.
+is checked by failure injection (13.1). No credit can ever apply twice. While the update is pending
+(`p35Ok()` false), purchases that the retry would misread wait (`p35Gate`: "Restart NOVA to finish the 2.2
+update first"): Hardpoints, ability levels and, since the release fixes (section 20, review F3), the
+Specter and Sovereign in the Hangar, whose ownership step 5 reads as a gem purchase.
 
 **Once (`save.p35v !== 1`)**, in this order:
 1. **Backup.** If `localStorage.getItem('nova_survivor_save_pre35_backup')` is null and a stored save exists,
