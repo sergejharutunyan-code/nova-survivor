@@ -133,7 +133,7 @@ JS/CSS into **`nova-survivor.html`**, one fully-offline file you can open direct
    a partner weapon), and the evolution shows up in a **sector or finale cache** (the codex tracks
    recipes as you discover them). It transforms the weapon into a far stronger form.
 4. **Death is progress** — every run banks 🪙 coins → permanent **Upgrades** (meta shop).
-5. **The wall** — difficulty escalates sector by sector (see the Sector Director above); a **boss every 10th wave**, plus a rare **mega-boss** on every 4th boss wave. You *can* push further with money.
+5. **The wall** — difficulty escalates sector by sector (see the Sector Director above); a **boss every 10th wave**, plus a rare **mega-boss** on every 4th boss wave. You push further with coins you earn: upgrades, ships, ability levels and Hardpoints.
 6. **A fair store with no premium currency** (v2.0 store pivot, v2.2). Coins are the only currency and
    are earned by playing: they buy upgrades, ships (sidegrades), Hardpoints, ability levels and the
    **Fast Forward** speeds above real time. Money buys only an **Ad-Free Pass**, a **Supporter Pack**
