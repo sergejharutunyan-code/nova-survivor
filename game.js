@@ -6534,13 +6534,13 @@ function p35RenderAbilities() {
       : `<span class="lvltag">${ico('lock', 12)} LOCKED</span>`;
     const how = owned ? p35AbilStats(k, L)
       : q ? `Finish the <b>${q.name}</b> lifetime mission — ${q.verb} ${fmt(q.steps[q.steps.length - 1].target)} ${q.unit}.` : 'Locked.';
-    let vline = '';
+    let vline = '', vrow = '';                      // release fix (review F05): the toggle / buy button gets its own full-width row (.ab-var)
     if (V) {
       vline = `<p class="var-line${owned ? '' : ' dim'}"><b>Variant · ${V.name}:</b> ${V.desc}</p>`;
-      if (has) vline += `<div class="var-tgl" role="group" aria-label="${d.name} behaviour"><button type="button" class="${on ? '' : 'on'}" data-var="${k}" data-v="0">Standard</button>`
-        + `<button type="button" class="${on ? 'on' : ''}" data-var="${k}" data-v="1">${V.short}</button></div>`;
+      if (has) vrow = `<div class="ab-var"><div class="var-tgl" role="group" aria-label="${d.name} behaviour"><button type="button" class="${on ? '' : 'on'}" data-var="${k}" data-v="0">Standard</button>`
+        + `<button type="button" class="${on ? 'on' : ''}" data-var="${k}" data-v="1">${V.short}</button></div></div>`;
       else if (owned) { const va = p3bArmed('var:' + k);
-        vline += `<button type="button" data-varbuy="${k}" class="var-buy${va ? ' armed' : ''}" ${save.coins >= VARIANT_PRICE ? '' : 'disabled'}>${va ? '<small>Tap again</small>' : ''}${ico('coin', 13)} ${p3bNum(VARIANT_PRICE)} · ${V.short}</button>`; }
+        vrow = `<div class="ab-var"><button type="button" data-varbuy="${k}" class="var-buy${va ? ' armed' : ''}" ${save.coins >= VARIANT_PRICE ? '' : 'disabled'}>${va ? '<small>Tap again</small>' : ''}${ico('coin', 13)} ${p3bNum(VARIANT_PRICE)} · ${V.short}</button></div>`; }
     }
     let btn = '';
     if (owned) {
@@ -6549,7 +6549,7 @@ function p35RenderAbilities() {
         btn = `<button class="coincost${armed ? ' armed' : ''}" data-ablv="${k}" ${save.coins >= c ? '' : 'disabled'}>${armed ? '<small>Tap again</small>' : ''}<span class="ab-next">Lv ${L + 1}</span><span>${ico('coin', 13)} ${commas(c)}</span></button>`; }
     }
     return `<div class="shop-item sw-item ab-item${owned ? '' : ' locked-item'}" id="ab-${k}"><div class="ic">${ico(d.icon, 26)}</div>`
-      + `<div class="info"><h4>${d.name} ${status}</h4><p>${d.desc}</p><p class="qsub ab-stats">${how}</p>${vline}</div>${btn}</div>`;
+      + `<div class="info"><h4>${d.name} ${status}</h4><p>${d.desc}</p><p class="qsub ab-stats">${how}</p>${vline}</div>${btn}${vrow}</div>`;
   }).join('') + `<p class="pane-sub ab-foot">Damage shown at ×1: your run's damage bonus multiplies it, and fire rate shortens most cooldowns (up to ×1.4). Equip abilities in Loadout.</p>`;
   list.querySelectorAll('[data-ablv]').forEach(b => b.onclick = () => {
     const k = b.dataset.ablv;
