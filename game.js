@@ -6513,6 +6513,20 @@ function p35AbilStats(k, L) {                      // the numbers at level L, at
   }
   return '';
 }
+// release fix (review F10): the variant line with its live numbers at the ability's level L, at ×1 damage like p35AbilStats
+// (p3bVariantFire's formulas at formula level p35Fl, damage × p35DmgK); the old v2.1 texts said "per level" / "(2 + level)"
+function p35VarDesc(k, L) {
+  const fl = p35Fl(k, L), dk = p35DmgK(L), r = (x) => Math.round(x), V = P3_VARIANTS[k] || {};
+  switch (k) {
+    case 'tempest':     return `${Math.ceil(2 + fl)} chains · ${r((40 + fl * 18) * dk * 1.9)} damage each (×1.9); the first bolt seeks the toughest enemy in range.`;
+    case 'meteor':      return `Up to three smaller meteors, one per dense pack, 0.15 s apart: radius ${r((150 + fl * 22) * 0.6)} · ${r((120 + fl * 45) * dk * 0.45)} damage each.`;
+    case 'singularity': return `The hazard pushes enemies away (radius ${r(150 + fl * 22)}) and burns ${r((22 + fl * 8) * dk * 1.3 * 0.25 / 0.18)} a second (×1.3) for 2.2 s; no implosion.`;
+    case 'cryo':        return `Radius ${r((180 + fl * 26) * 0.65)} · freezes ${((1.6 + fl * 0.35) * 1.75).toFixed(1)} s · ${r((16 + fl * 7) * dk * 1.5)} damage. Bosses resist: 30% of the freeze, then 2 s immune.`;
+    case 'chrono':      return `Instead of slowing enemies, you get fire rate ×1.35 and move speed ×1.2 for ${(2.5 + fl * 0.5).toFixed(1)} s.`;
+    case 'annihilate':  return `Hits only the 12 toughest enemies on screen: ${r((90 + fl * 45) * dk * 3)} damage each (×3), every ${(p35AbilCd({ key: k, abil: L }, null) * 0.85).toFixed(1)} s.`;
+  }
+  return V.desc || '';                             // Insight Rush: no number of its own (the rush lasts as long as the standard one)
+}
 function p35BuyLevel(k) {
   if (!p35AbilUnlocked(k) || !p35Gate()) return false;
   const L = p35AbilLv(k); if (L >= P35_ABIL_MAX) return false;
@@ -6536,7 +6550,7 @@ function p35RenderAbilities() {
       : q ? `Finish the <b>${q.name}</b> lifetime mission — ${q.verb} ${fmt(q.steps[q.steps.length - 1].target)} ${q.unit}.` : 'Locked.';
     let vline = '', vrow = '';                      // release fix (review F05): the toggle / buy button gets its own full-width row (.ab-var)
     if (V) {
-      vline = `<p class="var-line${owned ? '' : ' dim'}"><b>Variant · ${V.name}:</b> ${V.desc}</p>`;
+      vline = `<p class="var-line${owned ? '' : ' dim'}"><b>Variant · ${V.name}:</b> ${p35VarDesc(k, L)}</p>`;
       if (has) vrow = `<div class="ab-var"><div class="var-tgl" role="group" aria-label="${d.name} behaviour"><button type="button" class="${on ? '' : 'on'}" data-var="${k}" data-v="0">Standard</button>`
         + `<button type="button" class="${on ? 'on' : ''}" data-var="${k}" data-v="1">${V.short}</button></div></div>`;
       else if (owned) { const va = p3bArmed('var:' + k);
@@ -6781,7 +6795,7 @@ function novaPhase35Exports() {
     give: p35Give, equip: (slot, k) => p35Equip(slot, k == null ? null : k), level: p35SetLevel,
     abil: () => (G.player && G.player.abil && G.state !== 'menu') ? G.player.abil
       : P35().abil.eq.slice(0, p35Slots()).filter(p35AbilUnlocked).map(k => ({ key: k, abil: p35AbilLv(k), level: p35Fl(k, p35AbilLv(k)) })),
-    abilCd: (k, L, fr) => p35AbilCd({ key: k, abil: L | 0 || 1 }, { fireRateMult: fr || 1 }), abilStats: p35AbilStats,
+    abilCd: (k, L, fr) => p35AbilCd({ key: k, abil: L | 0 || 1 }, { fireRateMult: fr || 1 }), abilStats: p35AbilStats, varDesc: p35VarDesc,
     openPick: p35OpenPick, renderAbilities: p35RenderAbilities, off: false,
     buyHp: p35BuyHp, renderHardpoints: p35RenderHardpoints, hp: () => Object.assign({}, P35().hp),
     showNotice: (force) => p35ShowNotice(!!force), noticeHtml: (n) => p35NoticeHtml(n || P35().notice || {}),

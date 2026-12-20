@@ -142,10 +142,14 @@ exhausted (late hands).
 
 - The 7 `P3_VARIANTS` become **ability variants**. The same ids, prices (40,000) and `save.varSel` toggles
   apply, and owners keep theirs. Today the toggle lives in the specials list. It moves to the ability's row
-  in Upgrades → Abilities (4.7), with the same `.var-tgl` markup.
+  in Upgrades → Abilities (4.7), with the same `.var-tgl` markup (on a full-width row of its own under the
+  ability row since the release fixes, section 20).
 - `p3bVariantFire` reads `w.level`, which is now the formula level `fl(L)`, so variant formulas keep their
-  meaning ("2.5 s + 0.5 s per level" for Haste Field means per formula level). Insight Rush's text changes:
-  "…drops an extra **XP shard** worth the victim's XP instead of bonus gold."
+  meaning ("2.5 s + 0.5 s per level" for Haste Field means per formula level). Since the release fixes
+  (section 20) the Upgrades row prints each variant's live numbers at the ability's level instead
+  (`p35VarDesc`, at ×1 damage like the standard line): e.g. Haste Field "for 3.0 s" at Lv 1 and "4.0 s" at
+  Lv 10, Forked Tempest "3 chains · 53 damage each (×1.9)" at Lv 1 and "6 chains · 157" at Lv 10. Insight
+  Rush's text changes: "…drops an extra **XP shard** worth the victim's XP instead of bonus gold."
 - Buying a variant still needs the ability unlocked (`setVariant` L5615 check unchanged).
 
 ### 4.4 Equip rules at run start
