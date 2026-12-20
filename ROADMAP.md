@@ -29,12 +29,12 @@ analytics.
 | 2026-12-13 | **Weapons are bound to ships** | Owning a ship adds its weapons to every ship's level-up pool. Vanguard brings Blaster, Nova Pulse and Aegis Shield, and each other ship brings its signature weapon. Saves from before 2.2 keep all 7 weapons. |
 | 2026-12-13 | **Every ship costs coins** | Specter costs 35,000 coins and Sovereign 80,000, tuned by the pacing model. No ship is ever sold for real money. |
 | 2026-12-13 | **Per-run caps and a build view** | Runs start with 4 weapon and 4 passive slots, raised to 6 + 6 by coin Hardpoints. Modules stay outside the caps, and full caps deal Overflow and Ability Tune cards. Pause shows the build and an evolution guide. Saves from before 2.2 keep 6 + 6. |
-| 2026-12-13 | **Gems phased out** | **No premium currency.** Every gem reward now pays coins, scaled to the player's run income. Balances convert at 1 gem = 120 coins, and gems spent on Specter or Sovereign are credited. Everything bought with gems stays owned. Real money buys only Ad-Free, the Supporter Pack, ×2 Coins and Fast Forward (simulated). |
+| 2026-12-13 | **Gems phased out** | **No premium currency.** Every gem reward now pays coins, scaled to the player's run income. Balances convert at 1 gem = 120 coins, and gems spent on Specter or Sovereign are credited. Everything bought with gems stays owned. Real money buys only Ad-Free, the Supporter Pack and Fast Forward (simulated); ×2 Coins left the Store on 2026-12-18. |
 | 2026-12-18 | **No coins are sold** | No coins are sold. ×2 Coins leaves the Store (owners keep it); ads no longer pay coins; the only rewarded ad is the revive. |
 | — | Kept unchanged | #1 boss every 10th wave · #3 gradual specials · #6 minimal mega-boss gems · #10 short opening range · #11 near-zero base knockback · #14 relic toggle · #16 gold rush / Midas · #18 tiered red dots · #20 v2.0 visuals and Sector Director |
 
-> **How #15 is implemented.** ×2 Coins is the only boost still sold, so it gets an on/off switch in Loadout,
-> like relics, and must be off for a clean run. Fast Forward does not affect clean, because faster is
+> **How #15 is implemented.** ×2 Coins is no longer sold, but owners keep it, so it keeps an on/off switch in
+> Loadout, like relics, and must be off for a clean run. Fast Forward does not affect clean, because faster is
 > harder, not stronger. Every ship is allowed.
 
 
@@ -265,7 +265,7 @@ spec).** A code review and a UX review of the tuned build found 4 major and 18 m
 
 **Exit tests:** fresh saves pass wave 10 in ≥ 75% of runs with 3 weapons; mid clears 70-90%; abilities ≤ 15%
 of kills each and ≤ 25% together; Midas ≤ +30% coins/min; a real decision every ≤ 90 s through wave 40 under
-the caps; the pacing model puts Specter at 4-7 h, Sovereign at 8-13 h and 40-52 unlocks in 20 h; every save
+the caps; the pacing model puts Specter at 4-7 h, Sovereign at 8-13 h and 45-56 unlocks in 20 h; every save
 fixture migrates exactly once with exact credits; no screen mentions gems (bot, `saves.js`, `shot.js`).
 
 ## Phase 4 — Breadth and cadence  `[ ]`  (~4-6 weeks after 3.5, then ongoing)
