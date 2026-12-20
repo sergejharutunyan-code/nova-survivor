@@ -327,7 +327,7 @@ Aegis Orbs also need Aegis Shield), and the evolution is offered in the next sec
 
 Five ships in the **Hangar**, each with its own starting weapon and stat trade-offs:
 Vanguard (free, balanced) · Reaper (800 🪙, glass cannon) · Bastion (2,500 🪙, tank) ·
-Specter (24,000 🪙, fast crit) · Sovereign (60,000 🪙, command flagship). Since Phase 3 each ship also
+Specter (35,000 🪙, fast crit) · Sovereign (80,000 🪙, command flagship). Since Phase 3 each ship also
 has a rule (see below), so the later ships are sidegrades, not upgrades.
 
 ### 🎚 Options over numbers (Phase 3)
@@ -537,12 +537,12 @@ Keep the grant inside the reward callback so closing the ad early grants nothing
 | Victory-screen safety bank | `expPendingRun()`, `expBankPending()`, `save.pendingRun` | the clear is committed like Collect at the next launch |
 | Escape / Android back | `closeTopSheet()`, `wireBackButton()` | topmost sheet first, then pause / resume |
 
-**Phase 3.5 knobs** (build identity; values as shipped, the tuner moves them within the spec's bands):
+**Phase 3.5 knobs** (build identity; tuned values: spec section 18, `tools/bot/README.md` "Phase 3.5 tuning"):
 
 | What | Where in `game.js` | Value |
 |------|-------|-------|
-| Abilities: cooldowns and formula level | `P35_ABIL` (`cd0`, `cd10`, `flMax`, `fr`), `p35AbilCd()` | Tempest 4.5 → 3.2 s, Meteor 6 → 4.2 s, Singularity 9 → 6.3 s, Cryo 7 → 5 s, Chrono 12 → 9 s, Annihilation 14 → 10 s, Midas 30 → 22 s (Lv 1 → Lv 10); fire rate shortens the `fr` ones by up to ×1.4; never under 0.5 s |
-| Abilities: damage | `P35_ABIL_DMG_K`, `p35DmgK()` | 0.6 × (0.6 at Lv 1 … 1.0 at Lv 10) of the old ultimate formula |
+| Abilities: cooldowns and formula level | `P35_ABIL` (`cd0`, `cd10`, `flMax`, `fr`), `p35AbilCd()` | Tempest 8.5 → 8 s, Meteor 13.2 → 9.25 s, Singularity 18 → 12.6 s, Cryo 8 → 6 s, Chrono 12 → 9 s, Annihilation 19 → 13.5 s, Midas 72 → 54 s (Lv 1 → Lv 10); formula level at Lv 10 (`flMax`): Tempest 3.5, Meteor 4.5, Singularity 5, Cryo 4, Chrono 3, Annihilation 5, Midas 1; fire rate shortens the `fr` ones by up to ×1.4; never under 0.5 s |
+| Abilities: damage | `P35_ABIL_DMG_K`, `p35DmgK()` | 0.8 × (0.6 at Lv 1 … 1.0 at Lv 10) of the old ultimate formula |
 | Abilities: levels | `p35AbilCost()`, `P35_ABIL_MAX` | Lv L → L+1 costs ⌊300 · 1.45^(L−1)⌋ coins (300 … 5,862; 18,219 per ability); Lv 1-10 |
 | Abilities: slots | `P35_SLOT_PRICE` (reads `P35_HP_PRICE.a`), `save.p35.hp.a` | 1 free; slot 2 6,000, slot 3 40,000 coins (Hardpoints) |
 | Hardpoints | `P35_HP_PRICE`, `save.p35.hp` (`w`, `p`, `a`, 0-2 each) | passive 1,500 / 12,000 · weapon 3,000 / 20,000 · ability 6,000 / 40,000 coins (82,500 in all; the tuner may move them ±50%) |
@@ -551,7 +551,7 @@ Keep the grant inside the reward callback so closing the ad early grants nothing
 | Reaper and Spare Hardpoint (B patches) | `SHIP_RULES.reaper.slotDelta`, `MODULES.hardpoint` | Reaper one weapon slot fewer (−1: 3 at base, 5 with both weapon tiers); Spare Hardpoint +1 weapon slot once per run (max the run's starting cap + 1), damage ×0.88, only while an unused weapon is left in the pool |
 | Overflow (late cards) | `P35B_OF_K`, `P35B_OF`, `P35B_LATE_W` | a maxed passive again at 0.5× its card (tuning 0.4-0.6), up to ⌈max / 2⌉ extra stacks: Amplify +9%, Rapid Fire +7%, Thrusters ×1.06, Reinforce +15 HP, Nanobots +0.4 HP/s, Targeting Array +10%, Knockback +0.15, Magnet ×1.225, Brilliance +10%, Adrenaline +4% fire / ×1.04 speed, Lethal Focus +17.5% crit damage (non-crits −2.5%); never Multishot, Precision, amplifiers or trade-off cards. Each late card (Overflow, Ability Tune) has draw weight 2 |
 | Ship-bound weapon pool | `P35_SHIP_WEAPONS`, `p35InPool()` | Vanguard: Blaster, Nova Pulse, Aegis Shield · Reaper: Scatter · Bastion: Orbs · Specter: Swarm · Sovereign: Rail Beam |
-| Ship prices | `SHIPS` (A14 patch in the Phase 3.5 region) | Reaper 800, Bastion 2,500, Specter 24,000, Sovereign 60,000 coins |
+| Ship prices | `SHIPS` (A14 patch in the Phase 3.5 region) | Reaper 800, Bastion 2,500, Specter 35,000, Sovereign 80,000 coins |
 | Purchase confirm threshold | `P35_ARM_MIN` | coin purchases of 5,000+ arm on the first tap |
 | Gem conversion (2.1 saves) | `P35_R`, `P35_GEM_SHIPS` | 1 gem = 120 coins (the tuner may raise it, never lower it); an owned Specter / Sovereign credits 800 / 1,500 gems |
 | Reward clocks pay coins | `p35Coins()`, `P35_GE_K`, `P35_GE_FLOOR` | gem-equivalents (ge) × max(8, 0.0125 × reference income), rounded to 10 (100 coins per ge at a reference of 8,000) |

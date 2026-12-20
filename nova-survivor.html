@@ -11573,8 +11573,8 @@ function p35ClaimAd(after) {                       // a rewarded ad (an instant 
   });
 }
 // ---- 6: every ship is priced in coins (A14). 2.1 sold the Specter and the Sovereign for gems only.
-Object.assign(SHIPS.specter, { cost: 24000, cur: 'coins' });
-Object.assign(SHIPS.sovereign, { cost: 60000, cur: 'coins' });
+Object.assign(SHIPS.specter, { cost: 35000, cur: 'coins' });     // tuned (12.5 knob 3; spec 24,000): pacing 12.4 Specter 4-7 h
+Object.assign(SHIPS.sovereign, { cost: 80000, cur: 'coins' });   // tuned (12.5 knob 3; spec 60,000): Sovereign 8-13 h
 const P35_ARM_MIN = 5000;                          // a purchase of 5,000+ coins arms on the first tap and buys on the second (6.1)
 
 // ---- 5: ship-bound weapons. Owning a ship adds its weapons to the level-up pool of every ship, account-wide;
@@ -11620,15 +11620,16 @@ function p35FeatHint(f, done) {                    // Board (4.6): Full Rack nee
 // An ability is a weapon-shaped object { key, abil: L, level: fl(L), _cd } handed to the existing uniqueFire, so every
 // formula and variant (p3bVariantFire) works unchanged; damage is scaled by dmgK through p.damageMult for the call.
 const P35_ABIL = {                                 // cd0 → cd10 s · flMax = formula level at Lv 10 · fr: fire rate shortens the cooldown (≤ ×1.4)
-  tempest:     { cd0: 4.5, cd10: 3.2, flMax: 5, fr: 1 },
-  meteor:      { cd0: 6,   cd10: 4.2, flMax: 5, fr: 1 },
-  singularity: { cd0: 9,   cd10: 6.3, flMax: 5, fr: 1 },
-  cryo:        { cd0: 7,   cd10: 5.0, flMax: 4, fr: 1 },
-  chrono:      { cd0: 12,  cd10: 9,   flMax: 3, fr: 0 },
-  annihilate:  { cd0: 14,  cd10: 10,  flMax: 5, fr: 1 },
-  goldrush:    { cd0: 30,  cd10: 22,  flMax: 1, fr: 0 },
+  // tuned (12.5 knobs 1-2; spec section 18 "Tuned values"): fewer, bigger casts at K 0.8 (spec: K 0.6, cooldowns about half these)
+  tempest:     { cd0: 8.5,  cd10: 8,    flMax: 3.5, fr: 1 },   // spec 4.5 → 3.2, flMax 5
+  meteor:      { cd0: 13.2, cd10: 9.25, flMax: 4.5, fr: 1 },   // spec 6 → 4.2, flMax 5 (solo Lv 10 kill share ≤ 15%)
+  singularity: { cd0: 18,   cd10: 12.6, flMax: 5,   fr: 1 },   // spec 9 → 6.3
+  cryo:        { cd0: 8,    cd10: 6,    flMax: 4,   fr: 1 },   // spec 7 → 5 (Lv 10 clear lift ≤ +12 pp)
+  chrono:      { cd0: 12,   cd10: 9,    flMax: 3,   fr: 0 },   // spec
+  annihilate:  { cd0: 19,   cd10: 13.5, flMax: 5,   fr: 1 },   // spec 14 → 10
+  goldrush:    { cd0: 72,   cd10: 54,   flMax: 1,   fr: 0 },   // spec 30 → 22. Midas: rush 7.5 s per 72 → 54 s (Lv 10 uptime 14%: ≤ +30% coins/min)
 };
-const P35_ABIL_DMG_K = 0.6;                        // main tuning knob (12.5): damage = today's formula × 0.6 × (0.6 at Lv 1 … 1.0 at Lv 10)
+const P35_ABIL_DMG_K = 0.8;                        // main tuning knob (12.5; spec 0.6): damage = today's formula × 0.8 × (0.6 at Lv 1 … 1.0 at Lv 10)
 const P35_ABIL_MAX = 10;
 const P35_TUNE = { dmg: 0.25, cd: 0.08, max: 3, chrono: 0.4, goldrush: 1.5 };   // Ability Tune per stack (late cards dealt by B, 7.4)
 const P35_HP_PRICE = { p: [1500, 12000], w: [3000, 20000], a: [6000, 40000] };   // Hardpoints tiers 1 / 2 in coins (7.2; tuner ±50%, 12.5)

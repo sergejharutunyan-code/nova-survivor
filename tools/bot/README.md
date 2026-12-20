@@ -198,15 +198,21 @@ node tools/bot/soak.js --waves 40 --ship specter --abil all                     
   of waves 1-30 at `late35`), and Midas Protocol: coins/min with it against without (≤ +30%) and the clear rate (no more than
   10 points lower). Check 9.1 of `--p3` is renamed "late ships (Specter, Sovereign) <= best early ship + 5 pp" (spec 6.2).
 - `pacing.js` runs the 12.4 model (header of the script): the clocks pay gem-equivalents in coins at the reference income,
-  40% of each loop's coins fund the next ship (price order), 25% / 30% go to options (Hardpoints first), the rest to meta and
-  ability levels. Its report adds ship times, Hardpoint times, ability levels at 10 h / 20 h, the R check (coins per ge stays
-  ≤ R = 120) and the 12.4 verdicts. The 3.5 library is re-recorded with the presets (about 160 runs, `CONC=3`):
+  25% of each loop's coins fund the next ship (price order; the spec's 40%, tuned as 12.5 knob 6, see "Phase 3.5 tuning"),
+  25% / 30% go to options (Hardpoints first), the rest to meta and ability levels. Its report adds ship times, Hardpoint
+  times, ability levels at 10 h / 20 h, the R check (coins per ge stays ≤ R = 120) and the 12.4 verdicts. The 3.5 library
+  is re-recorded with the presets plus `pace35x` cells between them (160 runs, the Phase 3 library's meta cells lv0/3/6/10/
+  15/20/25/30; without them a player between two presets plays the lower one's runs), `CONC=3`:
 
 ```sh
 CONC=3 node tools/bot/batch.js pace35  fresh35,early35 1,2,3,4 40 --ships vanguard,reaper,bastion
 CONC=3 node tools/bot/batch.js pace35  mid35,late35    1,2,3,4 40 --ships vanguard,reaper,bastion,specter,sovereign
 CONC=3 node tools/bot/batch.js pace35r mid35,late35    1,2     40 --ships vanguard,bastion --rungs 1,2,3,4
-node tools/bot/pacing.js                                        # --lib pace35,pace35r by default; --lib pace,pacer reads the Phase 3 library
+CONC=3 node tools/bot/batch.js pace35x lv3  1,2,3,4 40 --ships vanguard,reaper,bastion
+CONC=3 node tools/bot/batch.js pace35x lv10 1,2,3,4 40 --ships vanguard,reaper,bastion --fleet vanguard,reaper --hp 1,1,0 --abil tempest:3
+CONC=3 node tools/bot/batch.js pace35x lv20 1,2,3,4 40 --ships vanguard,reaper,bastion,specter,sovereign --fleet vanguard,reaper,bastion,specter --hp 2,2,1 --abil tempest:6,chrono:4
+CONC=3 node tools/bot/batch.js pace35x lv30 1,2,3,4 40 --ships vanguard,reaper,bastion,specter,sovereign --fleet vanguard,reaper,bastion,specter,sovereign --hp 2,2,2 --abil meteor:9,tempest:9,chrono:7
+node tools/bot/pacing.js            # --lib pace35,pace35r,pace35x by default (--lib pace35,pace35r: the spec's 96 runs; --lib pace,pacer: the Phase 3 library)
 ```
 
 - `saves.js` (spec 13.1) migrates every fixture once (gems × 120 into coins, gem-bought ships credited, the backup key, the
@@ -1023,3 +1029,216 @@ weapon slots, is a redesign and is not built.
 | `dpsbench.js`, `--ults`, `--ults --dm 3.08 --fr 2.15 --ms 3` | PASS (1/60 vs 1/120 within 8%), no page errors |
 | `python3 build-standalone.py` → `nova-survivor.html` over `file://`, every other request aborted | boots at 360×640 and 1280×800 (fonts inlined), a run starts and plays; 0 requests aborted, 0 errors |
 | the bot runs above (about 1,860) | 0 console errors |
+
+## Phase 3.5 tuning
+
+Spec `docs/phase35-build-identity.md`, 12.1-12.5. The tuned values and the reasons for them are in its section 18.
+
+- **Baseline:** 8ada8cb, the two builders' finished build.
+- **Tuned build:** three rounds:
+  - round 1 (a1cbd53): `ABIL_DMG_K` and cooldowns;
+  - round 2 (b4c39f2): Tempest, Meteor, Cryo and the ship prices;
+  - round 3 (60cd71d): the pacing model's ship fund, 25%.
+- **Sample sizes:** every 12.1 profile at the spec's n:
+  - 5 ships × 8 seeds
+  - `fresh35`: Vanguard × 40 seeds
+  - `early35`: Vanguard and Reaper × 20 seeds
+  - Threat 10: 5 ships × 4 seeds
+- **Intervals:** clear rates carry a Wilson 95% interval. Kill shares and ratios carry a bootstrap 95% interval over runs.
+- **Pairing:** runs are deterministic per seed, ship and build, so "before → after" pairs the same (seed, ship).
+- **Reused runs:** profiles that no round-2 knob reaches keep their round-1 runs: `fresh35`, `solo:none`, Midas, Chrono,
+  Singularity, Annihilation and Horde. 15 of 15 re-runs on the final build matched them exactly (kills by source, coins,
+  last wave, game time).
+
+```sh
+# every 12.2 band and 12.3 gate (tags t2, t2r Threat 10; t1 / t1h for the arms round 2 does not touch), CONC=3
+# (4 CPUs: never more than 3 bot browsers)
+SH=vanguard,reaper,bastion,specter,sovereign; S8=1,2,3,4,5,6,7,8
+CONC=3 node tools/bot/batch.js t2 mid35,late35,vet35,strong35 $S8 40 --ships $SH
+CONC=3 node tools/bot/batch.js t2 fresh35 $(seq -s, 1 40) 40
+CONC=3 node tools/bot/batch.js t2 early35 $(seq -s, 1 20) 40 --ships vanguard,reaper
+CONC=3 node tools/bot/batch.js t2r strong35 1,2,3,4 40 --ships $SH --rungs 10
+CONC=3 node tools/bot/batch.js t2 solo:none,solo:goldrush:10,solo:chrono:10,solo:cryo:10,solo:tempest:10,solo:meteor:10,solo:singularity:10,solo:annihilate:10 $S8 40 --ships $SH
+CONC=3 node tools/bot/batch.js t2h solo:none,solo:goldrush:10 $S8 40 --ships $SH --mutator horde
+node tools/bot/analyze.js t2 mid35,late35,strong35,vet35 --abil --summary     # kill shares, late scaling, 8.2a / 8.2b with abilities
+node tools/bot/analyze.js t2 solo:none,solo:goldrush:10 --abil --summary      # Midas: coins/min and clear against no ability
+node tools/bot/analyze.js t2 mid35,early35,late35,vet35 --late --summary      # caps, late hands, rec.ex
+node tools/bot/analyze.js t2 fresh35,early35,mid35,late35,strong35,vet35 --p2 --summary   # 8.1 cadence, 8.4
+# 12.4: the 160-run library on the build under test, then the model (pace35x cells: see Phase 3.5 · A above)
+node tools/bot/pacing.js                                    # --lib pace35,pace35r,pace35x; --lib pace35,pace35r = the 96-run spec set
+```
+
+New in the tools:
+- `--profile solo:none`: the solo base with no ability. It is the "without" arm of the Midas, Chrono and Cryo gates.
+- `--wpnFill five|cap`: below.
+- `analyze.js --abil` prints 8.2a / 8.2b with the abilities in the denominator, as 12.3 reads them.
+- `pacing.js` reads the 160-run library by default (`pace35x` cells), and its ship fund is 25%.
+
+**The bot's 6th weapon (`--wpnFill`).** The bot values a new weapon at 12 once it holds 5 weapons (the Phase 2 rule). A
+cap-6 run therefore seldom fills slot 6. Setting `--wpnFill cap` (a new weapon scores 48-53 while any slot is free) fills
+it, and the bot gets weaker, not stronger: ~50 level-ups spread over 6 weapons reach fewer max levels.
+
+| profile | 5-weapon rule | fill to cap | paired |
+|---|---|---|---|
+| `late35` | 40/40 | 40/40; weapon Lv 5.57 → 5.10 | 0 pp |
+| `vet35` | 85% | 73% | −12.5 pp [−32.5, +2.5] |
+| `strong35` Threat 10 | 75% | 60% | −15 pp [−40, +10] |
+
+So `five` stays the default, and the Phase 3 references were measured with it. One owner note follows from this: weapon
+slot 6 (W2, 20,000 coins) adds nothing at the bot's play.
+
+### Before → after: 12.2 bands (spec n)
+
+| profile (n) | band | before (8ada8cb) | after (b4c39f2) | verdict |
+|---|---|---|---|---|
+| `fresh35` (Vanguard × 40) | past w10 ≥ 75%, median end wave ≥ 14 | 88% [74-95], w16 | 88% [74-95], w16 (no abilities: identical runs) | PASS |
+| `early35` (V, R × 20) | 20-50% | 57% [42-71] | **38% [24-53]** (80 runs: 41% [31-52]) | PASS |
+| `mid35` (5 × 8) | 70-90%, 12-16 min | 93% [80-97], 14.3 min | **88% [74-95]**, 14.2 min (80 runs: 91% [83-96]) | PASS |
+| `late35` | 85-100% | 100% [91-100] | 100% [91-100] | PASS |
+| `strong35` rung 0 | 100% | 100% [91-100] | 100% [91-100] | PASS |
+| `strong35` Threat 10 (5 × 4) | 5-40% | 75% [53-89] | **50% [30-70]** (no abilities: 45% [26-66]) | FAIL (floor) |
+| `vet35` | 73-89% | 85% [71-93] | 90% [77-96] (80 runs: **88% [78-93]**; no ability 85%) | FAIL by one run at n = 40 |
+| `mid35` ship spread | best − worst ≤ 25 pp | 13 pp | 50 pp (Sovereign 4/8; over 32 seeds 72%) | FAIL |
+| `mid35` paid ships | Specter / Sovereign ≤ best V/R/B + 5 | 88 / 88 vs 100 | 88 / 50 vs 100 | PASS |
+
+### Before → after: 12.3 gates
+
+| gate | before | after | verdict |
+|---|---|---|---|
+| 8.2a top pooled source at `mid35` (abilities counted) ≤ 40% | Nova 28% | Blaster 26% | PASS |
+| solo Lv 10 kill share ≤ 15% each | Tempest 14.4, **Meteor 22.5**, **Singularity 18.7**, Annihilation 11.2, Cryo 3, Chrono 0, Midas 0 | Tempest 6.2, Meteor 14.5 [13.8-15.3], Singularity 12.6, Annihilation 11.0, Cryo 3.2, Chrono 0, Midas 0 | PASS |
+| all equipped at `late35` 5-25% | 23.8% | 13.8% [13.0-14.6] | PASS |
+| all equipped at `strong35` ≤ 25% | **31.9%** | 22.2% [20.4-24.1] | PASS |
+| 8.2b at `mid35`: Nova / Orbs / Rail Beam ≥ 0.6 × max(Blaster, Missile) | 28.5 / 24.0 / 33.6 vs 23.8 | 28.2 / **26.5** / 42.3 vs 26.7 (80 runs: 28.0 / 27.8 / 40.2 vs 25.1) | Orbs −0.2 at n = 40; PASS at 80 |
+| Midas Lv 10: coins/min ≤ +30%, clear ≥ without − 10 | **+64%**, ±0 | +26%, −5 | PASS |
+| Midas Lv 10 under Horde | **+59%**, −7.5 | +23%, ±0 | PASS |
+| Chrono Lv 10 clear lift ≤ +12 pp | +10 | +10 | PASS |
+| Cryo Lv 10 clear lift ≤ +12 pp | +10 (round 1: **+12.5**) | +5.0 | PASS |
+| `late35` ratio (share w31-40 ≥ 0.7 × share w1-30) | **0.65** [0.60-0.70] | **0.63** [0.58-0.68] | FAIL |
+| 8.1: max gap ≤ 90 s in ≥ 80% of the w40 runs, per profile and the Reaper alone; median ≤ 45 s | `early35` **78%** (Reaper 69%); every other profile 100%; medians 14-15 s | `early35` **67%** (Reaper 70%; 80 runs 73%); every other profile 100%; medians 13.8-15.1 s | FAIL `early35` |
+| late hands at `mid35`: filler ≤ 10%, median rec.ex ≥ 38 | 0%, never (5 of 40 ran out) | 0%, never (2 of 40) | PASS |
+| 8.4 Banish / Lock ≥ 90% | every profile but `fresh35` (98% / 83%) | the same (`fresh35` identical runs) | no regression |
+
+### Before → after: 12.4 pacing (`pacing.js`, 10 players, 20 h; the 160-run library, the spec's 96-run set in brackets)
+
+The library is re-recorded on each build with the commands in "Phase 3.5 · A" above (the 13.3 commands plus the
+`pace35x` cells).
+- **Before:** the library on 8ada8cb, ship fund 40%, Specter 24,000, Sovereign 60,000.
+- **After:** the library on b4c39f2, ship fund 25%, Specter 35,000, Sovereign 80,000.
+
+| check | band | before | after | verdict |
+|---|---|---|---|---|
+| counted unlocks at 20 h | 40-52 | 54 [53] | 54 [53] | FAIL |
+| first unlock | ≤ 30 min | 8.8 min [8.8] | 8.8 min [8.8] | PASS |
+| unlocks in the first hour | ≥ 2 | 9 [7.5] | 14.5 [8] | PASS |
+| median gap | ≤ 40 min | 16.3 min [16.4] | 16.5 min [16] | PASS |
+| longest gap | ≤ 150 min | 104 min [104.6] | 119 min [118.6] | PASS |
+| Board feats at 20 h | 12-19 | 21 [21] | 21 [21]; all but Ghost Protocol by 10.1 h | FAIL |
+| kinds reached | 8 of 8 | 8 [8] | 8 [8] | PASS |
+| Reaper | ≤ 2 h | 0.5 h [0.5] | 0.7 h [0.6] | PASS |
+| Bastion | ≤ 3.5 h | 1.1 h [1.5] | 1.0 h [1.1] | PASS |
+| Specter | 4-7 h | **2.9 h** [4.0] | 4.3 h [4.7] | PASS |
+| Sovereign | 8-13 h | **6.5 h** [8.1] | 9.8 h [10.6] | PASS |
+| players with all 5 ships by 13 h | ≥ 8 of 10 | 10 [10] | 10 [10] | PASS |
+| Hardpoints P1 / W1 / A1 / P2 / W2 / A2 | ≤ 2.5 / 4 / 5 / 6 / 8 / 10 h | 1.1 / 1.4 / 2.2 / 3.3 / 5.5 / 8.5 h [A2 **10.1**] | 1.0 / 1.3 / 1.8 / 2.9 / 4.7 / 7.7 h [A2 8.4] | PASS |
+| equipped ability level at 10 h | ≥ 4 | 9 [8.15] | 10 [9.3] | PASS |
+| equipped ability level at 20 h | ≥ 7 | 10 [10] | 10 [10] | PASS |
+| R check: coins per ge over 20 h | ≤ R = 120 | 82.1 [67.6] | 88.9 [81.6] | PASS; R stays 120 |
+
+Which ship fund the final library needs:
+- **30%:** Specter 3.7 h. The final build's `early35` library cell cleared 6 of 12 runs, against 4 of 12 on 8ada8cb, so
+  early income is higher.
+- **40%:** even a 45,000-coin Specter lands at 3.8 h.
+- **25% (shipped):** Specter 4.3 h, Sovereign 9.8 h.
+- **20%:** Specter 5.3 h, Sovereign 11.5 h.
+
+```sh
+node tools/bot/pacing.js                                   # the 160-run library, ship fund 25%
+node tools/bot/pacing.js --lib pace35,pace35r              # the spec's 96 runs
+node tools/bot/pacing.js --shipFund 0.40 --price specter=45000   # a what-if
+```
+
+### What was tried (scratch copies; n = 20 = seeds 1-4 × 5 ships unless stated)
+
+**K alone (knob 1).** K is not enough. At the range floor 0.4, solo Meteor only reaches its 15% cap (15.0% [14.0-15.9])
+and `strong35` stays over 25% (25.3%), while the `late35` ratio falls to 0.57: a lower K cuts the late kills first,
+because the hits stop killing tanky enemies.
+
+| K | solo Meteor / Singularity / Tempest / Annihilation | `strong35` all equipped | `late35` all equipped, ratio | `early35` (n = 40) |
+|---|---|---|---|---|
+| 0.6 (spec) | 22.1 / 19.1 / 14.3 / 11.4 | 32.4% | 22.7%, 0.69 | 57% |
+| 0.45 | 17.9 / 15.7 / 12.0 / 9.3 | 27.2% | 19.4%, 0.60 | 23% |
+| 0.40 | 15.0 / 13.2 / 10.7 / 8.2 | 25.3% | 17.3%, 0.57 | 30% |
+
+**Fewer casts at K 0.55-0.6** (e2, knob 2; cooldowns × 1.3-1.9). Every set passes the solo caps (Meteor 14.3%,
+Singularity 14.7%) and brings `early35` into band (35-45%), but `strong35` stays at 25.5% and the `late35` ratio drops to
+0.52-0.55. In the early waves Meteor's kills are limited by crowd density, so fewer casts land on denser crowds. In the
+late waves its kills are limited by casts and damage.
+
+**Fewer, bigger casts** (K 0.8 with cooldowns about doubled: e3). This family keeps the ratio and passes every share cap.
+
+| set (K 0.8) | `late35` share, ratio | `strong35` | solo Tempest / Meteor / Singularity |
+|---|---|---|---|
+| e3b: Tempest 8.5/8 fl 3.5, Singularity 16/11.2 | 14.6%, 0.65 | 25.2% | 6.3 / 14.8 / 13.5 |
+| e3d: Tempest 9.5/9 fl 5, Singularity 18/12.6 | 16.8%, 0.67 | 23.8% | 7.4 / - / - |
+
+- Round 1 shipped e3d.
+- Round 2 went back to e3b's Tempest. Under e3d, `mid35` lost Nova Pulse kills (8.2b Nova 21% at n = 40), probably
+  because fewer chain hits leave fewer enemies for Nova to finish.
+- Round 2 also set Meteor `flMax` to 4.5. Lengthening the cooldown instead (cd10 9.25 → 9.75) raised the solo share to
+  15.5%, because each cast lands on a denser crowd.
+
+**Why the `late35` ratio stays near 0.65** (kill shares per 5-wave bucket):
+- **Tempest:** 18% of the kills in w1-20 and 5-7% from w26 at every setting tried. Its Lv 8 chain hit stops one-shotting
+  grunts at about w21 (grunt HP 15 at w1, 180 at w20, 405 at w35; the run's damage multiplier 2.5 → 3.6).
+- **Fire rate (D17):** fire rate moves the `fr` divider only 1.25 → 1.39 over the run.
+- **Ability Tune:** never dealt before w40 at `late35` (the W2 / P2 slots keep the regular pool open).
+- **What-ifs** on the round-1 build:
+  - One Tune stack per equipped ability at w31, w34 and w37: ratio 1.22 [1.14-1.31], share 21.5%.
+  - One stack at w31 only: 0.87 [0.82-0.92], share 18.6%.
+
+**Support abilities** (n = 40, paired against `solo:none`):
+
+| change | Lv 10 coins/min | clear rate | Horde |
+|---|---|---|---|
+| Midas 30/22 → 72/54 s (uptime 34% → 14%) | +64% → +26% | −5 | +59% → +23%, clear ±0 |
+
+| change | Lv 10 clear lift |
+|---|---|
+| Cryo 7/5 s at K 0.8 | +12.5 |
+| Cryo 9/6.5 s | +2.5 |
+| Cryo 8/6 s (shipped) | +5.0 |
+| Chrono (unchanged) | +10 |
+
+**Pacing what-ifs** (the 160-run library on 8ada8cb):
+- Specter at 35,000 (the top of the range) with the 40% fund: 3.6 h.
+- The same price with a 35% fund: 4.0 h; with a 30% fund: 4.2 h.
+- Hardpoints +50%: A2 > 10 h, and unlocks at 20 h still 53.
+- Ability levels at 500 · 1.55: 6.65 at 10 h, nothing else moves.
+- GE_K 0.009 (−28% clock coins): Specter 3.6 h, no change.
+
+### Not met, and why (details and recommendations: spec section 18.3)
+
+| check | after | why the 12.5 knobs can't reach it | recommendation |
+|---|---|---|---|
+| `late35` ratio ≥ 0.7 | 0.63 | Tempest's chain hit stops killing grunts at about w21, and Ability Tune (D17) is never dealt before w40 at `late35` | deal Tune from w31: one stack per equipped ability at w31 gives 0.87, at w31/34/37 1.22 |
+| `strong35` Threat 10 5-40% | 50% | the no-ability floor is 45%, and the ladder is fixed | band about 30-60%, or a harder rung 10 |
+| `early35` cadence ≥ 80% | 67% (Reaper 70%) | Reaper hands at w25-39 are stat-only while the regular pool fills them; Overflow is a stat card too | 7.4: a one-category hand swaps a card for a late card of another category |
+| `mid35` spread ≤ 25 pp | 50 pp | the Sovereign's rule (72% over 32 seeds in every build); n = 8 per ship | Sovereign rule review; read at n ≥ 24 per ship |
+| `vet35` 73-89% | 90% (80 runs: 88%) | no-ability floor 85%: the band's top is one run above it | read at n = 80 |
+| 8.2b Orbs at n = 40 | 26.5 vs bar 26.7 | the bar rests on 8 Missile runs; at n = 80 it passes (27.8 vs 25.1) | read at n = 80 |
+| unlocks 40-52 / feats 12-19 at 20 h | 54 / 21 | every feat but Ghost Protocol by 10 h; no in-range price keeps 3 items locked at 20 h | bands to the content (45-56 / 15-21), or higher Board tier thresholds |
+
+### Verification (final build b4c39f2)
+
+| check | result |
+|---|---|
+| `saves.js` | every fixture PASS (old saves, `sup`, `fresh`, B actions, failure injection, downgrade) |
+| `tools/shot.js` phone / phone360 / landscape / desktop | 0 errors, every layout and gem text check passes; the Hangar arms the Specter at "Tap again · 35,000" (the p35a fixture now holds 36,000 coins) and lists the Sovereign at 80,000 |
+| `dailies.js` | PASS, 30 days × 4 saves |
+| `dpsbench.js` | PASS (1/60 vs 1/120 within 8% for every build), no page errors |
+| `soak.js --waves 40 --abil all --purity`, 5 ships | PASS, 0 errors, purity PASS; max alive 97-202 (cap 200, headroom 5) |
+| `soak.js --ship reaper --waves 40 --nofiller 35 --hp 0,1,0 --abil tempest:2` | PASS: no filler hand before w35, 0 errors |
+| `soak.js --waves 60 --rung 10 --abil all` | PASS to w60, 0 errors, max alive 203 (≤ 205) |
+| `python3 build-standalone.py` → `nova-survivor.html` over `file://`, every other request aborted | boots at 360×640 and 1280×800 (fonts inlined), Specter 35,000 / Sovereign 80,000, Tempest Lv 10 cooldown 8 s, a run starts and plays; 0 requests aborted, 0 errors |
+| the bot runs behind these tables (about 4,000, baseline and scratch copies included) | 0 page errors |

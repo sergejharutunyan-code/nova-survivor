@@ -1423,3 +1423,138 @@ Phase 0 has no open items. Every other unfinished line, open note and owner-only
 | 18 | USD list prices | **Ad-Free 3.99, Supporter 4.99 (0.99 upgrade), ×2 Coins 2.99, Fast Forward Pack 2.99** | — |
 | 19 | The 2.1 downgrade loop | **accepted** (logged, tiny) | keep a `gems: 0` tombstone in the save |
 | 20 | Phase 4 follow-ups | the weekly's fixed loadout (5 + 5 caps, a lent ability of the week at Lv 5), the Corsair coin price, the store SKUs above | settled in the Phase 4 spec's second pass |
+
+---
+
+## 18. Tuned values (tuner addendum)
+
+The body above is the spec as written before tuning, and it stays the design record. This section lists what the
+tuner changed (spec value → tuned value, and why) and what the 12.5 knobs could not reach. The measurements, the
+commands and the full before/after tables are in `tools/bot/README.md`, "Phase 3.5 tuning". The baseline is 8ada8cb
+(both builders' finished build). The tuning took three rounds:
+- round 1 (a1cbd53) and round 2 (b4c39f2) change the game;
+- round 3 (60cd71d) changes only the pacing model.
+
+Bot runs are deterministic per seed, ship and build. Every clear rate is at the 12.1 sample size with a Wilson 95%
+interval, and every kill share and ratio has a bootstrap 95% interval over runs.
+
+### 18.1 Knobs changed
+
+| Knob (12.5 order) | Spec | Tuned | Why |
+|---|---|---|---|
+| 1 · `ABIL_DMG_K` | 0.6 | **0.8** | K alone cannot pass: at the range floor 0.4, solo Meteor only reaches its 15% cap (15.0%) and `strong35` stays over 25% (25.3%). Every cut of K or of casts lost the late waves first, because the hits stop killing tanky enemies: the late-scaling ratio went 0.69 → 0.57 from K 0.6 to 0.4 (n = 20). Fewer, bigger casts (K 0.8, the top of the range, with longer cooldowns) pass every share cap and keep the ratio where it was (0.65 → 0.63 [0.58-0.68] at n = 40; see 18.3). |
+| 2 · Tempest `cd0 → cd10`, `flMax` | 4.5 → 3.2 s, 5 | **8.5 → 8 s, 3.5** | Tempest Lv 2 carried `early35` (57%, band 20-50%; 20% with no ability), and at Lv 10 it was the largest part of `strong35`'s 31.9% (cap 25%). Round 1 tried 9.5 → 9 s at `flMax` 5. Under it Nova Pulse's `mid35` kill share fell below the 8.2b bar (21% against 26% at n = 40; 24.1% against 24.2% at n = 80), probably because fewer chain hits leave fewer enemies for Nova to finish. At 8.5 → 8 s and 3.5, Nova is back at 28% (n = 40 and n = 80). |
+| 2 · Meteor Strike | 6 → 4.2 s, `flMax` 5 | **13.2 → 9.25 s, 4.5** | Solo Lv 10 kill share 22.5% (cap 15%). Longer cooldowns alone stop at about 15%, because each cast lands on a denser crowd (9.75 s gave 15.5%). `flMax` 4.5 trims the radius 260 → 249 and the damage formula 345 → 322.5: 14.5% [13.8-15.3]. |
+| 2 · Singularity | 9 → 6.3 s | **18 → 12.6 s** | Solo Lv 10 share 18.7% (cap 15%), and room under `strong35`'s 25% cap (Meteor + Tempest + Singularity at Lv 10 took 31.9%). |
+| 2 · Annihilation | 14 → 10 s | **19 → 13.5 s** | Keeps its damage per second at K 0.8 (solo 11.2% → 11.0%). |
+| 2 · Cryo Nova | 7 → 5 s | **8 → 6 s** | K 0.8 raised its damage × 1.33, and the Lv 10 clear lift went from +10 to +12.5 pp (cap +12). At 8 → 6 s: +5.0 pp [−10, +20], 3.2% of the kills. |
+| 2 · Midas Protocol | 30 → 22 s | **72 → 54 s** (rush 7.5 s) | +64% coins/min at Lv 10 (cap +30%). The effect is linear in rush uptime: 34% → 14% gives +26% (Horde +23%), and the clear rate stays within 10 points (−5; Horde ±0). Owner confirmation 16's "30 → 22 s" becomes 72 → 54 s, the same rule with a cap it can meet. |
+| 3 · Specter price | 24,000 | **35,000** coins | 12.4 Specter 4-7 h: 2.9 h at 24,000 (baseline library, 40% fund). The top of the tuner range is needed even with a lower fund (row 6). |
+| 3 · Sovereign price | 60,000 | **80,000** coins | 12.4 Sovereign 8-13 h: 6.5 h at 60,000 (baseline library, 40% fund); 9.8 h at 80,000 (final library, 25% fund). |
+| 6 · ship-fund share (model only) | 40% | **25%** | The last knob, and it lives only in `pacing.js`; the game is not changed by it. On the 160-run library the 40% fund puts the Specter at 3.8 h even at 45,000 coins, and at 30% it needs 40,000-45,000, above the range. At 25%: Specter **4.3 h**, Sovereign **9.8 h** (96-run spec set: 4.7 / 10.6 h). |
+
+Per cast at Lv 10 (× the run's damage):
+- Tempest: 14 chains × 78 every 3.2 s → 11 × 82 every 8 s.
+- Meteor: radius 260, 207 every 4.2 s → radius 249, 258 every 9.25 s.
+- Singularity: implodes for 112 every 6.3 s → 149 every 12.6 s.
+- Annihilation: 189 every 10 s → 252 every 13.5 s.
+- Cryo: 26 every 5 s → 35 every 6 s, freeze unchanged (3.0 s).
+
+Damage per second against the spec values, at Lv 1 / Lv 10:
+- Tempest × 0.71 / × 0.33
+- Meteor × 0.61 / × 0.57
+- Singularity × 0.67 / × 0.67
+- Annihilation × 0.98 / × 0.99
+- Cryo × 1.17 / × 1.11 (freeze uptime × 0.88 / × 0.83)
+
+Fire rate still shortens the `fr` cooldowns by up to × 1.4. The tooltips (`p35AbilStats`) read the constants, so the text
+follows. Ship purchase credits for 2.1 saves are unchanged (full: 96,000 / 180,000 coins, independent of the price),
+and a gem balance that bought a ship at 800 / 1,500 gems still buys it (96,000 ≥ 35,000; 180,000 ≥ 80,000).
+
+### 18.2 Knobs kept, and why
+
+- **Hardpoint prices** (1,500 / 12,000 · 3,000 / 20,000 · 6,000 / 40,000): every Hardpoint time is in band (P1 1.0,
+  W1 1.3, A1 1.8, P2 2.9, W2 4.7, A2 7.7 h). Raising them by 50% pushes A2 past 10 h, and not one unlock leaves the
+  20 h count.
+- **Ability level cost** (300 · 1.45^(L−1)): 500 · 1.55 changes nothing but the levels (6.65 at 10 h, still ≥ 4). No band
+  needs it.
+- **Overflow** (0.5×, ⌈max / 2⌉ stacks) and **Ability Tune** (+25% / −8%): late cards come only once the regular pool is
+  exhausted. Before w40 that never happens at `late35`, `strong35` (rung 0 and 10) or `vet35`, and it happens in 2 of 40
+  `mid35` runs, so these values cannot move a band. The cadence misses sit in hands that the regular pool still fills
+  (18.3).
+- **`GE_K`, `GE_FLOOR`, the ref clamp, R**: the clocks are about 15% of a player's coins. GE_K 0.0125 → 0.009 moved no ship
+  or Hardpoint time. The R check passes (88.9 coins per ge on the 160-run library and 81.6 on the 96-run set, both
+  ≤ R = 120), so R stays 120.
+- **Chrono Field** (12 → 9 s): its Lv 10 lift is +10 pp (cap +12).
+
+### 18.3 Not met with the 12.5 knobs (owner / spec decisions)
+
+Each item lists the evidence, why the 12.5 knobs cannot reach it, and a recommendation. Nothing listed as fixed in 12.5
+was changed.
+
+1. **`late35` late-scaling ratio** (gate ≥ 0.7):
+   - **Evidence.** 0.65 [0.60-0.70] before, **0.63 [0.58-0.68]** after. Ten K / cooldown / `flMax` sets gave 0.52-0.69
+     (n = 20-40), none of them above the baseline.
+     - Tempest's chain hit stops killing grunts at about w21 (grunt HP 180 at w20, 405 at w35). From w26 its share is
+       about 5% whatever the knobs.
+     - Meteor holds its share: its own ratio is about 0.9.
+   - **Why the knobs can't reach it.** The spec's late lever (D17, Ability Tune) never reaches the player before w40 at
+     `late35`, because 7.4 deals late cards only once the regular pool is exhausted.
+   - **What-ifs** on a scratch copy:
+     - One Tune stack per equipped ability at w31, w34 and w37: ratio **1.22** [1.14-1.31], share 21.5% (cap 25%).
+     - One stack at w31 only: **0.87** [0.82-0.92], share 18.6%.
+   - **Recommendation:** deal one Ability Tune per equipped ability from w31 (a 7.4 rule), or accept 0.6 as the gate.
+2. **`strong35` at Threat 10** (band 5-40%, n = 20):
+   - **Evidence.** 75% [53-89] before, **50% [30-70]** after. The same pilots with no ability clear **45%** [26-66]. The
+     band sits below the no-ability floor, so the abilities would have to be a net loss to reach it.
+   - **Why the knobs can't reach it.** The ladder and the enemies are fixed this phase.
+   - **Recommendation** (owner): move the band to about 30-60%, or make rung 10 harder in the 4.x ladder pass.
+3. **`early35` decision cadence** (8.1: max gap ≤ 90 s in ≥ 80% of the runs that reach w40, per profile and for the Reaper
+   alone):
+   - **Evidence.** 78% before (Reaper 69%), **67%** after (Reaper 70%; 80 runs: 73%).
+     - Every gap over 90 s is a Reaper run between w25 and w39.
+     - Its weapon cap is 3 (4 + 4 base caps, Reaper −1) and all three weapons are maxed.
+     - Its hands hold only passive cards, which the regular pool can still fill. That is one category, so not a decision
+       by the 8.1 metric.
+   - **Why the knobs can't reach it.** Overflow is itself a stat card, and late cards (Overflow, Tune) are not dealt while
+     the regular pool fills the hand.
+   - **Recommendation** (7.4): a hand whose cards are all one category swaps one card for a late card of another category,
+     Ability Tune when an ability is equipped. The alternative is a Reaper weapon cap of 4 below the first weapon
+     Hardpoint, which is an owner decision because it touches the base caps and a ship rule.
+4. **`mid35` ship spread** (best − worst ≤ 25 pp):
+   - **Evidence.** 13 pp before, **50 pp** after (n = 8 per ship: Sovereign 4/8). Over 32 seeds the Sovereign clears
+     78% (baseline), 72% (round 1) and 72% (round 2), against 100% for the Bastion and the Reaper in every build.
+     - The gap comes from the Sovereign's rule (Decree: 4 cards, but no base Reroll or Skip, coin rerolls at double
+       cost, no fire-rate or XP bonus), not from the abilities.
+     - At n = 8 per ship the gate also swings by two runs.
+     - The paid-ship check (Specter / Sovereign ≤ best early ship + 5) passes.
+   - **Why the knobs can't reach it.** Ship rules are not a 12.5 knob.
+   - **Recommendation** (owner): review the Sovereign rule (for example, give back the base Skip), and read the spread at
+     n ≥ 24 per ship.
+5. **`vet35`** (band 73-89%):
+   - **Evidence.** 85% before, **90% [77-96]** after.
+     - With no ability the same profile clears 85% [71-93], so its one ability (Tempest Lv 1) can only add 0-5 points.
+     - The band's top is one run above the floor.
+     - Over 80 runs (seeds 1-16): **88% [78-93]**, in band.
+   - **Recommendation** (spec): read vet35 at n = 80, or widen the band to 75-92%.
+6. **Counted unlocks and Board feats at 20 h** (40-52 and 12-19):
+   - **Evidence.** **54** and **21** after (54 / 21 before).
+     - A 3.5 player completes every Board feat but Ghost Protocol (t4_specter) by about 10 h (the Sovereign feat comes
+       last, at 10.1 h).
+     - At 20 h the unlock count is the catalogue minus one or two items.
+   - **Why the knobs can't reach it.** No price inside the 12.5 ranges keeps three items locked at 20 h without breaking
+     the ship and Hardpoint time bands: Hardpoints +50% still gave 53 and pushed A2 past 10 h.
+   - **Recommendation** (spec): set the bands to the content (unlocks 45-56, feats 15-21), or raise the Board tier
+     thresholds (`--tierNeed`, a content change).
+
+Smaller notes:
+- **8.2b at `mid35`.**
+  - At n = 40, Aegis Orbs holds 26.5% of the kills against a 26.7% bar (0.6 × Missile's 44.4%, which is only 8 runs).
+    The baseline passed by the same margin (24.0 vs 23.8).
+  - At n = 80 all three pass: Nova 28.0%, Orbs 27.8% and Rail Beam 40.2% against a 25.1% bar.
+  - Read 8.2b at n = 80, because its bar rests on the few runs that take Missile.
+- **`mid35` at n = 80.** The clear rate is 91% [83-96], at the band's top. With no ability the base clears 85%.
+- **Weapon slot 6.** W2 (weapon slot 6, 20,000 coins) adds nothing at the bot's play: the bot gets weaker when it fills
+  slot 6 (`tools/bot/README.md`, "The bot's 6th weapon"). Playtests should check whether players feel the same.
+- **Tempest Lv 10.** At round 1, solo Tempest Lv 10 cleared 7.5 points below no ability (McNemar p 0.45); after round 2:
+  +5.0 pp [−7.5, +17.5]. Both are inside the noise at n = 40.
