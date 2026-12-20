@@ -2637,13 +2637,16 @@ function applyWaveSkip(w) {
   while (p.level < target && guard++ < 400) {
     const cards = rollCards();
     // bias toward a strong build: new weapons first, then weapon levels, then anything
-    const chosen = cards.find(c=>c.kind==='wnew') || cards.find(c=>c.kind==='wlvl')
+    const chosen = typeof p35bSkipPick === 'function' ? p35bSkipPick(p, cards)   // Phase 3.5 release fix (review F06): half the passive slots stay the player's
+                : cards.find(c=>c.kind==='wnew') || cards.find(c=>c.kind==='wlvl')
                 || cards.find(c=>c.kind==='overcharge')
                 || cards.find(c=>c.kind==='stat') || cards[0];
+    if (!chosen) break;                            // nothing the auto-build may take: the levels left stay XP (below)
     applyCardEffect(chosen);
     p.level++;
     p2AutoFork();                                  // Phase 2: a fork reached by the auto-build is picked at random
   }
+  for (let l = p.level; l < target; l++) xpBank += xpForLevel(l);   // levels not auto-taken are banked: real level-ups in the run
   p2SkipCaches(w);                                 // Phase 2: skipped sector caches (auto-taken) + their charges
   p.xp = Math.max(0, Math.floor(xpBank)); p.xpNext = xpForLevel(p.level);
   p.hp = p.maxHp;
@@ -6839,6 +6842,20 @@ function p35bTag(c, tag) {                         // the slot a card takes: a n
   if (c.kind === 'stat' && !((p.statLvl[c.key] | 0) > 0)) return 'NEW\u00a0PASSIVE · ' + tag.replace(/ /g, '\u00a0');   // wraps only after the prefix
   if (c.kind === 'wnew' && WEAPONS[c.key] && !WEAPONS[c.key].unique && p.weapons.length + 1 >= (p.slotCap || 6)) return 'NEW WEAPON · LAST SLOT';
   return tag;
+}
+
+// ---- release fix (review F06, 2026-12-20): the wave-skip head start (applyWaveSkip) leaves at least half the passive slots to the
+// player. Its pick from each dealt hand: a new weapon, a weapon level, Overcharge, a stack on a passive already held, a late card, and
+// a new passive only while fewer than floor(pCap / 2) are held. A hand with none of these is dealt again from the whole pool in
+// the same order (weighted); with nothing left the pick is null and applyWaveSkip banks the remaining levels as XP (real picks).
+function p35bSkipPick(p, cards) {
+  const half = Math.floor((p.pCap || 99) / 2), held = (c) => c.kind === 'stat' && (p.statLvl[c.key] | 0) > 0;
+  const order = [(c) => c.kind === 'wnew', (c) => c.kind === 'wlvl', (c) => c.kind === 'overcharge', held, p35bIsLate,
+                 (c) => c.kind === 'stat' && !held(c) && p35bPassCount(p) < half];
+  for (const f of order) { const c = (cards || []).find(f); if (c) return c; }
+  const pool = cardPool(p).concat(p35bLateAll(p));   // the re-deal
+  for (const f of order) { const opts = pool.filter(f); if (opts.length) return weightedTake(opts); }
+  return null;
 }
 
 // ---- 7.4 late cards: dealt when the regular pool can't fill the hand (rollCards B2), before the fillers; from wave 31 an

@@ -182,8 +182,10 @@ which makes enemy scaling far easier to tune and unlocks the **wave-skip** meta 
 - **Skipping is a head start with a cost.** Start-wave tiers are the sector starts (11, 21, 31).
   A skipped run drops you in with an **auto-built loadout** (`applyWaveSkip`) banked from **70% of
   the average XP you actually earned in each skipped wave** across your runs (waves you've never
-  played use the natural levelling curve). That makes it a discount, not free power. A
-  **checkbox on the menu** switches skipping off to run from Wave 1 anytime. Permanent power
+  played use the natural levelling curve). That makes it a discount, not free power. Since 2.2 the
+  auto-build stacks passives you already hold and opens new ones only up to half your passive slots,
+  so at least half of them stay your choice; a level it can't fill that way stays XP for you to pick
+  in the run. A **checkbox on the menu** switches skipping off to run from Wave 1 anytime. Permanent power
   (meta / relics / ship) carries as always.
 - Survival time is still tracked (HUD timer, "survive X seconds" challenges) — waves just drive the
   difficulty and the new **Reach Wave N** daily challenge.
