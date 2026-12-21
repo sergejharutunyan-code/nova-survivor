@@ -2801,39 +2801,33 @@ function cycleStartWave(dir) {
 // Decision #19: sell breadth, not power. Combat-power items are retired (refunded by migrateSave). Phase 3.5: NOVA has
 // no premium currency (gems are converted to coins once, PHASE 3.5 · A); money buys only the passes and the Fast Forward
 // Pack, and p35RenderStore draws the whole Store. Owner decision 2026-12-18: no coins are ever sold, coins are earned in
-// play (×2 Coins left the Store, owners keep it; no ad pays coins). Billing and ads stay SIMULATED behind the two hooks:
-// simulatedPurchase() and playRewardedAd().
+// play (×2 Coins left the Store, owners keep it; no ad pays coins). Phase 4 · A (2.3): billing and ads go through the
+// provider interfaces window.P4Billing and window.P4Ads (simulated by default; README "Plugging in real billing and ads").
 const RETIRED_P2W = ['Mega Damage', 'VIP Pass', 'Guardian Angel', 'Starting Arsenal'];
-const PASS_DEFS = [
-  { key:'adFree',    usd:3.99, icon:'ad',    name:'Ad-Free Pass',
+const PASS_DEFS = [   // names, icons and texts; SKU ids and USD prices live in P4_CATALOG (Phase 4 · A, 4.1.3)
+  { key:'adFree',    sku:'nova.adfree', icon:'ad',    name:'Ad-Free Pass',
     desc:'The free revive (1 per run) is instant, with no ad. One-time purchase.' },
-  { key:'supporter', usd:4.99, icon:'crown', name:'Supporter Pack',
+  { key:'supporter', sku:'nova.supporter', icon:'crown', name:'Supporter Pack',
     desc:'Ad-Free Pass (the free revive with no ad) + the Starlight paint for every ship + a Supporter badge on the main menu. No combat power, just thanks for backing NOVA.',
-    upgUsd:0.99, upgDesc:'You already own the Ad-Free Pass, so this upgrade is the Starlight paints + the Supporter badge. No combat power.' },
+    upgSku:'nova.supporter.upgrade', upgDesc:'You already own the Ad-Free Pass, so this upgrade is the Starlight paints + the Supporter badge. No combat power.' },
 ];
 const usd = (v) => '$' + v.toFixed(2);
 function renderP2W() { p35RenderStore(); }      // Phase 3.5: the Store is drawn by p35RenderStore (PHASE 3.5 · A)
-// === REAL BILLING HOOK: replace the body with a Google Play / App Store purchase; call onGranted() on success ===
+// === REAL BILLING HOOK (Phase 4 · A): purchases go through window.P4Billing (4.1.1). This thin wrapper stays for old
+// callers: sku is a catalog SKU or a PASS_DEFS / P35_BOOSTS key; onGranted runs once the ledger holds the purchase.
 function simulatedPurchase(sku, onGranted) {
-  onGranted();
+  const d = PASS_DEFS.concat(P35_BOOSTS).find(x => x.key === sku), s = d && typeof p4StoreSku === 'function' ? p4StoreSku(d) : sku;
+  if (typeof p4Buy === 'function') p4Buy(s).then(r => { if (r && r.ok && onGranted) onGranted(); });
   return true;
 }
 function renderIAP() { p35RenderStore(); }      // Phase 3.5: the passes and the Fast Forward Pack (p35RenderStore)
 
-// ---- rewarded ads (simulated). One placement: the free revive (1 per run). Since 2026-12-18 no ad pays coins (the
-// double-coins button and the Store's Free Coins are gone); the Ad-Free Pass and the Supporter Pack skip the revive's ad.
-let adCb = null;
-function playRewardedAd(onDone) {
-  // Ad-Free Pass / Supporter Pack: the reward is granted instantly, no ad
-  if (save.adFree || save.supporter) { if (onDone) onDone(); return; }
-  // === REAL AD HOOK: replace this overlay with an AdMob rewarded ad (see README) ===
-  show('adOverlay'); adCb = onDone;
-  const fill = $('adFill');
-  if (fill) {
-    fill.style.transition = 'none'; fill.style.width = '0%';
-    requestAnimationFrame(() => { fill.style.transition = 'width 2.2s linear'; fill.style.width = '100%'; });
-  }
-  setTimeout(() => { hide('adOverlay'); const cb = adCb; adCb = null; if (cb) cb(); }, 2300);
+// ---- rewarded ads. One placement: the free revive (1 per run). Since 2026-12-18 no ad pays coins (the double-coins
+// button and the Store's Free Coins are gone); the Ad-Free Pass and the Supporter Pack skip the revive's ad.
+// === REAL AD HOOK (Phase 4 · A): the ad comes from window.P4Ads (4.1.7; the simulated provider shows #adOverlay) ===
+function playRewardedAd(onDone) {               // a thin wrapper over p4AdShow('revive'); the revive button uses p4Revive
+  if (save.adFree || save.supporter) { if (onDone) onDone(); return; }   // Ad-Free Pass / Supporter Pack: no ad
+  if (typeof p4AdShow === 'function') p4AdShow('revive').then(r => { if (r && r.rewarded && onDone) onDone(); });
 }
 // cosmetic Supporter badge on the main menu (no gameplay effect)
 function updateSupporterBadge() {
@@ -3550,7 +3544,7 @@ function switchGoalTab(tab) {
 // Settings, record-scaled daily targets + local-clock migration, qualifying runs, time-based drag
 // and the local run log. Hooks elsewhere: update() → dragUpdate/rlTick, startRun → rlStart,
 // gameOver → rlDeath, finalizeRun → rlFinish, applyCard → rlCard, hurtPlayer call sites → rlHit.
-const GAME_VERSION = '2.2';
+const GAME_VERSION = '2.3';
 const RUNLOG_KEY = 'nova_runlog_v1', RUNLOG_MAX = 100, RL_MAX_LEVELUPS = 150;   // 0.6 run log (below)
 // 0.3 — a run counts for the Veteran quest (and per-ship run mastery) only after 4 waves were actually
 // PLAYED: that is "reach wave 5" from a normal start. Wave-based (not minutes) so it means the same
@@ -3711,6 +3705,7 @@ function musicSfx(name, arg) {
 }
 function audioTick() {
   const M = window.Music; if (!M || !M.play) return;
+  if (typeof p4AdMuted === 'function' && p4AdMuted()) { M.pause(true); M.setLevels(0, 0, true); return; }   // Phase 4 · A (4.1.7): no game audio under an ad
   const S = save.settings || {};
   M.setLevels(S.musicVol == null ? 0.7 : S.musicVol, S.sfxVol == null ? 0.8 : S.sfxVol, !!save.muted);
   const st = G.state, d = MUSIC_DIR, inRun = st === 'play' || st === 'levelup' || st === 'cache' || st === 'pause';
@@ -6714,8 +6709,8 @@ function p35NoticeDone() { const n = P35().notice; if (n && typeof n === 'object
 // decision 2026-12-18: no coins are ever sold. ×2 Coins left the Store (owners keep it: save.p2w.coinDoubler, the Loadout
 // switch and the clean-run rule are unchanged) and the Free Coins row is gone; the retired note tells owners they keep it.
 const P35_FF_PRICE = [40000, 120000];             // Fast Forward 1.33× / 1.67× in coins (1.67× needs 1.33×)
-const P35_BOOSTS = [
-  { key:'ffPack', usd:2.99, icon:'fastforward', name:'Fast Forward Pack',
+const P35_BOOSTS = [   // the USD price lives in P4_CATALOG (Phase 4 · A, 4.1.3)
+  { key:'ffPack', sku:'nova.ffpack', icon:'fastforward', name:'Fast Forward Pack',
     desc:'Both speeds above real time: 1.33× and 1.67×. Faster is harder, not stronger. Real time stays free.',
     ownDesc:'Adds 1.67× (you own 1.33×). Faster is harder, not stronger. Real time stays free.' },   // release fix (review F13): a 1.33× owner
 ];
@@ -6724,19 +6719,14 @@ function p35BuyFF(t) {                             // Fast Forward tier t (1 = 1
   const sp = save.p2w.speedPlus | 0, price = P35_FF_PRICE[t - 1];
   if (sp >= t || (t === 2 && sp < 1) || save.coins < price) return false;
   save.coins -= price; save.p2w.speedPlus = t;
+  if (typeof p4FfBase === 'function') p4FfBase(t);            // Phase 4 · A (4.1.4): a coin tier is owned without the pack (ffBase)
   save.speedSel = speedTopOwned(); updateSpeedBtn();          // the new top speed is selected, as before
   persist(); refreshWallet(); SFX.buy();
   toast(ico('fastforward', 14) + ' Fast Forward ' + (t === 1 ? '1.33×' : '1.67×') + ' unlocked', 1600);
   return true;
 }
-function p35BuyMoney(d) {                          // a simulated real-money product (9.3); Phase 4.1 wires the provider layer
-  simulatedPurchase(d.key, () => {
-    if (d.key === 'adFree') save.adFree = 1;
-    else if (d.key === 'supporter') { save.adFree = 1; save.supporter = 1; p35GrantSupporterPaints(); }
-    else if (d.key === 'ffPack') { save.p2w.speedPlus = Math.max(save.p2w.speedPlus | 0, 2); save.speedSel = speedTopOwned(); updateSpeedBtn(); }
-    persist(); refreshWallet(); updateSupporterBadge(); SFX.legend(); p35RenderStore();
-    toast(d.name + ' unlocked &nbsp;<span style="opacity:.6">(simulated)</span>', 1800);
-  });
+function p35BuyMoney(d) {                          // the Store's entry point for a real-money product (9.3): Phase 4 · A's p4Buy (4.1.13)
+  return typeof p4Buy === 'function' && d ? p4Buy(p4StoreSku(d)) : null;
 }
 function p35StoreOwned(key) {
   const p = save.p2w || {};
@@ -6769,15 +6759,7 @@ function p35RenderStore() {                        // renderP2W / renderIAP dele
     });
   }
   const pass = $('iapList');
-  if (pass) {
-    pass.innerHTML = PASS_DEFS.concat(P35_BOOSTS).map(d => {
-      const owned = p35StoreOwned(d.key), upg = d.key === 'supporter' && !owned && !!save.adFree && d.upgUsd != null;
-      const half = d.key === 'ffPack' && !owned && (save.p2w.speedPlus | 0) === 1;   // owns 1.33× only: the pack adds 1.67× (same price)
-      return row(d.key === 'ffPack' ? 'p35pack' : '', d.icon, d.name + (owned ? ' <span class="lvltag">OWNED</span>' : ''), `<p>${upg ? d.upgDesc : half ? d.ownDesc : d.desc}</p>`,
-        `<button class="coincost" data-p35buy="${d.key}" ${owned ? 'disabled' : ''}>${owned ? 'OWNED' : usd(upg ? d.upgUsd : d.usd)}</button>`);
-    }).join('');
-    pass.querySelectorAll('[data-p35buy]').forEach(b => b.onclick = () => { const d = PASS_DEFS.concat(P35_BOOSTS).find(x => x.key === b.dataset.p35buy); if (d && !p35StoreOwned(d.key)) p35BuyMoney(d); });
-  }
+  if (pass && typeof p4RenderPasses === 'function') p4RenderPasses(pass);   // Phase 4 · A (4.1.5): passes, the pack, PENDING, ···, Restore
   refreshWallet();
 }
 function p35Give(kind, id) {                       // NOVA.p35.give (11, tests and bot profiles): 'ship' | 'ability' | 'hp' ('w'|'p'|'a') | 'pool' (key or 'all')
@@ -7244,6 +7226,430 @@ function p35bExports() {
 }
 // ===== end PHASE 3.5 · B =====
 
+// ===== PHASE 4 · A =====
+// Launch plumbing, 4.1 (docs/phase4-breadth-and-cadence.md): purchases and the revive ad behind two provider interfaces,
+// window.P4Billing and window.P4Ads (simulated by default, 4.1.2; a provider file loaded before game.js replaces them, README
+// "Plugging in real billing and ads"), the entitlement ledger save.ent (4.1.4) and the 2.3 migration p4Norm (4.1.10, the last
+// line of this region). Hooks outside this region are one line and typeof-guarded. The game grants from its own ledger, never
+// from a provider callback directly: buy → p4EntAdd → derive → mirrors → persist → only then finish. Owner rules: no premium
+// currency and no coins sold; the revive is the only ad (once per run; Ad-Free and Supporter skip it); ×2 Coins is restorable
+// and never sold; billing stays simulated and nothing leaves the device (the simulated store account is a localStorage key).
+
+// ---- 4.1.3 the catalog: the source of truth for SKU ids and USD (names, icons and texts stay in PASS_DEFS / P35_BOOSTS)
+const P4_CATALOG = [
+  { sku: 'nova.adfree',            key: 'adFree',    usd: 3.99 },          // sold while no Ad-Free / Supporter is owned
+  { sku: 'nova.supporter',         key: 'supporter', usd: 4.99 },          // sold while neither is owned
+  { sku: 'nova.supporter.upgrade', key: 'supporter', usd: 0.99, upg: 1 },  // sold only to a nova.adfree owner (a store can't discount per buyer)
+  { sku: 'nova.ffpack',            key: 'ff',        usd: 2.99 },          // sold while 1.67× is not owned
+  { sku: 'nova.x2coins',           key: 'x2',        usd: 0, retired: 1, name: '×2 Coins' },   // retired 2026-12-18: restorable, never sold
+];
+const P4_SKU = {}; for (const c of P4_CATALOG) P4_SKU[c.sku] = c;
+const P4_SKUS = P4_CATALOG.map(c => c.sku), P4_SALE_SKUS = P4_CATALOG.filter(c => !c.retired).map(c => c.sku);
+const P4_AD_PLACEMENTS = ['revive'];               // the only rewarded-ad placement: p4AdShow refuses any other id (no ad pays coins)
+const P4_BACKUP_KEY = 'nova_survivor_save_pre23_backup';   // the raw stored save from before 2.3: written once, never overwritten
+const P4_SIM_KEY = 'nova_simstore_v1';             // the simulated store account (not part of the save, like a real store account)
+const P4_SIM_PENDING_MS = 5000, P4_SIM_DELAY_MS = 250;   // a simulated pending purchase completes after 5 s; the store sheet takes 0.25 s
+const P4_HOW = ['b', 'r', 'g', 'x'];               // ledger tx.how: bought, restored, grandfathered (2.3), arrived in a transfer code
+const P4_TXT = {                                   // exact texts (4.1.5, 4.1.7)
+  pending: (n) => 'Payment pending. ' + n + ' unlocks when the store confirms it.',
+  granted: (n) => n + ' unlocked — thank you!',
+  unavailable: "The store isn't available right now. Try again later.",
+  error: "The purchase didn't go through. Try again later.",
+  gate: 'Restart NOVA to finish the 2.3 update first',
+};
+const p4Num = (v) => { const n = +v; return isFinite(n) && n > 0 ? Math.round(n) : 0; };
+function p4Call(o, m, a, fb) {                     // a provider call as a Promise that never rejects (4.1.1): fb on any failure
+  return new Promise(res => {
+    try {
+      const f = o && o[m]; if (typeof f !== 'function') { res(fb); return; }
+      Promise.resolve(f.apply(o, a || [])).then(v => res(v && typeof v === 'object' ? v : fb), () => res(fb));
+    } catch (_) { res(fb); }
+  });
+}
+function p4Rand(n, abc) {                          // n characters of abc from crypto.getRandomValues (Math.random fallback)
+  let buf = null, out = '';
+  try { if (window.crypto && typeof crypto.getRandomValues === 'function') { buf = new Uint8Array(n); crypto.getRandomValues(buf); } } catch (_) { buf = null; }
+  for (let i = 0; i < n; i++) out += abc[(buf ? buf[i] : Math.floor(Math.random() * 256)) % abc.length];
+  return out;
+}
+const P4_B32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';  // Crockford base32 (no I, L, O, U)
+const p4NewSid = () => 'S' + p4Rand(12, P4_B32);    // save.sid (4.1.8): this save's lineage id
+const p4SidOk = (v) => typeof v === 'string' && /^S[0-9A-Z]{12}$/.test(v);
+
+// ---- 4.1.2 the simulated providers. The account is { v:1, owned:{ [sku]: txId }, pend:[ { sku, id, due } ], unack:[ { id, sku, ts } ] }:
+// unack holds purchases not yet acknowledged by finish, which init redelivers (as a real store does after a crash).
+const P4_SIM_Q = [], P4_SIM_AD_Q = [], P4_SIM_CBS = [], P4_SIM_T = {};   // queued outcomes (NOVA.p4.simNext / simNextAd), listeners, timers
+function p4SimRead() {
+  let A = null; try { A = JSON.parse(localStorage.getItem(P4_SIM_KEY) || 'null'); } catch (_) {}
+  A = p35Obj(A); const o = p35Obj(A.owned), owned = {};
+  for (const k in o) if (typeof o[k] === 'string' && o[k]) owned[k] = o[k];
+  return { v: 1, owned, pend: (Array.isArray(A.pend) ? A.pend : []).filter(p => p && typeof p.sku === 'string' && typeof p.id === 'string'),
+    unack: (Array.isArray(A.unack) ? A.unack : []).filter(u => u && typeof u.id === 'string' && typeof u.sku === 'string') };
+}
+function p4SimWrite(A) { try { localStorage.setItem(P4_SIM_KEY, JSON.stringify(A)); return true; } catch (_) { return false; } }
+function p4SimEmit(u) { setTimeout(() => { for (const cb of P4_SIM_CBS.slice()) { try { cb(u); } catch (_) {} } }, 0); }
+const p4Later = (v) => new Promise(res => setTimeout(() => res(v), P4_SIM_DELAY_MS));
+const p4TxTs = (id) => { const m = /^sim-([0-9a-z]+)-/.exec(id), t = m ? parseInt(m[1], 36) : 0; return isFinite(t) ? t : 0; };
+function p4SimOwn(A, p, ts) { A.owned[p.sku] = p.id; if (!A.unack.some(u => u.id === p.id)) A.unack.push({ id: p.id, sku: p.sku, ts: ts }); }
+function p4SimArm(p) {                             // a pending purchase completes when due (or at the next init): owned, then onUpdate('granted')
+  if (P4_SIM_T[p.id]) return;
+  P4_SIM_T[p.id] = setTimeout(() => {
+    delete P4_SIM_T[p.id];
+    const A = p4SimRead(), i = A.pend.findIndex(x => x.id === p.id); if (i < 0) return;
+    A.pend.splice(i, 1); p4SimOwn(A, p, Date.now()); p4SimWrite(A);
+    p4SimEmit({ type: 'granted', sku: p.sku, tx: { id: p.id, sku: p.sku, ts: Date.now() } });
+  }, Math.max(0, (+p.due || 0) - Date.now()));
+}
+const p4SimBilling = {
+  id: 'sim',
+  init() {
+    const A = p4SimRead(), now = Date.now();
+    for (const p of A.pend.filter(x => (+x.due || 0) <= now)) { A.pend.splice(A.pend.indexOf(p), 1); p4SimOwn(A, p, now); }
+    p4SimWrite(A);
+    for (const u of A.unack) p4SimEmit({ type: 'granted', sku: u.sku, tx: { id: u.id, sku: u.sku, ts: u.ts || p4TxTs(u.id) } });   // redelivery
+    for (const p of A.pend) p4SimArm(p);
+    return Promise.resolve({ ok: true });
+  },
+  prices(skus) {
+    const list = {};
+    for (const s of Array.isArray(skus) ? skus : []) { const c = P4_SKU[s]; if (c && c.usd > 0) list[s] = { label: usd(c.usd), micros: Math.round(c.usd * 1e6), cur: 'USD' }; }
+    return Promise.resolve({ ok: true, list });
+  },
+  buy(sku) {
+    if (!P4_SKU[sku]) return p4Later({ ok: false, why: 'unavailable' });
+    const A = p4SimRead();
+    if (A.pend.some(p => p.sku === sku)) return p4Later({ ok: false, why: 'pending' });   // as a real store: still waiting for the payment
+    const o = P4_SIM_Q.length ? P4_SIM_Q.shift() : 'ok', ts = Date.now(), id = 'sim-' + ts.toString(36) + '-' + p4Rand(4, '0123456789abcdefghijklmnopqrstuvwxyz');
+    if (o === 'ok') { p4SimOwn(A, { sku, id }, ts); p4SimWrite(A); return p4Later({ ok: true, tx: { id, sku, ts } }); }
+    if (o === 'pending') { const p = { sku, id, due: ts + P4_SIM_PENDING_MS }; A.pend.push(p); p4SimWrite(A); p4SimArm(p); return p4Later({ ok: false, why: 'pending' }); }
+    return p4Later({ ok: false, why: o === 'cancelled' || o === 'unavailable' ? o : 'error' });
+  },
+  restore() {
+    if (P4_SIM_Q[0] === 'error') { P4_SIM_Q.shift(); return p4Later({ ok: false, why: 'error' }); }   // simNext('error') fails one restore
+    const A = p4SimRead();
+    return p4Later({ ok: true, items: Object.keys(A.owned).map(sku => ({ sku, tx: { id: A.owned[sku], ts: p4TxTs(A.owned[sku]) } })) });
+  },
+  finish(tx) {
+    if (tx && typeof tx.id === 'string') { const A = p4SimRead(), n = A.unack.length; A.unack = A.unack.filter(u => u.id !== tx.id); if (A.unack.length !== n) p4SimWrite(A); }
+    return Promise.resolve({ ok: true });
+  },
+  onUpdate(cb) { if (typeof cb === 'function' && P4_SIM_CBS.indexOf(cb) < 0) P4_SIM_CBS.push(cb); },
+};
+function p4SimRevoke(sku) {                        // NOVA.p4.simRevoke: a refund in the simulated store → onUpdate('revoked')
+  const A = p4SimRead(), id = A.owned[sku]; if (!id) return false;
+  delete A.owned[sku]; A.unack = A.unack.filter(u => u.id !== id); p4SimWrite(A);
+  p4SimEmit({ type: 'revoked', sku, tx: { id, sku, ts: p4TxTs(id) } });
+  return true;
+}
+function p4SimSeed(list) {                         // the 2.3 migration: grandfathered SKUs join the simulated account, so Restore returns them
+  const A = p4SimRead(); let n = 0;
+  for (const t of list || []) if (t && P4_SKU[t.sku] && !A.owned[t.sku]) { A.owned[t.sku] = t.id; n++; }
+  if (n) p4SimWrite(A);
+  return n;
+}
+const p4Screen = (id, on) => (on ? show : hide)(id);
+const p4SimAds = {
+  id: 'sim',
+  init() { return Promise.resolve({ ok: true }); },
+  ready() { return P4_SIM_AD_Q[0] !== 'unavailable'; },
+  show(placement) {                                // the fake overlay (#adOverlay) for 2.3 s; simNextAd queues one failure
+    const q = P4_SIM_AD_Q.length ? P4_SIM_AD_Q.shift() : null;
+    if (q === 'unavailable' || q === 'error') return Promise.resolve({ rewarded: false, why: q });
+    return new Promise(res => {
+      p4Screen('adOverlay', true);
+      const fill = $('adFill');
+      if (fill) { fill.style.transition = 'none'; fill.style.width = '0%'; requestAnimationFrame(() => { fill.style.transition = 'width 2.2s linear'; fill.style.width = '100%'; }); }
+      setTimeout(() => { p4Screen('adOverlay', false); res(q === 'closed' ? { rewarded: false, why: 'closed' } : { rewarded: true }); }, q === 'closed' ? 900 : 2300);
+    });
+  },
+};
+if (!window.P4Billing || typeof window.P4Billing !== 'object') window.P4Billing = p4SimBilling;   // a provider loaded before game.js wins (4.1.9)
+if (!window.P4Ads || typeof window.P4Ads !== 'object') window.P4Ads = p4SimAds;
+const p4Bill = () => window.P4Billing || p4SimBilling, p4AdsP = () => window.P4Ads || p4SimAds;
+function p4XferEntOk() { return p4Bill().id === 'sim'; }   // transferred entitlements count while billing is simulated (owner confirmation 2)
+
+// ---- 4.1.4 the entitlement ledger: save.ent = { v:1, tx:{ [id]: { sku, ts, how, prov, st, rts } }, own (derived), ffBase }
+function p4EntShape(e) {                           // unknown keys are kept; an entry without a string sku is dropped
+  const E = Object.assign({}, p35Obj(e)), tx0 = p35Obj(E.tx), tx = {}, o = p35Obj(E.own);
+  for (const id in tx0) {
+    const t = p35Obj(tx0[id]); if (!id || id.length > 80 || typeof t.sku !== 'string' || !t.sku) continue;
+    tx[id] = Object.assign({}, t, { sku: t.sku.slice(0, 64), ts: p4Num(t.ts), how: P4_HOW.indexOf(t.how) >= 0 ? t.how : 'b',
+      prov: typeof t.prov === 'string' && t.prov ? t.prov.slice(0, 16) : 'sim', st: t.st === 'revoked' ? 'revoked' : 'ok', rts: p4Num(t.rts) });
+  }
+  E.v = 1; E.tx = tx;
+  E.own = { adFree: o.adFree ? 1 : 0, supporter: o.supporter ? 1 : 0, ff: o.ff ? 1 : 0, x2: o.x2 ? 1 : 0 };
+  E.ffBase = p35Int(E.ffBase, 0, 2);
+  return E;
+}
+const p4Grandfathered = (t) => t.prov === 'gf';    // 2.2's purchases (4.1.4): never revoked; they count everywhere, from a code too
+function p4Counted(t) { return !!t && t.st === 'ok' && (t.how !== 'x' || p4Grandfathered(t) || p4XferEntOk()); }
+function p4OwnOf(E) {                              // derive (4.1.4): what the counted entries own
+  const has = (sku) => { for (const id in E.tx) { const t = E.tx[id]; if (t.sku === sku && p4Counted(t)) return true; } return false; };
+  const af = has('nova.adfree'), sup = has('nova.supporter');
+  return { adFree: af || sup ? 1 : 0, supporter: sup || (af && has('nova.supporter.upgrade')) ? 1 : 0,   // the upgrade needs an active Ad-Free
+           ff: has('nova.ffpack') ? 1 : 0, x2: has('nova.x2coins') ? 1 : 0 };
+}
+function p4EntDerive(s) { s = s || save; s.ent.own = p4OwnOf(s.ent); return s.ent.own; }
+function p4Mirrors(s) {                            // the 2.2 readers stay unchanged: save.adFree, save.supporter, p2w.coinDoubler / speedPlus
+  s = s || save;
+  const o = s.ent.own, p = s.p2w = s.p2w && typeof s.p2w === 'object' ? s.p2w : {};
+  s.adFree = o.adFree; s.supporter = o.supporter; p.coinDoubler = o.x2 ? 1 : 0;
+  p.speedPlus = Math.max(s.ent.ffBase | 0, o.ff ? 2 : 0);
+  if (typeof s.speedSel === 'number' && s.speedSel > 2 + p.speedPlus) s.speedSel = 2 + p.speedPlus;   // the speed in use clamps to what is owned
+}
+function p4EntAdd(tx, how, prov) {                 // → true when the entry is new (idempotent by tx.id)
+  const E = save.ent;
+  if (!E || !tx || typeof tx.id !== 'string' || !tx.id || tx.id.length > 80 || !P4_SKU[tx.sku] || E.tx[tx.id]) return false;
+  E.tx[tx.id] = { sku: tx.sku, ts: p4Num(tx.ts) || Date.now(), how: P4_HOW.indexOf(how) >= 0 ? how : 'b',
+    prov: prov || (/^gf-/.test(tx.id) ? 'gf' : String(p4Bill().id || 'sim').slice(0, 16)), st: 'ok', rts: 0 };
+  return true;
+}
+let P4_VOLATILE = null;                            // this boot's 2.3 migration failed: the ledger in memory only (retried next boot)
+function p4Ok() { return save.p4v === 1 && !!save.ent && typeof save.ent === 'object' && !!save.ent.tx; }
+function p4Ent() {
+  if (p4Ok()) return save.ent;
+  if (!P4_VOLATILE) { try { const v = p4Migrate(save, {}).save; p4EntDerive(v); P4_VOLATILE = v.ent; } catch (_) { P4_VOLATILE = p4EntShape(null); } }
+  return P4_VOLATILE;
+}
+const p4Own = () => p4Ent().own;
+function p4Has(sku) { const E = p4Ent(); for (const id in E.tx) { const t = E.tx[id]; if (t.sku === sku && p4Counted(t)) return true; } return false; }
+function p4FfBase(t) { if (!p4Ok()) return; save.ent.ffBase = Math.max(save.ent.ffBase | 0, p35Int(t, 0, 2)); p4Mirrors(); }   // p35BuyFF's hook
+function p4DropStarlight() {                       // 4.1.7: the Starlight paints leave unlocks.paint; an equipped one reverts to Base
+  const U = save.unlocks, L = U && Array.isArray(U.paint) ? U.paint : null; if (!L) return 0;
+  let n = 0;
+  for (const id of L.slice()) {
+    if (typeof id !== 'string' || !/\.sup$/.test(id)) continue;
+    L.splice(L.indexOf(id), 1); n++; p3bLog('paint', id, 'revoked');
+    const ship = id.slice(0, -4);
+    if (save.paintSel && save.paintSel[ship] === id) save.paintSel[ship] = ship + '.base';
+  }
+  if (n && typeof heroState !== 'undefined') heroState.dirty = true;
+  return n;
+}
+function p4Apply(prev) {                           // after a ledger change: paints, the badge, the speed button, ×2 Coins' Loadout switch
+  const o = save.ent.own;
+  if (o.supporter) p35GrantSupporterPaints();
+  else if (prev && prev.supporter) p4DropStarlight();
+  try { updateSupporterBadge(); updateSpeedBtn(); applyCleanRuleText(); refreshWallet(); } catch (_) {}
+}
+function p4Grant(tx, how) {                        // 4.1.1: ledger → derive → mirrors → persist → only then finish; → true when new
+  const prev = Object.assign({}, save.ent.own), isNew = p4EntAdd(tx, how);
+  if (isNew) { p4EntDerive(); p4Mirrors(); p4Apply(prev); }
+  persist();
+  let kept = false; try { kept = (localStorage.getItem(SAVE_KEY) || '').indexOf(JSON.stringify(tx.id)) >= 0; } catch (_) {}
+  if (kept) p4Call(p4Bill(), 'finish', [{ id: tx.id, sku: tx.sku, ts: tx.ts }], { ok: false });   // a failed write: no ack, the store redelivers
+  return isNew;
+}
+
+// ---- 4.1.5 purchases. The Store's rows sell what 4.1.3 says; the outcome toasts are exact.
+const P4_BUSY = {}, P4_PEND = {};                  // buys waiting for the store's answer; purchases the store reported pending
+let P4_PRICES = {};                                // the provider's labels once prices() answered (until then the catalog USD)
+function p4Name(sku) {
+  const d = PASS_DEFS.concat(P35_BOOSTS).find(x => x.sku === sku || x.upgSku === sku);
+  return d ? d.name : (P4_SKU[sku] && P4_SKU[sku].name) || String(sku);
+}
+function p4ForSale(sku) {                          // 4.1.3 "Sold"
+  const o = p4Own(), sp = (save.p2w && save.p2w.speedPlus) | 0;
+  if (sku === 'nova.adfree') return !o.adFree;
+  if (sku === 'nova.supporter') return !o.adFree && !o.supporter;
+  if (sku === 'nova.supporter.upgrade') return !o.supporter && p4Has('nova.adfree');
+  if (sku === 'nova.ffpack') return sp < 2;
+  return false;                                    // nova.x2coins: retired, never sold
+}
+function p4StoreSku(d) { return !d ? null : d.upgSku && p4ForSale(d.upgSku) ? d.upgSku : d.sku || null; }   // the upgrade replaces the pack for a nova.adfree owner
+function p4PriceLabel(sku) {                       // the provider's label once prices() answered, else the catalog USD
+  const p = P4_PRICES[sku], c = P4_SKU[sku];
+  if (p && typeof p.label === 'string' && p.label && p.label.length <= 16) return p3Esc(p.label);
+  return c && c.usd > 0 ? usd(c.usd) : '—';
+}
+function p4StoreRedraw() { const el = $('premiumshop'); if (el && !el.classList.contains('hidden')) p35RenderStore(); }
+function p4RenderPasses(pass) {                    // #iapList, p35RenderStore's hook (4.1.5): the passes and the pack
+  const defs = PASS_DEFS.concat(P35_BOOSTS), sp = (save.p2w && save.p2w.speedPlus) | 0;
+  pass.innerHTML = defs.map(d => {
+    const owned = p35StoreOwned(d.key), sku = p4StoreSku(d), upg = !!sku && sku === d.upgSku;
+    const half = d.key === 'ffPack' && !owned && sp === 1;   // owns 1.33× only: the pack adds 1.67× (same price)
+    const btn = owned ? '<button class="coincost" disabled>OWNED</button>'
+      : `<button class="coincost" data-p35buy="${d.key}"${P4_BUSY[sku] ? ' disabled' : ''}>${p4PriceLabel(sku)}</button>`;
+    return `<div class="shop-item"${d.key === 'ffPack' ? ' id="p35pack"' : ''}><div class="ic">${ico(d.icon, 26)}</div><div class="info"><h4>${d.name}${owned ? ' <span class="lvltag">OWNED</span>' : ''}</h4>`
+      + `<p>${upg ? d.upgDesc : half ? d.ownDesc : d.desc}</p></div>${btn}</div>`;
+  }).join('');
+  pass.querySelectorAll('[data-p35buy]').forEach(b => b.onclick = () => { const d = defs.find(x => x.key === b.dataset.p35buy); if (d && !p35StoreOwned(d.key)) p35BuyMoney(d); });
+  return true;
+}
+function p4Buy(sku) {                              // the purchase flow (4.1.5) → Promise<{ ok, why?, tx? }>, never rejects
+  const c = P4_SKU[sku];
+  if (!c || c.retired) return Promise.resolve({ ok: false, why: 'notForSale' });   // ×2 Coins is never sold
+  if (!p4Ok()) { toast(ico('lock', 14) + ' ' + P4_TXT.gate, 2200); return Promise.resolve({ ok: false, why: 'update' }); }
+  if (!p4ForSale(sku)) return Promise.resolve({ ok: false, why: 'notForSale' });
+  if (P4_BUSY[sku] || P4_PEND[sku]) return Promise.resolve({ ok: false, why: 'busy' });
+  P4_BUSY[sku] = 1; p4StoreRedraw();
+  return p4Call(p4Bill(), 'buy', [sku], { ok: false, why: 'error' }).then(r => {
+    delete P4_BUSY[sku];
+    const t = r.ok && r.tx && typeof r.tx === 'object' && typeof r.tx.id === 'string' && r.tx.id ? r.tx : null;
+    const why = t ? 'ok' : ['cancelled', 'pending', 'unavailable', 'error'].indexOf(r.why) >= 0 ? r.why : 'error', name = p4Name(sku);
+    let tx = null;
+    if (t) {
+      tx = { id: t.id, sku, ts: p4Num(t.ts) || Date.now() };
+      p4Grant(tx, 'b'); SFX.legend();
+      toast(name + ' unlocked' + (p4Bill().id === 'sim' ? ' <span class="p4-sim">(simulated)</span>' : ' — thank you!'), 1800);
+    } else if (why === 'pending') { P4_PEND[sku] = 1; toast(P4_TXT.pending(name), 2600); }
+    else if (why === 'unavailable') toast(P4_TXT.unavailable, 2200);
+    else if (why === 'error') toast(P4_TXT.error, 2200);   // cancelled: no toast, the button returns
+    p4StoreRedraw();
+    if (typeof p4Track === 'function') p4Track('store_buy', { sku, result: why });   // 4.2.2 (Part A3 implements p4Track)
+    return t ? { ok: true, tx } : { ok: false, why };
+  });
+}
+function p4OnUpdate(u) {                           // P4Billing.onUpdate (4.1.1): a pending purchase completed, a redelivery, a refund
+  if (!u || typeof u !== 'object' || typeof u.sku !== 'string' || !P4_SKU[u.sku]) return;
+  if (!p4Ok()) return;                             // the 2.3 update is unfinished: no grant and no ack (the store redelivers next boot)
+  const tx = u.tx && typeof u.tx === 'object' ? u.tx : {};
+  if (u.type === 'granted') {
+    if (typeof tx.id !== 'string' || !tx.id) return;
+    const isNew = p4Grant({ id: tx.id, sku: u.sku, ts: p4Num(tx.ts) || Date.now() }, 'b'), had = !!P4_PEND[u.sku];
+    delete P4_PEND[u.sku];
+    if (isNew) { SFX.legend(); toast(P4_TXT.granted(p4Name(u.sku)), 2200); }   // once per tx (p4EntAdd is idempotent)
+    if (isNew || had) p4StoreRedraw();
+  }
+}
+
+// ---- 4.1.7 the rewarded ad: one placement, the revive
+let P4_AD_N = 0;                                   // ads on screen (audioTick mutes the game meanwhile)
+function p4AdMuted() { return P4_AD_N > 0; }
+function p4AdShow(placement) {                     // → Promise<{ rewarded:true } | { rewarded:false, why }>, never rejects
+  if (P4_AD_PLACEMENTS.indexOf(placement) < 0) return Promise.resolve({ rewarded: false, why: 'unavailable' });   // the provider is not asked
+  P4_AD_N++;
+  return p4Call(p4AdsP(), 'show', [placement], { rewarded: false, why: 'error' }).then(r => {
+    P4_AD_N = Math.max(0, P4_AD_N - 1);
+    const out = r.rewarded === true ? { rewarded: true } : { rewarded: false, why: ['unavailable', 'closed', 'error'].indexOf(r.why) >= 0 ? r.why : 'error' };
+    if (typeof p4Track === 'function') p4Track('ad_show', { placement, result: out.rewarded ? 'rewarded' : out.why });   // 4.2.2 (Part A3)
+    return out;
+  });
+}
+
+// ---- 4.1.10 / 5: the 2.3 migration (p4v 1), once, on a deep copy with its own backup (the 2.2 pattern); then, every boot,
+// the shapes, derive, mirrors and the Starlight grant. save.p4, save.ent, save.sid and save.p4v belong to p4Norm.
+function p4Shape(o) {                              // save.p4 (unknown keys kept); dev = the device-local block (never in a transfer code)
+  const P = Object.assign({}, p35Obj(o)), d = p35Obj(P.dev);
+  P.dev = Object.assign({}, d, { lastExport: p4Num(d.lastExport),
+    imports: (Array.isArray(d.imports) ? d.imports : []).filter(x => x && typeof x === 'object' && !Array.isArray(x)).slice(-5),
+    rvk: (Array.isArray(d.rvk) ? d.rvk : []).filter(x => typeof x === 'string' && x).slice(-10) });   // refund notices not seen yet (4.1.7)
+  return P;
+}
+function p4Migrate(src, ctx) {                     // shape, grandfather, sid, flag on a deep copy; storage is never touched here
+  ctx = ctx || {};
+  const s = JSON.parse(JSON.stringify(src));
+  s.p4 = p4Shape(s.p4); if (ctx.bk) s.p4.bk = 1;  // a backup exists (NOVA.p4.check asks for it)
+  s.ent = p4EntShape(s.ent);
+  if (ctx.failAt === 'grandfather') throw new Error('test failure at grandfather');
+  const E = s.ent, now = Date.now(), gf = [];       // grandfather (4.1.4): what 2.2 sold stays owned and is never revoked
+  const add = (id, sku) => { if (!E.tx[id]) E.tx[id] = { sku, ts: now, how: 'g', prov: 'gf', st: 'ok', rts: 0 }; gf.push({ id, sku }); };
+  if (s.supporter) { add('gf-supporter', 'nova.supporter'); add('gf-adfree', 'nova.adfree'); }
+  else if (s.adFree) add('gf-adfree', 'nova.adfree');
+  if (s.p2w && s.p2w.coinDoubler) add('gf-x2', 'nova.x2coins');
+  E.ffBase = Math.max(E.ffBase, p35Int(s.p2w && s.p2w.speedPlus, 0, 2));   // coin tiers, the old ×4 / ×5 speeds, a 2.2 pack
+  if (!p4SidOk(s.sid)) s.sid = p4NewSid();
+  s.p4v = 1;                                       // the guard, last: no step above can apply twice
+  return { save: s, gf };
+}
+const p4FailFlag = () => { try { const N = window.NOVA; return N && N.p4 && typeof N.p4.__failAt === 'string' ? N.p4.__failAt : null; } catch (_) { return null; } };
+const P4_FAIL = p4FailFlag();                      // test hook (4.1.10, 6): set on window.NOVA.p4 before game.js runs, read once here
+function p4Norm() {                                // boot, after p35Norm (5)
+  if (save.p35v !== 1) { P4_VOLATILE = null; try { p4Ent(); } catch (_) {} return; }   // the 2.2 update did not finish this boot: 2.3 waits, nothing is written
+  if (save.p4v !== 1) {
+    const failAt = P4_FAIL;
+    try {
+      if (failAt === 'backup') throw new Error('test failure at backup');
+      let bk = 0;                                  // backup: the raw stored string, never overwritten (a new save has none)
+      if (localStorage.getItem(P4_BACKUP_KEY) != null) bk = 1;
+      else if (P35_BOOT_RAW) { localStorage.setItem(P4_BACKUP_KEY, P35_BOOT_RAW); bk = 1; }
+      const r = p4Migrate(save, { failAt, bk });
+      if (failAt === 'swap') throw new Error('test failure at swap');
+      for (const k of Object.keys(save)) if (!(k in r.save)) delete save[k];   // the swap: the migrated copy becomes the save
+      Object.assign(save, r.save);
+      try { p4SimSeed(r.gf); } catch (_) {}
+    } catch (e) {
+      console.warn('NOVA 2.3 save update did not finish; the save is unchanged and the update runs again next boot.', e && e.message);
+      P4_VOLATILE = null; try { p4Ent(); } catch (_) {}
+      return;
+    }
+  }
+  const prev = save.ent && save.ent.own ? Object.assign({}, save.ent.own) : null;   // what the last session derived
+  save.p4 = p4Shape(save.p4); save.ent = p4EntShape(save.ent);
+  if (!p4SidOk(save.sid)) save.sid = p4NewSid();
+  p4EntDerive(); p4Mirrors();
+  if (save.ent.own.supporter) p35GrantSupporterPaints();   // idempotent: a restored pack, a ship added later (4.1.3)
+  else if (prev && prev.supporter) p4DropStarlight();      // the pack stopped counting here since the last session
+  persist();
+}
+function p4Backup() { try { const r = localStorage.getItem(P4_BACKUP_KEY); return r ? JSON.parse(r) : null; } catch (_) { return null; } }
+function p4Check() {                               // NOVA.p4.check (6) → { ok, problems }
+  const pr = [], s = save, E = s.ent;
+  if (s.p4v !== 1) pr.push('p4v ' + s.p4v);
+  if (!E || typeof E !== 'object' || E.v !== 1 || !E.tx || typeof E.tx !== 'object' || !E.own) { pr.push('no ledger'); return { ok: false, problems: pr }; }
+  for (const id in E.tx) {
+    const t = E.tx[id];
+    if (!t || typeof t.sku !== 'string' || P4_HOW.indexOf(t.how) < 0 || (t.st !== 'ok' && t.st !== 'revoked')) pr.push('tx shape ' + id);
+    else if (p4Grandfathered(t) && t.st !== 'ok') pr.push('grandfathered tx revoked: ' + id);
+  }
+  const o = p4OwnOf(E);
+  if (JSON.stringify(o) !== JSON.stringify(E.own)) pr.push('own ' + JSON.stringify(E.own) + ' derives ' + JSON.stringify(o));
+  if (!(E.ffBase === 0 || E.ffBase === 1 || E.ffBase === 2)) pr.push('ffBase ' + E.ffBase);
+  const p = s.p2w || {}, sp = Math.max(E.ffBase | 0, o.ff ? 2 : 0);
+  if (s.adFree !== o.adFree || s.supporter !== o.supporter || p.coinDoubler !== (o.x2 ? 1 : 0) || p.speedPlus !== sp)
+    pr.push('mirrors ' + JSON.stringify({ adFree: s.adFree, supporter: s.supporter, coinDoubler: p.coinDoubler, speedPlus: p.speedPlus }));
+  if (typeof s.speedSel === 'number' && s.speedSel > 2 + sp) pr.push('speedSel ' + s.speedSel);
+  if (!p4SidOk(s.sid)) pr.push('sid ' + s.sid);
+  if (s.p4 && s.p4.bk) {                           // the backup key must exist, and nothing the old save owned may be missing now
+    let raw = null; try { raw = localStorage.getItem(P4_BACKUP_KEY); } catch (_) {}
+    const b = p4Backup();
+    if (raw == null) pr.push('backup missing');
+    else if (b && typeof b === 'object') {
+      const sup = (have, had, what) => { if (Array.isArray(had)) for (const x of had) if (!(Array.isArray(have) && have.includes(x))) pr.push(what + ' lost: ' + x); };
+      sup(s.ships, b.ships, 'ship'); sup(s.unlockedWeapons, b.unlockedWeapons, 'ability');
+      for (const k in p35Obj(b.unlocks)) sup((s.unlocks || {})[k], b.unlocks[k], 'unlocks.' + k);
+      const bp = p35Obj(b.p2w);
+      if (b.adFree && !s.adFree) pr.push('adFree lost'); if (b.supporter && !s.supporter) pr.push('supporter lost');
+      if (bp.coinDoubler && !p.coinDoubler) pr.push('×2 Coins lost'); if ((p.speedPlus | 0) < p35Int(bp.speedPlus, 0, 2)) pr.push('speedPlus lost');
+    }
+  }
+  return { ok: !pr.length, problems: pr };
+}
+
+// ---- 5: p4BootDone (the wire-up's last line): provider init after the menu is up (never blocking it), app_open
+let P4_BOOTED = false;
+function p4AppOpenProps() {                        // app_open (4.2.2): days = since the oldest run in the run log
+  let days = 0; try { const r = rlRead()[0]; if (r && r.ts > 0) days = Math.max(0, Math.floor((Date.now() - r.ts) / 864e5)); } catch (_) {}
+  return { gv: GAME_VERSION, ships: (save.ships || []).length, clears: (save.exp && save.exp.clears) | 0, days };
+}
+function p4BootDone() {
+  if (P4_BOOTED) return; P4_BOOTED = true;
+  const B = p4Bill();
+  try { if (typeof B.onUpdate === 'function') B.onUpdate(p4OnUpdate); } catch (_) {}
+  setTimeout(() => {
+    p4Call(B, 'init', [P4_SKUS.slice()], { ok: false, why: 'error' })
+      .then(r => (r.ok ? p4Call(B, 'prices', [P4_SALE_SKUS.slice()], { ok: false }) : null))
+      .then(pr => { if (pr && pr.ok && pr.list && typeof pr.list === 'object') { P4_PRICES = pr.list; p4StoreRedraw(); } });
+    p4Call(p4AdsP(), 'init', [], { ok: false });
+  }, 50);
+  if (typeof p4Track === 'function') p4Track('app_open', p4AppOpenProps());   // 4.2.2 (Part A3 implements p4Track)
+}
+function novaPhase4Exports() {                     // NOVA.p4 (4.1.11, 6); __failAt is read before the wire-up (P4_FAIL)
+  if (!window.NOVA) return;
+  NOVA.p4 = {
+    ent: () => JSON.parse(JSON.stringify(p4Ent())),
+    catalog: () => P4_CATALOG.map(c => Object.assign({}, c, { name: p4Name(c.sku), forSale: p4ForSale(c.sku), price: p4PriceLabel(c.sku) })),
+    buy: (sku) => p4Buy(sku),
+    simNext: (o) => { P4_SIM_Q.push(String(o)); return P4_SIM_Q.slice(); },
+    simNextAd: (w) => { P4_SIM_AD_Q.push(String(w)); return P4_SIM_AD_Q.slice(); },
+    simRevoke: (sku) => p4SimRevoke(sku), simAccount: () => p4SimRead(),
+    adShow: (p) => p4AdShow(p), pending: () => Object.keys(P4_PEND), check: p4Check, backup: p4Backup, xferEntOk: p4XferEntOk,
+    __failAt: null,
+  };
+}
+p4Norm();
+// ===== end PHASE 4 · A =====
+
 // ================================================================== wire up
 $('playBtn').onclick    = () => { startRun(); };
 $('hangarBtn').onclick  = () => { renderHangar(); show('hangar'); };
@@ -7364,6 +7770,7 @@ novaPhase2AExports();
 novaPhase3AExports();
 if (typeof novaPhase3BExports === 'function') novaPhase3BExports();
 if (typeof novaPhase35Exports === 'function') novaPhase35Exports();
+if (typeof novaPhase4Exports === 'function') novaPhase4Exports();   // Phase 4 · A: NOVA.p4 (4.1.11)
 // store-pivot debug/test handles (Phase 0 B) — separate from the NOVA literal on purpose
 Object.assign(window.NOVA, {
   migrateSave, SAVE_KEY, SAVE_KEY_V1, SAVE_BACKUP_KEY, SPEEDS, gameSpeedMult, curSpeedIdx, cycleGameSpeed, speedTopOwned, COIN_YIELD,
@@ -7383,5 +7790,6 @@ window.NOVA.p2b = { FORKS: PHASE2_FORKS, FORK_LEVEL, dmgBy: () => G.dmgBy, killB
   phase2ForkOffers, applyForkCard, phase2AmpCards };
 setTimeout(() => { try { FX.prewarm(); } catch (_) {} }, 700);
 console.log('%cNOVA SURVIVOR loaded ⭐','color:#3df0ff;font-weight:bold');
+if (typeof p4BootDone === 'function') p4BootDone();   // Phase 4 · A (5): the last line of the wire-up (provider init, app_open)
 
 })();
