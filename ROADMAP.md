@@ -249,18 +249,18 @@ spec).** A code review and a UX review of the tuned build found 4 major and 18 m
   run (they scale with damage only; `tools/bot/README.md`, "Ultimates balance", Open); Glass Hull pays the bot +25-33%
   coins/min because it picks Bounty Uplink more often under it (tuner's note).
 
-## Phase 3.5 — Build identity  `[ ]`  (~2-3 weeks; spec `docs/phase35-build-identity.md`)
+## Phase 3.5 — Build identity  `[x]`  (done 2026-12-20, v2.2; spec `docs/phase35-build-identity.md`)
 
-- [ ] 3.5.1 Ultimates become **abilities**, equipped in Loadout (1 slot; 2 and 3 for coins), levelled 1-10 with
+- [x] 3.5.1 Ultimates become **abilities**, equipped in Loadout (1 slot; 2 and 3 for coins), levelled 1-10 with
       coins, unlocked by the lifetime quests; variants carry over; off in ★ PURE runs.
-- [ ] 3.5.2 **Ship-bound weapons:** each ship adds its weapons to every ship's level-up pool (Vanguard: Blaster,
+- [x] 3.5.2 **Ship-bound weapons:** each ship adds its weapons to every ship's level-up pool (Vanguard: Blaster,
       Nova Pulse, Aegis Shield). Saves from before 2.2 keep all 7.
-- [ ] 3.5.3 **Every ship costs coins** (Specter 35,000, Sovereign 80,000). No ship is sold for money.
-- [ ] 3.5.4 **Hardpoints:** 4 weapon + 4 passive slots per run, up to 6 + 6 for coins; Overflow and Ability Tune
+- [x] 3.5.3 **Every ship costs coins** (Specter 35,000, Sovereign 80,000). No ship is sold for money.
+- [x] 3.5.4 **Hardpoints:** 4 weapon + 4 passive slots per run, up to 6 + 6 for coins; Overflow and Ability Tune
       cards keep late hands meaningful.
-- [ ] 3.5.5 **Pause build view** with slot usage and a combination guide (evolution recipes with this run's
+- [x] 3.5.5 **Pause build view** with slot usage and a combination guide (evolution recipes with this run's
       progress, in the codex hint style).
-- [ ] 3.5.6 **Gems phased out:** rewards pay coins scaled to run income, gem prices become coins or a few
+- [x] 3.5.6 **Gems phased out:** rewards pay coins scaled to run income, gem prices become coins or a few
       simulated real-money items, balances convert at 1 gem = 120 coins, with a backup and a one-time notice.
 
 **Exit tests:** fresh saves pass wave 10 in ≥ 75% of runs with 3 weapons; mid clears 70-90%; abilities ≤ 15%
@@ -270,20 +270,22 @@ fixture migrates exactly once with exact credits; no screen mentions gems (bot, 
 
 ## Phase 4 — Breadth and cadence  `[ ]`  (~4-6 weeks after 3.5, then ongoing; spec `docs/phase4-breadth-and-cadence.md`)
 
-- [ ] 4.1 A provider-agnostic purchase and rewarded-ad layer with simulated providers, an entitlement ledger,
-      restore and refund handling, and a README guide for RevenueCat or our own validator (verify before use).
-      Catalog: Ad-Free, Supporter, Fast Forward Pack (no coins are sold, 2026-12-18). An offline **transfer code**
-      for moving a save.
-- [ ] 4.2 Analytics plumbing with no provider: consent prompt (hidden until a provider exists), event schema,
-      no-op sink, Play data-safety drafts.
-- [ ] 4.3 A weekly seeded challenge with a fixed fair loadout, a result code and a local rivals list. No
-      countdowns, no penalties for missing a week.
-- [ ] 4.4 Content drop 1: the Corsair (coin-priced) with two new weapons, salvage beacons, cache carriers and
-      Board feats; drops 2-3 on a calendar.
-- [ ] 4.5 Cosmetics and an evergreen season log (Flight Log): earned by play, never expiring, no paid track.
+- [ ] 4.1 Purchases and the revive ad behind provider-agnostic interfaces (simulated now), an entitlement ledger with
+      restore and refund handling, and an offline transfer code (Settings → Data & privacy). Catalog: Ad-Free $3.99,
+      Supporter $4.99 ($0.99 upgrade), Fast Forward Pack $2.99; ×2 Coins restorable, never sold. (2.3)
+- [ ] 4.2 Analytics plumbing with no provider: consent record and prompt (hidden), 19-event schema, no-op sink, Play
+      data-safety drafts in docs/play-data-safety.md. (2.3)
+- [ ] 4.3 The weekly challenge: one fair loadout per ISO week, seeded deals, score and medals, a result code and a local
+      rivals list. No countdown, no penalty for a missed week. (2.4)
+- [ ] 4.4 Drop 1 "Salvage Rights": the Corsair (40,000 coins) with Harpoon and Mine Layer, Blaster and Homing Swarm forks,
+      salvage beacons with a module bank, cache carriers, Board tier 5. Drops 2-3 about 8 weeks apart. (2.5)
+- [ ] 4.5 The Flight Log: 24 cosmetic marks per volume from play, never expiring, no paid track. (2.4)
 
 **Soft-launch note:** analytics stay off until the soft launch. At soft launch the owner picks a provider, the
 consent prompt turns on, and the data-safety form switches to the "with provider" draft. D1 and D7 need it.
+
+**Build exit tests (bot):** every row of 4.1.12, 4.2.5, 4.3.9, 4.4.11 and 4.5.6 of the spec, including the
+6-ship pacing bands (Corsair 7-10 h, Sovereign 11-15 h, all 6 by 15 h for ≥ 8 of 10).
 
 **Exit tests:** soft-launch D1 near 26-30% and D7 measured against the 4% median and 12% top decile.
 ARPDAU and conversion for the breadth store. Store reviews free of pay-to-win complaints (analytics,
@@ -305,16 +307,16 @@ Phase 0 has no open items. Every other unfinished line, open note and owner-only
 |---|---|---|---|---|
 | D1 | Frame rate at wave 40 on a ~$150 Android phone | 1a exit test | owner-only | before soft launch |
 | D2 | 5-10 moderated first-session playtests at 1.0× and 0.67×, then lock the default speed | 1b | owner + playtesters | after 3.5 ships (also validates the 3-weapon, 4 + 4 first session) |
-| D3 | A signature hazard or objective per sector (asteroid field, salvage, risk beacons) | 1a Later | open | salvage beacons in drop 1 (4.4); asteroid field drop 2; risk beacons drop 3 |
+| D3 | A signature hazard or objective per sector (asteroid field, salvage, risk beacons) | 1a Later | open | salvage beacons in drop 1 (2.5); asteroid field drop 2; risk beacons drop 3 |
 | D4 | Playtester run logs for the Phase 2 exit tests | 2 | needs playtesters (D19) | ongoing; required before soft launch |
-| D5 | Forks for all 7 weapons | 2 Later | 3 of 7 done (Nova, Orbs, Rail) | drop 1: Blaster, Homing Swarm; drop 2: Scatter Cannon, Aegis Shield |
-| D6 | Elites that carry caches | 2 Later | open | drop 1 (cache carriers) |
+| D5 | Forks for all 7 weapons | 2 Later | 3 of 7 done (Nova, Orbs, Rail) | drop 1 (2.5): Blaster, Homing Swarm; drop 2: Scatter Cannon, Aegis Shield |
+| D6 | Elites that carry caches | 2 Later | open | drop 1 (2.5, cache carriers) |
 | D7 | "Super modules" from card pairs | 2 Later | open | drop 3 |
 | D8 | Trade-off cards, including crit damage | 2 Later | **done** in Phase 3 (Overdrive, Heavy Rounds, Salvager, Lethal Focus) | close the line |
 | D9 | A between-sector refit | 2 Later | open | drop 2 |
-| D10 | A salvage beacon that banks one module per run | 3 Later | open | drop 1 |
+| D10 | A salvage beacon that banks one module per run | 3 Later | open | drop 1 (2.5) |
 | D11 | Sector mutators | 3 Later | open | drop 2 |
-| D12 | Cosmetics | 3 Later | open | 4.5 Flight Log; Starlight paints in 3.5 |
+| D12 | Cosmetics | 3 Later | open | 4.5 Flight Log (2.4); Starlight paints in 3.5 |
 | D13 | The 20-hour unlock test on real players (≥ 5 playtester `unlockLog` exports) | 3 | needs playtesters | re-run after 3.5 with the new pacing; before soft launch |
 | D14 | Glass Hull pays the bot +25-33% coins/min (it picks Bounty Uplink more under it) | 3 tuner note | open | 3.5 tuning re-measures it. Over +15% (its own +10% plus noise), Glass Hull's coin bonus drops to +5%. |
 | D15 | A Midas pilot does worse under Horde | 3 review note | superseded | 3.5: Midas is now an ability; the Midas gate runs under Horde (12.3) |
@@ -322,11 +324,12 @@ Phase 0 has no open items. Every other unfinished line, open note and owner-only
 | D17 | Ultimates lack late scaling | 3 open | met in 3.5: `late35` ratio 0.77 [0.73-0.81] (2026-12-20) | ability cooldowns scale with fire rate (up to ÷1.4), plus Ability Tune; gate "waves 31-40 share ≥ 0.7× waves 1-30" |
 | D18 | The GitHub Pages build as a free demo linking to the Play listing | Launch | needs the listing URL (owner) | soft launch |
 | D19 | A Discord server or subreddit for playtesters and run logs | Launch | owner-only | now (feeds D2, D4, D13) |
-| D20 | A Play soft launch in 1-2 small markets with analytics live | Launch | owner; needs D24 | after Phase 4-A |
+| D20 | A Play soft launch in 1-2 small markets with analytics live | Launch | owner; needs D24 | after 2.3 (Phase 4-A) |
 | D21 | A store page: short-run hook, 15-second clip, "no energy, no hard paywall, no premium currency" | Launch | owner (assets) | before global launch |
 | D22 | Play Console: developer account, merchant profile, app signing, testing tracks | owner-only | open | before soft launch |
-| D23 | Content rating (IARC questionnaire; PEGI 2026 rules on reward loops) and the Data safety form | owner-only | drafts in Phase 4.2 | before soft launch |
+| D23 | Content rating (IARC questionnaire; PEGI 2026 rules on reward loops) and the Data safety form | owner-only | drafts in `docs/play-data-safety.md` (2.3) | before soft launch |
 | D24 | Provider choice: billing (RevenueCat or own validator), ads (AdMob + UMP consent), analytics | owner-only | the layers are provider-agnostic | before soft launch |
 | D25 | A privacy policy URL | owner-only | open | before soft launch |
 | D26 | Real billing with receipt validation | old 4.1 | deferred (2026-12-13) | after D24 |
 | D27 | Play Games saved games (cloud save) | old 4.1 | deferred; transfer code now | after soft launch |
+| D28 | Sovereign ship spread 29 pp (3.5 open call: speed −5% → 0, keep, or trim the Bastion) | 3.5 release | owner | before drop 1's sidegrade gate |
