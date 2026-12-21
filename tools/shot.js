@@ -30,6 +30,9 @@
 // Phase 4 · A screens (spec 4.1.5 / 4.1.7, <mode>-p4a-1-store-pending … p4a-4-revive-ad) on the Phase 3 fixture: the Store with a
 // pending Fast Forward Pack (PENDING, ··· disabled), the Restore row and the disclaimer; the pack granted 5 s later; a refunded
 // Ad-Free Pass and its one-time notice; the revive ad over the results (game audio muted), with the layout, gem and coin-offer checks.
+// Phase 4 · A2 screens (spec 4.1.8, <mode>-p4x-1-settings-row … p4x-4-error): the Settings row Data & privacy, the sheet (its exact
+// texts; no Undo link before an import), the import summary for another device's code and an error (a code cut short: E2), with
+// the layout and gem checks (360x640, 640x360 and 1280x800 are the phone360, landscape and desktop modes).
 // Exit code 1 if any console or page error was captured or a layout, text or screen check failed.
 const path = require('path');
 const fs = require('fs');
@@ -105,7 +108,8 @@ const VIEW = mode === 'desktop' ? { width: 1280, height: 800, deviceScaleFactor:
   const p35a = await phase35AShots(browser, errors).catch(e => ({ fail: ['phase35AShots: ' + (e && e.message || e)] }));   // Phase 3.5 · A screens
   const p35b = await phase35BShots(browser, errors).catch(e => ({ fail: ['phase35BShots: ' + (e && e.message || e)] }));   // Phase 3.5 · B screens
   const p4a = await phase4AShots(browser, errors).catch(e => ({ fail: ['phase4AShots: ' + (e && e.message || e)] }));   // Phase 4 · A screens
-  p3.fail = (p3.fail || []).concat(p3b.fail || [], p35a.fail || [], p35b.fail || [], p4a.fail || [], mainFail); p3.shotsB = p3b.shots; p3.shots35a = p35a.shots; p3.shots35b = p35b.shots; p3.shots4a = p4a.shots;
+  const p4x = await phase4XShots(browser, errors).catch(e => ({ fail: ['phase4XShots: ' + (e && e.message || e)] }));   // Phase 4 · A2: Data & privacy
+  p3.fail = (p3.fail || []).concat(p3b.fail || [], p35a.fail || [], p35b.fail || [], p4a.fail || [], p4x.fail || [], mainFail); p3.shotsB = p3b.shots; p3.shots35a = p35a.shots; p3.shots35b = p35b.shots; p3.shots4a = p4a.shots; p3.shots4x = p4x.shots;
   fs.writeFileSync(path.join(outDir, `${mode}-summary.json`), JSON.stringify({ mode, errors, summary, p3 }, null, 2));
   console.log(JSON.stringify({ mode, errors: errors.length, summary, p3fail: p3.fail }));
   await browser.close();
@@ -638,6 +642,54 @@ async function phase4AShots(browser, errors) {
   await page.waitForTimeout(2200);
   const rv = await page.evaluate(() => ({ state: NOVA.G.state, ad: NOVA.G.adRevived }));
   want('revived after the ad', rv.state === 'play' && rv.ad && (await toastNow()) === 'Free revive!', [rv, await toastNow()]);
+  await page.close();
+  return { shots, fail };
+}
+
+// ---- Phase 4 · A2 (4.1.8): Settings → Data & privacy, the import summary, an error
+async function phase4XShots(browser, errors) {
+  const page = await browser.newPage({ viewport: { width: VIEW.width, height: VIEW.height }, deviceScaleFactor: 1, hasTouch: mode !== 'desktop' });
+  page.on('pageerror', e => errors.push('pageerror (p4x): ' + e.message));
+  page.on('console', m => { if (m.type() === 'error') errors.push('console (p4x): ' + m.text()); });
+  await page.addInitScript((sv) => { try { if (location.protocol === 'file:' && window.name !== 'p4xfix') {
+    localStorage.clear(); localStorage.setItem('nova_survivor_save_v2', sv); window.name = 'p4xfix'; } } catch (_) {} }, JSON.stringify(p3Fixture()));
+  const fail = [], shots = [];
+  const shot = async (n) => { await page.screenshot({ path: path.join(outDir, `${mode}-p4x-${n}.png`) }); shots.push(n); };
+  const check = async (name) => { await layoutCheck(page, fail, name); await gemCheck(page, fail, name); };
+  const want = (name, ok, got) => { if (!ok) fail.push(name + ': ' + JSON.stringify(got)); };
+  await page.goto('file://' + path.join(root, 'index.html')); await page.waitForTimeout(2400);
+  for (let i = 0; i < 2; i++) { await page.evaluate(() => document.querySelectorAll('[data-close]').forEach(b => { const el = document.getElementById(b.dataset.close); if (el && !el.classList.contains('hidden')) b.click(); })); await page.waitForTimeout(150); }
+  // 1. Settings: the Data & privacy row
+  await page.click('#settingsBtn'); await page.waitForTimeout(300);
+  const row = await page.evaluate(() => { const r = document.getElementById('setData'); r.scrollIntoView({ block: 'center' }); return r.innerText.replace(/\s+/g, ' ').trim(); });
+  want('Settings row', row === 'Data & privacy Transfer code, purchases, analytics ›', row);
+  await page.waitForTimeout(150); await shot('1-settings-row'); await check('settings-row');
+  // 2. the sheet over Settings
+  await page.click('#setData'); await page.waitForTimeout(400);
+  const sh = await page.evaluate(() => { const el = document.getElementById('p4Data'), c = el.querySelector('.modal-card');
+    return { vis: !el.classList.contains('hidden'), top: [...document.querySelectorAll('.screen.overlay:not(.hidden)')].sort((a, b) => (+getComputedStyle(b).zIndex || 0) - (+getComputedStyle(a).zIndex || 0))[0].id,
+      text: c.innerText.replace(/\s+/g, ' ').trim(), undo: !document.getElementById('p4xUndo').classList.contains('hidden'), restore: c.querySelector('[data-p4restore]').textContent.trim() }; });
+  want('the sheet is the top screen', sh.vis && sh.top === 'p4Data', sh.top);
+  for (const t of ['DATA & PRIVACY', 'MOVE YOUR PROGRESS', 'A transfer code holds your whole save. Paste it on another device to continue there.', 'COPY CODE', 'SAVE AS FILE',
+    'Include run history (longer code)', 'PASTE A CODE…', 'PURCHASES', 'Purchases follow your store account: on the new device, tap Restore purchases.', 'ANALYTICS',
+    'Off. This build has no analytics: nothing leaves your device.', 'DONE']) want('sheet text "' + t + '"', sh.text.indexOf(t) >= 0, sh.text.slice(0, 80));
+  want('no Undo link before an import', !sh.undo, sh.undo); want('Restore link', sh.restore === 'Restore purchases ›', sh.restore);
+  await shot('2-sheet'); await check('sheet');
+  // 3. the import summary for another device's code (more coins, ships, clears and time than this one)
+  const code = await page.evaluate(() => NOVA.p4.xferEncode(false, { save: Object.assign(JSON.parse(JSON.stringify(NOVA.save)), { sid: 'S0000000000AB', coins: 1234567, playSec: 41 * 3600 + 300,
+    ships: ['vanguard', 'reaper', 'bastion', 'specter', 'sovereign'], exp: Object.assign({}, NOVA.save.exp, { clears: 23 }) }) }));
+  await page.click('#p4xPaste'); await page.fill('#p4xCode', code); await page.click('#p4xCheck'); await page.waitForTimeout(250);
+  const sm = await page.evaluate(() => { document.getElementById('p4xSum').scrollIntoView({ block: 'center' }); const d = new Date(), M = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return { head: document.getElementById('p4xSumHead').textContent, line: document.getElementById('p4xSumLine').textContent, today: M[d.getMonth()] + ' ' + d.getDate() + ', ' + d.getFullYear(),
+      go: document.getElementById('p4xGo').textContent.trim(), err: !document.getElementById('p4xErr').classList.contains('hidden') }; });
+  want('summary', sm.head === 'Code from ' + sm.today + ' · NOVA v2.3' && sm.line === '1,234,567 coins · 5 ships · 23 clears · 41 h played' && sm.go === 'Replace my progress' && !sm.err, sm);
+  await page.waitForTimeout(150); await shot('3-summary'); await check('summary');
+  // 4. an error: the code cut short (E2)
+  await page.fill('#p4xCode', code.slice(0, 400)); await page.click('#p4xCheck'); await page.waitForTimeout(200);
+  const er = await page.evaluate(() => { document.getElementById('p4xErr').scrollIntoView({ block: 'center' });
+    return { t: document.getElementById('p4xErr').textContent, vis: !document.getElementById('p4xErr').classList.contains('hidden'), sum: !document.getElementById('p4xSum').classList.contains('hidden') }; });
+  want('error E2', er.vis && !er.sum && er.t === 'The code is incomplete. Copy the whole code and try again.', er);
+  await page.waitForTimeout(150); await shot('4-error'); await check('error');
   await page.close();
   return { shots, fail };
 }

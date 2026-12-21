@@ -34,6 +34,7 @@ conditions of earlier sweeps (all 7 weapons, 6 weapon and 6 passive slots once B
 | `soak.js` | invulnerable soak to wave N; fails on any console error, NaN, a missing run-log v3 record, (with `--purity`) a director number off its pure function or (with `--nofiller W`) a filler card dealt before wave W | 5-20 s |
 | `saves.js` | Phase 3 spec 9.6 + Phase 3.5 spec 13.1: save fixtures (new, Phase 2 mid, Phase 1a, v1, Sovereign owner, veteran, Supporter) booted twice; checks migrations (gems → coins at R = 120, exact credits, the backup, the 2.2 notice as drawn), idempotency and that nothing earned changes; the failure injection and the 2.1 downgrade; then B's actions (claim duplicate, respec math, Rack prices); Phase 4 spec 4.1.11: the 2.3 migration (grandfathered entries, the pre-2.3 backup) and its failure injection (`fail4`) | 2-3 min |
 | `billing.js` | Phase 4 spec 4.1.11 / 4.1.12 (Part A1): every simulated purchase outcome per SKU, the flows (upgrade path, a page killed between persist and finish, pending across a restart, Restore's answers, the 2.3 gate, a provider loaded before `game.js`), Restore on a cleared save, refunds of each SKU and of the grandfathered entries, the revive ad; exact texts, no network requests | 2-3 min |
+| `xfer.js` | Phase 4 spec 4.1.11 / 4.1.12 (Part A2): the transfer code: round trips (7 fixtures stored and booted, a 20-hour save), 1,000 mutations + 200 truncations (none imports), crafted E1-E6, the 7 × 7 cross-import against booting in place, E7, the boot-failure path (E8), Undo, the entitlement union under the simulated store and a stub provider, the sheet with real reloads; no network requests | 4-5 min |
 | `pacing.js` | Phase 3 spec 8.3 / 9.4, Phase 3.5 spec 12.4 / 13.3: simulated new players over 20 h on a library of real bot runs; unlock timeline, gaps, ship / Hardpoint / ability-level times, the R check and the verdicts | 10 s (+ the library) |
 | `dpsbench.js` | Phase 2 spec 3.3 DPS bench: weapons/forks vs frozen grunts (crowd + single) at dt 1/60 and 1/120; fails on a >8% frame-rate gap. The ±25% fork band is informational: a frozen dense crowd overstates area weapons, so in-run kill share (`analyze.js --p2`) is the binding balance test | 10 s |
 
@@ -296,6 +297,40 @@ node tools/bot/saves.js --only fail4           # the 2.3 failure injection alone
   next boot migrates once, the one after changes nothing.
 - `tools/shot.js` adds `<mode>-p4a-1-store-pending` … `-4-revive-ad`: a pending pack (PENDING, `···`), the Restore row and the
   disclaimer, the pack granted 5 s later, a refund notice, and the revive ad over the results.
+
+**The transfer code (Part A2, spec 4.1.8).** `NOVA.p4.xferEncode(withRuns)` → a code (`xferEncode(withRuns, { save, runs })`
+encodes a given save: tests only), `xferDecode(code)` → `{ ok, err?, text?, payload? }` (never writes), `xferImport(code,
+{ dry: true })` → the summary or the error (E1-E5, E7) without writing; without `dry` it imports (`{ reload: false }`: the
+test handle that leaves the reload to the harness), `xferUndo()`, `xferState()` (`nova_xfer_state`), `xferBundle()`
+(`nova_xfer_backup_v1`). `__failAt: 'boot'` makes a boot with an import applying stop short of `p4BootDone`'s "done", as a
+crash would.
+
+```sh
+node tools/bot/xfer.js                         # all groups (4-5 min, 3 pages at a time in one browser)
+node tools/bot/xfer.js --only cross            # or round, mutate, self, boot, undo, ent, ui
+node tools/bot/xfer.js --only ui --file nova-survivor.html    # the single-file build imports a code over file://
+node tools/bot/billing.js --only outcomes,restore --file nova-survivor.html   # and sells and restores (simulated)
+```
+
+- `xfer.js` groups: **round** (each `saves.js` fixture as stored and as booted, and a synthetic 20-hour save with 30 runs:
+  encode → decode → deep-equal; the format is written a second time inside `xfer.js` from the spec, and each side reads the
+  other's codes); **mutate** (1,000 single-character mutations and 200 truncations of the 20-hour code, each imported for
+  real: only E2 / E4 / E5, none imports, the storage unchanged; crafted codes for E1-E5 and E3 with their exact texts; a code
+  wrapped over lines still reads; E6 when any of the four writes throws, with nothing left written); **cross** (each fixture's
+  code imported into a device holding each fixture: the boot after it equals booting that fixture in place, coins exact
+  (the 2.2 credit for the 2.1 fixtures), the device's settings and ledger kept, the code's grandfathered entries and `ffBase`
+  joined, the Starlight paints with the Supporter, `check()`, "Transfer complete"; the second boot changes nothing);
+  **self** (E7 for a self-import, the "older" line, in the sheet too); **boot** (`__failAt: 'boot'`: the imported save never
+  finishes a boot, the next boot puts the save, run log and both backups back byte-for-byte and shows E8; the boot after that
+  is ordinary); **undo** (the sheet's Undo text, then the device byte-for-byte, the bundle kept); **ent** (a code with a
+  bought Supporter Pack and Fast Forward Pack and `gf-x2`, into a device with its own Ad-Free Pass: under the simulated store
+  everything counts; under a stub provider (`id: 'stub'`) only the device's purchase and `gf-x2` count until that store's
+  Restore confirms the same transactions); **ui** (the Settings row and the sheet's texts, Copy code, Save as file (a download
+  holding the code), the errors in the sheet, a wrapped code → the summary → Replace my progress → the reload → "Transfer
+  complete", then Undo through the sheet, with real reloads).
+- `tools/shot.js` adds `<mode>-p4x-1-settings-row` … `-4-error`: the Settings row, the Data & privacy sheet, the import summary
+  and an error (E2), with the layout and gem checks (phone360, landscape and desktop are the spec's 360×640, 640×360 and
+  1280×800).
 
 ### Daily-challenge exit test
 

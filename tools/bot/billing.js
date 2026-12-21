@@ -6,7 +6,8 @@
 // provider loaded before game.js), Restore on a cleared save with the same simulated account, refunds of each SKU and of the
 // grandfathered entries, and the revive ad (the only placement). Asserts the ledger (NOVA.p4.ent), the 2.2 mirrors, the
 // simulated store account and the exact toast and notice texts. Fails on any console / page error and on any network request.
-//   node tools/bot/billing.js [--root DIR] [--only outcomes,flows,restore,revoke,ads]
+//   node tools/bot/billing.js [--root DIR] [--file index.html] [--only outcomes,flows,restore,revoke,ads]
+// --file nova-survivor.html runs the pages on the single-file build (the release check over file://).
 'use strict';
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -15,6 +16,7 @@ const args = {};
 for (let i = 2; i < process.argv.length; i++) if (process.argv[i].startsWith('--')) args[process.argv[i].slice(2)] = process.argv[++i];
 const root = path.resolve(args.root || path.join(__dirname, '..', '..'));
 const only = args.only ? String(args.only).split(',') : null;
+const file = args.file || 'index.html';
 const KEY = 'nova_survivor_save_v2', SIM = 'nova_simstore_v1';
 const SHIPS = ['vanguard', 'reaper', 'bastion', 'specter', 'sovereign'];
 const TXT = {   // 4.1.5 / 4.1.6 / 4.1.7, exact
@@ -60,7 +62,7 @@ async function open(browser, store, o) {
     if (failAt) window.NOVA = { p4: { __failAt: failAt } };
     if (stub) new Function(stub)();              // a provider file loaded before game.js (README guide, 4.1.9)
   }, [raw(store || {}), o.stub || null, o.failAt || null]);
-  await page.goto('file://' + root + '/index.html');
+  await page.goto('file://' + path.join(root, file));
   const up = await page.waitForFunction(() => !!(window.NOVA && NOVA.p4 && NOVA.save && typeof NOVA.p4.ent === 'function'), null, { timeout: 20000 }).then(() => true, () => false);
   if (!up) throw new Error('the game did not come up in 20 s' + (P.errors.length ? ': ' + P.errors.join(' | ') : ''));
   await page.waitForTimeout(o.wait || 2700);       // the splash, the 2.2 notice (1.5 s) and the login popup (1.8 s) are up

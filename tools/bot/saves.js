@@ -531,7 +531,9 @@ const SNAP = ([bkKey, src, boot]) => Object.assign({ save: JSON.parse(JSON.strin
       ui.after = { vis: !el.classList.contains('hidden'), shown: st && st.p35 && st.p35.notice ? st.p35.notice.shown : null }; }
     return { ui }; })());
 
-(async () => {
+// tools/bot/xfer.js (Phase 4 · A, 4.1.11) imports the fixtures and the expected coins; the checks run only when this file is run
+module.exports = { FIXTURES, EXP35, EXP4, KEY, KEY_V1, R, rawStore, bootStore };
+if (require.main === module) (async () => {
   const browser = await chromium.launch();
   let bad = 0;
   for (const fx of FIXTURES) {

@@ -481,6 +481,35 @@ start and granted once.
 - **Tests:** `NOVA.p4` (`ent()`, `catalog()`, `buy(sku)`, `restore()`, `simNext(outcome)`,
   `simNextAd(why)`, `simRevoke(sku)`, `simAccount()`, `check()`) and [tools/bot/billing.js](tools/bot/billing.js).
 
+**Moving your progress (2.3).** Settings → **Data & privacy** makes a *transfer code*: the whole save as one
+line of text (about 2,100 characters for a new save, about 10,000 after 20 hours of play; "Include run history"
+adds the last 30 runs). Copy it, or save it as `nova-transfer-<date>.txt`, then on the other device tap
+**Paste a code…**: the game shows what the code holds ("Code from Dec 20, 2026 · NOVA v2.3", coins, ships,
+clears, hours played) and replaces this device's progress only on **Replace my progress**. The code is
+offline: nothing is sent anywhere, the player carries it.
+
+- An import **replaces** the save and never merges, so a code is worth exactly one copy of a save (spend,
+  then import an older code: the coins come back and what they bought is gone). Settings, mute and analytics
+  consent stay the device's own. Purchases follow the store account: "on the new device, tap Restore
+  purchases" (while billing is simulated, a code's passes count at once; grandfathered 2.2 purchases count
+  everywhere). Fast Forward tiers bought with coins travel with the save.
+- Before it writes anything, the import keeps this device's save, run log and the 2.2 / 2.3 backups in
+  `nova_xfer_backup_v1`. **Undo last import** (in the same sheet) puts them back. An imported save that fails
+  to start is undone by itself at the next start ("The imported progress couldn't start, so your previous
+  progress was restored."). An imported 2.1 save goes through the 2.2 and 2.3 updates on its first boot,
+  exactly as it would on its own device.
+- Errors, word for word: not a code; incomplete (a cut-off code); a newer version of NOVA; damaged (the
+  checksum); can't be read; storage full; the same progress as this device. A code that is older than this
+  device's own progress says so before you confirm.
+- Format `NVT1.<rawLen>.<data>.<crc>`: the payload JSON `{ k:'nova-xfer', v:1, gv, at, sid, save, runs? }` as
+  UTF-8, LZW-compressed (each code as wide as the largest code the dictionary could hold at that point: 9 bits
+  at first, 16 at most; at most 65,536 entries; most significant bit first; the last byte padded with zero
+  bits), then base64url without padding. `rawLen` is the JSON's length in bytes, `crc` the CRC-32 (IEEE) of
+  `NVT1|<rawLen>|<data>` as 8 lowercase hex digits (it catches copy errors; it is not security). Codes over
+  200,000 characters or 1,000,000 bytes are refused.
+- **Tests:** `NOVA.p4.xferEncode(withRuns)`, `xferDecode(code)`, `xferImport(code, { dry: true })` and
+  [tools/bot/xfer.js](tools/bot/xfer.js).
+
 Never wire a billing SDK straight into a grant: entitlements need receipt validation by the store or a
 server (client `localStorage` is trivially editable). The next section says how to plug one in.
 
@@ -632,13 +661,16 @@ checked against current docs: verify before use.**
 | Entitlement ledger | `save.ent`, `p4EntAdd()`, `p4EntDerive()`, `p4Mirrors()` | entries `{ sku, ts, how, prov, st, rts }` (`how`: bought, restored, grandfathered, transfer); `speedPlus = max(ffBase, pack ? 2 : 0)` |
 | Refunds | `p4Revoke()`, `p4DropStarlight()`, `save.p4.dev.rvk` | only that purchase's benefit; grandfathered entries (`prov: 'gf'`) never; one notice per refund |
 | 2.3 migration | `p4Norm()`, `p4Migrate()`, `P4_BACKUP_KEY`; `NOVA.p4.__failAt`, `NOVA.p4.check()` | once (`save.p4v` 1): backup `nova_survivor_save_pre23_backup`, grandfathered `gf-*` entries, `save.sid`; every boot: shapes, derive, mirrors, the Starlight grant |
+| Transfer code | `P4X_PREFIX`, `P4X_MAX_CHARS`, `P4X_MAX_RAW`, `P4X_RUNS`, `P4X_LOCAL`; `p4xEncode()`, `p4xDecode()`, `P4X_ERR` | `NVT1`; at most 200,000 characters and 1,000,000 bytes of JSON; the last 30 run-log records with "Include run history"; device-local (never in a code): `settings`, `muted`, `consent`, `save.p4.dev` |
+| Import and Undo | `p4xImport()`, `p4xBuild()`, `p4xBootGuard()`, `p4xUndo()`; `P4X_BUNDLE_KEY`, `P4X_STATE_KEY` | the bundle `nova_xfer_backup_v1` (save, run log, 2.2 and 2.3 backups; kept until the next import) and the state `nova_xfer_state`; the second boot that starts while an import applies puts the bundle back (E8) |
 
 Reset your save anytime from the browser console:
 ```js
 localStorage.removeItem('nova_survivor_save_v2'); location.reload();
 ```
 The simulated store account (`nova_simstore_v1`) survives a reset, so Restore purchases still returns
-what you bought; remove that key too for a clean store account.
+what you bought; remove that key too for a clean store account. The transfer keys (`nova_xfer_backup_v1`,
+`nova_xfer_state`) are not part of the save either: Undo last import stays available after a reset.
 
 ---
 

@@ -8027,6 +8027,7 @@ function p4xGoUI() {
   on('p4xCopy', () => p4xExport('copy')); on('p4xFile', () => p4xExport('file'));
   on('p4xPaste', () => { p4xPanel('p4xUndoBox', false); p4xPanel('p4xIn', true); const c = $('p4xCode'); if (c) { try { c.focus(); } catch (_) {} } });
   on('p4xCheck', p4xCheckUI); on('p4xGo', p4xGoUI);
+  const ta = $('p4xCode'); if (ta) ta.addEventListener('input', () => { p4xPanel('p4xSum', false); p4xPanel('p4xErr', false); });   // a summary is for the code it checked
   on('p4xCancel', () => { p4xPanel('p4xSum', false); p4xPanel('p4xErr', false); });
   on('p4xUndo', () => {
     const B = p4xBundle(); if (!B) { p4xPanel('p4xUndo', false); return; }
