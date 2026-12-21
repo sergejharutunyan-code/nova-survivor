@@ -27,6 +27,9 @@
 // no text there promises free, doubled or bonus coins. The Store lists exactly the Ad-Free Pass, the Supporter Pack and the Fast
 // Forward Pack for money, no Free Coins row, and its retired note tells ×2 Coins owners they keep it; a death offers only the
 // ad revive.
+// Phase 4 · A screens (spec 4.1.5 / 4.1.7, <mode>-p4a-1-store-pending … p4a-4-revive-ad) on the Phase 3 fixture: the Store with a
+// pending Fast Forward Pack (PENDING, ··· disabled), the Restore row and the disclaimer; the pack granted 5 s later; a refunded
+// Ad-Free Pass and its one-time notice; the revive ad over the results (game audio muted), with the layout, gem and coin-offer checks.
 // Exit code 1 if any console or page error was captured or a layout, text or screen check failed.
 const path = require('path');
 const fs = require('fs');
@@ -101,7 +104,8 @@ const VIEW = mode === 'desktop' ? { width: 1280, height: 800, deviceScaleFactor:
   const p3b = await phase3BShots(browser, errors).catch(e => ({ fail: ['phase3BShots: ' + (e && e.message || e)] }));   // Phase 3 · B screens
   const p35a = await phase35AShots(browser, errors).catch(e => ({ fail: ['phase35AShots: ' + (e && e.message || e)] }));   // Phase 3.5 · A screens
   const p35b = await phase35BShots(browser, errors).catch(e => ({ fail: ['phase35BShots: ' + (e && e.message || e)] }));   // Phase 3.5 · B screens
-  p3.fail = (p3.fail || []).concat(p3b.fail || [], p35a.fail || [], p35b.fail || [], mainFail); p3.shotsB = p3b.shots; p3.shots35a = p35a.shots; p3.shots35b = p35b.shots;
+  const p4a = await phase4AShots(browser, errors).catch(e => ({ fail: ['phase4AShots: ' + (e && e.message || e)] }));   // Phase 4 · A screens
+  p3.fail = (p3.fail || []).concat(p3b.fail || [], p35a.fail || [], p35b.fail || [], p4a.fail || [], mainFail); p3.shotsB = p3b.shots; p3.shots35a = p35a.shots; p3.shots35b = p35b.shots; p3.shots4a = p4a.shots;
   fs.writeFileSync(path.join(outDir, `${mode}-summary.json`), JSON.stringify({ mode, errors, summary, p3 }, null, 2));
   console.log(JSON.stringify({ mode, errors: errors.length, summary, p3fail: p3.fail }));
   await browser.close();
@@ -578,6 +582,62 @@ async function phase35BShots(browser, errors) {
   await page.keyboard.press('Escape'); await page.waitForTimeout(200);
   const e2 = { pause: await open('pause'), state: await page.evaluate(() => NOVA.G.state) };
   want('Escape 2 resumes', !e2.pause && e2.state === 'play', e2);
+  await page.close();
+  return { shots, fail };
+}
+
+// ---- Phase 4 · A screens (spec 4.1.5 / 4.1.7) on the Phase 3 fixture (a 2.2 save: the 2.3 migration runs, nothing to grandfather)
+async function phase4AShots(browser, errors) {
+  const page = await browser.newPage({ viewport: { width: VIEW.width, height: VIEW.height }, deviceScaleFactor: 1, hasTouch: mode !== 'desktop' });
+  page.on('pageerror', e => errors.push('pageerror (p4a): ' + e.message));
+  page.on('console', m => { if (m.type() === 'error') errors.push('console (p4a): ' + m.text()); });
+  await page.addInitScript((sv) => { try { if (location.protocol === 'file:' && window.name !== 'p4afix') {
+    localStorage.clear(); localStorage.setItem('nova_survivor_save_v2', sv); window.name = 'p4afix'; } } catch (_) {} }, JSON.stringify(p3Fixture()));
+  const fail = [], shots = [];
+  const shot = async (n) => { await page.screenshot({ path: path.join(outDir, `${mode}-p4a-${n}.png`) }); shots.push(n); };
+  const check = async (name) => { await layoutCheck(page, fail, name); await gemCheck(page, fail, name); await coinOfferCheck(page, fail, name); };
+  const want = (name, ok, got) => { if (!ok) fail.push(name + ': ' + JSON.stringify(got)); };
+  const toastNow = () => page.evaluate(() => document.getElementById('toast').textContent.replace(/\s+/g, ' ').trim());
+  await page.goto('file://' + path.join(root, 'index.html') + '#seed=5'); await page.waitForTimeout(2400);
+  await page.evaluate(() => document.querySelectorAll('[data-close]').forEach(b => { const el = document.getElementById(b.dataset.close); if (el && !el.classList.contains('hidden')) b.click(); }));
+  // 1. the Store: a pending Fast Forward Pack (PENDING, ··· disabled until the store confirms), the Restore row, the disclaimer
+  await page.click('#premiumBtn'); await page.waitForTimeout(300);
+  await page.evaluate(() => { NOVA.p4.simNext('pending'); document.querySelector('#iapList [data-p35buy="ffPack"]').click(); });
+  await page.waitForTimeout(500);
+  await page.evaluate(() => document.getElementById('p35pack').scrollIntoView({ block: 'center' })); await page.waitForTimeout(200);
+  const row = () => page.evaluate(() => { const r = document.getElementById('p35pack'), b = r.querySelector('button'), x = document.querySelector('#premiumshop [data-p4restore]');
+    return { h: r.querySelector('h4').textContent.replace(/\s+/g, ' ').trim(), b: b.textContent.trim(), dis: b.disabled, restore: x && x.textContent.trim(),
+      disc: document.querySelector('#premiumshop .disclaimer').textContent.replace(/\s+/g, ' ').trim() }; });
+  const st = await row();
+  want('pending row (want "Fast Forward Pack PENDING", ··· disabled)', st.h === 'Fast Forward Pack PENDING' && st.b === '···' && st.dis, st);
+  want('Restore row', st.restore === 'Restore purchases ›', st.restore);
+  want('disclaimer (4.1.5)', st.disc === 'Purchases and ads are simulated in this build. NOVA has no premium currency and sells no coins: coins are earned by playing. Money buys only the passes above and the speeds above real time.', st.disc);
+  want('pending toast', (await toastNow()) === 'Payment pending. Fast Forward Pack unlocks when the store confirms it.', await toastNow());
+  await shot('1-store-pending'); await check('store-pending');
+  await page.waitForFunction(() => NOVA.p4.pending().length === 0, null, { timeout: 8000 }).catch(() => {});   // the store confirms after 5 s
+  await page.waitForTimeout(200);
+  const g = await row(), gt = await toastNow();
+  want('granted later (want OWNED and the thank-you toast)', /OWNED$/.test(g.b) && !/PENDING/.test(g.h) && gt === 'Fast Forward Pack unlocked — thank you!', [g, gt]);
+  await shot('2-store-granted'); await check('store-granted');
+  // 2. a refund: the Ad-Free Pass is bought, then refunded by the store → the one-time notice
+  await page.evaluate(() => NOVA.p4.buy('nova.adfree'));
+  await page.evaluate(() => NOVA.p4.simRevoke('nova.adfree')); await page.waitForTimeout(1300);
+  const nt = await page.evaluate(() => ({ vis: !document.getElementById('p35Notice').classList.contains('hidden'), t: document.getElementById('p35NoticeTitle').textContent.trim(),
+    b: document.getElementById('p35NoticeBody').textContent.replace(/\s+/g, ' ').trim(), ok: document.getElementById('p35NoticeOk').textContent.trim() }));
+  want('refund notice (4.1.7)', nt.vis && nt.t === 'A purchase was refunded' && nt.b === 'Ad-Free Pass: its benefit is off on this device. Everything you earned in play stays yours.' && nt.ok === 'OK', nt);
+  await shot('3-refund-notice'); await check('refund-notice');
+  await page.click('#p35NoticeOk'); await page.waitForTimeout(200);
+  await page.click('[data-close="premiumshop"]'); await page.waitForTimeout(250);
+  // 3. the revive ad over the results (the only ad; game audio muted), then the revive
+  await page.click('#playBtn'); await page.waitForTimeout(800);
+  await page.evaluate(() => { NOVA.G.player.invuln = 1e9; document.getElementById('quitBtn').click(); }); await page.waitForTimeout(400);
+  await page.click('#adReviveBtn'); await page.waitForTimeout(700);
+  const ad = await page.evaluate(() => ({ ov: !document.getElementById('adOverlay').classList.contains('hidden'), muted: NOVA.p4.adMuted(), state: NOVA.G.state }));
+  want('revive ad on screen, game audio muted, still on the results', ad.ov && ad.muted && ad.state === 'gameover', ad);
+  await shot('4-revive-ad'); await check('revive-ad');
+  await page.waitForTimeout(2200);
+  const rv = await page.evaluate(() => ({ state: NOVA.G.state, ad: NOVA.G.adRevived }));
+  want('revived after the ad', rv.state === 'play' && rv.ad && (await toastNow()) === 'Free revive!', [rv, await toastNow()]);
   await page.close();
   return { shots, fail };
 }

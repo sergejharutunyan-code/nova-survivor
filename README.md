@@ -14,8 +14,8 @@ with roguelite level-ups, meta progression, and a **fair, breadth-first store wi
 - **Built-in monetization hooks**: an Ad-Free Pass, a Supporter Pack and a Fast Forward Pack (the only
   things money buys; **no coins are ever sold**), one rewarded ad (a free revive, once per run) and one
   coin currency, earned in play, for everything else. Every ship is earned with coins. Crates are
-  **earn-only**, and their odds are shown before every pull. Purchases are simulated, and one hook
-  (`simulatedPurchase`) shows where real billing goes.
+  **earn-only**, and their odds are shown before every pull. Purchases and the ad are simulated behind
+  two provider objects (`P4Billing`, `P4Ads`); "Plugging in real billing and ads" below says how to swap them.
 
 ```
 platform/
@@ -446,19 +446,43 @@ weapon, ability or power is ever sold, and nothing random is sold. Since the own
 2026-12-18 coins are earned in play only: ×2 Coins left the Store (owners keep it, with its Loadout
 switch and the clean-run rule), and the only rewarded ad left is the free revive (once per run).
 
-| Product | List price (USD) | Grants |
-|---|---|---|
-| Ad-Free Pass | 3.99 | the free revive (1 per run) is instant, with no ad |
-| Supporter Pack | 4.99 (0.99 as an upgrade for Ad-Free owners) | the Ad-Free Pass, the Starlight paint for every ship and a menu badge |
-| Fast Forward Pack | 2.99 | both speeds above real time (1.33× and 1.67×; also sold for coins). A 1.33× owner reads "Adds 1.67× (you own 1.33×)" and no longer sees the "or get both" link |
+| Product | SKU | List price (USD) | Grants |
+|---|---|---|---|
+| Ad-Free Pass | `nova.adfree` | 3.99 | the free revive (1 per run) is instant, with no ad |
+| Supporter Pack | `nova.supporter`; `nova.supporter.upgrade` for Ad-Free owners | 4.99; the upgrade 0.99 | the Ad-Free Pass, the Starlight paint for every ship and a menu badge |
+| Fast Forward Pack | `nova.ffpack` | 2.99 | both speeds above real time (1.33× and 1.67×; also sold for coins). A 1.33× owner reads "Adds 1.67× (you own 1.33×)" and no longer sees the "or get both" link |
+| ×2 Coins (retired 2026-12-18) | `nova.x2coins` | never sold | its owners keep it and Restore returns it; never create this product in a store |
 
 Every reward clock (login days, dailies, quests, mastery, the first clear) pays **gem-equivalents** in
 coins that scale with your reference run income (`p35Coins`). Play sets local prices per country (check them in the Play
-Console). Purchases are **simulated** by `simulatedPurchase()` in [game.js](game.js) (`=== REAL BILLING
-HOOK ===`). Real billing comes with ROADMAP 4.1: a provider-agnostic purchase layer with simulated
-providers, an entitlement ledger, restore and refund handling, and a guide for RevenueCat or our own
-validator. Until then, do not wire a billing plugin straight into the grant: entitlements need
-server-side receipt validation (client `localStorage` is trivially editable).
+Console).
+
+**How a purchase works (2.3).** The game talks only to two provider objects, `window.P4Billing` and
+`window.P4Ads` (region `PHASE 4 · A` in [game.js](game.js); `simulatedPurchase()` and `playRewardedAd()`
+stay as thin wrappers for old callers). Both are **simulated** in this build: the simulated store keeps
+a store account in localStorage (`nova_simstore_v1`, not part of the save, like a real store account),
+so Restore has something to return, and the simulated ad is the 2.3 s overlay. The game grants from its
+own ledger, `save.ent`, never from a provider callback: buy → ledger entry → derive → the 2.2 fields
+(`save.adFree`, `save.supporter`, `save.p2w.coinDoubler`, `save.p2w.speedPlus`) → save → only then
+`finish` (the acknowledgement). A purchase the game had not saved yet is delivered again at the next
+start and granted once.
+
+- **Pending payments:** the row shows PENDING and `···` until the store confirms, then "*Name* unlocked — thank you!".
+- **Restore purchases** (the link under the pass list) adds everything the store account owns and never removes anything.
+- **Refunds** switch off only what that purchase bought: the ad skip, the badge and the Starlight paints
+  (an equipped one goes back to Base), the speeds above those bought with coins. Coins, runs, records and
+  everything earned in play stay, and a one-time notice says so. A refunded Ad-Free Pass pauses a $0.99
+  upgrade's Supporter benefit until an Ad-Free Pass is active again.
+- **2.2 purchases are grandfathered** at the first 2.3 boot (`gf-adfree`, `gf-supporter`, `gf-x2` in the
+  ledger, and the Fast Forward tiers owned as `ffBase`): they are never revoked, and the simulated account
+  is seeded with them. The untouched pre-2.3 save is kept under `nova_survivor_save_pre23_backup` (written
+  once). If that update fails on a boot, the save stays as it was and it runs again on the next boot;
+  until then purchases wait ("Restart NOVA to finish the 2.3 update first").
+- **Tests:** `NOVA.p4` (`ent()`, `catalog()`, `buy(sku)`, `restore()`, `simNext(outcome)`,
+  `simNextAd(why)`, `simRevoke(sku)`, `simAccount()`, `check()`) and [tools/bot/billing.js](tools/bot/billing.js).
+
+Never wire a billing SDK straight into a grant: entitlements need receipt validation by the store or a
+server (client `localStorage` is trivially editable). The next section says how to plug one in.
 
 Saves from 2.1 or earlier convert once on the first 2.2 boot: 1 gem = 120 coins, an owned Specter or
 Sovereign also credits the gems it cost (96,000 / 180,000 coins, the ship stays yours), and Supporter
@@ -472,20 +496,38 @@ update fails on a boot, the save stays as it was and the update runs again on th
 Hardpoints, ability levels and the Specter and Sovereign wait ("Restart NOVA to finish the 2.2 update
 first"), so the retry cannot misread them.
 
-## 📺 Wiring REAL rewarded ads (AdMob)
+## 🔌 Plugging in real billing and ads
 
-The one rewarded-ad placement (the free revive, once per run; no ad pays coins) is **simulated** by
-`playRewardedAd()` in [game.js](game.js) — find the comment **`=== REAL AD HOOK ===`**. To make
-it real on Android:
+Real billing and real ads replace the two provider objects; nothing inside the `PHASE 4 · A` region
+changes. **Every SDK name, method and store policy below comes from the 2026-12-13 notes and was not
+checked against current docs: verify before use.**
 
-```powershell
-npm install @capacitor-community/admob
-npx cap sync android
-```
-
-Then replace the simulated overlay with the plugin's rewarded flow (prepare → show → grant on the
-`rewarded` event), e.g. `AdMob.prepareRewardVideoAd({ adId })` + `AdMob.showRewardVideoAd()`.
-Keep the grant inside the reward callback so closing the ad early grants nothing.
+1. **Pick a provider** (ROADMAP D24). RevenueCat (`@revenuecat/purchases-capacitor`: `configure`,
+   `getOfferings`, `purchasePackage`, `restorePurchases`, the customer-info listener; verify before use),
+   or an own validator: a small serverless function that calls the Google Play Developer API
+   `purchases.products.get`, acknowledges, and polls the Voided Purchases API (verify before use).
+2. **Write `P4Billing` for it** in a new file loaded before `game.js` in `index.html` (a provider object
+   that exists when `game.js` runs replaces the simulated one; no edits inside the region). Map `init(skus)`,
+   `prices(skus)`, `buy(sku)`, `restore()`, `finish(tx)` and `onUpdate(cb)` to the SDK, with the shapes in
+   spec 4.1.1 (`docs/phase4-breadth-and-cadence.md`). Map store errors to the four `why` values
+   (`cancelled`, `pending`, `unavailable`, `error`) and keep every Promise non-rejecting (a failure resolves
+   `{ ok:false, why }`). Give it its own `id` (e.g. `'rc'` or `'own'`): it is written into each ledger
+   entry, and the Store's "simulated" sentence disappears.
+3. **Acknowledge only after the grant is saved.** The game calls `finish(tx)` once the purchase is
+   persisted. Unacknowledged Play one-time purchases are refunded after 3 days (verify before use).
+4. **Product ids** must equal the catalog's SKUs (`P4_CATALOG`): `nova.adfree`, `nova.supporter`,
+   `nova.supporter.upgrade`, `nova.ffpack`, created as one-time, non-consumable products. Never create a
+   product for `nova.x2coins`.
+5. **Refunds and chargebacks:** forward them as `onUpdate({ type:'revoked', sku, tx })`; the game switches
+   off only that purchase's benefit.
+6. **Ads:** write `P4Ads` (`init()`, `ready(placement)`, `show(placement)`) over `@capacitor-community/admob`
+   rewarded ads (`prepareRewardVideoAd`, `showRewardVideoAd`, the reward event; verify before use), with
+   Google UMP consent before the first ad request (verify before use). Resolve `{ rewarded:true }` only on
+   the reward event, so closing the ad early grants nothing. One ad unit: `revive`, the only placement
+   (`p4AdShow` refuses any other id, and no ad pays coins).
+7. **The transfer-code rule switches by itself:** `p4XferEntOk()` is false once `P4Billing.id !== 'sim'`,
+   so purchases that arrive in a transfer code count only after that store's Restore confirms them.
+8. **Test** with `node tools/bot/billing.js` against the new provider in a test track before release.
 
 ---
 
@@ -497,7 +539,7 @@ Keep the grant inside the reward callback so closing the ad early grants nothing
 | Weapon evolutions (pairings, multipliers) | `WEAPONS` `evolve:{…}`, `rollCards()`, `fireWeapon()` |
 | Pilot ships (roster, costs, perks) | `SHIPS`, `baseStats()`, sprite palettes in [sprites.js](sprites.js) `SHIP_PALS` |
 | Daily login rewards | `LOGIN_REWARDS`, `loginDayIndex()` |
-| Rewarded-ad placement (the free revive only; no ad pays coins) | `playRewardedAd()`, `#adReviveBtn`, `REVIVE_CAP` |
+| Rewarded-ad placement (the free revive only; no ad pays coins) | `P4_AD_PLACEMENTS`, `p4AdShow()`, `p4Revive()` (`#adReviveBtn`), `REVIVE_CAP`; provider `window.P4Ads` |
 | Level-up stat cards | `STAT_UPS` |
 | Enemy types & behaviors | `E_DEF`, `enemyTypeFor()`, `killEnemy()` |
 | Wave engine (timing, boss waves) | `WAVE_TIME`, `BOSS_EVERY`, `updateWaves()`, `advanceWave()` |
@@ -516,10 +558,10 @@ Keep the grant inside the reward callback so closing the ad early grants nothing
 | Clean-run rule (relics off, no paid boosts) | `isCleanLoadout()`, `relicsActive()`, `save.useRelics`, quest `purist` |
 | Daily challenges and login streak | `dailyTargets()`, `genDailyChallenges()`, `loginDayIndex()` |
 | Settings and run log | `save.settings`, `NOVA.runLog()` (localStorage `nova_runlog_v1`) |
-| Save versioning and migration | `SAVE_KEY` (v2), `migrateSave()`, backup key `nova_survivor_save_v1_backup` |
+| Save versioning and migration | `SAVE_KEY` (v2), `migrateSave()` (backup `nova_survivor_save_v1_backup`), `p35Norm()` (2.2, `save.p35v`, backup `nova_survivor_save_pre35_backup`), `p4Norm()` (2.3, `save.p4v`, backup `nova_survivor_save_pre23_backup`) |
 | Headless test bot (balance, dailies, soak, knockback) | [tools/bot/](tools/bot/) |
 | Meta (coin) shop | `META_DEFS` |
-| Store (Fast Forward, passes; no coins sold) | `p35RenderStore()`, `PASS_DEFS`, `P35_BOOSTS`, `P35_FF_PRICE`, `simulatedPurchase()` |
+| Store (Fast Forward, passes; no coins sold) | `p35RenderStore()`, `p4RenderPasses()`, `PASS_DEFS`, `P35_BOOSTS`, `P35_FF_PRICE`, `P4_CATALOG`, `p4Buy()`, `p4Restore()` |
 | Supply crate (earn-only keys, odds, pity) | `GACHA`, `CRATE_PITY`, `doPull()`, `save.crateKeys` |
 | Revive limits | `REVIVE_CAP` |
 | Starting save / economy | `DEFAULT_SAVE` (no gems since 2.2) |
@@ -576,13 +618,27 @@ Keep the grant inside the reward callback so closing the ad early grants nothing
 | Reference run income | `P35_REF_MIN`, `P35_REF_MAX`, `p35OnRunLogged()`, `save.p35.ref` | ref = 0.8 · ref + 0.2 · the run's base coins (runs of 3+ waves, without ×2 Coins; older records also without the retired ad double), clamped 400-25,000; a new save starts at 400 |
 | Clock rewards in ge | `LOGIN_REWARDS`, `FIRST_CLEAR`, daily / quest / mastery `reward` | login 4 / 5 / 8 / 8 / 12 / 12 / 30 (days 1-7 never under 50 / 60 / 120 / 130 / 250 / 260 / 300 coins, so no day pays less than the one before; day 7 adds a Crate Key); dailies 10-14; first clear 100 ge (at least 2,000 coins) + 3 keys |
 | Fast Forward for coins | `P35_FF_PRICE` | 1.33× 40,000 coins, then 1.67× 120,000 coins (or the Fast Forward Pack) |
-| Store products | `P35_BOOSTS`, `p35RenderStore()` | Fast Forward Pack 2.99 (USD list price; Ad-Free and Supporter as in the Store section). No coins are sold: ×2 Coins (2.99 until 2026-12-18) left the Store, owners keep it (`save.p2w.coinDoubler`) |
+| Store products | `P35_BOOSTS` (names, texts), `P4_CATALOG` (SKUs and prices since 2.3), `p35RenderStore()` | Fast Forward Pack 2.99 (USD list price; Ad-Free and Supporter as in the Store section). No coins are sold: ×2 Coins (2.99 until 2026-12-18) left the Store, owners keep it (`save.p2w.coinDoubler`) |
 | Later conversions (2.1 downgrade) | `P35_LATE_CAP`, `P35_LATE_MAX`, `save.p35.late` | gems a 2.1 build wrote after 2.2 convert on the next boot at the same rate, at most 25 per boot (2.1's starting gems: its gem packs and ads never become coins), no notice; the raw count is logged, the last 20 kept |
+
+**Phase 4 · A knobs** (launch plumbing, release 2.3; spec `docs/phase4-breadth-and-cadence.md` 4.1):
+
+| What | Where in `game.js` | Value |
+|------|-------|-------|
+| Catalog | `P4_CATALOG`, `p4ForSale()` | `nova.adfree` 3.99 (while no Ad-Free / Supporter is owned) · `nova.supporter` 4.99 (while neither is owned) · `nova.supporter.upgrade` 0.99 (only to an owner of `nova.adfree`) · `nova.ffpack` 2.99 (while 1.67× is not owned) · `nova.x2coins` retired: restorable, never sold |
+| Providers | `window.P4Billing`, `window.P4Ads` (defaults `p4SimBilling`, `p4SimAds`) | simulated; a provider object that exists before `game.js` runs replaces them |
+| Simulated store | `P4_SIM_KEY`, `P4_SIM_PENDING_MS`, `P4_SIM_DELAY_MS`; `NOVA.p4.simNext()`, `simNextAd()`, `simRevoke()` | the account in `nova_simstore_v1`; a pending payment completes after 5 s; the store answers after 0.25 s |
+| Ad placements | `P4_AD_PLACEMENTS` | `['revive']` only; Ad-Free and Supporter skip the ad |
+| Entitlement ledger | `save.ent`, `p4EntAdd()`, `p4EntDerive()`, `p4Mirrors()` | entries `{ sku, ts, how, prov, st, rts }` (`how`: bought, restored, grandfathered, transfer); `speedPlus = max(ffBase, pack ? 2 : 0)` |
+| Refunds | `p4Revoke()`, `p4DropStarlight()`, `save.p4.dev.rvk` | only that purchase's benefit; grandfathered entries (`prov: 'gf'`) never; one notice per refund |
+| 2.3 migration | `p4Norm()`, `p4Migrate()`, `P4_BACKUP_KEY`; `NOVA.p4.__failAt`, `NOVA.p4.check()` | once (`save.p4v` 1): backup `nova_survivor_save_pre23_backup`, grandfathered `gf-*` entries, `save.sid`; every boot: shapes, derive, mirrors, the Starlight grant |
 
 Reset your save anytime from the browser console:
 ```js
-localStorage.removeItem('nova_survivor_save_v1'); location.reload();
+localStorage.removeItem('nova_survivor_save_v2'); location.reload();
 ```
+The simulated store account (`nova_simstore_v1`) survives a reset, so Restore purchases still returns
+what you bought; remove that key too for a clean store account.
 
 ---
 

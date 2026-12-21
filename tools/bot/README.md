@@ -32,7 +32,8 @@ conditions of earlier sweeps (all 7 weapons, 6 weapon and 6 passive slots once B
 | `dailies.js` | the roadmap 0.1 exit test: 30 days of daily challenges against real runs | 2-4 min |
 | `knockback.js` | knockback distance across frame rates and speed tiers (roadmap 0.4) | 10 s |
 | `soak.js` | invulnerable soak to wave N; fails on any console error, NaN, a missing run-log v3 record, (with `--purity`) a director number off its pure function or (with `--nofiller W`) a filler card dealt before wave W | 5-20 s |
-| `saves.js` | Phase 3 spec 9.6 + Phase 3.5 spec 13.1: save fixtures (new, Phase 2 mid, Phase 1a, v1, Sovereign owner, veteran, Supporter) booted twice; checks migrations (gems → coins at R = 120, exact credits, the backup, the 2.2 notice as drawn), idempotency and that nothing earned changes; the failure injection and the 2.1 downgrade; then B's actions (claim duplicate, respec math, Rack prices) | 60 s |
+| `saves.js` | Phase 3 spec 9.6 + Phase 3.5 spec 13.1: save fixtures (new, Phase 2 mid, Phase 1a, v1, Sovereign owner, veteran, Supporter) booted twice; checks migrations (gems → coins at R = 120, exact credits, the backup, the 2.2 notice as drawn), idempotency and that nothing earned changes; the failure injection and the 2.1 downgrade; then B's actions (claim duplicate, respec math, Rack prices); Phase 4 spec 4.1.11: the 2.3 migration (grandfathered entries, the pre-2.3 backup) and its failure injection (`fail4`) | 2-3 min |
+| `billing.js` | Phase 4 spec 4.1.11 / 4.1.12 (Part A1): every simulated purchase outcome per SKU, the flows (upgrade path, a page killed between persist and finish, pending across a restart, Restore's answers, the 2.3 gate, a provider loaded before `game.js`), Restore on a cleared save, refunds of each SKU and of the grandfathered entries, the revive ad; exact texts, no network requests | 2-3 min |
 | `pacing.js` | Phase 3 spec 8.3 / 9.4, Phase 3.5 spec 12.4 / 13.3: simulated new players over 20 h on a library of real bot runs; unlock timeline, gaps, ship / Hardpoint / ability-level times, the R check and the verdicts | 10 s (+ the library) |
 | `dpsbench.js` | Phase 2 spec 3.3 DPS bench: weapons/forks vs frozen grunts (crowd + single) at dt 1/60 and 1/120; fails on a >8% frame-rate gap. The ±25% fork band is informational: a frozen dense crowd overstates area weapons, so in-run kill share (`analyze.js --p2`) is the binding balance test | 10 s |
 
@@ -259,6 +260,42 @@ node tools/shot.js . shots landscape                                            
   LAST SLOT tags, a late hand (Overflow and Ability Tune only), the pause strip, the Build view (two 440 px columns on desktop),
   the Combos tab and the Escape order (the view first, then resume). The `landscape` mode (640×360) runs the whole suite; there
   the pause overlay must scroll and Resume be reachable. `saves.js` checks `NOVA.p35b.caps()` on every fixture.
+
+### Phase 4 · A (purchases, the revive ad, the 2.3 migration)
+
+Spec `docs/phase4-breadth-and-cadence.md` 4.1. Purchases go through `window.P4Billing` and the revive ad through
+`window.P4Ads`; both are simulated (the store account lives in localStorage `nova_simstore_v1`). `NOVA.p4` has `ent()` (a
+copy of the ledger `save.ent`), `catalog()`, `buy(sku)`, `restore()`, `revive()`, `simNext(outcome)` (the next simulated
+`buy` answers `ok`, `cancelled`, `pending`, `unavailable` or `error`; `error` also fails the next `restore`), `simNextAd(why)`
+(`unavailable`, `closed` or `error` for the next ad), `simRevoke(sku)` (the store refunds it), `simAccount()`, `pending()`,
+`adShow(placement)`, `adMuted()`, `check()` (ledger shape, mirrors, `p4v`, the backup, nothing owned lost) and `__failAt`
+(set on `window.NOVA.p4` before `game.js` runs: `'backup'`, `'grandfather'` or `'swap'`).
+
+```sh
+node tools/bot/billing.js                      # all groups (2-3 min, 3 pages at a time in one browser)
+node tools/bot/billing.js --only outcomes      # or flows, restore, revoke, ads
+node tools/bot/saves.js --only fail4           # the 2.3 failure injection alone (7 fixtures × 3 steps)
+```
+
+- `billing.js` groups: **outcomes** (each of the 5 simulated outcomes for each of the 4 SKUs on sale, in a fresh page: the
+  `···` button, the exact toast, the ledger entry, the mirrors, the acknowledged store account; a pending purchase shows
+  PENDING, is granted once 5 s later and not again at the next boot); **flows** (Ad-Free then the $0.99 upgrade = Supporter, an
+  Ad-Free refund pauses it and a new Ad-Free Pass resumes it; a page killed between persist and `finish` and a purchase the
+  game never saved are each granted once at the next boot; pending across a restart; Restore with nothing owned and with a
+  failing store; purchases wait while the 2.3 update is unfinished; a stub provider loaded before `game.js` with its own
+  price labels, toasts and a throwing / rejecting `buy`); **restore** (a cleared save on the same store account gets back
+  ×2 Coins, Ad-Free, the upgrade and the pack, then the full Supporter Pack on another account; a store that no longer lists
+  anything takes nothing away); **revoke** (each SKU switches off only its benefit, earned coins and paints stay, the notice
+  and its Escape; two refunds queue two notices, also across a restart; `gf-*` entries never revoke); **ads** (a grep: the
+  only placement is `revive`, no ad code touches coins, and no `fetch`, `XMLHttpRequest`, `sendBeacon` or external URL in
+  the game files; the revive ad closed / unavailable / error / rewarded with game audio muted under it, once per run; Ad-Free
+  and Supporter revive at once). Every page fails on a console error or a network request.
+- `saves.js` checks the 2.3 migration on every fixture (`EXP4`: the `gf-*` entries and `ffBase`; coins unchanged; the
+  pre-2.3 backup `nova_survivor_save_pre23_backup` equals the pre-boot raw string; the store account seeded; `check()`;
+  boot 2 changes nothing), and `fail4` runs each fixture with each `__failAt`: the failed boot writes nothing of 2.3, the
+  next boot migrates once, the one after changes nothing.
+- `tools/shot.js` adds `<mode>-p4a-1-store-pending` … `-4-revive-ad`: a pending pack (PENDING, `···`), the Restore row and the
+  disclaimer, the pack granted 5 s later, a refund notice, and the revive ad over the results.
 
 ### Daily-challenge exit test
 

@@ -1,6 +1,6 @@
 // Save-fixture harness (Phase 3 spec 9.6): each fixture is written to localStorage before the game loads, the game is
 // booted twice, and the save is checked after each boot. Fails on any console / page error or failed assertion.
-//   node tools/bot/saves.js [--root DIR] [--only name,name]   (names: fixtures, actionsB, fail, downgrade, shapes)
+//   node tools/bot/saves.js [--root DIR] [--only name,name]   (names: fixtures, actionsB, fail, downgrade, shapes, fail4)
 // Builder A asserts its own fields (useMeta, ladder, rungSel, playSec, p3v) and that nothing earned changes.
 // Builder B adds its assertions (starter pool, grandfathered modules, feats done-not-claimed, respec math, claim
 // duplicate) in the marked B section: a checkB(fx, s, info) per fixture, run after A's checks.
@@ -9,6 +9,11 @@
 // credits step leaves the save untouched and the next boot credits exactly once, and a 2.1 downgrade's gems: 25 is
 // converted quietly. The fixtures keep their gems: they are old saves.
 // Phase 3.5 · B (14.2): NOVA.p35b.caps() on each fixture's menu (weapon / passive caps, pool) after both boots (EXP35B).
+// Phase 4 · A (docs/phase4-breadth-and-cadence.md 4.1.10-4.1.12): every fixture is migrated to 2.3 once (p4v 1): the right
+// grandfathered gf-* entries and ffBase (EXP4), unchanged coins, the pre-2.3 backup equals the pre-boot raw string, the
+// simulated store account is seeded, NOVA.p4.check() passes and boot 2 changes nothing; then 7 fixtures × 3 __failAt
+// ('backup', 'grandfather', 'swap'): the failed boot writes nothing of 2.3, the next boot migrates once, the one after changes
+// nothing (fail4).
 'use strict';
 const { chromium } = require('playwright');
 const path = require('path');
@@ -276,6 +281,73 @@ function checkNoticeUI(fx, info, boot, fail) {
   if (!has('Also new in 2.2')) fail('notice: no "Also new in 2.2"');
   if (!ui.after || ui.after.vis || ui.after.shown !== 1) fail('"Got it" did not dismiss and store shown = 1: ' + JSON.stringify(ui.after));
 }
+// ---- Phase 4 · A (4.1.10 / 4.1.11): the 2.3 migration per fixture. gf = the grandfathered ledger entries (4.1.4: Supporter →
+// gf-supporter + gf-adfree, Ad-Free → gf-adfree, ×2 Coins → gf-x2), ffBase = the Fast Forward tiers owned without the pack.
+const BK4_KEY = 'nova_survivor_save_pre23_backup';
+const EXP4 = {
+  fresh:     { gf: [], ffBase: 0, own: { adFree: 0, supporter: 0, ff: 0, x2: 0 } },
+  p2mid:     { gf: ['gf-x2'], ffBase: 1, own: { adFree: 0, supporter: 0, ff: 0, x2: 1 } },
+  p1a:       { gf: [], ffBase: 0, own: { adFree: 0, supporter: 0, ff: 0, x2: 0 } },
+  v1:        { gf: [], ffBase: 1, own: { adFree: 0, supporter: 0, ff: 0, x2: 0 } },   // v1 gameSpeed 3 → speedPlus 1 (migrateSave)
+  sovereign: { gf: [], ffBase: 0, own: { adFree: 0, supporter: 0, ff: 0, x2: 0 } },
+  veteran:   { gf: [], ffBase: 0, own: { adFree: 0, supporter: 0, ff: 0, x2: 0 } },
+  sup:       { gf: ['gf-adfree', 'gf-supporter'], ffBase: 0, own: { adFree: 1, supporter: 1, ff: 0, x2: 0 } },
+};
+const GF_SKU = { 'gf-adfree': 'nova.adfree', 'gf-supporter': 'nova.supporter', 'gf-x2': 'nova.x2coins' };
+function checkP4(fx, s, info, fail) {
+  const X = EXP4[fx.name], I = info.p4; if (!X) { fail('no Phase 4 · A expectations for ' + fx.name); return; }
+  if (!I) { fail('NOVA.p4 missing'); return; }
+  const E = s.ent || {}, tx = E.tx || {}, p = s.p2w || {}, raw = fxRaw(fx);
+  if (s.p4v !== 1) fail('p4v ' + s.p4v);
+  if (sortJ(Object.keys(tx)) !== sortJ(X.gf)) fail('ledger ' + JSON.stringify(tx) + ' want ' + JSON.stringify(X.gf));
+  for (const id of X.gf) { const t = tx[id] || {};
+    if (t.sku !== GF_SKU[id] || t.how !== 'g' || t.prov !== 'gf' || t.st !== 'ok' || !(t.ts > 0)) fail('grandfathered ' + id + ' ' + JSON.stringify(t));
+    if ((I.acct.owned || {})[GF_SKU[id]] !== id) fail('simulated account not seeded with ' + id + ': ' + JSON.stringify(I.acct)); }
+  if (E.ffBase !== X.ffBase) fail('ffBase ' + E.ffBase + ' want ' + X.ffBase);
+  if (!eq(E.own, X.own)) fail('own ' + JSON.stringify(E.own) + ' want ' + JSON.stringify(X.own));
+  if (s.adFree !== X.own.adFree || s.supporter !== X.own.supporter || p.coinDoubler !== X.own.x2 || p.speedPlus !== Math.max(X.ffBase, X.own.ff ? 2 : 0))
+    fail('mirrors ' + JSON.stringify({ adFree: s.adFree, supporter: s.supporter, coinDoubler: p.coinDoubler, speedPlus: p.speedPlus }));
+  if (s.coins !== EXP35[fx.name].coins) fail('coins ' + s.coins + ' changed by 2.3 (want ' + EXP35[fx.name].coins + ')');
+  if (!/^S[0-9A-Z]{12}$/.test(s.sid || '')) fail('sid ' + s.sid);
+  const D = (s.p4 || {}).dev || {};
+  if (D.lastExport !== 0 || !eq(D.imports, []) || !eq(D.rvk, [])) fail('p4.dev ' + JSON.stringify(D));
+  if (raw == null ? I.bk !== null : I.bk !== raw) fail('pre-2.3 backup ' + (I.bk == null ? 'missing' : raw == null ? 'written for a new save' : 'is not the pre-boot raw string'));
+  if (!!(s.p4 || {}).bk !== (raw != null)) fail('p4.bk ' + (s.p4 || {}).bk);
+  if (!I.check || !I.check.ok) fail('NOVA.p4.check: ' + (I.check ? I.check.problems.join('; ') : 'missing'));
+}
+// 2.3 failure injection (4.1.10 / 4.1.12): __failAt on window.NOVA.p4 before game.js runs. The failed boot writes nothing of
+// 2.3 (no p4v / ent / sid / p4 in the stored save; the backup only from 'grandfather' / 'swap' on, as the step order says) and
+// runs on a volatile ledger; the next boot (no flag) migrates once; the one after changes nothing. 7 fixtures × 3 steps.
+async function fail4(browser) {
+  const fails = [], cases = [], R4 = ['backup', 'grandfather', 'swap'];
+  const SN = () => { const st = JSON.parse(localStorage.getItem('nova_survivor_save_v2') || 'null');
+    return { st, bk: localStorage.getItem('nova_survivor_save_pre23_backup'), live: { p4v: NOVA.save.p4v, own: NOVA.p4.ent().own, ffBase: NOVA.p4.ent().ffBase },
+      ok: NOVA.p4.check().ok, acct: NOVA.p4.simAccount() }; };
+  for (const fx of FIXTURES) for (const at of R4) cases.push({ fx, at });
+  const one = async ({ fx, at }) => {
+    const f = (m) => fails.push(fx.name + ' ' + at + ': ' + m), X = EXP4[fx.name], raw = fxRaw(fx);
+    const A = await bootStore(browser, rawStore(fx.store), { failAt4: at, wait: 700, evaluate: SN });
+    const B = await bootStore(browser, A.dump, { wait: 700, evaluate: SN });
+    const C = await bootStore(browser, B.dump, { wait: 700, evaluate: SN });
+    const a = A.result, b = B.result, c = C.result;
+    if (a.st && ['p4v', 'ent', 'sid', 'p4'].some(k => k in a.st)) f('the failed boot wrote 2.3 fields: ' + ['p4v', 'ent', 'sid', 'p4'].filter(k => k in a.st).join(', '));
+    if (a.live.p4v !== undefined || !eq(a.live.own, X.own) || a.ok) f('failed boot: live ' + JSON.stringify(a.live) + ' (want no p4v, the volatile ledger owning ' + JSON.stringify(X.own) + ')');
+    if (Object.keys(a.acct.owned).length) f('the failed boot seeded the store account ' + JSON.stringify(a.acct));
+    const bk1 = at === 'backup' ? null : raw;     // 'backup' fails before the backup is written
+    if (a.bk !== bk1) f('failed boot backup ' + (a.bk == null ? 'missing' : bk1 == null ? 'written' : 'differs'));
+    const bk2 = at === 'backup' ? (raw == null ? null : A.dump[KEY] || null) : raw;   // the next boot backs up what it found
+    const s = b.st || {}, E = s.ent || {};
+    if (s.p4v !== 1 || sortJ(Object.keys(E.tx || {})) !== sortJ(X.gf) || E.ffBase !== X.ffBase || !eq(E.own, X.own) || !b.ok) f('boot 2 did not migrate once: ' + JSON.stringify({ p4v: s.p4v, tx: Object.keys(E.tx || {}), ffBase: E.ffBase, own: E.own, ok: b.ok }));
+    if (raw != null && b.bk !== bk2) f('boot 2 backup ' + (b.bk == null ? 'missing' : 'differs'));
+    if (s.coins !== EXP35[fx.name].coins) f('coins ' + s.coins + ' want ' + EXP35[fx.name].coins);
+    const z = c.st || {};
+    if (!eq(z.ent, s.ent) || z.sid !== s.sid || z.coins !== s.coins || !eq(z.p4, s.p4) || c.bk !== b.bk || !c.ok) f('boot 3 changed the 2.3 data');
+    for (const e of A.errors.concat(B.errors, C.errors)) f(e);
+  };
+  for (let i = 0; i < cases.length; i += 3) await Promise.all(cases.slice(i, i + 3).map(one));   // three boots at a time (one browser)
+  console.log(`${fails.length ? 'FAIL' : 'PASS'} 2.3 failure injection (${cases.length} cases: ${FIXTURES.length} fixtures × ${R4.join(' / ')}: nothing written, then migrated once)${fails.length ? '\n  ' + fails.slice(0, 14).join('\n  ') : ''}`);
+  return fails.length ? 1 : 0;
+}
 // One boot of the game on a given localStorage ({ key: raw string }). Each boot gets its own browser context, seeded by its
 // init script, and hands back the storage it leaves, so "the next boot" is a fresh page on exactly that storage. (On a
 // file:// page.reload(), headless Chromium sometimes comes back to an empty localStorage, which made boot 2 flaky; no
@@ -289,9 +361,10 @@ async function bootStore(browser, store, opts, retried) {
   const page = await ctx.newPage(), errors = [];
   page.on('pageerror', e => errors.push('pageerror: ' + e.message));
   page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
-  await page.addInitScript(([st, failAt]) => { try { if (location.protocol === 'file:' && window.name !== 'fx') { window.name = 'fx';
+  await page.addInitScript(([st, failAt, failAt4]) => { try { if (location.protocol === 'file:' && window.name !== 'fx') { window.name = 'fx';
     localStorage.clear(); for (const k in st) localStorage.setItem(k, st[k]);
-    if (failAt) window.NOVA = { p35: { __failAt: failAt } }; } } catch (_) {} }, [store, opts.failAt || null]);
+    if (failAt) window.NOVA = { p35: { __failAt: failAt } };
+    if (failAt4) window.NOVA = { p4: { __failAt: failAt4 } }; } } catch (_) {} }, [store, opts.failAt || null, opts.failAt4 || null]);
   await page.goto('file://' + root + '/index.html');
   const up = await page.waitForFunction(gameUp, null, { timeout: 20000 }).then(() => true, () => false);
   if (!up) {
@@ -445,6 +518,7 @@ const SNAP = ([bkKey, src, boot]) => Object.assign({ save: JSON.parse(JSON.strin
           return { coins: d.save.coins, total: d.credits.total, p35v: d.save.p35v, untouched: JSON.stringify(Object.assign({}, localStorage)) === st };
         })() : null } : null,
         p35b: NOVA.p35b ? NOVA.p35b.caps() : null,      // Phase 3.5 · B
+        p4: NOVA.p4 ? { check: NOVA.p4.check(), bk: localStorage.getItem('nova_survivor_save_pre23_backup'), acct: NOVA.p4.simAccount() } : null,   // Phase 4 · A
         unl: Object.fromEntries(Object.keys(NOVA.SHIPS).map(k => [k, NOVA.p3 ? NOVA.p3.unlockedRung(k) : null])),
         sovMods: NOVA.SHIPS.sovereign.mods, base: NOVA.baseStats(),
         p3b: NOVA.p3b ? { mods: Object.keys(NOVA.p2.MODULES).filter(k => NOVA.p3b.isUnlocked('module', k)), claimable: NOVA.p3b.claimable(),
@@ -476,6 +550,7 @@ const SNAP = ([bkKey, src, boot]) => Object.assign({ save: JSON.parse(JSON.strin
       checkP35(fx, info.save, info, fail);         // Phase 3.5 · A, every fixture (veteran included)
       checkP35B(fx, info, fail);                   // Phase 3.5 · B: NOVA.p35b.caps (14.2)
       checkNoticeUI(fx, info, i + 1, fail);
+      checkP4(fx, info.save, info, fail);          // Phase 4 · A: the 2.3 migration (4.1.11)
     });
     const VOL = ['daily', 'login', 'playSec'];      // volatile keys (13.1), plus p35.ad (the old free-ad counter, inert since 2026-12-18)
     const strip1 = (s) => { const o = Object.assign({}, s); for (const k of VOL) delete o[k];
@@ -495,6 +570,7 @@ const SNAP = ([bkKey, src, boot]) => Object.assign({ save: JSON.parse(JSON.strin
   if (!only || only.includes('fail')) bad += await failInjection(browser);
   if (!only || only.includes('downgrade')) bad += await downgrade(browser);
   if (!only || only.includes('shapes')) bad += await shapes(browser);
+  if (!only || only.includes('fail4')) bad += await fail4(browser);
   await browser.close();
   console.log(bad ? `saves: ${bad} fixture(s) failed` : 'saves: all fixtures PASS');
   process.exit(bad ? 1 : 0);
