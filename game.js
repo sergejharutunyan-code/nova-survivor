@@ -7731,6 +7731,139 @@ function p4Check() {                               // NOVA.p4.check (6) → { ok
   return { ok: !pr.length, problems: pr };
 }
 
+// ---- 4.1.8 the transfer code: NVT1.<rawLen>.<data>.<crc>. data = the payload JSON as UTF-8, LZW-compressed (codes start at 9
+// bits and widen to 16 as the dictionary grows; it freezes at 65,536 entries; bits packed most-significant first), then base64url
+// without padding; rawLen = the byte length of that JSON (catches truncation before decompressing); crc = CRC-32 (IEEE) of the
+// text 'NVT1|<rawLen>|<data>' as 8 lowercase hex digits (copy errors; it is not security). The browser's compression streams
+// are not used (Safari 14 lacks them). A code is a copy of a save: an import replaces the save and never merges, and nothing
+// leaves the device.
+const P4X_PREFIX = 'NVT1', P4X_MAX_CHARS = 200000, P4X_MAX_RAW = 1000000;   // longer codes / larger payloads are refused (E5)
+const P4X_RUNS = 30;                               // run-log records in a code with "Include run history"
+const P4X_LOCAL = ['settings', 'muted', 'consent'];   // device-local save keys (and save.p4.dev): never exported; on import the device keeps its own
+const P4X_ERR = {                                  // exact texts (4.1.8)
+  E1: "That isn't a NOVA transfer code.",
+  E2: 'The code is incomplete. Copy the whole code and try again.',
+  E3: (gv) => 'This code is from a newer version of NOVA (v' + gv + '). Update the game, then import it.',
+  E4: 'The code is damaged (checksum mismatch). Copy it again from the other device.',
+  E5: "The code can't be read.",
+  E6: "This device's storage is full. Free some space, then try again.",
+  E7: 'This code holds the same progress as this device.',
+  E8: "The imported progress couldn't start, so your previous progress was restored.",
+};
+const p4xUtf8 = (s) => new TextEncoder().encode(s);
+const p4xUtf8Str = (b) => new TextDecoder('utf-8', { fatal: true }).decode(b);   // throws on bytes that are not UTF-8
+const p4xBits = (n) => 32 - Math.clz32(n);
+function p4xLzw(bytes) {                           // bytes → packed codes. A code's width is what the decoder can tell from its own
+  const out = [], dict = new Map();                // dictionary: max(9, bits of the largest code that can come next)
+  let next = 256, acc = 0, nb = 0;
+  const put = (code) => {
+    const w = Math.max(9, p4xBits(next - 1));
+    acc = (acc << w) | code; nb += w;
+    while (nb >= 8) { nb -= 8; out.push((acc >>> nb) & 255); }
+    acc &= (1 << nb) - 1;
+  };
+  if (!bytes.length) return new Uint8Array(0);
+  let w = bytes[0];
+  for (let i = 1; i < bytes.length; i++) {
+    const c = bytes[i], k = w * 256 + c, hit = dict.get(k);
+    if (hit !== undefined) { w = hit; continue; }
+    put(w);
+    if (next < 65536) dict.set(k, next++);         // the dictionary freezes at 65,536 entries
+    w = c;
+  }
+  put(w);
+  if (nb) out.push((acc << (8 - nb)) & 255);       // zero bits pad the last byte
+  return Uint8Array.from(out);
+}
+function p4xUnlzw(bytes, max) {                    // → Uint8Array, 'long' (more than max bytes) or null (a code that cannot occur)
+  const pre = new Int32Array(65536), last = new Uint8Array(65536), first = new Uint8Array(65536), len = new Int32Array(65536);
+  for (let i = 0; i < 256; i++) { pre[i] = -1; last[i] = i; first[i] = i; len[i] = 1; }
+  const out = new Uint8Array(max);
+  let n = 0, next = 256, prev = -1, acc = 0, nb = 0, i = 0;
+  const emit = (code) => {                         // the entry's bytes, written back to front along its prefix chain
+    const L = len[code]; if (n + L > max) return false;
+    for (let c = code, j = n + L - 1; c >= 0; c = pre[c], j--) out[j] = last[c];
+    n += L; return true;
+  };
+  for (;;) {
+    const w = Math.max(9, p4xBits(Math.min(next, 65535)));
+    if (nb + (bytes.length - i) * 8 < w) break;    // what is left is the zero padding
+    while (nb < w) { acc = (acc << 8) | bytes[i++]; nb += 8; }
+    nb -= w; const code = (acc >>> nb) & ((1 << w) - 1); acc &= (1 << nb) - 1;
+    if (prev < 0) { if (code > 255) return null; if (!emit(code)) return 'long'; prev = code; continue; }
+    if (code > next || (code === next && next >= 65536)) return null;
+    const fc = code < next ? first[code] : first[prev];   // code === next: the entry the encoder has just made (prev + its first byte)
+    if (next < 65536) { pre[next] = prev; last[next] = fc; first[next] = first[prev]; len[next] = len[prev] + 1; next++; }
+    if (!emit(code)) return 'long';
+    prev = code;
+  }
+  return out.subarray(0, n);
+}
+const P4X_B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+const P4X_B64R = (() => { const t = new Int16Array(128).fill(-1); for (let i = 0; i < 64; i++) t[P4X_B64.charCodeAt(i)] = i; return t; })();
+function p4xB64(b) {                               // base64url without padding
+  const parts = [];
+  for (let i = 0; i < b.length; i += 3) {
+    const n = (b[i] << 16) | ((i + 1 < b.length ? b[i + 1] : 0) << 8) | (i + 2 < b.length ? b[i + 2] : 0);
+    parts.push(P4X_B64[(n >> 18) & 63] + P4X_B64[(n >> 12) & 63] + (i + 1 < b.length ? P4X_B64[(n >> 6) & 63] : '') + (i + 2 < b.length ? P4X_B64[n & 63] : ''));
+  }
+  return parts.join('');
+}
+function p4xUnB64(s) {                             // → Uint8Array, or null for a character outside base64url or a length no encoder makes
+  if (s.length % 4 === 1) return null;
+  const out = new Uint8Array((s.length * 3) >> 2);
+  let o = 0, acc = 0, nb = 0;
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i), v = c < 128 ? P4X_B64R[c] : -1; if (v < 0) return null;
+    acc = ((acc << 6) | v) & 0xffff; nb += 6;
+    if (nb >= 8) { nb -= 8; out[o++] = (acc >> nb) & 255; }
+  }
+  return out.subarray(0, o);
+}
+const P4X_CRC = (() => { const t = new Int32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c; } return t; })();
+function p4xCrc(text) {                            // CRC-32 (IEEE) of the text's UTF-8 bytes → 8 lowercase hex digits
+  const b = p4xUtf8(text); let c = -1;
+  for (let i = 0; i < b.length; i++) c = P4X_CRC[(c ^ b[i]) & 255] ^ (c >>> 8);
+  return ((c ^ -1) >>> 0).toString(16).padStart(8, '0');
+}
+function p4xStrip(s) {                             // the save as it travels: a deep copy without the device-local keys
+  const o = JSON.parse(JSON.stringify(s));
+  for (const k of P4X_LOCAL) delete o[k];
+  if (o.p4 && typeof o.p4 === 'object') delete o.p4.dev;
+  return o;
+}
+function p4xEncode(withRuns, src) {                // → the code. src = { save, runs } encodes that save (NOVA.p4.xferEncode, tests); else this device's
+  const s = src && src.save && typeof src.save === 'object' ? src.save : save;
+  const P = { k: 'nova-xfer', v: 1, gv: GAME_VERSION, at: Date.now(), sid: p4SidOk(s.sid) ? s.sid : null, save: p4xStrip(s) };
+  if (withRuns) P.runs = (src && Array.isArray(src.runs) ? src.runs : rlRead()).slice(-P4X_RUNS);
+  const raw = p4xUtf8(JSON.stringify(P)), data = p4xB64(p4xLzw(raw));
+  return P4X_PREFIX + '.' + raw.length + '.' + data + '.' + p4xCrc(P4X_PREFIX + '|' + raw.length + '|' + data);
+}
+function p4xVer(a, b) {                            // compares '2.3' and '2.10' as versions → -1 | 0 | 1
+  const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number);
+  for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0 ? 1 : -1; }
+  return 0;
+}
+function p4xDecode(code) {                         // NOVA.p4.xferDecode → { ok:true, payload } | { ok:false, err:'E1'…'E5', text }; never writes
+  const fail = (e, gv) => ({ ok: false, err: e, text: e === 'E3' ? P4X_ERR.E3(gv) : P4X_ERR[e] });
+  const c = String(code == null ? '' : code).replace(/\s+/g, '');   // chat apps and text fields wrap long codes
+  if (c.slice(0, P4X_PREFIX.length + 1) !== P4X_PREFIX + '.') return fail('E1');
+  if (c.length > P4X_MAX_CHARS) return fail('E5');
+  const f = c.split('.');
+  if (f.length !== 4 || f[3].length < 8) return fail('E2');
+  if (!/^\d{1,7}$/.test(f[1]) || +f[1] > P4X_MAX_RAW) return fail('E5');
+  if (p4xCrc(P4X_PREFIX + '|' + f[1] + '|' + f[2]) !== f[3]) return fail('E4');
+  const bin = p4xUnB64(f[2]); if (!bin) return fail('E5');
+  const raw = +f[1], u = p4xUnlzw(bin, raw);
+  if (u === 'long') return fail('E2'); if (!u) return fail('E5');
+  if (u.length !== raw) return fail('E2');
+  let P = null; try { P = JSON.parse(p4xUtf8Str(u)); } catch (_) { return fail('E5'); }
+  if (!P || typeof P !== 'object' || P.k !== 'nova-xfer' || typeof P.v !== 'number' || !P.save || typeof P.save !== 'object' || Array.isArray(P.save)) return fail('E5');
+  if (typeof P.gv !== 'string' || !/^\d{1,4}(\.\d{1,4}){0,3}$/.test(P.gv)) return fail('E5');
+  if (P.v > 1 || p4xVer(P.gv, GAME_VERSION) > 0) return fail('E3', P.gv);
+  return { ok: true, payload: P };
+}
+
 // ---- 5: p4BootDone (the wire-up's last line): provider init after the menu is up (never blocking it), app_open
 let P4_BOOTED = false;
 function p4AppOpenProps() {                        // app_open (4.2.2): days = since the oldest run in the run log
@@ -7760,6 +7893,7 @@ function novaPhase4Exports() {                     // NOVA.p4 (4.1.11, 6); __fai
     simNextAd: (w) => { P4_SIM_AD_Q.push(String(w)); return P4_SIM_AD_Q.slice(); },
     simRevoke: (sku) => p4SimRevoke(sku), simAccount: () => p4SimRead(),
     adShow: (p) => p4AdShow(p), adMuted: p4AdMuted, pending: () => Object.keys(P4_PEND), check: p4Check, backup: p4Backup, xferEntOk: p4XferEntOk,
+    xferEncode: (withRuns, src) => p4xEncode(!!withRuns, src), xferDecode: (code) => p4xDecode(code),
     __failAt: null,
   };
 }
