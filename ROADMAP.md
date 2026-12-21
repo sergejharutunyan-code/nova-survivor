@@ -268,7 +268,7 @@ of kills each and ≤ 25% together; Midas ≤ +30% coins/min; a real decision ev
 the caps; the pacing model puts Specter at 4-7 h, Sovereign at 8-13 h and 45-56 unlocks in 20 h; every save
 fixture migrates exactly once with exact credits; no screen mentions gems (bot, `saves.js`, `shot.js`).
 
-## Phase 4 — Breadth and cadence  `[ ]`  (~4-6 weeks after 3.5, then ongoing)
+## Phase 4 — Breadth and cadence  `[ ]`  (~4-6 weeks after 3.5, then ongoing; spec `docs/phase4-breadth-and-cadence.md`)
 
 - [ ] 4.1 A provider-agnostic purchase and rewarded-ad layer with simulated providers, an entitlement ledger,
       restore and refund handling, and a README guide for RevenueCat or our own validator (verify before use).
