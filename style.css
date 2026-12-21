@@ -1283,3 +1283,23 @@ h2 .go-sub{display:block;font-size:.46em;letter-spacing:.2em;color:var(--dim);fo
 .shop-item button.coincost.p4-wait{letter-spacing:.18em;}
 .p4-restore{width:var(--content);display:flex;justify-content:flex-start;margin:-2px 0 2px;}
 .p4-restore .p35-link:disabled{opacity:.6;cursor:default;text-decoration:none;}
+/* ===== PHASE 4 · A: Data & privacy (4.1.8): the Settings row, and the sheet over Settings (60) that scrolls like it ===== */
+button.set-row{font:inherit;color:inherit;}
+.set-chev{flex:0 0 auto;color:var(--faint);font-size:20px;line-height:1;}
+#p4Data{z-index:61;}
+.p4d-card{align-items:stretch;text-align:left;}
+.p4d-card .eyebrow,.p4d-card h2{align-self:center;}
+.p4d-card .shop-section{width:100%;margin-top:6px;}
+.p4d-card .relic-toggle{width:100%;}
+.p4d-card .p35-link{align-self:flex-start;}
+.p4d-txt{font-size:12.5px;line-height:1.5;color:var(--dim);}
+.p4d-btns{display:flex;gap:8px;width:100%;}
+.p4d-btns .btn{flex:1 1 0;min-width:0;}
+.p4d-card .runlog-text.p4d-code{height:92px;word-break:break-all;}
+.p4d-box{display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:12px;border:1px solid var(--hair);background:rgba(14,19,30,.6);}
+.p4d-err{font-size:12.5px;line-height:1.45;color:var(--danger);}
+.p4d-sum{display:flex;flex-direction:column;gap:6px;}
+.p4d-sum-h{font-family:var(--font-display);font-size:13.5px;font-weight:700;letter-spacing:.03em;color:var(--txt);}
+.p4d-sum-l{font-size:12.5px;font-weight:600;color:var(--coin);}
+.p4d-sum-c,.p4d-sum-o{font-size:12px;line-height:1.45;color:var(--dim);}
+.p4d-sum-o{color:var(--amber);}

@@ -398,9 +398,47 @@
         <label class="set-row"><span class="set-txt"><b>Reduced effects</b><small>Fewer particles, no screen shake, softer flashes</small></span><input type="checkbox" id="setReduced" class="set-switch" /></label>
         <label class="set-row"><span class="set-txt"><b>Damage numbers</b><small>Floating numbers when you hit enemies</small></span><input type="checkbox" id="setDmg" class="set-switch" /></label>
         <div class="set-row set-gfx" id="setGfxRow"><span class="set-txt"><b>Graphics quality</b><small id="setGfxNote">Adapts to your device</small></span><div class="gfx-seg" role="radiogroup" aria-label="Graphics quality"><button type="button" role="radio" data-gfx="auto">Auto</button><button type="button" role="radio" data-gfx="high">High</button><button type="button" role="radio" data-gfx="medium">Medium</button><button type="button" role="radio" data-gfx="low">Low</button></div></div>
+        <button type="button" class="set-row set-link" id="setData"><span class="set-txt"><b>Data &amp; privacy</b><small>Transfer code, purchases, analytics</small></span><span class="set-chev" aria-hidden="true">&#x203A;</span></button>
       </div>
       <p id="setAbout" class="set-about">NOVA SURVIVOR v2.3</p>
       <button class="btn primary" data-close="settings">Done</button>
+      </div>
+    </div>
+
+    <!-- ===== Phase 4 · A: Data & privacy (4.1.8): the transfer code, Restore purchases, analytics (off). Opens over Settings ===== -->
+    <div id="p4Data" class="screen overlay hidden">
+      <div class="modal-card settings-card p4d-card">
+      <p class="eyebrow">Settings</p>
+      <h2>Data &amp; privacy</h2>
+      <h3 class="shop-section">Move your progress</h3>
+      <p class="p4d-txt">A transfer code holds your whole save. Paste it on another device to continue there.</p>
+      <div class="p4d-btns"><button type="button" class="btn small" id="p4xCopy">Copy code</button><button type="button" class="btn small" id="p4xFile">Save as file</button></div>
+      <label class="relic-toggle"><input type="checkbox" id="p4xRuns" /> <span>Include run history (longer code)</span></label>
+      <textarea id="p4xOut" class="runlog-text p4d-code hidden" readonly aria-label="Your transfer code"></textarea>
+      <button type="button" class="btn small" id="p4xPaste">Paste a code&#x2026;</button>
+      <div id="p4xIn" class="p4d-box hidden">
+        <textarea id="p4xCode" class="runlog-text p4d-code" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Paste a transfer code" placeholder="NVT1.&#x2026;"></textarea>
+        <button type="button" class="btn small" id="p4xCheck">Check code</button>
+        <p id="p4xErr" class="p4d-err hidden" role="alert"></p>
+        <div id="p4xSum" class="p4d-sum hidden">
+          <p id="p4xSumHead" class="p4d-sum-h"></p>
+          <p id="p4xSumLine" class="p4d-sum-l"></p>
+          <p class="p4d-sum-c">This replaces all progress on this device with the code's. A backup is kept, and Undo last import restores it.</p>
+          <p id="p4xOlder" class="p4d-sum-o hidden">This code is older than this device's progress. Importing it rolls back to that point.</p>
+          <div class="p4d-btns"><button type="button" class="btn small" id="p4xCancel">Cancel</button><button type="button" class="btn small primary" id="p4xGo">Replace my progress</button></div>
+        </div>
+      </div>
+      <button type="button" class="p35-link hidden" id="p4xUndo">Undo last import &#x203A;</button>
+      <div id="p4xUndoBox" class="p4d-box hidden">
+        <p id="p4xUndoAsk" class="p4d-txt"></p>
+        <div class="p4d-btns"><button type="button" class="btn small" id="p4xUndoNo">Cancel</button><button type="button" class="btn small primary" id="p4xUndoGo">Restore</button></div>
+      </div>
+      <h3 class="shop-section">Purchases</h3>
+      <p class="p4d-txt">Purchases follow your store account: on the new device, tap Restore purchases.</p>
+      <button type="button" class="p35-link" data-p4restore>Restore purchases &#x203A;</button>
+      <h3 class="shop-section">Analytics</h3>
+      <div id="p4AnBox"><p class="p4d-txt">Off. This build has no analytics: nothing leaves your device.</p></div>
+      <button class="btn primary" data-close="p4Data">Done</button>
       </div>
     </div>
 

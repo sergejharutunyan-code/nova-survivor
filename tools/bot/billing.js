@@ -279,10 +279,12 @@ async function flowRestoreAnswers(browser) {      // Restore with nothing owned,
   const P = await open(browser, {});
   await store(P);
   let a = await st(P);
-  if (!eq(a.restoreBtn, ['Restore purchases ›'])) f('Store restore row ' + JSON.stringify(a.restoreBtn));
+  if (!eq(a.restoreBtn, ['Restore purchases ›', 'Restore purchases ›'])) f('restore links (the Store row, Data & privacy) ' + JSON.stringify(a.restoreBtn));
   if (a.disclaimer.replace(/\s+/g, ' ').trim() !== DISCLAIMER || a.sim !== true) f('disclaimer ' + JSON.stringify(a.disclaimer));
   const tap = await P.page.evaluate(() => { const b = document.querySelector('#premiumshop [data-p4restore]'); b.click(); return b.textContent.trim() + (b.disabled ? ' (disabled)' : ''); });
   if (tap !== '··· (disabled)') f('restore row while the store answers ' + tap);
+  const both = await P.page.evaluate(() => [...document.querySelectorAll('[data-p4restore]')].map(b => b.textContent.trim() + (b.disabled ? ' (disabled)' : '')));
+  if (!eq(both, ['··· (disabled)', '··· (disabled)'])) f('every restore link waits with the store ' + JSON.stringify(both));
   await P.page.waitForTimeout(600);
   a = await st(P);
   if (!eq(a.T, [TXT.none])) f('restore with nothing owned ' + JSON.stringify(a.T));

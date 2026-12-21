@@ -54,6 +54,7 @@ const DEFAULT_SAVE = {
   codex: { mods:[], forks:[], maxed:[] },
   pity:   0, muted:0, useRelics:true, battleLog:[],
 };
+if (typeof p4xBootGuard === 'function') p4xBootGuard();   // Phase 4 · A (4.1.8): a boot after an import counts; an import that crashed a boot is undone before the save loads
 const P35_BOOT_RAW = (function () { try { return localStorage.getItem(SAVE_KEY) || localStorage.getItem(SAVE_KEY_V1); } catch (_) { return null; } })();   // Phase 3.5 · A: the stored save before this boot writes it (pre-2.2 backup, p35Norm)
 let save = load();
 persist();   // write the (possibly migrated) save under the v2 key right away
@@ -122,7 +123,7 @@ function migrateSave(s) {
   }
   return s;
 }
-function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch {} }
+function persist() { if (typeof p4xHeld === 'function' && p4xHeld()) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch {} }   // Phase 4 · A: not over an import / Undo
 
 // ------------------------------------------------------------------ audio (tiny synth, lazy)
 let actx = null;
@@ -7864,6 +7865,177 @@ function p4xDecode(code) {                         // NOVA.p4.xferDecode → { o
   return { ok: true, payload: P };
 }
 
+// ---- 4.1.8 import through the boot pipeline: validate → the bundle (the device as it was) → the new save → reload; the boot
+// runs as always (load → migrateSave → … → p35Norm → p4Norm), so an imported 2.1 save gets the 2.2 migration exactly as in place.
+// The bundle (nova_xfer_backup_v1) and the state (nova_xfer_state) are not part of the save.
+const P4X_BUNDLE_KEY = 'nova_xfer_backup_v1', P4X_STATE_KEY = 'nova_xfer_state';   // p4xBootGuard / p4xPutBack spell them out (they run before this line)
+const P4X_TXT = {
+  copied: (n) => 'Transfer code copied (' + p3bNum(n) + ' characters).',
+  filed: (name) => 'Transfer code saved as ' + name,
+  select: 'Select the code below to copy it',
+  encFail: "Couldn't make a transfer code. Try again.",
+  done: 'Transfer complete. Welcome back, pilot.',
+  undone: 'Previous progress restored.',
+  undoAsk: (d) => 'Restore the progress this device had before the import on ' + d + '? Progress made since then is lost.',
+};
+const P4X_MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const p4xDate = (ms) => { const d = new Date(+ms); return +ms > 0 && isFinite(d.getTime()) ? P4X_MON[d.getMonth()] + ' ' + d.getDate() + ', ' + d.getFullYear() : 'an unknown date'; };
+function p4xHeld() { return p4xHeld.on === true; }   // persist() hook: the storage holds an import or an Undo and the page reloads; nothing may overwrite it
+function p4xPutBack(B) {                           // the bundle → storage: the save, the run log and both backups as they were (null removes the key).
+  const put = (k, v) => { if (typeof v === 'string') localStorage.setItem(k, v); else localStorage.removeItem(k); };   // literal keys: the boot
+  try {                                            // guard calls this before RUNLOG_KEY and the backup keys are defined
+    put('nova_survivor_save_v2', B.save); put('nova_runlog_v1', B.runlog);
+    put('nova_survivor_save_pre35_backup', B.pre35); put('nova_survivor_save_pre23_backup', B.pre23);
+    return true;
+  } catch (_) { return false; }
+}
+function p4xBootGuard() {                          // boot, before the save loads (a one-line hook above P35_BOOT_RAW; no region constant exists yet):
+  try {                                            // a boot that starts while an import applies counts; at the second (the imported save
+    const S = JSON.parse(localStorage.getItem('nova_xfer_state') || 'null');   // crashed a boot) the bundle goes back and this boot runs
+    if (!S || typeof S !== 'object' || S.st !== 'applying') return;           // on it, so its menu shows E8
+    S.n = (S.n | 0) + 1;
+    if (S.n >= 2) { const B = JSON.parse(localStorage.getItem('nova_xfer_backup_v1') || 'null'); if (B && typeof B === 'object' && p4xPutBack(B)) S.st = 'failed'; }
+    localStorage.setItem('nova_xfer_state', JSON.stringify(S));
+  } catch (_) {}
+}
+function p4xState() { try { const S = JSON.parse(localStorage.getItem(P4X_STATE_KEY) || 'null'); return S && typeof S === 'object' ? S : null; } catch (_) { return null; } }
+function p4xSetState(S) { try { localStorage.setItem(P4X_STATE_KEY, JSON.stringify(S)); return true; } catch (_) { return false; } }
+function p4xBundle() { try { const B = JSON.parse(localStorage.getItem(P4X_BUNDLE_KEY) || 'null'); return B && typeof B === 'object' && typeof B.save === 'string' ? B : null; } catch (_) { return null; } }
+const p4xFail = (e) => ({ ok: false, err: e, text: P4X_ERR[e] });
+function p4xSummary(P) {                           // the import summary (4.1.8), plus E7 / "older" against this device
+  const s = P.save, cs = +s.coins || 0, ps = +s.playSec || 0, same = p4SidOk(s.sid) && s.sid === save.sid;
+  const pl = (n, one, many) => p3bNum(n) + ' ' + (n === 1 ? one : many);
+  const ships = Array.isArray(s.ships) ? s.ships.length : 1, clears = s.exp && typeof s.exp === 'object' ? Math.max(0, Math.floor(+s.exp.clears || 0)) : 0;
+  const played = ps >= 3600 ? p3bNum(Math.floor(ps / 3600)) + ' h played' : Math.floor(Math.max(0, ps) / 60) + ' min played';
+  return { at: +P.at || 0, gv: P.gv, coins: Math.max(0, Math.floor(cs)), ships, clears, playSec: ps,
+    head: 'Code from ' + p4xDate(P.at) + ' · NOVA v' + P.gv,
+    line: [pl(Math.max(0, Math.floor(cs)), 'coin', 'coins'), pl(ships, 'ship', 'ships'), pl(clears, 'clear', 'clears'), played].join(' · '),
+    same: same && ps === (+save.playSec || 0) && cs === (+save.coins || 0),   // E7
+    older: same && ps < (+save.playSec || 0) };    // "This code is older than this device's progress."
+}
+function p4xBuild(P, at) {                         // step 3: the code's save + this device's device-local keys + the entitlement union
+  const N = JSON.parse(JSON.stringify(P.save)), cur = save;
+  for (const k of P4X_LOCAL) { delete N[k]; if (cur[k] !== undefined) N[k] = JSON.parse(JSON.stringify(cur[k])); }
+  const dev = p4Shape(cur.p4).dev;
+  dev.imports = dev.imports.concat([{ at, gv: P.gv, sid: p4SidOk(N.sid) ? N.sid : null }]).slice(-5);
+  N.p4 = Object.assign({}, p35Obj(N.p4), { dev }); delete N.p4.bk;   // the code's backups stayed on its device: the checks look for none here
+  if (N.p35 && typeof N.p35 === 'object' && !Array.isArray(N.p35)) delete N.p35.bk;
+  // the device keeps its own ledger; the code's entries join as how 'x' (they count while billing is simulated, grandfathered ones
+  // everywhere: 4.1.4 derive). ffBase is coin progress: it travels with the save. own = what the code's device derived, so this
+  // boot's p4Norm drops the Starlight paints when a Supporter Pack from the code does not count here.
+  const mine = p4EntShape(cur.ent), code = p4EntShape(N.ent), tx = Object.assign({}, mine.tx);
+  for (const id in code.tx) if (!tx[id]) tx[id] = Object.assign({}, code.tx[id], { how: 'x' });
+  N.ent = { v: 1, tx, own: code.own, ffBase: N.p4v === 1 ? code.ffBase : 0 };   // a pre-2.3 save: its 2.3 migration sets ffBase
+  return N;
+}
+function p4xImport(code, opt) {                    // NOVA.p4.xferImport; the sheet's Check code ({ dry:true }) and Replace my progress
+  opt = opt || {};
+  const d = p4xDecode(code); if (!d.ok) return d;  // 1. E1-E5
+  const P = d.payload, s = P.save, sum = p4xSummary(P);
+  if (sum.same) return p4xFail('E7');
+  if (opt.dry) return { ok: true, summary: sum };
+  if (!p4Ok()) return { ok: false, err: 'gate', text: P4_TXT.gate };   // the device's own 2.3 update finishes first (its ledger joins the union)
+  const get = (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } };
+  const at = Date.now(), B = { at, save: get(SAVE_KEY), runlog: get(RUNLOG_KEY), pre35: get(P35_BACKUP_KEY), pre23: get(P4_BACKUP_KEY) }, B0 = get(P4X_BUNDLE_KEY);
+  try { localStorage.setItem(P4X_BUNDLE_KEY, JSON.stringify(B)); } catch (_) { return p4xFail('E6'); }   // 2. nothing else is written yet
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(p4xBuild(P, at)));       // 3.
+    localStorage.setItem(RUNLOG_KEY, JSON.stringify(Array.isArray(P.runs) ? P.runs : []));
+    if (s.p35v !== 1) localStorage.removeItem(P35_BACKUP_KEY);   // 4. a 2.1 save: its 2.2 migration this boot backs up the imported save
+    if (s.p4v !== 1) localStorage.removeItem(P4_BACKUP_KEY);     //    (and a pre-2.3 save its 2.3 migration; the old backups are in the bundle)
+    localStorage.setItem(P4X_STATE_KEY, JSON.stringify({ st: 'applying', at, gv: P.gv, n: 0 }));   // 5.
+  } catch (_) {                                    // nothing is half-written: the device goes back to the bundle, the last import's Undo stays
+    p4xPutBack(B); try { if (B0 == null) localStorage.removeItem(P4X_BUNDLE_KEY); else localStorage.setItem(P4X_BUNDLE_KEY, B0); } catch (_) {}
+    return p4xFail('E6');
+  }
+  p4xHeld.on = true;
+  if (opt.reload !== false) setTimeout(() => location.reload(), 60);   // 6. (reload:false is a test handle: the harness boots the storage itself)
+  return { ok: true, summary: sum };
+}
+function p4xUndo(opt) {                            // 7. Undo last import: the bundle goes back (it is kept until the next import), then a reload
+  const B = p4xBundle(); if (!B) return { ok: false, err: 'none' };
+  if (!p4xPutBack(B)) return p4xFail('E6');
+  p4xSetState({ st: 'undone', at: B.at });
+  p4xHeld.on = true;
+  if (!opt || opt.reload !== false) setTimeout(() => location.reload(), 60);
+  return { ok: true };
+}
+function p4xBootStep() {                           // p4BootDone: the transfer state after a boot that finished
+  const S = p4xState(); if (!S) return;
+  const tr = (op, result) => { if (typeof p4Track === 'function') p4Track('xfer', { op, result }); };   // 4.2.2 (Part A3)
+  if (S.st === 'applying') {
+    if (P4_FAIL === 'boot') return;                // test hook (6): this boot "crashed" before it finished; the next boot counts it
+    p4xSetState({ st: 'ok', at: S.at, gv: S.gv });
+    toast(P4X_TXT.done, 2600, true); tr('import', 'ok');
+  } else if (S.st === 'failed') { p4xSetState({ st: 'idle' }); toast(P4X_ERR.E8, 4200, true); tr('import', 'failed'); }
+  else if (S.st === 'undone') { p4xSetState({ st: 'idle' }); toast(P4X_TXT.undone, 2400, true); tr('undo', 'ok'); }
+}
+function p4xExport(how) {                          // Copy code / Save as file (4.1.8): the clipboard with exportRunLog's textarea fallback, or a .txt
+  let code = '';
+  try { code = p4xEncode(!!($('p4xRuns') && $('p4xRuns').checked)); } catch (_) { toast(P4X_TXT.encFail, 1800); return null; }
+  const ta = $('p4xOut'), tr = (r) => { if (typeof p4Track === 'function') p4Track('xfer', { op: 'export', result: r }); };
+  if (save.p4 && save.p4.dev && p4Ok()) { save.p4.dev.lastExport = Date.now(); persist(); }
+  const shown = () => { if (ta) { ta.value = code; ta.classList.remove('hidden'); try { ta.focus(); ta.select(); } catch (_) {} } };
+  const legacy = () => {
+    shown();
+    try { if (ta && document.execCommand && document.execCommand('copy')) { toast(P4X_TXT.copied(code.length), 2000); tr('copy'); return; } } catch (_) {}
+    toast(P4X_TXT.select, 2200); tr('shown');
+  };
+  if (how === 'file') {
+    const native = !!(window.Capacitor && (typeof window.Capacitor.isNativePlatform !== 'function' || window.Capacitor.isNativePlatform()));
+    if (!native && typeof Blob === 'function' && window.URL && URL.createObjectURL) {
+      try {
+        const name = 'nova-transfer-' + todayStr() + '.txt', url = URL.createObjectURL(new Blob([code], { type: 'text/plain' }));
+        const a = document.createElement('a'); a.href = url; a.download = name; a.style.display = 'none';
+        document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => { try { URL.revokeObjectURL(url); } catch (_) {} }, 5000);
+        toast(P4X_TXT.filed(name), 2200); tr('file'); return code;
+      } catch (_) {}
+    }
+  }
+  try {                                            // Android WebViews may drop downloads silently: the clipboard (or the text) instead
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(() => { toast(P4X_TXT.copied(code.length), 2000); tr('copy'); }, legacy);
+    else legacy();
+  } catch (_) { legacy(); }
+  return code;
+}
+// the sheet: Settings → Data & privacy
+function p4xPanel(id, on) { const el = $(id); if (el) el.classList.toggle('hidden', !on); }
+function p4xReset() {
+  for (const id of ['p4xIn', 'p4xSum', 'p4xErr', 'p4xUndoBox', 'p4xOut', 'p4xOlder']) p4xPanel(id, false);
+  const c = $('p4xCode'); if (c) c.value = ''; const g = $('p4xGo'); if (g) g.disabled = false;
+  p4xPanel('p4xUndo', !!p4xBundle());              // shown while the bundle exists
+}
+function p4xOpen() { p4xReset(); p4RestoreUI(); show('p4Data'); }
+function p4xErrUI(r) { const e = $('p4xErr'); if (e) e.textContent = r.text || P4X_ERR.E5; p4xPanel('p4xErr', true); p4xPanel('p4xSum', false); }
+function p4xCheckUI() {
+  const r = p4xImport($('p4xCode').value, { dry: true });
+  if (!r.ok) { p4xErrUI(r); if (typeof p4Track === 'function') p4Track('xfer', { op: 'import', result: String(r.err || 'error').toLowerCase() }); return r; }
+  $('p4xSumHead').textContent = r.summary.head; $('p4xSumLine').textContent = r.summary.line;
+  p4xPanel('p4xOlder', r.summary.older); p4xPanel('p4xErr', false); p4xPanel('p4xSum', true);
+  const g = $('p4xGo'); if (g) g.disabled = false;
+  return r;
+}
+function p4xGoUI() {
+  const g = $('p4xGo'); if (g) g.disabled = true;
+  const r = p4xImport($('p4xCode').value);
+  if (!r.ok) { if (g) g.disabled = false; if (r.err === 'gate') toast(r.text, 2000); else p4xErrUI(r); }
+  return r;
+}
+(function p4xWire() {
+  const on = (id, f) => { const el = $(id); if (el) el.addEventListener('click', f); };
+  on('setData', p4xOpen);
+  on('p4xCopy', () => p4xExport('copy')); on('p4xFile', () => p4xExport('file'));
+  on('p4xPaste', () => { p4xPanel('p4xUndoBox', false); p4xPanel('p4xIn', true); const c = $('p4xCode'); if (c) { try { c.focus(); } catch (_) {} } });
+  on('p4xCheck', p4xCheckUI); on('p4xGo', p4xGoUI);
+  on('p4xCancel', () => { p4xPanel('p4xSum', false); p4xPanel('p4xErr', false); });
+  on('p4xUndo', () => {
+    const B = p4xBundle(); if (!B) { p4xPanel('p4xUndo', false); return; }
+    $('p4xUndoAsk').textContent = P4X_TXT.undoAsk(p4xDate(B.at)); p4xPanel('p4xIn', false); p4xPanel('p4xUndoBox', true);
+  });
+  on('p4xUndoNo', () => p4xPanel('p4xUndoBox', false));
+  on('p4xUndoGo', () => { const r = p4xUndo(); if (!r.ok && r.text) toast(r.text, 2400); });
+})();
+
 // ---- 5: p4BootDone (the wire-up's last line): provider init after the menu is up (never blocking it), app_open
 let P4_BOOTED = false;
 function p4AppOpenProps() {                        // app_open (4.2.2): days = since the oldest run in the run log
@@ -7881,6 +8053,7 @@ function p4BootDone() {
     p4Call(p4AdsP(), 'init', [], { ok: false });
   }, 50);
   const rq = save.p4 && save.p4.dev && save.p4.dev.rvk; if (Array.isArray(rq) && rq.length) p4RvkSoon(2500);   // a refund notice not seen yet (4.1.7)
+  p4xBootStep();                                   // the transfer state (4.1.8): an import finished, failed (E8) or was undone
   if (typeof p4Track === 'function') p4Track('app_open', p4AppOpenProps());   // 4.2.2 (Part A3 implements p4Track)
 }
 function novaPhase4Exports() {                     // NOVA.p4 (4.1.11, 6); __failAt is read before the wire-up (P4_FAIL)
@@ -7894,6 +8067,7 @@ function novaPhase4Exports() {                     // NOVA.p4 (4.1.11, 6); __fai
     simRevoke: (sku) => p4SimRevoke(sku), simAccount: () => p4SimRead(),
     adShow: (p) => p4AdShow(p), adMuted: p4AdMuted, pending: () => Object.keys(P4_PEND), check: p4Check, backup: p4Backup, xferEntOk: p4XferEntOk,
     xferEncode: (withRuns, src) => p4xEncode(!!withRuns, src), xferDecode: (code) => p4xDecode(code),
+    xferImport: (code, opt) => p4xImport(code, opt), xferUndo: (opt) => p4xUndo(opt), xferState: p4xState, xferBundle: p4xBundle,
     __failAt: null,
   };
 }
