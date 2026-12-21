@@ -7255,6 +7255,13 @@ const P4_TXT = {                                   // exact texts (4.1.5, 4.1.7)
   granted: (n) => n + ' unlocked — thank you!',
   unavailable: "The store isn't available right now. Try again later.",
   error: "The purchase didn't go through. Try again later.",
+  restored: (names) => 'Restored: ' + names.join(', ') + '.',
+  restoreNone: 'No purchases to restore on this account.',
+  restoreFail: "Couldn't reach the store. Try again later.",
+  rvkTitle: 'A purchase was refunded',
+  rvkBody: (n) => n + ': its benefit is off on this device. Everything you earned in play stays yours.',
+  adClosed: 'Ad closed early — no reward.',
+  adNone: 'No ad available right now. Try again in a minute.',
   gate: 'Restart NOVA to finish the 2.3 update first',
 };
 const p4Num = (v) => { const n = +v; return isFinite(n) && n > 0 ? Math.round(n) : 0; };
@@ -7430,14 +7437,18 @@ function p4Apply(prev) {                           // after a ledger change: pai
   const o = save.ent.own;
   if (o.supporter) p35GrantSupporterPaints();
   else if (prev && prev.supporter) p4DropStarlight();
-  try { updateSupporterBadge(); updateSpeedBtn(); applyCleanRuleText(); refreshWallet(); } catch (_) {}
+  try { updateSupporterBadge(); updateSpeedBtn(); applyCleanRuleText(); refreshWallet(); if (G.state === 'gameover') renderReviveButtons(); } catch (_) {}
 }
+function p4Kept(id) { try { return (localStorage.getItem(SAVE_KEY) || '').indexOf(JSON.stringify(id)) >= 0; } catch (_) { return false; } }   // persisted?
+function p4Finish(tx) { if (p4Kept(tx.id)) p4Call(p4Bill(), 'finish', [{ id: tx.id, sku: tx.sku, ts: tx.ts }], { ok: false }); }   // a failed write: no ack, the store redelivers
 function p4Grant(tx, how) {                        // 4.1.1: ledger → derive → mirrors → persist → only then finish; → true when new
   const prev = Object.assign({}, save.ent.own), isNew = p4EntAdd(tx, how);
-  if (isNew) { p4EntDerive(); p4Mirrors(); p4Apply(prev); }
-  persist();
-  let kept = false; try { kept = (localStorage.getItem(SAVE_KEY) || '').indexOf(JSON.stringify(tx.id)) >= 0; } catch (_) {}
-  if (kept) p4Call(p4Bill(), 'finish', [{ id: tx.id, sku: tx.sku, ts: tx.ts }], { ok: false });   // a failed write: no ack, the store redelivers
+  if (isNew) {
+    p4EntDerive(); p4Mirrors();
+    if (how === 'b' && save.ent.own.ff && !prev.ff) save.speedSel = speedTopOwned();   // as in 2.2: a bought pack selects its top speed
+    p4Apply(prev);
+  }
+  persist(); p4Finish(tx);
   return isNew;
 }
 
@@ -7468,12 +7479,17 @@ function p4RenderPasses(pass) {                    // #iapList, p35RenderStore's
   pass.innerHTML = defs.map(d => {
     const owned = p35StoreOwned(d.key), sku = p4StoreSku(d), upg = !!sku && sku === d.upgSku;
     const half = d.key === 'ffPack' && !owned && sp === 1;   // owns 1.33× only: the pack adds 1.67× (same price)
+    const pend = !owned && !!sku && !!P4_PEND[sku], wait = pend || (!owned && !!sku && !!P4_BUSY[sku]);   // the store has not answered yet
     const btn = owned ? '<button class="coincost" disabled>OWNED</button>'
-      : `<button class="coincost" data-p35buy="${d.key}"${P4_BUSY[sku] ? ' disabled' : ''}>${p4PriceLabel(sku)}</button>`;
-    return `<div class="shop-item"${d.key === 'ffPack' ? ' id="p35pack"' : ''}><div class="ic">${ico(d.icon, 26)}</div><div class="info"><h4>${d.name}${owned ? ' <span class="lvltag">OWNED</span>' : ''}</h4>`
+      : wait ? '<button class="coincost p4-wait" disabled aria-label="Waiting for the store">···</button>'
+      : `<button class="coincost" data-p35buy="${d.key}">${p4PriceLabel(sku)}</button>`;
+    const tag = owned ? ' <span class="lvltag">OWNED</span>' : pend ? ' <span class="lvltag p4-pend">PENDING</span>' : '';
+    return `<div class="shop-item"${d.key === 'ffPack' ? ' id="p35pack"' : ''}><div class="ic">${ico(d.icon, 26)}</div><div class="info"><h4>${d.name}${tag}</h4>`
       + `<p>${upg ? d.upgDesc : half ? d.ownDesc : d.desc}</p></div>${btn}</div>`;
   }).join('');
   pass.querySelectorAll('[data-p35buy]').forEach(b => b.onclick = () => { const d = defs.find(x => x.key === b.dataset.p35buy); if (d && !p35StoreOwned(d.key)) p35BuyMoney(d); });
+  const sim = $('p4SimNote'); if (sim) sim.hidden = p4Bill().id !== 'sim';   // the disclaimer's first sentence is true only while simulated
+  p4RestoreUI();
   return true;
 }
 function p4Buy(sku) {                              // the purchase flow (4.1.5) → Promise<{ ok, why?, tx? }>, never rejects
@@ -7510,8 +7526,103 @@ function p4OnUpdate(u) {                           // P4Billing.onUpdate (4.1.1)
     delete P4_PEND[u.sku];
     if (isNew) { SFX.legend(); toast(P4_TXT.granted(p4Name(u.sku)), 2200); }   // once per tx (p4EntAdd is idempotent)
     if (isNew || had) p4StoreRedraw();
-  }
+  } else if (u.type === 'revoked') p4Revoke(u.sku, tx.id);
 }
+
+// ---- 4.1.6 Restore: Store row and Settings → Data & privacy. Restore only adds: a store that no longer lists a purchase
+// takes nothing away (only 'revoked' does). A transferred entry (how 'x') the store returns becomes 'r' (it counts for real).
+let P4_RESTORING = false;
+function p4RestoreUI() {                           // every "Restore purchases ›" button: ··· while the store answers
+  document.querySelectorAll('[data-p4restore]').forEach(b => { b.disabled = P4_RESTORING; b.textContent = P4_RESTORING ? '···' : 'Restore purchases ›'; });
+}
+function p4Restore() {                             // → Promise<{ ok, why?, n?, names? }>, never rejects
+  if (P4_RESTORING) return Promise.resolve({ ok: false, why: 'busy' });
+  if (!p4Ok()) { toast(ico('lock', 14) + ' ' + P4_TXT.gate, 2200); return Promise.resolve({ ok: false, why: 'update' }); }
+  P4_RESTORING = true; p4RestoreUI();
+  return p4Call(p4Bill(), 'restore', [], { ok: false, why: 'error' }).then(r => {
+    P4_RESTORING = false; p4RestoreUI();
+    const items = r.ok && Array.isArray(r.items) ? r.items : null;
+    if (!items) {
+      toast(P4_TXT.restoreFail, 2200);
+      if (typeof p4Track === 'function') p4Track('store_restore', { result: 'error', n: 0 });   // 4.2.2 (Part A3)
+      return { ok: false, why: 'error' };
+    }
+    const prev = Object.assign({}, save.ent.own), names = [], got = [];
+    for (const it of items) {
+      const t = it && typeof it === 'object' && it.tx && typeof it.tx === 'object' ? it.tx : null;
+      if (!t || typeof t.id !== 'string' || !t.id || !P4_SKU[it.sku]) continue;
+      const have = save.ent.tx[t.id], tx = { id: t.id, sku: it.sku, ts: p4Num(t.ts) || Date.now() };
+      if (have && have.sku === it.sku && have.how === 'x') have.how = 'r';   // the store confirms a transferred purchase (4.1.8)
+      else if (!have) p4EntAdd(tx, 'r');
+      got.push(tx); const nm = p4Name(it.sku); if (names.indexOf(nm) < 0) names.push(nm);
+    }
+    p4EntDerive(); p4Mirrors(); p4Apply(prev); persist();
+    for (const tx of got) p4Finish(tx);            // acknowledged only once persisted (a redelivered purchase too)
+    toast(names.length ? P4_TXT.restored(names) : P4_TXT.restoreNone, 2400);
+    p4StoreRedraw();
+    if (typeof p4Track === 'function') p4Track('store_restore', { result: names.length ? 'ok' : 'none', n: got.length });   // 4.2.2 (Part A3)
+    return { ok: true, n: got.length, names };
+  });
+}
+
+// ---- 4.1.7 refunds: only what that purchase bought switches off (owner confirmation 1); grandfathered entries never revoke.
+// One notice per refund on the menu (the 2.2 notice's sheet, after the 2.2 notice itself); the queue is device-local (p4.dev.rvk).
+function p4Revoke(sku, id) {                       // → true when an entry was revoked
+  const t = typeof id === 'string' && save.ent.tx[id];
+  if (!t || t.sku !== sku || t.st !== 'ok' || p4Grandfathered(t)) return false;
+  const prev = Object.assign({}, save.ent.own);
+  t.st = 'revoked'; t.rts = Date.now();
+  p4EntDerive(); p4Mirrors(); p4Apply(prev);
+  const q = save.p4.dev.rvk; q.push(sku); if (q.length > 10) q.splice(0, q.length - 10);
+  persist(); p4StoreRedraw(); p4RvkSoon();
+  return true;
+}
+let P4_RVK_ON = false, P4_RVK_T = 0;
+function p4NoticeFree() {                          // the menu with no other notice or popup up (and the 2.2 notice already seen)
+  if (G.state !== 'menu' || $('splash')) return false;
+  for (const id of ['p35Notice', 'daily', 'gachaResult', 'adOverlay']) { const e = $(id); if (e && !e.classList.contains('hidden')) return false; }
+  const n = P35().notice;                          // its sheet is shared: its OK would record the 2.2 notice as seen
+  return !(n && typeof n === 'object' && !n.shown);
+}
+function p4RvkSoon(ms) { if (!P4_RVK_T && !P4_RVK_ON) P4_RVK_T = setTimeout(p4RvkShow, ms || 600); }
+function p4RvkShow() {
+  P4_RVK_T = 0;
+  const q = save.p4 && save.p4.dev && save.p4.dev.rvk; if (!q || !q.length || P4_RVK_ON) return;
+  if (!p4NoticeFree()) { p4RvkSoon(2000); return; }
+  const el = $('p35Notice'), t = $('p35NoticeTitle'), body = $('p35NoticeBody'), ok = $('p35NoticeOk'); if (!el || !t || !body || !ok) return;
+  P4_RVK_ON = true;
+  t.textContent = P4_TXT.rvkTitle; body.innerHTML = '<p>' + p3Esc(P4_TXT.rvkBody(p4Name(q[0]))) + '</p>'; ok.textContent = 'OK';
+  show('p35Notice'); el.scrollTop = 0;
+}
+function p4RvkDone() {                             // OK, Escape or back: this refund's notice is seen
+  if (!P4_RVK_ON) return;
+  P4_RVK_ON = false;
+  const ok = $('p35NoticeOk'); if (ok) ok.textContent = 'Got it';
+  save.p4.dev.rvk.shift(); persist();
+  if (save.p4.dev.rvk.length) p4RvkSoon();
+}
+
+// ---- 4.1.7 the revive (#adReviveBtn → p4Revive): Ad-Free / Supporter revive at once; otherwise the revive ad. The cap is used
+// only by a revive; a closed or missing ad leaves the button. The run stays on the game-over screen throughout.
+let P4_REVIVE_BUSY = false;
+function p4Revive() {
+  if (P4_REVIVE_BUSY || G.state !== 'gameover' || G.adRevived || adRevivesLeft() <= 0) return false;
+  const revive = () => { G.adRevived = true; doRevive(true); toast(ico('ad', 15) + ' Free revive!', 1500); };
+  if (p4Own().adFree) { revive(); return true; }
+  P4_REVIVE_BUSY = true;
+  const b = $('adReviveBtn'); if (b) b.disabled = true;
+  p4AdShow('revive').then(r => {
+    P4_REVIVE_BUSY = false; if (b) b.disabled = false;
+    if (G.state !== 'gameover' || G.adRevived) return;
+    if (r.rewarded) revive();
+    else toast(r.why === 'closed' ? P4_TXT.adClosed : P4_TXT.adNone, 2200);
+  });
+  return true;
+}
+(function p4Wire() {                               // the Store's (and later Settings') Restore rows; the refund notice's OK
+  document.querySelectorAll('[data-p4restore]').forEach(b => { b.onclick = () => { p4Restore(); }; });
+  const ok = $('p35NoticeOk'); if (ok) ok.addEventListener('click', p4RvkDone);
+})();
 
 // ---- 4.1.7 the rewarded ad: one placement, the revive
 let P4_AD_N = 0;                                   // ads on screen (audioTick mutes the game meanwhile)
@@ -7555,7 +7666,11 @@ function p4Migrate(src, ctx) {                     // shape, grandfather, sid, f
 const p4FailFlag = () => { try { const N = window.NOVA; return N && N.p4 && typeof N.p4.__failAt === 'string' ? N.p4.__failAt : null; } catch (_) { return null; } };
 const P4_FAIL = p4FailFlag();                      // test hook (4.1.10, 6): set on window.NOVA.p4 before game.js runs, read once here
 function p4Norm() {                                // boot, after p35Norm (5)
-  if (save.p35v !== 1) { P4_VOLATILE = null; try { p4Ent(); } catch (_) {} return; }   // the 2.2 update did not finish this boot: 2.3 waits, nothing is written
+  if (save.p35v !== 1) {                           // the 2.2 update did not finish this boot: 2.3 waits, nothing is written
+    if (save.p4v === 1) { save.p4 = p4Shape(save.p4); save.ent = p4EntShape(save.ent); p4EntDerive(); p4Mirrors(); }   // in memory only
+    else { P4_VOLATILE = null; try { p4Ent(); } catch (_) {} }
+    return;
+  }
   if (save.p4v !== 1) {
     const failAt = P4_FAIL;
     try {
@@ -7632,6 +7747,7 @@ function p4BootDone() {
       .then(pr => { if (pr && pr.ok && pr.list && typeof pr.list === 'object') { P4_PRICES = pr.list; p4StoreRedraw(); } });
     p4Call(p4AdsP(), 'init', [], { ok: false });
   }, 50);
+  const rq = save.p4 && save.p4.dev && save.p4.dev.rvk; if (Array.isArray(rq) && rq.length) p4RvkSoon(2500);   // a refund notice not seen yet (4.1.7)
   if (typeof p4Track === 'function') p4Track('app_open', p4AppOpenProps());   // 4.2.2 (Part A3 implements p4Track)
 }
 function novaPhase4Exports() {                     // NOVA.p4 (4.1.11, 6); __failAt is read before the wire-up (P4_FAIL)
@@ -7639,11 +7755,11 @@ function novaPhase4Exports() {                     // NOVA.p4 (4.1.11, 6); __fai
   NOVA.p4 = {
     ent: () => JSON.parse(JSON.stringify(p4Ent())),
     catalog: () => P4_CATALOG.map(c => Object.assign({}, c, { name: p4Name(c.sku), forSale: p4ForSale(c.sku), price: p4PriceLabel(c.sku) })),
-    buy: (sku) => p4Buy(sku),
+    buy: (sku) => p4Buy(sku), restore: () => p4Restore(), revive: () => p4Revive(),
     simNext: (o) => { P4_SIM_Q.push(String(o)); return P4_SIM_Q.slice(); },
     simNextAd: (w) => { P4_SIM_AD_Q.push(String(w)); return P4_SIM_AD_Q.slice(); },
     simRevoke: (sku) => p4SimRevoke(sku), simAccount: () => p4SimRead(),
-    adShow: (p) => p4AdShow(p), pending: () => Object.keys(P4_PEND), check: p4Check, backup: p4Backup, xferEntOk: p4XferEntOk,
+    adShow: (p) => p4AdShow(p), adMuted: p4AdMuted, pending: () => Object.keys(P4_PEND), check: p4Check, backup: p4Backup, xferEntOk: p4XferEntOk,
     __failAt: null,
   };
 }
@@ -7656,6 +7772,7 @@ $('hangarBtn').onclick  = () => { renderHangar(); show('hangar'); };
 $('statsBtn').onclick   = () => { renderStats('base'); show('stats'); };
 $('dailyClaim').onclick = () => claimDaily();
 $('adReviveBtn').onclick = () => {
+  if (typeof p4Revive === 'function') { p4Revive(); return; }   // Phase 4 · A (4.1.7): the revive through P4Ads
   if (G.adRevived || adRevivesLeft() <= 0) return;
   playRewardedAd(() => { G.adRevived = true; doRevive(true); toast(ico('ad',15)+' Free revive!', 1500); });
 };
@@ -7667,6 +7784,7 @@ $('waveUp')   && ($('waveUp').onclick   = () => cycleStartWave(1));
 $('waveDown') && ($('waveDown').onclick = () => cycleStartWave(-1));
 $('skipToggle') && ($('skipToggle').onchange = e => { save.skipOn = e.target.checked; persist(); renderWaveSelect(); });
 $('premiumBtn').onclick = () => { renderP2W(); renderCrate(); renderIAP(); refreshWallet(); show('premiumshop'); };
+$('premiumBtn').addEventListener('click', () => { if (typeof p4Track === 'function') p4Track('store_view', { from: 'menu' }); });   // Phase 4 · A: 4.2.2 (Part A3)
 $('pauseBtn').onclick   = () => pauseGame();
 $('speedBtn') && ($('speedBtn').onclick = () => cycleGameSpeed());
 updateSpeedBtn();
