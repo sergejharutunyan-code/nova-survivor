@@ -1314,6 +1314,14 @@ button.set-row{font:inherit;color:inherit;}
 .p4d-sum-l{font-size:12.5px;font-weight:600;color:var(--coin);}
 .p4d-sum-c,.p4d-sum-o{font-size:12px;line-height:1.45;color:var(--dim);}
 .p4d-sum-o{color:var(--amber);}
+/* ===== PHASE 4 · A: the analytics prompt (4.2.1), the 2.2 notice's sheet: two equal buttons; the area around the card = no answer ===== */
+#p4Consent{z-index:46;}
+.p4c-out{position:absolute;top:0;right:0;bottom:0;left:0;}
+.p4c-card{position:relative;outline:none;}
+.p4c-card h2{display:block;text-align:center;}
+.p4c-card h2 span{white-space:nowrap;}
+.p4c-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;margin-top:4px;}
+.p4c-btns .btn{min-width:0;padding:13px 6px;font-size:13px;letter-spacing:.04em;}
 
 </style>
 </head>
@@ -1400,7 +1408,7 @@ button.set-row{font:inherit;color:inherit;}
         </div>
         <p class="hint"><span class="hint-touch">Touch &amp; drag anywhere to steer</span><span class="hint-keys">WASD / arrow keys to steer</span> · weapons fire automatically</p>
       </div>
-      <p class="version">v2.2</p>
+      <p class="version">v2.3</p>
     </div>
 
     <!-- ===== Level-up card picker ===== -->
@@ -1656,6 +1664,16 @@ button.set-row{font:inherit;color:inherit;}
         <h2 id="p35NoticeTitle">Build identity update</h2>
         <div id="p35NoticeBody" class="store-notice p35n"></div>
         <button class="btn primary" id="p35NoticeOk" data-close="p35Notice">Got it</button>
+      </div>
+    </div>
+
+    <!-- ===== Phase 4 · A: the analytics prompt (4.2.1), shown by p4AskShow after a run. Never shown while the build has no analytics provider ===== -->
+    <div id="p4Consent" class="screen overlay hidden" role="dialog" aria-modal="true" aria-labelledby="p4ConsentTitle" aria-describedby="p4ConsentBody">
+      <div class="p4c-out" id="p4ConsentOut" data-close="p4Consent" aria-hidden="true"></div>
+      <div class="modal-card p35n-card p4c-card" tabindex="-1">
+        <h2 id="p4ConsentTitle">Help improve <span>NOVA SURVIVOR?</span></h2>
+        <div class="store-notice p35n"><p id="p4ConsentBody"></p></div>
+        <div class="p4c-btns"><button type="button" class="btn" id="p4ConsentNo">No thanks</button><button type="button" class="btn" id="p4ConsentYes">Share statistics</button></div>
       </div>
     </div>
 
@@ -7781,6 +7799,7 @@ function startRun() {
   if (audioNeedsResume(actx)) actx.resume();
   rlStart(startWave);
   expRunStart();                                 // expedition flags + first-run controls hint (1.1/1.5)
+  if (typeof p4OnRunStart === 'function') p4OnRunStart(startWave);   // Phase 4 · A (4.2.2): run_start
 }
 // Defeat screen (death OR surrender). Does NOT bank yet — revive can continue the run.
 function gameOver() {
@@ -9126,6 +9145,7 @@ SFX.bossDown = () => { if (!musicSfx('bossdown')) beep(660, 0.2, 'triangle', 0.0
 function novaFrameHooks(rawMs, busyMs) {
   try { qualityFrame(rawMs, busyMs); } catch (_) {}
   try { audioTick(); } catch (_) {}
+  try { if (typeof p4PerfTick === 'function') p4PerfTick(rawMs); } catch (_) {}   // Phase 4 · A (4.2.2): the fps sampler, idle while analytics are off
 }
 
 // ---- 0.5 settings (persisted in save.settings; the old save.muted flag stays the mute switch)
@@ -9341,6 +9361,7 @@ function rlCommit(rec, real) {                   // lifetime play time, Board fe
     const arr = rlRead();
     if (!arr.some(r => r && r.ts === rec.ts)) {
       if (typeof p35OnRunLogged === 'function') p35OnRunLogged(rec);   // Phase 3.5 · A: the reference run income (9.1), once per run
+      if (typeof p4OnRunLogged === 'function') p4OnRunLogged(rec);     // Phase 4 · A (4.2.2): the run's events and the consent prompt; never throws
       arr.push(rec); while (arr.length > RUNLOG_MAX) arr.shift(); rlWrite(arr);
     }
   } catch (_) {}
@@ -10802,6 +10823,7 @@ function p3bLog(kind, id, src) {                   // every unlock, including sh
   if (!Array.isArray(save.unlockLog)) save.unlockLog = [];
   save.unlockLog.push([Math.round(+save.playSec || 0), kind, id, src || '']);
   if (save.unlockLog.length > 400) save.unlockLog.splice(0, save.unlockLog.length - 400);
+  if (typeof p4Track === 'function') p4Track('unlock', { kind, id, why: src || '' });   // Phase 4 · A (4.2.2)
 }
 
 // ---- 3.4 new modules (9 are locked behind the Board) and Twin Core (removes one slot from whatever the ship has)
@@ -11891,6 +11913,7 @@ function p35Equip(slot, k) {                       // equip k into slot (a "Move
   eq[s] = k || null;
   for (let i = 0; i < 3; i++) if (i !== s && k != null && eq[i] === k) eq[i] = null;
   persist();
+  if (typeof p4Track === 'function') p4Track('ability_equip', { id: k || 'none', slot: s + 1, lv: k ? p35AbilLv(k) : 0 });   // Phase 4 · A (4.2.2)
   if (G.state === 'menu' && $('stats') && !$('stats').classList.contains('hidden')) p35LoadoutAbilities(false);
   if (k) toast(ico(WEAPONS[k].icon, 15) + ' <b>' + WEAPONS[k].name + '</b> in slot ' + (s + 1) + ' · from your next run', 1500);
   return eq.slice();
@@ -12012,6 +12035,7 @@ function p35BuyHp(t) {                             // the next tier of t ('w' | 
   const price = P35_HP_PRICE[t][n - 1];
   if (save.coins < price) { toast('Not enough ' + ico('coin', 13)); return false; }
   save.coins -= price; hp[t] = n; p3bLog('hardpoint', t + n, 'shop');
+  if (typeof p4Track === 'function') p4Track('hardpoint_buy', { t, n });   // Phase 4 · A (4.2.2)
   let msg = t === 'a' ? 'ability slot ' + (n + 1) : (4 + n) + (t === 'w' ? ' weapon' : ' passive') + ' slots in every run';
   if (t === 'a') {                                 // the new slot fills itself like an unlock does (4.1): the best unequipped ability
     const eq = P35().abil.eq, act = eq.slice(0, n);
@@ -12621,6 +12645,7 @@ function p35bExports() {
 // from a provider callback directly: buy → p4EntAdd → derive → mirrors → persist → only then finish. Owner rules: no premium
 // currency and no coins sold; the revive is the only ad (once per run; Ad-Free and Supporter skip it); ×2 Coins is restorable
 // and never sold; billing stays simulated and nothing leaves the device (the simulated store account is a localStorage key).
+// 4.2: the analytics plumbing (consent, event schema, a sink that sends nothing), with no provider.
 
 // ---- 4.1.3 the catalog: the source of truth for SKU ids and USD (names, icons and texts stay in PASS_DEFS / P35_BOOSTS)
 const P4_CATALOG = [
@@ -12967,7 +12992,7 @@ function p4Revoke(sku, id) {                       // → true when an entry was
 let P4_RVK_ON = false, P4_RVK_T = 0;
 function p4NoticeFree() {                          // the menu with no other notice or popup up (and the 2.2 notice already seen)
   if (G.state !== 'menu' || $('splash')) return false;
-  for (const id of ['p35Notice', 'daily', 'gachaResult', 'adOverlay']) { const e = $(id); if (e && !e.classList.contains('hidden')) return false; }
+  for (const id of ['p35Notice', 'daily', 'gachaResult', 'adOverlay', 'p4Consent']) { const e = $(id); if (e && !e.classList.contains('hidden')) return false; }
   const n = P35().notice;                          // its sheet is shared: its OK would record the 2.2 notice as seen
   return !(n && typeof n === 'object' && !n.shown);
 }
@@ -13038,7 +13063,7 @@ function p4Migrate(src, ctx) {                     // shape, grandfather, sid, f
   ctx = ctx || {};
   const s = JSON.parse(JSON.stringify(src));
   s.p4 = p4Shape(s.p4); if (ctx.bk) s.p4.bk = 1;  // a backup exists (NOVA.p4.check asks for it)
-  s.ent = p4EntShape(s.ent);
+  s.ent = p4EntShape(s.ent); s.consent = p4ConsentShape(s.consent);
   if (ctx.failAt === 'grandfather') throw new Error('test failure at grandfather');
   const E = s.ent, now = Date.now(), gf = [];       // grandfather (4.1.4): what 2.2 sold stays owned and is never revoked
   const add = (id, sku) => { if (!E.tx[id]) E.tx[id] = { sku, ts: now, how: 'g', prov: 'gf', st: 'ok', rts: 0 }; gf.push({ id, sku }); };
@@ -13054,7 +13079,7 @@ const p4FailFlag = () => { try { const N = window.NOVA; return N && N.p4 && type
 const P4_FAIL = p4FailFlag();                      // test hook (4.1.10, 6): set on window.NOVA.p4 before game.js runs, read once here
 function p4Norm() {                                // boot, after p35Norm (5)
   if (save.p35v !== 1) {                           // the 2.2 update did not finish this boot: 2.3 waits, nothing is written
-    if (save.p4v === 1) { save.p4 = p4Shape(save.p4); save.ent = p4EntShape(save.ent); p4EntDerive(); p4Mirrors(); }   // in memory only
+    if (save.p4v === 1) { save.p4 = p4Shape(save.p4); save.ent = p4EntShape(save.ent); save.consent = p4ConsentShape(save.consent); p4EntDerive(); p4Mirrors(); }   // in memory only
     else { P4_VOLATILE = null; try { p4Ent(); } catch (_) {} }
     return;
   }
@@ -13078,6 +13103,7 @@ function p4Norm() {                                // boot, after p35Norm (5)
   }
   const prev = save.ent && save.ent.own ? Object.assign({}, save.ent.own) : null;   // what the last session derived
   save.p4 = p4Shape(save.p4); save.ent = p4EntShape(save.ent);
+  save.consent = p4ConsentShape(save.consent); p4ConsentSync();   // 4.2.1: a new provider resets an answer given for another
   if (!p4SidOk(save.sid)) save.sid = p4NewSid();
   p4EntDerive(); p4Mirrors();
   if (save.ent.own.supporter) p35GrantSupporterPaints();   // idempotent: a restored pack, a ship added later (4.1.3)
@@ -13102,6 +13128,7 @@ function p4Check() {                               // NOVA.p4.check (6) → { ok
     pr.push('mirrors ' + JSON.stringify({ adFree: s.adFree, supporter: s.supporter, coinDoubler: p.coinDoubler, speedPlus: p.speedPlus }));
   if (typeof s.speedSel === 'number' && s.speedSel > 2 + sp) pr.push('speedSel ' + s.speedSel);
   if (!p4SidOk(s.sid)) pr.push('sid ' + s.sid);
+  if (JSON.stringify(s.consent) !== JSON.stringify(p4ConsentShape(s.consent))) pr.push('consent ' + JSON.stringify(s.consent));
   if (s.p4 && s.p4.bk) {                           // the backup key must exist, and nothing the old save owned may be missing now
     let raw = null; try { raw = localStorage.getItem(P4_BACKUP_KEY); } catch (_) {}
     const b = p4Backup();
@@ -13340,7 +13367,7 @@ function p4xImport(code, opt) {                    // NOVA.p4.xferImport; the sh
 }
 function p4xUndo(opt) {                            // 7. Undo last import: the bundle goes back (it is kept until the next import), then a reload
   const B = p4xBundle(); if (!B) return { ok: false, err: 'none' };
-  if (!p4xPutBack(B)) return p4xFail('E6');
+  if (!p4xPutBack(p4ConsentKeep(B))) return p4xFail('E6');
   p4xSetState({ st: 'undone', at: B.at });
   p4xHeld.on = true;
   if (!opt || opt.reload !== false) setTimeout(() => location.reload(), 60);
@@ -13391,7 +13418,7 @@ function p4xReset() {
   const c = $('p4xCode'); if (c) c.value = ''; const g = $('p4xGo'); if (g) g.disabled = false;
   p4xPanel('p4xUndo', !!p4xBundle());              // shown while the bundle exists
 }
-function p4xOpen() { p4xReset(); p4RestoreUI(); show('p4Data'); }
+function p4xOpen() { p4xReset(); p4RestoreUI(); p4AnRender(); show('p4Data'); }
 function p4xErrUI(r) { const e = $('p4xErr'); if (e) e.textContent = r.text || P4X_ERR.E5; p4xPanel('p4xErr', true); p4xPanel('p4xSum', false); }
 function p4xCheckUI() {
   const r = p4xImport($('p4xCode').value, { dry: true });
@@ -13421,6 +13448,197 @@ function p4xGoUI() {
   });
   on('p4xUndoNo', () => p4xPanel('p4xUndoBox', false));
   on('p4xUndoGo', () => { const r = p4xUndo(); if (!r.ok && r.text) toast(r.text, 2400); });
+})();
+
+// ---- 4.2 analytics plumbing with no provider (Part A3): the consent record, the event schema and its validator, a sink that sends
+// nothing. While P4_AN_PROVIDER is null the prompt never shows and no event is queued, stored or sent; p4Track still validates every
+// event, so a wrong one is found now (NOVA.p4.anStats().dropped). The soft launch puts the provider's name here and loads a file
+// with its window.P4AnSink before game.js (README "Plugging in analytics"). Every event goes through p4Track; none carries a name,
+// callsign, free text, save id or device id.
+const P4_AN_PROVIDER = null;                       // e.g. 'Firebase' at soft launch (at most 40 characters); a new name asks every player again
+const P4_AN_ASKS = 3;                              // prompts without an answer (Back, a tap outside) before the answer counts as 'denied'
+const P4_AN_QUEUE = 200, P4_AN_TAP = 100;          // events waiting for the sink (memory only); events NOVA.p4.anTap keeps for tests
+const P4_AN_STR = /^[a-z0-9_.:\-]*$/i;             // every string value: these characters, at most 40 of them
+const P4_AN_TXT = {                                // exact texts (4.2.1); the prompt's title and buttons are in index.html
+  body: (p) => 'Share anonymous gameplay statistics (runs, choices, performance) with ' + p + '. No personal data, no ad profile. '
+    + 'You can change this any time in Settings → Data & privacy.',
+  off: 'Off. This build has no analytics: nothing leaves your device.',
+  sw: 'Share gameplay statistics',
+  small: (p) => 'Anonymous, sent to ' + p + '. Off unless you turn it on.',
+};
+const P4_EVENTS = {                                // 4.2.2: the allowlist, event → its fields
+  app_open: ['gv', 'ships', 'clears', 'days'],
+  run_start: ['ship', 'rung', 'mut', 'sw', 'wk', 'meta', 'clean', 'pure', 'speed'],
+  run_end: ['ship', 'wk', 'out', 'ew', 'dur', 'kills', 'coins', 'lvl', 'rung', 'mut'],
+  card_pick: ['lvl', 'kind', 'id', 'offer'],
+  cache_pick: ['src', 'kind', 'id', 'wave'],
+  charge_use: ['kind', 'n'],
+  unlock: ['kind', 'id', 'why'],
+  ability_equip: ['id', 'slot', 'lv'],
+  hardpoint_buy: ['t', 'n'],
+  store_view: ['from'],
+  store_buy: ['sku', 'result'],
+  store_restore: ['result', 'n'],
+  ad_show: ['placement', 'result'],
+  weekly_start: ['wk', 'gen', 'ship'],             // 4.3 emits the weekly events, 4.5 log_mark and cos_equip
+  weekly_end: ['wk', 'medal', 'score'],
+  log_mark: ['vol', 'mark'],
+  cos_equip: ['kind', 'id'],
+  xfer: ['op', 'result'],
+  perf: ['fps10', 'fps50', 'alive', 'wave'],
+};
+const P4_EVENT_ARR = { card_pick: ['offer'] };     // the only fields that may hold an array (at most 4 strings)
+const P4_AN = { test: null, tap: p4AnTapFlag(), ev: [], q: [], sent: 0, dropped: 0, why: '', perf: null };   // test = NOVA.p4.setProvider
+function p4AnTapFlag() { try { return window.NOVA.p4.__anTap === true; } catch (_) { return false; } }   // test hook: the tap from the first event on
+const p4NoSink = { id: null, send() { return Promise.resolve({ ok: true }); } };   // 4.2.3: takes a batch [{ name, props }], sends nothing
+if (!window.P4AnSink || typeof window.P4AnSink !== 'object') window.P4AnSink = p4NoSink;   // a provider file loaded before game.js wins
+const p4AnProv = () => P4_AN.test || P4_AN_PROVIDER;
+
+// 4.2.1 consent: save.consent = { an:'unset'|'granted'|'denied', at (when), prov (the provider it was for) }, plus n while an ask has
+// no answer yet. Device-local: P4X_LOCAL keeps it out of transfer codes, and Undo keeps this device's latest answer.
+function p4ConsentShape(c) {
+  const C = p35Obj(c), prov = typeof C.prov === 'string' && C.prov ? C.prov.slice(0, 40) : null, n = p35Int(C.n, 0, P4_AN_ASKS);
+  if (prov && (C.an === 'granted' || C.an === 'denied')) return { an: C.an, at: p4Num(C.at), prov };
+  return prov && n ? { an: 'unset', at: 0, prov, n } : { an: 'unset', at: 0, prov: null };   // an answer to no provider is no answer
+}
+function p4ConsentSync() {                         // the record against the provider in use (boot, setProvider); none: it is left alone
+  const p = p4AnProv(), c = save.consent; if (p === null || !c) return;
+  if (c.prov !== null && c.prov !== p) save.consent = p4ConsentShape(null);            // it was about another provider: asked again
+  else if (c.an === 'unset' && (c.n | 0) >= P4_AN_ASKS) p4ConsentSet(false);           // the app was closed on the last ask
+}
+function p4ConsentSet(on) {                        // the player's answer: the prompt, the Settings switch, or the last ask left unanswered
+  save.consent = { an: on ? 'granted' : 'denied', at: Date.now(), prov: p4AnProv() };
+  if (!on) { P4_AN.q.length = 0; P4_AN.perf = null; }   // what was waiting is never sent
+  persist();
+}
+function p4ConsentKeep(B) {                        // Undo last import: the progress goes back, the consent stays as it is now
+  try {
+    const s = JSON.parse(B.save), c = JSON.stringify(save.consent);
+    if (c === undefined || JSON.stringify(s.consent) === c) return B;
+    s.consent = JSON.parse(c); return Object.assign({}, B, { save: JSON.stringify(s) });
+  } catch (_) { return B; }
+}
+function p4AnOn() { const p = p4AnProv(), c = save.consent; return p !== null && !!c && c.an === 'granted' && c.prov === p; }
+
+// 4.2.2 the validator, 4.2.3 the queue
+function p4AnEvent(name, props) {                  // → { name, props } (a clean copy), or a string: why the event is dropped
+  if (typeof name !== 'string' || !Object.prototype.hasOwnProperty.call(P4_EVENTS, name)) return 'unknown event';
+  if (props !== undefined && (!props || typeof props !== 'object' || Array.isArray(props))) return 'props';
+  const str = (v) => typeof v === 'string' && v.length <= 40 && P4_AN_STR.test(v), out = {};
+  for (const k of Object.keys(props || {})) {
+    if (P4_EVENTS[name].indexOf(k) < 0) return 'field ' + k.slice(0, 40);
+    let v = props[k];
+    if (Array.isArray(v)) {
+      v = Array.from(v);
+      if ((P4_EVENT_ARR[name] || []).indexOf(k) < 0 || v.length > 4 || !v.every(str)) return 'array ' + k;
+    } else if (!(typeof v === 'boolean' || (typeof v === 'number' && isFinite(v)) || str(v))) return 'value ' + k;
+    out[k] = v;
+  }
+  return { name, props: out };
+}
+function p4AnPut(name, props, live) {              // validate, tap, queue → true when the event is valid. Never throws.
+  let e = 'error', nm = '?';
+  try { nm = String(name).slice(0, 40); e = p4AnEvent(name, props); } catch (_) {}
+  if (typeof e === 'string') { P4_AN.dropped++; P4_AN.why = nm + ': ' + e; return false; }
+  if (P4_AN.tap) { P4_AN.ev.push(e); if (P4_AN.ev.length > P4_AN_TAP) P4_AN.ev.shift(); }
+  if (live && p4AnOn()) {
+    P4_AN.q.push(e);
+    if (P4_AN.q.length > P4_AN_QUEUE) { P4_AN.q.shift(); P4_AN.dropped++; P4_AN.why = 'queue full'; }
+  }
+  return true;
+}
+function p4Track(name, props) { return p4Track.ready === true && p4AnPut(name, props, true); }   // the only way the game emits an event
+p4Track.ready = true;                              // before this line (the unlock log of the 2.1 / 2.2 updates at boot) nothing is tracked
+function p4AnFlush() {                             // the queue → the sink: at a run's end and when the app goes to the background
+  if (!P4_AN.q.length || !p4AnOn()) return;
+  const batch = P4_AN.q; P4_AN.q = [];
+  p4Call(P4_AN.test ? p4NoSink : window.P4AnSink, 'send', [batch], { ok: false }).then(r => {   // a test provider never reaches a real sink
+    if (r.ok) P4_AN.sent += batch.length;
+    else if (p4AnOn()) P4_AN.q = batch.concat(P4_AN.q).slice(-P4_AN_QUEUE);   // kept for the next flush
+  });
+}
+
+// 4.2.2 the run's events: run_start from startRun, the rest from the run-log record at the run's end
+function p4OnRunStart(sw) {                        // startRun's last line
+  if (P4_ASK_ON) p4AskDone(null);                  // the prompt is never up during a run
+  P4_AN.perf = null;
+  p4Track('run_start', { ship: save.ship || 'vanguard', rung: G.rung | 0, mut: G.mut || 'none', sw, wk: G.p4Lend ? 1 : 0,
+    meta: G.metaOn === false ? 0 : 1, clean: G.cleanRun ? 1 : 0, pure: G.pure ? 1 : 0, speed: Math.round(curSpeed() * 100) / 100 });
+}
+const P4_AN_CH = { b: 'banish', l: 'lock', s: 'skip', rc: 'reroll', rcoin: 'coin_reroll' };   // rec.ch → charge_use kinds
+function p4PerfTick(rawMs) {                       // novaFrameHooks, every frame: one fps sample per second of play, only while p4AnOn()
+  if (G.state !== 'play' || !(rawMs > 0 && rawMs < 1000) || !p4AnOn()) return;   // a frame of 1 s or more: the app was away
+  const P = P4_AN.perf || (P4_AN.perf = { n: 0, ms: 0, fps: [], alive: 0 });
+  P.n++; P.ms += rawMs; if (P.ms < 1000) return;
+  if (P.fps.length < 7200) P.fps.push(Math.round(P.n * 1000 / P.ms));
+  P.alive = Math.max(P.alive, G.enemies.length); P.n = 0; P.ms = 0;
+}
+function p4AnRun(rec) {                            // card ids as in the run log ('wl.nova', 'st.dmg'); kind = the part before the first dot
+  const num = (v) => (isFinite(+v) ? +v : 0), kind = (id) => String(id).split('.')[0], P = P4_AN.perf;
+  p4AnFlush(); P4_AN.perf = null;                  // what the run itself queued goes first, so the queue holds its record's events whole
+  p4Track('run_end', { ship: rec.ship, wk: rec.wk ? 1 : 0, out: rec.out, ew: num(rec.ew), dur: num(rec.dur), kills: num(rec.kills),
+    coins: num(rec.coins), lvl: num(rec.lvl), rung: rec.rung | 0, mut: rec.mut || 'none' });
+  for (const L of rec.lu || []) {                  // [level, 'id|id|id', the index taken | an id | 'skip', …]
+    const offer = String(L[1]).split('|').filter(Boolean), id = typeof L[2] === 'number' ? offer[L[2]] : L[2];
+    p4Track('card_pick', { lvl: num(L[0]), kind: kind(id), id, offer });
+  }
+  for (const c of rec.cache || []) {               // [wave, src, ids, the index taken | 'salvage', …]
+    const id = typeof c[3] === 'number' ? c[2][c[3]] : c[3];
+    p4Track('cache_pick', { src: c[1], kind: kind(id), id, wave: num(c[0]) });
+  }
+  for (const k in P4_AN_CH) { const n = num((rec.ch || {})[k]); if (n > 0) p4Track('charge_use', { kind: P4_AN_CH[k], n }); }
+  if (P && P.fps.length) {                         // fps10 = the slow tenth of the run's seconds, fps50 = the median; alive = the most enemies at a sample
+    const f = P.fps.slice().sort((a, b) => a - b), q = (x) => f[Math.min(f.length - 1, Math.floor(f.length * x))];
+    p4Track('perf', { fps10: q(0.1), fps50: q(0.5), alive: P.alive, wave: num(rec.ew) });
+  }
+  p4AnFlush();
+}
+function p4OnRunLogged(rec) {                      // rlCommit, once per run (also a run recovered at boot); never throws: the record is stored after it
+  try { p4AnRun(rec); } catch (_) {}
+  if (P4_BOOTED) p4AskSoon();                      // 4.2.1: a run has just ended; a run recovered at boot asks nothing
+}
+
+// 4.2.1 the prompt (#p4Consent) and the Settings switch
+let P4_ASK_ON = false, P4_ASK_T = 0;
+function p4AskDue() { return p4AnProv() !== null && p4Ok() && !!save.consent && save.consent.an === 'unset'; }
+function p4AskSoon(ms) { if (!P4_ASK_ON && !P4_ASK_T && p4AskDue()) P4_ASK_T = setTimeout(p4AskShow, ms || 600); }
+function p4AskShow() {                             // on the bare menu only: no run, no notice, no open sheet; a toast is read first
+  P4_ASK_T = 0; if (P4_ASK_ON || !p4AskDue()) return;
+  if (!p4NoticeFree() || document.querySelector('.screen.overlay:not(.hidden)')) { p4AskSoon(2000); return; }
+  if (!$('toast').classList.contains('hidden')) { p4AskSoon(700); return; }
+  const el = $('p4Consent'), body = $('p4ConsentBody'), p = p4AnProv(); if (!el || !body) return;
+  P4_ASK_ON = true;
+  save.consent = { an: 'unset', at: 0, prov: p, n: (save.consent.n | 0) + 1 }; persist();   // counted when shown: closing the app on it counts too
+  body.textContent = P4_AN_TXT.body(p); show('p4Consent'); el.scrollTop = 0;
+  const card = el.querySelector('.modal-card'); if (card) { try { card.focus({ preventScroll: true }); } catch (_) {} }   // the keyboard leaves the menu; no button is preselected
+}
+function p4AskDone(on) {                           // true / false = the buttons; null = no answer (Escape, Back, a tap outside)
+  if (!P4_ASK_ON) return;
+  P4_ASK_ON = false; hide('p4Consent');
+  if (on !== null || (save.consent.n | 0) >= P4_AN_ASKS) p4ConsentSet(on === true);
+}
+function p4AnRender() {                            // Settings → Data & privacy → Analytics
+  const box = $('p4AnBox'), p = p4AnProv(); if (!box) return;
+  if (p === null) { box.innerHTML = '<p class="p4d-txt">' + P4_AN_TXT.off + '</p>'; return; }
+  box.innerHTML = '<label class="set-row"><span class="set-txt"><b>' + P4_AN_TXT.sw + '</b><small>' + p3Esc(P4_AN_TXT.small(p)) + '</small></span>'
+    + '<input type="checkbox" class="set-switch" id="p4AnSwitch"' + (p4AnOn() ? ' checked' : '') + ' /></label>';
+  $('p4AnSwitch').onchange = (e) => {
+    if (p4Ok()) { p4ConsentSet(e.target.checked); return; }
+    e.target.checked = false; toast(ico('lock', 14) + ' ' + P4_TXT.gate, 2000);   // the 2.3 update is unfinished: nothing is written
+  };
+}
+function p4AnSetProvider(name) {                   // NOVA.p4.setProvider (test only): the prompt path; the sink stays p4NoSink
+  P4_AN.test = typeof name === 'string' && name ? name.slice(0, 40) : null; P4_AN.q.length = 0; P4_AN.perf = null;
+  if (P4_ASK_ON) { P4_ASK_ON = false; hide('p4Consent'); }
+  if (p4Ok()) { p4ConsentSync(); persist(); }
+  p4AnRender();
+  return p4AnProv();
+}
+(function p4AnWire() {
+  const on = (id, f) => { const el = $(id); if (el) el.addEventListener('click', f); };
+  on('p4ConsentNo', () => p4AskDone(false)); on('p4ConsentYes', () => p4AskDone(true));
+  on('p4ConsentOut', () => p4AskDone(null));       // the area around the card; Escape and Android back click it too (closeTopSheet)
+  document.addEventListener('visibilitychange', () => { if (document.hidden) p4AnFlush(); });
 })();
 
 // ---- 5: p4BootDone (the wire-up's last line): provider init after the menu is up (never blocking it), app_open
@@ -13455,6 +13673,9 @@ function novaPhase4Exports() {                     // NOVA.p4 (4.1.11, 6); __fai
     adShow: (p) => p4AdShow(p), adMuted: p4AdMuted, pending: () => Object.keys(P4_PEND), check: p4Check, backup: p4Backup, xferEntOk: p4XferEntOk,
     xferEncode: (withRuns, src) => p4xEncode(!!withRuns, src), xferDecode: (code) => p4xDecode(code),
     xferImport: (code, opt) => p4xImport(code, opt), xferUndo: (opt) => p4xUndo(opt), xferState: p4xState, xferBundle: p4xBundle,
+    track: (name, props) => p4AnPut(name, props, false),   // 4.2.5: validates (and taps) only, never queued or sent
+    anTap: (on) => { P4_AN.tap = !!on; if (!on) P4_AN.ev = []; return P4_AN.tap; }, anEvents: () => JSON.parse(JSON.stringify(P4_AN.ev)),
+    anStats: () => ({ sent: P4_AN.sent, dropped: P4_AN.dropped, queued: P4_AN.q.length, why: P4_AN.why }), setProvider: p4AnSetProvider,   // why = the last drop
     __failAt: null,
   };
 }
