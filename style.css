@@ -736,8 +736,8 @@ h2 .go-sub{display:block;font-size:.46em;letter-spacing:.2em;color:var(--dim);fo
 .goal-item button.claimable{animation:claimPulse 1.4s ease-in-out infinite;}
 @keyframes claimPulse{0%,100%{transform:scale(1);}50%{transform:scale(1.05);}}
 .pbar{position:relative;height:13px;border-radius:5px;overflow:hidden;background:rgba(3,5,10,.6);border:1px solid var(--hair);}
-.pfill{position:absolute;top:0;bottom:0;left:0;border-radius:4px;background:linear-gradient(90deg,#2bb37c,var(--ok));transition:width .3s var(--ease);}
-.pfill::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.25),transparent 55%);}
+.pfill{position:absolute;top:0;bottom:0;left:0;border-radius:4px;background:linear-gradient(90deg,#115f43,#187a55);box-shadow:inset -2px 0 0 var(--ok);transition:width .3s var(--ease);}   /* dark enough for the white count over it, with a bright leading edge */
+.pfill::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.12),transparent 55%);}
 .pbar span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--font-display);
   font-size:10px;font-weight:700;letter-spacing:.06em;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.9);}
 
@@ -900,15 +900,28 @@ h2 .go-sub{display:block;font-size:.46em;letter-spacing:.2em;color:var(--dim);fo
 }
 /* loadout stat labels: fit half-width cards on narrow phones */
 @media (max-width:380px){ .stat-card .sc-meta span{letter-spacing:.06em;font-size:9.5px;} }
-/* phone landscape (browser build): compact single column, no showcase */
-@media (max-height:460px) and (orientation:landscape) and (max-width:899px){
-  #menu{justify-content:flex-start;gap:6px;padding-top:calc(var(--sat) + 6px);}
-  .menu-hero{display:none;}
-  .wm-nova{font-size:clamp(34px,9vh,48px);}
-  .logo .tag,.hint{display:none;}
-  .menu-btns .t-sub,.sb-sub{display:none;}
-  .btn.tile{min-height:46px;}
+/* phone landscape (browser build): logo and ship on the left, the panel on the right */
+@media (max-height:480px) and (orientation:landscape){
+  #menu{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,min(54%,480px));grid-template-rows:auto minmax(0,1fr) auto;
+    grid-template-areas:"top top" "stage panel" "ver panel";column-gap:14px;row-gap:4px;padding-top:calc(var(--sat) + 6px);padding-bottom:calc(var(--sab) + 6px);}
+  .menu-top{grid-area:top;}
+  .menu-stage{grid-area:stage;}
+  .menu-panel{grid-area:panel;align-self:start;margin:auto 0;width:100%;gap:6px;}
+  .menu-btns{gap:6px;}
+  .version{grid-area:ver;color:#e2e8f2;}           /* it sits on the planet's bright edge here */
+  .menu-hero{min-height:90px;}
+  .wm-nova{font-size:clamp(34px,11vh,48px);}
+  .logo .tag,.hint,.sb-sub{display:none;}
+  .menu-btns .t-sub{display:block;}
+  #playBtn{padding:11px 18px;}
+  .btn.tile{min-height:44px;padding-top:6px;padding-bottom:6px;}
   .btn.tile > .i{grid-row:1 / span 2;}
+  .t-label{font-size:13px;letter-spacing:.05em;}
+  #goalsBadge{top:4px;right:4px;min-width:16px;height:16px;padding:0 4px;font-size:10px;}   /* clear of the label on a narrow tile */
+  .btn.store-bar{padding-top:6px;padding-bottom:6px;}
+  .wave-banner{top:111px;}                         /* under the HUD chips, not over them */
+  .wave-banner .wb-main,.wave-banner.boss .wb-main,.wave-banner.ultra .wb-main{font-size:28px;}
+  .wave-banner .wb-sub{margin-top:6px;}
 }
 /* Phase-0 review fixes */
 .set-row[hidden]{display:none;}
@@ -1406,7 +1419,7 @@ button.set-row{font:inherit;color:inherit;}
 .fl-top h3{font-family:var(--font-display);font-size:13px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);white-space:nowrap;}
 .fl-top b{font-family:var(--font-display);font-size:13px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--ice);white-space:nowrap;}
 .fl-panel .pbar{height:17px;}
-.fl-panel .pfill{background:linear-gradient(90deg,#2aa9d6,var(--ice));}
+.fl-panel .pfill{background:linear-gradient(90deg,#0e5475,#16749e);box-shadow:inset -2px 0 0 var(--ice);}
 .fl-panel .pbar span{font-size:11px;}
 .fl-panel p{font-size:12.5px;line-height:1.45;color:var(--dim);min-width:0;}
 .fl-panel p b{color:var(--txt);font-weight:700;}

@@ -1,10 +1,12 @@
 // Checks for the Flight Log and its cosmetics (docs/phase4-breadth-and-cadence.md 4.5; the save block: saves.js --only log).
-//   node tools/bot/flightlog.js [--root DIR] [--file nova-survivor.html] [--only marks,points,looks,colours,ui]
+//   node tools/bot/flightlog.js [--root DIR] [--file nova-survivor.html] [--only marks,points,looks,colours,ui] [--perf]
 //   marks   24 marks cost 400 … 3,000 points, 42,520 a volume; every boundary; the rewards are the spec's, in its order
 //   points  real runs: a defeat, a clear with Board feats, Endless, a give-up, weekly medals (each once), a clear recovered at boot
 //   looks   only earned looks can be equipped, one per kind; each does what it says; none changes a ship's numbers; Reduced effects stops kill effects
 //   colours bolts are never red or dark, frames 3:1 against the bar, callsigns and menu text readable on every backdrop, bursts at most 6 particles
 //   ui      the dot, the toast after Collect, the Hangar panel, the log sheet (equip, take off, back), a full volume
+//   --perf  only this: three wave-36 fights with every look on against none, in turn within the same fight: what a frame draws grows by
+//           less than 5% (an exact count), and the frame time (each frame drawn to the end) by less than 10%. Run it alone.
 'use strict';
 const { open, restart, done, line, runGroups, newbie, clone, eq } = require('./weekly.js');
 const COST = Array.from({ length: 24 }, (_, i) => Math.min(3000, 400 + 120 * i)), SUM = COST.map((_, i) => COST.slice(0, i + 1).reduce((a, b) => a + b, 0));
@@ -74,11 +76,13 @@ const GROUPS = {
     const r = await page.evaluate(() => { const C = NOVA.p4.log.COS, o = { tint: C.tint.items, csc: C.csc.items, n: {}, max: FX.KILL_KINDS }; FX.clear(); const al = () => FX.stats().alive;
       for (const k of FX.KILL_KINDS) { let m = 0; for (let i = 0; i < 40; i++) { FX.clear(); FX.killFx(k, 0, 0, 1); m = Math.max(m, al()); } o.n[k] = m; } FX.clear(); for (let i = 0; i < 30; i++) FX.killFx('sparks', 0, 0, 1); o.frame = al(); FX.clear(); FX.killFx('constructor', 0, 0, 1); FX.killFx('', 0, 0, 1); o.none = al();
       o.kinds = Object.keys(C.kfx.items); o.bg = Object.keys(C.bg.items); o.themes = Space.MENU_THEMES;
-      o.fr = Object.keys(C.frame.items).map(id => { const s = document.createElement('i'); s.className = 'fr-' + id; document.body.appendChild(s); const v = getComputedStyle(s).getPropertyValue('--fr'); s.remove(); return [id, v.match(/#[0-9a-f]{6}/gi)]; }); return o; });
+      o.fr = Object.keys(C.frame.items).map(id => { const s = document.createElement('i'); s.className = 'fr-' + id; document.body.appendChild(s); const v = getComputedStyle(s).getPropertyValue('--fr'); s.remove(); return [id, v.match(/#[0-9a-f]{6}/gi)]; });
+      const w = document.createElement('div'); w.innerHTML = '<div class="pfill"></div><div class="fl-panel"><div class="pfill"></div></div>'; document.body.appendChild(w); o.bars = [...w.querySelectorAll('.pfill')].map(e => getComputedStyle(e).backgroundImage.match(/rgb\([^)]*\)/g)); w.remove(); return o; });
     const T = Object.entries(r.tint).map(([k, v]) => { const h = hue(v[1]), d = h == null ? 180 : Math.min(h, 360 - h); return [k, Math.round(d), +lum(v[1]).toFixed(2)]; });
     line(T.length === 4 && T.every(t => t[1] > 25 && t[2] >= 0.45), 'colours bolts stay 25° and more from red, luminance 0.45 and more', JSON.stringify(T));
     const dark = lum('#0c111b'), F = r.fr.map(([id, c]) => [id, +Math.min(...c.map(x => ratio(lum(x), dark))).toFixed(1)]); line(F.length === 3 && F.every(f => f[1] >= 3), 'colours HUD frames: 3:1 and more against the bar', JSON.stringify(F));
     const S = Object.entries(r.csc).map(([k, v]) => [k, +ratio(lum(v[1]), lum('#141a28')).toFixed(1)]); line(S.length === 3 && S.every(s => s[1] >= 4.5), 'colours callsigns: 4.5:1 and more on the list', JSON.stringify(S));
+    const hex = (c) => '#' + c.match(/\d+/g).slice(0, 3).map(v => (+v).toString(16).padStart(2, '0')).join(''), B = r.bars.map(b => +Math.min(...b.map(c => ratio(1, lum(hex(c))))).toFixed(1)); line(B.length === 2 && B.every(b => b >= 4.5), 'colours the white count on a filled bar, missions and log: 4.5:1 and more', JSON.stringify(B));
     line(eq(r.kinds, r.max) && Object.values(r.n).every(n => n > 0 && n <= 6) && r.frame <= 30 && r.none === 0, 'colours kill effects: at most 6 particles, at most 5 effects a frame', JSON.stringify([r.n, r.frame]));
     line(eq(r.bg, r.themes), 'colours every backdrop reward has a backdrop', JSON.stringify(r.themes)); await done(page);
     // text on the menu, on every backdrop: the brightest pixels behind each text against its colour
@@ -122,4 +126,28 @@ const GROUPS = {
     const w = await page.evaluate(() => { document.getElementById('hangarBtn').click(); document.getElementById('p4LogBtn').click(); const s = document.getElementById('flightLog'); return [s.scrollWidth <= s.clientWidth + 1, NOVA.p4.log.state().mark, document.querySelectorAll('.fl-row.new').length]; }); line(eq(w, [true, 24, 0]), 'ui   landscape: nothing wider than the screen; nothing is new twice', JSON.stringify(w)); await done(page);
   },
 };
-runGroups(GROUPS, 'FLIGHT LOG');
+const PERF = {
+  async perf() {
+    const R = [], ops = [0, 0]; let KF = 0;
+    for (const seed of [1, 2, 3]) {
+      const page = await open({ save: pilot(50000, { settings: { gfx: 'high', reducedFx: 0 } }), vp: { width: 412, height: 915 }, noRaf: false });
+      await page.evaluate(() => { window.requestAnimationFrame = (cb) => { window.__f = cb; return 0; }; }); await page.waitForTimeout(400);
+      const r = await page.evaluate((seed) => {
+        Math.random = T.rng(seed); document.getElementById('playBtn').click(); const G = NOVA.G, cx = document.querySelector('canvas').getContext('2d'), L = NOVA.p4.log; let now = performance.now() + 1e4, kf = 0, fr = 0, n = 0;
+        const looks = { trail: 'aurora', tint: 'gold', frame: 'holo', kfx: 'shards', bg: 'horizon', csc: 'rose' }, kx = FX.killFx; FX.killFx = function () { kf++; return kx.apply(this, arguments); };
+        T.toWave(36); for (let i = 0; i < 50; i++) { G.player.xp = 1e9; NOVA.step(1 / 60, 1); T.settle(); G.player.xp = 0; }
+        const kill = () => { const p = G.player; let e = null, m = 1e9; for (const q of G.enemies) { const d = Math.hypot(q.x - p.x, q.y - p.y); if (!q.dead && !q.boss && d < m && d > 60) { m = d; e = q; } } if (e) NOVA.dealDamage(e, 1e12); };   // the nearest one, in view
+        const frame = () => { if (G.state !== 'play') T.settle(); if (++fr % 4 === 0) kill(); while (G.enemies.length < 150) NOVA.spawnEnemy(G.wave, ['grunt', 'swarm', 'brute'][G.enemies.length % 3]);
+          G.player.invuln = 5; G.player.hp = G.player.maxHp; G.waveT = 0; const t = performance.now(); window.__f(now += 1000 / 60); cx.getImageData(0, 0, 1, 1); return performance.now() - t; };
+        const wear = (v) => { for (const k in looks) L.equip(k, v ? looks[k] : null); for (let i = 0; i < 6; i++) frame(); }, block = (v) => { wear(v); const a = []; for (let i = 0; i < 20; i++) a.push(frame()); a.sort((x, y) => x - y); return a.slice(2, 18).reduce((x, y) => x + y, 0); };
+        for (let i = 0; i < 400; i++) frame(); const out = []; for (let q = 0; q < 10; q++) { const a = block(0), b = block(1), c = block(1), d = block(0); out.push((b + c) / (a + d)); }
+        const P = CanvasRenderingContext2D.prototype, ops = [0, 0]; for (const m of ['drawImage', 'fill', 'stroke', 'fillRect', 'strokeRect', 'fillText', 'strokeText']) { const o = P[m]; P[m] = function () { n++; return o.apply(this, arguments); }; }   // what a frame draws
+        for (let q = 0; q < 24; q++) { const v = ((q + 1) >> 1) % 2; wear(v); n = 0; for (let i = 0; i < 40; i++) frame(); ops[v] += n / (12 * 40); }
+        return { out, ops, kf }; }, seed);
+      R.push(...r.out); KF += r.kf; ops[0] += r.ops[0] / 3; ops[1] += r.ops[1] / 3; await done(page);
+    }
+    const s = R.slice().sort((x, y) => x - y), pc = (x) => (100 * (x - 1)).toFixed(1) + '%', more = ops[1] / ops[0]; line(more < 1.05 && KF > 500, `perf every look on adds ${pc(more)} to what a frame draws`, `${ops[0].toFixed(0)} → ${ops[1].toFixed(0)} draw calls, wave 36, 150 enemies, ${KF} kill effects`);
+    line(s[s.length >> 1] < 1.10, `perf frame time with every look on: ${pc(s[s.length >> 1])} (middle half ${pc(s[s.length >> 2])} to ${pc(s[(3 * s.length) >> 2])}; none against none swings by about 5% on a shared machine)`);
+  },
+};
+runGroups(process.argv.includes('--perf') ? PERF : GROUPS, 'FLIGHT LOG');

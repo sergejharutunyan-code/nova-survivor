@@ -19,6 +19,7 @@
 //   dealt before wave W holds a filler. The Reaper check: node tools/bot/soak.js --ship reaper --waves 40 --nofiller 35
 //   Phase 4 · B (spec 4.3.9): [--weekly 2026-W52] flies that week's challenge (its fixed ship, ability, mutator and twist; the other
 //   loadout flags do nothing) through the finale to EXTRACT; the record must hold the week, a Platinum score and a readable result code.
+//   [--looks] flies with a full Flight Log and one look of every kind on (their cost per frame: flightlog.js --perf).
 'use strict';
 const { chromium } = require('playwright');
 const path = require('path');
@@ -67,6 +68,7 @@ if (ults) console.log('note: --ults only unlocks abilities in 2.2 (never dealt a
       abil.forEach(([k, L], i) => { NOVA.p35.give('ability', k); NOVA.p35.level(k, L); NOVA.p35.equip(i, k); });
     }
   }, { ship, rung, pure, mutator, pool, ults, variants, abil, hp, fleet, wpool });
+  if (args.looks) await page.evaluate(() => { const L = NOVA.p4.log; L.add(50000); for (const [k, id] of [['trail', 'aurora'], ['tint', 'gold'], ['frame', 'holo'], ['kfx', 'shards'], ['bg', 'horizon'], ['csc', 'rose'], ['kfx', 'sparks']]) if (!L.equip(k, id)) throw new Error('look ' + id); });
   await page.evaluate((wk) => { if (wk) { if (!NOVA.p4.weekly.start(wk)) throw new Error('no such week: ' + wk); } else document.getElementById('playBtn').click(); }, weekly);
   const before = await page.evaluate(() => NOVA.runLog().length);
   let res; const pur = [];

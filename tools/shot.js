@@ -11,7 +11,7 @@
 // layout checks (no horizontal scroll, buttons >= 32 px, text >= 9 px, PLAY above the fold, the 5x10 grid in 328 px
 // at 360 px, the 4-card hand and #luActions inside the viewport at 360x640). phone = 430x880, phone360 = 360x640.
 // Phase 3 · B screens (<mode>-p3b-1-board … p3b-8-hangar-paints): Missions → Board, Upgrades (respec, Charge Rack, ability
-// variants), the armed respec, and the Hangar paint rows (6 swatches: Phase 3.5's Starlight), with the same layout checks.
+// variants), the armed respec, and the Hangar paint rows (7 swatches: Phase 3.5's Starlight, Phase 4's Logbook), with the same layout checks.
 // Phase 3.5 · A screens (spec 13.4, <mode>-p35a-01-login … p35a-16-death) on the fixture (no gems, a pool of 5, Hardpoints 1/1/1,
 // two abilities): the login popup, Missions (every tab), Settings, Loadout → Abilities and the picker, Upgrades → Hardpoints (an
 // armed row) and Abilities, the Hangar (brings lines, an armed ship), the Store, the 2.2 notice, the HUD ability tray, victory,
@@ -37,6 +37,9 @@
 // no consent prompt and Settings no switch; with NOVA.p4.setProvider('Test') never at boot, in a run or on the results, but on the menu
 // after the first run, with its exact texts and two equal buttons. Escape and a tap outside are no answer: asked again after the next
 // run, and the third one counts as no. An answer is stored and not asked again; the Settings switch changes it.
+// Phase 4 · B3 screens (spec 4.5.3, <mode>-p4l-1-menu … p4l-7-log-full) on the fixture with 5 marks: the dot on the Hangar tile, the
+// Flight Log panel over the ships, the log sheet (24 rows, nothing cut), equipped looks in a run (HUD frame, bolts, trail), the
+// menu on another backdrop, a full volume and the 7 paint swatches of a ship in one row. The colours: tools/bot/flightlog.js.
 // Exit code 1 if any console or page error was captured or a layout, text or screen check failed.
 const path = require('path');
 const fs = require('fs');
@@ -114,8 +117,9 @@ const VIEW = mode === 'desktop' ? { width: 1280, height: 800, deviceScaleFactor:
   const p4a = await phase4AShots(browser, errors).catch(e => ({ fail: ['phase4AShots: ' + (e && e.message || e)] }));   // Phase 4 · A screens
   const p4x = await phase4XShots(browser, errors).catch(e => ({ fail: ['phase4XShots: ' + (e && e.message || e)] }));   // Phase 4 · A2: Data & privacy
   const p4w = await phase4WShots(browser, errors).catch(e => ({ fail: ['phase4WShots: ' + (e && e.message || e)] }));   // Phase 4 · B: the weekly challenge
+  const p4l = await phase4LShots(browser, errors).catch(e => ({ fail: ['phase4LShots: ' + (e && e.message || e)] }));   // Phase 4 · B3: Flight Log and looks
   const p4n = await phase4NShots(browser, errors).catch(e => ({ fail: ['phase4NShots: ' + (e && e.message || e)] }));   // Phase 4 · A3: the consent prompt
-  p3.fail = (p3.fail || []).concat(p3b.fail || [], p35a.fail || [], p35b.fail || [], p4a.fail || [], p4x.fail || [], p4w.fail || [], p4n.fail || [], mainFail); p3.shots4w = p4w.shots; p3.shotsB = p3b.shots; p3.shots35a = p35a.shots; p3.shots35b = p35b.shots; p3.shots4a = p4a.shots; p3.shots4x = p4x.shots; p3.shots4n = p4n.shots;
+  p3.fail = (p3.fail || []).concat(p3b.fail || [], p35a.fail || [], p35b.fail || [], p4a.fail || [], p4x.fail || [], p4w.fail || [], p4l.fail || [], p4n.fail || [], mainFail); p3.shots4w = p4w.shots; p3.shots4l = p4l.shots; p3.shotsB = p3b.shots; p3.shots35a = p35a.shots; p3.shots35b = p35b.shots; p3.shots4a = p4a.shots; p3.shots4x = p4x.shots; p3.shots4n = p4n.shots;
   fs.writeFileSync(path.join(outDir, `${mode}-summary.json`), JSON.stringify({ mode, errors, summary, p3 }, null, 2));
   console.log(JSON.stringify({ mode, errors: errors.length, summary, p3fail: p3.fail }));
   await browser.close();
@@ -339,7 +343,7 @@ async function phase3BShots(browser, errors) {
   // Hangar paints
   await tap('#hangarBtn'); await page.waitForTimeout(600); await shot('8-hangar-paints'); await check('hangar-paints');
   const hp = await page.evaluate(() => ({ rows: document.querySelectorAll('#shipList .paint-row').length, sw: document.querySelectorAll('#shipList .paint-row .sw').length }));
-  if (hp.rows !== 4 || hp.sw !== 24) fail.push('paint rows: ' + JSON.stringify(hp) + ' (want 4 rows / 24 swatches: 6 with Phase 3.5\'s Starlight)');
+  if (hp.rows !== 4 || hp.sw !== 28) fail.push('paint rows: ' + JSON.stringify(hp) + ' (want 4 rows / 28 swatches: 7 with Phase 3.5\'s Starlight and Phase 4\'s Logbook)');
   await tap('#shipList [data-paint="vanguard.board"]'); await page.waitForTimeout(300);
   const ps = await page.evaluate(() => ({ sel: NOVA.save.paintSel.vanguard, key: NOVA.p3b.shipSprite('vanguard') }));
   if (ps.sel !== 'vanguard.board' || ps.key !== 'player@vanguard.board') fail.push('paint equip: ' + JSON.stringify(ps));
@@ -753,6 +757,45 @@ async function phase4WShots(browser, errors) {
   await page.waitForTimeout(3000); const v = await page.evaluate(() => { const e = document.getElementById('victory'); return { on: !e.classList.contains('hidden'), t: e.innerText.replace(/\s+/g, ' '), end: getComputedStyle(document.getElementById('vEndless')).display }; });
   want('weekly victory', v.on && /WEEKLY · WEEK 45/i.test(v.t) && /Weekly score/i.test(v.t) && /Platinum medal/i.test(v.t) && v.end === 'none' && !/Expeditions cleared/i.test(v.t), v); await shot('7-victory'); await check('weekly victory');
   await page.evaluate(() => { const g = document.getElementById('victory'); document.getElementById('vExtract').click(); }); await page.waitForTimeout(450); await shot('8-extracted'); await check('weekly clear results');
+  await page.close();
+  return { shots, fail };
+}
+
+// ---- Phase 4 · B3 (4.5.3): the Flight Log and its looks, on the fixture with 5 marks (3,300 points) of which 3 were seen
+async function phase4LShots(browser, errors) {
+  const page = await browser.newPage({ viewport: { width: VIEW.width, height: VIEW.height }, deviceScaleFactor: 1, hasTouch: mode !== 'desktop' });
+  page.on('pageerror', e => errors.push('pageerror (p4l): ' + e.message));
+  page.on('console', m => { if (m.type() === 'error') errors.push('console (p4l): ' + m.text()); });
+  await page.addInitScript((sv) => { try { if (location.protocol === 'file:' && window.name !== 'p4lfix') { localStorage.clear(); localStorage.setItem('nova_survivor_save_v2', sv); window.name = 'p4lfix'; } } catch (_) {} },
+    JSON.stringify(Object.assign(p3Fixture(), { startWave: 1, p4: { fl: { lp: 3300, seen: 3, ret: 0 } } })));
+  const fail = [], shots = [];
+  const shot = async (n) => { await page.waitForTimeout(250); await page.screenshot({ path: path.join(outDir, `${mode}-p4l-${n}.png`) }); shots.push(n); };
+  const want = (name, ok, got) => { if (!ok) fail.push(name + ': ' + JSON.stringify(got)); };
+  const check = async (name) => { await layoutCheck(page, fail, name); await gemCheck(page, fail, name); };
+  const cut = (sel) => page.evaluate((sel) => [...document.querySelectorAll(sel)].filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.textContent.trim().slice(0, 30)), sel);
+  await page.goto('file://' + path.join(root, 'index.html')); await page.waitForTimeout(2400);
+  for (let i = 0; i < 2; i++) { await page.evaluate(() => document.querySelectorAll('[data-close]').forEach(b => { const el = document.getElementById(b.dataset.close); if (el && !el.classList.contains('hidden')) b.click(); })); await page.waitForTimeout(150); }
+  // 1. two marks nobody has seen: a dot on the Hangar tile
+  const dot = () => page.evaluate(() => !document.getElementById('hangarBadge').classList.contains('hidden')), d1 = await dot(); want('dot on the Hangar tile', d1, d1); await shot('1-menu');
+  // 2. the panel over the ships; the first ship is still on the first screen (not on a phone on its side)
+  await page.click('#hangarBtn'); await page.waitForTimeout(300);
+  const p = await page.evaluate(() => { const e = document.getElementById('p4LogPanel'), s = document.querySelector('#hangar .upgrade-item, #hangar .ship-card, #shipList > *'); return { t: e.innerText.replace(/\s+/g, ' '), bottom: Math.round(e.getBoundingClientRect().bottom), ship: s ? Math.round(s.getBoundingClientRect().top) : null, h: innerHeight }; });
+  want('the panel', /FLIGHT LOG · VOLUME 1 ?MARK 5 OF 24/i.test(p.t) && /2 new rewards/.test(p.t) && /Open the log/i.test(p.t) && (mode === 'landscape' || (p.ship != null && p.ship < p.h * 0.6)), p); await shot('2-hangar'); await check('Hangar with the log panel');
+  // 3. the sheet: 24 rows, nothing cut, the dot is gone; equipping one of each kind that mark 5 has
+  await page.click('#p4LogBtn'); await page.waitForTimeout(300); const c1 = await cut('#flightLog .fl-row *, #flHead *'), rows = await page.evaluate(() => [document.querySelectorAll('.fl-row').length, document.querySelectorAll('.fl-row.new').length, document.querySelectorAll('.fl-row.locked').length]);
+  want('24 rows, 2 new, 19 locked, no text cut', JSON.stringify(rows) === '[24,2,19]' && !c1.length, [rows, c1]); await shot('3-log'); await check('Flight Log');
+  for (const c of ['trail.ion', 'frame.brass', 'tint.lime', 'kfx.sparks', 'bg.ion']) await page.click('[data-cos="' + c + '"]');
+  const on = await page.evaluate(() => [...document.querySelectorAll('.fl-row.selected-ship button')].map(b => b.textContent.trim())); want('five looks equipped', on.length === 5 && on.every(t => /^TAKE OFF$/i.test(t)), on); await shot('4-log-equipped'); await check('Flight Log, equipped');
+  await page.keyboard.press('Escape'); await page.keyboard.press('Escape'); await page.waitForTimeout(1600); const d2 = await dot(); want('no dot after the log was open', !d2, d2); await shot('5-menu-backdrop'); await check('menu, Ion Belt');
+  // 4. a run with every look on
+  await page.click('#playBtn'); await page.waitForTimeout(300); await page.evaluate(() => { const G = NOVA.G; window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp' })); for (let i = 0; i < 1500; i++) { if (G.state === 'levelup') NOVA.applyCard(G.pendingCards[0]); G.player.invuln = 5; NOVA.step(1 / 60, 1); } window.dispatchEvent(new KeyboardEvent('keyup', { key: 'ArrowUp' })); });
+  const hud = await page.evaluate(() => { const b = document.querySelector('.hud-bars'), r = b.getBoundingClientRect(); return { cls: b.className, in: r.left >= 0 && r.right <= innerWidth, tint: [...new Set(NOVA.G.bullets.map(x => x.color))], state: NOVA.G.state }; });
+  want('the run wears them', /fr-brass/.test(hud.cls) && hud.in, hud); await shot('6-play'); await gemCheck(page, fail, 'play with looks');
+  // 5. a full volume and the 7 swatches
+  await page.evaluate(() => { NOVA.quitToMenu ? NOVA.quitToMenu() : 0; NOVA.G.state = 'menu'; document.getElementById('hud').classList.add('hidden'); document.getElementById('menu').classList.remove('hidden'); NOVA.p4.log.add(60000); document.getElementById('hangarBtn').click(); }); await page.waitForTimeout(300);
+  const sw = await page.evaluate(() => [...document.querySelectorAll('#hangar .sw-set')].map(e => { const t = [...e.children].map(c => Math.round(c.getBoundingClientRect().top)); return [t.length, new Set(t).size]; })); want('7 paint swatches in one row for every owned ship', sw.length >= 3 && sw.every(x => x[0] === 7 && x[1] === 1), sw);
+  await page.click('#p4LogBtn'); await page.waitForTimeout(300); const f = await page.evaluate(() => { const e = document.getElementById('flightLog'); e.scrollTop = 0; return { t: document.getElementById('flHead').innerText.replace(/\s+/g, ' '), locked: document.querySelectorAll('.fl-row.locked').length }; });
+  want('a full volume', /MARK 24 OF 24/i.test(f.t) && /Volume 1 complete/i.test(f.t) && f.locked === 0, f); await shot('7-log-full'); await check('Flight Log, full');
   await page.close();
   return { shots, fail };
 }
