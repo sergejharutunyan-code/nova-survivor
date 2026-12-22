@@ -288,7 +288,7 @@ Settings.
  │ it on another device to continue there.       │
  │ [ Copy code ]  [ Save as file ]               │
  │ [ ] Include run history (longer code)         │
- │ [ Paste a code… ]                             │
+ │ [ Paste a code… ]  [ Open a file… ]           │
  │ Undo last import  ›     (only after an import)│
  │ PURCHASES                                     │
  │ Restore purchases  ›                          │
@@ -344,7 +344,7 @@ it rolls back to that point.`
 | E2 | wrong field count, or decoded length ≠ `rawLen` | `The code is incomplete. Copy the whole code and try again.` |
 | E3 | `v > 1` or `gv` newer than this build | `This code is from a newer version of NOVA (v<gv>). Update the game, then import it.` |
 | E4 | CRC mismatch | `The code is damaged (checksum mismatch). Copy it again from the other device.` |
-| E5 | too long, decompression or JSON fails, `k` wrong, `save` not an object | `The code can't be read.` |
+| E5 | too long, decompression or JSON fails, `k` wrong, `save` not an object, markup or a prototype key in a text or a key (4.1.14) | `The code can't be read.` |
 | E6 | a storage write throws | `This device's storage is full. Free some space, then try again.` |
 | E7 | same `sid`, same `playSec`, same `coins` | `This code holds the same progress as this device.` |
 | E8 | the imported save failed to boot (next block) | `The imported progress couldn't start, so your previous progress was restored.` |
@@ -366,7 +366,7 @@ it rolls back to that point.`
    shows E8.
 7. **Undo last import** (shown while the bundle exists): confirm `Restore the progress this device had before the import on
    <date>? Progress made since then is lost.` → writes the bundle back (save, run log, pre-2.2 backup) → reload → toast
-   `Previous progress restored.` The bundle is kept until the next import replaces it.
+   `Previous progress restored.` The bundle is kept until Undo uses it or the next import replaces it (4.1.14).
 
 **Abuse limits.** A code is a copy of a save; the design guarantees that nothing yields more than a copy implies.
 
@@ -457,6 +457,9 @@ Tools:
 | Corrupted codes never import | `xfer.js` | 1,200 mutations | 0 imports |
 | Cross-import equals in-place boot (coins exact, 2.2 credit once) | `xfer.js` | 7 × 7 | all |
 | Boot failure restores the device; Undo restores | `xfer.js` | 2 | byte-equal |
+| A hostile code never imports; stored markup never runs (4.1.14) | `xfer.js` | 12 codes + every place that prints stored text | 0 imports, 0 scripts |
+| Undo keeps purchases, restores, refunds and settings (4.1.14) | `xfer.js` | simulated and stub store | all |
+| What 2.2 sold on a 2.3 save is kept (4.1.14) | `saves.js` | 4 cases | all |
 | 2.3 migration once, backup written, boot 2 unchanged, failure injection retries | `saves.js` | 7 fixtures × 3 `__failAt` | all |
 | Only `revive` can show an ad; no ad pays coins | `billing.js` + grep | — | all |
 
@@ -480,6 +483,27 @@ Tools:
 - Commits: (1) "Phase 4-A2: transfer code format and encoder"; (2) "Phase 4-A2: Data & privacy sheet, import through the boot
   pipeline, Undo"; (3) "Phase 4-A2: xfer.js".
 - Done when: `xfer.js` passes all rows of 4.1.12; the single-file build (`build-standalone.py`) imports a code over `file://`.
+
+### 4.1.14 Release fixes (review of 2026-12-22, before the 2.3 deploy)
+
+Where this list differs from the text above, this list is what ships.
+
+| # | Found | Fix |
+|---|---|---|
+| R1 | A crafted code ran script in the game: 17 of the 396 fields of a save reached a screen as HTML (upgrade levels, records, the battle log, the daily challenges, the 2.0 store notice) | `p4xClean`: a text or key with `<`, `>`, `"` or a prototype key makes the code unreadable (E5), and so does nesting deeper than 40. The 17 places escape or print a number; `ico()` draws known names only. Real saves hold none of these characters |
+| R2 | Undo brought back the ledger from before the import: a pass bought since was gone, a refunded one active again | Undo keeps the ledger's changes since the import (the code's own `how:'x'` entries go with it), refund notices not seen yet, and this device's `settings`, `muted` and `consent`. Nothing changed: byte-equal, as before |
+| R3 | 2.3 → 2.2 → 2.3 (a rollback) lost what 2.2 sold meanwhile | `p4Adopt` at boot: whatever the 2.2 fields hold beyond the ledger becomes a `gf-*` entry or `ffBase`. `p4xBuild` writes those fields from the code's ledger, so a code cannot use this |
+| R4 | An ad that never answers muted the game and blocked the revive until a restart | the mute holds on the game-over screen only; a new run clears both; a late answer revives nothing |
+| R5 | Restore said "Restored: Ad-Free Pass." for a purchase that stays refunded | it names what counts afterwards; `store_restore.n` counts the same |
+| R6 | "Undo last import" stayed after an Undo (and after E8); a second one would have thrown away newer progress | the boot that shows the restored save drops the bundle |
+| R7 | An import or Undo from a paused run ended the run without a word | `The run in progress ends and is not saved.` in the summary and in the Undo question |
+| U1 | The ad placeholder showed a note for developers | `Simulated: this build shows no real ads.` |
+| U2 | A code saved as a file could not be opened | **Open a file…** next to **Paste a code…**; it fills the box and checks the code |
+| U3 | In the Android app "Save as file" only copied | the button is hidden there |
+| U4 | At 360×640 and 640×360 the summary and its button lay below the fold | the answer scrolls into view |
+
+**Open for the owner (D26):** purchases from the simulated store and grandfathered ones still count once billing is real, the
+latter from a code too. That costs nothing today; it has to be decided before a real provider goes in.
 
 ---
 

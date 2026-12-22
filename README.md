@@ -483,10 +483,10 @@ start and granted once.
 
 **Moving your progress (2.3).** Settings → **Data & privacy** makes a *transfer code*: the whole save as one
 line of text (about 2,100 characters for a new save, about 10,000 after 20 hours of play; "Include run history"
-adds the last 30 runs). Copy it, or save it as `nova-transfer-<date>.txt`, then on the other device tap
-**Paste a code…**: the game shows what the code holds ("Code from Dec 20, 2026 · NOVA v2.3", coins, ships,
-clears, hours played) and replaces this device's progress only on **Replace my progress**. The code is
-offline: nothing is sent anywhere, the player carries it.
+adds the last 30 runs). Copy it, or save it as `nova-transfer-<date>.txt` (the Android app only copies: its
+WebView drops downloads), then on the other device tap **Paste a code…** or **Open a file…**: the game shows what the code holds ("Code from Dec 20, 2026 · NOVA v2.3", coins, ships,
+clears, hours played) and replaces this device's progress only on **Replace my progress**. If a run is
+paused, it says that this run ends. The code is offline: nothing is sent anywhere, the player carries it.
 
 - An import **replaces** the save and never merges, so a code is worth exactly one copy of a save (spend,
   then import an older code: the coins come back and what they bought is gone). Settings, mute and analytics
@@ -494,10 +494,15 @@ offline: nothing is sent anywhere, the player carries it.
   purchases" (while billing is simulated, a code's passes count at once; grandfathered 2.2 purchases count
   everywhere). Fast Forward tiers bought with coins travel with the save.
 - Before it writes anything, the import keeps this device's save, run log and the 2.2 / 2.3 backups in
-  `nova_xfer_backup_v1`. **Undo last import** (in the same sheet) puts them back. An imported save that fails
+  `nova_xfer_backup_v1`. **Undo last import** (in the same sheet) puts them back, once. Purchases, restores and
+  refunds made since the import stay, and so do the settings and the consent answer. An imported save that fails
   to start is undone by itself at the next start ("The imported progress couldn't start, so your previous
   progress was restored."). An imported 2.1 save goes through the 2.2 and 2.3 updates on its first boot,
   exactly as it would on its own device.
+- **A code can come from anyone**, so the game trusts nothing in it: a code whose texts or field names hold
+  `<`, `>`, `"` or a prototype key (`__proto__`, `constructor`, `prototype`) is refused ("can't be read"), and
+  every screen escapes the texts it reads from a save. If you add a screen that prints a stored value, use
+  `p3Esc()` for a text and `+x || 0` for a number; if you store a new text, keep those characters out of it.
 - Errors, word for word: not a code; incomplete (a cut-off code); a newer version of NOVA; damaged (the
   checksum); can't be read; storage full; the same progress as this device. A code that is older than this
   device's own progress says so before you confirm.
@@ -548,14 +553,20 @@ checked against current docs: verify before use.**
    `nova.supporter.upgrade`, `nova.ffpack`, created as one-time, non-consumable products. Never create a
    product for `nova.x2coins`.
 5. **Refunds and chargebacks:** forward them as `onUpdate({ type:'revoked', sku, tx })`; the game switches
-   off only that purchase's benefit.
+   off only that purchase's benefit. At `init`, send the refunds that happened while the game was closed too
+   (the game ignores repeats). `restore()` should not list refunded purchases; if it does, the game keeps them
+   off and does not name them.
 6. **Ads:** write `P4Ads` (`init()`, `ready(placement)`, `show(placement)`) over `@capacitor-community/admob`
    rewarded ads (`prepareRewardVideoAd`, `showRewardVideoAd`, the reward event; verify before use), with
    Google UMP consent before the first ad request (verify before use). Resolve `{ rewarded:true }` only on
-   the reward event, so closing the ad early grants nothing. One ad unit: `revive`, the only placement
+   the reward event, so closing the ad early grants nothing. Always answer: if `show` never does, that run's
+   revive is lost (the next run starts clean). One ad unit: `revive`, the only placement
    (`p4AdShow` refuses any other id, and no ad pays coins).
 7. **The transfer-code rule switches by itself:** `p4XferEntOk()` is false once `P4Billing.id !== 'sim'`,
    so purchases that arrive in a transfer code count only after that store's Restore confirms them.
+   **Decide before you switch (ROADMAP D26):** purchases made in the simulated store (`prov: 'sim'`) stay owned
+   on their device, and those from before 2.3 (`gf-*`) count everywhere, from a code too, so anyone can write a
+   code that holds one. Both cost nothing today. `p4Counted()` is the one place that decides.
 8. **Test** with `node tools/bot/billing.js` against the new provider in a test track before release.
 
 ### Plugging in analytics
@@ -687,9 +698,9 @@ device: it is never in a transfer code, and Undo last import keeps the latest on
 | Ad placements | `P4_AD_PLACEMENTS` | `['revive']` only; Ad-Free and Supporter skip the ad |
 | Entitlement ledger | `save.ent`, `p4EntAdd()`, `p4EntDerive()`, `p4Mirrors()` | entries `{ sku, ts, how, prov, st, rts }` (`how`: bought, restored, grandfathered, transfer); `speedPlus = max(ffBase, pack ? 2 : 0)` |
 | Refunds | `p4Revoke()`, `p4DropStarlight()`, `save.p4.dev.rvk` | only that purchase's benefit; grandfathered entries (`prov: 'gf'`) never; one notice per refund |
-| 2.3 migration | `p4Norm()`, `p4Migrate()`, `P4_BACKUP_KEY`; `NOVA.p4.__failAt`, `NOVA.p4.check()` | once (`save.p4v` 1): backup `nova_survivor_save_pre23_backup`, grandfathered `gf-*` entries, `save.sid`; every boot: shapes, derive, mirrors, the Starlight grant |
-| Transfer code | `P4X_PREFIX`, `P4X_MAX_CHARS`, `P4X_MAX_RAW`, `P4X_RUNS`, `P4X_LOCAL`; `p4xEncode()`, `p4xDecode()`, `P4X_ERR` | `NVT1`; at most 200,000 characters and 1,000,000 bytes of JSON; the last 30 run-log records with "Include run history"; device-local (never in a code): `settings`, `muted`, `consent`, `save.p4.dev` |
-| Import and Undo | `p4xImport()`, `p4xBuild()`, `p4xBootGuard()`, `p4xUndo()`; `P4X_BUNDLE_KEY`, `P4X_STATE_KEY` | the bundle `nova_xfer_backup_v1` (save, run log, 2.2 and 2.3 backups; kept until the next import) and the state `nova_xfer_state`; the second boot that starts while an import applies puts the bundle back (E8) |
+| 2.3 migration | `p4Norm()`, `p4Migrate()`, `P4_BACKUP_KEY`; `NOVA.p4.__failAt`, `NOVA.p4.check()` | once (`save.p4v` 1): backup `nova_survivor_save_pre23_backup`, grandfathered `gf-*` entries, `save.sid`; every boot: shapes, what an older version sold meanwhile (`p4Adopt()`), derive, mirrors, the Starlight grant |
+| Transfer code | `P4X_PREFIX`, `P4X_MAX_CHARS`, `P4X_MAX_RAW`, `P4X_RUNS`, `P4X_LOCAL`; `p4xEncode()`, `p4xDecode()`, `P4X_ERR` | `NVT1`; at most 200,000 characters and 1,000,000 bytes of JSON; `p4xClean()` refuses markup and prototype keys; the last 30 run-log records with "Include run history"; device-local (never in a code): `settings`, `muted`, `consent`, `save.p4.dev` |
+| Import and Undo | `p4xImport()`, `p4xBuild()`, `p4xBootGuard()`, `p4xUndo()`; `P4X_BUNDLE_KEY`, `P4X_STATE_KEY` | the bundle `nova_xfer_backup_v1` (save, run log, 2.2 and 2.3 backups; kept until Undo uses it or the next import replaces it) and the state `nova_xfer_state`; the second boot that starts while an import applies puts the bundle back (E8) |
 | Analytics provider | `P4_AN_PROVIDER`, `window.P4AnSink` (default `p4NoSink`); `NOVA.p4.setProvider(name)` (tests) | `null`: no prompt, nothing queued, stored or sent; a sink that exists before `game.js` runs replaces the no-op |
 | Analytics events | `P4_EVENTS`, `P4_EVENT_ARR`, `P4_AN_STR`, `p4Track()`; `NOVA.p4.anTap()`, `anEvents()`, `anStats()` | 19 events with fixed fields: numbers, booleans and strings of at most 40 characters out of `A-Z a-z 0-9 _ . : -`; anything else is dropped and counted |
 | Analytics queue | `P4_AN_QUEUE`, `P4_AN_TAP`, `p4AnFlush()` | 200 events in memory (never in storage; the oldest drops first), sent at a run's end and when the app is hidden; the test tap keeps 100 |

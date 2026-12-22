@@ -461,6 +461,8 @@ async function phase35AShots(browser, errors) {
   await page.evaluate(() => { const G = NOVA.G; G.player.invuln = 1e9;   // 10 s of play; level-ups take their first card
     for (let i = 0; i < 80; i++) { if (G.state === 'levelup') { const c = document.querySelector('#cards .card'); if (c) c.click(); } else if (i < 60) NOVA.step(1 / 60, 10); } });
   await page.waitForTimeout(300);
+  await page.evaluate(() => { NOVA.G.player.xpMult = 0;   // the game runs on during the screenshot: no level-up may open over the HUD
+    for (let i = 0; i < 40 && NOVA.G.state === 'levelup'; i++) { const c = document.querySelector('#cards .card'); if (c) c.click(); } });
   await shot('13-hud-tray'); await check('hud-tray');
   const tr = await page.evaluate(() => { const t = document.getElementById('abilTray'), b = t.getBoundingClientRect(), x = document.getElementById('xpbar') || document.querySelector('.xp-bar');
     return { open: !t.classList.contains('hidden'), n: t.children.length, top: Math.round(b.top), bottom: Math.round(b.bottom), w: Math.round(b.width), h: innerHeight, xp: !!x }; });

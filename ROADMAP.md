@@ -268,12 +268,12 @@ of kills each and ≤ 25% together; Midas ≤ +30% coins/min; a real decision ev
 the caps; the pacing model puts Specter at 4-7 h, Sovereign at 8-13 h and 45-56 unlocks in 20 h; every save
 fixture migrates exactly once with exact credits; no screen mentions gems (bot, `saves.js`, `shot.js`).
 
-## Phase 4 — Breadth and cadence  `[ ]`  (~4-6 weeks after 3.5, then ongoing; spec `docs/phase4-breadth-and-cadence.md`)
+## Phase 4 — Breadth and cadence  `[~]`  (2.3 done 2026-12-22, next 2.4 and 2.5; spec `docs/phase4-breadth-and-cadence.md`)
 
-- [ ] 4.1 Purchases and the revive ad behind provider-agnostic interfaces (simulated now), an entitlement ledger with
+- [x] 4.1 Purchases and the revive ad behind provider-agnostic interfaces (simulated now), an entitlement ledger with
       restore and refund handling, and an offline transfer code (Settings → Data & privacy). Catalog: Ad-Free $3.99,
       Supporter $4.99 ($0.99 upgrade), Fast Forward Pack $2.99; ×2 Coins restorable, never sold. (2.3)
-- [ ] 4.2 Analytics plumbing with no provider: consent record and prompt (hidden), 19-event schema, no-op sink, Play
+- [x] 4.2 Analytics plumbing with no provider: consent record and prompt (hidden), 19-event schema, no-op sink, Play
       data-safety drafts in docs/play-data-safety.md. (2.3)
 - [ ] 4.3 The weekly challenge: one fair loadout per ISO week, seeded deals, score and medals, a result code and a local
       rivals list. No countdown, no penalty for a missed week. (2.4)
@@ -329,7 +329,7 @@ Phase 0 has no open items. Every other unfinished line, open note and owner-only
 | D22 | Play Console: developer account, merchant profile, app signing, testing tracks | owner-only | open | before soft launch |
 | D23 | Content rating (IARC questionnaire; PEGI 2026 rules on reward loops) and the Data safety form | owner-only | drafts in `docs/play-data-safety.md` (2.3) | before soft launch |
 | D24 | Provider choice: billing (RevenueCat or own validator), ads (AdMob + UMP consent), analytics | owner-only | the layers are provider-agnostic | before soft launch |
-| D25 | A privacy policy URL | owner-only | open | before soft launch |
-| D26 | Real billing with receipt validation | old 4.1 | deferred (2026-12-13) | after D24 |
+| D25 | A privacy policy: a web address, and a link to it (or its text) inside the app. Google Play asks every app for it, also one that collects nothing | owner-only | open; the place in the game is Settings → Data & privacy | before any Play release |
+| D26 | Real billing with receipt validation. Decide first: do purchases from the simulated store, and those from before 2.3 (which also count from a transfer code), stay owned? Today they do | old 4.1; 2.3 review | deferred (2026-12-13) | after D24 |
 | D27 | Play Games saved games (cloud save) | old 4.1 | deferred; transfer code now | after soft launch |
 | D28 | Sovereign ship spread 29 pp (3.5 open call: speed −5% → 0, keep, or trim the Bastion) | 3.5 release | owner | before drop 1's sidegrade gate |
