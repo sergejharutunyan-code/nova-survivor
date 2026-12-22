@@ -3,6 +3,9 @@
 **Status:** design spec for builders, written 2026-12-20 against `main` = `9593ebd` (v2.2, "Phase 3.5 · Build identity", live
 on GitHub Pages). No game code changes with this document. Line numbers (`game.js:L…`, `index.html:L…`) are from `9593ebd`.
 
+**Released:** 2.3 (4.1, 4.2) and 2.4 (4.3, 4.5) on 2026-12-22; 2.5 (4.4) is next. Where the sections 4.1.14, 4.3.12 and 4.5.8
+("as built") differ from the text around them, they are what ships.
+
 **Scope:** ROADMAP Phase 4 items 4.1-4.5: a provider-agnostic purchase and revive-ad layer with an entitlement ledger and an
 offline transfer code (4.1), analytics plumbing with no provider (4.2), a weekly seeded challenge (4.3), content drop 1
 "Salvage Rights" with the Corsair and the calendar for drops 2-3 (4.4), and the Flight Log with earned cosmetics (4.5).
@@ -865,6 +868,48 @@ the generation, so codes from different generations never rank together ("newer 
   (3) "Phase 4-B2: weekly bot profile, analyze --wk and shots".
 - Done when: every row of 4.3.9 passes.
 
+### 4.3.12 As built in 2.4 (2026-12-22)
+
+Where this list differs from the text above, this list is what ships.
+
+| Topic | As built | Why |
+|---|---|---|
+| Lent coin tracks (4.3.4) | level 8 (`P4_WK_META`), and enemies gain 2% HP and damage per wave after wave 20 (`P4_WK_LATE`, a `lateStep` key in `ladderParams`) | at level 10 without the ramp 65% of the bot's runs cleared; see the table below |
+| Gating (B6) | `isUnlocked` stays as it is; `cardPool` and `rollCache` ask `p4CardOk` / `p4ModOk` | a lent module that is still locked on the Board must not count as found; forks and maxed weapons still do |
+| Twist texts (4.3.3) | say what happens: "Two elite Brutes escort every sector boss.", "Waves 18, 28 and 38 are packed with elites.", "Sector bosses have 30% more HP and attack 15% more often." | cooldown × 0.87 is 15% more often, and "as at Threat 6" says nothing to a new player |
+| Medals on screen | in coins, never "ge" | `p4WkPay()` shows exactly what is paid |
+| Explainer | also says that enemies grow tougher after wave 20 | the ramp is part of the rules |
+| Share (4.3.7) | on the results card and on the tab's own best, not on the victory screen; after Collect, Missions opens on the Weekly tab | the victory screen keeps two buttons; the result is final only after it |
+| Result code | version 1 also holds the callsign's colour (2 bits), so 4.5 needs no version 2 | both parts ship together |
+| Rivals | stored as `{ wk, code, at }`, everything else is read from the code; one row per callsign and week, the better score stays | a stored score could be edited; an older, better result should not vanish |
+| Codes of other weeks | a past week: "Saved under Past weeks (Week NN)."; a later week: "Saved for Week NN."; the list is called "Other weeks" while it holds a later one | time zones: a friend's Monday starts earlier |
+| Isolation (B10) | a weekly run also skips records, wave-skip tiers, the per-wave XP history, `mastery.evolved`, daily targets and the income reference; coins, Crate Keys, lifetime totals, quests, dailies and log points count | lent power must not raise what a player's own runs are measured against |
+| Weekly run in progress | the tab shows the week, FLY is off with "Finish this run first" | Missions opens from Pause too |
+
+**Tuning** (bot `--profile weekly`, 12 weeks 2026-W51 … 2027-W09, 0 page errors; share of runs that reach each medal):
+
+| Lent level / ramp per wave after 20 | runs | bronze | silver | gold | platinum |
+|---|---|---|---|---|---|
+| band | | 85-100% | 50-85% | 15-50% | 2-20% |
+| 10 / none (the spec) | 48 | 100% | 94% | 71% | 65% |
+| 10 / 4% | 24 | 100% | 96% | 42% | 17% |
+| 10 / 8% | 24 | 100% | 92% | 13% | 0% |
+| 9 / 3% | 24 | 100% | 88% | 46% | 8% |
+| 8 / 4% | 24 | 100% | 75% | 17% | 0% |
+| **8 / 2% (shipped)** | 72 | 100% | 82% | 40% | 11% |
+| 7 / 2% | 48 | 100% | 65% | 29% | 15% |
+| 5 / none | 24 | 100% | 46% | 29% | 21% |
+| 2 / none | 24 | 96% | 29% | 8% | 4% |
+
+- Silver sits near its upper limit: the first 48 runs gave 85.4%, one run over it, so 24 more were flown.
+- Level 7 passes too and has more room, but three of its twelve weeks (2027-W04, W08, W09) gave no silver at all; level 8 has no
+  such week. One week is easy at both levels: 2026-W51 (Reaper, Wild Draft, Overstock), every run cleared.
+- A run takes 9.4 minutes in the median, a clear 14.0. The bot is no human: D29 re-checks the bands with playtesters. The level,
+  the ramp, the medal needs and the twists belong to generation 1 now, so a change comes with generation 2.
+
+**Checks:** `tools/bot/weekly.js` covers every row of 4.3.9 except the medal bands (`batch.js --weeks`, `analyze.js --wk`) and the
+layout (`shot.js`); it holds a second implementation of the generator, the ISO weeks and the result code, written from this spec.
+
 ---
 
 ## 4.4 Content drop 1 "Salvage Rights", and drops 2-3
@@ -1255,6 +1300,28 @@ Hangar panel and the log sheet; `saves.js` checks the retro credit on every fixt
   (3) "Phase 4-B3: log pacing, shots and save checks".
 - Done when: every row of 4.5.6 passes with 0 console errors.
 
+### 4.5.8 As built in 2.4 (2026-12-22)
+
+Where this list differs from the text above, this list is what ships.
+
+| Topic | As built | Why |
+|---|---|---|
+| Points (4.5.1) | a clear counts +150 in one step (instead of +60 for the finale and +100 for the clear), in the credit for earlier flights too | the finale is the clear; one number is easier to read |
+| Migration (4.5.5) | no `p4v` 2 and no backup of its own: `save.p4.fl.ret` says whether the credit was given | 2.3 keeps unknown blocks, so 2.4 → 2.3 → 2.4 gives it once as well |
+| Panel (4.5.4) | above the ships, not below them | below them it was three screens down on a phone |
+| Log sheet | opens at the first new reward, else at the next one; an equipped look has a "Take off" button instead of an `Off` entry; Back stays on screen | |
+| Trails | also colour the nozzles of the ship (`Sprites.paintKey` with a nozzle colour) | an amber nozzle under a blue flame looks broken |
+| Callsign colour | in result code version 1 | see 4.3.12 |
+| Frame-time gate (4.5.6) | counts what a frame draws (`flightlog.js --perf`, limit +5%): +2.5% at wave 36 with 150 enemies (1,553 → 1,592 draw calls). The frame time is reported beside it (+3.0%, middle half −4.8 to +18.8%) | two identical halves already differ by about 5% in time on the test machine, so a 5% time gate would be noise |
+
+Pacing (`pacing.js --lib pc6,pc6r,pc6x --weekly 90`, 10 players): mark 1 after 17 min (≤ 30), 10 marks at 5 h (8-12), mark 6 at 2.1 h,
+12 at 6.3 h, 18 at 12 h, 24 at 19.8 h [19.6-20.1] (16-24). The weekly runs themselves are not flown in the model, only their medals count.
+
+**Also in 2.4, outside this spec** (found while testing it): the daily reward popup opened 1.8 s after the start even over a running
+game (now on the bare menu only); the version label and the counts on progress bars were too faint (2-3:1, now at least 5:1); a
+phone held sideways has its own menu, pause card and weekly result in two columns, and the wave banner no longer covers the HUD;
+Back and Done stay at the bottom edge of long sheets (Upgrades is 9 to 11 screens long on a phone).
+
 ---
 
 ## 5. Boot order and save summary (all parts)
@@ -1270,8 +1337,8 @@ once-only backup (the 2.2 pattern):
 | `p4v` | Release | Steps | Backup key |
 |---|---|---|---|
 | 1 | 2.3 | shape `save.p4`, `save.ent`, `save.consent`; grandfather entitlements; `save.sid` | `nova_survivor_save_pre23_backup` |
-| 2 | 2.4 | `save.p4.wk`, `save.p4.fl` (retro credit), `save.p4.cos` | `nova_survivor_save_pre24_backup` |
-| 3 | 2.5 | `save.p4.bank`; the Starlight and Logbook paints for the Corsair come from the every-boot grants | none (adds an empty block only) |
+| — | 2.4 | `save.p4.wk`, `save.p4.fl` (credit for earlier flights), `save.p4.cos` are plain shapes; `fl.ret` marks the credit as given (4.5.8) | none |
+| 2 | 2.5 | `save.p4.bank`; the Starlight and Logbook paints for the Corsair come from the every-boot grants | none (adds an empty block only) |
 
 Every boot (cheap, idempotent): shapes, `p4EntDerive` and mirrors, the Starlight and Logbook grants, the speed clamp.
 
@@ -1284,13 +1351,13 @@ Every boot (cheap, idempotent): shapes, `p4EntDerive` and mirrors, the Starlight
 | `save.p4.wk` | 4.3 | travels | best, paid medals, rivals, callsign |
 | `save.p4.fl`, `save.p4.cos` | 4.5 | travel | log points, equipped cosmetics |
 | `save.p4.bank` | 4.4 | travels | one banked module |
-| `save.p4v` | all | travels | 1-3; a 2.2 save imported into 2.5 runs every step |
+| `save.p4v` | all | travels | 1-2; a 2.2 save imported into 2.5 runs every step |
 
 Keys outside the save: `nova_simstore_v1` (simulated store account), `nova_xfer_backup_v1` and `nova_xfer_state` (transfer),
-the three backups above. Run-log records become version 5: `wk` (4.3), `bc`, `cc`, `bank` (4.4); older records stay readable.
+and the backups `nova_survivor_save_v1_backup`, `…_pre35_backup` and `…_pre23_backup`. Run-log records become version 5: `wk` (4.3), `bc`, `cc`, `bank` (4.4); older records stay readable.
 
-A returning 2.1 player who skips straight to 2.5 boots through `migrateSave` → the 2.2 migration (gems → coins, `p35v`) → all
-three `p4` steps, each once, each with its backup; `saves.js` runs that path for every fixture.
+A returning 2.1 player who skips straight to 2.5 boots through `migrateSave` → the 2.2 migration (gems → coins, `p35v`) → both
+`p4` steps, each once; `saves.js` runs that path for every fixture.
 
 ## 6. `NOVA.p4` handles (all parts)
 
@@ -1390,7 +1457,8 @@ fixes, the README update, the rebuilt single-file build tested over `file://`, a
 
 ## 10. Owner confirmations
 
-Every decision this spec makes, with the recommended default.
+Every decision this spec makes, with the recommended default. Rows 1-4, 17 and 18 shipped with 2.3 and rows 5, 7-11 and 19 with
+2.4, each with its default (row 5 after tuning: coin tracks at level 8, see 4.3.12); the owner can still change any of them.
 
 | # | Decision | Default (recommended) | Alternative |
 |---|---|---|---|

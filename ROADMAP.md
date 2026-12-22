@@ -31,6 +31,7 @@ analytics.
 | 2026-12-13 | **Per-run caps and a build view** | Runs start with 4 weapon and 4 passive slots, raised to 6 + 6 by coin Hardpoints. Modules stay outside the caps, and full caps deal Overflow and Ability Tune cards. Pause shows the build and an evolution guide. Saves from before 2.2 keep 6 + 6. |
 | 2026-12-13 | **Gems phased out** | **No premium currency.** Every gem reward now pays coins, scaled to the player's run income. Balances convert at 1 gem = 120 coins, and gems spent on Specter or Sovereign are credited. Everything bought with gems stays owned. Real money buys only Ad-Free, the Supporter Pack and Fast Forward (simulated); ×2 Coins left the Store on 2026-12-18. |
 | 2026-12-18 | **No coins are sold** | No coins are sold. ×2 Coins leaves the Store (owners keep it); ads no longer pay coins; the only rewarded ad is the revive. |
+| 2026-12-22 | **Phase 4 spec, 2.4 defaults** | The recommended answers of spec section 10 (rows 5, 7-10, 19) apply to 2.4, as announced to the owner before the build; no objection so far. The weekly lends one fair loadout (coin tracks at level 8 after tuning, the 7 classic weapons, 5 + 5 slots, one ability at Lv 5) and pays 25 / 25 / 40 / 60 ge medals once a week. The Flight Log fills a 42,520-point volume in about 20 hours and never expires. No cosmetic is sold. |
 | — | Kept unchanged | #1 boss every 10th wave · #3 gradual specials · #6 minimal mega-boss gems · #10 short opening range · #11 near-zero base knockback · #14 relic toggle · #16 gold rush / Midas · #18 tiered red dots · #20 v2.0 visuals and Sector Director |
 
 > **How #15 is implemented.** ×2 Coins is no longer sold, but owners keep it, so it keeps an on/off switch in
@@ -268,18 +269,25 @@ of kills each and ≤ 25% together; Midas ≤ +30% coins/min; a real decision ev
 the caps; the pacing model puts Specter at 4-7 h, Sovereign at 8-13 h and 45-56 unlocks in 20 h; every save
 fixture migrates exactly once with exact credits; no screen mentions gems (bot, `saves.js`, `shot.js`).
 
-## Phase 4 — Breadth and cadence  `[~]`  (2.3 done 2026-12-22, next 2.4 and 2.5; spec `docs/phase4-breadth-and-cadence.md`)
+## Phase 4 — Breadth and cadence  `[~]`  (2.3 and 2.4 done 2026-12-22, next 2.5; spec `docs/phase4-breadth-and-cadence.md`)
 
 - [x] 4.1 Purchases and the revive ad behind provider-agnostic interfaces (simulated now), an entitlement ledger with
       restore and refund handling, and an offline transfer code (Settings → Data & privacy). Catalog: Ad-Free $3.99,
       Supporter $4.99 ($0.99 upgrade), Fast Forward Pack $2.99; ×2 Coins restorable, never sold. (2.3)
 - [x] 4.2 Analytics plumbing with no provider: consent record and prompt (hidden), 19-event schema, no-op sink, Play
       data-safety drafts in docs/play-data-safety.md. (2.3)
-- [ ] 4.3 The weekly challenge: one fair loadout per ISO week, seeded deals, score and medals, a result code and a local
+- [x] 4.3 The weekly challenge: one fair loadout per ISO week, seeded deals, score and medals, a result code and a local
       rivals list. No countdown, no penalty for a missed week. (2.4)
+      Results (bot, 12 weeks × 6 seeds = 72 runs): bronze 100%, silver 82%, gold 40%, platinum 11% (bands 85-100 / 50-85 /
+      15-50 / 2-20). Two numbers differ from the spec: coin tracks lent at level 8 instead of 10, and enemies gain 2% HP and
+      damage per wave after wave 20. Silver sits near its upper limit: the first 48 runs had 85.4%.
 - [ ] 4.4 Drop 1 "Salvage Rights": the Corsair (40,000 coins) with Harpoon and Mine Layer, Blaster and Homing Swarm forks,
       salvage beacons with a module bank, cache carriers, Board tier 5. Drops 2-3 about 8 weeks apart. (2.5)
-- [ ] 4.5 The Flight Log: 24 cosmetic marks per volume from play, never expiring, no paid track. (2.4)
+- [x] 4.5 The Flight Log: 24 cosmetic marks per volume from play, never expiring, no paid track. (2.4)
+      Results (pacing model, 10 players): mark 1 after 17 min, 10 marks at 5 h, mark 24 at 19.8 h (band 16-24 h). All looks
+      together add 2.5% draw calls to a wave-36 fight with 150 enemies.
+- Also in 2.4: menu, pause card and weekly result in two columns on phones held sideways; Back and Done stay on screen on long
+  sheets; the daily reward no longer pops up over a running game.
 
 **Soft-launch note:** analytics stay off until the soft launch. At soft launch the owner picks a provider, the
 consent prompt turns on, and the data-safety form switches to the "with provider" draft. D1 and D7 need it.
@@ -316,7 +324,7 @@ Phase 0 has no open items. Every other unfinished line, open note and owner-only
 | D9 | A between-sector refit | 2 Later | open | drop 2 |
 | D10 | A salvage beacon that banks one module per run | 3 Later | open | drop 1 (2.5) |
 | D11 | Sector mutators | 3 Later | open | drop 2 |
-| D12 | Cosmetics | 3 Later | open | 4.5 Flight Log (2.4); Starlight paints in 3.5 |
+| D12 | Cosmetics | 3 Later | **done** in 2.4 (4.5 Flight Log); Starlight paints in 3.5 | volume 2 with drop 2 |
 | D13 | The 20-hour unlock test on real players (≥ 5 playtester `unlockLog` exports) | 3 | needs playtesters | re-run after 3.5 with the new pacing; before soft launch |
 | D14 | Glass Hull pays the bot +25-33% coins/min (it picks Bounty Uplink more under it) | 3 tuner note | open | 3.5 tuning re-measures it. Over +15% (its own +10% plus noise), Glass Hull's coin bonus drops to +5%. |
 | D15 | A Midas pilot does worse under Horde | 3 review note | superseded | 3.5: Midas is now an ability; the Midas gate runs under Horde (12.3) |
@@ -333,3 +341,4 @@ Phase 0 has no open items. Every other unfinished line, open note and owner-only
 | D26 | Real billing with receipt validation. Decide first: do purchases from the simulated store, and those from before 2.3 (which also count from a transfer code), stay owned? Today they do | old 4.1; 2.3 review | deferred (2026-12-13) | after D24 |
 | D27 | Play Games saved games (cloud save) | old 4.1 | deferred; transfer code now | after soft launch |
 | D28 | Sovereign ship spread 29 pp (3.5 open call: speed −5% → 0, keep, or trim the Bastion) | 3.5 release | owner | before drop 1's sidegrade gate |
+| D29 | Weekly medal bands on real players (the bot sets them today; silver 82% of its runs, limit 85%). Generation 1 is frozen, so a change comes with generation 2 | 2.4 | needs playtesters | generation 2, at least 4 weeks after 2.5 |

@@ -36,6 +36,9 @@ conditions of earlier sweeps (all 7 weapons, 6 weapon and 6 passive slots once B
 | `billing.js` | Phase 4 spec 4.1.11 / 4.1.12 (Part A1): every simulated purchase outcome per SKU, the flows (upgrade path, a page killed between persist and finish, pending across a restart, Restore's answers, the 2.3 gate, a provider loaded before `game.js`, a store that still lists a refunded purchase), Restore on a cleared save, refunds of each SKU and of the grandfathered entries, the revive ad (also one that never answers); exact texts, no network requests | 2-3 min |
 | `xfer.js` | Phase 4 spec 4.1.11 / 4.1.12 (Part A2): the transfer code: round trips (7 fixtures stored and booted, a 20-hour save), 1,000 mutations + 200 truncations (none imports), crafted E1-E6, hostile codes (markup, prototype keys) and stored markup, the 7 × 7 cross-import against booting in place, E7, the boot-failure path (E8), Undo (and what it keeps), the entitlement union under the simulated store and a stub provider, the consent record that never travels, the sheet with real reloads; no network requests | 4-5 min |
 | `net.js` | Phase 4 spec 4.2.5 (Part A3): fails on any request that is not a file of the game or a `data:` URI, images and fonts included, in every screen and in 12 full runs; the consent prompt never shows, no event is dropped, queued, sent or stored; the consent gate and the event queue with a provider patched in | 3-4 min |
+| `weekly.js` | Phase 4 spec 4.3.9: the weekly challenge against a second implementation of the generator, the ISO weeks and the result code: the frozen golden file `weekly-gen1.json`, seeded deals, the fair start, isolation, medal pay, 10,000 codes and 2,000 damaged ones, the tab. `--only gen,week,deals,fair,iso,pay,boot,codes,ui`, `--file nova-survivor.html` | 1 min |
+| `flightlog.js` | Phase 4 spec 4.5.6: mark costs and rewards, exact points of real runs, every look, colour and contrast rules, the Hangar panel and the log sheet. `--only marks,points,looks,colours,ui`; `--perf` (run it alone) compares what a frame draws with all looks on and off | 1 min |
+| `monkey.js` | random taps, keys and scrolls over menus and runs: fails on a page error, a broken value on screen, a damaged save or a screen without a button that works. `--seeds 1,2,3 --actions 1500 --size 360x640` | 1-2 min a seed |
 | `pacing.js` | Phase 3 spec 8.3 / 9.4, Phase 3.5 spec 12.4 / 13.3: simulated new players over 20 h on a library of real bot runs; unlock timeline, gaps, ship / Hardpoint / ability-level times, the R check and the verdicts | 10 s (+ the library) |
 | `dpsbench.js` | Phase 2 spec 3.3 DPS bench: weapons/forks vs frozen grunts (crowd + single) at dt 1/60 and 1/120; fails on a >8% frame-rate gap. The ±25% fork band is informational: a frozen dense crowd overstates area weapons, so in-run kill share (`analyze.js --p2`) is the binding balance test | 10 s |
 
@@ -1600,3 +1603,43 @@ Intervals: Wilson for rates, Newcombe / paired for differences, bootstrap over r
 | `soak.js --ship sovereign --waves 40 --abil all --purity` | PASS, 0 errors, purity PASS, max alive 117 |
 | determinism | 10 `mid35` re-runs on the final build (seeds 149 and 153, every ship) match the `rf` runs wave for wave |
 | `python3 build-standalone.py` → `nova-survivor.html` over `file://` | 360×640 and 1280×800: boots as v2.2, a run plays, the Store sells no coins, the Sovereign shows +10% HULL; 0 outside requests, 0 errors |
+
+## Phase 4 · B (release 2.4, 2026-12-22)
+
+Spec `docs/phase4-breadth-and-cadence.md` 4.3 and 4.5, as built in 4.3.12 and 4.5.8.
+
+```sh
+node tools/bot/weekly.js && node tools/bot/flightlog.js                    # every rule of the weekly and of the Flight Log
+node tools/bot/bot.js --profile weekly --weekly 2027-W03 --seed 1          # the bot flies one weekly
+node tools/bot/batch.js wkfin weekly 1,2,3,4,5,6 40 --weeks 2026-W51,2026-W52,2026-W53,2027-W01   # … several, with every seed
+node tools/bot/analyze.js wkfin weekly --summary --wk                      # medals per week, ship, mutator and twist, and the four gates
+node tools/bot/soak.js --weekly 2026-W52 --looks                           # a weekly through its finale, one look of every kind on
+node tools/bot/soak.js --ship vanguard --waves 60 --looks                  # any soak with looks
+node tools/bot/pacing.js --lib pc6,pc6r,pc6x --weekly 90                   # unlocks and Flight Log marks over 20 h; 90 = bronze + silver + gold
+node tools/bot/flightlog.js --perf                                         # what the looks cost per frame (alone, no other job running)
+node tools/bot/monkey.js --seeds 1,2,3                                     # random taps
+```
+
+The profile `weekly` is a new player's save; the week lends the ship, the coin tracks, the weapons and the ability, so the
+loadout flags do nothing. `rec.wk` in the run log (version 5) and the `weekly` block of a run file hold the week, the score and
+the medal.
+
+### Medal bands (72 runs = 12 weeks × 6 seeds, tag `wkfin`, 0 page errors)
+
+| Medal | Share | Band |
+|---|---|---|
+| Bronze (wave 11) | 100% | 85-100% |
+| Silver (wave 21) | 82% | 50-85% |
+| Gold (wave 31) | 40% | 15-50% |
+| Platinum (a clear) | 11% | 2-20% |
+
+Score quartiles 23,186 / 27,316 / 37,572; 9.4 game minutes in the median, clears 14.0. By ship (silver / gold / platinum): Bastion
+75 / 8 / 0%, Reaper 83 / 67 / 44%, Sovereign 100 / 58 / 0%, Specter 67 / 44 / 0%, Vanguard 92 / 8 / 0%. All settings that were tried are
+in spec 4.3.12.
+
+### Notes for the next tuner
+
+- `soak.js --ship reaper --waves 40 --nofiller 35` can fail by a single hand: a filler card just before wave 35. Over 6 seeds,
+  2.3 failed once (seed 1, wave 33) and 2.4 never; an earlier 2.4 run failed on seed 7 and passed when repeated. The pilot of a soak
+  does not replay exactly, so judge this check over several seeds.
+- Two identical fights differ by about 5% in frame time here, so the gate for the looks counts draw calls and only reports the time.

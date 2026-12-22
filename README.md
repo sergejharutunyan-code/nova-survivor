@@ -70,8 +70,8 @@ damage numbers and a low-HP danger vignette. Effects have per-frame budgets and 
 **Saira** (display; variable width + weight) and **Manrope** (text), both SIL OFL
 ([assets/fonts/OFL.txt](assets/fonts/OFL.txt)). A tokenised palette: ink and graphite glass, an
 "ignition amber" call to action, ice-cyan accents, and a gold-foil premium store. The main menu
-has a live hero-ship stage, a 2×2 tile grid and a two-column desktop layout, and fits a 360×640
-screen without scrolling. Every screen and the HUD are restyled, including a sector chip and a
+has a live hero-ship stage, a 2×2 tile grid and a two-column layout on desktops and on phones held
+sideways, and fits a 360×640 screen without scrolling. Every screen and the HUD are restyled, including a sector chip and a
 two-line wave banner tinted by the sector.
 
 **Logical difficulty escalation: the "Sector Director".** Every stat is a pure function of the
@@ -207,17 +207,19 @@ frame, so physics feels the same at every speed and frame rate. A single `COIN_Y
 coins per *real* minute at 1× equal to what the old ⅓-speed default paid; the bot measured +2% over
 waves 1-30.
 
-### 🎯 Missions — the 3-tier challenge system (v1.2)
+### 🎯 Missions: five tabs
 
-The **Missions** screen (was "Goals") has three tabs, each a different reward cadence:
+The **Missions** screen (was "Goals") has a tab per reward cadence:
 
-| Tier | Tab | What it is | Resets? |
-|------|-----|------------|---------|
-| 1 | **Daily** | Per-run objectives, 3/day, seeded by date; targets creep up each day | Daily |
-| 2 | **Lifetime** | Chained quest tracks (`QUEST_FIELDS`) accumulating lifetime stats; each track ends in an **ability** unlock (equipped in Loadout, never a card) | Never |
-| 3 | **Mastery** | One-time achievements bound to specific **weapons & ships** | Never |
+| Tab | What it is | Resets? |
+|-----|------------|---------|
+| **Daily** | Per-run objectives, 3/day, seeded by date; targets follow the player's own records | Daily |
+| **Weekly** (2.4) | One fixed, fair loadout per week with four medals ([below](#-the-weekly-challenge-and-the-flight-log-phase-4--b-v24)); from the first sector boss on | A new one every Monday; a missed week costs nothing |
+| **Lifetime** | Chained quest tracks (`QUEST_FIELDS`) accumulating lifetime stats; each track ends in an **ability** unlock (equipped in Loadout, never a card) | Never |
+| **Mastery** | One-time achievements bound to specific **weapons & ships** | Never |
+| **Board** | 22 feats that unlock modules, cards, mutators and paints (Phase 3) | Never |
 
-**Mastery** (the new tier) is split between the two identity systems players invest in (rewards in
+**Mastery** is split between the two identity systems players invest in (rewards in
 gem-equivalents, **ge**, paid in coins since 2.2: about 100 coins per ge at a mid player's run income):
 - *Weapon* — evolve each of the 6 weapons (12 ge each), plus **Master of Arms** for evolving all 6 (60 ge).
 - *Hangar* — **Full Hangar** (own all 5 ships, 50 ge) plus a signature challenge per ship that
@@ -376,6 +378,27 @@ After the first expedition clear, progress widens instead of inflating stats
 
 The knobs for all of this are in the [tuning table](#-tuning-knobs-all-in-gamejs) (Phase 3 rows at the
 end); measured results are in [ROADMAP.md](ROADMAP.md) and [tools/bot/README.md](tools/bot/README.md).
+
+### 🗓 The weekly challenge and the Flight Log (Phase 4 · B, v2.4)
+
+**The weekly challenge** (Missions → Weekly, from the first sector boss on). Every Monday brings one fixed setup, the same for
+every player: a lent ship, the 7 classic weapons, 5 + 5 slots, one ability at Lv 5, a twist (8 of them) and in most weeks a
+mutator. Your upgrades, relics and Hardpoints stay in the hangar, so a new player and a veteran fly the same run.
+- **Same choices, same offers.** Level-up hands, rerolls and caches are seeded by the week; only the spawns are random.
+- **Score and medals.** 1,000 points per wave plus kills; a clear is worth 50,000 and more the faster it is. Bronze (10,000),
+  Silver (20,000), Gold (30,000) and Platinum (any clear) each pay coins once a week. Fly it as often as you like.
+- **Rivals without a server.** *Share result* copies one line with a code; a friend pastes it into their Weekly tab. The code
+  holds the whole result, the score is worked out from it, and a damaged code is refused. Nothing is sent anywhere.
+- **No countdown, no streak, no "missed".** A weekly run is a real run for coins, Crate Keys, lifetime totals, quests and
+  dailies, but it touches no record, skip tier, ladder rung, Board feat or mastery.
+
+**The Flight Log** (Hangar). Every flight adds points: +10 a wave, +25 a boss, +150 a clear, +40 a Board feat, +50 to +100 a new
+weekly medal. 24 marks (about 20 hours) each give a look: 5 engine trails, 4 blaster bolt colours, 3 HUD frames, 4 kill effects,
+4 menu backdrops, 3 callsign colours and, last, the Logbook paint for every ship. It never expires, nothing in it is sold, and
+no look changes a ship's numbers. Flights from before 2.4 count for up to 15,000 points (13 marks).
+
+**Phones held sideways** have their own menu, pause card and weekly result in two columns, and on every long sheet the way out
+(Back, Done) stays at the bottom edge.
 
 ### 📈 Why these features (market notes, mid-2026)
 
@@ -622,6 +645,7 @@ device: it is never in a transfer code, and Undo last import keeps the latest on
 | Aegis Shield | `updateShield()`, `shieldArc()`, `hurtPlayer()` |
 | XP curve / skip XP | `xpForLevel()`, `applyWaveSkip()` (70% of avg XP earned per skipped wave) |
 | Records & battle log | `renderStats()`, `commitRun()`, `save.battleLog` |
+| Daily reward popup | `dailyPop()` | 1.8 s after the start, on the bare main menu only |
 | Clean-run rule (relics off, no paid boosts) | `isCleanLoadout()`, `relicsActive()`, `save.useRelics`, quest `purist` |
 | Daily challenges and login streak | `dailyTargets()`, `genDailyChallenges()`, `loginDayIndex()` |
 | Settings and run log | `save.settings`, `NOVA.runLog()` (localStorage `nova_runlog_v1`) |
@@ -706,6 +730,26 @@ device: it is never in a transfer code, and Undo last import keeps the latest on
 | Analytics queue | `P4_AN_QUEUE`, `P4_AN_TAP`, `p4AnFlush()` | 200 events in memory (never in storage; the oldest drops first), sent at a run's end and when the app is hidden; the test tap keeps 100 |
 | Analytics consent | `save.consent`, `P4_AN_ASKS`, `p4AskDue()`, `p4ConsentSet()`, `P4_AN_TXT` | `{ an, at, prov }`: unset, granted or denied, for one provider; 3 prompts without an answer = denied; a tap in the prompt's first 0.7 s (`P4_AN_GUARD`) is no answer; a no empties the queue |
 | Performance sample | `p4PerfTick()`, the `perf` event | only after a yes: one fps sample per second of play; sends the slowest tenth, the median and the most enemies |
+
+**Phase 4 · B knobs** (cadence, release 2.4; spec 4.3 and 4.5, as built: 4.3.12 and 4.5.8). The weekly's lists and numbers belong to
+generation 1 and are **frozen**: changing one would make two builds fly different weeklies. New content comes with a generation 2.
+
+| What | Where in `game.js` | Value |
+|------|-------|-------|
+| The week | `p4Week()`, `p4WeekById()`, `P4W_DAY0` | ISO 8601 week of the device's local date; index 0 = 2026-W01 |
+| Setup generator | `p4WkSetup()`, `P4W_GEN`, `P4W_SHIPS`, `P4W_ABIL`, `P4W_MUTS`, `P4W_TWIST_IDS`, `P4W_GUNS`, `P4W_MODS`, `P4W_CARDS` | generation 1, frozen (`tools/bot/weekly-gen1.json`): 5 ships and 6 abilities in turn, a mutator with chance 0.6, one of 8 twists |
+| Twists | `P4W_TWISTS` | Blitz, Escorts, Elite Surge, Drought, Overstock, Wide Draft, Ironclad, Hair Trigger |
+| The loan | `P4_WK_META`, `P4_WK_ABIL_LV`, `P35B_CAP_WEEKLY` | every coin track at level 8, the ability at Lv 5, 5 + 5 slots |
+| Late ramp | `P4_WK_LATE` (`lateStep` of `p4WeekParams()`) | +2% enemy HP and damage per wave after wave 20 |
+| Medals | `P4W_MEDALS`, `p4WkScore()`, `p4WkPay()` | 10,000 / 20,000 / 30,000 / a clear; 25 / 25 / 40 / 60 ge, paid in coins, once a week each |
+| Seeded offers | `p4Seeded()`, `p4Deal()`, `p4DealCache()` | `Math.random` is the week's own generator while a hand or a cache is dealt |
+| Result code | `p4RcEncode()`, `p4RcDecode()`, `P4_SHIP_IDS`, `P4_WPN_IDS`, `P4W_CS`, `P4_CC` | `NW1-…`, version 1, a 20-bit check; the lists are append only |
+| Weekly save | `save.p4.wk`, `P4W_KEEP`, `P4W_RIVALS` | own results of the last 12 weeks flown, 30 rivals' codes, the callsign |
+| Log points | `P4L_RATE`, `p4LogRun()` | wave 10, boss 25, clear 150, Board feat 40, weekly medals 50 / 50 / 75 / 100 |
+| Marks | `p4LogCost()`, `P4L_MARKS` | mark n costs min(3,000, 400 + 120 × (n − 1)) points; 24 marks = 42,520 |
+| Earlier flights | `p4LogCredit()`, `P4L_RETRO` | 10 a wave, 25 a boss, 150 a clear, at most 15,000, once |
+| Looks | `P4_COS`, `p4CosApply()`; drawn by `Sprites.setTrail()`, `FX.killFx()`, `Space.setMenuTheme()`, `.fr-*` in `style.css` | one per kind; kill effects have at most 6 particles, 5 effects a frame, none with Reduced effects |
+| Test handles | `NOVA.p4.weekly`, `NOVA.p4.log` | setup, start, score, codes; state, add, equip |
 
 Reset your save anytime from the browser console:
 ```js

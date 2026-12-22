@@ -241,7 +241,7 @@ async function simulate(page, T, X, L, seed) {
   });
   X.FL = await page.evaluate((ge) => {               // Flight Log rates and mark costs, and the points of the weekly medals that pay `ge`
     const L = window.NOVA.p4 && NOVA.p4.log; if (!L) return null;
-    const W = NOVA.p4.weekly && NOVA.p4.weekly.GE || [20, 30, 40, 100]; let left = ge, pts = 0; W.forEach((g, i) => { if (left >= g) { left -= g; pts += L.RATE.medal[i] || 0; } });
+    const W = NOVA.p4.weekly ? NOVA.p4.weekly.MEDALS.map(m => m.ge) : []; let left = ge, pts = 0; W.forEach((g, i) => { if (left >= g) { left -= g; pts += L.RATE.medal[i] || 0; } });
     return { rate: L.RATE, cost: L.marks().map(m => m.cost), weekly: pts };
   }, WEEKLY_GE);
   for (const kv of String(args.price || '').split(',').filter(Boolean)) {   // what-if prices (12.5)

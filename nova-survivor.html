@@ -297,7 +297,7 @@ h2.danger{color:#ff6b78;text-shadow:0 0 24px rgba(255,77,94,.35);}
 .hint{color:var(--faint);font-size:11.5px;line-height:1.4;text-align:center;letter-spacing:.01em;}
 .hint-keys{display:none;}
 @media (hover:hover) and (pointer:fine){ .hint-touch{display:none;} .hint-keys{display:inline;} }
-.version{font-family:var(--font-display);color:var(--faint);opacity:.7;font-size:10.5px;letter-spacing:.24em;text-align:center;flex:0 0 auto;}
+.version{font-family:var(--font-display);color:#aab5c8;font-size:10.5px;letter-spacing:.24em;text-align:center;flex:0 0 auto;}
 
 /* wave-skip selector */
 .wave-select{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 6px 6px 12px;border-radius:14px;}
@@ -747,8 +747,8 @@ h2 .go-sub{display:block;font-size:.46em;letter-spacing:.2em;color:var(--dim);fo
 .goal-item button.claimable{animation:claimPulse 1.4s ease-in-out infinite;}
 @keyframes claimPulse{0%,100%{transform:scale(1);}50%{transform:scale(1.05);}}
 .pbar{position:relative;height:13px;border-radius:5px;overflow:hidden;background:rgba(3,5,10,.6);border:1px solid var(--hair);}
-.pfill{position:absolute;top:0;bottom:0;left:0;border-radius:4px;background:linear-gradient(90deg,#2bb37c,var(--ok));transition:width .3s var(--ease);}
-.pfill::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.25),transparent 55%);}
+.pfill{position:absolute;top:0;bottom:0;left:0;border-radius:4px;background:linear-gradient(90deg,#115f43,#187a55);box-shadow:inset -2px 0 0 var(--ok);transition:width .3s var(--ease);}   /* dark enough for the white count over it, with a bright leading edge */
+.pfill::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.12),transparent 55%);}
 .pbar span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--font-display);
   font-size:10px;font-weight:700;letter-spacing:.06em;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.9);}
 
@@ -911,15 +911,28 @@ h2 .go-sub{display:block;font-size:.46em;letter-spacing:.2em;color:var(--dim);fo
 }
 /* loadout stat labels: fit half-width cards on narrow phones */
 @media (max-width:380px){ .stat-card .sc-meta span{letter-spacing:.06em;font-size:9.5px;} }
-/* phone landscape (browser build): compact single column, no showcase */
-@media (max-height:460px) and (orientation:landscape) and (max-width:899px){
-  #menu{justify-content:flex-start;gap:6px;padding-top:calc(var(--sat) + 6px);}
-  .menu-hero{display:none;}
-  .wm-nova{font-size:clamp(34px,9vh,48px);}
-  .logo .tag,.hint{display:none;}
-  .menu-btns .t-sub,.sb-sub{display:none;}
-  .btn.tile{min-height:46px;}
+/* phone landscape (browser build): logo and ship on the left, the panel on the right */
+@media (max-height:480px) and (orientation:landscape){
+  #menu{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,min(54%,480px));grid-template-rows:auto minmax(0,1fr) auto;
+    grid-template-areas:"top top" "stage panel" "ver panel";column-gap:14px;row-gap:4px;padding-top:calc(var(--sat) + 6px);padding-bottom:calc(var(--sab) + 6px);}
+  .menu-top{grid-area:top;}
+  .menu-stage{grid-area:stage;}
+  .menu-panel{grid-area:panel;align-self:start;margin:auto 0;width:100%;gap:6px;}
+  .menu-btns{gap:6px;}
+  .version{grid-area:ver;color:#e2e8f2;}           /* it sits on the planet's bright edge here */
+  .menu-hero{min-height:90px;}
+  .wm-nova{font-size:clamp(34px,11vh,48px);}
+  .logo .tag,.hint,.sb-sub{display:none;}
+  .menu-btns .t-sub{display:block;}
+  #playBtn{padding:11px 18px;}
+  .btn.tile{min-height:44px;padding-top:6px;padding-bottom:6px;}
   .btn.tile > .i{grid-row:1 / span 2;}
+  .t-label{font-size:13px;letter-spacing:.05em;}
+  #goalsBadge{top:4px;right:4px;min-width:16px;height:16px;padding:0 4px;font-size:10px;}   /* clear of the label on a narrow tile */
+  .btn.store-bar{padding-top:6px;padding-bottom:6px;}
+  .wave-banner{top:111px;}                         /* under the HUD chips, not over them */
+  .wave-banner .wb-main,.wave-banner.boss .wb-main,.wave-banner.ultra .wb-main{font-size:28px;}
+  .wave-banner .wb-sub{margin-top:6px;}
 }
 /* Phase-0 review fixes */
 .set-row[hidden]{display:none;}
@@ -1106,9 +1119,10 @@ h2 .go-sub{display:block;font-size:.46em;letter-spacing:.2em;color:var(--dim);fo
   font-family:var(--font-display);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;animation:none;}
 .shop-item .var-tgl button + button{border-left:1px solid var(--hair2);}
 .shop-item .var-tgl button.on{color:#2b1a03;background:linear-gradient(180deg,#ffd77a,#ff9a3c);}
-/* Hangar paints: a row of 32 px swatches under each owned ship */
+/* Hangar paints: the paint's name and a row of 32 px swatches under each owned ship (the swatches wrap as one) */
 #shipList .shop-item{flex-wrap:wrap;}
-.paint-row{flex:1 0 100%;display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding-top:2px;}
+.paint-row{flex:1 0 100%;display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;padding-top:2px;}
+.sw-set{display:flex;gap:6px;}
 .shop-item .paint-row button.sw{min-width:32px;width:32px;height:32px;padding:0;border-radius:50%;border:2px solid rgba(255,255,255,.18);
   background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.55),transparent 45%),var(--sw);box-shadow:inset 0 0 0 2px rgba(5,7,13,.55);
   display:inline-flex;align-items:center;justify-content:center;color:#fff;animation:none;}
@@ -1121,7 +1135,7 @@ h2 .go-sub{display:block;font-size:.46em;letter-spacing:.2em;color:var(--dim);fo
 .shop-item button.armed .sic{color:#2b1a03;}
 .shop-item button.armed{flex-wrap:wrap;row-gap:1px;padding-top:7px;padding-bottom:7px;width:min-content;}
 .shop-item button.armed small{flex:0 0 100%;display:block;font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;line-height:1.1;}
-.paint-row .pr-name{font-family:var(--font-display);font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin-left:2px;}
+.paint-row .pr-name{font-family:var(--font-display);font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);display:inline-flex;align-items:center;gap:6px;}
 /* codex: modules locked behind Board feats */
 .codex-mod.locked{color:var(--faint);background:rgba(255,255,255,.02);border:1px dashed var(--hair2);cursor:pointer;}
 .codex-lock{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:var(--faint);}
@@ -1281,7 +1295,7 @@ h2 .go-sub{display:block;font-size:.46em;letter-spacing:.2em;color:var(--dim);fo
 .bv-sheet > .btn.close{align-self:center;}
 @media (min-width:900px){
   #buildView{--content:min(900px,100%);}
-  .bv-sheet{max-height:720px;}
+  .bv-sheet{max-height:min(720px,calc(100vh - 44px));}
   .bv-tabs{display:none;}
   .bv-cols{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:repeat(2,440px);grid-template-rows:minmax(0,1fr);gap:20px;justify-content:center;}
   .bv-pane,.bv-pane.bv-off{display:flex;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-right:4px;}
@@ -1325,6 +1339,157 @@ button.set-row{font:inherit;color:inherit;}
 .p4c-card h2 span{white-space:nowrap;}
 .p4c-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;margin-top:4px;}
 .p4c-btns .btn{min-width:0;padding:13px 6px;font-size:13px;letter-spacing:.04em;}
+/* ===== PHASE 4 · B: the weekly challenge (4.3): five Missions tabs, the Weekly tab, the results block, Share ===== */
+.badge.dot{min-width:9px;width:9px;height:9px;padding:0;border-radius:50%;box-shadow:0 0 8px rgba(255,120,60,.6);}
+#goals .tabs .tab-badge.dot{min-width:8px;width:8px;height:8px;padding:0;}
+@media (max-width:480px){                          /* five tabs: every badge is a dot in its tab's corner (the number is on the tab's own rows) */
+  #goals .tabs .tab{position:relative;}
+  #goals .tabs .tab-badge,#goals .tabs .tab-badge.dot{position:absolute;top:4px;right:4px;min-width:8px;width:8px;height:8px;padding:0;margin:0;border-radius:50%;overflow:hidden;color:transparent;}
+}
+@media (max-width:400px){ #goals .tabs .tab{font-size:11.5px;letter-spacing:.02em;} }
+#goalsSub{display:flex;flex-wrap:wrap;line-height:1.35;max-height:1.35em;overflow:hidden;}   /* "· Board" wraps out of sight on a tile too narrow for it */
+.wb-sub.wk{letter-spacing:.08em;white-space:nowrap;}
+.wb-sub.wk::before,.wb-sub.wk::after{display:none;}
+@media (max-height:480px){                         /* a phone on its side: the four numbers of a run report in one row */
+  .go-card .go-stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;} .go-card .go-stats div{padding:8px 3px;gap:2px;}
+  .go-card .go-stats span{font-size:9px;letter-spacing:.06em;} .go-card .go-stats b{font-size:17px;gap:3px;} .go-card .go-stats b .sic{width:13px;height:13px;}
+}
+.wk-head{font-family:var(--font-display);font-size:14px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);text-align:center;}
+.wk-head b{color:var(--amber);}
+.wk-card{display:flex;flex-direction:column;gap:10px;padding:12px;border-radius:16px;border:1px solid rgba(255,154,60,.38);text-align:left;
+  background:linear-gradient(180deg,rgba(40,30,22,.9),rgba(12,13,18,.92));box-shadow:inset 0 1px 0 rgba(255,220,180,.10),0 10px 26px rgba(0,0,0,.3);}
+.wk-ship{display:flex;align-items:center;gap:12px;}
+.wk-ship .info{flex:1;min-width:0;}
+.wk-ship h4{font-family:var(--font-display);font-size:18px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.wk-ship p{font-size:12px;line-height:1.4;color:var(--dim);margin-top:2px;}
+.wk-ship p b{color:var(--txt);}
+.wk-ship p i{font-style:normal;color:#ff9aa4;}
+.wk-set{list-style:none;display:flex;flex-direction:column;gap:7px;}
+.wk-set li{display:flex;align-items:flex-start;gap:8px;font-size:13px;line-height:1.4;color:var(--dim);}
+.wk-set li .sic{margin-top:1px;}
+.wk-set li b{color:var(--txt);font-weight:700;}
+.wk-best{display:flex;align-items:center;gap:8px;padding-top:9px;border-top:1px solid var(--hair);font-size:12.5px;color:var(--dim);}
+.wk-best b{font-family:var(--font-display);font-size:20px;font-weight:700;letter-spacing:.02em;color:var(--txt);font-variant-numeric:tabular-nums;}
+.wk-best .btn{margin-left:auto;padding:8px 14px;min-height:36px;}
+.wk-card > .btn.big{width:100%;}
+.wk-card > .btn:disabled{opacity:.45;cursor:default;}
+.wk-md{font-style:normal;font-family:var(--font-display);font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--mc);}
+.bronze{--mc:#e09a66;} .silver{--mc:#cfd9e6;} .gold{--mc:#f5c451;} .platinum{--mc:#8fe9ff;}
+.wk-medals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;width:100%;}
+.wk-medal{display:flex;flex-direction:column;align-items:center;gap:1px;padding:8px 2px 7px;border-radius:12px;border:1px solid var(--hair);background:rgba(255,255,255,.025);min-width:0;}
+.wk-medal .sic{color:var(--faint);opacity:.55;}
+.wk-medal b{font-family:var(--font-display);font-size:12px;font-weight:700;letter-spacing:.04em;color:var(--dim);}
+.wk-medal small{font-size:11px;color:var(--faint);font-variant-numeric:tabular-nums;white-space:nowrap;}
+.wk-medal span{font-family:var(--font-display);font-size:12px;font-weight:700;color:var(--coin);display:inline-flex;align-items:center;gap:3px;white-space:nowrap;}
+.wk-medal span .sic{opacity:1;color:var(--coin);}
+.wk-medal.got{border-color:var(--mc);background:rgba(255,255,255,.05);}
+.wk-medal.got > .sic{color:var(--mc);opacity:1;}
+.wk-medal.got b{color:var(--mc);}
+.wk-note{text-align:center;}
+.wk-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:4px;min-height:36px;}
+.wk-bar h3{font-family:var(--font-display);font-size:12px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:var(--dim);}
+.wk-bar p{font-size:13px;color:var(--dim);}
+.wk-bar p b{font-family:var(--font-display);font-size:14.5px;letter-spacing:.06em;color:var(--txt);}
+.wk-bar .p35-link{font-size:13px;min-height:36px;padding:6px 2px;}
+.wk-small{font-size:12px;line-height:1.45;color:var(--dim);text-align:center;}
+.wk-in{width:100%;border-radius:10px;border:1px solid var(--hair2);background:rgba(3,5,10,.75);color:var(--txt);padding:11px 12px;
+  font:600 16px/1.3 var(--font-display);letter-spacing:.05em;user-select:text;-webkit-user-select:text;}   /* 16 px: iOS does not zoom in on focus */
+.wk-in::placeholder{color:var(--faint);opacity:.7;}
+.wk-list{list-style:none;display:flex;flex-direction:column;gap:5px;width:100%;}
+.wk-riv{display:flex;flex-wrap:wrap;align-items:stretch;border-radius:11px;border:1px solid var(--hair);background:rgba(255,255,255,.03);}
+.wk-riv.you{border-color:rgba(255,154,60,.45);background:rgba(255,154,60,.08);}
+.wk-riv-b{flex:1;min-width:0;display:flex;align-items:center;gap:9px;padding:0 0 0 12px;min-height:42px;background:none;border:0;cursor:pointer;text-align:left;}
+.wk-riv-b:disabled{cursor:default;opacity:1;}
+.wk-riv-b .n{flex:0 0 18px;font-family:var(--font-display);font-size:13px;font-weight:700;color:var(--faint);}
+.wk-riv-b .cs{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13.5px;font-weight:700;color:var(--txt);}
+.wk-riv-b b{font-family:var(--font-display);font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--txt);}
+.wk-x{flex:0 0 42px;background:none;border:0;color:var(--faint);font-size:19px;line-height:1;cursor:pointer;}
+.wk-riv-d{flex:1 1 100%;display:flex;flex-direction:column;gap:7px;padding:8px 12px 10px;border-top:1px solid var(--hair);font-size:12px;color:var(--dim);text-align:left;}
+.wk-riv-d .v-weapons{justify-content:flex-start;}
+.wk-past .wk-pw{font-size:12.5px;color:var(--dim);margin:8px 2px 5px;text-align:left;}
+.wk-past .wk-pw b{color:var(--txt);}
+.wk-past .wk-list + .wk-pw{margin-top:12px;}
+.wk-pause{font-family:var(--font-display);font-size:12.5px;font-weight:700;letter-spacing:.06em;color:var(--amber);text-align:center;}
+.wk-res{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;}
+.wk-score{display:flex;align-items:baseline;justify-content:center;gap:10px;flex-wrap:wrap;}
+.wk-score span{font-family:var(--font-display);font-size:11px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:var(--dim);}
+.wk-score b{font-family:var(--font-display);font-size:32px;font-weight:800;letter-spacing:.02em;line-height:1;color:var(--txt);font-variant-numeric:tabular-nums;}
+.wk-score i{font-style:normal;font-family:var(--font-display);font-size:13px;font-weight:700;letter-spacing:.06em;color:#ffd36a;}
+.wk-score small{font-size:12px;color:var(--dim);}
+.wk-won{font-size:14px;font-weight:700;color:var(--coin);display:inline-flex;align-items:center;gap:4px;}
+.modal-card .wk-res .btn.small{width:auto;min-height:36px;}
+.runlog-text.wk-out{height:74px;word-break:break-all;}
+
+/* the way out of a long sheet stays on screen (Upgrades is 9 to 11 screens long on a phone, and an iPhone has no back key) */
+.screen.overlay{scroll-padding-bottom:calc(var(--sab) + 76px);}
+.screen.overlay > .btn.close,.bv-sheet > .btn.close{position:sticky;bottom:-10px;z-index:6;color:var(--txt);border-color:var(--hair2);background:linear-gradient(180deg,#1a2335,#0f1624);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 16px 0 16px rgba(5,7,13,.98),0 -8px 24px 8px rgba(5,7,13,.78);}      /* negative: inside the sheet's 22 px padding */
+.settings-card > .btn.primary[data-close],.rs-card > .btn.primary[data-close]{position:sticky;bottom:-6px;z-index:6;flex:0 0 auto;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 16px 0 14px rgba(11,15,24,.98),0 -8px 20px 6px rgba(11,15,24,.8);}
+.settings-card,.rs-card{scroll-padding-bottom:72px;}
+@media (max-height:480px) and (orientation:landscape){
+  .screen.overlay > .btn.close,.bv-sheet > .btn.close{width:168px;min-height:44px;padding:9px 16px;bottom:-12px;box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 0 0 5px rgba(5,7,13,.72),0 4px 20px 6px rgba(5,7,13,.8);}
+  .settings-card > .btn.primary[data-close],.rs-card > .btn.primary[data-close]{min-height:44px;padding:9px 16px;}
+  /* pause: the build on the left, every button on the right */
+  .pause-card{display:grid;width:min(640px,100%);grid-template-columns:minmax(0,1.04fr) minmax(0,.5fr) minmax(0,.5fr);gap:8px 10px;padding:16px;align-items:stretch;}
+  .pause-card > .eyebrow{display:none;}
+  .pause-card > h2{grid-area:1/1;align-self:center;margin:0;font-size:28px;}
+  .pause-card > .pause-p2{grid-area:2/1/4/2;align-self:center;}
+  .pause-card > .pause-build{grid-area:4/1/6/2;align-self:center;}
+  .pause-card > .btn{width:auto;min-height:44px;padding:8px 12px;grid-column:2/4;}
+  .pause-card > #pauseStatsBtn{grid-area:3/2;} .pause-card > #pauseSettingsBtn{grid-area:3/3;} .pause-card > #pauseGoalsBtn{grid-row:4;}
+  .pause-card > #pauseStatsBtn,.pause-card > #pauseSettingsBtn{font-size:13.5px;padding:8px 5px;gap:7px;}
+  .pause-card > #quitBtn{font-size:13px;letter-spacing:.05em;padding:8px;}
+  .go-card > #claimBtn{position:sticky;bottom:-12px;z-index:6;}
+  /* the weekly's result: the run on the left, score and medals on the right */
+  .go-card.wk-two{display:grid;width:min(640px,100%);grid-template-columns:minmax(0,.86fr) minmax(0,1fr);gap:8px 16px;padding:16px;align-items:center;}
+  .go-card.wk-two > .eyebrow{display:none;} .go-card.wk-two > *{grid-column:1;margin:0;} .go-card.wk-two > #goWeek{grid-area:1/2/7/3;}
+  .go-card.wk-two .go-stats{grid-template-columns:1fr 1fr;} .go-card.wk-two .revive-left:empty{display:none;}
+}
+
+/* =====================================================================
+   PHASE 4 · B3 — Flight Log: Hangar panel, log sheet, HUD frames
+   ===================================================================== */
+#hangarBadge{position:absolute;top:8px;right:8px;margin:0;}
+.fl-panel{width:var(--content);display:flex;flex-direction:column;gap:9px;padding:12px 13px;border-radius:16px;border:1px solid rgba(95,227,255,.26);
+  background:linear-gradient(180deg,rgba(18,31,46,.9),rgba(10,14,23,.92));text-align:left;}
+.fl-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px;}
+.fl-top h3{font-family:var(--font-display);font-size:13px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);white-space:nowrap;}
+.fl-top b{font-family:var(--font-display);font-size:13px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--ice);white-space:nowrap;}
+.fl-panel .pbar{height:17px;}
+.fl-panel .pfill{background:linear-gradient(90deg,#0e5475,#16749e);box-shadow:inset -2px 0 0 var(--ice);}
+.fl-panel .pbar span{font-size:11px;}
+.fl-panel p{font-size:12.5px;line-height:1.45;color:var(--dim);min-width:0;}
+.fl-panel p b{color:var(--txt);font-weight:700;}
+.fl-panel p b.fl-new{color:var(--amber);}
+.fl-next{display:flex;align-items:center;justify-content:space-between;gap:12px;}
+.fl-next p span{display:block;font-size:12px;color:var(--faint);}
+.fl-next .btn{flex:0 0 auto;width:auto;padding:8px 14px;min-height:40px;}
+.fl-row.locked .fl-pv{opacity:.5;}
+.fl-row.locked .info{opacity:.75;}
+.fl-row.next{border-color:rgba(95,227,255,.4);}
+.fl-row.next .fl-pv,.fl-row.next .info{opacity:1;}
+.fl-row .info h4 .lvltag{color:#2b1a03;background:var(--amber);border-color:transparent;}
+.shop-item.fl-row button.off{color:var(--txt);background:rgba(255,255,255,.06);border-color:var(--hair2);box-shadow:none;}
+.fl-st{flex:0 0 auto;min-width:54px;text-align:center;font-family:var(--font-display);font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);}
+.fl-row.next .fl-st{color:var(--ice);}
+.fl-st.ok{color:var(--ok);}
+.shop-item .ic.fl-pv{color:var(--a);font-family:var(--font-display);font-size:19px;font-weight:800;}
+.fl-pv .sic{color:var(--a);}
+.fl-pv i{display:block;}
+.fl-pv.trail i{width:9px;height:32px;border-radius:50% 50% 50% 50%/18% 18% 82% 82%;background:linear-gradient(180deg,#fff,var(--a) 26%,var(--b) 68%,transparent);}
+.fl-pv.tint i{width:30px;height:6px;border-radius:3px;background:linear-gradient(90deg,transparent,var(--a) 55%,#fff);box-shadow:0 0 9px var(--a);}
+.fl-pv.frame i{width:34px;height:14px;border:2px solid transparent;border-radius:5px;background:linear-gradient(90deg,#ff4d5e 62%,#0a0e17 62%) padding-box,var(--fr) border-box;}
+.fl-pv.bg{overflow:hidden;background:radial-gradient(circle at 24% 128%,var(--a) 0 56%,transparent 58%),radial-gradient(circle at 78% 22%,rgba(255,255,255,.75) 0 1.5px,transparent 2.5px),linear-gradient(200deg,var(--b),#04060b);}
+
+/* the HUD frame: a 2 px line around both bars, 1 px of dark between it and the fill */
+.fr-brass{--fr:linear-gradient(180deg,#f8e0a4,#cf9d46 55%,#96692a);}
+.fr-circuit{--fr:repeating-linear-gradient(90deg,#6bffd6 0 7px,#1f9474 7px 24px);}
+.fr-holo{--fr:linear-gradient(90deg,#7df3ff,#b9a4ff 34%,#ff9ad8 66%,#ffe08a);}
+.hud-bars[class*="fr-"] .bar{height:21px;border:2px solid transparent;border-radius:8px;
+  background:linear-gradient(180deg,#05080f,#0c111b) padding-box,var(--fr) border-box;}
+.hud-bars[class*="fr-"] .bar.xp{height:15px;border-radius:7px;}
+.hud-bars[class*="fr-"] .bar .fill{top:1px;bottom:1px;left:1px;}
 
 </style>
 </head>
@@ -1402,8 +1567,8 @@ button.set-row{font:inherit;color:inherit;}
         <div class="menu-btns">
           <button id="playBtn" class="btn primary big"><span class="i" data-ico="play" data-size="20"></span> <span class="b-label">PLAY</span></button>
           <div class="menu-grid">
-            <button id="hangarBtn" class="btn tile"><span class="i" data-ico="rocket" data-size="20"></span><span class="t-label">Hangar</span><span id="shipTag" class="lvltag"></span></button>
-            <button id="goalsBtn" class="btn tile"><span class="i" data-ico="quests" data-size="20"></span><span class="t-label">Missions</span><span class="t-sub">Daily · Board</span><span id="goalsBadge" class="badge hidden"></span></button>
+            <button id="hangarBtn" class="btn tile"><span class="i" data-ico="rocket" data-size="20"></span><span class="t-label">Hangar</span><span id="shipTag" class="lvltag"></span><span id="hangarBadge" class="badge dot hidden" role="img" aria-label="New Flight Log reward"></span></button>
+            <button id="goalsBtn" class="btn tile"><span class="i" data-ico="quests" data-size="20"></span><span class="t-label">Missions</span><span class="t-sub" id="goalsSub">Daily · Board</span><span id="goalsBadge" class="badge hidden"></span></button>
             <button id="statsBtn" class="btn tile"><span class="i" data-ico="stats" data-size="20"></span><span class="t-label">Loadout</span><span class="t-sub">Stats · Records</span></button>
             <button id="metaBtn" class="btn tile"><span class="i" data-ico="upgrades" data-size="20"></span><span class="t-label">Upgrades</span><span class="t-sub">Permanent</span><span id="metaBadge" class="badge hidden">!</span></button>
           </div>
@@ -1411,7 +1576,7 @@ button.set-row{font:inherit;color:inherit;}
         </div>
         <p class="hint"><span class="hint-touch">Touch &amp; drag anywhere to steer</span><span class="hint-keys">WASD / arrow keys to steer</span> · weapons fire automatically</p>
       </div>
-      <p class="version">v2.3</p>
+      <p class="version">v2.4</p>
     </div>
 
     <!-- ===== Level-up card picker ===== -->
@@ -1445,6 +1610,7 @@ button.set-row{font:inherit;color:inherit;}
       <p class="eyebrow danger-eyebrow">Hull breach · run report</p>
       <h2 class="danger">YOU FELL</h2>
       <p id="goRung" class="go-rung hidden"></p>
+      <div id="goWeek" class="wk-res hidden"></div>
       <div class="go-stats">
         <div><span>Wave</span><b id="goWave">1</b></div>
         <div><span>Survived</span><b id="goTime">0:00</b></div>
@@ -1487,9 +1653,18 @@ button.set-row{font:inherit;color:inherit;}
           <span class="chip coin"><span class="i" data-ico="coin" data-size="15"></span><b id="coinBal3">0</b></span>
         </span>
       </div>
+      <section id="p4LogPanel" class="fl-panel hidden"></section>
       <p class="pane-sub">Each ship starts with its own weapon and flies differently.</p>
       <div id="shipList" class="shop-list"></div>
       <button class="btn close" data-close="hangar"><span class="i" data-ico="back" data-size="16"></span> Back</button>
+    </div>
+
+    <!-- ===== Flight Log (Phase 4 · B, 4.5) ===== -->
+    <div id="flightLog" class="screen overlay hidden">
+      <div class="shop-head"><h2><span class="i" data-ico="book"></span> Flight Log</h2></div>
+      <section id="flHead" class="fl-panel"></section>
+      <div id="flList" class="shop-list"></div>
+      <button class="btn close" data-close="flightLog"><span class="i" data-ico="back" data-size="16"></span> Back</button>
     </div>
 
     <!-- ===== Daily login reward ===== -->
@@ -1593,6 +1768,7 @@ button.set-row{font:inherit;color:inherit;}
       </div>
       <div class="tabs">
         <button class="tab active" data-tab="chal">Daily <span class="badge tab-badge hidden" id="tabBadgeChal"></span></button>
+        <button class="tab hidden" data-tab="week" id="weekTab">Weekly <span class="badge tab-badge dot hidden" id="tabBadgeWeek"></span></button>
         <button class="tab" data-tab="quest">Lifetime <span class="badge tab-badge hidden" id="tabBadgeQuest"></span></button>
         <button class="tab" data-tab="mastery">Mastery <span class="badge tab-badge hidden" id="tabBadgeMastery"></span></button>
         <button class="tab" data-tab="board">Board <span class="badge tab-badge hidden" id="tabBadgeBoard"></span></button>
@@ -1601,6 +1777,7 @@ button.set-row{font:inherit;color:inherit;}
         <p class="pane-sub"><span class="i" data-ico="refresh" data-size="14"></span> New set every day · resets in <b id="chalReset">…</b></p>
         <div id="chalList" class="goal-list"></div>
       </div>
+      <div id="weekPane" class="goal-pane hidden"></div>
       <div id="questPane" class="goal-pane hidden">
         <p class="pane-sub">Lifetime tracks — each unlocks step by step as you finish others, ending in an ability.</p>
         <div id="questList" class="goal-list"></div>
@@ -1726,7 +1903,7 @@ button.set-row{font:inherit;color:inherit;}
         <div class="set-row set-gfx" id="setGfxRow"><span class="set-txt"><b>Graphics quality</b><small id="setGfxNote">Adapts to your device</small></span><div class="gfx-seg" role="radiogroup" aria-label="Graphics quality"><button type="button" role="radio" data-gfx="auto">Auto</button><button type="button" role="radio" data-gfx="high">High</button><button type="button" role="radio" data-gfx="medium">Medium</button><button type="button" role="radio" data-gfx="low">Low</button></div></div>
         <button type="button" class="set-row set-link" id="setData"><span class="set-txt"><b>Data &amp; privacy</b><small>Transfer code, purchases, analytics</small></span><span class="set-chev" aria-hidden="true">&#x203A;</span></button>
       </div>
-      <p id="setAbout" class="set-about">NOVA SURVIVOR v2.3</p>
+      <p id="setAbout" class="set-about">NOVA SURVIVOR v2.4</p>
       <button class="btn primary" data-close="settings">Done</button>
       </div>
     </div>
@@ -2524,8 +2701,8 @@ function nozzle(P, x, y, r, hot) {
   P.part(circP(x, y, r * 1.25), { c: HULL.e, m: MAT.nozzle, h: { max: 0.30 } });
   P.part(circP(x, y, r), { c: '#2a1a12', m: MAT.dark });
   P.recess(circP(x, y, r * 0.86), 0.9);
-  P.hot(x, y, r * (hot || 1.9), NOVA.amber, NOVA.core, 1);
-  P.part(circP(x, y, r * 0.62), { e: NOVA.core });
+  P.hot(x, y, r * (hot || 1.9), NOZ_OVR || NOVA.amber, NOZ_OVR ? '#f6fbff' : NOVA.core, 1);
+  P.part(circP(x, y, r * 0.62), { e: NOZ_OVR ? '#f6fbff' : NOVA.core });
 }
 const runLight = (P, x, y, col, r) => P.hot(x, y, r || 0.045, col, '#f4fdff', 0.9);
 
@@ -2550,15 +2727,16 @@ function eye(P, x, y, rx, ry, hue, core, rot, hotA) {
 // Ship accents read accOr(default). withAcc(hex, fn) overrides the accent while fn bakes a painted key; paintKey(baseKey,
 // paintId, hex) lazily registers the DEFS / REC / cache entry '<baseKey>@<paintId>' cloned from the base def with its draw
 // wrapped. Painted keys are deferred keys: baked on first draw (or by prewarm / drawHero) and released like any ship.
-let ACC_OVR = null;
+// Phase 4 · B (4.5): noz = the nozzle colour of a Flight Log trail (then hex may be null: the ship's own accent).
+let ACC_OVR = null, NOZ_OVR = null;
 function accOr(hex) { return ACC_OVR || hex; }
 function withAcc(hex, fn) { const prev = ACC_OVR; ACC_OVR = hex; try { return fn(); } finally { ACC_OVR = prev; } }
-function paintKey(baseKey, paintId, hex) {
+function paintKey(baseKey, paintId, hex, noz) {
   const key = baseKey + '@' + paintId;
   if (REC[key]) return key;
   const base = DEFS[baseKey];
-  if (!base || !base.draw || !/^#[0-9a-f]{6}$/i.test(hex || '')) return baseKey;
-  const def = DEFS[key] = Object.assign({}, base, { draw: (P, S) => withAcc(hex, () => base.draw(P, S)) });
+  if (!base || !base.draw || !(noz && hex == null) && !/^#[0-9a-f]{6}$/i.test(hex || '')) return baseKey;
+  const def = DEFS[key] = Object.assign({}, base, { draw: (P, S) => { NOZ_OVR = noz || null; try { return withAcc(hex, () => base.draw(P, S)); } finally { NOZ_OVR = null; } } });
   DEFER[key] = 1;
   REC[key] = { key, def, S: 0, pad: 1, base: null, M: null, mask: null, shadowC: null, frames: null, sym: def.rot ? (def.rot.sym || 1) : 1 };
   Object.defineProperty(cache, key, { get: () => bakeKey(key).base, enumerable: true, configurable: true });
@@ -2693,7 +2871,7 @@ function drawSpecter(P) {
     // recessed exhaust slit (dim amber, stealth)
     const slit = polyP([m([0.08, 0.34]), m([0.22, 0.30]), m([0.24, 0.36]), m([0.10, 0.40])]);
     P.part(slit, { c: '#1a1210', m: MAT.dark }); P.recess(slit, 0.8);
-    P.glow(slit, '#ff8a2a', 0.9); P.hot(sx * 0.16, 0.37, 0.09, NOVA.amber, NOVA.core, 0.55);
+    P.glow(slit, NOZ_OVR || '#ff8a2a', 0.9); P.hot(sx * 0.16, 0.37, 0.09, NOZ_OVR || NOVA.amber, NOZ_OVR ? '#f6fbff' : NOVA.core, 0.55);
   }
   // faceted canopy
   P.facet([[0, -0.60], [0.075, -0.40], [0, -0.22]], [0.50, 0.50, 0.60], { c: '#0a2430', m: MAT.lens });
@@ -3277,8 +3455,12 @@ function castShadow(ctx, key, x, y, size, rot, alpha) {
 }
 
 // ---- thrust plumes at a ship's nozzles (additive amber flame; power 0..1, t seconds)
-let PLUME = null;
+// Phase 4 · B (4.5): setTrail(a, b) recolours every plume (a Flight Log trail; b: the tail of a two-tone one); no colours = amber.
+let PLUME = null, TRAIL = null;
+const hexRgb = (h) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+function setTrail(a, b) { const T = a ? [a, b || a] : null; if (JSON.stringify(T) === JSON.stringify(TRAIL)) return; TRAIL = T; if (PLUME) canvasBytes -= PLUME.width * PLUME.height * 4; PLUME = null; }
 function plumeCanvas() {
+  const A = TRAIL && hexRgb(TRAIL[0]), Z = TRAIL && hexRgb(TRAIL[1]);
   const W = 32, H = 96, c = newCanvas(W, H), g = c.getContext('2d'), img = g.createImageData(W, H), d = img.data;
   for (let y = 0; y < H; y++) {
     const v = y / (H - 1), wv = 0.22 + 0.78 * Math.pow(1 - v, 0.7), iv = Math.pow(1 - v, 1.6) * Math.min(1, v * 9 + 0.35);
@@ -3286,6 +3468,7 @@ function plumeCanvas() {
       const u = (x + 0.5 - W / 2) / (W / 2) / wv, a = Math.exp(-u * u * 3.2) * iv, hot = Math.exp(-u * u * 9) * Math.pow(1 - v, 5);
       const o = (y * W + x) * 4;
       d[o] = 255; d[o + 1] = Math.min(255, 120 + 125 * hot + 40 * (1 - v)); d[o + 2] = Math.min(255, 40 + 200 * hot); d[o + 3] = Math.min(255, a * 255);
+      if (A) for (let i = 0; i < 3; i++) { const k = Math.min(1, v * 1.5), c = A[i] + (Z[i] - A[i]) * k; d[o + i] = c + (255 - c) * 0.8 * hot; }
     }
   }
   g.putImageData(img, 0, 0); canvasBytes += W * H * 4;
@@ -3444,7 +3627,7 @@ function stats() {
 }
 const keys = () => Object.keys(cache);
 const isRotating = key => !!(REC[key] && REC[key].def.rot);
-window.Sprites = { draw, drawMask, drawShip, drawHero, shadow, castShadow, drawThrust, engines, prewarm, prewarmHero, release, paintKey, accOr, withAcc,
+window.Sprites = { draw, drawMask, drawShip, drawHero, shadow, castShadow, drawThrust, setTrail, engines, prewarm, prewarmHero, release, paintKey, accOr, withAcc,
                    keys, isRotating, stats, _cache: cache, _log: BAKE_LOG, _bakeStages: bakeStages, _REC: REC, _DEFS: DEFS, _HERO: HERO,
                    _buildMaps: buildMaps, _renderFrame: renderFrame, _bakeDims: bakeDims };
 })();
@@ -3460,6 +3643,7 @@ window.Sprites = { draw, drawMask, drawShip, drawHero, shadow, castShadow, drawT
    Space.sectorName(sector)   -> 'Ion Belt', 'Outer Rim II', ...
    Space.prewarm(sector)                            bake a sector in idle slices (no hitch later)
    Space.SECTORS                                    [{name, accent}] for the 6 themes
+   Space.setMenuTheme(id)                           menu backdrop: ''|ion|crimson|void|horizon (Phase 4 · B, cosmetic)
 
    Art direction: one world-fixed key light from the upper-left, low-contrast play field so
    ships, enemies and bullets pop, glow only on emissive things (stars, accretion, embers).
@@ -3700,12 +3884,24 @@ const PLANET = { light: [-0.8, -0.4, 0.44], axis: [0.3, -0.92, 0.25], tf: 3.0, b
 const MOON = { light: [-0.8, -0.4, 0.44], axis: [0, -1, 0], tf: 6, bands: 1.2, turb: 5, spots: 0.6,
   surf0: hex('#46423f'), surf1: hex('#857e77'), surf2: hex('#2e2b29'), atm: hex('#cfd8e6'), rim: hex('#f0f0f0'), night: [2, 2, 4], term: hex('#ffb07a'),
   atmA: 0.12, rimA: 0.25, termA: 0.0, halo: 0.04, haloA: 0.08 };
+// Phase 4 · B (4.5): Flight Log backdrops, the menu seen from another sector: nebula, planet and limb colours (limb: lit → fading).
+// Kept as dark as the home view: the menu's text sits on them (tools/bot/flightlog.js measures 4.5:1).
+const menuT = (neb, planet, limb, hole) => ({ neb: rgbs(neb), planet: rgbs(planet), limb, hole });
+const rgbs = (o) => { const r = {}; for (const k in o) r[k] = hex(o[k]); return r; };
+const MENU_THEMES = {
+  ion:     menuT({ top: '#04131c', bot: '#02070c', A: '#0d6076', B: '#1c4f9c', C: '#9ff2ff' }, { surf0: '#03161a', surf1: '#1c7f86', surf2: '#a4efe6', atm: '#3fe6ff', rim: '#d4fbff', term: '#6dffc4' }, ['225,255,252', '120,240,250', '60,215,235']),
+  crimson: menuT({ top: '#16060a', bot: '#080305', A: '#8c1b38', B: '#6c1f5e', C: '#ffa48c' }, { surf0: '#1a0608', surf1: '#8a302c', surf2: '#eda17c', atm: '#ff5f6e', rim: '#ffdcd0', term: '#ffb04a' }, ['255,236,226', '255,160,140', '255,96,110']),
+  void:    menuT({ top: '#0b0718', bot: '#04030a', A: '#4a259a', B: '#23206e', C: '#cfaaff' }, { surf0: '#0d0820', surf1: '#54368f', surf2: '#c3aaf0', atm: '#a77bff', rim: '#eadfff', term: '#ff7ad0' }, ['244,236,255', '196,165,255', '160,120,255']),
+  horizon: menuT({ top: '#0c0b0d', bot: '#050506', A: '#4a4038', B: '#38323e', C: '#f0dcb4' }, { surf0: '#0e0c0a', surf1: '#5c5146', surf2: '#d8c39c', atm: '#e8cf9a', rim: '#fff3d8', term: '#ffb060' }, ['255,248,230', '240,214,164', '220,180,120'], true),
+};
+let menuTheme = '';
+function setMenuTheme(id) { menuTheme = Object.prototype.hasOwnProperty.call(MENU_THEMES, id) ? id : ''; }   // '' = the home view; the new bake fades in
 
 // The menu bake runs as a time-sliced job (a few ms per frame) so neither boot nor a resize
 // ever produces a long main-thread task; until it lands we draw the previous bake stretched
 // (resize) or a plain ink fill (boot), then fade the new bake in.
-function menuJob(w, h, dpr) {
-  const L = menuLayout(w, h), Md = Math.round(26 * dpr);
+function menuJob(w, h, dpr, theme) {
+  const T = theme ? MENU_THEMES[theme] : null, L = menuLayout(w, h), Md = Math.round(26 * dpr);
   const cw = Math.round(w * dpr), ch = Math.round(h * dpr), bw = cw + 2 * Md, bh = ch + 2 * Md;
   const q = Math.min(0.4, Math.sqrt(36000 / ((bw / dpr) * (bh / dpr))));
   const lw = Math.ceil(bw / dpr * q), lh = Math.ceil(bh / dpr * q), asp = w / h;
@@ -3716,22 +3912,22 @@ function menuJob(w, h, dpr) {
     const low = sstep(0.6, 0.85, v) * 0.6;          // glow band behind the planet limb
     const calm = 1 - 0.55 * sstep(0.06, 0.22, v) * (1 - sstep(0.62, 0.8, v)) * (1 - 0.8 * edge);   // logo / hero-ship / button column
     return clamp(0.22 + 0.78 * Math.max(edge * 0.85, corner, low), 0, 1) * calm;
-  } }, MENU_NEB));
+  } }, MENU_NEB, T && T.neb));
   const pm = 22, top = Math.max(-pm, L.cy - L.R * 1.12), rx = -pm, ry = top, rw = w + 2 * pm, rh = h + pm - top;
-  const sph = sphereJob(L.cx, L.cy, L.R, rx, ry, rw, rh, Math.min(1, Math.sqrt(90000 / (rw * rh))), PLANET);
-  const out = { key: w + 'x' + h + '@' + dpr, w, h, dpr, L, Md, cw, ch, base: null, planet: null, plx: rx, ply: ry, ms: 0 };
+  const sph = sphereJob(L.cx, L.cy, L.R, rx, ry, rw, rh, Math.min(1, Math.sqrt(90000 / (rw * rh))), T ? Object.assign({}, PLANET, T.planet) : PLANET);
+  const out = { key: w + 'x' + h + '@' + dpr + theme, w, h, dpr, L, Md, cw, ch, base: null, planet: null, plx: rx, ply: ry, ms: 0 };
   const job = pipeline([
     (b) => neb.step(b),
     () => { out.base = mkC(bw, bh); upscale(out.base.getContext('2d'), neb.canvas, bw, bh); flush(out.base.getContext('2d')); return true; },
-    () => { menuBaseA(out.base.getContext('2d'), w, h, dpr, L, Md, cw, ch, bw, bh); return true; },
+    () => { menuBaseA(out.base.getContext('2d'), w, h, dpr, L, Md, cw, ch, bw, bh, T && T.hole); return true; },
     () => { menuBaseB(out.base.getContext('2d'), Md, cw, ch, bw, bh); return true; },
     (b) => sph.step(b),
-    () => { out.planet = menuPlanet(sph.canvas, w, h, dpr, L, rx, ry, rw, rh); return true; },
+    () => { out.planet = menuPlanet(sph.canvas, w, h, dpr, L, rx, ry, rw, rh, T ? T.limb : ['225,248,255', '160,220,255', '120,190,255']); return true; },
   ]);
   return { out, step(budget) { const d = job.step(budget); out.ms = job.ms; return d; } };
 }
 
-function menuBaseA(g, w, h, dpr, L, Md, cw, ch, bw, bh) {
+function menuBaseA(g, w, h, dpr, L, Md, cw, ch, bw, bh, hole) {
   // distant sun glare (justifies the upper-left key light), warm + a wider cool haze
   g.globalCompositeOperation = 'lighter';
   const sx = Md - 0.06 * cw, sy = Md - 0.05 * ch, sR = Math.max(cw, ch);
@@ -3741,6 +3937,7 @@ function menuBaseA(g, w, h, dpr, L, Md, cw, ch, bw, bh) {
   g.globalCompositeOperation = 'source-over';
   // dense deep-field stars (crisp, device px)
   bakeStars(g, 0, 0, bw, bh, Math.round(w * h / 520), dpr, 31, 0.55, null);
+  if (hole) { drawBlackHole(g, Md + (L.mx - L.mr) * dpr, Md + L.my * dpr, L.mr * 0.95 * dpr, dpr); flush(g); return; }   // Event Horizon has no moon
   // distant moon (lit like everything else)
   const mr = L.mr, pad = mr * 0.3;
   const mc = sphereCanvas(L.mx, L.my, mr, L.mx - mr - pad, L.my - mr - pad, 2 * (mr + pad), 2 * (mr + pad), Math.min(2, dpr), MOON);
@@ -3756,13 +3953,13 @@ function menuBaseB(g, Md, cw, ch, bw, bh) {
   flush(g);
 }
 
-function menuPlanet(lo, w, h, dpr, L, rx, ry, rw, rh) {
+function menuPlanet(lo, w, h, dpr, L, rx, ry, rw, rh, limb) {
   const pl = mkC(Math.round(rw * dpr), Math.round(rh * dpr)), pg = pl.getContext('2d');
   upscale(pg, lo, pl.width, pl.height);
   // crisp lit limb at device resolution (the shaded body is upscaled, the edge must not be)
   const cx = (L.cx - rx) * dpr, cy = (L.cy - ry) * dpr, R = L.R * dpr, lx = -0.8, ly = -0.4, ll = Math.sqrt(lx * lx + ly * ly);
   let gr = pg.createLinearGradient(cx + lx / ll * R, cy + ly / ll * R, cx - lx / ll * R * 0.2, cy - ly / ll * R * 0.2);
-  gr.addColorStop(0, 'rgba(225,248,255,0.95)'); gr.addColorStop(0.45, 'rgba(160,220,255,0.55)'); gr.addColorStop(0.75, 'rgba(120,190,255,0.12)'); gr.addColorStop(1, 'rgba(120,190,255,0)');
+  gr.addColorStop(0, 'rgba(' + limb[0] + ',0.95)'); gr.addColorStop(0.45, 'rgba(' + limb[1] + ',0.55)'); gr.addColorStop(0.75, 'rgba(' + limb[2] + ',0.12)'); gr.addColorStop(1, 'rgba(' + limb[2] + ',0)');
   pg.globalCompositeOperation = 'lighter'; pg.strokeStyle = gr;
   pg.globalAlpha = 0.8; pg.lineWidth = 0.9 * dpr; pg.beginPath(); pg.arc(cx, cy, R - 0.5 * dpr, 0, TAU); pg.stroke();
   pg.globalAlpha = 0.2; pg.lineWidth = 3 * dpr; pg.beginPath(); pg.arc(cx, cy, R - 1.6 * dpr, 0, TAU); pg.stroke();
@@ -3825,12 +4022,12 @@ function streakSprite(dpr) {
 
 function draw(ctx, w, h, t) {
   if (!(w > 0 && h > 0)) return;
-  const M = MENU, dpr = devRatio(ctx, w), key = w + 'x' + h + '@' + dpr;
+  const M = MENU, dpr = devRatio(ctx, w), key = w + 'x' + h + '@' + dpr + menuTheme;
   if (!M.firstSeen || t - M.lastSeen > 1) M.firstSeen = t;
   M.lastSeen = t; PLAY.wantW = w; PLAY.wantH = h; PLAY.wantD = dpr; maybeFreePlay(t);
   // size bookkeeping: stars/layout follow immediately, the heavy bake is debounced + time-sliced
   if (key !== M.reqKey) { M.reqKey = key; M.reqT = t; M.L = menuLayout(w, h); menuStars(M, w, h, dpr, M.L); }
-  if ((!M.bake || M.bake.key !== key) && (!M.job || M.job.out.key !== key) && (!M.bake || t - M.reqT > 0.25)) M.job = menuJob(w, h, dpr);
+  if ((!M.bake || M.bake.key !== key) && (!M.job || M.job.out.key !== key) && (!M.bake || t - M.reqT > 0.25)) M.job = menuJob(w, h, dpr, menuTheme);
   if (M.job && M.job.step(M.bake ? 5 : 9)) { M.old = M.bake; M.bake = M.job.out; M.job = null; M.fade0 = t; }
   const B = M.bake, fresh = B && B.key === key;
   const dt = clamp(t - M.lastT, 0, 0.05); M.lastT = t;
@@ -3842,6 +4039,7 @@ function draw(ctx, w, h, t) {
   ctx.imageSmoothingEnabled = true;
   const cw = ctx.canvas.width, ch = ctx.canvas.height;
   const fade = fresh ? clamp((t - M.fade0) / 0.6, 0, 1) : 1;
+  if (fresh && fade >= 1) M.old = null;
   // under-layer while a bake is missing / fading in: previous bake stretched, else plain ink
   const under = !fresh ? B : (fade < 1 ? M.old : null);
   if (!B || (fresh && fade < 1)) {
@@ -3891,6 +4089,7 @@ function draw(ctx, w, h, t) {
   // hero planet (nearest layer): pixel-snapped; stretched while a resize re-bake is pending
   if (B && B.planet) {
     if (fresh) {
+      if (fade < 1 && M.old && M.old.planet && M.old.w === w && M.old.h === h && M.old.dpr === dpr) ctx.drawImage(M.old.planet, Math.round((M.old.plx + clamp(offX(1), -20, 20)) * dpr), Math.round((M.old.ply + clamp(offY(1), -20, 20)) * dpr));   // another backdrop: the old planet stays under the new one
       ctx.globalAlpha = fade;
       ctx.drawImage(B.planet, Math.round((B.plx + clamp(offX(1), -20, 20)) * dpr), Math.round((B.ply + clamp(offY(1), -20, 20)) * dpr));
     } else {
@@ -4203,7 +4402,7 @@ function stats() {
     play: PLAY.cur ? { sector: PLAY.cur.s, fading: !!PLAY.prev } : null, sectors, pendingJobs: [...PLAY.jobs.keys()], memMB: +(mem * 4 / 1048576).toFixed(1) };
 }
 
-window.Space = { draw, drawPlay, sectorAccent, sectorName, prewarm, stats, SECTORS: THEMES.map(T => ({ name: T.name, accent: T.accent })) };
+window.Space = { draw, drawPlay, setMenuTheme, MENU_THEMES: Object.keys(MENU_THEMES), sectorAccent, sectorName, prewarm, stats, SECTORS: THEMES.map(T => ({ name: T.name, accent: T.accent })) };
 })();
 
 </script>
@@ -4543,7 +4742,7 @@ FX.update = function (dt) {
     if (p.vr) p.rot += p.vr * dt;
   }
 };
-FX.clear = function () { while (live.length) pool.push(live.pop()); thrLast = {}; thrAcc = {}; scorchQ.length = 0; expCount = 0; };
+FX.clear = function () { while (live.length) pool.push(live.pop()); thrLast = {}; thrAcc = {}; scorchQ.length = 0; expCount = kfxCount = 0; };
 FX.stats = function () { return { alive: live.length, cap: CAP, pooled: pool.length, textures: cache.size, autoDetail: +autoQ.toFixed(2), drawMsEma: +costEma.toFixed(2), frameMsEma: +frameEma.toFixed(1) }; };
 FX.setCap = function (n) { CAP = Math.max(200, n | 0); };
 
@@ -4557,7 +4756,7 @@ FX.draw = function (ctx, ox, oy, layer) {
       var fd = T0 - lastFrameT;
       if (fd > 0 && fd < 400) frameEma = frameEma ? frameEma * 0.93 + fd * 0.07 : fd;
     }
-    lastFrameT = T0; expCount = 0;
+    lastFrameT = T0; expCount = kfxCount = 0;
     if (FX.autoDetail) autoQ = frameEma > 24 ? Math.max(0.35, autoQ - 0.012) : frameEma < 19 ? Math.min(1, autoQ + 0.006) : autoQ;
     else autoQ = 1;
   }
@@ -4755,6 +4954,19 @@ FX.explosion = function (x, y, color, scale) {
     pGlow(x, y, texGlow(e), 40 * s, 70 * s, 1.1 + 0.2 * s, 0.35, 1, 0.05, true);
     pRing(x, y, entry('#ffffff'), 10 * s, 150 * s, 0.7, 2 * Math.sqrt(s), 0.5, 0.18, false);
   }
+};
+// Phase 4 · B (4.5): Flight Log kill effects: a small flourish on top of the explosion, at most 6 particles, at most 5 a frame
+var KFX_MAX = 5, kfxCount = 0;
+var KFX = {
+  sparks: function (x, y, s) { var e = entry('#ffd76a'), a = Math.random() * TAU; for (var i = 0; i < 6; i++) { var b = a + i * TAU / 6, p = pStar(x + Math.cos(b) * 10 * s, y + Math.sin(b) * 10 * s, e, (i & 1 ? 9 : 13) * s, i & 1 ? 0.5 : 0.62, 0, 0.04, false, false); if (p) { vel(p, b, 125 * s); p.drag = 2.4; } } },
+  rings:  function (x, y, s) { var e = entry('#8fe9ff'); pRing(x, y, e, 6 * s, 38 * s, 0.34, 1.8, 0.75, 0.02, false); pRing(x, y, e, 4 * s, 24 * s, 0.34, 1.4, 0.6, 0.11, false); },
+  shards: function (x, y, s) { var e = entry('#a98bff'), a = Math.random() * TAU; for (var i = 0; i < 5; i++) { var b = a + i * TAU / 5; pSpark(x + Math.cos(b) * 12 * s, y + Math.sin(b) * 12 * s, e, b, 190 * s, 0.5, 5.5 * s, 0.15, 1.4, 0.05); } },
+  halo:   function (x, y, s) { var e = entry('#ffd98a'); pGlow(x, y, texGlow(e), 16 * s, 26 * s, 0.4, 0.3, 0, 0, false); pRing(x, y, e, 20 * s, 23 * s, 0.46, 2.4, 0.85, 0, false); pStar(x, y, entry('#ffffff'), 13 * s, 0.3, 0, 0.04, false, false); }
+};
+FX.KILL_KINDS = Object.keys(KFX);
+FX.killFx = function (kind, x, y, scale) {
+  if (++kfxCount > KFX_MAX || !Object.prototype.hasOwnProperty.call(KFX, kind)) return;
+  KFX[kind](x, y, scale > 0 ? Math.min(2.2, scale) : 1, quality());
 };
 FX.hit = function (x, y, color, angle) {
   var e = entry(color || '#ffffff'), q = quality(), n = Math.max(1, cnt(4, q)), ang = angle == null ? Math.random() * TAU : angle;
@@ -5721,14 +5933,15 @@ const G = {
 // Derived starting stats from all permanent sources (meta + premium + relics + ship).
 // Shared by newPlayer() and the Loadout/Stats screen so they never drift apart.
 // loot-crate relics are "premium equipment" — only deployed while the player leaves them switched on
-function coinDoublerActive() { return !!(save.p2w && save.p2w.coinDoubler) && save.useCoinDoubler !== false; }
-function relicsActive() { return save.useMeta !== false && save.useRelics !== false && Object.values(save.relics).some(v => v > 0); }   // Phase 3: meta off = relics off
+function coinDoublerActive() { return !!(save.p2w && save.p2w.coinDoubler) && save.useCoinDoubler !== false && !p4Lent(); }   // Phase 4 · B: off in a weekly run
+function relicsActive() { return !p4Lent() && save.useMeta !== false && save.useRelics !== false && Object.values(save.relics).some(v => v > 0); }   // Phase 3: meta off = relics off
 function baseStats() {
   // Phase 3 meta toggle (save.useMeta false = a PURE run): every coin track and every relic reads 0; the ship stays
-  const pure = save.useMeta === false, m = pure ? { might:0, vitality:0, swift:0, greed:0, magnet:0, haste:0 } : save.meta, p = save.p2w;
-  const r = (pure || save.useRelics === false) ? { dmg:0, hp:0, speed:0, firerate:0, magnet:0, xp:0, crit:0 } : save.relics;
+  const wk = p4Lent();                           // Phase 4 · B: a weekly run lends its ship and coin tracks; no relics
+  const pure = !wk && save.useMeta === false, m = wk ? wk.meta : pure ? { might:0, vitality:0, swift:0, greed:0, magnet:0, haste:0 } : save.meta, p = save.p2w;
+  const r = (wk || pure || save.useRelics === false) ? { dmg:0, hp:0, speed:0, firerate:0, magnet:0, xp:0, crit:0 } : save.relics;
   // v2 store pivot: Mega Damage, VIP, Guardian Angel and Starting Arsenal are retired and never apply (refunded on migration)
-  const sh = SHIPS[save.ship] || SHIPS.vanguard, mod = sh.mods;
+  const sh = SHIPS[p4RunShip()] || SHIPS.vanguard, mod = sh.mods;
   return {
     maxHp:        (100 + m.vitality*10 + r.hp*8) * (1 + (mod.hp||0)),
     moveSpeed:    (200 + m.swift*7 + r.speed*4) * (1 + (mod.speed||0)),
@@ -5748,7 +5961,7 @@ function baseStats() {
 function newPlayer() {
   const s = baseStats();
   const player = {
-    x:0, y:0, r:18, face:0, moving:false, sprite: p3bShipSprite(save.ship),   // Phase 3 · B: the equipped paint (base when none)
+    x:0, y:0, r:18, face:0, moving:false, sprite: p3bShipSprite(p4RunShip()),   // Phase 3 · B: the equipped paint (base when none)
     maxHp: s.maxHp, regen: s.regen,
     moveSpeed: s.moveSpeed, damageMult: s.damageMult, fireRateMult: s.fireRateMult,
     pickupRange: s.pickupRange, coinMult: s.coinMult, xpMult: s.xpMult,
@@ -5840,7 +6053,7 @@ const isBossWave = (w) => w % BOSS_EVERY === 0;
 const sectorOf = (w) => Math.floor((Math.max(1, w) - 1) / BOSS_EVERY);
 const waveInSector = (w) => (Math.max(1, w) - 1) % BOSS_EVERY;
 const isBreather = (w) => w > BOSS_EVERY && waveInSector(w) === 0;
-const waveDuration = (w) => isBreather(w) ? BREATHER_TIME : WAVE_TIME;
+const waveDuration = (w) => (isBreather(w) ? BREATHER_TIME : WAVE_TIME) * LPk().waveTimeK;   // Phase 4 · B: the weekly twist Blitz
 const SECTOR_NAMES = ['Outer Rim', 'Ion Belt', 'Crimson Expanse', 'Void Reach', 'Solar Forge', 'Event Horizon'];
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 function sectorName(s) {
@@ -5857,7 +6070,7 @@ function updateWaves(dt) {
 }
 // per-wave XP history (save.lifeStats.xpWS = sum, xpWN = count; index = wave-1, waves 1-200) — feeds wave-skip
 function recordWaveXp(w) {
-  const L = save.lifeStats; if (!L) return;
+  const L = save.lifeStats; if (!L || G.wk) return;   // Phase 4 · B: a weekly run's lent loadout says nothing about the player's own XP
   if (!Array.isArray(L.xpWS) || !Array.isArray(L.xpWN)) { L.xpWS = []; L.xpWN = []; }
   const d = Math.max(0, (G.runXp || 0) - (G.xpMark || 0)); G.xpMark = G.runXp || 0;
   if (w < 1 || w > 200 || !isFinite(d)) return;
@@ -5899,7 +6112,7 @@ function announceWave(w, boss, intro) {
     const ultra = boss && isUltraWave(w);
     el.className = 'wave-banner' + (boss ? ' boss' : '') + (ultra ? ' ultra' : '') + (k === 0 || intro ? ' sector-intro' : '');
     el.innerHTML = '<span class="wb-main">' + (boss ? ico('boss', 20) + ' ' : '') + 'WAVE ' + w + expBannerSuffix(w, boss, ultra) + '</span>'
-                 + '<span class="wb-sub">SECTOR ' + (s + 1) + ' · ' + name.toUpperCase() + '</span>';
+                 + '<span class="wb-sub' + (intro && G.wk ? ' wk' : '') + '">' + (intro && G.wk ? p4WkTitle().toUpperCase() : 'SECTOR ' + (s + 1) + ' · ' + name.toUpperCase()) + '</span>';   // Phase 4 · B: a weekly run opens with its rules
     fitBanner(el);
     el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');  // restart anim
   }
@@ -6073,8 +6286,9 @@ function coinValue(w) { return lootMult(w); }
 const COIN_YIELD = 0.34;
 function xpValue(w)   { return Math.max(1.4 - 0.045 * (w - 1), Math.min(TUNE.xpCap, 1 + TUNE.xpW * Math.max(0, w - TUNE.xpW0))); }
 // kept for compatibility (NOVA handle, tests): stats depend on the wave only — no run history
-function difficultyScale(w) { return hpMult(w) * LPk().hpK; }   // Phase 3: × the run's frozen rung / mutator offset (G.lp)
-function dmgScale(w) { return dmgMult(w) * LPk().dmgK; }
+function p4Late(w) { const s = LPk().lateStep; return s > 0 && w > 20 ? 1 + s * (w - 20) : 1; }   // Phase 4 · B: weekly runs only (P4_WK_LATE); 1 in every other run
+function difficultyScale(w) { return hpMult(w) * LPk().hpK * p4Late(w); }   // Phase 3: × the run's frozen rung / mutator offset (G.lp)
+function dmgScale(w) { return dmgMult(w) * LPk().dmgK * p4Late(w); }
 
 // ELITE AFFIXES — from sector 3, one new affix per sector (announced), chance grows per sector.
 const AFFIXES = [
@@ -6586,6 +6800,7 @@ function killEnemy(e) {
       dmg: E_DEF.bomber.dmg * TUNE.eliteDmg * 1.8 * dmgScale(G.wave), src:e });
   }
   FX.explosion(e.x, e.y, e.color, e.ultra ? 4 : e.boss ? 2.6 : e.elite ? 1.6 : (e.type === 'swarm' || e.isChild) ? 0.6 : 1);
+  if (P4C.kfx && !SET.reducedFx) FX.killFx(P4C.kfx, e.x, e.y, e.boss ? 2.2 : e.elite ? 1.5 : (e.type === 'swarm' || e.isChild) ? 0.7 : 1);   // Phase 4 · B: the Flight Log's kill effect
   if (e.boss) {
     G.bossesAlive = Math.max(0, G.bossesAlive - 1); G.bossesKilled++; G.shake = 12;
     G.p2BossX = e.x; G.p2BossY = e.y;                                 // Phase 2: the sector cache drops at the last boss's death point
@@ -6613,18 +6828,18 @@ function nearestEnemy(x, y, maxR=Infinity) {
   return best;
 }
 function fireBullet(x, y, ang, def, dmgBase, extra={}) {
-  const { dmg, crit } = rollDamage(dmgBase);
+  const { dmg, crit } = rollDamage(dmgBase), col = extra.color || def.color;
   const sp = def.speed * (extra.speedMul||1);
   const mt = muzzleT[def.name];
   if (mt == null || G.time - mt > 0.07 || G.time < mt) {
     muzzleT[def.name] = G.time;
     const mo = G.player ? G.player.r * 1.05 : 14;
-    FX.muzzle(x + Math.cos(ang)*mo, y + Math.sin(ang)*mo, ang, extra.emoji ? '#ff9a3c' : def.color);
+    FX.muzzle(x + Math.cos(ang)*mo, y + Math.sin(ang)*mo, ang, extra.emoji ? '#ff9a3c' : col);
   }
   G.bullets.push({
     x, y, vx:Math.cos(ang)*sp, vy:Math.sin(ang)*sp,
     dmg, crit, r: extra.r||6, pierce: extra.pierce||0, life: extra.life||1.6,
-    color: def.color, homing: extra.homing||false, emoji: extra.emoji,
+    color: col, homing: extra.homing||false, emoji: extra.emoji,
     blast: extra.blast||0, kb: (def.kb != null ? def.kb : 1), twirl: extra.twirl || 0, spin: extra.spin || 0,
     src: DSRC,
   });
@@ -6673,7 +6888,7 @@ function fireWeapon(w, def, p) {
         const off = (i - (count-1)/2) * step;
         // evolved: lances pierce everything and fly faster
         fireBullet(p.x, p.y, aim+off, def, ndmg,
-          { pierce: w.evolved ? 999 : Math.floor((lvl-1)/3), r: w.evolved?8:6, life: firingRange(p)/def.speed, speedMul: w.evolved?1.3:1 });
+          { pierce: w.evolved ? 999 : Math.floor((lvl-1)/3), r: w.evolved?8:6, life: firingRange(p)/def.speed, speedMul: w.evolved?1.3:1, color: P4C.tint });
       }
       SFX.shoot(); break;
     }
@@ -7147,7 +7362,7 @@ function update(dt) {
       let nx = 0, ny = 0.42;
       if (en.length) { nx = 0; ny = 0; for (const n of en) { nx += n.x; ny += n.y; } nx /= en.length; ny /= en.length; }
       const c = Math.cos(rot), sn = Math.sin(rot), lx = nx*sz, ly = ny*sz;
-      FX.thruster(p.x + lx*c - ly*sn, p.y + lx*sn + ly*c, p.face + Math.PI, '#ff9a3c', 0.8);
+      FX.thruster(p.x + lx*c - ly*sn, p.y + lx*sn + ly*c, p.face + Math.PI, P4C.trail ? P4C.trail[(Math.random() * P4C.trail.length) | 0] : '#ff9a3c', 0.8);
     } }
 
   // regen + invuln + ultimate timers
@@ -7766,7 +7981,7 @@ function refreshWallet() {
 
 function nextStartWave() { return save.skipOn === false ? 1 : allowedStartWaves().filter(w => w <= (save.startWave || 1)).pop() || 1; }   // sector starts only (1.3)
 function startRun() {
-  const startWave = nextStartWave();
+  const startWave = p4WkArm() ? 1 : nextStartWave();   // Phase 4 · B: a weekly run starts at Wave 1 (p4WkArm clears the last one's loan)
   Object.assign(G, {
     state:'play', enemies:[], bullets:[], ebullets:[], gems:[], coins:[], parts:[], texts:[], orbs:[], beams:[], hazards:[],
     time:0, kills:0, dmgBy:{}, killBy:{}, runCoins:0, runXp:0, runWaves:0, spawnT:0, threat:3, nextType:null, sector:0, relocT:0, xpMark:0,
@@ -7832,8 +8047,8 @@ function finalizeRun() {                         // → the "rewards ready" toas
   const earned = Math.round(G.runCoins);
   save.coins += earned;
   save.pendingRun = null;                        // the victory-screen safety bank is now superseded
-  if (G.time > save.best.time) save.best.time = G.time;
-  if (G.kills > save.best.kills) save.best.kills = G.kills;
+  if (!G.wk && G.time > save.best.time) save.best.time = G.time;      // Phase 4 · B: a weekly run sets no personal record
+  if (!G.wk && G.kills > save.best.kills) save.best.kills = G.kills;
   G.outcome = expOutcome();                      // extracted / endless / fell / surrender (1.1)
   commitRun(earned);
   rlFinish(earned);
@@ -7891,7 +8106,7 @@ function cardPool(p) {
   }
   // stats (amplifiers and Lethal Focus included) — only offered until their natural cap, and when eligible
   for (const s of STAT_UPS) {
-    if ((p.statLvl[s.key]||0) < s.max && (!s.req || s.req(p)) && (!s.gated || isUnlocked('card', s.key)) && !B.has('st.' + s.key) && (typeof p35bPassOk !== 'function' || p35bPassOk(p, s.key))) pool.push({ kind:'stat', key:s.key, weight: s.weight || 2 });
+    if ((p.statLvl[s.key]||0) < s.max && (!s.req || s.req(p)) && p4CardOk(s) && !B.has('st.' + s.key) && (typeof p35bPassOk !== 'function' || p35bPassOk(p, s.key))) pool.push({ kind:'stat', key:s.key, weight: s.weight || 2 });
   }
   // OVERCHARGE — unlocked once ANY gun (Blaster, Scatter, Swarm) is fully upgraded; multiplies projectiles 1 → 2.5
   if (p.projMult < 2.5 && !B.has('oc') && p.weapons.some(w => GUN_KEYS.includes(w.key) && w.level >= WEAPONS[w.key].max))
@@ -7927,7 +8142,8 @@ function rollCards(exclude) {
   return chosen;
 }
 // a hand for this level-up: the locked card (if any) keeps slot 1 through rerolls
-function p2DealHand() {
+function p2DealHand() { return p4Deal(p2DealHand0); }   // Phase 4 · B: seeded in a weekly run
+function p2DealHand0() {
   const lk = G.lockShown;
   if (!lk) return typeof p35bHand === 'function' ? p35bHand(rollCards(), null) : rollCards();   // Phase 3.5 · C1: Tune from w31
   const hand = rollCards(new Set([cardId(lk)]));
@@ -7985,7 +8201,7 @@ function applyCardEffect(c) {
   }
   else if (c.kind === 'evolve') {
     getW(p, c.key).evolved = true;
-    if (!save.mastery.evolved.includes(c.key)) save.mastery.evolved.push(c.key);
+    if (!G.wk && !save.mastery.evolved.includes(c.key)) save.mastery.evolved.push(c.key);   // Phase 4 · B: no mastery from a weekly run
   }
   else if (c.kind === 'wlvl') { const w = getW(p, c.key); w.level++; if (w.level >= WEAPONS[c.key].max) p2NoteMaxed(c.key); }
   else if (c.kind === 'overcharge') p.projMult = Math.min(2.5, p.projMult + 0.3);
@@ -8265,7 +8481,7 @@ function shipModChips(mods) {
   return `<div class="ship-tags">${chips.join('')}</div>`;
 }
 function renderHangar() {
-  refreshWallet();
+  refreshWallet(); p4LogPanel();
   const list = $('shipList'); list.innerHTML = '';
   for (const key in SHIPS) {
     const d = SHIPS[key], owned = save.ships.includes(key), sel = save.ship === key;
@@ -8390,7 +8606,7 @@ function renderStats(mode='base') {
   ).join('');
 
   const comps = [];
-  const sh = SHIPS[save.ship] || SHIPS.vanguard;
+  const sh = SHIPS[p4RunShip()] || SHIPS.vanguard;   // Phase 4 · B: a weekly run's lent ship
   comps.push(['rocket', 'Ship · '+sh.name, WEAPONS[sh.weapon].name, 'p2w']);
   if (live) {
     for (const w of pl.weapons) {
@@ -8576,14 +8792,14 @@ function closeGachaResult() {
 // ---- REVIVES are capped per run (0.11): Phase 3.5 removes the paid gem revive; the ad revive (1 per run) stays,
 // and the Ad-Free Pass makes it a free tap
 const REVIVE_CAP = { ad:1 };
-function adRevivesLeft()  { return G.adRevived ? 0 : REVIVE_CAP.ad; }
+function adRevivesLeft()  { return G.adRevived || p4Lent() ? 0 : REVIVE_CAP.ad; }   // Phase 4 · B: none in a weekly run
 function renderReviveButtons() {
   const noAds = !!(save.adFree || save.supporter);
   const al = adRevivesLeft();
   const ab = $('adReviveBtn');
   if (ab) { ab.style.display = al > 0 ? 'flex' : 'none'; const c = ab.querySelector('.cost'); if (c) c.textContent = noAds ? 'FREE' : 'AD'; }
   const left = $('reviveLeft');
-  if (left) left.innerHTML = al > 0 ? `Revives left this run: <b>${al}</b> ${noAds ? 'free' : 'ad'}` : 'No revives left this run';
+  if (left) left.innerHTML = al > 0 ? `Revives left this run: <b>${al}</b> ${noAds ? 'free' : 'ad'}` : p4Lent() ? '' : 'No revives left this run';   // Phase 4 · B: the Weekly tab says that there is none
 }
 
 // ---- CLEAN RUNS (0.14, decision #15) — the ONE place that decides it.
@@ -8761,16 +8977,16 @@ const questProgressVal = (f) => save.questProg[f.id] || 0;
 // plain data, commitSummary() writes it into the save. Collect does both at once (commitRun); expVictory keeps the
 // summary in pendingRun and the next boot commits it if the app died before Collect (expBankPending).
 function runSummary(earned, outcome) {
-  const p = G.player, ship = save.ship || 'vanguard', q = {}, dv = {};
+  const p = G.player, ship = p4RunShip(), q = {}, dv = {}, wk = G.wk ? G.wk.id : undefined;   // wk: a weekly run (Phase 4 · B)
   for (const f of QUEST_FIELDS) q[f.id] = questRunContribution(f, earned);
   for (const c of CHAL_POOL) dv[c.stat] = runValue(c.stat);
   return {
     earned, kills: G.kills, bosses: G.bossesKilled, xp: G.runXp || 0, waves: G.runWaves || 0, time: G.time,
-    level: p.level, weapons: p.weapons.length, bestWave: G.bestWave, ship, qual: runQualifies() ? 1 : 0, q, dv, day: todayStr(),
+    level: p.level, weapons: p.weapons.length, bestWave: G.bestWave, ship, qual: runQualifies() ? 1 : 0, q, dv, day: todayStr(), wk,
     // battle log: newest first, flags whether premium loot-crate gear was deployed / wave was skipped
     log: { wave:G.bestWave, time:Math.floor(G.time), kills:G.kills, coins:earned,
            premium:!!G.premiumUsed, skipped:!!G.skippedStart, ship, cy:1,   // cy: coins already at COIN_YIELD
-           out:outcome||'fell', cleared:G.cleared?1:0, r:G.rung|0, m:G.mut||null, pu:G.pure?1:0 },   // 1.1 outcome · Phase 3 rung / mutator / pure
+           out:outcome||'fell', cleared:G.cleared?1:0, r:G.rung|0, m:G.mut||null, pu:G.pure?1:0, wk },   // 1.1 outcome · Phase 3 rung / mutator / pure
   };
 }
 function commitSummary(S) {
@@ -8781,21 +8997,25 @@ function commitSummary(S) {
   L.runs       += 1;
   L.totalXp     = (L.totalXp||0) + (S.xp||0);
   L.wavesPlayed = (L.wavesPlayed||0) + (S.waves||0);
-  L.bestTime    = Math.max(L.bestTime,  Math.floor(S.time));
-  L.bestLevel   = Math.max(L.bestLevel, S.level);
-  L.bestWeapons = Math.max(L.bestWeapons||1, S.weapons);
-  L.bestWave    = Math.max(L.bestWave||0, S.bestWave);
-  L.bestRunWaves = Math.max(L.bestRunWaves||0, S.waves||0);   // most waves actually played in one run
-  if (S.bestWave > (save.maxWave||1)) save.maxWave = S.bestWave;   // unlocks wave-skip tiers
+  if (!S.wk) {                                   // Phase 4 · B: a weekly run (lent loadout) sets no record, opens no skip tier and counts for no ship
+    L.bestTime    = Math.max(L.bestTime,  Math.floor(S.time));
+    L.bestLevel   = Math.max(L.bestLevel, S.level);
+    L.bestWeapons = Math.max(L.bestWeapons||1, S.weapons);
+    L.bestWave    = Math.max(L.bestWave||0, S.bestWave);
+    L.bestRunWaves = Math.max(L.bestRunWaves||0, S.waves||0);   // most waves actually played in one run
+    if (S.bestWave > (save.maxWave||1)) save.maxWave = S.bestWave;   // unlocks wave-skip tiers
+  }
   save.battleLog = save.battleLog || [];
   save.battleLog.unshift(Object.assign({}, S.log));
   if (save.battleLog.length > 20) save.battleLog.length = 20;
   // per-ship piloting stats (drives the hangar Mastery challenges)
   const ship = S.ship || 'vanguard', mk = save.mastery;
-  mk.shipKills[ship]     = (mk.shipKills[ship]||0) + S.kills;
-  mk.shipRuns[ship]      = (mk.shipRuns[ship]||0) + (S.qual ? 1 : 0);
-  mk.shipBestTime[ship]  = Math.max(mk.shipBestTime[ship]||0,  Math.floor(S.time));
-  mk.shipBestLevel[ship] = Math.max(mk.shipBestLevel[ship]||0, S.level);
+  if (!S.wk) {
+    mk.shipKills[ship]     = (mk.shipKills[ship]||0) + S.kills;
+    mk.shipRuns[ship]      = (mk.shipRuns[ship]||0) + (S.qual ? 1 : 0);
+    mk.shipBestTime[ship]  = Math.max(mk.shipBestTime[ship]||0,  Math.floor(S.time));
+    mk.shipBestLevel[ship] = Math.max(mk.shipBestLevel[ship]||0, S.level);
+  }
   // quests: accumulate ONLY for unlocked, not-yet-finished tracks (counts from unlock onward)
   const total = totalQuestsClaimed();
   for (const f of QUEST_FIELDS) {
@@ -8828,6 +9048,8 @@ function updateBadges() {
     const el = $(id); if (!el) continue;
     if (n > 0) { el.textContent = n; el.classList.remove('hidden'); } else el.classList.add('hidden');
   }
+  p4WkBadges(n);                                 // Phase 4 · B: the Weekly tab, its dot, the Missions tile
+  p4LogDot();                                    // the Hangar tile's dot: a new Flight Log reward
 }
 function updateTabBadges() {
   ensureDaily();
@@ -8839,6 +9061,7 @@ function updateTabBadges() {
   const set = (id,n) => { const el=$(id); if(!el) return; if(n>0){el.textContent=n; el.classList.remove('hidden');} else el.classList.add('hidden'); };
   set('tabBadgeChal', daily); set('tabBadgeQuest', lifetime); set('tabBadgeMastery', mastery);
   let board = 0; try { board = p3bClaimable(); } catch (_) {} set('tabBadgeBoard', board);   // Phase 3 · B
+  p4WkBadges(claimableCount());                  // Phase 4 · B
 }
 function claimChallenge(i) {
   const c = save.daily.chals[i];
@@ -8950,14 +9173,16 @@ function switchGoalTab(tab) {
   $('questPane').classList.toggle('hidden', tab!=='quest');
   $('masteryPane').classList.toggle('hidden', tab!=='mastery');
   const bp = $('boardPane'); if (bp) bp.classList.toggle('hidden', tab!=='board');   // Phase 3 · B
+  const wp = $('weekPane'); if (wp) wp.classList.toggle('hidden', tab!=='week');     // Phase 4 · B
   if (tab === 'board') renderBoard();
+  if (tab === 'week') p4WkTab();
 }
 
 // ================================================================== PHASE 0 · TRUST + MEASURING (roadmap 0.1-0.6)
 // Settings, record-scaled daily targets + local-clock migration, qualifying runs, time-based drag
 // and the local run log. Hooks elsewhere: update() → dragUpdate/rlTick, startRun → rlStart,
 // gameOver → rlDeath, finalizeRun → rlFinish, applyCard → rlCard, hurtPlayer call sites → rlHit.
-const GAME_VERSION = '2.3';
+const GAME_VERSION = '2.4';
 const RUNLOG_KEY = 'nova_runlog_v1', RUNLOG_MAX = 100, RL_MAX_LEVELUPS = 150;   // 0.6 run log (below)
 // 0.3 — a run counts for the Veteran quest (and per-ship run mastery) only after 4 waves were actually
 // PLAYED: that is "reach wave 5" from a normal start. Wave-based (not minutes) so it means the same
@@ -9228,8 +9453,8 @@ function lowQuartile(a) {                      // 25th percentile (linear), need
   const i = (b.length - 1) * 0.25, lo = Math.floor(i); return b[lo] + (b[Math.min(lo + 1, b.length - 1)] - b[lo]) * (i - lo);
 }
 function recentRunQuartiles(s) {
-  const log = Array.isArray(s.battleLog) ? s.battleLog : [];
-  let rows = (s === save ? rlRead() : (Array.isArray(s.runLog) ? s.runLog : [])).slice(-10).filter(r => r && (+r.wp || 0) >= 1)
+  const log = (Array.isArray(s.battleLog) ? s.battleLog : []).filter(r => r && !r.wk);   // Phase 4 · B: weekly runs (lent loadout) set no daily target
+  let rows = (s === save ? rlRead() : (Array.isArray(s.runLog) ? s.runLog : [])).filter(r => r && !r.wk).slice(-10).filter(r => (+r.wp || 0) >= 1)
     .map(r => ({ kills: +r.kills || 0, time: +r.sim || 0, level: +r.lvl || 0, waves: +r.wp || 0, coins: preYieldCoins(r), bosses: +r.bosses || 0 }));
   if (rows.length < 3) rows = log.slice(0, 10).filter(Boolean).map(r => ({ kills: +r.kills || 0, time: +r.time || 0, level: null,
     waves: r.skipped ? null : Math.max(0, (+r.wave || 1) - 1), coins: preYieldCoins(r), bosses: null }));
@@ -9239,7 +9464,7 @@ function recentRunQuartiles(s) {
 }
 function dailyTargets(s) {
   s = s || save;
-  const L = s.lifeStats || {}, B = s.best || {}, log = Array.isArray(s.battleLog) ? s.battleLog : [];
+  const L = s.lifeStats || {}, B = s.best || {}, log = (Array.isArray(s.battleLog) ? s.battleLog : []).filter(r => r && !r.wk);
   let runW = L.bestRunWaves;
   if (runW == null) {                        // saves from before bestRunWaves: unskipped battle-log runs
     runW = 0; for (const r of log) if (r && !r.skipped) runW = Math.max(runW, (+r.wave || 1) - 1);
@@ -9300,7 +9525,7 @@ function cardId(c) { if (!c) return '?'; const k = CARD_ABBR[c.kind] || c.kind |
 function curSpeed() { try { const m = typeof gameSpeedMult === 'function' ? +gameSpeedMult() : 1; return m > 0 && isFinite(m) ? m : 1; } catch (_) { return 1; } }
 function rlStart(startWave) {
   let relics = null; try { relics = typeof relicsActive === 'function' ? (relicsActive() ? 1 : 0) : null; } catch (_) {}
-  RL = { ts: Date.now(), ship: save.ship || 'vanguard', sw: startWave, real: 0, spd: {}, lastM: -1, lastK: '',
+  RL = { ts: Date.now(), ship: p4RunShip(), sw: startWave, real: 0, spd: {}, lastM: -1, lastK: '',
          lu: [], luCut: 0, rr: 0, cl: 0, relics, deaths: [],   // Phase 3.5: cl = clock coins paid during the run (p35Grant)
          ch: { b:0, l:0, s:0, rc:0, rcoin:0, coinsSpent:0 }, ban: [], cache: [], fork: [], decT: [], finT: null };   // Phase 2 (v2)
   RL_HIT.k = ''; RL_HIT.src = null;
@@ -9337,14 +9562,14 @@ function rlWrite(arr) {
   }
   return false;
 }
-function rlRecord(earned, outcome) {             // the finished run's v4 run-log record (rlCommit adds play + feats; Phase 3.5: v4)
+function rlRecord(earned, outcome) {             // the finished run's v5 run-log record (rlCommit adds play + feats; Phase 3.5: v4; Phase 4 · B: v5, wk)
   if (!RL) return null;
   try {
     const p = G.player || {}, r1 = (x) => Math.round((+x || 0) * 10) / 10, spd = {};
     for (const k in RL.spd) spd[k] = r1(RL.spd[k]);
     const last = RL.deaths[RL.deaths.length - 1] || { w: G.wave, k: 'unknown' };
     const rec = {
-      v: 4, cy: 1, ts: RL.ts, ver: GAME_VERSION, ship: RL.ship, sw: RL.sw, ew: G.bestWave, wp: G.runWaves || 0,
+      v: 5, cy: 1, ts: RL.ts, ver: GAME_VERSION, ship: RL.ship, sw: RL.sw, ew: G.bestWave, wp: G.runWaves || 0,
       dur: r1(RL.real), wall: Math.round((Date.now() - RL.ts) / 1000), sim: r1(G.time), spd,
       cause: last, deaths: RL.deaths.length, lvl: p.level || 1,
       wpn: (p.weapons || []).map(w => w.key + ':' + w.level + (w.evolved ? 'E' : '')),
@@ -9357,6 +9582,7 @@ function rlRecord(earned, outcome) {             // the finished run's v4 run-lo
     Object.assign(rec, p2RunLogFields());          // Phase 2: ch, ban, cache, fork, mods, kill, dmg, dec, gapMax, gapMed
     Object.assign(rec, p3RunLogFields());          // Phase 3 (v3): rung, mut, meta, pure, rule, hand, ch0, minHpS, boss, ultT, crit, surge, unl
     if (typeof p35RunLogFields === 'function') Object.assign(rec, p35RunLogFields());   // Phase 3.5 (v4): abil, caps, pool, pass, of, ex
+    if (G.wk) rec.wk = p4WkRec();                  // Phase 4 · B (v5): the weekly's setup, score, medal and result code
     return rec;
   } catch (_) { return null; }
 }
@@ -9509,7 +9735,7 @@ function p2Banish(i) {
   if (RL) { RL.ch.b++; RL.ban.push(id); }
   if (G.lockShown === c) G.lockShown = null;
   if (G.locked && cardId(G.locked) === id) { G.locked = null; grantCharges({ lock: 1 }); }
-  const nc = p2DrawOne(new Set(G.pendingCards.map(cardId)));
+  const nc = p4Deal(() => p2DrawOne(new Set(G.pendingCards.map(cardId))));   // Phase 4 · B: seeded in a weekly run
   if (nc) G.pendingCards[i] = nc; else G.pendingCards.splice(i, 1);   // no duplicate refill: the hand shrinks instead
   G.luMode = null; SFX.buy();
   renderCards();
@@ -9670,7 +9896,7 @@ function p2ApplyModule(k) {
   if (!p.mods) p.mods = [];
   if (p.mods.includes(k)) return;
   p.mods.push(k); m.apply(p);
-  if (save.codex && !save.codex.mods.includes(k)) save.codex.mods.push(k);
+  if (save.codex && !save.codex.mods.includes(k) && (!G.wk || isUnlocked('module', k))) save.codex.mods.push(k);   // Phase 4 · B: a lent module is not a find
 }
 function p2Phoenix(p) {                  // hurtPlayer hook, before gameOver()
   if (!p || p.phoenixUsed || !p.mods || !p.mods.includes('phoenix')) return false;
@@ -9700,7 +9926,7 @@ const RAR_W = { S:{ common:55, rare:33, epic:12 }, P:{ common:70, rare:25, epic:
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; const t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
 function rollCache(src) {
   const p = G.player, cfg = CACHE_SRC[src] || CACHE_SRC.S, W = RAR_W[src] || RAR_W.S;
-  const elig = MODULE_KEYS.map(k => MODULES[k]).filter(m => !(p.mods || []).includes(m.key) && (!m.req || m.req(p)) && isUnlocked('module', m.key));   // Phase 3 · B gating
+  const elig = MODULE_KEYS.map(k => MODULES[k]).filter(m => !(p.mods || []).includes(m.key) && (!m.req || m.req(p)) && p4ModOk(m.key));   // Phase 3 · B gating (Phase 4 · B: a weekly run lends every module of its generation)
   const offer = shuffle(Object.keys(EVO_RECIPES).filter(k => recipeMet(p, k))).slice(0, cfg.evos).map(k => ({ kind:'evolve', key:k }));
   const used = new Set();
   while (offer.length < 3) {
@@ -9798,7 +10024,7 @@ function p2DrawCacheArrows(ox, oy, rt) {  // screen space: an edge chevron point
 }
 function openCache(src) {
   if (!G.player || !CACHE_SRC[src]) return;
-  G.state = 'cache'; G.cacheSrc = src; G.cacheCards = rollCache(src); G.luMode = null;
+  G.state = 'cache'; G.cacheSrc = src; G.cacheCards = p4DealCache(src, () => rollCache(src)); G.luMode = null;   // Phase 4 · B: seeded in a weekly run
   p2Dec();
   renderCache();
   hide('levelup'); hide('hud'); show('cache'); SFX.level();
@@ -9871,7 +10097,7 @@ function p2SkipCaches(w) {               // wave-skip start: auto-take each skip
 function p2RenderPause() {
   const el = $('pauseP2'); if (!el) return;
   const p = G.player, ch = G.charges || CHARGE_START, mods = (p && p.mods) || [];
-  el.innerHTML = `<div class="p2-charges">${CHARGE_KEYS.map(k => `<span title="${CHARGE_NAME[k]}">${ico(CHARGE_ICON[k], 14)}<b>${ch[k] | 0}</b></span>`).join('')}</div>`
+  el.innerHTML = (G.wk ? `<p class="wk-pause">${p4WkTitle()}</p>` : '') + `<div class="p2-charges">${CHARGE_KEYS.map(k => `<span title="${CHARGE_NAME[k]}">${ico(CHARGE_ICON[k], 14)}<b>${ch[k] | 0}</b></span>`).join('')}</div>`
     + (mods.length ? `<div class="p2-mods">${mods.map(k => { const m = MODULES[k]; if (!m) return '';
         return `<span class="p2-mod${k === 'phoenix' && p.phoenixUsed ? ' used' : ''}" data-rar="${m.rar}">${ico(m.icon, 14)} ${m.title}</span>`; }).join('')}</div>`
       : '<p class="p2-none">No modules yet · open caches to find them</p>');
@@ -10022,8 +10248,9 @@ function expBankPending() {
   if (r && typeof r === 'object') {
     const c = Math.round(+r.coins);
     if (isFinite(c) && c > 0) { save.coins = (+save.coins || 0) + c; banked = c; }
-    const t = +r.time; if (isFinite(t) && save.best && t > (save.best.time || 0)) save.best.time = t;
-    const k = +r.kills; if (isFinite(k) && save.best && k > (save.best.kills || 0)) save.best.kills = k;
+    const wk = !!(r.sum && r.sum.wk);            // Phase 4 · B: a weekly clear sets no personal record
+    const t = +r.time; if (!wk && isFinite(t) && save.best && t > (save.best.time || 0)) save.best.time = t;
+    const k = +r.kills; if (!wk && isFinite(k) && save.best && k > (save.best.kills || 0)) save.best.kills = k;
     const S = r.sum, ok = r.v === 2 && !!S && typeof S === 'object' && !!S.log && typeof S.log === 'object'
       && ['earned', 'kills', 'bosses', 'time', 'level', 'weapons', 'bestWave'].every(k => typeof S[k] === 'number' && isFinite(S[k]));
     if (ok) {                                    // a damaged summary is skipped whole: the coins above are still banked
@@ -10098,6 +10325,19 @@ function expBossWaveCleared() {
   }
   if (G.wave === EXPEDITION_WAVES && !G.endless && !G.cleared) expVictory();
 }
+function expRecordClear() {
+  const X = save.exp, ship = save.ship || 'vanguard';
+  const sh = X.ship[ship] || (X.ship[ship] = { clears: 0, best: 0 });
+  X.clears++; sh.clears++;
+  if (G.cleanRun) X.cleanClears++;
+  const rec = { first: !X.firstClear, best: false, shipBest: false };
+  if (!G.skippedStart) {
+    if (!X.bestTime || G.time < X.bestTime) { X.bestTime = G.time; rec.best = true; }
+    if (!sh.best || G.time < sh.best) { sh.best = G.time; rec.shipBest = true; }
+  }
+  if (rec.first) { X.firstClear = Date.now(); grantCrateKeys(FIRST_CLEAR.keys); rec.fc = p35Grant(FIRST_CLEAR.ge, 'firstclear', FIRST_CLEAR.min); }
+  G.victoryRec = rec;
+}
 function expVictory() {
   const p = G.player;
   G.cleared = true; G.clearTime = G.time; G.state = 'victory';
@@ -10112,18 +10352,9 @@ function expVictory() {
   const bonus = Math.max(1, Math.round(G.runCoins * EXP_CLEAR_BONUS));
   G.runCoins += bonus; G.clearBonus = bonus;
   // records (for the future Threat ladder): clears total / clean / per ship, best clear time (Wave-1 starts only)
-  const X = save.exp, ship = save.ship || 'vanguard';
-  const sh = X.ship[ship] || (X.ship[ship] = { clears: 0, best: 0 });
-  X.clears++; sh.clears++;
-  if (G.cleanRun) X.cleanClears++;
-  const rec = { first: !X.firstClear, best: false, shipBest: false };
-  if (!G.skippedStart) {
-    if (!X.bestTime || G.time < X.bestTime) { X.bestTime = G.time; rec.best = true; }
-    if (!sh.best || G.time < sh.best) { sh.best = G.time; rec.shipBest = true; }
-  }
-  if (rec.first) { X.firstClear = Date.now(); grantCrateKeys(FIRST_CLEAR.keys); rec.fc = p35Grant(FIRST_CLEAR.ge, 'firstclear', FIRST_CLEAR.min); }
-  G.victoryRec = rec;
-  p3OnClear();                                             // Phase 3: ladder record, first-clear key, paint, rung unlock, ★
+  G.victoryRec = G.p3Rec = null;
+  if (!G.wk) expRecordClear();                             // Phase 4 · B: a weekly clear counts for the week only
+  if (!G.wk) p3OnClear();                                  // Phase 3: ladder record, first-clear key, paint, rung unlock, ★
   // the clear is recorded now, so the run must survive an app kill on the victory screen: the pending run holds its
   // coins, summary and run-log record; finalizeRun clears it, the next boot commits it if it is still there
   save.pendingRun = expPendingRun();
@@ -10166,17 +10397,18 @@ function expShowVictory() {
   set('vCoins', ico('coin', 18) + ' ' + fmt(Math.round(G.runCoins)));
   set('vWeapons', p.weapons.map(w => { const d = WEAPONS[w.key] || {};
     return `<span class="v-wpn${w.evolved ? ' evo' : ''}" title="${d.name || w.key}">${ico(d.icon || 'gun', 18)}<i>${w.evolved ? 'EVO' : 'L' + w.level}</i></span>`; }).join(''));
-  const shipName = SHIPS[save.ship] ? SHIPS[save.ship].name : 'Ship';
+  const shipName = (SHIPS[p4RunShip()] || SHIPS.vanguard).name;
   set('vTags', (G.premiumUsed ? '<span class="tag bl-prem">PREMIUM</span>' : '<span class="tag bl-clean">CLEAN</span>')
              + (G.skippedStart ? ' <span class="tag bl-skip">SKIP</span>' : '')
              + ' <span class="tag bl-ship">' + shipName + '</span>' + p3TagsHtml());
+  p4WkVictory();                                           // Phase 4 · B: a weekly run: its tag, no Endless, the note
   const X = save.exp, rw = [];
   rw.push(`<li><span>Expedition bonus <small>+${Math.round(EXP_CLEAR_BONUS * 100)}% of run coins</small></span><b class="c">+${fmt(G.clearBonus)} ${ico('coin', 14)}</b></li>`);
   if (rec.first) rw.push(`<li class="first"><span>FIRST CLEAR! <small>Endless unlocked</small></span><b>+${FIRST_CLEAR.keys} ${ico('cratekey', 14)} +${commas(rec.fc || 0)} ${ico('coin', 14)}</b></li>`);
   else if (rec.best) rw.push(`<li><span>New best clear time</span><b>${mmss(G.time)}</b></li>`);
   else if (rec.shipBest) rw.push(`<li><span>Fastest clear in the ${shipName}</span><b>${mmss(G.time)}</b></li>`);
   p3VictoryRows(rw);                                       // Phase 3: rung bonus, first-clear key, paint, unlock, ★
-  rw.push(`<li class="dim"><span>Expeditions cleared</span><b>${fmt(X.clears)}</b></li>`);
+  if (!G.wk) rw.push(`<li class="dim"><span>Expeditions cleared</span><b>${fmt(X.clears)}</b></li>`);
   set('vRewards', rw.join(''));
   show('victory');
 }
@@ -10195,7 +10427,7 @@ function expExtract() {
 }
 // CONTINUE INTO ENDLESS: wave 41+, same pure-function scaling, ultimates every 40 waves; ends on death/surrender
 function expContinue() {
-  if (G.state !== 'victory') return;
+  if (G.state !== 'victory' || G.wk) return;     // Phase 4 · B: a weekly run ends with its clear
   expVictoryShown = true; clearTimeout(expCelebT);
   hide('victory'); show('hud');
   G.endless = true; G.state = 'play';
@@ -10313,7 +10545,7 @@ function p3RuleLine(ship) { const r = p3Rule(ship); return `${ico(r.icon, 13)} <
 function p3ChargeCap() { return p3RunRule().chargeCap || CHARGE_CAP; }
 function p3ChargeStart() {                       // base 1 + ship rule + Charge Rack (B) + rung offset, clamped to [0, cap]
   const r = p3RunRule(), L = LPk(), cap = p3ChargeCap(), out = {};
-  const rack = typeof p3bRackStart === 'function' ? (p3bRackStart() || {}) : {};
+  const rack = typeof p3bRackStart === 'function' && !p4Lent() ? (p3bRackStart() || {}) : {};   // Phase 4 · B: no Rack in a weekly run
   for (const k of CHARGE_KEYS)
     out[k] = clamp((CHARGE_START[k] | 0) + ((r.chargeStart || {})[k] | 0) + (rack[k] | 0) + (L.chargeDelta | 0), 0, cap);
   return out;
@@ -10378,12 +10610,16 @@ function ladderParams(rung, mutId) {               // pure: (rung, mutator) → 
     twinFinale: r >= 10,
     // mutator-only keys (B's P3_MUTATORS use them; rungs leave them neutral)
     eliteK: 1, eliteCoinK: 1, coinPerKillK: 1, playerHpK: 1, playerDmgK: 1, uniformDraft: false,
+    waveTimeK: 1,                                  // Phase 4 · B: the weekly twist Blitz
+    lateStep: 0,                                   // Phase 4 · B: weekly runs: enemies gain this share of HP and damage per wave after wave 20
   };
-  const M = mutId && typeof p3bMutatorParams === 'function' ? p3bMutatorParams(mutId) : null;
-  if (M) for (const k in M) {                      // merge: *K keys multiply, shifts / deltas add, booleans OR, unknown keys ignored
+  return p3MergeParams(L, mutId && typeof p3bMutatorParams === 'function' ? p3bMutatorParams(mutId) : null);
+}
+function p3MergeParams(L, M) {                     // a mutator's (Phase 4 · B: or a weekly twist's) params into L: *K keys multiply,
+  if (M) for (const k in M) {                      // shifts / deltas / escorts add, booleans OR, unknown keys ignored
     if (!(k in L) || k === 'rung' || k === 'mut') continue;
     if (typeof L[k] === 'boolean') L[k] = L[k] || !!M[k];
-    else if (k === 'affixShift' || k === 'handDelta' || k === 'chargeDelta') L[k] += +M[k] || 0;
+    else if (k === 'affixShift' || k === 'handDelta' || k === 'chargeDelta' || k === 'escorts') L[k] += +M[k] || 0;
     else if (/K$/.test(k)) L[k] *= +M[k] || 1;
   }
   return L;
@@ -10469,12 +10705,13 @@ function p3PureWhy(ps) { return 'PURE needs ' + ps.why.join(' · '); }
 // ---- run start (startRun, after the G reset and before newPlayer / p2RunStart)
 function p3MutAvailable(id) { return !!id && typeof isUnlocked === 'function' && !!isUnlocked('mutator', id); }
 function p3RunStart(startWave) {
-  const ship = save.ship || 'vanguard';
-  G.rung = P3_FORCE.rung != null ? clamp(P3_FORCE.rung | 0, 0, LADDER.MAX) : p3SelRung(ship);
-  G.mut = P3_FORCE.mut ? P3_FORCE.mut : (p3MutAvailable(save.mutSel) ? save.mutSel : null);
-  G.lp = Object.freeze(ladderParams(G.rung, G.mut));
-  G.metaOn = save.useMeta !== false;
-  G.pure = p3PureState(startWave, G.mut).ok;       // the one rule (meta off, clean, W1, no mutator)
+  const wk = G.wk, ship = p4RunShip();             // Phase 4 · B: a weekly run is Threat 0 with the week's ship, mutator and twist
+  G.rung = wk ? 0 : P3_FORCE.rung != null ? clamp(P3_FORCE.rung | 0, 0, LADDER.MAX) : p3SelRung(ship);
+  G.mut = wk ? wk.mut : P3_FORCE.mut ? P3_FORCE.mut : (p3MutAvailable(save.mutSel) ? save.mutSel : null);
+  G.lp = Object.freeze(wk ? p4WeekParams(wk) : ladderParams(G.rung, G.mut));
+  if (wk) G.runSeed = wk.seed % 4;                 // the week's finale
+  G.metaOn = !!wk || save.useMeta !== false;       // the weekly's coin tracks are lent, whatever the player's toggle says
+  G.pure = !wk && p3PureState(startWave, G.mut).ok;   // the one rule (meta off, clean, W1, no mutator)
   G.rule = p3Rule(ship);
   G.keen = G.rule.critPerCrit ? { cm: G.rule.critPerCrit, non: G.rule.nonCrit } : null;
   G.orbHpK = G.rule.orbHpK || 0;
@@ -10547,6 +10784,7 @@ function p3TagsHtml() {                            // #vTags
        + (G.pure ? ' <span class="tag bl-pure">★ PURE</span>' : '');
 }
 function p3VictoryRows(rw) {                       // #vRewards
+  if (G.wk) return p4WkRows(rw);                   // Phase 4 · B: score and medals instead of ladder rows
   const rec = G.p3Rec || {}, r = G.rung | 0, shipName = (SHIPS[save.ship] || SHIPS.vanguard).name;
   // one row per coin bonus (the rung's, the mutator's): they multiply into the run's coinK; the % and the × agree
   const bonusRow = (name, k) => { const pct = Math.round((k - 1) * 100);
@@ -10561,16 +10799,18 @@ function p3VictoryRows(rw) {                       // #vRewards
   return rw;
 }
 function p3ResultsLine() {                         // #goRung under the results h2: "THREAT 3 · HORDE · ★ PURE", empty at rung 0
+  p4WkResults();                                   // Phase 4 · B: #goWeek, a weekly run's score, medals and Share
   const el = $('goRung'); if (!el) return;
-  const parts = [];
+  const parts = G.wk ? ['WEEKLY', 'WEEK ' + G.wk.w, SHIPS[G.wk.ship].name.toUpperCase()] : [];
   if (G.rung > 0) parts.push('THREAT ' + G.rung);
-  if (G.mut) parts.push(p3MutName(G.mut).toUpperCase());
+  if (G.mut && !G.wk) parts.push(p3MutName(G.mut).toUpperCase());
   if (G.pure) parts.push('★ PURE');
   el.textContent = parts.join(' · ');
   el.classList.toggle('hidden', !parts.length);
 }
 function p3LogTag(r) {                             // battle-log tags through expLogTag
   if (!r) return '';
+  if (r.wk) return ' <span class="tag bl-rung">WEEKLY</span>';   // Phase 4 · B
   return ((r.r | 0) > 0 ? ' <span class="tag bl-rung">R' + (r.r | 0) + '</span>' : '')
        + (r.m ? ' <span class="tag bl-mut">' + p3Esc(p3MutName(r.m)).toUpperCase() + '</span>' : '')
        + (r.pu ? ' <span class="tag bl-pure">PURE</span>' : '');
@@ -10682,15 +10922,15 @@ function renderRunSetup() {
 // ---- 5.3 HUD #rungTag (inside the wave chip): "R3" + mutator icon + ★; hidden at rung 0 with no mutator
 let p3HudLast = null;
 function p3HudTick() {                             // expHudTick (every HUD update; cached)
-  const r = G.rung | 0, key = r + '|' + (G.mut || '') + '|' + (G.pure ? 1 : 0);
+  const r = G.rung | 0, key = r + '|' + (G.mut || '') + '|' + (G.pure ? 1 : 0) + '|' + (G.wk ? G.wk.id : '');
   if (key === p3HudLast) return;
   p3HudLast = key;
   const el = $('rungTag'); if (!el) return;
-  const on = r > 0 || !!G.mut;
+  const on = r > 0 || !!G.mut || !!G.wk;
   el.classList.toggle('hidden', !on);
   if (!on) return;
   const mi = G.mut ? p3MutInfo(G.mut) : null;
-  el.innerHTML = (r > 0 ? 'R' + r : '') + (mi ? ico(mi.icon || 'skull', 12) : '') + (G.pure ? '<i>★</i>' : '');
+  el.innerHTML = (G.wk ? 'WK' : r > 0 ? 'R' + r : '') + (mi ? ico(mi.icon || 'skull', 12) : '') + (G.wk ? ico(P4W_TWISTS[G.wk.twist].icon, 12) : '') + (G.pure ? '<i>★</i>' : '');
 }
 
 // ---- 5.6 Loadout: rule line, meta toggle state, the 5×10 ladder grid
@@ -10887,6 +11127,7 @@ const P3_PAINT_SLOTS = {
   shop:  { name:'Gilded', hex:{ vanguard:'#ffd36a', reaper:'#ffd36a', bastion:'#fff1a8', specter:'#ffd36a', sovereign:'#b98bff' } },
   r3:    { name:'Ember',  hex:{ vanguard:'#ff7a3d', reaper:'#ffa63d', bastion:'#ff5a3d', specter:'#ff7a3d', sovereign:'#ff7a3d' } },
   r10:   { name:'Apex',   hex:{ vanguard:'#ff4dd2', reaper:'#b98bff', bastion:'#ff4dd2', specter:'#ff4dd2', sovereign:'#ff4dd2' } },
+  log:   { name:'Logbook', hex:{ vanguard:'#c6ff4a', reaper:'#c6ff4a', bastion:'#c6ff4a', specter:'#c6ff4a', sovereign:'#c6ff4a' } },   // Phase 4 · B: Flight Log, mark 24
 };
 const PAINT_PRICE = 50000;                          // Phase 3 tuning (9.4 pacing): 3,000 → 50,000 (cosmetic: after the variants)
 const P3_PAINTS = {};                               // '<ship>.<slot>' → { id, ship, slot, name, hex }
@@ -10897,12 +11138,13 @@ for (const ship in SHIPS) {
     P3_PAINTS[id] = { id, ship, slot: sl, name: sl === 'shop' && ship === 'sovereign' ? 'Regal' : S.name, hex: S.hex[ship] || '#ffffff' };
   }
 }
-const P3_PAINT_ORDER = ['base', 'board', 'shop', 'r3', 'r10'];
+const P3_PAINT_ORDER = ['base', 'board', 'shop', 'r3', 'r10', 'log'];
 function p3bShipSprite(ship, paintId) {            // the sprite key of a ship in its equipped (or the given) paint; base when none
   ship = SHIPS[ship] ? ship : 'vanguard';
   const base = SHIPS[ship].sprite, id = paintId || (save.paintSel || {})[ship], P = id ? P3_PAINTS[id] : null;
-  if (!P || P.slot === 'base' || P.ship !== ship || !isUnlocked('paint', id) || typeof Sprites === 'undefined' || !Sprites.paintKey) return base;
-  try { return Sprites.paintKey(base, id, P.hex) || base; } catch (_) { return base; }
+  const plain = !P || P.slot === 'base' || P.ship !== ship || !isUnlocked('paint', id), noz = P4C.trail && P4C.trail[0];   // Phase 4 · B: a Flight Log trail lights the nozzles too
+  if (plain && !noz || typeof Sprites === 'undefined' || !Sprites.paintKey) return base;
+  try { return Sprites.paintKey(base, (plain ? 'base' : id) + (noz || ''), plain ? null : P.hex, noz) || base; } catch (_) { return base; }
 }
 function p3bPaintName(id) { const P = P3_PAINTS[id]; return P ? (SHIPS[P.ship] || {}).name + ' · ' + P.name : id; }
 function setPaint(id) {
@@ -11204,7 +11446,8 @@ function p3bFeatsMet(rec, life, done) {            // pure: ids of open-tier, no
 }
 let p3bFeatsNew = 0;                                // feats completed by the run just logged (finalizeRun's toast)
 function p3bOnRunLogged(rec) {                     // rlFinish hook → rec.feats
-  if (!rec) return [];
+  p3bFeatsNew = 0;
+  if (!rec || rec.wk) return [];                   // Phase 4 · B: a weekly run (lent loadout) completes no Board feat
   if (rec.evo == null) rec.evo = p3bEvo(rec);
   if (!save.board || typeof save.board !== 'object' || !save.board.done) p3bNorm();
   const ids = p3bFeatsMet(rec, p3bLife(), save.board.done), now = Math.round(+save.playSec || 0);
@@ -11240,7 +11483,7 @@ function claimFeat(fid) {
 const P3B_FORCE = { variants: false };             // bot: --variants on
 function p3bRunStart() {
   const v = {};
-  for (const k in P3_VARIANTS) if (P3B_FORCE.variants || (((save.varSel || {})[k]) && isUnlocked('variant', k))) v[k] = 1;
+  for (const k in P3_VARIANTS) if (!G.wk && (P3B_FORCE.variants || (((save.varSel || {})[k]) && isUnlocked('variant', k)))) v[k] = 1;   // Phase 4 · B: none in a weekly run
   G.var = v;                                        // a switch on the menu applies from the next run
   G.hasteT = 0; G.p3Scrap = { n: 0, got: 0 }; G.p3Leech = false; G.p3LeechBank = 0; G.p3GwT = 0;
 }
@@ -11407,6 +11650,7 @@ function p3bPaintSource(P) {
   if (P.slot === 'shop') return p3bNum(PAINT_PRICE) + ' coins';
   if (P.slot === 'r3') return 'first Threat 3 clear with the ' + SHIPS[P.ship].name;
   if (P.slot === 'r10') return 'first Threat 10 clear with the ' + SHIPS[P.ship].name;
+  if (P.slot === 'log') return 'Flight Log, mark ' + P4L_MARKS.length;
   return '';
 }
 function p3bHangarPaints(list) {                   // renderHangar hook: rows go after each owned ship's button
@@ -11421,7 +11665,7 @@ function p3bHangarPaints(list) {                   // renderHangar hook: rows go
       return `<button type="button" class="sw${cur ? ' sel' : ''}${own ? '' : ' locked'}${P.slot === 'shop' && !own ? ' shop' : ''}${!own && p3bArmed('paint:' + P.id) ? ' armed' : ''}" data-paint="${P.id}" style="--sw:${P.hex}" title="${tip}" aria-label="${tip}">${own ? '' : ico(P.slot === 'shop' ? 'coin' : 'lock', 12)}</button>`;
     }).join('');
     const cur = P3_PAINTS[sel] || P3_PAINTS[ship + '.base'];
-    item.insertAdjacentHTML('beforeend', `<div class="paint-row">${ico('brush', 15)}${sw}<span class="pr-name">${cur.name}</span></div>`);
+    item.insertAdjacentHTML('beforeend', `<div class="paint-row"><span class="pr-name">${ico('brush', 15)} ${cur.name}</span><span class="sw-set">${sw}</span></div>`);
   });
   list.querySelectorAll('[data-paint]').forEach(b => b.onclick = (ev) => { if (ev && ev.stopPropagation) ev.stopPropagation(); p3bPaintTap(b.dataset.paint); });
 }
@@ -11709,8 +11953,8 @@ function p35OwnPool(k) {                           // the account's pool: grandf
   return save.ships.some(s => (P35_SHIP_WEAPONS[s] || []).includes(k));
 }
 function p35InPool(k) {                            // a normal weapon may be dealt in this run
-  if (G.p4Lend && G.p4Lend.guns && G.p4Lend.guns.includes(k)) return true;   // Phase 4.3 weekly (its fixed loadout lends guns)
-  return p35OwnPool(k);
+  const wk = p4Lent();                             // Phase 4 · B: a weekly run deals exactly its lent guns
+  return wk ? wk.guns.includes(k) : p35OwnPool(k);
 }
 function p35PoolKeys() { return P35_WEAPONS.filter(p35OwnPool); }
 function p35ShipOf(k) { for (const s in SHIPS) if ((P35_SHIP_WEAPONS[s] || []).includes(k)) return s; return null; }
@@ -11778,7 +12022,7 @@ function p35ApplyPlayer(player) {                  // newPlayer hook (A4), after
   player.p35of = {}; player.p35tune = {}; player.abil = []; G.p35ex = null;
   if (typeof p35bCaps === 'function') p35bCaps(player);
   if (G.p4Lend) {                                  // Phase 4.3 weekly: the week's lent ability at Lv 5 in 1 slot; the player's own are off
-    const k = G.p4Lend.abil; if (k && P35_ABIL[k]) player.abil.push(p35AbilObj(k, 5, 0));
+    const k = G.p4Lend.abil; if (k && P35_ABIL[k]) player.abil.push(p35AbilObj(k, G.p4Lend.lv, 0));
   } else if (G.metaOn !== false && !p35Off()) {    // ★ PURE (meta off) switches abilities off, like every coin upgrade; clean runs keep them
     const eq = P35().abil.eq || [], seen = {};
     for (let i = 0; i < p35Slots(); i++) {
@@ -11870,6 +12114,7 @@ function p35LoadoutAbilities(live) {
   p35CapLine(live);
   const note = $('abilNote');
   if (note) { note.hidden = !!live && !off; note.textContent = off ? 'Off in ★ PURE runs.' : 'Tap a slot to change it. Upgrades → Abilities levels them.'; }
+  if (live && p4Lent()) box.innerHTML = p4WkAbilTile();   // Phase 4 · B: the week's lent ability, not the player's own
   if (live) return;                                // mid-run (Pause → Loadout): read-only, #loadoutLiveNote covers it
   box.querySelectorAll('[data-abt]').forEach(b => b.onclick = () => {
     const t = b.dataset.abt;
@@ -13082,6 +13327,8 @@ function p4Shape(o) {                              // save.p4 (unknown keys kept
   P.dev = Object.assign({}, d, { lastExport: p4Num(d.lastExport),
     imports: (Array.isArray(d.imports) ? d.imports : []).filter(x => x && typeof x === 'object' && !Array.isArray(x)).slice(-5),
     rvk: (Array.isArray(d.rvk) ? d.rvk : []).filter(x => typeof x === 'string' && x).slice(-10) });   // refund notices not seen yet (4.1.7)
+  P.wk = p4WkShape(P.wk);                          // Phase 4 · B (4.3.8)
+  P.fl = p4FlShape(P.fl); P.cos = p4CosShape(P.cos, P.fl);   // 4.5.5
   return P;
 }
 function p4Migrate(src, ctx) {                     // shape, grandfather, sid, flag on a deep copy; storage is never touched here
@@ -13133,6 +13380,7 @@ function p4Norm() {                                // boot, after p35Norm (5)
   p4Adopt(); p4EntDerive(); p4Mirrors();
   if (save.ent.own.supporter) p35GrantSupporterPaints();   // idempotent: a restored pack, a ship added later (4.1.3)
   else if (prev && prev.supporter) p4DropStarlight();      // the pack stopped counting here since the last session
+  p4LogCredit(); p4LogPaints();                    // Phase 4 · B (4.5): earlier flights count once; the Logbook paints, idempotent
   persist();
 }
 function p4Backup() { try { const r = localStorage.getItem(P4_BACKUP_KEY); return r ? JSON.parse(r) : null; } catch (_) { return null; } }
@@ -13153,6 +13401,9 @@ function p4Check() {                               // NOVA.p4.check (6) → { ok
     pr.push('mirrors ' + JSON.stringify({ adFree: s.adFree, supporter: s.supporter, coinDoubler: p.coinDoubler, speedPlus: p.speedPlus }));
   if (typeof s.speedSel === 'number' && s.speedSel > 2 + sp) pr.push('speedSel ' + s.speedSel);
   if (!p4SidOk(s.sid)) pr.push('sid ' + s.sid);
+  const fl = s.p4 && s.p4.fl, cos = s.p4 && s.p4.cos;   // 4.5.5
+  if (!fl || fl.ret === undefined || JSON.stringify(fl) !== JSON.stringify(p4FlShape(fl))) pr.push('flight log ' + JSON.stringify(fl));
+  if (JSON.stringify(cos) !== JSON.stringify(p4CosShape(cos, fl))) pr.push('cosmetics ' + JSON.stringify(cos));
   if (JSON.stringify(s.consent) !== JSON.stringify(p4ConsentShape(s.consent))) pr.push('consent ' + JSON.stringify(s.consent));
   if (s.p4 && s.p4.bk) {                           // the backup key must exist, and nothing the old save owned may be missing now
     let raw = null; try { raw = localStorage.getItem(P4_BACKUP_KEY); } catch (_) {}
@@ -13634,7 +13885,8 @@ function p4OnRunStart(sw) {                        // startRun's last line
   p4AdReset();
   if (P4_ASK_ON) p4AskDone(null);                  // the prompt is never up during a run
   P4_AN.perf = null;
-  p4Track('run_start', { ship: save.ship || 'vanguard', rung: G.rung | 0, mut: G.mut || 'none', sw, wk: G.p4Lend ? 1 : 0,
+  if (G.wk) p4Track('weekly_start', { wk: G.wk.id, gen: G.wk.gen, ship: G.wk.ship });   // Phase 4 · B
+  p4Track('run_start', { ship: p4RunShip(), rung: G.rung | 0, mut: G.mut || 'none', sw, wk: G.p4Lend ? 1 : 0,
     meta: G.metaOn === false ? 0 : 1, clean: G.cleanRun ? 1 : 0, pure: G.pure ? 1 : 0, speed: Math.round(curSpeed() * 100) / 100 });
 }
 const P4_AN_CH = { b: 'banish', l: 'lock', s: 'skip', rc: 'reroll', rcoin: 'coin_reroll' };   // rec.ch → charge_use kinds
@@ -13666,6 +13918,8 @@ function p4AnRun(rec) {                            // card ids as in the run log
   p4AnFlush();
 }
 function p4OnRunLogged(rec) {                      // rlCommit, once per run (also a run recovered at boot); never throws: the record is stored after it
+  let md = null; try { if (rec.wk) md = p4WkOnLogged(rec); } catch (_) {}   // Phase 4 · B: the week's best result and medals
+  try { p4LogRun(rec, md); } catch (_) {}          // 4.5: Flight Log points
   try { p4AnRun(rec); } catch (_) {}
   if (P4_BOOTED) p4AskSoon();                      // 4.2.1: a run has just ended; a run recovered at boot asks nothing
 }
@@ -13751,8 +14005,544 @@ function novaPhase4Exports() {                     // NOVA.p4 (4.1.11, 6); __fai
     __failAt: null,
   };
 }
-p4Norm();
+// p4Norm() runs at the end of PHASE 4 · B: the 2.4 save blocks need that region's tables
 // ===== end PHASE 4 · A =====
+
+// ===== PHASE 4 · B =====
+// ================================================================== PHASE 4 · B · CADENCE (release 2.4)
+// Spec: docs/phase4-breadth-and-cadence.md 4.3 (the weekly challenge: one fair, fixed loadout per ISO week) and 4.5 (the Flight Log).
+// A weekly run is a run with a loan: G.wk (the week's setup), G.p4Lend (guns, ability, coin tracks) and G.p4Ship are set by p4WkArm
+// (startRun's first line) and cleared by p4WkDone (Collect). Everything else asks p4Lent() / p4RunShip() / G.wk:
+// what the run is flown with: baseStats, relicsActive, coinDoublerActive, newPlayer, p3RunStart, p3ChargeStart, p3bRunStart (variants),
+//   p35InPool, p35ApplyPlayer, p35bCaps · what is offered: cardPool → p4CardOk, rollCache → p4ModOk, p2DealHand / p2Banish → p4Deal,
+//   openCache → p4DealCache · no revive (adRevivesLeft), no Endless (expContinue)
+// what it never touches: records and skip tiers (commitSummary, finalizeRun, expBankPending, recordWaveXp), daily targets (dailyTargets),
+//   mastery (commitSummary, applyCardEffect), expedition and ladder records (expVictory), Board feats (p3bOnRunLogged), the reference
+//   income (p35OnRunLogged). It is a real run otherwise: coins, Crate Keys, lifetime totals, quests and dailies count.
+
+// ---- 4.3.2 the week: ISO 8601 (Monday to Sunday) of the device's local date. Day numbers (days since 1970-01-01) know no time
+// zone and no daylight saving time. Index 0 = 2026-W01, the week of Monday 2025-12-29.
+const P4W_MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+const p4wDay = (y, m, d) => Math.round(Date.UTC(y, m, d) / 864e5);
+const P4W_DAY0 = p4wDay(2025, 11, 29), P4W_MAX = 6600;   // a device clock outside 2026-2152 plays the nearest week
+function p4wOfMon(mon) {                           // the week that starts on day number mon (a Monday) → { id, y, w, idx, mon }
+  const y = new Date((mon + 3) * 864e5).getUTCFullYear();   // its Thursday decides the ISO year
+  const w = Math.floor((mon + 3 - p4wDay(y, 0, 1)) / 7) + 1;
+  return { id: y + '-W' + (w < 10 ? '0' : '') + w, y, w, idx: Math.round((mon - P4W_DAY0) / 7), mon };
+}
+function p4Week(date) {                            // the week of a date (default: now)
+  const t = date == null ? new Date() : new Date(date), day = p4wDay(t.getFullYear(), t.getMonth(), t.getDate());
+  return p4wOfMon(clamp(day - ((day + 3) % 7 + 7) % 7, P4W_DAY0, P4W_DAY0 + 7 * P4W_MAX));
+}
+function p4WeekById(id) {                          // '2026-W51' → the week; null when there is no such week
+  const m = /^(\d{4})-W(\d\d)$/.exec(String(id)); if (!m) return null;
+  const j4 = p4wDay(+m[1], 0, 4), k = p4wOfMon(j4 - ((j4 + 3) % 7 + 7) % 7 + (+m[2] - 1) * 7);   // January 4 is always in week 1
+  return k.id === m[0] && k.idx >= 0 && k.idx <= P4W_MAX ? k : null;
+}
+function p4wSpan(k) {                              // 'DEC 14 – DEC 20'
+  const f = (n) => { const d = new Date(n * 864e5); return P4W_MON[d.getUTCMonth()] + ' ' + d.getUTCDate(); };
+  return f(k.mon) + ' – ' + f(k.mon + 6);
+}
+
+// ---- 4.3.3 generation 1, FROZEN: tools/bot/weekly-gen1.json holds its 261 setups of 2026-2030. New content (ships, weapons, abilities,
+// mutators, modules, cards) enters only a later generation (4.3.10), with its own lists and a first week at least 4 weeks after the
+// release that ships it; these lists never change.
+const P4W_GEN = 1;                                 // the highest generation this build knows
+const P4W_SHIPS = ['vanguard', 'reaper', 'bastion', 'specter', 'sovereign'];
+const P4W_ABIL  = ['tempest', 'meteor', 'singularity', 'cryo', 'chrono', 'annihilate'];   // not Midas Protocol: it earns coins, not score
+const P4W_MUTS  = ['horde', 'glass', 'elitehunt', 'biggame', 'wilddraft'];
+const P4W_TWIST_IDS = ['blitz', 'escort', 'surge', 'drought', 'overstock', 'wide', 'ironclad', 'hair'];
+const P4W_GUNS  = ['blaster', 'spread', 'missile', 'orbit', 'nova', 'laser', 'shield'];   // the lent weapon pool
+const P4W_MODS  = ['salvage', 'plating', 'tractor', 'lens', 'dampers', 'capacitor', 'glass', 'feed', 'lattice', 'optics', 'adrenal', 'bounty',
+                   'twincore', 'resonance', 'phoenix', 'chain', 'scrapper', 'leech', 'hardpoint', 'gravwell'];
+const P4W_CARDS = ['dmg', 'fire', 'speed', 'hp', 'regen', 'proj', 'range', 'knock', 'magnet', 'xp', 'crit', 'haste2',
+                   'ampNova', 'ampOrbit', 'ampLaser', 'critdmg', 'overdrive', 'heavy', 'salvager'];
+// ---- tuning knobs, in this order (4.3.9): the lent coin tracks, the late ramp, the medal needs, the twists, the ability level, P35B_CAP_WEEKLY.
+// They belong to generation 1: once released they only change with a new generation, or two builds would fly different weeklies.
+// Medal bands (bot, 12 weeks): level 10 without a ramp let 65% clear, level 5 stopped half of all runs at waves 17-19; whoever passed
+// wave 30 always cleared. Level 8 with +2% a wave after wave 20 spreads the results over waves 20-40.
+const P4_WK_META = 8;                              // every permanent coin track, lent at this level
+const P4_WK_LATE = 0.02;                           // enemies gain this share of HP and damage per wave after wave 20 (+40% at wave 40)
+const P4_WK_ABIL_LV = 5;                           // the lent ability's level
+const P4W_TWISTS = {                               // params: ladderParams keys, merged like a mutator's (p3MergeParams)
+  blitz:     { name: 'Blitz',        icon: 'fastforward', desc: 'Waves last 25% less time.',                                  params: { waveTimeK: 0.75 } },
+  escort:    { name: 'Escorts',      icon: 'crown',       desc: 'Two elite Brutes escort every sector boss.',                 params: { escorts: 2 } },
+  surge:     { name: 'Elite Surge',  icon: 'threat',      desc: 'Waves 18, 28 and 38 are packed with elites.',                params: { surge: true } },
+  drought:   { name: 'Drought',      icon: 'ban',         desc: 'Start with 1 fewer of each charge.',                         params: { chargeDelta: -1 } },
+  overstock: { name: 'Overstock',    icon: 'chest',       desc: 'Start with 1 more of each charge.',                          params: { chargeDelta: 1 } },
+  wide:      { name: 'Wide Draft',   icon: 'plus',        desc: 'Level-ups show 1 more card.',                                params: { handDelta: 1 } },
+  ironclad:  { name: 'Ironclad',     icon: 'shield',      desc: 'Sector bosses have 30% more HP and attack 15% more often.',  params: { bossHpK: 1.3, bossCdK: 0.87 } },
+  hair:      { name: 'Hair Trigger', icon: 'fire',        desc: 'You and your enemies deal 20% more damage.',                 params: { dmgK: 1.2, playerDmgK: 1.2 } },
+};
+const P4W_MEDALS = [                               // 4.3.6: a run pays every medal it reaches, each once per week; ge = coins through p35Coins
+  { id: 'bronze',   name: 'Bronze',   need: 10000, ge: 25 },
+  { id: 'silver',   name: 'Silver',   need: 20000, ge: 25 },
+  { id: 'gold',     name: 'Gold',     need: 30000, ge: 40 },
+  { id: 'platinum', name: 'Platinum', need: 50000, ge: 60 },   // 50,000 = any clear
+];
+const P4W_KEEP = 12, P4W_RIVALS = 30;              // weeks of own results and rivals' results kept in the save
+
+function p4WkSetup(week) {                         // a week (or its id; default: this week) → the setup every player gets, or null
+  const k = typeof week === 'string' ? p4WeekById(week) : week || p4Week(); if (!k) return null;
+  const seed = hashStr('nova-weekly|1|' + k.id), R = seededRng(seed);
+  const ship = P4W_SHIPS[(k.idx * 2 + 1) % P4W_SHIPS.length], abil = P4W_ABIL[k.idx % P4W_ABIL.length];   // every ship once in 5 weeks, never twice in a row
+  const mut = R() < 0.6 ? P4W_MUTS[Math.floor(R() * P4W_MUTS.length)] : null;
+  let twist; do twist = P4W_TWIST_IDS[Math.floor(R() * P4W_TWIST_IDS.length)];
+  while (twist === 'wide' && (mut === 'wilddraft' || ship === 'sovereign'));   // the hand is at its maximum of 4 already
+  return { id: k.id, y: k.y, w: k.w, idx: k.idx, mon: k.mon, gen: 1, seed, ship, abil, mut, twist, hash: hashStr(JSON.stringify([1, ship, abil, mut, twist])) & 0xffff };
+}
+function p4WeekParams(W) {                          // Threat 0 + the week's mutator + its twist + the late ramp
+  const L = p3MergeParams(ladderParams(0, W.mut), P4W_TWISTS[W.twist].params); L.lateStep = P4_WK_LATE; return L;
+}
+
+// ---- 4.3.4 the fair start: the loan
+let P4W_NEXT = null;                               // the setup the next startRun flies (p4WkFly); a normal run finds null
+function p4Lent() { return G.p4Lend && G.state !== 'menu' ? G.p4Lend : null; }   // the loan of the weekly run in progress; null on the menu
+function p4RunShip() { return G.p4Ship && G.state !== 'menu' ? G.p4Ship : save.ship || 'vanguard'; }   // the ship this run is flown with
+function p4WkArm() {                               // startRun's first line, for every run → true when it is a weekly run
+  const W = P4W_NEXT; P4W_NEXT = null;
+  p4WkDone(); if (!W) return false;
+  const meta = {}; for (const k in DEFAULT_SAVE.meta) meta[k] = P4_WK_META;
+  G.wk = W; G.p4Ship = W.ship; G.p4Lend = { guns: P4W_GUNS, abil: W.abil, lv: P4_WK_ABIL_LV, meta };
+  G.p4DealN = 0; G.p4CacheN = 0;
+  return true;
+}
+function p4WkDone() { G.wk = null; G.p4Lend = null; G.p4Ship = null; }   // Collect: the loan ends with the run
+function p4WkFly(id) {                             // FLY THIS WEEK, NOVA.p4.weekly.start(id): a weekly run from the menu
+  const W = G.state === 'menu' && p4Wk() ? p4WkSetup(id) : null; if (!W) return false;
+  hideToast(); P4W_NEXT = W; startRun(); return true;
+}
+function p4CardOk(s) { return p4Lent() ? P4W_CARDS.includes(s.key) : !s.gated || isUnlocked('card', s.key); }   // cardPool: may this stat card be dealt?
+function p4ModOk(k) { return p4Lent() ? P4W_MODS.includes(k) : isUnlocked('module', k); }                        // rollCache: may this module?
+
+// ---- 4.3.5 seeded deals: pilots who make the same choices see the same offers in the same order. Spawns stay random (they depend on
+// frame timing); forks are not random at all.
+function p4Seeded(key, fn) {                       // fn with Math.random replaced by the week's generator for this key
+  const R = Math.random; Math.random = seededRng(hashStr(G.wk.seed + '|' + key));
+  try { return fn(); } finally { Math.random = R; }
+}
+function p4Deal(fn) { return G.wk ? p4Seeded('deal:' + G.p4DealN++, fn) : fn(); }   // a level-up hand, a reroll, the card after a Banish
+function p4DealCache(src, fn) { return G.wk ? p4Seeded('cache:' + src + ':' + G.wave + ':' + G.p4CacheN++, fn) : fn(); }
+
+// ---- 4.3.6 score and medals. A clear always beats a loss (a loss ends at 39,999); game time, so the speed setting never matters.
+function p4WkScore(r) {                            // r = { cleared, w: wave reached, t: whole game seconds, k: kills }
+  return r.cleared ? 50000 + Math.max(0, 1500 - r.t) * 10 : (r.w - 1) * 1000 + Math.min(999, Math.floor(r.k / 10));
+}
+function p4WkMedal(score) { return P4W_MEDALS.filter(m => score >= m.need).length; }   // 0 none … 4 Platinum
+function p4WkPay(i) { return p35Coins(P4W_MEDALS[i].ge, P4W_MEDALS[i].ge * 10); }   // medal i in coins, as paid and as shown
+function p4WkResult() {                            // the weekly run in progress, or just ended, as a result (score, code, results screen)
+  const W = G.wk, p = G.player || {};
+  const r = { id: W.id, gen: W.gen, setup: W.hash, ship: W.ship, cleared: !!G.cleared, w: clamp(G.bestWave | 0, 1, EXPEDITION_WAVES),
+    t: Math.floor(G.time), k: G.kills | 0, cs: p4WkCs(), cc: p4Cc(),
+    wpn: (p.weapons || []).map(w => ({ key: w.key, lv: w.level, evo: !!w.evolved, fork: w.fork || null })) };
+  r.s = p4WkScore(r); r.m = p4WkMedal(r.s);
+  return r;
+}
+function p4WkRec() {                               // rlRecord → rec.wk (run log v5)
+  const W = G.wk, r = p4WkResult();
+  return { id: W.id, gen: W.gen, setup: W.hash, ship: W.ship, mut: W.mut, twist: W.twist, score: r.s, medal: r.m, t: r.t, code: p4RcEncode(r) };
+}
+let P4W_GOT = 0;                                   // medal coins of the run just logged (the toast after a clear recovered at boot)
+function p4WkOnLogged(rec) {                       // p4OnRunLogged, once per run (also a clear whose Collect never came): medals, best result → [medals before, now]
+  const w = rec.wk, B = p4Wk(); P4W_GOT = 0; if (!B) return null;
+  const had = B.paid[w.id] | 0, b = B.best[w.id];
+  for (let i = had; i < w.medal; i++) P4W_GOT += p35Grant(P4W_MEDALS[i].ge, 'weekly', P4W_MEDALS[i].ge * 10);
+  if (w.medal > had) B.paid[w.id] = w.medal;
+  if (!b || w.score > b.s) B.best[w.id] = { s: w.score, m: w.medal, w: rec.ew, t: w.t, k: rec.kills, code: w.code };
+  save.p4.wk = p4WkShape(B);                       // keeps the last 12 weeks
+  p4Track('weekly_end', { wk: w.id, medal: w.medal, score: w.score });
+  return [had, w.medal];
+}
+
+// ---- 4.3.7 callsign and result code
+const P4W_CS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 -_.';   // 6 bits a character; append only
+const P4W_B32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';          // Crockford base32: no I, L, O, U
+const P4_SHIP_IDS = ['vanguard', 'reaper', 'bastion', 'specter', 'sovereign'];                   // 4 bits; append only
+const P4_WPN_IDS  = ['blaster', 'spread', 'missile', 'orbit', 'nova', 'laser', 'shield'];        // 5 bits; append only. A fork is its place in PHASE2_FORKS
+function p4Cs(t) {                                 // text → a callsign: upper case, its alphabet only, at most 10 characters, no blanks at the ends
+  let o = ''; for (const c of String(t == null ? '' : t).toUpperCase()) if (o.length < 10 && P4W_CS.includes(c)) o += c;
+  return o.replace(/ +/g, ' ').trim();
+}
+function p4WkCs() { const B = p4Wk(); return (B && B.cs) || 'PILOT-' + String(save.sid || 'S000').slice(1, 4); }
+function p4RcCheck(b) {                            // 20 bits over the payload's bits, as hex (whole digits)
+  let h = ''; for (let i = 0; i < b.length; i += 4) h += parseInt(b.slice(i, i + 4).padEnd(4, '0'), 2).toString(16);
+  return hashStr('nova-rc1|' + h) & 0xfffff;
+}
+function p4RcEncode(r) {                           // a result → 'NW1-XXXXX-…' (4.3.7). The score is not in it: the reader works it out
+  const k = p4WeekById(r.id); let b = '', out = '';
+  const put = (v, n) => { b += clamp(Math.floor(+v || 0), 0, Math.pow(2, n) - 1).toString(2).padStart(n, '0'); };
+  put(1, 4); put(k.y - 2026, 7); put(k.w, 6); put(r.gen, 3); put(r.setup, 16); put(P4_SHIP_IDS.indexOf(r.ship), 4);
+  put(r.cleared ? 1 : 0, 2); put(r.w, 6); put(r.t, 12); put(r.k, 16);
+  const ws = r.wpn.filter(w => P4_WPN_IDS.includes(w.key)).slice(0, 7); put(ws.length, 3);
+  for (const w of ws) {
+    put(P4_WPN_IDS.indexOf(w.key), 5); put(w.lv - 1, 3); put(w.evo ? 1 : 0, 1);
+    put((PHASE2_FORKS[w.key] || []).findIndex(f => f.id === w.fork) + 1, 2);
+  }
+  const cs = p4Cs(r.cs); put(cs.length, 4); for (const c of cs) put(P4W_CS.indexOf(c), 6);
+  put(r.cc, 2);                                    // the callsign's colour (P4_CC)
+  put(p4RcCheck(b), 20);
+  while (b.length % 5) b += '0';
+  for (let i = 0; i < b.length; i += 5) out += (i % 25 ? '' : '-') + P4W_B32[parseInt(b.slice(i, i + 5), 2)];
+  return 'NW1' + out;
+}
+function p4RcDecode(text) {                        // a code, or a whole message with one in it → { ok:true, r } | { ok:false, err:'none'|'bad'|'new' }
+  const no = (err) => ({ ok: false, err }), t = String(text == null ? '' : text).slice(0, 4000).toUpperCase()
+    .replace(/[\s\u00ad\u200b-\u200f\u2060\ufeff]+/g, '').replace(/[\u2010-\u2015\u2212]/g, '-');   // chat apps wrap lines and swap dashes
+  const f = /NW(\d{1,2})-([0-9A-Z-]+)/.exec(t); if (!f) return no('none');
+  if (f[1] !== '1') return no('new');
+  const v = []; for (const c of f[2].replace(/-/g, '').replace(/O/g, '0').replace(/[IL]/g, '1')) { const i = P4W_B32.indexOf(c); if (i < 0) break; v.push(i); }
+  let b = ''; for (const x of v) b += x.toString(2).padStart(5, '0');
+  let at = 0, short = false;                       // the payload says how long it is: text right after the code does no harm
+  const get = (n) => { if (at + n > b.length) { short = true; return 0; } const x = parseInt(b.slice(at, at + n), 2); at += n; return x; };
+  const ver = get(4), y = 2026 + get(7), w = get(6), gen = get(3), setup = get(16), ship = P4_SHIP_IDS[get(4)], out = get(2), wave = get(6), sec = get(12), k = get(16);
+  const wpn = []; for (let i = get(3); i > 0; i--) {
+    const key = P4_WPN_IDS[get(5)], lv = get(3) + 1, evo = !!get(1), fk = get(2);
+    wpn.push({ key: key || null, lv, evo, fork: fk ? (((PHASE2_FORKS[key] || [])[fk - 1]) || {}).id || '?' : null });
+  }
+  let cs = ''; for (let i = get(4); i > 0; i--) cs += P4W_CS[get(6)] || '?';
+  const cc = get(2), end = at, chk = get(20);
+  if (short || chk !== p4RcCheck(b.slice(0, end)) || /1/.test(b.slice(at, Math.ceil(at / 5) * 5))) return no('bad');
+  if (ver !== 1 || gen > P4W_GEN) return no('new');   // an intact code of a generation this build does not know
+  const id = y + '-W' + (w < 10 ? '0' : '') + w, W = p4WkSetup(id);
+  if (!W || gen !== W.gen || setup !== W.hash || ship !== W.ship || out > 1 || wave < 1 || wave > EXPEDITION_WAVES || (out && wave !== EXPEDITION_WAVES)
+    || wpn.some(x => !x.key || x.lv > WEAPONS[x.key].max || x.fork === '?') || p4Cs(cs) !== cs) return no('bad');
+  const r = { id, gen, setup, ship, cleared: out === 1, w: wave, t: sec, k, wpn, cs, cc };
+  r.s = p4WkScore(r); r.m = p4WkMedal(r.s);
+  return { ok: true, r };
+}
+
+// ---- 4.3.8 save.p4.wk: { cs, best: { week: { s, m, w, t, k, code } }, paid: { week: medals paid }, riv: [{ wk, code, at }], seen }
+function p4Wk() { return p4Ok() && save.p4 && save.p4.wk ? save.p4.wk : null; }   // null while the 2.3 update is unfinished: no weekly then
+function p4WkShape(o) {                            // p4Shape, every boot: damaged entries are dropped, unknown keys kept
+  const P = Object.assign({}, p35Obj(o)), isWk = (x) => typeof x === 'string' && /^2[01]\d\d-W[0-5]\d$/.test(x), isCode = (c) => typeof c === 'string' && /^NW1-[0-9A-Z-]{20,120}$/.test(c);
+  const last = (m) => Object.keys(p35Obj(m)).filter(isWk).sort().slice(-P4W_KEEP), best = {}, paid = {};
+  for (const id of last(P.best)) { const b = p35Obj(P.best[id]);
+    best[id] = { s: p35Int(b.s, 0, 65000), m: p35Int(b.m, 0, 4), w: p35Int(b.w, 1, 40), t: p35Int(b.t, 0, 1e6), k: p35Int(b.k, 0, 1e7), code: isCode(b.code) ? b.code : '' }; }
+  for (const id of last(P.paid)) paid[id] = p35Int(P.paid[id], 0, 4);
+  P.cs = p4Cs(typeof P.cs === 'string' ? P.cs : ''); P.best = best; P.paid = paid; P.seen = isWk(P.seen) ? P.seen : '';
+  P.riv = (Array.isArray(P.riv) ? P.riv : []).filter(x => x && typeof x === 'object' && isWk(x.wk) && isCode(x.code)).slice(0, P4W_RIVALS)
+    .map(x => { const d = p4RcDecode(x.code); return { wk: d.ok ? d.r.id : x.wk, code: x.code, at: p4Num(x.at) }; });   // the code knows its week
+  return P;
+}
+// ---- 4.3.1 / 4.3.7 the Weekly tab (Missions), the results card, Share result and the rivals' list
+const P4W_TXT = {
+  note: 'Everyone flies the same ship, weapons and ability this week, and enemies grow tougher after wave 20. Your upgrades, relics and Hardpoints stay in the hangar. Fly it as often as you like; your best score counts.',
+  none: "That isn't a NOVA weekly result.",
+  bad: 'The result code is damaged. Copy it again.',
+  new: 'This result is from a newer weekly. Update the game to compare.',
+  own: "That's your own result.",
+  copied: 'Result copied.',
+};
+const P4W_UI = { id: '', box: '', err: '', open: '', out: '' };   // the tab: week shown, open box ('paste' | 'cs'), its error, the rival opened, text to copy by hand
+function p4WkOpen() { return !!p4Wk() && ((save.lifeStats && save.lifeStats.bosses) | 0) >= 1; }   // from the first sector boss on
+function p4WkDue() { const B = p4WkOpen() ? p4Wk() : null, id = p4Week().id; return !!B && B.seen !== id && !B.best[id]; }   // this week's: not flown, not looked at
+function p4WkTitle() { const W = G.wk; return 'Week ' + W.w + (W.mut ? ' · ' + P3_MUTATORS[W.mut].name : '') + ' · ' + P4W_TWISTS[W.twist].name; }
+function p4WkBadges(n) {                           // updateBadges / updateTabBadges (n = rewards to claim: a number says more than a dot)
+  const open = p4WkOpen(), due = open && p4WkDue(), t = $('weekTab'), d = $('tabBadgeWeek'), g = $('goalsBadge'), sub = $('goalsSub');
+  if (t) t.classList.toggle('hidden', !open);
+  if (d) d.classList.toggle('hidden', !due);
+  if (sub) sub.innerHTML = open ? 'Daily · Weekly<span>&nbsp;· Board</span>' : 'Daily · Board';   // the span is hidden where it does not fit
+  if (g) { g.classList.toggle('dot', due && !(n > 0)); if (due && !(n > 0)) { g.textContent = ''; g.classList.remove('hidden'); } }
+}
+function p4WkTab() {                               // switchGoalTab('week')
+  const B = p4Wk(), id = p4Week().id; if (!B) return;
+  if (B.seen !== id) { B.seen = id; persist(); updateBadges(); }   // the dot has done its work for this week
+  P4W_UI.box = P4W_UI.err = P4W_UI.open = P4W_UI.out = '';
+  p4WkRender();
+}
+function p4WkBack() { if (!p4WkOpen()) return; renderGoals(); show('goals'); switchGoalTab('week'); const g = $('goals'); if (g) g.scrollTop = 0; }
+const p4wMd = (m) => (m > 0 ? `<i class="wk-md ${P4W_MEDALS[m - 1].id}">${P4W_MEDALS[m - 1].name}</i>` : '');
+function p4WkMedals(paid, m) {                     // the four medals: need, coins; ✓ once paid. m: also lit, not paid yet (the results card)
+  return '<div class="wk-medals">' + P4W_MEDALS.map((d, i) => `<div class="wk-medal ${d.id}${i < Math.max(paid, m | 0) ? ' got' : ''}">${ico(i === 3 ? 'trophy' : 'medal', 20)}<b>${d.name}</b>`
+    + `<small>${i === 3 ? 'Clear it' : commas(d.need)}</small><span>${i < paid ? '✓' : '+' + fmt(p4WkPay(i)) + ' ' + ico('coin', 11)}</span></div>`).join('') + '</div>';
+}
+function p4wList(list, week) {                   // rivals of a week + the player's own best, best first → HTML rows
+  const B = p4Wk(), b = B.best[week], rows = [];
+  for (const x of list) { const d = p4RcDecode(x.code); if (d.ok) rows.push({ r: d.r, code: x.code }); }
+  if (b) rows.push({ r: { cs: 'You', cc: p4Cc(), s: b.s, m: b.m }, you: 1 });
+  rows.sort((a, c) => c.r.s - a.r.s || (c.you | 0) - (a.you | 0));
+  return rows.map((x, i) => {
+    const r = x.r, on = !x.you && P4W_UI.open === x.code;
+    return `<li class="wk-riv${x.you ? ' you' : ''}"><button type="button" class="wk-riv-b" ${x.you ? 'disabled' : `data-wk="riv" data-c="${x.code}" aria-expanded="${on}"`}><span class="n">${i + 1}</span><span class="cs"${p4CcStyle(r.cc)}>${p3Esc(r.cs)}</span>${p4wMd(r.m)}<b>${commas(r.s)}</b></button>`
+      + (x.you ? '<span class="wk-x"></span>' : `<button type="button" class="wk-x" data-wk="del" data-c="${x.code}" aria-label="Remove ${p3Esc(r.cs)}">×</button>`)
+      + (on ? `<div class="wk-riv-d"><span>${r.cleared ? 'Expedition cleared in ' + mmss(r.t) : 'Wave ' + r.w + ' · ' + mmss(r.t)} · ${commas(r.k)} kills</span><span class="v-weapons">${r.wpn.map(w => `<span class="v-wpn${w.evo ? ' evo' : ''}" title="${WEAPONS[w.key].name}">${ico(WEAPONS[w.key].icon, 16)}<i>${w.evo ? 'EVO' : 'L' + w.lv}</i></span>`).join('')}</span></div>` : '') + '</li>';
+  }).join('');
+}
+function p4WkRender() {
+  const el = $('weekPane'), B = p4Wk(); if (!el || !B) return;
+  const W = p4WkSetup(), S = SHIPS[W.ship], R = p3Rule(W.ship), cap = p35bCapsFor(R, false, true), M = W.mut ? P3_MUTATORS[W.mut] : null, T = P4W_TWISTS[W.twist];
+  const b = B.best[W.id], run = G.state !== 'menu', U = P4W_UI; U.id = W.id;
+  const li = (ic, name, txt) => `<li>${ico(ic, 17)}<span><b>${name}</b> ${txt}</span></li>`;
+  const past = {}; for (const id in B.best) if (id !== W.id) past[id] = []; for (const x of B.riv) if (x.wk !== W.id) (past[x.wk] = past[x.wk] || []).push(x);
+  const pastIds = Object.keys(past).sort().reverse(), riv = B.riv.filter(x => x.wk === W.id);
+  el.innerHTML = `<p class="wk-head"><b>Week ${W.w}</b> · ${p4wSpan(W)}</p>
+    <section class="wk-card">
+      <div class="wk-ship"><canvas class="ship-cv" width="144" height="144" data-wkship="${W.ship}"></canvas>
+        <div class="info"><h4>${S.name} <span class="ship-role">Lent</span></h4><p><b>${R.name}</b> · ${R.desc} <i>${R.trade.replace(/ \([^)]*\)/g, '')}</i></p></div></div>
+      <ul class="wk-set">${li(WEAPONS[W.abil].icon, WEAPONS[W.abil].name, 'Lv ' + P4_WK_ABIL_LV + ' ability')}${M ? li(M.icon, M.name + ':', M.desc) : ''}${li(T.icon, T.name + ':', T.desc)}${li('gun', cap.w + ' weapon + ' + cap.p + ' passive slots,', 'all ' + P4W_GUNS.length + ' classic weapons, no revive')}</ul>
+      ${b ? `<div class="wk-best"><span>Your best</span><b>${commas(b.s)}</b>${p4wMd(b.m)}<button type="button" class="btn small" data-wk="share">Share</button></div>${U.out ? p4wOut(U.out) : ''}` : ''}
+      <button type="button" class="btn primary big" data-wk="fly"${run ? ' disabled' : ''}>FLY THIS WEEK</button>${run ? '<p class="wk-small">Finish this run first: the weekly starts from the main menu.</p>' : ''}
+    </section>
+    ${p4WkMedals(B.paid[W.id] | 0)}
+    <p class="pane-sub wk-note">${P4W_TXT.note}</p>
+    <div class="wk-bar"><h3>Rivals this week</h3><button type="button" class="p35-link" data-wk="paste">Paste result</button></div>
+    ${U.box === 'paste' ? `<div class="p4d-box"><input id="p4wIn" class="wk-in" type="text" spellcheck="false" autocomplete="off" autocapitalize="characters" aria-label="Paste a weekly result" placeholder="NW1-…">
+      ${U.err ? `<p class="p4d-err" role="alert">${U.err}</p>` : ''}<div class="p4d-btns"><button type="button" class="btn small" data-wk="no">Cancel</button><button type="button" class="btn small primary" data-wk="add">Add</button></div></div>` : ''}
+    ${riv.length || b ? `<ol class="wk-list">${p4wList(riv, W.id)}</ol>` : ''}
+    ${riv.length ? '' : '<p class="wk-small">Share your result with a friend, then paste theirs here to compare.</p>'}
+    <div class="wk-bar"><p>Callsign <b>${p3Esc(p4WkCs())}</b></p><button type="button" class="p35-link" data-wk="cs">Edit</button></div>
+    ${U.box === 'cs' ? `<div class="p4d-box"><input id="p4wIn" class="wk-in" type="text" maxlength="10" spellcheck="false" autocomplete="off" autocapitalize="characters" aria-label="Your callsign, up to 10 characters" value="${p3Esc(B.cs)}" placeholder="${p3Esc(p4WkCs())}">
+      <p class="wk-small">Up to 10 letters, digits, spaces and - _ . It is only seen by people you send a result to.</p>
+      <div class="p4d-btns"><button type="button" class="btn small" data-wk="no">Cancel</button><button type="button" class="btn small primary" data-wk="name">Save</button></div></div>` : ''}
+    ${pastIds.length ? `<details class="bv-out wk-past"${U.past ? ' open' : ''}><summary>${pastIds[0] > W.id ? 'Other weeks' : 'Past weeks'}</summary>${pastIds.map(id => { const k = p4WkSetup(id); if (!k) return '';
+      return `<p class="wk-pw"><b>Week ${k.w}</b> · ${k.y} · ${SHIPS[k.ship].name}</p><ol class="wk-list">${p4wList(past[id], id)}</ol>`; }).join('')}</details>` : ''}`;
+  const cv = el.querySelector('canvas[data-wkship]'); if (cv) p4wShip(cv, W.ship);
+}
+function p4wShip(cv, ship) {                       // the lent ship, in the player's paint for it (as in the Hangar)
+  const c = cv.getContext('2d'), k = p3bShipSprite(ship), x = cv.width / 2, y = cv.height * 0.48, z = cv.width * 0.9;
+  if (Sprites.castShadow) Sprites.castShadow(c, k, x, y, z, 0, 0.6);
+  if (Sprites.drawThrust) Sprites.drawThrust(c, k, x, y, z, 0, 0.55, 1.3);
+  Sprites.draw(c, k, x, y, z, 0);
+}
+const p4wOut = (t) => `<textarea class="runlog-text wk-out" readonly aria-label="Your result">${p3Esc(t)}</textarea>`;
+function p4WkShare(r, fail) {                      // Share result: one line for any chat; the code in it holds the whole result
+  const text = 'NOVA SURVIVOR · Week ' + (+r.id.slice(6)) + ' · ' + SHIPS[r.ship].name + (r.m ? ' · ' + P4W_MEDALS[r.m - 1].name.toUpperCase() : '') + ' · ' + commas(r.s) + ' · ' + p4RcEncode(r);
+  const ok = () => toast(P4W_TXT.copied, 1800), byHand = () => {   // no clipboard (some WebViews): the old command, then the text itself
+    const ta = document.createElement('textarea'); let done = false;
+    ta.value = text; ta.className = 'runlog-text'; ta.style.cssText = 'position:fixed;left:0;top:0;opacity:0;'; document.body.appendChild(ta);
+    try { ta.select(); ta.setSelectionRange(0, text.length); done = !!document.execCommand && document.execCommand('copy'); } catch (_) {}
+    ta.remove(); if (done) ok(); else { fail(text); toast('Select the text to copy it.', 2200); }
+  };
+  try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(ok, byHand); else byHand(); } catch (_) { byHand(); }
+  return text;
+}
+function p4WkBestResult(id) {                      // the week's best as a result, under today's callsign
+  const b = (p4Wk() || { best: {} }).best[id], d = b ? p4RcDecode(b.code) : null; return d && d.ok ? Object.assign(d.r, { cs: p4WkCs(), cc: p4Cc() }) : null;
+}
+function p4WkAdd(text) {                           // Paste result → { err } | { msg }
+  const d = p4RcDecode(text), B = p4Wk(); if (!d.ok) return { err: P4W_TXT[d.err] };
+  const r = d.r, key = (c) => { const x = p4RcDecode(c); return x.ok ? JSON.stringify([x.r.id, x.r.cleared, x.r.w, x.r.t, x.r.k, x.r.wpn]) : ''; };
+  const code = p4RcEncode(r), k = key(code), mine = Object.keys(B.best).map(id => B.best[id].code).concat(rlRead().filter(x => x && x.wk).map(x => x.wk.code));
+  if (mine.some(c => key(c) === k)) return { err: P4W_TXT.own };
+  const cur = p4Week().id, ww = +r.id.slice(6), same = B.riv.find(x => { const o = p4RcDecode(x.code); return x.wk === r.id && o.ok && o.r.cs === r.cs; });
+  if (same && p4RcDecode(same.code).r.s >= r.s) return { msg: r.cs + ' is already here with ' + commas(p4RcDecode(same.code).r.s) + '.' };   // one row per callsign and week: the better score
+  B.riv = B.riv.filter(x => x !== same); B.riv.push({ wk: r.id, code, at: Date.now() });
+  B.riv.sort((a, b) => (b.wk === cur) - (a.wk === cur) || b.at - a.at); B.riv.length = Math.min(B.riv.length, P4W_RIVALS);   // this week's first, then the newest
+  persist();
+  return { msg: r.id === cur ? r.cs + ' · ' + commas(r.s) + ' added.' : r.id < cur ? 'Saved under Past weeks (Week ' + ww + ').' : 'Saved for Week ' + ww + '.' };
+}
+function p4WkAct(a, code) {                        // the tab's buttons
+  const U = P4W_UI, B = p4Wk(), inp = $('p4wIn'); if (!B) return;
+  U.err = ''; if (a !== 'riv') U.out = '';
+  if (a === 'fly') {
+    if (p4Week().id !== U.id) { p4WkRender(); toast('A new weekly has started.', 2000); return; }   // the tab was open over Sunday midnight
+    hide('goals'); if (!p4WkFly(U.id)) show('goals');
+    return;
+  }
+  if (a === 'share') { const r = p4WkBestResult(U.id); if (r) p4WkShare(r, t => { U.out = t; p4WkRender(); }); return; }
+  if (a === 'paste' || a === 'cs') U.box = U.box === a ? '' : a;
+  else if (a === 'no') U.box = '';
+  else if (a === 'name') { B.cs = p4Cs(inp ? inp.value : ''); U.box = ''; persist(); toast('Callsign: ' + p4WkCs(), 1600); }
+  else if (a === 'add') { const v = inp ? inp.value : '', x = p4WkAdd(v); if (x.err) U.err = x.err; else { U.box = ''; toast(x.msg, 2200); } p4WkRender(); if (x.err && $('p4wIn')) $('p4wIn').value = v; return; }
+  else if (a === 'riv') U.open = U.open === code ? '' : code;
+  else if (a === 'del') { B.riv = B.riv.filter(x => x.code !== code); persist(); }
+  p4WkRender();
+  if ((a === 'paste' || a === 'cs') && $('p4wIn')) $('p4wIn').focus();
+}
+function p4WkResults() {                           // p3ResultsLine: #goWeek on the results card (empty in every other run)
+  const el = $('goWeek'); if (!el) return;
+  el.classList.toggle('hidden', !G.wk); el.parentNode.classList.toggle('wk-two', !!G.wk);          // two columns on a phone held sideways
+  if (!G.wk) { el.innerHTML = ''; return; }
+  const r = p4WkResult(), B = p4Wk() || { best: {}, paid: {} }, b = B.best[r.id], had = B.paid[r.id] | 0, next = P4W_MEDALS[r.m];
+  let coins = 0; for (let i = had; i < r.m; i++) coins += p4WkPay(i);
+  el.innerHTML = `<div class="wk-score"><span>Score</span><b>${commas(r.s)}</b>${!b || r.s > b.s ? '<i>New best!</i>' : `<small>Your best: ${commas(b.s)}</small>`}</div>${p4WkMedals(had, r.m)}`
+    + (coins ? `<p class="wk-won">${r.m - had > 1 ? 'Medals' : 'Medal'}: +${commas(coins)} ${ico('coin', 14)}</p>` : '')
+    + (next ? `<p class="wk-small">Next: ${next.name} · ${r.m === 3 ? 'clear the expedition' : 'reach wave ' + (next.need / 1000 + 1)}</p>` : '')
+    + '<button type="button" id="goShare" class="btn small">Share result</button>';
+  $('goShare').onclick = () => p4WkShare(r, t => { const o = el.querySelector('.wk-out'); if (!o) el.insertAdjacentHTML('beforeend', p4wOut(t)); });
+}
+function p4WkVictory() {                           // expShowVictory: a weekly run has its own tag and no Endless
+  const e = $('vEndless'), n = document.querySelector('#victory .v-note'), t = $('vTags'); if (n && !n.dataset.t) n.dataset.t = n.textContent;
+  if (e) e.style.display = G.wk ? 'none' : '';
+  if (n) n.textContent = G.wk ? 'The weekly ends with its finale. Extract to bank your coins and medals.' : n.dataset.t;
+  if (G.wk && t) t.insertAdjacentHTML('afterbegin', `<span class="tag bl-rung">WEEKLY · WEEK ${G.wk.w}</span> `);
+}
+function p4WkRows(rw) {                            // #vRewards of a weekly clear
+  const r = p4WkResult(), B = p4Wk() || { best: {}, paid: {} }, b = B.best[r.id];
+  rw.push(`<li class="first"><span>Weekly score <small>${!b || r.s > b.s ? 'New best!' : 'Your best: ' + commas(b.s)}</small></span><b>${commas(r.s)}</b></li>`);
+  for (let i = B.paid[r.id] | 0; i < r.m; i++) rw.push(`<li><span>${P4W_MEDALS[i].name} medal</span><b class="c">+${commas(p4WkPay(i))} ${ico('coin', 14)}</b></li>`);
+  return rw;
+}
+function p4WkAbilTile() { const l = p4Lent(), d = WEAPONS[l.abil]; return `<button type="button" class="abil-tile eq" disabled>${ico(d.icon, 24)}<b>${d.name}</b><small>Lv ${l.lv} · lent</small></button>`; }
+(function p4WkWire() {
+  const el = $('weekPane'); if (!el) return;
+  el.addEventListener('click', e => { const t = e.target && e.target.closest ? e.target.closest('[data-wk]') : null; if (t && !t.disabled) p4WkAct(t.dataset.wk, t.dataset.c); });
+  el.addEventListener('toggle', e => { if (e.target && e.target.classList && e.target.classList.contains('wk-past')) P4W_UI.past = e.target.open; }, true);
+  el.addEventListener('keydown', e => { if (e.key !== 'Enter' || !e.target || e.target.id !== 'p4wIn') return; e.preventDefault(); p4WkAct(P4W_UI.box === 'cs' ? 'name' : 'add'); });
+  el.addEventListener('paste', e => { if (P4W_UI.box === 'paste' && e.target && e.target.id === 'p4wIn') setTimeout(() => { if ($('p4wIn') && $('p4wIn').value) p4WkAct('add'); }, 0); });   // a pasted result is added at once
+})();
+// ================================================================== the Flight Log and cosmetics (4.5)
+// Every flight adds log points. Marks follow from the points, so there is no list of rewards to lose, and points never go down.
+// All 24 rewards are looks: nothing here touches a run's numbers, clean or PURE.
+const P4L_RATE = { wave: 10, boss: 25, clear: 150, feat: 40, medal: [50, 50, 75, 100] };   // a wave flown, a boss, a clear, a Board feat, each new weekly medal
+const P4L_RETRO = 15000, P4L_CAP = 1e7;            // the most that flights before 2.4 count for (13 marks); a sane top for the points
+const p4LogCost = (n) => Math.min(3000, 400 + 120 * (n - 1));   // mark n: 400 … 3,000 points, 42,520 for a volume
+const P4_COS = {                                   // kind → its noun and its rewards: [name, colours…] (frames are drawn in style.css, bursts in fx.js, backdrops in space.js)
+  trail: { noun: 'engine trail',  items: { ion: ['Ion Blue', '#4fb4ff'], solar: ['Solar White', '#fff0c8'], emerald: ['Emerald', '#37e39a'], plasma: ['Plasma Pink', '#ff62d0'], aurora: ['Aurora', '#45f0b0', '#a877ff'] } },
+  tint:  { noun: 'blaster bolts', items: { lime: ['Lime', '#b8ff4a'], violet: ['Violet', '#d0adff'], ice: ['Ice', '#dcf5ff'], gold: ['Gold', '#ffe066'] } },   // never near red, never dark: enemy fire is
+  frame: { noun: 'HUD frame',     items: { brass: ['Brass'], circuit: ['Circuit'], holo: ['Holo'] } },
+  kfx:   { noun: 'kill effect',   items: { sparks: ['Sparks', '#ffe08a'], rings: ['Rings', '#8fe9ff'], shards: ['Shards', '#c4b0ff'], halo: ['Halo', '#ffd98a'] } },
+  bg:    { noun: 'menu backdrop', items: { ion: ['Ion Belt', '#1c7f86', '#0d2c44'], crimson: ['Crimson Expanse', '#a03a34', '#3a0f20'], void: ['Void Reach', '#5f3da2', '#1c1240'], horizon: ['Event Horizon', '#8c7a5c', '#221d1c'] } },
+  csc:   { noun: 'callsign',      items: { gold: ['Gold', '#ffd36a'], cyan: ['Cyan', '#6fe6ff'], rose: ['Rose', '#ff9ac0'] } },
+};
+const P4L_MARKS = ['trail.ion', 'frame.brass', 'tint.lime', 'kfx.sparks', 'bg.ion', 'trail.solar', 'csc.gold', 'tint.violet', 'frame.circuit', 'kfx.rings', 'trail.emerald', 'bg.crimson',
+  'tint.ice', 'csc.cyan', 'kfx.shards', 'trail.plasma', 'frame.holo', 'bg.void', 'tint.gold', 'csc.rose', 'trail.aurora', 'kfx.halo', 'bg.horizon', 'paint.log'];   // volume 1, marks 1-24
+const P4_CC = ['', 'gold', 'cyan', 'rose'];        // the callsign colour in a result code (2 bits); append only
+const P4L_TXT = {
+  how: 'Every flight adds points: +10 a wave, +25 a boss, +150 a clear, +40 a Board feat, and +50 to +100 for each new weekly medal.',
+  ever: 'The Flight Log never expires. Points carry over to the next volume.',
+  next: 'Volume 2 arrives with a coming update. Your points keep counting.',
+};
+let P4C = { trail: null, tint: '', kfx: '' };      // what a run reads of the equipped looks (p4CosApply)
+let P4L_NEW = 0, P4L_LAST = 0, P4L_FROM = 0;       // a mark reached and not announced yet; the last flight's points; marks seen before this visit
+const p4Reward = (n) => { const a = P4L_MARKS[n - 1].split('.'), K = P4_COS[a[0]], it = K ? K.items[a[1]] : ['Logbook', '#c6ff4a']; return { n, kind: a[0], id: a[1], name: it[0], c: it.slice(1), noun: K ? K.noun : 'paint for every ship' }; };
+const p4RewardName = (n) => { const r = p4Reward(n); return r.name + ' ' + r.noun; };
+const p4CosMark = (kind, id) => P4L_MARKS.indexOf(kind + '.' + id) + 1;   // 0: no such reward
+function p4LogAt(lp) {                             // points → { mark: reached, into, need: points on the way to the next } (need 0: the volume is full)
+  let n = 0, left = lp;
+  while (n < P4L_MARKS.length && left >= p4LogCost(n + 1)) left -= p4LogCost(++n);
+  return { mark: n, into: left, need: n < P4L_MARKS.length ? p4LogCost(n + 1) : 0 };
+}
+function p4FlShape(o) {                            // save.p4.fl = { lp: points ever, ret: points for flights before 2.4 (missing until given), seen: marks looked at }
+  const F = Object.assign({}, p35Obj(o));
+  F.lp = p35Int(F.lp, 0, P4L_CAP); F.seen = p35Int(F.seen, 0, p4LogAt(F.lp).mark);
+  if ('ret' in F) F.ret = p35Int(F.ret, 0, P4L_RETRO);
+  return F;
+}
+function p4CosShape(o, F) {                        // save.p4.cos = the equipped look per kind (null = the default); only what the marks have earned
+  const C = Object.assign({}, p35Obj(o)), top = p4LogAt(F ? F.lp : 0).mark;
+  for (const k in P4_COS) { const n = typeof C[k] === 'string' ? p4CosMark(k, C[k]) : 0; C[k] = n && n <= top ? C[k] : null; }
+  return C;
+}
+function p4LogCredit() {                           // once per save (2.3 keeps the block on a rollback, so going back and forth gives it once too)
+  const F = save.p4.fl; if (F.ret !== undefined) return;
+  const L = save.lifeStats || {}, n = (v) => p35Int(v, 0, 1e6);
+  F.ret = Math.min(P4L_RETRO, P4L_RATE.wave * n(L.wavesPlayed) + P4L_RATE.boss * n(L.bosses) + P4L_RATE.clear * n(save.exp && save.exp.clears));
+  F.lp = Math.min(P4L_CAP, F.lp + F.ret);
+}
+function p4LogPaints() {                           // mark 24: the Logbook paint for every ship, also one that a later update adds
+  const F = p4Fl(); if (F && p4LogAt(F.lp).mark >= P4L_MARKS.length) for (const k in SHIPS) grantUnlock('paint', k + '.log', 'log');
+}
+function p4Fl() { const F = p4Ok() && save.p4 ? save.p4.fl : null; return F && F.ret !== undefined ? F : null; }   // null while a save update is unfinished: no log then
+function p4Cos() { return p4Fl() && save.p4.cos ? save.p4.cos : null; }
+function p4Cc() { const C = p4Cos(); return C ? Math.max(0, P4_CC.indexOf(C.csc || '')) : 0; }
+function p4CcStyle(cc) { const id = P4_CC[cc | 0]; return id ? ` style="color:${P4_COS.csc.items[id][1]}"` : ''; }
+function p4LogRun(rec, md) {                       // p4OnRunLogged, once per run; md: the weekly medals paid before and now
+  const R = P4L_RATE, n = (v) => p35Int(v, 0, 1e5);
+  let pts = R.wave * n(rec.wp) + R.boss * n(rec.bosses) + (rec.cleared ? R.clear : 0) + R.feat * (Array.isArray(rec.feats) ? rec.feats.length : 0);
+  if (md) for (let i = md[0]; i < md[1]; i++) pts += R.medal[i] || 0;
+  if (p4Fl()) { P4L_LAST = pts; p4LogAdd(pts); }
+}
+function p4LogAdd(pts) {                           // → the marks this reached
+  const F = p4Fl(); if (!F || !(pts > 0)) return 0;
+  const was = p4LogAt(F.lp).mark; F.lp = Math.min(P4L_CAP, F.lp + Math.floor(pts));
+  const now = p4LogAt(F.lp).mark;
+  for (let m = was + 1; m <= now; m++) p4Track('log_mark', { vol: 1, mark: m });
+  if (now > was) { P4L_NEW = now; p4LogPaints(); }
+  return now - was;
+}
+function p4CosEquip(kind, id) {                    // no id: back to the default. false: not earned
+  const C = p4Cos(); if (!C || !Object.prototype.hasOwnProperty.call(P4_COS, kind)) return false;
+  if (id) { const n = p4CosMark(kind, id); if (!n || n > p4LogAt(p4Fl().lp).mark) return false; }
+  C[kind] = id || null; persist(); p4CosApply(); p4Track('cos_equip', { kind, id: id || 'off' });
+  return true;
+}
+function p4CosApply() {                            // boot and every change: hand the looks to the game, the HUD, the sprites and the backdrop
+  const C = p4Cos() || {}, c = (k) => (C[k] ? P4_COS[k].items[C[k]].slice(1) : null), t = c('trail'), hb = document.querySelector('.hud-bars');
+  const old = Object.keys(SHIPS).map(k => p3bShipSprite(k)); P4C = { trail: t, tint: C.tint ? c('tint')[0] : '', kfx: C.kfx || '' };
+  if (typeof Sprites !== 'undefined' && Sprites.release) old.forEach((k, i) => { if (k.indexOf('@') > 0 && k !== p3bShipSprite(Object.keys(SHIPS)[i])) Sprites.release(k); });
+  heroState.dirty = true;
+  if (typeof Sprites !== 'undefined' && Sprites.setTrail) Sprites.setTrail(t && t[0], t && t[1]);
+  if (typeof Space !== 'undefined' && Space.setMenuTheme) Space.setMenuTheme(C.bg || '');
+  if (hb) for (const id in P4_COS.frame.items) hb.classList.toggle('fr-' + id, C.frame === id);
+}
+// ---- 4.5.4 the Hangar panel, the log sheet, the dot and the toast
+function p4LogNew() { const F = p4Fl(); return F ? Math.max(0, p4LogAt(F.lp).mark - F.seen) : 0; }
+function p4LogDot() { const el = $('hangarBadge'); if (el) el.classList.toggle('hidden', !p4LogNew()); }
+function p4LogToast(ms) {                          // after Collect: waits for a toast that is up; in the next run the dot says it instead
+  if (P4L_NEW) setTimeout(() => {
+    if (!P4L_NEW || G.state !== 'menu') return;
+    if (!$('toast').classList.contains('hidden')) { p4LogToast(400); return; }
+    toast(ico('book', 15) + ' Flight Log: mark ' + P4L_NEW + ' — ' + p4RewardName(P4L_NEW), 2600); P4L_NEW = 0;
+  }, ms);
+}
+function p4LogBar(at) {
+  const full = !at.need;
+  return `<div class="pbar"><div class="pfill" style="width:${full ? 100 : Math.floor(100 * at.into / at.need)}%"></div><span>${full ? 'Volume 1 complete' : commas(at.into) + ' / ' + commas(at.need)}</span></div>`;
+}
+function p4LogPanel() {                            // renderHangar: above the ships
+  const el = $('p4LogPanel'), F = p4Fl(); if (!el) return;
+  el.classList.toggle('hidden', !F); if (!F) return;
+  const at = p4LogAt(F.lp), nw = p4LogNew();
+  el.innerHTML = `<div class="fl-top"><h3>Flight Log · Volume 1</h3><b>Mark ${at.mark} of ${P4L_MARKS.length}</b></div>${p4LogBar(at)}
+    <div class="fl-next"><p>${nw ? `<b class="fl-new">${nw > 1 ? nw + ' new rewards' : 'New: ' + p4RewardName(at.mark)}</b>` : at.need ? 'Next: <b>' + p4RewardName(at.mark + 1) + '</b>' : P4L_TXT.next}${P4L_LAST ? ` <span>Last flight: +${commas(P4L_LAST)}</span>` : ''}</p>
+    <button type="button" class="btn small" id="p4LogBtn">Open the log</button></div>`;
+  $('p4LogBtn').onclick = p4LogOpen;
+}
+function p4LogOpen() {
+  const F = p4Fl(), sheet = $('flightLog'); if (!F || !sheet) return;
+  P4L_FROM = F.seen; F.seen = p4LogAt(F.lp).mark; P4L_NEW = 0; persist(); p4LogDot();
+  p4LogRender(); show('flightLog'); sheet.scrollTop = 0;
+  const row = sheet.querySelector('.fl-row.new') || sheet.querySelector('.fl-row.next');   // a long list: start at what is new, or what is next
+  if (row) sheet.scrollTop = Math.max(0, row.getBoundingClientRect().top - sheet.getBoundingClientRect().top - sheet.clientHeight * 0.4);
+}
+function p4LogRow(n, at) {
+  const r = p4Reward(n), got = n <= at.mark, on = got && r.kind !== 'paint' && p4Cos()[r.kind] === r.id, isNew = got && n > P4L_FROM, next = n === at.mark + 1;
+  const pv = r.kind === 'kfx' ? ico({ sparks: 'starburst', rings: 'target', shards: 'shard', halo: 'orbit' }[r.id], 24) : r.kind === 'paint' ? ico('brush', 24) : r.kind === 'csc' ? 'Aa' : '<i></i>';
+  const note = r.kind === 'kfx' && SET.reducedFx ? ' · off while Reduced effects is on' : r.kind === 'csc' ? ' · in weekly results' : '';
+  return `<div class="shop-item fl-row${got ? '' : ' locked'}${on ? ' selected-ship' : ''}${isNew ? ' new' : ''}${next ? ' next' : ''}"><div class="ic fl-pv ${r.kind}${r.kind === 'frame' ? ' fr-' + r.id : ''}" style="--a:${r.c[0] || '#fff'};--b:${r.c[1] || r.c[0] || '#fff'}" aria-hidden="true">${pv}</div>
+    <div class="info"><h4>${r.name}${isNew ? ' <span class="lvltag">New</span>' : ''}</h4><p>Mark ${n} · ${r.noun}${note}</p></div>${
+    !got ? `<span class="fl-st">${next ? 'Next' : ico('lock', 15)}</span>`
+    : r.kind === 'paint' ? '<span class="fl-st ok">In the Hangar</span>'
+    : `<button type="button" class="${on ? 'off' : ''}" data-cos="${r.kind}.${r.id}" aria-label="${on ? 'Take off' : 'Equip'}: ${r.name} ${r.noun}">${on ? 'TAKE OFF' : 'EQUIP'}</button>`}</div>`;
+}
+function p4LogRender() {
+  const F = p4Fl(), list = $('flList'), head = $('flHead'); if (!F || !list) return;
+  const at = p4LogAt(F.lp);
+  head.innerHTML = `<div class="fl-top"><h3>Volume 1</h3><b>Mark ${at.mark} of ${P4L_MARKS.length}</b></div>${p4LogBar(at)}
+    <p>${at.need ? 'Next: <b>' + p4RewardName(at.mark + 1) + '</b>.' : P4L_TXT.next}${F.ret ? ` Your flights before the log counted for ${commas(F.ret)} points.` : ''}</p><p>${P4L_TXT.how} ${P4L_TXT.ever}</p>`;
+  list.innerHTML = P4L_MARKS.map((_, i) => p4LogRow(i + 1, at)).join('');
+}
+(function p4LogWire() {
+  const el = $('flightLog'); if (!el) return;
+  el.addEventListener('click', (ev) => {
+    const b = ev.target && ev.target.closest ? ev.target.closest('[data-cos]') : null; if (!b) return;
+    const a = b.dataset.cos.split('.'), C = p4Cos(); if (!C || !p4CosEquip(a[0], C[a[0]] === a[1] ? null : a[1])) return;
+    SFX.buy(); p4LogRender();
+    const again = el.querySelector('[data-cos="' + b.dataset.cos + '"]'); if (again) again.focus({ preventScroll: true });
+  });
+  el.querySelector('[data-close]').addEventListener('click', () => { if (!$('hangar').classList.contains('hidden')) renderHangar(); });   // the ships show the new trail
+})();
+
+function novaPhase4BExports() {                    // NOVA.p4.weekly (4.3.9) and NOVA.p4.log (4.5.6)
+  if (!window.NOVA || !NOVA.p4) return;
+  NOVA.p4.weekly = {
+    setup: (id) => p4WkSetup(id), week: (d) => p4Week(d), byId: p4WeekById, span: p4wSpan, params: (id) => p4WeekParams(p4WkSetup(id)),
+    start: (id) => p4WkFly(id), run: () => (G.wk ? { wk: Object.assign({}, G.wk), lend: G.p4Lend, ship: p4RunShip() } : null),
+    score: p4WkScore, medal: p4WkMedal, pays: () => P4W_MEDALS.map((m, i) => p4WkPay(i)), result: () => (G.wk ? p4WkResult() : null),
+    encode: p4RcEncode, decode: p4RcDecode, callsign: p4WkCs, cs: p4Cs, state: () => JSON.parse(JSON.stringify(p4Wk())), shape: p4WkShape,
+    open: p4WkOpen, due: p4WkDue, tab: p4WkBack, add: p4WkAdd, rivals: () => (p4Wk() ? p4Wk().riv.map(x => Object.assign({ at: x.at }, p4RcDecode(x.code).r)) : []), TXT: P4W_TXT,
+    TWISTS: P4W_TWISTS, MEDALS: P4W_MEDALS, MODS: P4W_MODS, CARDS: P4W_CARDS, GUNS: P4W_GUNS, META: P4_WK_META, LATE: P4_WK_LATE,
+  };
+  NOVA.p4.log = {
+    state: () => { const F = p4Fl(); return F ? Object.assign({ vol: 1, next: p4LogAt(F.lp).need ? p4RewardName(p4LogAt(F.lp).mark + 1) : null, cos: Object.assign({}, p4Cos()), last: P4L_LAST }, F, p4LogAt(F.lp)) : null; },
+    add: (n) => { const k = p4LogAdd(n); persist(); updateBadges(); return k; }, equip: p4CosEquip, marks: () => P4L_MARKS.map((_, i) => Object.assign({ cost: p4LogCost(i + 1) }, p4Reward(i + 1))),
+    at: p4LogAt, shape: p4FlShape, cosShape: p4CosShape, open: p4LogOpen, look: () => P4C, RATE: P4L_RATE, RETRO: P4L_RETRO, COS: P4_COS, CC: P4_CC, TXT: P4L_TXT,
+  };
+}
+p4Norm();                                          // the 2.3 / 2.4 save steps, then every boot's shapes (5)
+p4CosApply();
+// ===== end PHASE 4 · B =====
 
 // ================================================================== wire up
 $('playBtn').onclick    = () => { startRun(); };
@@ -13783,7 +14573,10 @@ $('pauseGoalsBtn').onclick = () => { renderGoals(); show('goals'); };
 $('quitBtn').onclick    = () => { gameOver(); };
 // level-up action row + cache screen: wired in PHASE 2 · A (p2Wire)
 $('claimBtn').onclick   = () => {
-  const msg = finalizeRun(); G.state='menu'; hideToast(); hide('gameover'); refreshWallet(); show('menu'); expMenuRefresh();
+  const wk = !!G.wk, msg = finalizeRun(); G.state='menu'; p4WkDone(); hideToast();   // Phase 4 · B: a weekly run's loan ends here
+  hide('gameover'); refreshWallet(); show('menu'); expMenuRefresh();
+  p4LogToast(msg && !wk ? 2500 : 0);             // a new Flight Log mark, after the rewards toast
+  if (wk) { p4WkBack(); return; }                // Phase 4 · B: back to the Weekly tab (the new best, Share, one more flight); its tab badges say what else is ready
   if (msg) toast(msg, 2400);                     // after show('menu'): the toast sits on the menu, not under the closing results card
 };
 $('pull1')  && ($('pull1').onclick  = () => doPull(1));
@@ -13846,8 +14639,14 @@ setTimeout(() => { const sp = $('splash'); if (sp) { sp.classList.add('gone'); s
 // store pivot: clean-rule texts, supporter badge, one-time "Store update" refund notice (v1 -> v2 migration)
 applyCleanRuleText(); updateSupporterBadge();
 setTimeout(() => { try { showStoreNotice(); } catch (_) {} }, 1500);
-// daily login reward pops right after the splash (once per day)
-setTimeout(() => { if (loginDayIndex() !== null) { renderDaily(); show('daily'); } }, 1800);
+// daily login reward pops right after the splash (once per day), on the bare menu: never over a run or an open sheet
+(function dailyPop(ms) {
+  setTimeout(() => {
+    if (loginDayIndex() === null) return;
+    if (G.state !== 'menu' || document.querySelector('.screen.overlay:not(.hidden)')) { dailyPop(1000); return; }
+    renderDaily(); show('daily');
+  }, ms);
+})(1800);
 
 // lightweight debug handle (also useful from the browser console: NOVA.save, NOVA.claimableCount(), …)
 window.NOVA = {
@@ -13877,6 +14676,7 @@ novaPhase3AExports();
 if (typeof novaPhase3BExports === 'function') novaPhase3BExports();
 if (typeof novaPhase35Exports === 'function') novaPhase35Exports();
 if (typeof novaPhase4Exports === 'function') novaPhase4Exports();   // Phase 4 · A: NOVA.p4 (4.1.11)
+novaPhase4BExports();                            // Phase 4 · B: NOVA.p4.weekly (4.3.9)
 // store-pivot debug/test handles (Phase 0 B) — separate from the NOVA literal on purpose
 Object.assign(window.NOVA, {
   migrateSave, SAVE_KEY, SAVE_KEY_V1, SAVE_BACKUP_KEY, SPEEDS, gameSpeedMult, curSpeedIdx, cycleGameSpeed, speedTopOwned, COIN_YIELD,
