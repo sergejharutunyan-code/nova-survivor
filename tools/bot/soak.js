@@ -17,6 +17,8 @@
 //   NOVA.p35b.handInfo (the cadence metric of 8.1): a real decision (2+ cards in 2+ categories), a hand with late cards (Overflow,
 //   Ability Tune), a hand with a filler (Repair Kit, Supply Cache, Windfall), or a single-category regular hand. FAIL if any hand
 //   dealt before wave W holds a filler. The Reaper check: node tools/bot/soak.js --ship reaper --waves 40 --nofiller 35
+//   Phase 4 · B (spec 4.3.9): [--weekly 2026-W52] flies that week's challenge (its fixed ship, ability, mutator and twist; the other
+//   loadout flags do nothing) through the finale to EXTRACT; the record must hold the week, a Platinum score and a readable result code.
 'use strict';
 const { chromium } = require('playwright');
 const path = require('path');
@@ -26,7 +28,7 @@ for (let i = 2; i < process.argv.length; i++) {
   const v = process.argv[i + 1]; if (v === undefined || v.startsWith('--')) args[a.slice(2)] = true; else { args[a.slice(2)] = v; i++; }
 }
 const root = path.resolve(args.root || path.join(__dirname, '..', '..'));
-const waves = +(args.waves || 60), seed = +(args.seed || 7), dt = +(args.dt || 1 / 60);
+const waves = +(args.waves || (args.weekly ? 40 : 60)), seed = +(args.seed || 7), dt = +(args.dt || 1 / 60);
 const ship = typeof args.ship === 'string' ? args.ship : null, rung = args.rung != null && args.rung !== true ? +args.rung : null;
 const purity = !!args.purity, pure = !!args.pure, assist = args.assist !== '0' && args.assist !== 'false';
 const mutator = typeof args.mutator === 'string' ? args.mutator : null, pool = typeof args.pool === 'string' ? args.pool : null;   // Phase 3 · B
@@ -38,6 +40,7 @@ const abil = typeof args.abil === 'string' ? (args.abil === 'all' ? [['meteor', 
 const hpArg = typeof args.hp === 'string' ? args.hp.split(',').map(x => Math.max(0, Math.min(2, +x | 0))) : null;
 const hp = hpArg ? [hpArg[0] | 0, hpArg[1] | 0, hpArg[2] | 0] : [0, 0, Math.min(2, Math.max(0, abil.length - 1))];
 const fleet = typeof args.fleet === 'string' ? args.fleet.split(',').filter(Boolean) : [], wpool = args.wpool === 'all' ? 'all' : 'own';
+const weekly = typeof args.weekly === 'string' ? args.weekly : null;   // Phase 4 · B: a week id
 const nofiller = args.nofiller == null ? null : args.nofiller === true ? 35 : +args.nofiller;   // Phase 3.5 · B: no filler before this wave
 if (ults) console.log('note: --ults only unlocks abilities in 2.2 (never dealt as cards); use --abil k:L to equip them');
 (async () => {
@@ -64,11 +67,11 @@ if (ults) console.log('note: --ults only unlocks abilities in 2.2 (never dealt a
       abil.forEach(([k, L], i) => { NOVA.p35.give('ability', k); NOVA.p35.level(k, L); NOVA.p35.equip(i, k); });
     }
   }, { ship, rung, pure, mutator, pool, ults, variants, abil, hp, fleet, wpool });
-  await page.evaluate(() => document.getElementById('playBtn').click());
+  await page.evaluate((wk) => { if (wk) { if (!NOVA.p4.weekly.start(wk)) throw new Error('no such week: ' + wk); } else document.getElementById('playBtn').click(); }, weekly);
   const before = await page.evaluate(() => NOVA.runLog().length);
   let res; const pur = [];
   for (;;) {   // chunks keep each evaluate short
-    res = await page.evaluate(({ waves, dt, purity, assist, nofiller }) => {
+    res = await page.evaluate(({ waves, dt, purity, assist, nofiller, weekly }) => {
       window.requestAnimationFrame = (cb) => { window.__frameCb = cb; return 0; };
       const G = NOVA.G; let n = 0, nan = 0, maxAlive = 0, cleared = window.__cleared || 0; const pur = [];
       window.__purW = window.__purW || {};
@@ -85,7 +88,7 @@ if (ults) console.log('note: --ults only unlocks abilities in 2.2 (never dealt a
         if (h.real) B.real++;
         if (!h.real && !h.late && !h.filler) { B.other++; if (B === NF.pre && NF.others.length < 4) NF.others.push('w' + at[0] + ' L' + at[1] + ' ' + ids); }
       };
-      while (n++ < 6000 && G.wave < waves) {
+      while (n++ < 6000 && (weekly ? G.state !== 'victory' : G.wave < waves)) {
         if (G.state === 'levelup' && G.pendingCards.length) { if (NF) nfHand(); NOVA.applyCard(G.pendingCards[0]); }
         if (G.state === 'cache' && NOVA.p2) NOVA.p2.pickCache(0);                  // Phase 2 caches (fork mode = card 0 above)
         if (G.state === 'victory' && NOVA.expeditionContinue) { cleared = cleared || G.wave; NOVA.expeditionContinue(); if (G.state === 'cache' && NOVA.p2) NOVA.p2.pickCache(0); }   // 1.1 finale → Endless (+ finale cache)
@@ -118,17 +121,18 @@ if (ults) console.log('note: --ults only unlocks abilities in 2.2 (never dealt a
         caps: NOVA.p35b ? NOVA.p35b.caps() : null, of: Object.assign({}, G.player.p35of || {}), tune: Object.assign({}, G.player.p35tune || {}),
         pass: Object.keys(G.player.statLvl || {}).filter(k => G.player.statLvl[k] > 0).map(k => k + ':' + G.player.statLvl[k]),
         abil: (G.player.abil || []).map(a => a.key + ':' + a.abil + ' ' + Math.round((kb[a.key] || 0) / kAll * 100) + '%') };
-    }, { waves, dt, purity, assist, nofiller });
+    }, { waves, dt, purity, assist, nofiller, weekly });
     pur.push(...res.pur);
-    if (res.nan || res.wave >= waves) break;
+    if (res.nan || (weekly ? res.state === 'victory' || res.time > 6000 : res.wave >= waves)) break;
   }
-  const end = await page.evaluate(() => { NOVA.finalizeRun(); const l = NOVA.runLog(); return { n: l.length, last: l[l.length - 1] }; });
+  const end = await page.evaluate((wk) => { if (wk) { NOVA.expeditionExtract(); document.getElementById('claimBtn').click(); } else NOVA.finalizeRun(); const l = NOVA.runLog(); return { n: l.length, last: l[l.length - 1], code: wk ? NOVA.p4.weekly.decode(((l[l.length - 1] || {}).wk || {}).code) : null }; }, weekly);
   const purOk = !purity || (pur.length >= 2 * [15, 25, 35].filter(w => w < waves).length && pur.every(x => x.ok));
   const v3 = !!(end.last && end.last.v >= 3 && end.last.rung != null);
   const abilOk = !abil.length || (Array.isArray(end.last && end.last.abil) && end.last.abil.length === Math.min(abil.length, 1 + hp[2]));   // run log v4 rec.abil
   const nf = res.nf, nfOk = nofiller == null || (!!nf && nf.pre.fill === 0);   // Phase 3.5 · B: no filler before wave W
-  const ok = !errors.length && !res.nan && res.wave >= waves && end.n === before + 1 && purOk && v3 && abilOk && nfOk;
-  console.log(`soak ${ok ? 'PASS' : 'FAIL'}: ${res.p3 ? (res.p3.rule + ' r' + res.p3.rung + (res.p3.mut ? ' ' + res.p3.mut : '') + (res.p3.pure ? ' pure' : '') + ' ') : ''}${pool ? 'pool ' + pool + ' ' : ''}wave ${res.wave} (expedition cleared at ${res.cleared || '-'}) game ${Math.round(res.time)}s kills ${res.kills} level ${res.level} maxAlive ${res.maxAlive} nan ${res.nan} ` +
+  const w = (end.last && end.last.wk) || {}, wkOk = !weekly || (w.id === weekly && w.medal === 4 && w.score >= 50000 && end.code.ok && end.code.r.s === w.score && res.state === 'victory');
+  const ok = wkOk && !errors.length && !res.nan && res.wave >= waves && end.n === before + 1 && purOk && v3 && abilOk && nfOk;
+  console.log(`soak ${ok ? 'PASS' : 'FAIL'}: ${weekly ? `weekly ${weekly} ${w.ship} ${w.mut || '-'} ${w.twist} score ${w.score} ${w.code} ` : ''}${res.p3 ? (res.p3.rule + ' r' + res.p3.rung + (res.p3.mut ? ' ' + res.p3.mut : '') + (res.p3.pure ? ' pure' : '') + ' ') : ''}${pool ? 'pool ' + pool + ' ' : ''}wave ${res.wave} (expedition cleared at ${res.cleared || '-'}) game ${Math.round(res.time)}s kills ${res.kills} level ${res.level} maxAlive ${res.maxAlive} nan ${res.nan} ` +
     `runlog +${end.n - before} (ew ${end.last && end.last.ew}, ${end.last && end.last.lu.length} level-ups, ${end.last && end.last.cache ? end.last.cache.length : 0} caches, v${end.last && end.last.v}, hand ${end.last && end.last.hand}, surge ${end.last && end.last.surge}) ` +
     (purity ? `purity ${purOk ? 'PASS' : 'FAIL'} (${pur.length} probes) ` : '') + (abil.length ? `abilities ${res.abil.join(', ')} (share of kills; rec v${end.last && end.last.v} abil ${abilOk ? 'ok' : 'MISSING'}) ` : '') + `assisted bosses ${res.assist} errors ${errors.length} wall ${Math.round((Date.now() - t0) / 1000)}s`);
   if (purity && !purOk) console.log(JSON.stringify(pur));

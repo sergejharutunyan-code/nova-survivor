@@ -19,6 +19,8 @@
 //   [--wpnFill five|cap] (Phase 3.5 tuning): five (default) = the Phase 2 rule, new weapons up to 5 even with a 6th slot; cap = new
 //   weapons up to the run's weapon cap (fills Hardpoint W2's 6th slot). See README "Phase 3.5 tuning".
 //   [--overflow off] (2026-12-20, spec 18.4): no Overflow card is dealt (NOVA.p35b.ofOff), for the Threat 10 with / without test.
+//   Phase 4 · B (spec 4.3.9): --profile weekly --weekly 2026-W52 flies that week's challenge (a new player's save; the week lends its ship,
+//   coin tracks, weapons and ability; the loadout flags do nothing). batch.js --weeks a,b,c sweeps weeks; analyze.js --wk sums up the medals.
 // Steps the actual update loop (NOVA.step) tick by tick with an in-page bot (bot-inpage.js).
 // Defaults: --root = this repository, --out = tools/bot/runs/run-<profile>-s<seed>.json. See README.md.
 'use strict';
@@ -59,6 +61,7 @@ const P35_PROFILES = {
   late35:   { lv: 25, fleet: SHIPS5, wpool: 'own', hp: [2, 2, 2], abil: [['meteor', 8], ['tempest', 8], ['chrono', 6]] },
   strong35: { lv: 40, fleet: SHIPS5, wpool: 'own', hp: [2, 2, 2], abil: [['meteor', 10], ['tempest', 10], ['singularity', 10]] },
   vet35:    { lv: 15, fleet: ['vanguard'], wpool: 'all', hp: [2, 2, 0], abil: [['tempest', 1]] },
+  weekly:   { lv: 0,  fleet: ['vanguard'], wpool: 'own', hp: [0, 0, 0], abil: [] },   // Phase 4 · B: with --weekly ID
 };
 const soloM = /^solo[:-]([a-z]+)(?:[:-](\d+))?$/.exec(profile);   // solo:none (no level) = the solo base with no ability (the 12.3 "no ability" arm)
 const preset = P35_PROFILES[profile] || (soloM && (soloM[1] === 'none' || soloM[2]) ? Object.assign({}, P35_PROFILES.mid35, { abil: soloM[1] === 'none' ? [] : [[soloM[1], +soloM[2]]] }) : null);
@@ -78,6 +81,8 @@ if (ults) console.log('note: --ults only unlocks abilities in 2.2 (they are equi
 const maxWaveTime = +(args.maxWaveTime || (rung != null && rung >= 8 ? 480 : 360));   // Phase 3: twin finales (r10) are not cut short
 const ship = args.ship || 'vanguard';
 const skipAvgXp = args.skipAvgXp ? +args.skipAvgXp : null;   // lifetime avg XP/wave for applyWaveSkip
+const weekly = typeof args.weekly === 'string' ? args.weekly : null;   // Phase 4 · B: a week id
+if ((profile === 'weekly') !== !!weekly) { console.error('--profile weekly and --weekly <week id> go together'); process.exit(2); }
 const onVictory = args.onVictory === 'continue' ? 'continue' : 'extract';   // what the bot picks on the wave-40 victory screen
 
 (async () => {
@@ -120,7 +125,7 @@ const onVictory = args.onVictory === 'continue' ? 'continue' : 'extract';   // w
     p35.abil.forEach(([k, L], i) => { NOVA.p35.give('ability', k); NOVA.p35.level(k, L); NOVA.p35.equip(i, k); });
     return { pool: NOVA.p35.pool(), hp: NOVA.p35.hp(), abil: NOVA.p35.abil().map(a => a.key + ':' + a.abil) };
   }, { LV, ship, startWave, skipAvgXp, rung, pure, pool, mutator, rackN, variants, ults, p35, overflowOff });
-  await page.click('#playBtn');
+  if (weekly) { if (!await page.evaluate((id) => NOVA.p4.weekly.start(id), weekly)) throw new Error('no such week: ' + weekly); } else await page.click('#playBtn');
   await page.waitForTimeout(50);
   const waves = [];
   let dead = false, stalled = false;
@@ -166,7 +171,7 @@ const onVictory = args.onVictory === 'continue' ? 'continue' : 'extract';   // w
   const p3 = { rung: p3state ? p3state.rung : rung, mut: p3state ? p3state.mut : mutator, pure: p3state ? p3state.pure : pure,
                lv: LV, pool, rack: rackN, variants, ults, ultPolicy, wpnFill, rule: p3state ? p3state.rule : null, hand: p3state ? p3state.hand : null };
   const p35out = Object.assign({}, p35, { got: p35got, run: p35run });   // asked (fleet, wpool, hp, abil), set, and live at the start
-  const result = { onVictory, expedition, p2, p3, p35: p35out, build, tune: args.tune || null, overflow: overflowOff ? 'off' : 'on', policy: +(args.policy || 4), root, profile, LV, seed, dt, startWave, ship, start, dead, stalled, deathWave: dead ? waves[waves.length - 1].wave : null,
+  const result = { weekly: weekly ? ((p2.rec || {}).wk || { id: weekly }) : null, onVictory, expedition, p2, p3, p35: p35out, build, tune: args.tune || null, overflow: overflowOff ? 'off' : 'on', policy: +(args.policy || 4), root, profile, LV, seed, dt, startWave, ship, start, dead, stalled, deathWave: dead ? waves[waves.length - 1].wave : null,
                    lastWave: waves[waves.length - 1].wave, cleared: waves.some(w => w.victory), clearTime: (waves.find(w => w.victory) || {}).clearTime || null, gameTime: waves[waves.length - 1].time, wallSec: (Date.now() - t0) / 1000, errors, waves };
   fs.writeFileSync(out, JSON.stringify(result, null, 1));
   console.log(`EXPEDITION ${profile} s${seed}${p3.rung ? ' r' + p3.rung : ''}${p3.mut ? ' ' + p3.mut : ''}${p3.pure ? ' pure' : ''} pool ${pool}${p35run ? ' · weapons ' + p35run.pool.length + ' · hp ' + p35.hp.join('/') + ' · abil ' + (p35run.abil.join(',') || '-') : ''}: ${expedition.outcome} at wave ${expedition.endWave} after ${(expedition.time / 60).toFixed(2)} min, coins ${Math.round(expedition.coins)}, first level-up ${expedition.firstLvlT == null ? '-' : expedition.firstLvlT.toFixed(1) + 's'}, bosses ${expedition.bossFights.map(b => 'w' + b.wave + ':' + b.dur.toFixed(0) + 's' + (b.killed ? '' : '!')).join(' ')}`);

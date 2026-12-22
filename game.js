@@ -310,14 +310,15 @@ const G = {
 // Derived starting stats from all permanent sources (meta + premium + relics + ship).
 // Shared by newPlayer() and the Loadout/Stats screen so they never drift apart.
 // loot-crate relics are "premium equipment" — only deployed while the player leaves them switched on
-function coinDoublerActive() { return !!(save.p2w && save.p2w.coinDoubler) && save.useCoinDoubler !== false; }
-function relicsActive() { return save.useMeta !== false && save.useRelics !== false && Object.values(save.relics).some(v => v > 0); }   // Phase 3: meta off = relics off
+function coinDoublerActive() { return !!(save.p2w && save.p2w.coinDoubler) && save.useCoinDoubler !== false && !p4Lent(); }   // Phase 4 · B: off in a weekly run
+function relicsActive() { return !p4Lent() && save.useMeta !== false && save.useRelics !== false && Object.values(save.relics).some(v => v > 0); }   // Phase 3: meta off = relics off
 function baseStats() {
   // Phase 3 meta toggle (save.useMeta false = a PURE run): every coin track and every relic reads 0; the ship stays
-  const pure = save.useMeta === false, m = pure ? { might:0, vitality:0, swift:0, greed:0, magnet:0, haste:0 } : save.meta, p = save.p2w;
-  const r = (pure || save.useRelics === false) ? { dmg:0, hp:0, speed:0, firerate:0, magnet:0, xp:0, crit:0 } : save.relics;
+  const wk = p4Lent();                           // Phase 4 · B: a weekly run lends its ship and coin tracks; no relics
+  const pure = !wk && save.useMeta === false, m = wk ? wk.meta : pure ? { might:0, vitality:0, swift:0, greed:0, magnet:0, haste:0 } : save.meta, p = save.p2w;
+  const r = (wk || pure || save.useRelics === false) ? { dmg:0, hp:0, speed:0, firerate:0, magnet:0, xp:0, crit:0 } : save.relics;
   // v2 store pivot: Mega Damage, VIP, Guardian Angel and Starting Arsenal are retired and never apply (refunded on migration)
-  const sh = SHIPS[save.ship] || SHIPS.vanguard, mod = sh.mods;
+  const sh = SHIPS[p4RunShip()] || SHIPS.vanguard, mod = sh.mods;
   return {
     maxHp:        (100 + m.vitality*10 + r.hp*8) * (1 + (mod.hp||0)),
     moveSpeed:    (200 + m.swift*7 + r.speed*4) * (1 + (mod.speed||0)),
@@ -337,7 +338,7 @@ function baseStats() {
 function newPlayer() {
   const s = baseStats();
   const player = {
-    x:0, y:0, r:18, face:0, moving:false, sprite: p3bShipSprite(save.ship),   // Phase 3 · B: the equipped paint (base when none)
+    x:0, y:0, r:18, face:0, moving:false, sprite: p3bShipSprite(p4RunShip()),   // Phase 3 · B: the equipped paint (base when none)
     maxHp: s.maxHp, regen: s.regen,
     moveSpeed: s.moveSpeed, damageMult: s.damageMult, fireRateMult: s.fireRateMult,
     pickupRange: s.pickupRange, coinMult: s.coinMult, xpMult: s.xpMult,
@@ -429,7 +430,7 @@ const isBossWave = (w) => w % BOSS_EVERY === 0;
 const sectorOf = (w) => Math.floor((Math.max(1, w) - 1) / BOSS_EVERY);
 const waveInSector = (w) => (Math.max(1, w) - 1) % BOSS_EVERY;
 const isBreather = (w) => w > BOSS_EVERY && waveInSector(w) === 0;
-const waveDuration = (w) => isBreather(w) ? BREATHER_TIME : WAVE_TIME;
+const waveDuration = (w) => (isBreather(w) ? BREATHER_TIME : WAVE_TIME) * LPk().waveTimeK;   // Phase 4 · B: the weekly twist Blitz
 const SECTOR_NAMES = ['Outer Rim', 'Ion Belt', 'Crimson Expanse', 'Void Reach', 'Solar Forge', 'Event Horizon'];
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 function sectorName(s) {
@@ -446,7 +447,7 @@ function updateWaves(dt) {
 }
 // per-wave XP history (save.lifeStats.xpWS = sum, xpWN = count; index = wave-1, waves 1-200) — feeds wave-skip
 function recordWaveXp(w) {
-  const L = save.lifeStats; if (!L) return;
+  const L = save.lifeStats; if (!L || G.wk) return;   // Phase 4 · B: a weekly run's lent loadout says nothing about the player's own XP
   if (!Array.isArray(L.xpWS) || !Array.isArray(L.xpWN)) { L.xpWS = []; L.xpWN = []; }
   const d = Math.max(0, (G.runXp || 0) - (G.xpMark || 0)); G.xpMark = G.runXp || 0;
   if (w < 1 || w > 200 || !isFinite(d)) return;
@@ -2355,7 +2356,7 @@ function refreshWallet() {
 
 function nextStartWave() { return save.skipOn === false ? 1 : allowedStartWaves().filter(w => w <= (save.startWave || 1)).pop() || 1; }   // sector starts only (1.3)
 function startRun() {
-  const startWave = nextStartWave();
+  const startWave = p4WkArm() ? 1 : nextStartWave();   // Phase 4 · B: a weekly run starts at Wave 1 (p4WkArm clears the last one's loan)
   Object.assign(G, {
     state:'play', enemies:[], bullets:[], ebullets:[], gems:[], coins:[], parts:[], texts:[], orbs:[], beams:[], hazards:[],
     time:0, kills:0, dmgBy:{}, killBy:{}, runCoins:0, runXp:0, runWaves:0, spawnT:0, threat:3, nextType:null, sector:0, relocT:0, xpMark:0,
@@ -2421,8 +2422,8 @@ function finalizeRun() {                         // → the "rewards ready" toas
   const earned = Math.round(G.runCoins);
   save.coins += earned;
   save.pendingRun = null;                        // the victory-screen safety bank is now superseded
-  if (G.time > save.best.time) save.best.time = G.time;
-  if (G.kills > save.best.kills) save.best.kills = G.kills;
+  if (!G.wk && G.time > save.best.time) save.best.time = G.time;      // Phase 4 · B: a weekly run sets no personal record
+  if (!G.wk && G.kills > save.best.kills) save.best.kills = G.kills;
   G.outcome = expOutcome();                      // extracted / endless / fell / surrender (1.1)
   commitRun(earned);
   rlFinish(earned);
@@ -2480,7 +2481,7 @@ function cardPool(p) {
   }
   // stats (amplifiers and Lethal Focus included) — only offered until their natural cap, and when eligible
   for (const s of STAT_UPS) {
-    if ((p.statLvl[s.key]||0) < s.max && (!s.req || s.req(p)) && (!s.gated || isUnlocked('card', s.key)) && !B.has('st.' + s.key) && (typeof p35bPassOk !== 'function' || p35bPassOk(p, s.key))) pool.push({ kind:'stat', key:s.key, weight: s.weight || 2 });
+    if ((p.statLvl[s.key]||0) < s.max && (!s.req || s.req(p)) && p4CardOk(s) && !B.has('st.' + s.key) && (typeof p35bPassOk !== 'function' || p35bPassOk(p, s.key))) pool.push({ kind:'stat', key:s.key, weight: s.weight || 2 });
   }
   // OVERCHARGE — unlocked once ANY gun (Blaster, Scatter, Swarm) is fully upgraded; multiplies projectiles 1 → 2.5
   if (p.projMult < 2.5 && !B.has('oc') && p.weapons.some(w => GUN_KEYS.includes(w.key) && w.level >= WEAPONS[w.key].max))
@@ -2516,7 +2517,8 @@ function rollCards(exclude) {
   return chosen;
 }
 // a hand for this level-up: the locked card (if any) keeps slot 1 through rerolls
-function p2DealHand() {
+function p2DealHand() { return p4Deal(p2DealHand0); }   // Phase 4 · B: seeded in a weekly run
+function p2DealHand0() {
   const lk = G.lockShown;
   if (!lk) return typeof p35bHand === 'function' ? p35bHand(rollCards(), null) : rollCards();   // Phase 3.5 · C1: Tune from w31
   const hand = rollCards(new Set([cardId(lk)]));
@@ -2574,7 +2576,7 @@ function applyCardEffect(c) {
   }
   else if (c.kind === 'evolve') {
     getW(p, c.key).evolved = true;
-    if (!save.mastery.evolved.includes(c.key)) save.mastery.evolved.push(c.key);
+    if (!G.wk && !save.mastery.evolved.includes(c.key)) save.mastery.evolved.push(c.key);   // Phase 4 · B: no mastery from a weekly run
   }
   else if (c.kind === 'wlvl') { const w = getW(p, c.key); w.level++; if (w.level >= WEAPONS[c.key].max) p2NoteMaxed(c.key); }
   else if (c.kind === 'overcharge') p.projMult = Math.min(2.5, p.projMult + 0.3);
@@ -3165,14 +3167,14 @@ function closeGachaResult() {
 // ---- REVIVES are capped per run (0.11): Phase 3.5 removes the paid gem revive; the ad revive (1 per run) stays,
 // and the Ad-Free Pass makes it a free tap
 const REVIVE_CAP = { ad:1 };
-function adRevivesLeft()  { return G.adRevived ? 0 : REVIVE_CAP.ad; }
+function adRevivesLeft()  { return G.adRevived || p4Lent() ? 0 : REVIVE_CAP.ad; }   // Phase 4 · B: none in a weekly run
 function renderReviveButtons() {
   const noAds = !!(save.adFree || save.supporter);
   const al = adRevivesLeft();
   const ab = $('adReviveBtn');
   if (ab) { ab.style.display = al > 0 ? 'flex' : 'none'; const c = ab.querySelector('.cost'); if (c) c.textContent = noAds ? 'FREE' : 'AD'; }
   const left = $('reviveLeft');
-  if (left) left.innerHTML = al > 0 ? `Revives left this run: <b>${al}</b> ${noAds ? 'free' : 'ad'}` : 'No revives left this run';
+  if (left) left.innerHTML = al > 0 ? `Revives left this run: <b>${al}</b> ${noAds ? 'free' : 'ad'}` : p4Lent() ? 'Weekly runs have no revive' : 'No revives left this run';
 }
 
 // ---- CLEAN RUNS (0.14, decision #15) — the ONE place that decides it.
@@ -3350,16 +3352,16 @@ const questProgressVal = (f) => save.questProg[f.id] || 0;
 // plain data, commitSummary() writes it into the save. Collect does both at once (commitRun); expVictory keeps the
 // summary in pendingRun and the next boot commits it if the app died before Collect (expBankPending).
 function runSummary(earned, outcome) {
-  const p = G.player, ship = save.ship || 'vanguard', q = {}, dv = {};
+  const p = G.player, ship = p4RunShip(), q = {}, dv = {}, wk = G.wk ? G.wk.id : undefined;   // wk: a weekly run (Phase 4 · B)
   for (const f of QUEST_FIELDS) q[f.id] = questRunContribution(f, earned);
   for (const c of CHAL_POOL) dv[c.stat] = runValue(c.stat);
   return {
     earned, kills: G.kills, bosses: G.bossesKilled, xp: G.runXp || 0, waves: G.runWaves || 0, time: G.time,
-    level: p.level, weapons: p.weapons.length, bestWave: G.bestWave, ship, qual: runQualifies() ? 1 : 0, q, dv, day: todayStr(),
+    level: p.level, weapons: p.weapons.length, bestWave: G.bestWave, ship, qual: runQualifies() ? 1 : 0, q, dv, day: todayStr(), wk,
     // battle log: newest first, flags whether premium loot-crate gear was deployed / wave was skipped
     log: { wave:G.bestWave, time:Math.floor(G.time), kills:G.kills, coins:earned,
            premium:!!G.premiumUsed, skipped:!!G.skippedStart, ship, cy:1,   // cy: coins already at COIN_YIELD
-           out:outcome||'fell', cleared:G.cleared?1:0, r:G.rung|0, m:G.mut||null, pu:G.pure?1:0 },   // 1.1 outcome · Phase 3 rung / mutator / pure
+           out:outcome||'fell', cleared:G.cleared?1:0, r:G.rung|0, m:G.mut||null, pu:G.pure?1:0, wk },   // 1.1 outcome · Phase 3 rung / mutator / pure
   };
 }
 function commitSummary(S) {
@@ -3370,21 +3372,25 @@ function commitSummary(S) {
   L.runs       += 1;
   L.totalXp     = (L.totalXp||0) + (S.xp||0);
   L.wavesPlayed = (L.wavesPlayed||0) + (S.waves||0);
-  L.bestTime    = Math.max(L.bestTime,  Math.floor(S.time));
-  L.bestLevel   = Math.max(L.bestLevel, S.level);
-  L.bestWeapons = Math.max(L.bestWeapons||1, S.weapons);
-  L.bestWave    = Math.max(L.bestWave||0, S.bestWave);
-  L.bestRunWaves = Math.max(L.bestRunWaves||0, S.waves||0);   // most waves actually played in one run
-  if (S.bestWave > (save.maxWave||1)) save.maxWave = S.bestWave;   // unlocks wave-skip tiers
+  if (!S.wk) {                                   // Phase 4 · B: a weekly run (lent loadout) sets no record, opens no skip tier and counts for no ship
+    L.bestTime    = Math.max(L.bestTime,  Math.floor(S.time));
+    L.bestLevel   = Math.max(L.bestLevel, S.level);
+    L.bestWeapons = Math.max(L.bestWeapons||1, S.weapons);
+    L.bestWave    = Math.max(L.bestWave||0, S.bestWave);
+    L.bestRunWaves = Math.max(L.bestRunWaves||0, S.waves||0);   // most waves actually played in one run
+    if (S.bestWave > (save.maxWave||1)) save.maxWave = S.bestWave;   // unlocks wave-skip tiers
+  }
   save.battleLog = save.battleLog || [];
   save.battleLog.unshift(Object.assign({}, S.log));
   if (save.battleLog.length > 20) save.battleLog.length = 20;
   // per-ship piloting stats (drives the hangar Mastery challenges)
   const ship = S.ship || 'vanguard', mk = save.mastery;
-  mk.shipKills[ship]     = (mk.shipKills[ship]||0) + S.kills;
-  mk.shipRuns[ship]      = (mk.shipRuns[ship]||0) + (S.qual ? 1 : 0);
-  mk.shipBestTime[ship]  = Math.max(mk.shipBestTime[ship]||0,  Math.floor(S.time));
-  mk.shipBestLevel[ship] = Math.max(mk.shipBestLevel[ship]||0, S.level);
+  if (!S.wk) {
+    mk.shipKills[ship]     = (mk.shipKills[ship]||0) + S.kills;
+    mk.shipRuns[ship]      = (mk.shipRuns[ship]||0) + (S.qual ? 1 : 0);
+    mk.shipBestTime[ship]  = Math.max(mk.shipBestTime[ship]||0,  Math.floor(S.time));
+    mk.shipBestLevel[ship] = Math.max(mk.shipBestLevel[ship]||0, S.level);
+  }
   // quests: accumulate ONLY for unlocked, not-yet-finished tracks (counts from unlock onward)
   const total = totalQuestsClaimed();
   for (const f of QUEST_FIELDS) {
@@ -3817,8 +3823,8 @@ function lowQuartile(a) {                      // 25th percentile (linear), need
   const i = (b.length - 1) * 0.25, lo = Math.floor(i); return b[lo] + (b[Math.min(lo + 1, b.length - 1)] - b[lo]) * (i - lo);
 }
 function recentRunQuartiles(s) {
-  const log = Array.isArray(s.battleLog) ? s.battleLog : [];
-  let rows = (s === save ? rlRead() : (Array.isArray(s.runLog) ? s.runLog : [])).slice(-10).filter(r => r && (+r.wp || 0) >= 1)
+  const log = (Array.isArray(s.battleLog) ? s.battleLog : []).filter(r => r && !r.wk);   // Phase 4 · B: weekly runs (lent loadout) set no daily target
+  let rows = (s === save ? rlRead() : (Array.isArray(s.runLog) ? s.runLog : [])).filter(r => r && !r.wk).slice(-10).filter(r => (+r.wp || 0) >= 1)
     .map(r => ({ kills: +r.kills || 0, time: +r.sim || 0, level: +r.lvl || 0, waves: +r.wp || 0, coins: preYieldCoins(r), bosses: +r.bosses || 0 }));
   if (rows.length < 3) rows = log.slice(0, 10).filter(Boolean).map(r => ({ kills: +r.kills || 0, time: +r.time || 0, level: null,
     waves: r.skipped ? null : Math.max(0, (+r.wave || 1) - 1), coins: preYieldCoins(r), bosses: null }));
@@ -3828,7 +3834,7 @@ function recentRunQuartiles(s) {
 }
 function dailyTargets(s) {
   s = s || save;
-  const L = s.lifeStats || {}, B = s.best || {}, log = Array.isArray(s.battleLog) ? s.battleLog : [];
+  const L = s.lifeStats || {}, B = s.best || {}, log = (Array.isArray(s.battleLog) ? s.battleLog : []).filter(r => r && !r.wk);
   let runW = L.bestRunWaves;
   if (runW == null) {                        // saves from before bestRunWaves: unskipped battle-log runs
     runW = 0; for (const r of log) if (r && !r.skipped) runW = Math.max(runW, (+r.wave || 1) - 1);
@@ -3889,7 +3895,7 @@ function cardId(c) { if (!c) return '?'; const k = CARD_ABBR[c.kind] || c.kind |
 function curSpeed() { try { const m = typeof gameSpeedMult === 'function' ? +gameSpeedMult() : 1; return m > 0 && isFinite(m) ? m : 1; } catch (_) { return 1; } }
 function rlStart(startWave) {
   let relics = null; try { relics = typeof relicsActive === 'function' ? (relicsActive() ? 1 : 0) : null; } catch (_) {}
-  RL = { ts: Date.now(), ship: save.ship || 'vanguard', sw: startWave, real: 0, spd: {}, lastM: -1, lastK: '',
+  RL = { ts: Date.now(), ship: p4RunShip(), sw: startWave, real: 0, spd: {}, lastM: -1, lastK: '',
          lu: [], luCut: 0, rr: 0, cl: 0, relics, deaths: [],   // Phase 3.5: cl = clock coins paid during the run (p35Grant)
          ch: { b:0, l:0, s:0, rc:0, rcoin:0, coinsSpent:0 }, ban: [], cache: [], fork: [], decT: [], finT: null };   // Phase 2 (v2)
   RL_HIT.k = ''; RL_HIT.src = null;
@@ -3926,14 +3932,14 @@ function rlWrite(arr) {
   }
   return false;
 }
-function rlRecord(earned, outcome) {             // the finished run's v4 run-log record (rlCommit adds play + feats; Phase 3.5: v4)
+function rlRecord(earned, outcome) {             // the finished run's v5 run-log record (rlCommit adds play + feats; Phase 3.5: v4; Phase 4 · B: v5, wk)
   if (!RL) return null;
   try {
     const p = G.player || {}, r1 = (x) => Math.round((+x || 0) * 10) / 10, spd = {};
     for (const k in RL.spd) spd[k] = r1(RL.spd[k]);
     const last = RL.deaths[RL.deaths.length - 1] || { w: G.wave, k: 'unknown' };
     const rec = {
-      v: 4, cy: 1, ts: RL.ts, ver: GAME_VERSION, ship: RL.ship, sw: RL.sw, ew: G.bestWave, wp: G.runWaves || 0,
+      v: 5, cy: 1, ts: RL.ts, ver: GAME_VERSION, ship: RL.ship, sw: RL.sw, ew: G.bestWave, wp: G.runWaves || 0,
       dur: r1(RL.real), wall: Math.round((Date.now() - RL.ts) / 1000), sim: r1(G.time), spd,
       cause: last, deaths: RL.deaths.length, lvl: p.level || 1,
       wpn: (p.weapons || []).map(w => w.key + ':' + w.level + (w.evolved ? 'E' : '')),
@@ -3946,6 +3952,7 @@ function rlRecord(earned, outcome) {             // the finished run's v4 run-lo
     Object.assign(rec, p2RunLogFields());          // Phase 2: ch, ban, cache, fork, mods, kill, dmg, dec, gapMax, gapMed
     Object.assign(rec, p3RunLogFields());          // Phase 3 (v3): rung, mut, meta, pure, rule, hand, ch0, minHpS, boss, ultT, crit, surge, unl
     if (typeof p35RunLogFields === 'function') Object.assign(rec, p35RunLogFields());   // Phase 3.5 (v4): abil, caps, pool, pass, of, ex
+    if (G.wk) rec.wk = p4WkRec();                  // Phase 4 · B (v5): the weekly's setup, score, medal and result code
     return rec;
   } catch (_) { return null; }
 }
@@ -4098,7 +4105,7 @@ function p2Banish(i) {
   if (RL) { RL.ch.b++; RL.ban.push(id); }
   if (G.lockShown === c) G.lockShown = null;
   if (G.locked && cardId(G.locked) === id) { G.locked = null; grantCharges({ lock: 1 }); }
-  const nc = p2DrawOne(new Set(G.pendingCards.map(cardId)));
+  const nc = p4Deal(() => p2DrawOne(new Set(G.pendingCards.map(cardId))));   // Phase 4 · B: seeded in a weekly run
   if (nc) G.pendingCards[i] = nc; else G.pendingCards.splice(i, 1);   // no duplicate refill: the hand shrinks instead
   G.luMode = null; SFX.buy();
   renderCards();
@@ -4259,7 +4266,7 @@ function p2ApplyModule(k) {
   if (!p.mods) p.mods = [];
   if (p.mods.includes(k)) return;
   p.mods.push(k); m.apply(p);
-  if (save.codex && !save.codex.mods.includes(k)) save.codex.mods.push(k);
+  if (save.codex && !save.codex.mods.includes(k) && (!G.wk || isUnlocked('module', k))) save.codex.mods.push(k);   // Phase 4 · B: a lent module is not a find
 }
 function p2Phoenix(p) {                  // hurtPlayer hook, before gameOver()
   if (!p || p.phoenixUsed || !p.mods || !p.mods.includes('phoenix')) return false;
@@ -4289,7 +4296,7 @@ const RAR_W = { S:{ common:55, rare:33, epic:12 }, P:{ common:70, rare:25, epic:
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; const t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
 function rollCache(src) {
   const p = G.player, cfg = CACHE_SRC[src] || CACHE_SRC.S, W = RAR_W[src] || RAR_W.S;
-  const elig = MODULE_KEYS.map(k => MODULES[k]).filter(m => !(p.mods || []).includes(m.key) && (!m.req || m.req(p)) && isUnlocked('module', m.key));   // Phase 3 · B gating
+  const elig = MODULE_KEYS.map(k => MODULES[k]).filter(m => !(p.mods || []).includes(m.key) && (!m.req || m.req(p)) && p4ModOk(m.key));   // Phase 3 · B gating (Phase 4 · B: a weekly run lends every module of its generation)
   const offer = shuffle(Object.keys(EVO_RECIPES).filter(k => recipeMet(p, k))).slice(0, cfg.evos).map(k => ({ kind:'evolve', key:k }));
   const used = new Set();
   while (offer.length < 3) {
@@ -4387,7 +4394,7 @@ function p2DrawCacheArrows(ox, oy, rt) {  // screen space: an edge chevron point
 }
 function openCache(src) {
   if (!G.player || !CACHE_SRC[src]) return;
-  G.state = 'cache'; G.cacheSrc = src; G.cacheCards = rollCache(src); G.luMode = null;
+  G.state = 'cache'; G.cacheSrc = src; G.cacheCards = p4DealCache(src, () => rollCache(src)); G.luMode = null;   // Phase 4 · B: seeded in a weekly run
   p2Dec();
   renderCache();
   hide('levelup'); hide('hud'); show('cache'); SFX.level();
@@ -4611,8 +4618,9 @@ function expBankPending() {
   if (r && typeof r === 'object') {
     const c = Math.round(+r.coins);
     if (isFinite(c) && c > 0) { save.coins = (+save.coins || 0) + c; banked = c; }
-    const t = +r.time; if (isFinite(t) && save.best && t > (save.best.time || 0)) save.best.time = t;
-    const k = +r.kills; if (isFinite(k) && save.best && k > (save.best.kills || 0)) save.best.kills = k;
+    const wk = !!(r.sum && r.sum.wk);            // Phase 4 · B: a weekly clear sets no personal record
+    const t = +r.time; if (!wk && isFinite(t) && save.best && t > (save.best.time || 0)) save.best.time = t;
+    const k = +r.kills; if (!wk && isFinite(k) && save.best && k > (save.best.kills || 0)) save.best.kills = k;
     const S = r.sum, ok = r.v === 2 && !!S && typeof S === 'object' && !!S.log && typeof S.log === 'object'
       && ['earned', 'kills', 'bosses', 'time', 'level', 'weapons', 'bestWave'].every(k => typeof S[k] === 'number' && isFinite(S[k]));
     if (ok) {                                    // a damaged summary is skipped whole: the coins above are still banked
@@ -4687,6 +4695,19 @@ function expBossWaveCleared() {
   }
   if (G.wave === EXPEDITION_WAVES && !G.endless && !G.cleared) expVictory();
 }
+function expRecordClear() {
+  const X = save.exp, ship = save.ship || 'vanguard';
+  const sh = X.ship[ship] || (X.ship[ship] = { clears: 0, best: 0 });
+  X.clears++; sh.clears++;
+  if (G.cleanRun) X.cleanClears++;
+  const rec = { first: !X.firstClear, best: false, shipBest: false };
+  if (!G.skippedStart) {
+    if (!X.bestTime || G.time < X.bestTime) { X.bestTime = G.time; rec.best = true; }
+    if (!sh.best || G.time < sh.best) { sh.best = G.time; rec.shipBest = true; }
+  }
+  if (rec.first) { X.firstClear = Date.now(); grantCrateKeys(FIRST_CLEAR.keys); rec.fc = p35Grant(FIRST_CLEAR.ge, 'firstclear', FIRST_CLEAR.min); }
+  G.victoryRec = rec;
+}
 function expVictory() {
   const p = G.player;
   G.cleared = true; G.clearTime = G.time; G.state = 'victory';
@@ -4701,18 +4722,9 @@ function expVictory() {
   const bonus = Math.max(1, Math.round(G.runCoins * EXP_CLEAR_BONUS));
   G.runCoins += bonus; G.clearBonus = bonus;
   // records (for the future Threat ladder): clears total / clean / per ship, best clear time (Wave-1 starts only)
-  const X = save.exp, ship = save.ship || 'vanguard';
-  const sh = X.ship[ship] || (X.ship[ship] = { clears: 0, best: 0 });
-  X.clears++; sh.clears++;
-  if (G.cleanRun) X.cleanClears++;
-  const rec = { first: !X.firstClear, best: false, shipBest: false };
-  if (!G.skippedStart) {
-    if (!X.bestTime || G.time < X.bestTime) { X.bestTime = G.time; rec.best = true; }
-    if (!sh.best || G.time < sh.best) { sh.best = G.time; rec.shipBest = true; }
-  }
-  if (rec.first) { X.firstClear = Date.now(); grantCrateKeys(FIRST_CLEAR.keys); rec.fc = p35Grant(FIRST_CLEAR.ge, 'firstclear', FIRST_CLEAR.min); }
-  G.victoryRec = rec;
-  p3OnClear();                                             // Phase 3: ladder record, first-clear key, paint, rung unlock, ★
+  G.victoryRec = G.p3Rec = null;
+  if (!G.wk) expRecordClear();                             // Phase 4 · B: a weekly clear counts for the week only
+  if (!G.wk) p3OnClear();                                  // Phase 3: ladder record, first-clear key, paint, rung unlock, ★
   // the clear is recorded now, so the run must survive an app kill on the victory screen: the pending run holds its
   // coins, summary and run-log record; finalizeRun clears it, the next boot commits it if it is still there
   save.pendingRun = expPendingRun();
@@ -4755,7 +4767,7 @@ function expShowVictory() {
   set('vCoins', ico('coin', 18) + ' ' + fmt(Math.round(G.runCoins)));
   set('vWeapons', p.weapons.map(w => { const d = WEAPONS[w.key] || {};
     return `<span class="v-wpn${w.evolved ? ' evo' : ''}" title="${d.name || w.key}">${ico(d.icon || 'gun', 18)}<i>${w.evolved ? 'EVO' : 'L' + w.level}</i></span>`; }).join(''));
-  const shipName = SHIPS[save.ship] ? SHIPS[save.ship].name : 'Ship';
+  const shipName = (SHIPS[p4RunShip()] || SHIPS.vanguard).name;
   set('vTags', (G.premiumUsed ? '<span class="tag bl-prem">PREMIUM</span>' : '<span class="tag bl-clean">CLEAN</span>')
              + (G.skippedStart ? ' <span class="tag bl-skip">SKIP</span>' : '')
              + ' <span class="tag bl-ship">' + shipName + '</span>' + p3TagsHtml());
@@ -4784,7 +4796,7 @@ function expExtract() {
 }
 // CONTINUE INTO ENDLESS: wave 41+, same pure-function scaling, ultimates every 40 waves; ends on death/surrender
 function expContinue() {
-  if (G.state !== 'victory') return;
+  if (G.state !== 'victory' || G.wk) return;     // Phase 4 · B: a weekly run ends with its clear
   expVictoryShown = true; clearTimeout(expCelebT);
   hide('victory'); show('hud');
   G.endless = true; G.state = 'play';
@@ -4902,7 +4914,7 @@ function p3RuleLine(ship) { const r = p3Rule(ship); return `${ico(r.icon, 13)} <
 function p3ChargeCap() { return p3RunRule().chargeCap || CHARGE_CAP; }
 function p3ChargeStart() {                       // base 1 + ship rule + Charge Rack (B) + rung offset, clamped to [0, cap]
   const r = p3RunRule(), L = LPk(), cap = p3ChargeCap(), out = {};
-  const rack = typeof p3bRackStart === 'function' ? (p3bRackStart() || {}) : {};
+  const rack = typeof p3bRackStart === 'function' && !p4Lent() ? (p3bRackStart() || {}) : {};   // Phase 4 · B: no Rack in a weekly run
   for (const k of CHARGE_KEYS)
     out[k] = clamp((CHARGE_START[k] | 0) + ((r.chargeStart || {})[k] | 0) + (rack[k] | 0) + (L.chargeDelta | 0), 0, cap);
   return out;
@@ -4967,12 +4979,15 @@ function ladderParams(rung, mutId) {               // pure: (rung, mutator) → 
     twinFinale: r >= 10,
     // mutator-only keys (B's P3_MUTATORS use them; rungs leave them neutral)
     eliteK: 1, eliteCoinK: 1, coinPerKillK: 1, playerHpK: 1, playerDmgK: 1, uniformDraft: false,
+    waveTimeK: 1,                                  // Phase 4 · B: the weekly twist Blitz
   };
-  const M = mutId && typeof p3bMutatorParams === 'function' ? p3bMutatorParams(mutId) : null;
-  if (M) for (const k in M) {                      // merge: *K keys multiply, shifts / deltas add, booleans OR, unknown keys ignored
+  return p3MergeParams(L, mutId && typeof p3bMutatorParams === 'function' ? p3bMutatorParams(mutId) : null);
+}
+function p3MergeParams(L, M) {                     // a mutator's (Phase 4 · B: or a weekly twist's) params into L: *K keys multiply,
+  if (M) for (const k in M) {                      // shifts / deltas / escorts add, booleans OR, unknown keys ignored
     if (!(k in L) || k === 'rung' || k === 'mut') continue;
     if (typeof L[k] === 'boolean') L[k] = L[k] || !!M[k];
-    else if (k === 'affixShift' || k === 'handDelta' || k === 'chargeDelta') L[k] += +M[k] || 0;
+    else if (k === 'affixShift' || k === 'handDelta' || k === 'chargeDelta' || k === 'escorts') L[k] += +M[k] || 0;
     else if (/K$/.test(k)) L[k] *= +M[k] || 1;
   }
   return L;
@@ -5058,12 +5073,13 @@ function p3PureWhy(ps) { return 'PURE needs ' + ps.why.join(' · '); }
 // ---- run start (startRun, after the G reset and before newPlayer / p2RunStart)
 function p3MutAvailable(id) { return !!id && typeof isUnlocked === 'function' && !!isUnlocked('mutator', id); }
 function p3RunStart(startWave) {
-  const ship = save.ship || 'vanguard';
-  G.rung = P3_FORCE.rung != null ? clamp(P3_FORCE.rung | 0, 0, LADDER.MAX) : p3SelRung(ship);
-  G.mut = P3_FORCE.mut ? P3_FORCE.mut : (p3MutAvailable(save.mutSel) ? save.mutSel : null);
-  G.lp = Object.freeze(ladderParams(G.rung, G.mut));
-  G.metaOn = save.useMeta !== false;
-  G.pure = p3PureState(startWave, G.mut).ok;       // the one rule (meta off, clean, W1, no mutator)
+  const wk = G.wk, ship = p4RunShip();             // Phase 4 · B: a weekly run is Threat 0 with the week's ship, mutator and twist
+  G.rung = wk ? 0 : P3_FORCE.rung != null ? clamp(P3_FORCE.rung | 0, 0, LADDER.MAX) : p3SelRung(ship);
+  G.mut = wk ? wk.mut : P3_FORCE.mut ? P3_FORCE.mut : (p3MutAvailable(save.mutSel) ? save.mutSel : null);
+  G.lp = Object.freeze(wk ? p4WeekParams(wk) : ladderParams(G.rung, G.mut));
+  if (wk) G.runSeed = wk.seed % 4;                 // the week's finale
+  G.metaOn = !!wk || save.useMeta !== false;       // the weekly's coin tracks are lent, whatever the player's toggle says
+  G.pure = !wk && p3PureState(startWave, G.mut).ok;   // the one rule (meta off, clean, W1, no mutator)
   G.rule = p3Rule(ship);
   G.keen = G.rule.critPerCrit ? { cm: G.rule.critPerCrit, non: G.rule.nonCrit } : null;
   G.orbHpK = G.rule.orbHpK || 0;
@@ -5136,6 +5152,7 @@ function p3TagsHtml() {                            // #vTags
        + (G.pure ? ' <span class="tag bl-pure">★ PURE</span>' : '');
 }
 function p3VictoryRows(rw) {                       // #vRewards
+  if (G.wk) return p4WkRows(rw);                   // Phase 4 · B: score and medals instead of ladder rows
   const rec = G.p3Rec || {}, r = G.rung | 0, shipName = (SHIPS[save.ship] || SHIPS.vanguard).name;
   // one row per coin bonus (the rung's, the mutator's): they multiply into the run's coinK; the % and the × agree
   const bonusRow = (name, k) => { const pct = Math.round((k - 1) * 100);
@@ -5793,7 +5810,8 @@ function p3bFeatsMet(rec, life, done) {            // pure: ids of open-tier, no
 }
 let p3bFeatsNew = 0;                                // feats completed by the run just logged (finalizeRun's toast)
 function p3bOnRunLogged(rec) {                     // rlFinish hook → rec.feats
-  if (!rec) return [];
+  p3bFeatsNew = 0;
+  if (!rec || rec.wk) return [];                   // Phase 4 · B: a weekly run (lent loadout) completes no Board feat
   if (rec.evo == null) rec.evo = p3bEvo(rec);
   if (!save.board || typeof save.board !== 'object' || !save.board.done) p3bNorm();
   const ids = p3bFeatsMet(rec, p3bLife(), save.board.done), now = Math.round(+save.playSec || 0);
@@ -5829,7 +5847,7 @@ function claimFeat(fid) {
 const P3B_FORCE = { variants: false };             // bot: --variants on
 function p3bRunStart() {
   const v = {};
-  for (const k in P3_VARIANTS) if (P3B_FORCE.variants || (((save.varSel || {})[k]) && isUnlocked('variant', k))) v[k] = 1;
+  for (const k in P3_VARIANTS) if (!G.wk && (P3B_FORCE.variants || (((save.varSel || {})[k]) && isUnlocked('variant', k)))) v[k] = 1;   // Phase 4 · B: none in a weekly run
   G.var = v;                                        // a switch on the menu applies from the next run
   G.hasteT = 0; G.p3Scrap = { n: 0, got: 0 }; G.p3Leech = false; G.p3LeechBank = 0; G.p3GwT = 0;
 }
@@ -6298,8 +6316,8 @@ function p35OwnPool(k) {                           // the account's pool: grandf
   return save.ships.some(s => (P35_SHIP_WEAPONS[s] || []).includes(k));
 }
 function p35InPool(k) {                            // a normal weapon may be dealt in this run
-  if (G.p4Lend && G.p4Lend.guns && G.p4Lend.guns.includes(k)) return true;   // Phase 4.3 weekly (its fixed loadout lends guns)
-  return p35OwnPool(k);
+  const wk = p4Lent();                             // Phase 4 · B: a weekly run deals exactly its lent guns
+  return wk ? wk.guns.includes(k) : p35OwnPool(k);
 }
 function p35PoolKeys() { return P35_WEAPONS.filter(p35OwnPool); }
 function p35ShipOf(k) { for (const s in SHIPS) if ((P35_SHIP_WEAPONS[s] || []).includes(k)) return s; return null; }
@@ -6367,7 +6385,7 @@ function p35ApplyPlayer(player) {                  // newPlayer hook (A4), after
   player.p35of = {}; player.p35tune = {}; player.abil = []; G.p35ex = null;
   if (typeof p35bCaps === 'function') p35bCaps(player);
   if (G.p4Lend) {                                  // Phase 4.3 weekly: the week's lent ability at Lv 5 in 1 slot; the player's own are off
-    const k = G.p4Lend.abil; if (k && P35_ABIL[k]) player.abil.push(p35AbilObj(k, 5, 0));
+    const k = G.p4Lend.abil; if (k && P35_ABIL[k]) player.abil.push(p35AbilObj(k, G.p4Lend.lv, 0));
   } else if (G.metaOn !== false && !p35Off()) {    // ★ PURE (meta off) switches abilities off, like every coin upgrade; clean runs keep them
     const eq = P35().abil.eq || [], seen = {};
     for (let i = 0; i < p35Slots(); i++) {
@@ -7671,6 +7689,7 @@ function p4Shape(o) {                              // save.p4 (unknown keys kept
   P.dev = Object.assign({}, d, { lastExport: p4Num(d.lastExport),
     imports: (Array.isArray(d.imports) ? d.imports : []).filter(x => x && typeof x === 'object' && !Array.isArray(x)).slice(-5),
     rvk: (Array.isArray(d.rvk) ? d.rvk : []).filter(x => typeof x === 'string' && x).slice(-10) });   // refund notices not seen yet (4.1.7)
+  P.wk = p4WkShape(P.wk);                          // Phase 4 · B (4.3.8)
   return P;
 }
 function p4Migrate(src, ctx) {                     // shape, grandfather, sid, flag on a deep copy; storage is never touched here
@@ -8223,7 +8242,8 @@ function p4OnRunStart(sw) {                        // startRun's last line
   p4AdReset();
   if (P4_ASK_ON) p4AskDone(null);                  // the prompt is never up during a run
   P4_AN.perf = null;
-  p4Track('run_start', { ship: save.ship || 'vanguard', rung: G.rung | 0, mut: G.mut || 'none', sw, wk: G.p4Lend ? 1 : 0,
+  if (G.wk) p4Track('weekly_start', { wk: G.wk.id, gen: G.wk.gen, ship: G.wk.ship });   // Phase 4 · B
+  p4Track('run_start', { ship: p4RunShip(), rung: G.rung | 0, mut: G.mut || 'none', sw, wk: G.p4Lend ? 1 : 0,
     meta: G.metaOn === false ? 0 : 1, clean: G.cleanRun ? 1 : 0, pure: G.pure ? 1 : 0, speed: Math.round(curSpeed() * 100) / 100 });
 }
 const P4_AN_CH = { b: 'banish', l: 'lock', s: 'skip', rc: 'reroll', rcoin: 'coin_reroll' };   // rec.ch → charge_use kinds
@@ -8255,6 +8275,7 @@ function p4AnRun(rec) {                            // card ids as in the run log
   p4AnFlush();
 }
 function p4OnRunLogged(rec) {                      // rlCommit, once per run (also a run recovered at boot); never throws: the record is stored after it
+  try { if (rec.wk) p4WkOnLogged(rec); } catch (_) {}   // Phase 4 · B: the week's best result and medals
   try { p4AnRun(rec); } catch (_) {}
   if (P4_BOOTED) p4AskSoon();                      // 4.2.1: a run has just ended; a run recovered at boot asks nothing
 }
@@ -8340,8 +8361,229 @@ function novaPhase4Exports() {                     // NOVA.p4 (4.1.11, 6); __fai
     __failAt: null,
   };
 }
-p4Norm();
+// p4Norm() runs at the end of PHASE 4 · B: the 2.4 save blocks need that region's tables
 // ===== end PHASE 4 · A =====
+
+// ===== PHASE 4 · B =====
+// ================================================================== PHASE 4 · B · CADENCE (release 2.4)
+// Spec: docs/phase4-breadth-and-cadence.md 4.3 (the weekly challenge: one fair, fixed loadout per ISO week) and 4.5 (the Flight Log).
+// A weekly run is a run with a loan: G.wk (the week's setup), G.p4Lend (guns, ability, coin tracks) and G.p4Ship are set by p4WkArm
+// (startRun's first line) and cleared by p4WkDone (Collect). Everything else asks p4Lent() / p4RunShip() / G.wk:
+// what the run is flown with: baseStats, relicsActive, coinDoublerActive, newPlayer, p3RunStart, p3ChargeStart, p3bRunStart (variants),
+//   p35InPool, p35ApplyPlayer, p35bCaps · what is offered: cardPool → p4CardOk, rollCache → p4ModOk, p2DealHand / p2Banish → p4Deal,
+//   openCache → p4DealCache · no revive (adRevivesLeft), no Endless (expContinue)
+// what it never touches: records and skip tiers (commitSummary, finalizeRun, expBankPending, recordWaveXp), daily targets (dailyTargets),
+//   mastery (commitSummary, applyCardEffect), expedition and ladder records (expVictory), Board feats (p3bOnRunLogged), the reference
+//   income (p35OnRunLogged). It is a real run otherwise: coins, Crate Keys, lifetime totals, quests and dailies count.
+
+// ---- 4.3.2 the week: ISO 8601 (Monday to Sunday) of the device's local date. Day numbers (days since 1970-01-01) know no time
+// zone and no daylight saving time. Index 0 = 2026-W01, the week of Monday 2025-12-29.
+const P4W_MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+const p4wDay = (y, m, d) => Math.round(Date.UTC(y, m, d) / 864e5);
+const P4W_DAY0 = p4wDay(2025, 11, 29), P4W_MAX = 6600;   // a device clock outside 2026-2152 plays the nearest week
+function p4wOfMon(mon) {                           // the week that starts on day number mon (a Monday) → { id, y, w, idx, mon }
+  const y = new Date((mon + 3) * 864e5).getUTCFullYear();   // its Thursday decides the ISO year
+  const w = Math.floor((mon + 3 - p4wDay(y, 0, 1)) / 7) + 1;
+  return { id: y + '-W' + (w < 10 ? '0' : '') + w, y, w, idx: Math.round((mon - P4W_DAY0) / 7), mon };
+}
+function p4Week(date) {                            // the week of a date (default: now)
+  const t = date == null ? new Date() : new Date(date), day = p4wDay(t.getFullYear(), t.getMonth(), t.getDate());
+  return p4wOfMon(clamp(day - ((day + 3) % 7 + 7) % 7, P4W_DAY0, P4W_DAY0 + 7 * P4W_MAX));
+}
+function p4WeekById(id) {                          // '2026-W51' → the week; null when there is no such week
+  const m = /^(\d{4})-W(\d\d)$/.exec(String(id)); if (!m) return null;
+  const j4 = p4wDay(+m[1], 0, 4), k = p4wOfMon(j4 - ((j4 + 3) % 7 + 7) % 7 + (+m[2] - 1) * 7);   // January 4 is always in week 1
+  return k.id === m[0] && k.idx >= 0 && k.idx <= P4W_MAX ? k : null;
+}
+function p4wSpan(k) {                              // 'DEC 14 – DEC 20'
+  const f = (n) => { const d = new Date(n * 864e5); return P4W_MON[d.getUTCMonth()] + ' ' + d.getUTCDate(); };
+  return f(k.mon) + ' – ' + f(k.mon + 6);
+}
+
+// ---- 4.3.3 generation 1, FROZEN: tools/bot/weekly-gen1.json holds its 261 setups of 2026-2030. New content (ships, weapons, abilities,
+// mutators, modules, cards) enters only a later generation (4.3.10), with its own lists and a first week at least 4 weeks after the
+// release that ships it; these lists never change.
+const P4W_GEN = 1;                                 // the highest generation this build knows
+const P4W_SHIPS = ['vanguard', 'reaper', 'bastion', 'specter', 'sovereign'];
+const P4W_ABIL  = ['tempest', 'meteor', 'singularity', 'cryo', 'chrono', 'annihilate'];   // not Midas Protocol: it earns coins, not score
+const P4W_MUTS  = ['horde', 'glass', 'elitehunt', 'biggame', 'wilddraft'];
+const P4W_TWIST_IDS = ['blitz', 'escort', 'surge', 'drought', 'overstock', 'wide', 'ironclad', 'hair'];
+const P4W_GUNS  = ['blaster', 'spread', 'missile', 'orbit', 'nova', 'laser', 'shield'];   // the lent weapon pool
+const P4W_MODS  = ['salvage', 'plating', 'tractor', 'lens', 'dampers', 'capacitor', 'glass', 'feed', 'lattice', 'optics', 'adrenal', 'bounty',
+                   'twincore', 'resonance', 'phoenix', 'chain', 'scrapper', 'leech', 'hardpoint', 'gravwell'];
+const P4W_CARDS = ['dmg', 'fire', 'speed', 'hp', 'regen', 'proj', 'range', 'knock', 'magnet', 'xp', 'crit', 'haste2',
+                   'ampNova', 'ampOrbit', 'ampLaser', 'critdmg', 'overdrive', 'heavy', 'salvager'];
+// ---- tuning knobs, in this order (4.3.9): the lent coin tracks, the medal needs, the twists, the ability level, P35B_CAP_WEEKLY
+const P4_WK_META = 10;                             // every permanent coin track, lent at this level
+const P4_WK_ABIL_LV = 5;                           // the lent ability's level
+const P4W_TWISTS = {                               // params: ladderParams keys, merged like a mutator's (p3MergeParams)
+  blitz:     { name: 'Blitz',        icon: 'fastforward', desc: 'Waves last 25% less time.',                                  params: { waveTimeK: 0.75 } },
+  escort:    { name: 'Escorts',      icon: 'skull',       desc: 'Two elite Brutes escort every sector boss.',                 params: { escorts: 2 } },
+  surge:     { name: 'Elite Surge',  icon: 'medal',       desc: 'Waves 18, 28 and 38 are packed with elites.',                params: { surge: true } },
+  drought:   { name: 'Drought',      icon: 'ban',         desc: 'Start with 1 fewer of each charge.',                         params: { chargeDelta: -1 } },
+  overstock: { name: 'Overstock',    icon: 'chest',       desc: 'Start with 1 more of each charge.',                          params: { chargeDelta: 1 } },
+  wide:      { name: 'Wide Draft',   icon: 'plus',        desc: 'Level-ups show 1 more card.',                                params: { handDelta: 1 } },
+  ironclad:  { name: 'Ironclad',     icon: 'shield',      desc: 'Sector bosses have 30% more HP and attack 15% more often.',  params: { bossHpK: 1.3, bossCdK: 0.87 } },
+  hair:      { name: 'Hair Trigger', icon: 'fire',        desc: 'You and your enemies deal 20% more damage.',                 params: { dmgK: 1.2, playerDmgK: 1.2 } },
+};
+const P4W_MEDALS = [                               // 4.3.6: a run pays every medal it reaches, each once per week; ge = coins through p35Coins
+  { id: 'bronze',   name: 'Bronze',   need: 10000, ge: 25 },
+  { id: 'silver',   name: 'Silver',   need: 20000, ge: 25 },
+  { id: 'gold',     name: 'Gold',     need: 30000, ge: 40 },
+  { id: 'platinum', name: 'Platinum', need: 50000, ge: 60 },   // 50,000 = any clear
+];
+const P4W_KEEP = 12, P4W_RIVALS = 30;              // weeks of own results and rivals' results kept in the save
+
+function p4WkSetup(week) {                         // a week (or its id; default: this week) → the setup every player gets, or null
+  const k = typeof week === 'string' ? p4WeekById(week) : week || p4Week(); if (!k) return null;
+  const seed = hashStr('nova-weekly|1|' + k.id), R = seededRng(seed);
+  const ship = P4W_SHIPS[(k.idx * 2 + 1) % P4W_SHIPS.length], abil = P4W_ABIL[k.idx % P4W_ABIL.length];   // every ship once in 5 weeks, never twice in a row
+  const mut = R() < 0.6 ? P4W_MUTS[Math.floor(R() * P4W_MUTS.length)] : null;
+  let twist; do twist = P4W_TWIST_IDS[Math.floor(R() * P4W_TWIST_IDS.length)];
+  while (twist === 'wide' && (mut === 'wilddraft' || ship === 'sovereign'));   // the hand is at its maximum of 4 already
+  return { id: k.id, y: k.y, w: k.w, idx: k.idx, mon: k.mon, gen: 1, seed, ship, abil, mut, twist, hash: hashStr(JSON.stringify([1, ship, abil, mut, twist])) & 0xffff };
+}
+function p4WeekParams(W) { return p3MergeParams(ladderParams(0, W.mut), P4W_TWISTS[W.twist].params); }   // Threat 0 + the week's mutator + its twist
+
+// ---- 4.3.4 the fair start: the loan
+let P4W_NEXT = null;                               // the setup the next startRun flies (p4WkFly); a normal run finds null
+function p4Lent() { return G.p4Lend && G.state !== 'menu' ? G.p4Lend : null; }   // the loan of the weekly run in progress; null on the menu
+function p4RunShip() { return G.p4Ship && G.state !== 'menu' ? G.p4Ship : save.ship || 'vanguard'; }   // the ship this run is flown with
+function p4WkArm() {                               // startRun's first line, for every run → true when it is a weekly run
+  const W = P4W_NEXT; P4W_NEXT = null;
+  p4WkDone(); if (!W) return false;
+  const meta = {}; for (const k in DEFAULT_SAVE.meta) meta[k] = P4_WK_META;
+  G.wk = W; G.p4Ship = W.ship; G.p4Lend = { guns: P4W_GUNS, abil: W.abil, lv: P4_WK_ABIL_LV, meta };
+  G.p4DealN = 0; G.p4CacheN = 0;
+  return true;
+}
+function p4WkDone() { G.wk = null; G.p4Lend = null; G.p4Ship = null; }   // Collect: the loan ends with the run
+function p4WkFly(id) {                             // FLY THIS WEEK, NOVA.p4.weekly.start(id): a weekly run from the menu
+  const W = G.state === 'menu' && p4Wk() ? p4WkSetup(id) : null; if (!W) return false;
+  P4W_NEXT = W; startRun(); return true;
+}
+function p4CardOk(s) { return p4Lent() ? P4W_CARDS.includes(s.key) : !s.gated || isUnlocked('card', s.key); }   // cardPool: may this stat card be dealt?
+function p4ModOk(k) { return p4Lent() ? P4W_MODS.includes(k) : isUnlocked('module', k); }                        // rollCache: may this module?
+
+// ---- 4.3.5 seeded deals: pilots who make the same choices see the same offers in the same order. Spawns stay random (they depend on
+// frame timing); forks are not random at all.
+function p4Seeded(key, fn) {                       // fn with Math.random replaced by the week's generator for this key
+  const R = Math.random; Math.random = seededRng(hashStr(G.wk.seed + '|' + key));
+  try { return fn(); } finally { Math.random = R; }
+}
+function p4Deal(fn) { return G.wk ? p4Seeded('deal:' + G.p4DealN++, fn) : fn(); }   // a level-up hand, a reroll, the card after a Banish
+function p4DealCache(src, fn) { return G.wk ? p4Seeded('cache:' + src + ':' + G.wave + ':' + G.p4CacheN++, fn) : fn(); }
+
+// ---- 4.3.6 score and medals. A clear always beats a loss (a loss ends at 39,999); game time, so the speed setting never matters.
+function p4WkScore(r) {                            // r = { cleared, w: wave reached, t: whole game seconds, k: kills }
+  return r.cleared ? 50000 + Math.max(0, 1500 - r.t) * 10 : (r.w - 1) * 1000 + Math.min(999, Math.floor(r.k / 10));
+}
+function p4WkMedal(score) { return P4W_MEDALS.filter(m => score >= m.need).length; }   // 0 none … 4 Platinum
+function p4WkPay(i) { return p35Coins(P4W_MEDALS[i].ge, P4W_MEDALS[i].ge * 10); }   // medal i in coins, as paid and as shown
+function p4WkResult() {                            // the weekly run in progress, or just ended, as a result (score, code, results screen)
+  const W = G.wk, p = G.player || {};
+  const r = { id: W.id, gen: W.gen, setup: W.hash, ship: W.ship, cleared: !!G.cleared, w: clamp(G.bestWave | 0, 1, EXPEDITION_WAVES),
+    t: Math.floor(G.time), k: G.kills | 0, cs: p4WkCs(),
+    wpn: (p.weapons || []).map(w => ({ key: w.key, lv: w.level, evo: !!w.evolved, fork: w.fork || null })) };
+  r.s = p4WkScore(r); r.m = p4WkMedal(r.s);
+  return r;
+}
+function p4WkRec() {                               // rlRecord → rec.wk (run log v5)
+  const W = G.wk, r = p4WkResult();
+  return { id: W.id, gen: W.gen, setup: W.hash, ship: W.ship, mut: W.mut, twist: W.twist, score: r.s, medal: r.m, t: r.t, code: p4RcEncode(r) };
+}
+let P4W_GOT = 0;                                   // medal coins of the run just logged (the toast after a clear recovered at boot)
+function p4WkOnLogged(rec) {                       // p4OnRunLogged, once per run (also a clear whose Collect never came): medals, best result
+  const w = rec.wk, B = p4Wk(); P4W_GOT = 0; if (!B) return;
+  const had = B.paid[w.id] | 0, b = B.best[w.id];
+  for (let i = had; i < w.medal; i++) P4W_GOT += p35Grant(P4W_MEDALS[i].ge, 'weekly', P4W_MEDALS[i].ge * 10);
+  if (w.medal > had) B.paid[w.id] = w.medal;
+  if (!b || w.score > b.s) B.best[w.id] = { s: w.score, m: w.medal, w: rec.ew, t: w.t, k: rec.kills, code: w.code };
+  save.p4.wk = p4WkShape(B);                       // keeps the last 12 weeks
+  p4Track('weekly_end', { wk: w.id, medal: w.medal, score: w.score });
+}
+
+// ---- 4.3.7 callsign and result code
+const P4W_CS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 -_.';   // 6 bits a character; append only
+const P4W_B32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';          // Crockford base32: no I, L, O, U
+const P4_SHIP_IDS = ['vanguard', 'reaper', 'bastion', 'specter', 'sovereign'];                   // 4 bits; append only
+const P4_WPN_IDS  = ['blaster', 'spread', 'missile', 'orbit', 'nova', 'laser', 'shield'];        // 5 bits; append only. A fork is its place in PHASE2_FORKS
+function p4Cs(t) {                                 // text → a callsign: upper case, its alphabet only, at most 10 characters, no blanks at the ends
+  let o = ''; for (const c of String(t == null ? '' : t).toUpperCase()) if (o.length < 10 && P4W_CS.includes(c)) o += c;
+  return o.replace(/ +/g, ' ').trim();
+}
+function p4WkCs() { const B = p4Wk(); return (B && B.cs) || 'PILOT-' + String(save.sid || 'S000').slice(1, 4); }
+function p4RcCheck(b) {                            // 20 bits over the payload's bits, as hex (whole digits)
+  let h = ''; for (let i = 0; i < b.length; i += 4) h += parseInt(b.slice(i, i + 4).padEnd(4, '0'), 2).toString(16);
+  return hashStr('nova-rc1|' + h) & 0xfffff;
+}
+function p4RcEncode(r) {                           // a result → 'NW1-XXXXX-…' (4.3.7). The score is not in it: the reader works it out
+  const k = p4WeekById(r.id); let b = '', out = '';
+  const put = (v, n) => { b += clamp(Math.floor(+v || 0), 0, Math.pow(2, n) - 1).toString(2).padStart(n, '0'); };
+  put(1, 4); put(k.y - 2026, 7); put(k.w, 6); put(r.gen, 3); put(r.setup, 16); put(P4_SHIP_IDS.indexOf(r.ship), 4);
+  put(r.cleared ? 1 : 0, 2); put(r.w, 6); put(r.t, 12); put(r.k, 16);
+  const ws = r.wpn.filter(w => P4_WPN_IDS.includes(w.key)).slice(0, 7); put(ws.length, 3);
+  for (const w of ws) {
+    put(P4_WPN_IDS.indexOf(w.key), 5); put(w.lv - 1, 3); put(w.evo ? 1 : 0, 1);
+    put((PHASE2_FORKS[w.key] || []).findIndex(f => f.id === w.fork) + 1, 2);
+  }
+  const cs = p4Cs(r.cs); put(cs.length, 4); for (const c of cs) put(P4W_CS.indexOf(c), 6);
+  put(p4RcCheck(b), 20);
+  while (b.length % 5) b += '0';
+  for (let i = 0; i < b.length; i += 5) out += (i % 25 ? '' : '-') + P4W_B32[parseInt(b.slice(i, i + 5), 2)];
+  return 'NW1' + out;
+}
+function p4RcDecode(text) {                        // a code, or a whole message with one in it → { ok:true, r } | { ok:false, err:'none'|'bad'|'new' }
+  const no = (err) => ({ ok: false, err }), t = String(text == null ? '' : text).slice(0, 4000).toUpperCase()
+    .replace(/[\s\u00ad\u200b-\u200f\u2060\ufeff]+/g, '').replace(/[\u2010-\u2015\u2212]/g, '-');   // chat apps wrap lines and swap dashes
+  const f = /NW(\d{1,2})-([0-9A-Z-]+)/.exec(t); if (!f) return no('none');
+  if (f[1] !== '1') return no('new');
+  const v = []; for (const c of f[2].replace(/-/g, '').replace(/O/g, '0').replace(/[IL]/g, '1')) { const i = P4W_B32.indexOf(c); if (i < 0) break; v.push(i); }
+  let b = ''; for (const x of v) b += x.toString(2).padStart(5, '0');
+  let at = 0, short = false;                       // the payload says how long it is: text right after the code does no harm
+  const get = (n) => { if (at + n > b.length) { short = true; return 0; } const x = parseInt(b.slice(at, at + n), 2); at += n; return x; };
+  const ver = get(4), y = 2026 + get(7), w = get(6), gen = get(3), setup = get(16), ship = P4_SHIP_IDS[get(4)], out = get(2), wave = get(6), sec = get(12), k = get(16);
+  const wpn = []; for (let i = get(3); i > 0; i--) {
+    const key = P4_WPN_IDS[get(5)], lv = get(3) + 1, evo = !!get(1), fk = get(2);
+    wpn.push({ key: key || null, lv, evo, fork: fk ? (((PHASE2_FORKS[key] || [])[fk - 1]) || {}).id || '?' : null });
+  }
+  let cs = ''; for (let i = get(4); i > 0; i--) cs += P4W_CS[get(6)] || '?';
+  const end = at, chk = get(20);
+  if (short || chk !== p4RcCheck(b.slice(0, end)) || /1/.test(b.slice(at, Math.ceil(at / 5) * 5))) return no('bad');
+  if (ver !== 1 || gen > P4W_GEN) return no('new');   // an intact code of a generation this build does not know
+  const id = y + '-W' + (w < 10 ? '0' : '') + w, W = p4WkSetup(id);
+  if (!W || gen !== W.gen || setup !== W.hash || ship !== W.ship || out > 1 || wave < 1 || wave > EXPEDITION_WAVES || (out && wave !== EXPEDITION_WAVES)
+    || wpn.some(x => !x.key || x.lv > WEAPONS[x.key].max || x.fork === '?') || p4Cs(cs) !== cs) return no('bad');
+  const r = { id, gen, setup, ship, cleared: out === 1, w: wave, t: sec, k, wpn, cs };
+  r.s = p4WkScore(r); r.m = p4WkMedal(r.s);
+  return { ok: true, r };
+}
+
+// ---- 4.3.8 save.p4.wk: { cs, best: { week: { s, m, w, t, k, code } }, paid: { week: medals paid }, riv: [{ wk, code, at }], seen }
+function p4Wk() { return p4Ok() && save.p4 && save.p4.wk ? save.p4.wk : null; }   // null while the 2.3 update is unfinished: no weekly then
+function p4WkShape(o) {                            // p4Shape, every boot: damaged entries are dropped, unknown keys kept
+  const P = Object.assign({}, p35Obj(o)), isWk = (x) => typeof x === 'string' && /^2[01]\d\d-W[0-5]\d$/.test(x), isCode = (c) => typeof c === 'string' && /^NW1-[0-9A-Z-]{20,120}$/.test(c);
+  const last = (m) => Object.keys(p35Obj(m)).filter(isWk).sort().slice(-P4W_KEEP), best = {}, paid = {};
+  for (const id of last(P.best)) { const b = p35Obj(P.best[id]);
+    best[id] = { s: p35Int(b.s, 0, 65000), m: p35Int(b.m, 0, 4), w: p35Int(b.w, 1, 40), t: p35Int(b.t, 0, 1e6), k: p35Int(b.k, 0, 1e7), code: isCode(b.code) ? b.code : '' }; }
+  for (const id of last(P.paid)) paid[id] = p35Int(P.paid[id], 0, 4);
+  P.cs = p4Cs(typeof P.cs === 'string' ? P.cs : ''); P.best = best; P.paid = paid; P.seen = isWk(P.seen) ? P.seen : '';
+  P.riv = (Array.isArray(P.riv) ? P.riv : []).filter(x => x && typeof x === 'object' && isWk(x.wk) && isCode(x.code)).slice(0, P4W_RIVALS).map(x => ({ wk: x.wk, code: x.code, at: p4Num(x.at) }));
+  return P;
+}
+function p4WkRows(rw) { return rw; }
+function novaPhase4BExports() {                    // NOVA.p4.weekly (4.3.9)
+  if (!window.NOVA || !NOVA.p4) return;
+  NOVA.p4.weekly = {
+    setup: (id) => p4WkSetup(id), week: (d) => p4Week(d), byId: p4WeekById, span: p4wSpan, params: (id) => p4WeekParams(p4WkSetup(id)),
+    start: (id) => p4WkFly(id), run: () => (G.wk ? { wk: Object.assign({}, G.wk), lend: G.p4Lend, ship: p4RunShip() } : null),
+    score: p4WkScore, medal: p4WkMedal, pays: () => P4W_MEDALS.map((m, i) => p4WkPay(i)), result: () => (G.wk ? p4WkResult() : null),
+    encode: p4RcEncode, decode: p4RcDecode, callsign: p4WkCs, cs: p4Cs, state: () => JSON.parse(JSON.stringify(p4Wk())), shape: p4WkShape,
+    TWISTS: P4W_TWISTS, MEDALS: P4W_MEDALS, MODS: P4W_MODS, CARDS: P4W_CARDS, GUNS: P4W_GUNS, META: P4_WK_META,
+  };
+}
+p4Norm();                                          // the 2.3 / 2.4 save steps, then every boot's shapes (5)
+// ===== end PHASE 4 · B =====
 
 // ================================================================== wire up
 $('playBtn').onclick    = () => { startRun(); };
@@ -8372,7 +8614,8 @@ $('pauseGoalsBtn').onclick = () => { renderGoals(); show('goals'); };
 $('quitBtn').onclick    = () => { gameOver(); };
 // level-up action row + cache screen: wired in PHASE 2 · A (p2Wire)
 $('claimBtn').onclick   = () => {
-  const msg = finalizeRun(); G.state='menu'; hideToast(); hide('gameover'); refreshWallet(); show('menu'); expMenuRefresh();
+  const msg = finalizeRun(); G.state='menu'; p4WkDone(); hideToast();   // Phase 4 · B: a weekly run's loan ends here
+  hide('gameover'); refreshWallet(); show('menu'); expMenuRefresh();
   if (msg) toast(msg, 2400);                     // after show('menu'): the toast sits on the menu, not under the closing results card
 };
 $('pull1')  && ($('pull1').onclick  = () => doPull(1));
@@ -8466,6 +8709,7 @@ novaPhase3AExports();
 if (typeof novaPhase3BExports === 'function') novaPhase3BExports();
 if (typeof novaPhase35Exports === 'function') novaPhase35Exports();
 if (typeof novaPhase4Exports === 'function') novaPhase4Exports();   // Phase 4 · A: NOVA.p4 (4.1.11)
+novaPhase4BExports();                            // Phase 4 · B: NOVA.p4.weekly (4.3.9)
 // store-pivot debug/test handles (Phase 0 B) — separate from the NOVA literal on purpose
 Object.assign(window.NOVA, {
   migrateSave, SAVE_KEY, SAVE_KEY_V1, SAVE_BACKUP_KEY, SPEEDS, gameSpeedMult, curSpeedIdx, cycleGameSpeed, speedTopOwned, COIN_YIELD,
