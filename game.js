@@ -8671,7 +8671,7 @@ function p4WkRender() {
     ${U.box === 'cs' ? `<div class="p4d-box"><input id="p4wIn" class="wk-in" type="text" maxlength="10" spellcheck="false" autocomplete="off" autocapitalize="characters" aria-label="Your callsign, up to 10 characters" value="${p3Esc(B.cs)}" placeholder="${p3Esc(p4WkCs())}">
       <p class="wk-small">Up to 10 letters, digits, spaces and - _ . It is only seen by people you send a result to.</p>
       <div class="p4d-btns"><button type="button" class="btn small" data-wk="no">Cancel</button><button type="button" class="btn small primary" data-wk="name">Save</button></div></div>` : ''}
-    ${pastIds.length ? `<details class="bv-out wk-past"${U.past ? ' open' : ''}><summary>Past weeks</summary>${pastIds.map(id => { const k = p4WkSetup(id); if (!k) return '';
+    ${pastIds.length ? `<details class="bv-out wk-past"${U.past ? ' open' : ''}><summary>${pastIds[0] > W.id ? 'Other weeks' : 'Past weeks'}</summary>${pastIds.map(id => { const k = p4WkSetup(id); if (!k) return '';
       return `<p class="wk-pw"><b>Week ${k.w}</b> · ${k.y} · ${SHIPS[k.ship].name}</p><ol class="wk-list">${p4wList(past[id], id)}</ol>`; }).join('')}</details>` : ''}`;
   const cv = el.querySelector('canvas[data-wkship]'); if (cv) p4wShip(cv, W.ship);
 }
@@ -8728,7 +8728,8 @@ function p4WkAct(a, code) {                        // the tab's buttons
 }
 function p4WkResults() {                           // p3ResultsLine: #goWeek on the results card (empty in every other run)
   const el = $('goWeek'); if (!el) return;
-  el.classList.toggle('hidden', !G.wk); if (!G.wk) { el.innerHTML = ''; return; }
+  el.classList.toggle('hidden', !G.wk); el.parentNode.classList.toggle('wk-two', !!G.wk);          // two columns on a phone held sideways
+  if (!G.wk) { el.innerHTML = ''; return; }
   const r = p4WkResult(), B = p4Wk() || { best: {}, paid: {} }, b = B.best[r.id], had = B.paid[r.id] | 0, next = P4W_MEDALS[r.m];
   let coins = 0; for (let i = had; i < r.m; i++) coins += p4WkPay(i);
   el.innerHTML = `<div class="wk-score"><span>Score</span><b>${commas(r.s)}</b>${!b || r.s > b.s ? '<i>New best!</i>' : `<small>Your best: ${commas(b.s)}</small>`}</div>${p4WkMedals(had, r.m)}`
@@ -8880,7 +8881,7 @@ function p4LogRow(n, at) {
     <div class="info"><h4>${r.name}${isNew ? ' <span class="lvltag">New</span>' : ''}</h4><p>Mark ${n} · ${r.noun}${note}</p></div>${
     !got ? `<span class="fl-st">${next ? 'Next' : ico('lock', 15)}</span>`
     : r.kind === 'paint' ? '<span class="fl-st ok">In the Hangar</span>'
-    : `<button type="button" class="${on ? 'off' : ''}" data-cos="${r.kind}.${r.id}">${on ? 'TAKE OFF' : 'EQUIP'}</button>`}</div>`;
+    : `<button type="button" class="${on ? 'off' : ''}" data-cos="${r.kind}.${r.id}" aria-label="${on ? 'Take off' : 'Equip'}: ${r.name} ${r.noun}">${on ? 'TAKE OFF' : 'EQUIP'}</button>`}</div>`;
 }
 function p4LogRender() {
   const F = p4Fl(), list = $('flList'), head = $('flHead'); if (!F || !list) return;

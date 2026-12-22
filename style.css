@@ -1284,7 +1284,7 @@ h2 .go-sub{display:block;font-size:.46em;letter-spacing:.2em;color:var(--dim);fo
 .bv-sheet > .btn.close{align-self:center;}
 @media (min-width:900px){
   #buildView{--content:min(900px,100%);}
-  .bv-sheet{max-height:720px;}
+  .bv-sheet{max-height:min(720px,calc(100vh - 44px));}
   .bv-tabs{display:none;}
   .bv-cols{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:repeat(2,440px);grid-template-rows:minmax(0,1fr);gap:20px;justify-content:center;}
   .bv-pane,.bv-pane.bv-off{display:flex;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-right:4px;}
@@ -1408,6 +1408,33 @@ button.set-row{font:inherit;color:inherit;}
 .wk-won{font-size:14px;font-weight:700;color:var(--coin);display:inline-flex;align-items:center;gap:4px;}
 .modal-card .wk-res .btn.small{width:auto;min-height:36px;}
 .runlog-text.wk-out{height:74px;word-break:break-all;}
+
+/* the way out of a long sheet stays on screen (Upgrades is 9 to 11 screens long on a phone, and an iPhone has no back key) */
+.screen.overlay{scroll-padding-bottom:calc(var(--sab) + 76px);}
+.screen.overlay > .btn.close,.bv-sheet > .btn.close{position:sticky;bottom:-10px;z-index:6;color:var(--txt);border-color:var(--hair2);background:linear-gradient(180deg,#1a2335,#0f1624);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 16px 0 16px rgba(5,7,13,.98),0 -8px 24px 8px rgba(5,7,13,.78);}      /* negative: inside the sheet's 22 px padding */
+.settings-card > .btn.primary[data-close],.rs-card > .btn.primary[data-close]{position:sticky;bottom:-6px;z-index:6;flex:0 0 auto;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 16px 0 14px rgba(11,15,24,.98),0 -8px 20px 6px rgba(11,15,24,.8);}
+.settings-card,.rs-card{scroll-padding-bottom:72px;}
+@media (max-height:480px) and (orientation:landscape){
+  .screen.overlay > .btn.close,.bv-sheet > .btn.close{width:168px;min-height:44px;padding:9px 16px;bottom:-12px;box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 0 0 5px rgba(5,7,13,.72),0 4px 20px 6px rgba(5,7,13,.8);}
+  .settings-card > .btn.primary[data-close],.rs-card > .btn.primary[data-close]{min-height:44px;padding:9px 16px;}
+  /* pause: the build on the left, every button on the right */
+  .pause-card{display:grid;width:min(640px,100%);grid-template-columns:minmax(0,1.04fr) minmax(0,.5fr) minmax(0,.5fr);gap:8px 10px;padding:16px;align-items:stretch;}
+  .pause-card > .eyebrow{display:none;}
+  .pause-card > h2{grid-area:1/1;align-self:center;margin:0;font-size:28px;}
+  .pause-card > .pause-p2{grid-area:2/1/4/2;align-self:center;}
+  .pause-card > .pause-build{grid-area:4/1/6/2;align-self:center;}
+  .pause-card > .btn{width:auto;min-height:44px;padding:8px 12px;grid-column:2/4;}
+  .pause-card > #pauseStatsBtn{grid-area:3/2;} .pause-card > #pauseSettingsBtn{grid-area:3/3;} .pause-card > #pauseGoalsBtn{grid-row:4;}
+  .pause-card > #pauseStatsBtn,.pause-card > #pauseSettingsBtn{font-size:13.5px;padding:8px 5px;gap:7px;}
+  .pause-card > #quitBtn{font-size:13px;letter-spacing:.05em;padding:8px;}
+  .go-card > #claimBtn{position:sticky;bottom:-12px;z-index:6;}
+  /* the weekly's result: the run on the left, score and medals on the right */
+  .go-card.wk-two{display:grid;width:min(640px,100%);grid-template-columns:minmax(0,.86fr) minmax(0,1fr);gap:8px 16px;padding:16px;align-items:center;}
+  .go-card.wk-two > .eyebrow{display:none;} .go-card.wk-two > *{grid-column:1;margin:0;} .go-card.wk-two > #goWeek{grid-area:1/2/7/3;}
+  .go-card.wk-two .go-stats{grid-template-columns:1fr 1fr;} .go-card.wk-two .revive-left:empty{display:none;}
+}
 
 /* =====================================================================
    PHASE 4 · B3 — Flight Log: Hangar panel, log sheet, HUD frames
