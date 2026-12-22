@@ -35,7 +35,7 @@ conditions of earlier sweeps (all 7 weapons, 6 weapon and 6 passive slots once B
 | `saves.js` | Phase 3 spec 9.6 + Phase 3.5 spec 13.1: save fixtures (new, Phase 2 mid, Phase 1a, v1, Sovereign owner, veteran, Supporter) booted twice; checks migrations (gems → coins at R = 120, exact credits, the backup, the 2.2 notice as drawn), idempotency and that nothing earned changes; the failure injection and the 2.1 downgrade; then B's actions (claim duplicate, respec math, Rack prices); Phase 4 spec 4.1.11: the 2.3 migration (grandfathered entries, the pre-2.3 backup) and its failure injection (`fail4`), and what 2.2 sells on a 2.3 save (`rollback`); 4.2.1: the consent record's shapes (`consent`) | 3-4 min |
 | `billing.js` | Phase 4 spec 4.1.11 / 4.1.12 (Part A1): every simulated purchase outcome per SKU, the flows (upgrade path, a page killed between persist and finish, pending across a restart, Restore's answers, the 2.3 gate, a provider loaded before `game.js`, a store that still lists a refunded purchase), Restore on a cleared save, refunds of each SKU and of the grandfathered entries, the revive ad (also one that never answers); exact texts, no network requests | 2-3 min |
 | `xfer.js` | Phase 4 spec 4.1.11 / 4.1.12 (Part A2): the transfer code: round trips (7 fixtures stored and booted, a 20-hour save), 1,000 mutations + 200 truncations (none imports), crafted E1-E6, hostile codes (markup, prototype keys) and stored markup, the 7 × 7 cross-import against booting in place, E7, the boot-failure path (E8), Undo (and what it keeps), the entitlement union under the simulated store and a stub provider, the consent record that never travels, the sheet with real reloads; no network requests | 4-5 min |
-| `net.js` | Phase 4 spec 4.2.5 (Part A3): fails on any request that is not a file of the game or a `data:` URI, images and fonts included, in every screen and in 12 full runs; the consent prompt never shows, no event is dropped, queued, sent or stored; the consent gate and the event queue with a provider patched in | 3-4 min |
+| `net.js` | Phase 4 spec 4.2.5 (Part A3): fails on any request that is not a file of the game or a `data:` URI, images and fonts included, in every screen, in a weekly and in 12 full runs; the consent prompt never shows, no event is dropped, queued, sent or stored; the consent gate and the event queue with a provider patched in | 3-4 min |
 | `weekly.js` | Phase 4 spec 4.3.9: the weekly challenge against a second implementation of the generator, the ISO weeks and the result code: the frozen golden file `weekly-gen1.json`, seeded deals, the fair start, isolation, medal pay, 10,000 codes and 2,000 damaged ones, the tab. `--only gen,week,deals,fair,iso,pay,boot,codes,ui`, `--file nova-survivor.html` | 1 min |
 | `flightlog.js` | Phase 4 spec 4.5.6: mark costs and rewards, exact points of real runs, every look, colour and contrast rules, the Hangar panel and the log sheet. `--only marks,points,looks,colours,ui`; `--perf` (run it alone) compares what a frame draws with all looks on and off | 1 min |
 | `monkey.js` | random taps, keys and scrolls over menus and runs: fails on a page error, a broken value on screen, a damaged save or a screen without a button that works. `--seeds 1,2,3 --actions 1500 --size 360x640` | 1-2 min a seed |
@@ -239,7 +239,7 @@ decision, late and filler counts), `guide()` and `tables()`.
 ```sh
 node tools/bot/soak.js --ship reaper --waves 40 --nofiller 35 --hp 0,1,0 --abil tempest:2   # the Reaper check (14.2): no filler before w35
 node tools/bot/analyze.js p35 mid35 --late                                                   # 12.3 "Late hands": filler share, rec.ex, late cards
-node tools/shot.js . shots landscape                                                         # 640x360: the whole suite, with the pause scroll check
+node tools/shot.js . shots landscape                                                         # 640x360: the whole suite
 ```
 
 - Bot valuation (spec 12.1): an Overflow card scores half its stat card; Ability Tune scores 8 for a damage ability and 4 for
@@ -263,8 +263,8 @@ node tools/shot.js . shots landscape                                            
   decision in the 8.1 cadence metric; Overflow with Ability Tune is.
 - `tools/shot.js` adds the B screens (`<mode>-p35b-01-levelup` … `-06-combos-more`): the level-up slot line with NEW PASSIVE and
   LAST SLOT tags, a late hand (Overflow and Ability Tune only), the pause strip, the Build view (two 440 px columns on desktop),
-  the Combos tab and the Escape order (the view first, then resume). The `landscape` mode (640×360) runs the whole suite; there
-  the pause overlay must scroll and Resume be reachable. `saves.js` checks `NOVA.p35b.caps()` on every fixture.
+  the Combos tab and the Escape order (the view first, then resume). The `landscape` mode (640×360) runs the whole suite. The
+  pause card must fit without scrolling in every mode (since 2.4 in `landscape` too). `saves.js` checks `NOVA.p35b.caps()` on every fixture.
 
 ### Phase 4 · A (purchases, the revive ad, the 2.3 migration)
 
@@ -1636,6 +1636,20 @@ the medal.
 Score quartiles 23,186 / 27,316 / 37,572; 9.4 game minutes in the median, clears 14.0. By ship (silver / gold / platinum): Bastion
 75 / 8 / 0%, Reaper 83 / 67 / 44%, Sovereign 100 / 58 / 0%, Specter 67 / 44 / 0%, Vanguard 92 / 8 / 0%. All settings that were tried are
 in spec 4.3.12.
+
+### Verification (final build)
+
+| check | result |
+|---|---|
+| `weekly.js`, `flightlog.js` | all PASS, on `index.html` and on `nova-survivor.html` |
+| `saves.js` | every fixture PASS, also 2.4 → 2.3 → 2.4: points, looks and paints survive |
+| `xfer.js` | all PASS (1,200 broken codes and 12 hostile ones refused), on `index.html` and on `nova-survivor.html` |
+| `billing.js`, `net.js` | all PASS; 0 requests in 21 screens, a weekly and 12 runs; every kind of event in the table was made |
+| `tools/shot.js` phone / phone360 / landscape / desktop | exit 0, 0 errors, 0 failed checks |
+| `dailies.js` | PASS, 30 days × 4 saves |
+| `soak.js`, each with one look of every kind on | PASS, 0 errors: Vanguard to wave 60, Sovereign at Threat 6 to wave 45, the weekly 2027-W03 to its finale |
+| `pacing.js --lib pc6,pc6r,pc6x --weekly 90` | PACING PASS (figures in spec 4.5.8) |
+| `monkey.js --seeds 21,22,23,24` | PASS, 10,000 random actions |
 
 ### Notes for the next tuner
 
