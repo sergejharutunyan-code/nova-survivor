@@ -15,10 +15,12 @@
 //   undo    Undo puts the device back byte-for-byte; the bundle stays
 //   ent     the entitlement union under the simulated store and under a stub provider (id 'stub'): transferred purchases count
 //           there only after that store's Restore confirms them; grandfathered entries count everywhere
+//   consent the consent record is device-local (4.2.1): no code holds it, an import keeps this device's answer whatever the code
+//           says, and Undo puts the progress back without bringing back an older answer
 //   ui      the sheet: the Settings row, Copy code, Save as file, Paste → Check code → summary → Replace my progress → reload →
 //           "Transfer complete", then Undo through the sheet (real reloads; --file nova-survivor.html checks the single-file build)
 // Fails on any console / page error and on any network request.
-//   node tools/bot/xfer.js [--root DIR] [--file index.html] [--only round,mutate,cross,self,boot,undo,ent,ui]
+//   node tools/bot/xfer.js [--root DIR] [--file index.html] [--only round,mutate,cross,self,boot,undo,ent,consent,ui]
 'use strict';
 const { chromium } = require('playwright');
 const path = require('path');
@@ -602,6 +604,34 @@ async function ui(browser, retried) {
   return report(`the sheet, export and import with real reloads (${file})`, fails);
 }
 
+// ---- consent (Part A3, 4.2.1): device-local through an export, an import and an Undo
+async function consent(browser) {
+  const fails = [], f = (m) => fails.push(m), vet = SV.FIXTURES.find(x => x.name === 'veteran'), p2 = SV.FIXTURES.find(x => x.name === 'p2mid');
+  const YES = { an: 'granted', at: 1700000000000, prov: 'Provider X' }, NO = { an: 'denied', at: 1700000005000, prov: 'Provider X' }, UNSET = { an: 'unset', at: 0, prov: null };
+  const p = payloadOf(fxSave(vet), []); p.save.consent = YES;   // a crafted code that says yes for the player
+  const code = encode(p), D = await open(browser, fxStore(p2)), dev0 = await dump(D.page);
+  const ex = await D.page.evaluate((c) => { NOVA.save.consent = c; const P = NOVA.p4.xferDecode(NOVA.p4.xferEncode(true)).payload; return { has: 'consent' in P.save, json: JSON.stringify(P).indexOf('Provider X') >= 0 }; }, YES);
+  await finish(D, fails, 'export');
+  if (ex.has || ex.json) f('an exported code holds the consent record');
+  for (const own of [UNSET, YES, NO]) {
+    const s = JSON.parse(dev0[KEY]); s.consent = own;
+    const P = await open(browser, Object.assign({}, dev0, { [KEY]: JSON.stringify(s) })), r = await P.page.evaluate(IMPORT, [code, null]);
+    await finish(P, fails, own.an + ' import');
+    if (!r.r.ok) { f(own.an + ': import refused ' + JSON.stringify(r.r)); continue; }
+    const B = await open(browser, r.post), b = await snap(B);
+    if (b.save.coins !== SV.EXP35.veteran.coins || !eq(b.save.consent, own)) f(`${own.an}: after the import coins ${b.save.coins}, consent ${JSON.stringify(b.save.consent)}, want this device's ${JSON.stringify(own)}`);
+    const now = own.an === 'granted' ? NO : YES;   // the player changes the answer after the import, then undoes the import
+    const u = await B.page.evaluate((c) => { NOVA.save.consent = c; NOVA.persist(); const r = NOVA.p4.xferUndo({ reload: false }), o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); o[k] = localStorage.getItem(k); } return { r, post: o }; }, now);
+    await finish(B, fails, own.an + ' import boot');
+    const C = await open(browser, u.post), c = await snap(C); await finish(C, fails, own.an + ' undo boot');
+    const want = JSON.parse(r.pre[KEY]); want.consent = now;
+    if (!u.r.ok || !eq(c.save.consent, now)) f(`${own.an}: after Undo consent ${JSON.stringify(c.save.consent)}, want the latest answer ${JSON.stringify(now)}`);
+    if (canon(JSON.parse(c.stored[KEY])) !== canon(want) || c.stored[RL] !== r.pre[RL]) f(own.an + ': after Undo the progress is not the device\'s from before the import');
+    if (!c.check.ok) f(own.an + ': check ' + c.check.problems.join('; '));
+  }
+  return report('consent stays with the device: never in a code, kept by an import, the latest answer kept by Undo', fails);
+}
+
 (async () => {
   const browser = await chromium.launch();
   let bad = 0; const t0 = Date.now();
@@ -614,6 +644,7 @@ async function ui(browser, retried) {
   await step('boot', bootFail);
   await step('undo', undo);
   await step('ent', ent);
+  await step('consent', consent);
   await step('ui', (b) => ui(b, false));
   await browser.close();
   console.log(bad ? `xfer: ${bad} check(s) failed (${Math.round((Date.now() - t0) / 1000)} s)` : `xfer: all PASS (${Math.round((Date.now() - t0) / 1000)} s)`);

@@ -1,6 +1,6 @@
 // Save-fixture harness (Phase 3 spec 9.6): each fixture is written to localStorage before the game loads, the game is
 // booted twice, and the save is checked after each boot. Fails on any console / page error or failed assertion.
-//   node tools/bot/saves.js [--root DIR] [--only name,name]   (names: fixtures, actionsB, fail, downgrade, shapes, fail4)
+//   node tools/bot/saves.js [--root DIR] [--only name,name]   (names: fixtures, actionsB, fail, downgrade, shapes, fail4, consent)
 // Builder A asserts its own fields (useMeta, ladder, rungSel, playSec, p3v) and that nothing earned changes.
 // Builder B adds its assertions (starter pool, grandfathered modules, feats done-not-claimed, respec math, claim
 // duplicate) in the marked B section: a checkB(fx, s, info) per fixture, run after A's checks.
@@ -13,7 +13,8 @@
 // grandfathered gf-* entries and ffBase (EXP4), unchanged coins, the pre-2.3 backup equals the pre-boot raw string, the
 // simulated store account is seeded, NOVA.p4.check() passes and boot 2 changes nothing; then 7 fixtures × 3 __failAt
 // ('backup', 'grandfather', 'swap'): the failed boot writes nothing of 2.3, the next boot migrates once, the one after changes
-// nothing (fail4).
+// nothing (fail4). Part A3 (4.2.1): every fixture ends with an unanswered consent record, and a damaged or foreign one is shaped
+// at boot (consent).
 'use strict';
 const { chromium } = require('playwright');
 const path = require('path');
@@ -294,6 +295,7 @@ const EXP4 = {
   sup:       { gf: ['gf-adfree', 'gf-supporter'], ffBase: 0, own: { adFree: 1, supporter: 1, ff: 0, x2: 0 } },
 };
 const GF_SKU = { 'gf-adfree': 'nova.adfree', 'gf-supporter': 'nova.supporter', 'gf-x2': 'nova.x2coins' };
+const UNSET = { an: 'unset', at: 0, prov: null };   // save.consent before anyone is asked (4.2.1)
 function checkP4(fx, s, info, fail) {
   const X = EXP4[fx.name], I = info.p4; if (!X) { fail('no Phase 4 · A expectations for ' + fx.name); return; }
   if (!I) { fail('NOVA.p4 missing'); return; }
@@ -309,6 +311,7 @@ function checkP4(fx, s, info, fail) {
     fail('mirrors ' + JSON.stringify({ adFree: s.adFree, supporter: s.supporter, coinDoubler: p.coinDoubler, speedPlus: p.speedPlus }));
   if (s.coins !== EXP35[fx.name].coins) fail('coins ' + s.coins + ' changed by 2.3 (want ' + EXP35[fx.name].coins + ')');
   if (!/^S[0-9A-Z]{12}$/.test(s.sid || '')) fail('sid ' + s.sid);
+  if (!eq(s.consent, UNSET)) fail('consent ' + JSON.stringify(s.consent) + ' (want ' + JSON.stringify(UNSET) + ')');   // Part A3 (4.2.1)
   const D = (s.p4 || {}).dev || {};
   if (D.lastExport !== 0 || !eq(D.imports, []) || !eq(D.rvk, [])) fail('p4.dev ' + JSON.stringify(D));
   if (raw == null ? I.bk !== null : I.bk !== raw) fail('pre-2.3 backup ' + (I.bk == null ? 'missing' : raw == null ? 'written for a new save' : 'is not the pre-boot raw string'));
@@ -316,7 +319,7 @@ function checkP4(fx, s, info, fail) {
   if (!I.check || !I.check.ok) fail('NOVA.p4.check: ' + (I.check ? I.check.problems.join('; ') : 'missing'));
 }
 // 2.3 failure injection (4.1.10 / 4.1.12): __failAt on window.NOVA.p4 before game.js runs. The failed boot writes nothing of
-// 2.3 (no p4v / ent / sid / p4 in the stored save; the backup only from 'grandfather' / 'swap' on, as the step order says) and
+// 2.3 (no p4v / ent / sid / p4 / consent in the stored save; the backup only from 'grandfather' / 'swap' on, as the step order says) and
 // runs on a volatile ledger; the next boot (no flag) migrates once; the one after changes nothing. 7 fixtures × 3 steps.
 async function fail4(browser) {
   const fails = [], cases = [], R4 = ['backup', 'grandfather', 'swap'];
@@ -330,7 +333,7 @@ async function fail4(browser) {
     const B = await bootStore(browser, A.dump, { wait: 700, evaluate: SN });
     const C = await bootStore(browser, B.dump, { wait: 700, evaluate: SN });
     const a = A.result, b = B.result, c = C.result;
-    if (a.st && ['p4v', 'ent', 'sid', 'p4'].some(k => k in a.st)) f('the failed boot wrote 2.3 fields: ' + ['p4v', 'ent', 'sid', 'p4'].filter(k => k in a.st).join(', '));
+    if (a.st && ['p4v', 'ent', 'sid', 'p4', 'consent'].some(k => k in a.st)) f('the failed boot wrote 2.3 fields: ' + ['p4v', 'ent', 'sid', 'p4', 'consent'].filter(k => k in a.st).join(', '));
     if (a.live.p4v !== undefined || !eq(a.live.own, X.own) || a.ok) f('failed boot: live ' + JSON.stringify(a.live) + ' (want no p4v, the volatile ledger owning ' + JSON.stringify(X.own) + ')');
     if (Object.keys(a.acct.owned).length) f('the failed boot seeded the store account ' + JSON.stringify(a.acct));
     const bk1 = at === 'backup' ? null : raw;     // 'backup' fails before the backup is written
@@ -341,11 +344,37 @@ async function fail4(browser) {
     if (raw != null && b.bk !== bk2) f('boot 2 backup ' + (b.bk == null ? 'missing' : 'differs'));
     if (s.coins !== EXP35[fx.name].coins) f('coins ' + s.coins + ' want ' + EXP35[fx.name].coins);
     const z = c.st || {};
-    if (!eq(z.ent, s.ent) || z.sid !== s.sid || z.coins !== s.coins || !eq(z.p4, s.p4) || c.bk !== b.bk || !c.ok) f('boot 3 changed the 2.3 data');
+    if (!eq(s.consent, UNSET)) f('boot 2 consent ' + JSON.stringify(s.consent));
+    if (!eq(z.ent, s.ent) || z.sid !== s.sid || z.coins !== s.coins || !eq(z.p4, s.p4) || !eq(z.consent, s.consent) || c.bk !== b.bk || !c.ok) f('boot 3 changed the 2.3 data');
     for (const e of A.errors.concat(B.errors, C.errors)) f(e);
   };
   for (let i = 0; i < cases.length; i += 3) await Promise.all(cases.slice(i, i + 3).map(one));   // three boots at a time (one browser)
   console.log(`${fails.length ? 'FAIL' : 'PASS'} 2.3 failure injection (${cases.length} cases: ${FIXTURES.length} fixtures × ${R4.join(' / ')}: nothing written, then migrated once)${fails.length ? '\n  ' + fails.slice(0, 14).join('\n  ') : ''}`);
+  return fails.length ? 1 : 0;
+}
+// consent (Part A3, 4.2.1): p4Norm shapes save.consent on every boot. A missing, damaged or unnamed answer reads as unset; an
+// answer stays with the provider it names (this build has none: nothing is asked or sent either way). Boot 2 changes nothing.
+async function consentShapes(browser) {
+  const fails = [], X = 'Provider X', CASES = [    // stored → after a boot
+    [undefined, UNSET], [null, UNSET], ['granted', UNSET], [['granted'], UNSET], [{ an: 'granted' }, UNSET], [{ an: 'granted', at: 5, prov: null }, UNSET],
+    [{ an: 'yes', at: 5, prov: X }, UNSET], [{ an: 'granted', at: 5, prov: { n: 1 } }, UNSET],
+    [{ an: 'granted', at: '1700000000000', prov: X, junk: 1 }, { an: 'granted', at: 1700000000000, prov: X }],
+    [{ an: 'denied', at: -3, prov: X, n: 2 }, { an: 'denied', at: 0, prov: X }],
+    [{ an: 'unset', at: 9, prov: X, n: 2 }, { an: 'unset', at: 0, prov: X, n: 2 }], [{ prov: X, n: 99 }, { an: 'unset', at: 0, prov: X, n: 3 }],
+  ];
+  const EV = () => ({ s: JSON.parse(localStorage.getItem('nova_survivor_save_v2')), live: NOVA.save.consent, check: NOVA.p4.check(), on: !document.getElementById('p4Consent').classList.contains('hidden') });
+  const dev = (await bootStore(browser, { [KEY]: JSON.stringify(p2mid) }, { wait: 700 })).dump, base = JSON.parse(dev[KEY]);   // a migrated device
+  const one = async ([put, want]) => {
+    const f = (m) => fails.push(JSON.stringify(put) + ': ' + m), s0 = Object.assign({}, base); delete s0.consent; if (put !== undefined) s0.consent = put;
+    const A = await bootStore(browser, Object.assign({}, dev, { [KEY]: JSON.stringify(s0) }), { wait: 700, evaluate: EV }), B = await bootStore(browser, A.dump, { wait: 700, evaluate: EV });
+    for (const r of [A.result, B.result]) {
+      if (!eq(r.s.consent, want) || !eq(r.live, want)) f('became ' + JSON.stringify(r.s.consent) + ', want ' + JSON.stringify(want));
+      if (!r.check.ok || r.on || r.s.coins !== base.coins) f(JSON.stringify([r.check.problems, r.on, r.s.coins]));
+    }
+    for (const e of A.errors.concat(B.errors)) f(e);
+  };
+  for (let i = 0; i < CASES.length; i += 3) await Promise.all(CASES.slice(i, i + 3).map(one));
+  console.log(`${fails.length ? 'FAIL' : 'PASS'} consent record (${CASES.length} stored shapes, two boots each)${fails.length ? '\n  ' + fails.slice(0, 14).join('\n  ') : ''}`);
   return fails.length ? 1 : 0;
 }
 // One boot of the game on a given localStorage ({ key: raw string }). Each boot gets its own browser context, seeded by its
@@ -573,6 +602,7 @@ if (require.main === module) (async () => {
   if (!only || only.includes('downgrade')) bad += await downgrade(browser);
   if (!only || only.includes('shapes')) bad += await shapes(browser);
   if (!only || only.includes('fail4')) bad += await fail4(browser);
+  if (!only || only.includes('consent')) bad += await consentShapes(browser);
   await browser.close();
   console.log(bad ? `saves: ${bad} fixture(s) failed` : 'saves: all fixtures PASS');
   process.exit(bad ? 1 : 0);

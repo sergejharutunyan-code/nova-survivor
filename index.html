@@ -354,6 +354,16 @@
       </div>
     </div>
 
+    <!-- ===== Phase 4 · A: the analytics prompt (4.2.1), shown by p4AskShow after a run. Never shown while the build has no analytics provider ===== -->
+    <div id="p4Consent" class="screen overlay hidden" role="dialog" aria-modal="true" aria-labelledby="p4ConsentTitle" aria-describedby="p4ConsentBody">
+      <div class="p4c-out" id="p4ConsentOut" data-close="p4Consent" aria-hidden="true"></div>
+      <div class="modal-card p35n-card p4c-card" tabindex="-1">
+        <h2 id="p4ConsentTitle">Help improve <span>NOVA SURVIVOR?</span></h2>
+        <div class="store-notice p35n"><p id="p4ConsentBody"></p></div>
+        <div class="p4c-btns"><button type="button" class="btn" id="p4ConsentNo">No thanks</button><button type="button" class="btn" id="p4ConsentYes">Share statistics</button></div>
+      </div>
+    </div>
+
     <!-- ===== Pause ===== -->
     <div id="pause" class="screen overlay hidden">
       <div class="modal-card pause-card">
