@@ -489,7 +489,7 @@ function announceWave(w, boss, intro) {
     const ultra = boss && isUltraWave(w);
     el.className = 'wave-banner' + (boss ? ' boss' : '') + (ultra ? ' ultra' : '') + (k === 0 || intro ? ' sector-intro' : '');
     el.innerHTML = '<span class="wb-main">' + (boss ? ico('boss', 20) + ' ' : '') + 'WAVE ' + w + expBannerSuffix(w, boss, ultra) + '</span>'
-                 + '<span class="wb-sub">SECTOR ' + (s + 1) + ' · ' + name.toUpperCase() + '</span>';
+                 + '<span class="wb-sub' + (intro && G.wk ? ' wk' : '') + '">' + (intro && G.wk ? p4WkTitle().toUpperCase() : 'SECTOR ' + (s + 1) + ' · ' + name.toUpperCase()) + '</span>';   // Phase 4 · B: a weekly run opens with its rules
     fitBanner(el);
     el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');  // restart anim
   }
@@ -663,8 +663,9 @@ function coinValue(w) { return lootMult(w); }
 const COIN_YIELD = 0.34;
 function xpValue(w)   { return Math.max(1.4 - 0.045 * (w - 1), Math.min(TUNE.xpCap, 1 + TUNE.xpW * Math.max(0, w - TUNE.xpW0))); }
 // kept for compatibility (NOVA handle, tests): stats depend on the wave only — no run history
-function difficultyScale(w) { return hpMult(w) * LPk().hpK; }   // Phase 3: × the run's frozen rung / mutator offset (G.lp)
-function dmgScale(w) { return dmgMult(w) * LPk().dmgK; }
+function p4Late(w) { const s = LPk().lateStep; return s > 0 && w > 20 ? 1 + s * (w - 20) : 1; }   // Phase 4 · B: weekly runs only (P4_WK_LATE); 1 in every other run
+function difficultyScale(w) { return hpMult(w) * LPk().hpK * p4Late(w); }   // Phase 3: × the run's frozen rung / mutator offset (G.lp)
+function dmgScale(w) { return dmgMult(w) * LPk().dmgK * p4Late(w); }
 
 // ELITE AFFIXES — from sector 3, one new affix per sector (announced), chance grows per sector.
 const AFFIXES = [
@@ -2981,7 +2982,7 @@ function renderStats(mode='base') {
   ).join('');
 
   const comps = [];
-  const sh = SHIPS[save.ship] || SHIPS.vanguard;
+  const sh = SHIPS[p4RunShip()] || SHIPS.vanguard;   // Phase 4 · B: a weekly run's lent ship
   comps.push(['rocket', 'Ship · '+sh.name, WEAPONS[sh.weapon].name, 'p2w']);
   if (live) {
     for (const w of pl.weapons) {
@@ -3174,7 +3175,7 @@ function renderReviveButtons() {
   const ab = $('adReviveBtn');
   if (ab) { ab.style.display = al > 0 ? 'flex' : 'none'; const c = ab.querySelector('.cost'); if (c) c.textContent = noAds ? 'FREE' : 'AD'; }
   const left = $('reviveLeft');
-  if (left) left.innerHTML = al > 0 ? `Revives left this run: <b>${al}</b> ${noAds ? 'free' : 'ad'}` : p4Lent() ? 'Weekly runs have no revive' : 'No revives left this run';
+  if (left) left.innerHTML = al > 0 ? `Revives left this run: <b>${al}</b> ${noAds ? 'free' : 'ad'}` : p4Lent() ? '' : 'No revives left this run';   // Phase 4 · B: the Weekly tab says that there is none
 }
 
 // ---- CLEAN RUNS (0.14, decision #15) — the ONE place that decides it.
@@ -3423,6 +3424,7 @@ function updateBadges() {
     const el = $(id); if (!el) continue;
     if (n > 0) { el.textContent = n; el.classList.remove('hidden'); } else el.classList.add('hidden');
   }
+  p4WkBadges(n);                                 // Phase 4 · B: the Weekly tab, its dot, the Missions tile
 }
 function updateTabBadges() {
   ensureDaily();
@@ -3434,6 +3436,7 @@ function updateTabBadges() {
   const set = (id,n) => { const el=$(id); if(!el) return; if(n>0){el.textContent=n; el.classList.remove('hidden');} else el.classList.add('hidden'); };
   set('tabBadgeChal', daily); set('tabBadgeQuest', lifetime); set('tabBadgeMastery', mastery);
   let board = 0; try { board = p3bClaimable(); } catch (_) {} set('tabBadgeBoard', board);   // Phase 3 · B
+  p4WkBadges(claimableCount());                  // Phase 4 · B
 }
 function claimChallenge(i) {
   const c = save.daily.chals[i];
@@ -3545,7 +3548,9 @@ function switchGoalTab(tab) {
   $('questPane').classList.toggle('hidden', tab!=='quest');
   $('masteryPane').classList.toggle('hidden', tab!=='mastery');
   const bp = $('boardPane'); if (bp) bp.classList.toggle('hidden', tab!=='board');   // Phase 3 · B
+  const wp = $('weekPane'); if (wp) wp.classList.toggle('hidden', tab!=='week');     // Phase 4 · B
   if (tab === 'board') renderBoard();
+  if (tab === 'week') p4WkTab();
 }
 
 // ================================================================== PHASE 0 · TRUST + MEASURING (roadmap 0.1-0.6)
@@ -4467,7 +4472,7 @@ function p2SkipCaches(w) {               // wave-skip start: auto-take each skip
 function p2RenderPause() {
   const el = $('pauseP2'); if (!el) return;
   const p = G.player, ch = G.charges || CHARGE_START, mods = (p && p.mods) || [];
-  el.innerHTML = `<div class="p2-charges">${CHARGE_KEYS.map(k => `<span title="${CHARGE_NAME[k]}">${ico(CHARGE_ICON[k], 14)}<b>${ch[k] | 0}</b></span>`).join('')}</div>`
+  el.innerHTML = (G.wk ? `<p class="wk-pause">${p4WkTitle()}</p>` : '') + `<div class="p2-charges">${CHARGE_KEYS.map(k => `<span title="${CHARGE_NAME[k]}">${ico(CHARGE_ICON[k], 14)}<b>${ch[k] | 0}</b></span>`).join('')}</div>`
     + (mods.length ? `<div class="p2-mods">${mods.map(k => { const m = MODULES[k]; if (!m) return '';
         return `<span class="p2-mod${k === 'phoenix' && p.phoenixUsed ? ' used' : ''}" data-rar="${m.rar}">${ico(m.icon, 14)} ${m.title}</span>`; }).join('')}</div>`
       : '<p class="p2-none">No modules yet · open caches to find them</p>');
@@ -4771,13 +4776,14 @@ function expShowVictory() {
   set('vTags', (G.premiumUsed ? '<span class="tag bl-prem">PREMIUM</span>' : '<span class="tag bl-clean">CLEAN</span>')
              + (G.skippedStart ? ' <span class="tag bl-skip">SKIP</span>' : '')
              + ' <span class="tag bl-ship">' + shipName + '</span>' + p3TagsHtml());
+  p4WkVictory();                                           // Phase 4 · B: a weekly run: its tag, no Endless, the note
   const X = save.exp, rw = [];
   rw.push(`<li><span>Expedition bonus <small>+${Math.round(EXP_CLEAR_BONUS * 100)}% of run coins</small></span><b class="c">+${fmt(G.clearBonus)} ${ico('coin', 14)}</b></li>`);
   if (rec.first) rw.push(`<li class="first"><span>FIRST CLEAR! <small>Endless unlocked</small></span><b>+${FIRST_CLEAR.keys} ${ico('cratekey', 14)} +${commas(rec.fc || 0)} ${ico('coin', 14)}</b></li>`);
   else if (rec.best) rw.push(`<li><span>New best clear time</span><b>${mmss(G.time)}</b></li>`);
   else if (rec.shipBest) rw.push(`<li><span>Fastest clear in the ${shipName}</span><b>${mmss(G.time)}</b></li>`);
   p3VictoryRows(rw);                                       // Phase 3: rung bonus, first-clear key, paint, unlock, ★
-  rw.push(`<li class="dim"><span>Expeditions cleared</span><b>${fmt(X.clears)}</b></li>`);
+  if (!G.wk) rw.push(`<li class="dim"><span>Expeditions cleared</span><b>${fmt(X.clears)}</b></li>`);
   set('vRewards', rw.join(''));
   show('victory');
 }
@@ -4980,6 +4986,7 @@ function ladderParams(rung, mutId) {               // pure: (rung, mutator) → 
     // mutator-only keys (B's P3_MUTATORS use them; rungs leave them neutral)
     eliteK: 1, eliteCoinK: 1, coinPerKillK: 1, playerHpK: 1, playerDmgK: 1, uniformDraft: false,
     waveTimeK: 1,                                  // Phase 4 · B: the weekly twist Blitz
+    lateStep: 0,                                   // Phase 4 · B: weekly runs: enemies gain this share of HP and damage per wave after wave 20
   };
   return p3MergeParams(L, mutId && typeof p3bMutatorParams === 'function' ? p3bMutatorParams(mutId) : null);
 }
@@ -5167,16 +5174,18 @@ function p3VictoryRows(rw) {                       // #vRewards
   return rw;
 }
 function p3ResultsLine() {                         // #goRung under the results h2: "THREAT 3 · HORDE · ★ PURE", empty at rung 0
+  p4WkResults();                                   // Phase 4 · B: #goWeek, a weekly run's score, medals and Share
   const el = $('goRung'); if (!el) return;
-  const parts = [];
+  const parts = G.wk ? ['WEEKLY', 'WEEK ' + G.wk.w, SHIPS[G.wk.ship].name.toUpperCase()] : [];
   if (G.rung > 0) parts.push('THREAT ' + G.rung);
-  if (G.mut) parts.push(p3MutName(G.mut).toUpperCase());
+  if (G.mut && !G.wk) parts.push(p3MutName(G.mut).toUpperCase());
   if (G.pure) parts.push('★ PURE');
   el.textContent = parts.join(' · ');
   el.classList.toggle('hidden', !parts.length);
 }
 function p3LogTag(r) {                             // battle-log tags through expLogTag
   if (!r) return '';
+  if (r.wk) return ' <span class="tag bl-rung">WEEKLY</span>';   // Phase 4 · B
   return ((r.r | 0) > 0 ? ' <span class="tag bl-rung">R' + (r.r | 0) + '</span>' : '')
        + (r.m ? ' <span class="tag bl-mut">' + p3Esc(p3MutName(r.m)).toUpperCase() + '</span>' : '')
        + (r.pu ? ' <span class="tag bl-pure">PURE</span>' : '');
@@ -5288,15 +5297,15 @@ function renderRunSetup() {
 // ---- 5.3 HUD #rungTag (inside the wave chip): "R3" + mutator icon + ★; hidden at rung 0 with no mutator
 let p3HudLast = null;
 function p3HudTick() {                             // expHudTick (every HUD update; cached)
-  const r = G.rung | 0, key = r + '|' + (G.mut || '') + '|' + (G.pure ? 1 : 0);
+  const r = G.rung | 0, key = r + '|' + (G.mut || '') + '|' + (G.pure ? 1 : 0) + '|' + (G.wk ? G.wk.id : '');
   if (key === p3HudLast) return;
   p3HudLast = key;
   const el = $('rungTag'); if (!el) return;
-  const on = r > 0 || !!G.mut;
+  const on = r > 0 || !!G.mut || !!G.wk;
   el.classList.toggle('hidden', !on);
   if (!on) return;
   const mi = G.mut ? p3MutInfo(G.mut) : null;
-  el.innerHTML = (r > 0 ? 'R' + r : '') + (mi ? ico(mi.icon || 'skull', 12) : '') + (G.pure ? '<i>★</i>' : '');
+  el.innerHTML = (G.wk ? 'WK' : r > 0 ? 'R' + r : '') + (mi ? ico(mi.icon || 'skull', 12) : '') + (G.wk ? ico(P4W_TWISTS[G.wk.twist].icon, 12) : '') + (G.pure ? '<i>★</i>' : '');
 }
 
 // ---- 5.6 Loadout: rule line, meta toggle state, the 5×10 ladder grid
@@ -6477,6 +6486,7 @@ function p35LoadoutAbilities(live) {
   p35CapLine(live);
   const note = $('abilNote');
   if (note) { note.hidden = !!live && !off; note.textContent = off ? 'Off in ★ PURE runs.' : 'Tap a slot to change it. Upgrades → Abilities levels them.'; }
+  if (live && p4Lent()) box.innerHTML = p4WkAbilTile();   // Phase 4 · B: the week's lent ability, not the player's own
   if (live) return;                                // mid-run (Pause → Loadout): read-only, #loadoutLiveNote covers it
   box.querySelectorAll('[data-abt]').forEach(b => b.onclick = () => {
     const t = b.dataset.abt;
@@ -8413,13 +8423,17 @@ const P4W_MODS  = ['salvage', 'plating', 'tractor', 'lens', 'dampers', 'capacito
                    'twincore', 'resonance', 'phoenix', 'chain', 'scrapper', 'leech', 'hardpoint', 'gravwell'];
 const P4W_CARDS = ['dmg', 'fire', 'speed', 'hp', 'regen', 'proj', 'range', 'knock', 'magnet', 'xp', 'crit', 'haste2',
                    'ampNova', 'ampOrbit', 'ampLaser', 'critdmg', 'overdrive', 'heavy', 'salvager'];
-// ---- tuning knobs, in this order (4.3.9): the lent coin tracks, the medal needs, the twists, the ability level, P35B_CAP_WEEKLY
-const P4_WK_META = 10;                             // every permanent coin track, lent at this level
+// ---- tuning knobs, in this order (4.3.9): the lent coin tracks, the late ramp, the medal needs, the twists, the ability level, P35B_CAP_WEEKLY.
+// They belong to generation 1: once released they only change with a new generation, or two builds would fly different weeklies.
+// Medal bands (bot, 12 weeks): level 10 without a ramp let 65% clear, level 5 stopped half of all runs at waves 17-19; whoever passed
+// wave 30 always cleared. Level 8 with +2% a wave after wave 20 spreads the results over waves 20-40.
+const P4_WK_META = 8;                              // every permanent coin track, lent at this level
+const P4_WK_LATE = 0.02;                           // enemies gain this share of HP and damage per wave after wave 20 (+40% at wave 40)
 const P4_WK_ABIL_LV = 5;                           // the lent ability's level
 const P4W_TWISTS = {                               // params: ladderParams keys, merged like a mutator's (p3MergeParams)
   blitz:     { name: 'Blitz',        icon: 'fastforward', desc: 'Waves last 25% less time.',                                  params: { waveTimeK: 0.75 } },
-  escort:    { name: 'Escorts',      icon: 'skull',       desc: 'Two elite Brutes escort every sector boss.',                 params: { escorts: 2 } },
-  surge:     { name: 'Elite Surge',  icon: 'medal',       desc: 'Waves 18, 28 and 38 are packed with elites.',                params: { surge: true } },
+  escort:    { name: 'Escorts',      icon: 'crown',       desc: 'Two elite Brutes escort every sector boss.',                 params: { escorts: 2 } },
+  surge:     { name: 'Elite Surge',  icon: 'threat',      desc: 'Waves 18, 28 and 38 are packed with elites.',                params: { surge: true } },
   drought:   { name: 'Drought',      icon: 'ban',         desc: 'Start with 1 fewer of each charge.',                         params: { chargeDelta: -1 } },
   overstock: { name: 'Overstock',    icon: 'chest',       desc: 'Start with 1 more of each charge.',                          params: { chargeDelta: 1 } },
   wide:      { name: 'Wide Draft',   icon: 'plus',        desc: 'Level-ups show 1 more card.',                                params: { handDelta: 1 } },
@@ -8443,7 +8457,9 @@ function p4WkSetup(week) {                         // a week (or its id; default
   while (twist === 'wide' && (mut === 'wilddraft' || ship === 'sovereign'));   // the hand is at its maximum of 4 already
   return { id: k.id, y: k.y, w: k.w, idx: k.idx, mon: k.mon, gen: 1, seed, ship, abil, mut, twist, hash: hashStr(JSON.stringify([1, ship, abil, mut, twist])) & 0xffff };
 }
-function p4WeekParams(W) { return p3MergeParams(ladderParams(0, W.mut), P4W_TWISTS[W.twist].params); }   // Threat 0 + the week's mutator + its twist
+function p4WeekParams(W) {                          // Threat 0 + the week's mutator + its twist + the late ramp
+  const L = p3MergeParams(ladderParams(0, W.mut), P4W_TWISTS[W.twist].params); L.lateStep = P4_WK_LATE; return L;
+}
 
 // ---- 4.3.4 the fair start: the loan
 let P4W_NEXT = null;                               // the setup the next startRun flies (p4WkFly); a normal run finds null
@@ -8460,7 +8476,7 @@ function p4WkArm() {                               // startRun's first line, for
 function p4WkDone() { G.wk = null; G.p4Lend = null; G.p4Ship = null; }   // Collect: the loan ends with the run
 function p4WkFly(id) {                             // FLY THIS WEEK, NOVA.p4.weekly.start(id): a weekly run from the menu
   const W = G.state === 'menu' && p4Wk() ? p4WkSetup(id) : null; if (!W) return false;
-  P4W_NEXT = W; startRun(); return true;
+  hideToast(); P4W_NEXT = W; startRun(); return true;
 }
 function p4CardOk(s) { return p4Lent() ? P4W_CARDS.includes(s.key) : !s.gated || isUnlocked('card', s.key); }   // cardPool: may this stat card be dealt?
 function p4ModOk(k) { return p4Lent() ? P4W_MODS.includes(k) : isUnlocked('module', k); }                        // rollCache: may this module?
@@ -8568,10 +8584,166 @@ function p4WkShape(o) {                            // p4Shape, every boot: damag
     best[id] = { s: p35Int(b.s, 0, 65000), m: p35Int(b.m, 0, 4), w: p35Int(b.w, 1, 40), t: p35Int(b.t, 0, 1e6), k: p35Int(b.k, 0, 1e7), code: isCode(b.code) ? b.code : '' }; }
   for (const id of last(P.paid)) paid[id] = p35Int(P.paid[id], 0, 4);
   P.cs = p4Cs(typeof P.cs === 'string' ? P.cs : ''); P.best = best; P.paid = paid; P.seen = isWk(P.seen) ? P.seen : '';
-  P.riv = (Array.isArray(P.riv) ? P.riv : []).filter(x => x && typeof x === 'object' && isWk(x.wk) && isCode(x.code)).slice(0, P4W_RIVALS).map(x => ({ wk: x.wk, code: x.code, at: p4Num(x.at) }));
+  P.riv = (Array.isArray(P.riv) ? P.riv : []).filter(x => x && typeof x === 'object' && isWk(x.wk) && isCode(x.code)).slice(0, P4W_RIVALS)
+    .map(x => { const d = p4RcDecode(x.code); return { wk: d.ok ? d.r.id : x.wk, code: x.code, at: p4Num(x.at) }; });   // the code knows its week
   return P;
 }
-function p4WkRows(rw) { return rw; }
+// ---- 4.3.1 / 4.3.7 the Weekly tab (Missions), the results card, Share result and the rivals' list
+const P4W_TXT = {
+  note: 'Everyone flies the same ship, weapons and ability this week, and enemies grow tougher after wave 20. Your upgrades, relics and Hardpoints stay in the hangar. Fly it as often as you like; your best score counts.',
+  none: "That isn't a NOVA weekly result.",
+  bad: 'The result code is damaged. Copy it again.',
+  new: 'This result is from a newer weekly. Update the game to compare.',
+  own: "That's your own result.",
+  copied: 'Result copied.',
+};
+const P4W_UI = { id: '', box: '', err: '', open: '', out: '' };   // the tab: week shown, open box ('paste' | 'cs'), its error, the rival opened, text to copy by hand
+function p4WkOpen() { return !!p4Wk() && ((save.lifeStats && save.lifeStats.bosses) | 0) >= 1; }   // from the first sector boss on
+function p4WkDue() { const B = p4WkOpen() ? p4Wk() : null, id = p4Week().id; return !!B && B.seen !== id && !B.best[id]; }   // this week's: not flown, not looked at
+function p4WkTitle() { const W = G.wk; return 'Week ' + W.w + (W.mut ? ' · ' + P3_MUTATORS[W.mut].name : '') + ' · ' + P4W_TWISTS[W.twist].name; }
+function p4WkBadges(n) {                           // updateBadges / updateTabBadges (n = rewards to claim: a number says more than a dot)
+  const open = p4WkOpen(), due = open && p4WkDue(), t = $('weekTab'), d = $('tabBadgeWeek'), g = $('goalsBadge'), sub = $('goalsSub');
+  if (t) t.classList.toggle('hidden', !open);
+  if (d) d.classList.toggle('hidden', !due);
+  if (sub) sub.innerHTML = open ? 'Daily · Weekly<span>&nbsp;· Board</span>' : 'Daily · Board';   // the span is hidden where it does not fit
+  if (g) { g.classList.toggle('dot', due && !(n > 0)); if (due && !(n > 0)) { g.textContent = ''; g.classList.remove('hidden'); } }
+}
+function p4WkTab() {                               // switchGoalTab('week')
+  const B = p4Wk(), id = p4Week().id; if (!B) return;
+  if (B.seen !== id) { B.seen = id; persist(); updateBadges(); }   // the dot has done its work for this week
+  P4W_UI.box = P4W_UI.err = P4W_UI.open = P4W_UI.out = '';
+  p4WkRender();
+}
+function p4WkBack() { if (!p4WkOpen()) return; renderGoals(); show('goals'); switchGoalTab('week'); const g = $('goals'); if (g) g.scrollTop = 0; }
+const p4wMd = (m) => (m > 0 ? `<i class="wk-md ${P4W_MEDALS[m - 1].id}">${P4W_MEDALS[m - 1].name}</i>` : '');
+function p4WkMedals(paid, m) {                     // the four medals: need, coins; ✓ once paid. m: also lit, not paid yet (the results card)
+  return '<div class="wk-medals">' + P4W_MEDALS.map((d, i) => `<div class="wk-medal ${d.id}${i < Math.max(paid, m | 0) ? ' got' : ''}">${ico(i === 3 ? 'trophy' : 'medal', 20)}<b>${d.name}</b>`
+    + `<small>${i === 3 ? 'Clear it' : commas(d.need)}</small><span>${i < paid ? '✓' : '+' + fmt(p4WkPay(i)) + ' ' + ico('coin', 11)}</span></div>`).join('') + '</div>';
+}
+function p4wList(list, week) {                   // rivals of a week + the player's own best, best first → HTML rows
+  const B = p4Wk(), b = B.best[week], rows = [];
+  for (const x of list) { const d = p4RcDecode(x.code); if (d.ok) rows.push({ r: d.r, code: x.code }); }
+  if (b) rows.push({ r: { cs: 'You', s: b.s, m: b.m }, you: 1 });
+  rows.sort((a, c) => c.r.s - a.r.s || (c.you | 0) - (a.you | 0));
+  return rows.map((x, i) => {
+    const r = x.r, on = !x.you && P4W_UI.open === x.code;
+    return `<li class="wk-riv${x.you ? ' you' : ''}"><button type="button" class="wk-riv-b" ${x.you ? 'disabled' : `data-wk="riv" data-c="${x.code}" aria-expanded="${on}"`}><span class="n">${i + 1}</span><span class="cs">${p3Esc(r.cs)}</span>${p4wMd(r.m)}<b>${commas(r.s)}</b></button>`
+      + (x.you ? '<span class="wk-x"></span>' : `<button type="button" class="wk-x" data-wk="del" data-c="${x.code}" aria-label="Remove ${p3Esc(r.cs)}">×</button>`)
+      + (on ? `<div class="wk-riv-d"><span>${r.cleared ? 'Expedition cleared in ' + mmss(r.t) : 'Wave ' + r.w + ' · ' + mmss(r.t)} · ${commas(r.k)} kills</span><span class="v-weapons">${r.wpn.map(w => `<span class="v-wpn${w.evo ? ' evo' : ''}" title="${WEAPONS[w.key].name}">${ico(WEAPONS[w.key].icon, 16)}<i>${w.evo ? 'EVO' : 'L' + w.lv}</i></span>`).join('')}</span></div>` : '') + '</li>';
+  }).join('');
+}
+function p4WkRender() {
+  const el = $('weekPane'), B = p4Wk(); if (!el || !B) return;
+  const W = p4WkSetup(), S = SHIPS[W.ship], R = p3Rule(W.ship), cap = p35bCapsFor(R, false, true), M = W.mut ? P3_MUTATORS[W.mut] : null, T = P4W_TWISTS[W.twist];
+  const b = B.best[W.id], run = G.state !== 'menu', U = P4W_UI; U.id = W.id;
+  const li = (ic, name, txt) => `<li>${ico(ic, 17)}<span><b>${name}</b> ${txt}</span></li>`;
+  const past = {}; for (const id in B.best) if (id !== W.id) past[id] = []; for (const x of B.riv) if (x.wk !== W.id) (past[x.wk] = past[x.wk] || []).push(x);
+  const pastIds = Object.keys(past).sort().reverse(), riv = B.riv.filter(x => x.wk === W.id);
+  el.innerHTML = `<p class="wk-head"><b>Week ${W.w}</b> · ${p4wSpan(W)}</p>
+    <section class="wk-card">
+      <div class="wk-ship"><canvas class="ship-cv" width="144" height="144" data-wkship="${W.ship}"></canvas>
+        <div class="info"><h4>${S.name} <span class="ship-role">Lent</span></h4><p><b>${R.name}</b> · ${R.desc} <i>${R.trade.replace(/ \([^)]*\)/g, '')}</i></p></div></div>
+      <ul class="wk-set">${li(WEAPONS[W.abil].icon, WEAPONS[W.abil].name, 'Lv ' + P4_WK_ABIL_LV + ' ability')}${M ? li(M.icon, M.name + ':', M.desc) : ''}${li(T.icon, T.name + ':', T.desc)}${li('gun', cap.w + ' weapon + ' + cap.p + ' passive slots,', 'all ' + P4W_GUNS.length + ' classic weapons, no revive')}</ul>
+      ${b ? `<div class="wk-best"><span>Your best</span><b>${commas(b.s)}</b>${p4wMd(b.m)}<button type="button" class="btn small" data-wk="share">Share</button></div>${U.out ? p4wOut(U.out) : ''}` : ''}
+      <button type="button" class="btn primary big" data-wk="fly"${run ? ' disabled' : ''}>FLY THIS WEEK</button>${run ? '<p class="wk-small">Finish this run first: the weekly starts from the main menu.</p>' : ''}
+    </section>
+    ${p4WkMedals(B.paid[W.id] | 0)}
+    <p class="pane-sub wk-note">${P4W_TXT.note}</p>
+    <div class="wk-bar"><h3>Rivals this week</h3><button type="button" class="p35-link" data-wk="paste">Paste result</button></div>
+    ${U.box === 'paste' ? `<div class="p4d-box"><input id="p4wIn" class="wk-in" type="text" spellcheck="false" autocomplete="off" autocapitalize="characters" aria-label="Paste a weekly result" placeholder="NW1-…">
+      ${U.err ? `<p class="p4d-err" role="alert">${U.err}</p>` : ''}<div class="p4d-btns"><button type="button" class="btn small" data-wk="no">Cancel</button><button type="button" class="btn small primary" data-wk="add">Add</button></div></div>` : ''}
+    ${riv.length || b ? `<ol class="wk-list">${p4wList(riv, W.id)}</ol>` : ''}
+    ${riv.length ? '' : '<p class="wk-small">Share your result with a friend, then paste theirs here to compare.</p>'}
+    <div class="wk-bar"><p>Callsign <b>${p3Esc(p4WkCs())}</b></p><button type="button" class="p35-link" data-wk="cs">Edit</button></div>
+    ${U.box === 'cs' ? `<div class="p4d-box"><input id="p4wIn" class="wk-in" type="text" maxlength="10" spellcheck="false" autocomplete="off" autocapitalize="characters" aria-label="Your callsign, up to 10 characters" value="${p3Esc(B.cs)}" placeholder="${p3Esc(p4WkCs())}">
+      <p class="wk-small">Up to 10 letters, digits, spaces and - _ . It is only seen by people you send a result to.</p>
+      <div class="p4d-btns"><button type="button" class="btn small" data-wk="no">Cancel</button><button type="button" class="btn small primary" data-wk="name">Save</button></div></div>` : ''}
+    ${pastIds.length ? `<details class="bv-out wk-past"${U.past ? ' open' : ''}><summary>Past weeks</summary>${pastIds.map(id => { const k = p4WkSetup(id); if (!k) return '';
+      return `<p class="wk-pw"><b>Week ${k.w}</b> · ${k.y} · ${SHIPS[k.ship].name}</p><ol class="wk-list">${p4wList(past[id], id)}</ol>`; }).join('')}</details>` : ''}`;
+  const cv = el.querySelector('canvas[data-wkship]'); if (cv) p4wShip(cv, W.ship);
+}
+function p4wShip(cv, ship) {                       // the lent ship, in the player's paint for it (as in the Hangar)
+  const c = cv.getContext('2d'), k = p3bShipSprite(ship), x = cv.width / 2, y = cv.height * 0.48, z = cv.width * 0.9;
+  if (Sprites.castShadow) Sprites.castShadow(c, k, x, y, z, 0, 0.6);
+  if (Sprites.drawThrust) Sprites.drawThrust(c, k, x, y, z, 0, 0.55, 1.3);
+  Sprites.draw(c, k, x, y, z, 0);
+}
+const p4wOut = (t) => `<textarea class="runlog-text wk-out" readonly aria-label="Your result">${p3Esc(t)}</textarea>`;
+function p4WkShare(r, fail) {                      // Share result: one line for any chat; the code in it holds the whole result
+  const text = 'NOVA SURVIVOR · Week ' + (+r.id.slice(6)) + ' · ' + SHIPS[r.ship].name + (r.m ? ' · ' + P4W_MEDALS[r.m - 1].name.toUpperCase() : '') + ' · ' + commas(r.s) + ' · ' + p4RcEncode(r);
+  const ok = () => toast(P4W_TXT.copied, 1800), byHand = () => {   // no clipboard (some WebViews): the old command, then the text itself
+    const ta = document.createElement('textarea'); let done = false;
+    ta.value = text; ta.className = 'runlog-text'; ta.style.cssText = 'position:fixed;left:0;top:0;opacity:0;'; document.body.appendChild(ta);
+    try { ta.select(); ta.setSelectionRange(0, text.length); done = !!document.execCommand && document.execCommand('copy'); } catch (_) {}
+    ta.remove(); if (done) ok(); else { fail(text); toast('Select the text to copy it.', 2200); }
+  };
+  try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(ok, byHand); else byHand(); } catch (_) { byHand(); }
+  return text;
+}
+function p4WkBestResult(id) {                      // the week's best as a result, under today's callsign
+  const b = (p4Wk() || { best: {} }).best[id], d = b ? p4RcDecode(b.code) : null; return d && d.ok ? Object.assign(d.r, { cs: p4WkCs() }) : null;
+}
+function p4WkAdd(text) {                           // Paste result → { err } | { msg }
+  const d = p4RcDecode(text), B = p4Wk(); if (!d.ok) return { err: P4W_TXT[d.err] };
+  const r = d.r, key = (c) => { const x = p4RcDecode(c); return x.ok ? JSON.stringify([x.r.id, x.r.cleared, x.r.w, x.r.t, x.r.k, x.r.wpn]) : ''; };
+  const code = p4RcEncode(r), k = key(code), mine = Object.keys(B.best).map(id => B.best[id].code).concat(rlRead().filter(x => x && x.wk).map(x => x.wk.code));
+  if (mine.some(c => key(c) === k)) return { err: P4W_TXT.own };
+  const cur = p4Week().id, ww = +r.id.slice(6), same = B.riv.find(x => { const o = p4RcDecode(x.code); return x.wk === r.id && o.ok && o.r.cs === r.cs; });
+  if (same && p4RcDecode(same.code).r.s >= r.s) return { msg: r.cs + ' is already here with ' + commas(p4RcDecode(same.code).r.s) + '.' };   // one row per callsign and week: the better score
+  B.riv = B.riv.filter(x => x !== same); B.riv.push({ wk: r.id, code, at: Date.now() });
+  B.riv.sort((a, b) => (b.wk === cur) - (a.wk === cur) || b.at - a.at); B.riv.length = Math.min(B.riv.length, P4W_RIVALS);   // this week's first, then the newest
+  persist();
+  return { msg: r.id === cur ? r.cs + ' · ' + commas(r.s) + ' added.' : r.id < cur ? 'Saved under Past weeks (Week ' + ww + ').' : 'Saved for Week ' + ww + '.' };
+}
+function p4WkAct(a, code) {                        // the tab's buttons
+  const U = P4W_UI, B = p4Wk(), inp = $('p4wIn'); if (!B) return;
+  U.err = ''; if (a !== 'riv') U.out = '';
+  if (a === 'fly') {
+    if (p4Week().id !== U.id) { p4WkRender(); toast('A new weekly has started.', 2000); return; }   // the tab was open over Sunday midnight
+    hide('goals'); if (!p4WkFly(U.id)) show('goals');
+    return;
+  }
+  if (a === 'share') { const r = p4WkBestResult(U.id); if (r) p4WkShare(r, t => { U.out = t; p4WkRender(); }); return; }
+  if (a === 'paste' || a === 'cs') U.box = U.box === a ? '' : a;
+  else if (a === 'no') U.box = '';
+  else if (a === 'name') { B.cs = p4Cs(inp ? inp.value : ''); U.box = ''; persist(); toast('Callsign: ' + p4WkCs(), 1600); }
+  else if (a === 'add') { const v = inp ? inp.value : '', x = p4WkAdd(v); if (x.err) U.err = x.err; else { U.box = ''; toast(x.msg, 2200); } p4WkRender(); if (x.err && $('p4wIn')) $('p4wIn').value = v; return; }
+  else if (a === 'riv') U.open = U.open === code ? '' : code;
+  else if (a === 'del') { B.riv = B.riv.filter(x => x.code !== code); persist(); }
+  p4WkRender();
+  if ((a === 'paste' || a === 'cs') && $('p4wIn')) $('p4wIn').focus();
+}
+function p4WkResults() {                           // p3ResultsLine: #goWeek on the results card (empty in every other run)
+  const el = $('goWeek'); if (!el) return;
+  el.classList.toggle('hidden', !G.wk); if (!G.wk) { el.innerHTML = ''; return; }
+  const r = p4WkResult(), B = p4Wk() || { best: {}, paid: {} }, b = B.best[r.id], had = B.paid[r.id] | 0, next = P4W_MEDALS[r.m];
+  let coins = 0; for (let i = had; i < r.m; i++) coins += p4WkPay(i);
+  el.innerHTML = `<div class="wk-score"><span>Score</span><b>${commas(r.s)}</b>${!b || r.s > b.s ? '<i>New best!</i>' : `<small>Your best: ${commas(b.s)}</small>`}</div>${p4WkMedals(had, r.m)}`
+    + (coins ? `<p class="wk-won">${r.m - had > 1 ? 'Medals' : 'Medal'}: +${commas(coins)} ${ico('coin', 14)}</p>` : '')
+    + (next ? `<p class="wk-small">Next: ${next.name} · ${r.m === 3 ? 'clear the expedition' : 'reach wave ' + (next.need / 1000 + 1)}</p>` : '')
+    + '<button type="button" id="goShare" class="btn small">Share result</button>';
+  $('goShare').onclick = () => p4WkShare(r, t => { const o = el.querySelector('.wk-out'); if (!o) el.insertAdjacentHTML('beforeend', p4wOut(t)); });
+}
+function p4WkVictory() {                           // expShowVictory: a weekly run has its own tag and no Endless
+  const e = $('vEndless'), n = document.querySelector('#victory .v-note'), t = $('vTags'); if (n && !n.dataset.t) n.dataset.t = n.textContent;
+  if (e) e.style.display = G.wk ? 'none' : '';
+  if (n) n.textContent = G.wk ? 'The weekly ends with its finale. Extract to bank your coins and medals.' : n.dataset.t;
+  if (G.wk && t) t.insertAdjacentHTML('afterbegin', `<span class="tag bl-rung">WEEKLY · WEEK ${G.wk.w}</span> `);
+}
+function p4WkRows(rw) {                            // #vRewards of a weekly clear
+  const r = p4WkResult(), B = p4Wk() || { best: {}, paid: {} }, b = B.best[r.id];
+  rw.push(`<li class="first"><span>Weekly score <small>${!b || r.s > b.s ? 'New best!' : 'Your best: ' + commas(b.s)}</small></span><b>${commas(r.s)}</b></li>`);
+  for (let i = B.paid[r.id] | 0; i < r.m; i++) rw.push(`<li><span>${P4W_MEDALS[i].name} medal</span><b class="c">+${commas(p4WkPay(i))} ${ico('coin', 14)}</b></li>`);
+  return rw;
+}
+function p4WkAbilTile() { const l = p4Lent(), d = WEAPONS[l.abil]; return `<button type="button" class="abil-tile eq" disabled>${ico(d.icon, 24)}<b>${d.name}</b><small>Lv ${l.lv} · lent</small></button>`; }
+(function p4WkWire() {
+  const el = $('weekPane'); if (!el) return;
+  el.addEventListener('click', e => { const t = e.target && e.target.closest ? e.target.closest('[data-wk]') : null; if (t && !t.disabled) p4WkAct(t.dataset.wk, t.dataset.c); });
+  el.addEventListener('toggle', e => { if (e.target && e.target.classList && e.target.classList.contains('wk-past')) P4W_UI.past = e.target.open; }, true);
+  el.addEventListener('keydown', e => { if (e.key !== 'Enter' || !e.target || e.target.id !== 'p4wIn') return; e.preventDefault(); p4WkAct(P4W_UI.box === 'cs' ? 'name' : 'add'); });
+  el.addEventListener('paste', e => { if (P4W_UI.box === 'paste' && e.target && e.target.id === 'p4wIn') setTimeout(() => { if ($('p4wIn') && $('p4wIn').value) p4WkAct('add'); }, 0); });   // a pasted result is added at once
+})();
 function novaPhase4BExports() {                    // NOVA.p4.weekly (4.3.9)
   if (!window.NOVA || !NOVA.p4) return;
   NOVA.p4.weekly = {
@@ -8579,7 +8751,8 @@ function novaPhase4BExports() {                    // NOVA.p4.weekly (4.3.9)
     start: (id) => p4WkFly(id), run: () => (G.wk ? { wk: Object.assign({}, G.wk), lend: G.p4Lend, ship: p4RunShip() } : null),
     score: p4WkScore, medal: p4WkMedal, pays: () => P4W_MEDALS.map((m, i) => p4WkPay(i)), result: () => (G.wk ? p4WkResult() : null),
     encode: p4RcEncode, decode: p4RcDecode, callsign: p4WkCs, cs: p4Cs, state: () => JSON.parse(JSON.stringify(p4Wk())), shape: p4WkShape,
-    TWISTS: P4W_TWISTS, MEDALS: P4W_MEDALS, MODS: P4W_MODS, CARDS: P4W_CARDS, GUNS: P4W_GUNS, META: P4_WK_META,
+    open: p4WkOpen, due: p4WkDue, tab: p4WkBack, add: p4WkAdd, rivals: () => (p4Wk() ? p4Wk().riv.map(x => Object.assign({ at: x.at }, p4RcDecode(x.code).r)) : []), TXT: P4W_TXT,
+    TWISTS: P4W_TWISTS, MEDALS: P4W_MEDALS, MODS: P4W_MODS, CARDS: P4W_CARDS, GUNS: P4W_GUNS, META: P4_WK_META, LATE: P4_WK_LATE,
   };
 }
 p4Norm();                                          // the 2.3 / 2.4 save steps, then every boot's shapes (5)
@@ -8614,8 +8787,9 @@ $('pauseGoalsBtn').onclick = () => { renderGoals(); show('goals'); };
 $('quitBtn').onclick    = () => { gameOver(); };
 // level-up action row + cache screen: wired in PHASE 2 · A (p2Wire)
 $('claimBtn').onclick   = () => {
-  const msg = finalizeRun(); G.state='menu'; p4WkDone(); hideToast();   // Phase 4 · B: a weekly run's loan ends here
+  const wk = !!G.wk, msg = finalizeRun(); G.state='menu'; p4WkDone(); hideToast();   // Phase 4 · B: a weekly run's loan ends here
   hide('gameover'); refreshWallet(); show('menu'); expMenuRefresh();
+  if (wk) { p4WkBack(); return; }                // Phase 4 · B: back to the Weekly tab (the new best, Share, one more flight); its tab badges say what else is ready
   if (msg) toast(msg, 2400);                     // after show('menu'): the toast sits on the menu, not under the closing results card
 };
 $('pull1')  && ($('pull1').onclick  = () => doPull(1));

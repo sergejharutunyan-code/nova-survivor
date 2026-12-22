@@ -87,7 +87,7 @@
           <button id="playBtn" class="btn primary big"><span class="i" data-ico="play" data-size="20"></span> <span class="b-label">PLAY</span></button>
           <div class="menu-grid">
             <button id="hangarBtn" class="btn tile"><span class="i" data-ico="rocket" data-size="20"></span><span class="t-label">Hangar</span><span id="shipTag" class="lvltag"></span></button>
-            <button id="goalsBtn" class="btn tile"><span class="i" data-ico="quests" data-size="20"></span><span class="t-label">Missions</span><span class="t-sub">Daily · Board</span><span id="goalsBadge" class="badge hidden"></span></button>
+            <button id="goalsBtn" class="btn tile"><span class="i" data-ico="quests" data-size="20"></span><span class="t-label">Missions</span><span class="t-sub" id="goalsSub">Daily · Board</span><span id="goalsBadge" class="badge hidden"></span></button>
             <button id="statsBtn" class="btn tile"><span class="i" data-ico="stats" data-size="20"></span><span class="t-label">Loadout</span><span class="t-sub">Stats · Records</span></button>
             <button id="metaBtn" class="btn tile"><span class="i" data-ico="upgrades" data-size="20"></span><span class="t-label">Upgrades</span><span class="t-sub">Permanent</span><span id="metaBadge" class="badge hidden">!</span></button>
           </div>
@@ -129,6 +129,7 @@
       <p class="eyebrow danger-eyebrow">Hull breach · run report</p>
       <h2 class="danger">YOU FELL</h2>
       <p id="goRung" class="go-rung hidden"></p>
+      <div id="goWeek" class="wk-res hidden"></div>
       <div class="go-stats">
         <div><span>Wave</span><b id="goWave">1</b></div>
         <div><span>Survived</span><b id="goTime">0:00</b></div>
@@ -277,6 +278,7 @@
       </div>
       <div class="tabs">
         <button class="tab active" data-tab="chal">Daily <span class="badge tab-badge hidden" id="tabBadgeChal"></span></button>
+        <button class="tab hidden" data-tab="week" id="weekTab">Weekly <span class="badge tab-badge dot hidden" id="tabBadgeWeek"></span></button>
         <button class="tab" data-tab="quest">Lifetime <span class="badge tab-badge hidden" id="tabBadgeQuest"></span></button>
         <button class="tab" data-tab="mastery">Mastery <span class="badge tab-badge hidden" id="tabBadgeMastery"></span></button>
         <button class="tab" data-tab="board">Board <span class="badge tab-badge hidden" id="tabBadgeBoard"></span></button>
@@ -285,6 +287,7 @@
         <p class="pane-sub"><span class="i" data-ico="refresh" data-size="14"></span> New set every day · resets in <b id="chalReset">…</b></p>
         <div id="chalList" class="goal-list"></div>
       </div>
+      <div id="weekPane" class="goal-pane hidden"></div>
       <div id="questPane" class="goal-pane hidden">
         <p class="pane-sub">Lifetime tracks — each unlocks step by step as you finish others, ending in an ability.</p>
         <div id="questList" class="goal-list"></div>

@@ -1,4 +1,4 @@
-// Aggregate bot runs: node tools/bot/analyze.js <tag> [profiles csv] [--json out.json] [--summary] [--p2] [--p3] [--ults] [--abil] [--late]
+// Aggregate bot runs: node tools/bot/analyze.js <tag> [profiles csv] [--json out.json] [--summary] [--p2] [--p3] [--ults] [--abil] [--late] [--wk]
 //   [--seeds 1-4 | 1,2,5] (only these seeds)   (reads tools/bot/runs/)
 // --p2: the Phase 2 exit tests (spec 8.1 decision gaps, 8.2 kill share, 8.4 charge usage), forks, caches, clear rate.
 // --p3: Phase 3 tables per profile x ship x rung (n, reach w40, clears, median length, coins/min whole run / cleared runs,
@@ -13,6 +13,8 @@
 // --late: Phase 3.5 · B caps and late hands (spec 7.4, 12.3 "Late hands", 13.5), per profile and ship: the hands dealt before
 //       wave 40 that hold a filler (gate <= 10% at mid35, Reaper included), rec.ex (gate: median >= 38 at mid35), late cards dealt /
 //       taken per run, Overflow and Ability Tune stacks, the caps and when they filled, and the late hands that are real decisions.
+// --wk: Phase 4 · B, the weekly challenge (spec 4.3.9; node tools/bot/analyze.js <tag> weekly --summary --wk): medals per week, ship,
+//       mutator and twist, score quartiles, deaths by wave, and the medal bands (bronze >= 85%, silver 50-85%, gold 15-50%, platinum 2-20%).
 // Run log v3 (Phase 3) and v4 (Phase 3.5: abil, caps, pool, pass, of, ex) records are both read.
 // Per profile & wave: medians over the seeds that were still alive at that wave.
 'use strict';
@@ -443,5 +445,23 @@ if (process.argv.includes('--late')) {
     res[prof] = { n, all, per };
   }
   out.late = res;
+}
+// Phase 4 · B (spec 4.3.9): the weekly challenge, `batch.js <tag> weekly <seeds> 40 --weeks …`
+if (process.argv.includes('--wk')) {
+  const rows = fs.readdirSync(dir).filter(f => f.startsWith(tag + '-weekly-s') && f.endsWith('.json')).map(f => JSON.parse(fs.readFileSync(path.join(dir, f)))).filter(r => seedOk(r.seed) && r.weekly && r.weekly.id);
+  const W = {}; for (const r of rows) (W[r.weekly.id] = W[r.weekly.id] || []).push(r);
+  const need = [10000, 20000, 30000, 50000], name = ['bronze', 'silver', 'gold', 'platinum'], band = [[0.85, 1], [0.5, 0.85], [0.15, 0.5], [0.02, 0.2]];
+  const share = (rs, k) => rs.filter(r => (r.weekly.medal | 0) >= k).length / rs.length, pc = (x) => Math.round(x * 100) + '%', q = (a, p) => { const b = a.slice().sort((x, y) => x - y); return b[Math.min(b.length - 1, Math.floor(p * b.length))]; };
+  console.log(`\n### ${tag} / weekly: ${rows.length} runs, ${Object.keys(W).length} weeks, ${rows.reduce((n, r) => n + ((r.errors || []).length), 0)} page errors`);
+  console.log('| week | ship | mutator | twist | ended at wave (C = clear) | median score | bronze | silver | gold | platinum |'); console.log('|---|---|---|---|---|---|---|---|---|---|');
+  for (const id of Object.keys(W).sort()) { const rs = W[id].sort((a, b) => a.seed - b.seed), k = rs[0].weekly;
+    console.log(`| ${id} | ${k.ship} | ${k.mut || '-'} | ${k.twist} | ${rs.map(r => r.cleared ? 'C' : r.lastWave).join(' ')} | ${med(rs.map(r => r.weekly.score))} | ${[1, 2, 3, 4].map(m => pc(share(rs, m))).join(' | ')} |`); }
+  const by = (key) => { const g = {}; for (const r of rows) { const v = r.weekly[key] || 'none'; (g[v] = g[v] || []).push(r); } return Object.keys(g).sort().map(v => `${v} ${pc(share(g[v], 2))}/${pc(share(g[v], 3))}/${pc(share(g[v], 4))} (${g[v].length})`).join(' · '); };
+  console.log(`silver / gold / platinum by ship: ${by('ship')}`); console.log(`by mutator: ${by('mut')}`); console.log(`by twist: ${by('twist')}`);
+  const sc = rows.map(r => r.weekly.score), dw = {}; for (const r of rows) if (!r.cleared) dw[r.lastWave] = (dw[r.lastWave] || 0) + 1;
+  console.log(`score quartiles: ${[0.25, 0.5, 0.75].map(p => q(sc, p)).join(' / ')} · deaths by wave: ${Object.keys(dw).map(Number).sort((a, b) => a - b).map(w => 'w' + w + ' ' + dw[w]).join(', ') || 'none'}`);
+  console.log(`game minutes, median: ${med(rows.map(r => r.gameTime / 60)).toFixed(1)} (clears ${(med(rows.filter(r => r.cleared).map(r => r.gameTime / 60)) || 0).toFixed(1)})`);
+  name.forEach((n, i) => { const x = share(rows, i + 1), ok = x >= band[i][0] && x <= band[i][1]; console.log(`gate ${n} (${need[i].toLocaleString('en-US')}): ${pc(x)} · band ${pc(band[i][0])}-${pc(band[i][1])} · ${ok ? 'PASS' : 'FAIL'}`); });
+  out.wk = { runs: rows.length, share: [1, 2, 3, 4].map(m => share(rows, m)) };
 }
 if (ji > 0) fs.writeFileSync(process.argv[ji + 1], JSON.stringify(out, null, 1));

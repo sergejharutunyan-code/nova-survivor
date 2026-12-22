@@ -1,6 +1,6 @@
 // Unlock pacing (Phase 3 spec 8.3 / 9.4; Phase 3.5 spec 12.4 / 13.3): when does a NEW player unlock each item over the first 20 hours?
 //   node tools/bot/pacing.js [--lib pace35,pace35r,pace35x] [--players 10] [--hours 20] [--seed0 1] [--tag pace35] [--root DIR]
-//     [--shipFund 0.25] [--optShips 0.25] [--options 0.30] (shares of each loop's coins: the ship fund while a ship is unowned, and
+//     [--weekly 90] (Phase 4 · B: ge of weekly medals per 7 model days) [--shipFund 0.25] [--optShips 0.25] [--options 0.30] (shares of each loop's coins: the ship fund while a ship is unowned, and
 //     the options fund while ships remain / after) · what-ifs (12.5 knobs): [--price variant=15000,paint=9000,rack=5200/10000/16000/26000,
 //     hpp=1500/12000,hpw=3000/20000,hpa=6000/40000,specter=35000,sovereign=80000,abil=300/1.45] [--tierNeed 4] (feats per Board tier)
 // Step 1 (the run library) is real bot runs of the real game: run-log v3 / v4 records in p2.rec, any profile with a meta level
@@ -43,6 +43,7 @@ const OPT_SHIPS = args.optShips != null ? +args.optShips : 0.25;   // options wh
 const OPT_SHARE = args.options != null ? +args.options : 0.30;     // options once every ship is owned
 const tag = args.tag || libTags[0];
 const DAY_S = 90 * 60, MENU_S = 30, CHOICE_S = 3, DAILY_GE = 22;   // 12.4: 22 ge of dailies per 90-min day (about 2 claims)
+const WEEKLY_GE = args.weekly === true ? 90 : +(args.weekly || 0);      // Phase 4 · B (4.3.9): weekly medals, once per 7 model days from the second week on (90 = bronze + silver + gold)
 
 // ---- step 1: the run library, keyed by (ship, rung) → [{ lv, rec }]
 function loadLibrary() {
@@ -116,6 +117,7 @@ async function simulate(page, T, X, L, seed) {
       P.day++;
       const lr = X.LOGIN_GE[P.login++ % 7]; gain += clock(lr.ge || 0, lr.min); if (P.login % 7 === 0) P.keys++;
       gain += clock(DAILY_GE, 0);
+      if (WEEKLY_GE && P.day >= 7 && P.day % 7 === 0) gain += clock(WEEKLY_GE, 0);
     }
     P.runs++; P.flown[ship] = (P.flown[ship] | 0) + 1; P.maxWave = Math.max(P.maxWave, rec.ew | 0);
     // the run is logged: ref moves before anything is claimed (rlCommit → p35OnRunLogged), runs of 3+ waves

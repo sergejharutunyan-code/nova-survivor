@@ -83,6 +83,7 @@ async function open(opt) {                         // → a page with the game b
   const page = await ctx.newPage();
   page.on('pageerror', e => errors.push('pageerror: ' + e.message));
   page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
+  if (opt.store) await page.addInitScript((o) => { if (window.name !== 'seeded') { window.name = 'seeded'; localStorage.clear(); for (const k in o) localStorage.setItem(k, o[k]); } }, opt.store);
   if (opt.save) await page.addInitScript(([k, s]) => { if (window.name !== 'seeded') { window.name = 'seeded'; localStorage.clear(); localStorage.setItem(k, s); } }, [KEY, JSON.stringify(opt.save)]);
   if (opt.noRaf !== false) await page.addInitScript(() => { window.requestAnimationFrame = () => 0; });   // the game stands still unless a test steps it
   if (opt.now) await page.addInitScript((t) => { const RD = Date; window.__now = (x) => { t = x; };
@@ -93,6 +94,8 @@ async function open(opt) {                         // → a page with the game b
   return page;
 }
 const done = (page) => page.context().close();
+// a restart: what this page has stored, in a new page (a file:// reload in headless Chromium now and then comes back with an empty localStorage)
+const restart = async (page, opt) => { const store = await page.evaluate(() => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); o[k] = localStorage.getItem(k); } return o; }); await done(page); return open(Object.assign({ store }, opt)); };
 // helpers inside the page (window.T)
 const IN_PAGE = `window.T = {
   rng(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; },
@@ -156,7 +159,7 @@ const GROUPS = {
     const weeks = Array.from({ length: 10 }, (_, i) => gold.weeks[50 + i][0]); let same = 0, tails = 0; const notes = [], rand = new Set();
     const run = async (id, seed) => { const page = await open({ save: newbie });
       const r = await page.evaluate(([id, seed]) => {
-        Math.random = T.rng(seed); const G = NOVA.G, out = { hands: [], cache: null, spawn: '' };
+        Math.random = T.rng(seed); const G = NOVA.G, out = { hands: [], cache: null, spawn: [] };
         if (!NOVA.p4.weekly.start(id)) return null;
         G.player.damageMult = 60; let n = 0;
         for (let i = 0; i < 120000 && !(out.cache && n >= 8); i++) {
@@ -165,15 +168,16 @@ const GROUPS = {
             if (G.pickMode !== 'fork') { n++; if (n === 3 && G.charges.reroll > 0) { NOVA.p2.reroll(); out.hands.push('reroll ' + T.hand()); } if (n === 4 && G.charges.banish > 0 && NOVA.p2.banish(0)) out.hands.push('banish ' + T.hand()); if (n >= 8) G.player.xpMult = 0; }
             NOVA.applyCard(G.pendingCards[(n * 2 + 1) % G.pendingCards.length]);
           } else if (G.state === 'cache') { if (!out.cache) out.cache = G.cacheCards.map(T.cid).join(' '); NOVA.p2.pickCache(-1); }
-          else if (G.state === 'play') { G.player.invuln = 5; if (n >= 8) { G.gems.length = 0; if (G.wave < 9) G.waveT += 1; } NOVA.step(1 / 60, 1); if (i === 600) out.spawn = G.enemies.map(e => Math.round(e.x)).join(); }
+          else if (G.state === 'play') { G.player.invuln = 5; if (n >= 8) { G.gems.length = 0; if (G.wave < 9) G.waveT += 1; } NOVA.step(1 / 60, 1); for (const e of G.enemies) if (!e.__seen) { e.__seen = 1; if (out.spawn.length < 20) out.spawn.push(Math.round(e.x) + '/' + Math.round(e.y)); } }
           else break;
         }
         return out;
       }, [id, seed]); await done(page); return r; };
     for (const id of weeks) {
       const a = await run(id, 11), b = await run(id, 987654);
-      const ok = a && b && a.hands.length >= 8 && a.cache && eq(a.hands, b.hands) && a.cache === b.cache; if (ok) same++; else notes.push(id + ' ' + JSON.stringify([a, b]).slice(0, 400));
-      if (a && b && a.spawn !== b.spawn) tails++; if (a) rand.add(a.hands[0] + a.cache);
+      const m = a && b ? Math.min(a.hands.length, b.hands.length) : 0;   // more kills before the first cache can mean one more hand
+      const ok = m >= 8 && a.cache && eq(a.hands.slice(0, m), b.hands.slice(0, m)) && a.cache === b.cache; if (ok) same++; else notes.push(id + ' ' + JSON.stringify([a, b]).slice(0, 400));
+      if (a && b && a.spawn.length === 20 && !eq(a.spawn, b.spawn)) tails++; if (a) rand.add(a.hands[0] + a.cache);
     }
     line(same === 10, `deals ${same}/10 weeks: every hand, reroll, banish refill and the first cache are the same under two random streams`, notes[0] || '');
     line(tails === 10 && rand.size > 5, 'deals the rest of the run stays random, and weeks differ from each other', `${tails}/10 different spawns, ${rand.size} different openings`);
@@ -204,6 +208,9 @@ const GROUPS = {
     });
     line(ok === 6, `fair ${ok}/6 weeks: a new player, a veteran and a ★ PURE player start the same run (stats, weapon, ability, charges, rules, pool, first hands)`, note.join(' | ').slice(0, 900));
     line(caps === 6, `fair ${caps}/6 weeks: 5 + 5 slots (the Reaper's rule takes one weapon slot), 7 weapons in the pool`, caps === 6 ? '' : note.join(' | ').slice(0, 300));
+    const pr = await open({ save: rich }), ramp = await pr.evaluate((ids) => { const G = NOVA.G, W = NOVA.p4.weekly, r = (w) => [NOVA.difficultyScale(w) / G.lp.hpK / NOVA.hpMult(w), NOVA.dmgScale(w) / G.lp.dmgK / NOVA.dmgMult(w)].map(x => Math.round(x * 1e6) / 1e6);
+      const o = { late: W.LATE, meta: W.META }; W.start(ids[0]); o.wk = [1, 20, 21, 30, 40].map(r); T.die(); T.collect(); document.querySelectorAll('[data-close=goals]').forEach(b => b.click()); NOVA.startRun ? NOVA.startRun() : document.getElementById('playBtn').click(); o.normal = [1, 20, 21, 30, 40].map(r); o.state = G.state; o.own = G.wk; return o; }, weeks);
+    const L = ramp.late; line(L > 0 && eq(ramp.wk, [0, 0, 1, 10, 20].map(n => [1 + L * n, 1 + L * n].map(x => Math.round(x * 1e6) / 1e6))) && eq(ramp.normal, [[1, 1], [1, 1], [1, 1], [1, 1], [1, 1]]) && ramp.state === 'play' && ramp.own === null, 'fair the late ramp (enemy HP and damage after wave 20) is in weekly runs only', JSON.stringify(ramp)); await done(pr);
     line(ships === 6, `fair ${ships}/6 weeks: the week's ship, mutator, ability Lv 5 and finale, Threat 0, Wave 1, clean, no revive; the loan ends on Collect`, ships === 6 ? '' : note.join(' | ').slice(0, 300));
   },
   async iso(gold) {
@@ -248,10 +255,10 @@ const GROUPS = {
     line(eq(n[0], gold.weeks.slice(34, 46).map(w => w[0])), 'pay the last 12 weeks flown are kept', JSON.stringify(n)); await done(page);
   },
   async boot(gold) {
-    const id = gold.weeks[51][0], page = await open({ save: newbie });
+    const id = gold.weeks[51][0]; let page = await open({ save: newbie });
     const a = await page.evaluate((id) => { const c0 = NOVA.save.coins; NOVA.p4.weekly.start(id); T.clear(); const pr = NOVA.save.pendingRun; return { c0, coins: pr.coins, wk: pr.rec.wk, state: NOVA.G.state, best: NOVA.p4.weekly.state().best }; }, id);
     const read = () => page.evaluate(() => ({ coins: NOVA.save.coins, st: NOVA.p4.weekly.state(), pr: NOVA.save.pendingRun, runs: NOVA.runLog().length, X: [NOVA.save.exp.clears, NOVA.save.exp.firstClear], maxWave: NOVA.save.maxWave, bt: NOVA.save.best.time, pays: NOVA.p4.weekly.pays() }));
-    const again = async () => { await page.reload(); await page.waitForFunction(() => window.NOVA && NOVA.p4 && NOVA.p4.weekly); await page.waitForTimeout(200); return read(); };
+    const again = async () => { page = await restart(page); return read(); };
     const b = await again(), c = await again(), pay = b.pays.reduce((x, y) => x + y, 0);
     line(a.state === 'victory' && a.wk.medal === 4 && !Object.keys(a.best).length && b.coins === a.c0 + a.coins + pay && b.st.paid[id] === 4 && b.st.best[id].s === a.wk.score && b.st.best[id].code === a.wk.code && b.pr === null && b.runs === 1,
       'boot a clear killed before Collect: coins, 4 medals and the result arrive at the next boot', `${a.c0} + ${a.coins} + ${pay} = ${b.coins}`);
@@ -275,7 +282,103 @@ const GROUPS = {
     await done(page);
   },
 };
-//@UI@
+// ---- ui: everything the player sees of it (4.3.6, 4.3.7). now = Thursday of 2026-W52
+const NOW = Date.UTC(2026, 11, 24, 12), HURRY = /\bmiss(ed|ing)?\b|count ?down|hurry|expire|last chance|ends? in\b|resets? in\b|time left|(hours?|days?) left|\b\d+ ?[hd] \d+ ?m|don['’]t lose|streak/i;
+const vet = Object.assign(clone(newbie), { coins: 4200, ships: ['vanguard', 'reaper'], maxWave: 24, lifeStats: Object.assign({}, newbie.lifeStats, { bosses: 5, bestWave: 24 }) });
+const mk = (id, o) => { const g = gen1(...WEEKS.find(w => w[0] === id)); return encode(Object.assign({ id, gen: 1, setup: g[5], ship: g[1], cleared: false, w: 20, t: 400, k: 3000, wpn: [{ key: 'blaster', lv: 5, evo: false, fork: null }], cs: 'ORION' }, o)); };
+GROUPS.ui = async () => {
+  // who sees the tab, and the dot
+  let page = await open({ now: NOW, save: Object.assign(clone(newbie), { lifeStats: Object.assign({}, newbie.lifeStats, { bosses: 0, bestWave: 8 }) }) });
+  const seen = () => page.evaluate(() => { const on = (id) => { const e = document.getElementById(id); return !!e && !e.classList.contains('hidden'); };
+    return { tab: on('weekTab'), dot: on('tabBadgeWeek'), tile: on('goalsBadge') && document.getElementById('goalsBadge').classList.contains('dot'), sub: document.getElementById('goalsSub').textContent.replace(/\s/g, ' ') }; });
+  const a0 = await seen(); await page.evaluate(() => NOVA.p4.weekly.tab()); const a1 = await page.evaluate(() => document.getElementById('goals').classList.contains('hidden'));
+  await done(page);
+  page = await open({ now: NOW, save: vet }); const tap = (q) => page.evaluate((q) => document.querySelector(q).click(), q);   // the splash stays: these pages have no animation frames
+  await tap('#goalsBtn'); const a2 = await seen();
+  await tap('#weekTab'); const a3 = await seen(), head = await page.evaluate(() => document.querySelector('.wk-head').textContent);
+  page = await restart(page, { now: NOW }); const a4 = await seen();
+  const a5 = await page.evaluate((t) => { window.__now(t); document.getElementById('goalsBtn').click(); return NOVA.p4.weekly.due(); }, NOW + 7 * DAY);
+  line(!a0.tab && !a0.dot && !a0.tile && a0.sub === 'Daily · Board' && a1, 'ui   before the first sector boss there is no Weekly tab, no dot and no word of it', JSON.stringify(a0));
+  line(a2.tab && a2.dot && a2.tile && a2.sub === 'Daily · Weekly · Board' && a3.tab && !a3.dot && !a3.tile && !a4.dot && !a4.tile && a5 && head === 'Week 52 · DEC 21 – DEC 27',
+    'ui   the dot waits until the tab was opened, stays away after a restart and comes back with the next week', JSON.stringify({ a2, a3, a4, a5, head }));
+  await done(page);
+
+  // every week's card at the narrowest phone
+  page = await open({ now: NOW, save: vet, vp: { width: 320, height: 568 } }); await page.evaluate(() => NOVA.p4.weekly.tab()); await page.waitForTimeout(150);
+  const cards = await page.evaluate(({ weeks, mon0, hurry }) => {
+    const W = NOVA.p4.weekly, el = document.getElementById('weekPane'), sc = document.getElementById('goals'), re = new RegExp(hurry, 'i'), bad = [], tall = [];
+    for (const [id, idx] of weeks) {
+      window.__now(mon0 + (idx * 7 + 3) * 864e5 + 43200e3); W.tab(); const s = W.setup(id), t = el.innerText, need = [s.ship, NOVA.WEAPONS[s.abil].name, W.TWISTS[s.twist].name, W.TWISTS[s.twist].desc, 'Week ' + s.w];
+      if (s.mut) need.push(NOVA.p3.MUTATORS ? NOVA.p3.MUTATORS[s.mut].name : ''); const flat = t.toLowerCase().replace(/\s+/g, ' ');
+      const lost = need.filter(x => flat.indexOf(String(x).toLowerCase()) < 0); if (lost.length) bad.push(id + ' lacks ' + lost.join(', '));
+      if (sc.scrollWidth > sc.clientWidth + 1) bad.push(id + ' is ' + sc.scrollWidth + ' px wide');
+      el.querySelectorAll('*').forEach(x => { if (x.scrollWidth > x.clientWidth + 1 && getComputedStyle(x).overflowX === 'hidden' && x.clientWidth) bad.push(id + ' cuts ' + (x.className || x.tagName) + ' "' + x.textContent.trim().slice(0, 24) + '"'); });
+      if (re.test(t)) bad.push(id + ' hurries: ' + re.exec(t)[0]);
+      const f = el.querySelector('[data-wk=fly]').getBoundingClientRect(); tall.push(Math.round(f.bottom + sc.scrollTop));
+    }
+    return { bad, max: Math.max(...tall) };
+  }, { weeks: WEEKS, mon0: MON0, hurry: HURRY.source });
+  line(!cards.bad.length, 'ui   261 week cards at 320 px: every rule named, nothing cut, nothing wider than the screen, no hurry', cards.bad.length ? cards.bad.length + ': ' + cards.bad.slice(0, 4).join(' | ') : 'FLY ends at most ' + cards.max + ' px down');
+  await done(page);
+
+  // callsign, a run, its results, Share, Collect
+  page = await open({ now: NOW, save: vet });
+  await page.evaluate(() => { window.__copied = []; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: (t) => { window.__copied.push(t); return Promise.resolve(); } } }); });
+  await page.evaluate(() => NOVA.p4.weekly.tab());
+  const wk = (a) => page.evaluate((a) => document.querySelector('#weekPane [data-wk=' + a + ']').click(), a), name = async (t) => { await wk('cs'); await page.fill('#p4wIn', t); await wk('name'); return page.evaluate(() => [NOVA.p4.weekly.callsign(), NOVA.save.p4.wk.cs, document.getElementById('weekPane').innerText.indexOf(NOVA.p4.weekly.callsign()) >= 0]); };
+  const n0 = await page.evaluate(() => NOVA.p4.weekly.callsign()), n1 = await name(''), n2 = await name('<b>"x"'), n3 = await name(' max  10_a.b '), n4 = await name('kestrel7');
+  line(/^PILOT-[0-9A-Z]{3}$/.test(n0) && n1[0] === n0 && n2[0] === 'BXB'.slice(0, n2[0].length) && !/[<>"]/.test(n2[1]) && n3[0].length <= 10 && !/ {2}|^ | $/.test(n3[0]) && n4[0] === 'KESTREL7' && n4[2],
+    'ui   callsign: a default, no markup, one space at most, 10 characters', JSON.stringify([n0, n1[0], n2[0], n3[0], n4[0]]));
+  await wk('fly'); const st = await page.evaluate(() => { const r = NOVA.p4.weekly.run(); return { id: r && r.wk.id, s: NOVA.G.state, goals: document.getElementById('goals').classList.contains('hidden') }; });
+  const inRun = await page.evaluate(() => { document.getElementById('pauseBtn').click(); document.getElementById('pauseGoalsBtn').click(); document.getElementById('weekTab').click(); const f = document.querySelector('#weekPane [data-wk=fly]'), r = [f.disabled, NOVA.p4.weekly.start(), document.getElementById('weekPane').innerText.indexOf('Finish this run first') >= 0,
+    document.getElementById('p2PauseInfo') ? 1 : 0, (document.querySelector('.wk-pause') || {}).textContent]; document.querySelector('[data-close=goals]').click(); document.getElementById('resumeBtn').click(); return r; });
+  line(st.id === '2026-W52' && st.s === 'play' && st.goals && inRun[0] === true && !inRun[1] && inRun[2] && inRun[4] === 'Week 52 · Elite Hunt · Elite Surge', 'ui   FLY THIS WEEK starts it; no second one from inside a run; Pause names the week', JSON.stringify([st, inRun]));
+  const res = await page.evaluate(() => { const G = NOVA.G; T.toWave(33); G.kills = 4321; G.time = 611; T.die(); const go = document.getElementById('gameover'), t = go.innerText, before = NOVA.save.coins, pays = NOVA.p4.weekly.pays();
+    const lit = [...document.querySelectorAll('#goWeek .wk-medal')].map(m => m.classList.contains('got')), won = (document.querySelector('.wk-won') || {}).textContent, sc = document.querySelector('.wk-score b').textContent, rev = getComputedStyle(document.getElementById('adReviveBtn')).display, run = G.runCoins;
+    document.getElementById('goShare').click(); return { t, before, pays, lit, won, sc, rev, run, r: NOVA.p4.weekly.result() }; });
+  await page.waitForTimeout(50); const copied = await page.evaluate(() => window.__copied[0]), back = await page.evaluate((c) => NOVA.p4.weekly.decode(c), copied);
+  const three = res.pays[0] + res.pays[1] + res.pays[2];
+  line(res.sc === '32,432' && eq(res.lit, [true, true, true, false]) && res.won.replace(/\D/g, '') === String(three) && !HURRY.test(res.t) && /WEEKLY · WEEK 52 · SPECTER/i.test(res.t),
+    'ui   the results card: score, medals reached, their coins', JSON.stringify([res.sc, res.lit, res.won, three]));
+  line(/^NOVA SURVIVOR · Week 52 · Specter · GOLD · 32,432 · NW1-[0-9A-Z-]+$/.test(copied) && back.ok && back.r.cs === 'KESTREL7' && back.r.s === 32432 && back.r.w === 33 && back.r.k === 4321, 'ui   Share copies one line whose code holds the result', copied);
+  const col = await page.evaluate(() => { const c0 = NOVA.save.coins; T.collect(); const s = NOVA.p4.weekly.state(); return { d: NOVA.save.coins - c0, best: s.best['2026-W52'], paid: s.paid['2026-W52'], tab: !document.getElementById('goals').classList.contains('hidden') && document.getElementById('weekTab').classList.contains('active'),
+    ticks: [...document.querySelectorAll('#weekPane .wk-medal span')].map(x => x.textContent.trim() === '✓'), txt: document.getElementById('weekPane').innerText }; });
+  line(col.d >= three && col.best && col.best.s === 32432 && col.paid === 3 && col.tab && eq(col.ticks, [true, true, true, false]) && col.txt.indexOf('32,432') >= 0 && !HURRY.test(col.txt), 'ui   Collect pays them and comes back to the tab with the new best', JSON.stringify([col.d, three, col.paid, col.ticks]));
+  // Share with no clipboard at all: the text itself
+  const hand = await page.evaluate(() => { Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined }); document.execCommand = () => false; document.querySelector('#weekPane [data-wk=share]').click(); const o = document.querySelector('#weekPane .wk-out'); return o && o.value; });
+  line(/^NOVA SURVIVOR · Week 52 · Specter · GOLD · 32,432 · NW1-/.test(hand || ''), 'ui   without a clipboard the text is shown to select');
+
+  // rivals: typed and pasted, all the answers, the order, one row per name, removing
+  const add = async (t) => { if (!await page.$('#p4wIn')) await wk('paste'); await page.fill('#p4wIn', t); await page.keyboard.press('Enter'); return page.evaluate(() => { const e = document.querySelector('#weekPane .p4d-err'); return e ? e.textContent : (document.getElementById('toast') || {}).textContent; }); };
+  const rows = () => page.evaluate(() => [...document.querySelectorAll('#weekPane > .wk-list .wk-riv')].map(l => l.querySelector('.cs').textContent + ' ' + l.querySelector('b').textContent));
+  const R1 = mk('2026-W52', { cs: 'ORION', w: 30, k: 5000 }), R2 = mk('2026-W52', { cs: 'ORION', w: 36, k: 6000 }), R3 = mk('2026-W52', { cs: 'VEGA-1', cleared: true, w: 40, t: 800, k: 9000 }), R4 = mk('2026-W51', { cs: 'LYRA', w: 25 }), R5 = mk('2027-W02', { cs: 'ATLAS', w: 12 });
+  const an = []; for (const t of ['hello', R1.slice(0, -1) + (R1.slice(-1) === '7' ? '8' : '7'), copied, R1, R1, R2, R1, 'look: ' + R3.toLowerCase(), R4, R5]) an.push(await add(t));
+  const exp = ["That isn't a NOVA weekly result.", 'The result code is damaged. Copy it again.', "That's your own result.", 'ORION · 29,500 added.', 'ORION is already here with 29,500.', 'ORION · 35,600 added.', 'ORION is already here with 35,600.', 'VEGA-1 · 57,000 added.', 'Saved under Past weeks (Week 51).', 'Saved for Week 2.'];
+  const rw = await rows(); await page.evaluate(() => { document.querySelector('#weekPane > .wk-list [data-wk=riv]').click(); }); const det = await page.evaluate(() => (document.querySelector('.wk-riv-d') || {}).innerText);
+  line(eq(an.map(x => (x || '').trim()), exp), 'ui   Paste result answers in 10 cases', JSON.stringify(an.map((x, i) => (x || '').trim() === exp[i] ? '' : x).filter(Boolean)));
+  line(eq(rw, ['VEGA-1 57,000', 'ORION 35,600', 'You 32,432']) && /cleared in 13:20 · 9,000 kills/i.test(det || ''), 'ui   rivals and the own best in one list, best first; a tap shows the run', JSON.stringify([rw, det]));
+  const past = await page.evaluate(() => { const d = document.querySelector('.wk-past'); d.open = true; return d.innerText.replace(/\s+/g, ' '); }), del = await page.evaluate(() => { document.querySelector('#weekPane > .wk-list [data-wk=del]').click(); return NOVA.p4.weekly.rivals().length; });
+  line(/Week 2 · 2027 · \w+ 1 ATLAS/i.test(past) && /Week 51 · 2026 · \w+ 1 LYRA/i.test(past) && del === 3 && eq(await rows(), ['ORION 35,600', 'You 32,432']), 'ui   other weeks are listed below, newest first; × removes one rival', past);
+  const paste = await page.evaluate((c) => new Promise(res => { document.querySelector('#weekPane [data-wk=paste]').click(); const i = document.getElementById('p4wIn'); i.value = c; i.dispatchEvent(new Event('paste', { bubbles: true })); setTimeout(() => res(NOVA.p4.weekly.rivals().length), 80); }), mk('2026-W52', { cs: 'PASTED', w: 14 }));
+  const many = await page.evaluate((cs) => { cs.forEach(c => NOVA.p4.weekly.add(c)); const r = NOVA.p4.weekly.rivals(); return [r.length, r.filter(x => x.id !== '2026-W52').length]; }, Array.from({ length: 34 }, (_, i) => mk('2026-W52', { cs: 'P' + i, w: 5 + i, k: 100 + i })));
+  line(paste === 4 && many[0] === 30 && many[1] === 0, 'ui   a paste adds at once; 30 rivals are kept, this week\'s first', JSON.stringify([paste, many]));
+
+  // the tab left open over Sunday midnight
+  const mid = await page.evaluate((t) => { NOVA.p4.weekly.tab(); window.__now(t); document.querySelector('#weekPane [data-wk=fly]').click(); return [NOVA.G.state, document.querySelector('.wk-head').textContent, document.getElementById('toast').textContent.trim(), !!NOVA.p4.weekly.run()]; }, Date.UTC(2026, 11, 28, 0, 1));
+  line(mid[0] === 'menu' && /^Week 53/.test(mid[1]) && mid[2] === 'A new weekly has started.' && !mid[3], 'ui   the tab open over Sunday midnight shows the new week before it flies', JSON.stringify(mid));
+  await done(page);
+
+  // a crafted save: markup in every text of the block, codes that are not codes, a name that fits nobody
+  const X = '<img src=x onerror="window.__xss=1">', evil = Object.assign(clone(vet), { p4: { wk: { cs: X, best: { '2026-W51': { s: 9e9, m: 9, w: X, t: X, k: X, code: X }, [X]: { s: 5, code: R1 }, '2026-W50': { s: 31000, m: 3, w: 32, t: 500, k: 10, code: mk('2026-W50', { w: 32 }) } },
+    paid: { '2026-W52': 99, [X]: 4, '2026-W51': X }, riv: [{ wk: X, code: R1, at: X }, { wk: '2026-W52', code: X, at: 1 }, { wk: '2026-W51', code: R2, at: 1 }, { wk: '2026-W52', code: R3, at: 'x' }, null, 7, X], seen: X } } });
+  page = await open({ now: NOW, save: evil }); const ev = await page.evaluate(async () => { NOVA.p4.weekly.tab(); const d = document.querySelector('.wk-past'); if (d) d.open = true; await new Promise(r => setTimeout(r, 200)); const el = document.getElementById('weekPane');
+    return { xss: window.__xss | 0, img: el.querySelectorAll('img').length, lt: /[<>"]/.test(JSON.stringify(NOVA.p4.weekly.state()).replace(/"/g, '')), st: NOVA.p4.weekly.state(), bad: /NaN|undefined|Infinity/.test(el.innerText) }; });
+  line(!ev.xss && !ev.img && !ev.lt && !ev.bad && (ev.st.paid['2026-W52'] | 0) <= 4 && ev.st.riv.every(r => r.code === R3 || r.wk === '2026-W52'), 'ui   a crafted save runs no script and shows no broken value', JSON.stringify(ev).slice(0, 400));
+  await done(page);
+  // the texts themselves
+  const src = fs.readFileSync(path.join(root, 'game.js'), 'utf8'), reg = src.slice(src.indexOf('// ===== PHASE 4 · B ====='), src.indexOf('// ===== end PHASE 4 · B =====')).replace(/^\s*\/\/.*$/gm, '').replace(/\s\/\/ .*$/gm, '');
+  const hits = (reg.match(/(['"`])(?:\\.|(?!\1)[^\\])*\1/g) || []).filter(s => HURRY.test(s)); line(!hits.length && !/\bge\b/.test((reg.match(/'[^'\n]*'/g) || []).join(' ').replace(/\bge:/g, '')), 'ui   no text of the weekly counts down, hurries or says "missed"', hits.slice(0, 3).join(' | '));
+};
 
 (async () => {
   const gold = JSON.parse(fs.readFileSync(GOLD, 'utf8')), t0 = Date.now();
