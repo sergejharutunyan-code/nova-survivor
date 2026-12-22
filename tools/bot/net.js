@@ -453,7 +453,7 @@ async function sinkOn(browser) {                   // the soft launch's build: P
   await shortRun(page, 1300); let a = await get();
   if (a.S.length || a.st.queued) f('events before the answer ' + JSON.stringify([a.S, a.st]));
   if (!await asked(page)) f('no prompt after the first run');
-  else { const b = await page.evaluate(() => document.getElementById('p4ConsentBody').textContent); if (!b.includes('(runs, choices, performance) with Stub.')) f('the prompt says ' + b); await page.waitForTimeout(350); await page.click('#p4ConsentYes'); }
+  else { const b = await page.evaluate(() => document.getElementById('p4ConsentBody').textContent); if (!b.includes('(runs, choices, performance) with Stub.')) f('the prompt says ' + b); await page.waitForTimeout(900); await page.click('#p4ConsentYes'); }   // 900 ms: P4_AN_GUARD
   a = await get(); if (a.c.an !== 'granted' || a.c.prov !== 'Stub' || a.S.length) f('after the yes ' + JSON.stringify([a.c, a.S]));
   await shortRun(page, 2600); await page.waitForTimeout(100); a = await get();   // a run's events arrive at its end, whole
   const names = a.flat.map(e => e.name); for (const w of ['run_start', 'run_end', 'perf']) if (names.filter(x => x === w).length !== 1) f('after a run the sink got ' + names.join(', ') + ' (want one ' + w + ')');
@@ -467,6 +467,12 @@ async function sinkOn(browser) {                   // the soft launch's build: P
     await page.evaluate((s) => { window.__R = (0, eval)('(' + s + ')'); window.__S.length = 0; }, r); await hide(); a = await get();
     if (a.st.queued !== q || a.st.sent !== n0) f('after ' + why + ' from the sink: ' + JSON.stringify(a.st) + ' (want the queue kept)');
   }
+  await page.evaluate(() => new Promise(done => {   // refused late, so it comes back to a queue that holds 3 new events
+    window.__R = () => new Promise(r => setTimeout(() => r({ ok: false }), 30)); document.dispatchEvent(new Event('visibilitychange'));
+    for (let i = 0; i < 3; i++) NOVA.p35.equip(0, i % 2 ? null : 'tempest');
+    setTimeout(done, 120);
+  }));
+  a = await get(); if (a.st.queued !== q || a.st.dropped !== drop + 3 || a.st.sent !== n0) f('a refused batch and 3 new events: ' + JSON.stringify(a.st) + ' (want 200 queued, the 3 oldest dropped and counted)');
   await page.evaluate(() => { window.__R = null; window.__S.length = 0; }); await hide(); a = await get();
   if (a.S.length !== 1 || a.S[0] !== q || a.st.queued || a.st.sent !== n0 + q) f('the kept batch ' + JSON.stringify([a.S, a.st]));
   for (const x of badEvents(saw(a.flat))) f(x);
@@ -481,7 +487,7 @@ async function sinkOn(browser) {                   // the soft launch's build: P
   const Q = await open(browser, store, { init: STUB, provider: 'Other' }); a = await Q.page.evaluate(SINK);
   if (!sid || await Q.page.evaluate(() => NOVA.save.sid) !== sid || JSON.parse(store[SV.KEY]).consent.an !== 'granted') f('harness: not the same device with its yes');   // or this checks nothing
   if (a.c.an !== 'unset' || a.c.prov !== null) f('a new provider keeps the old answer ' + JSON.stringify(a.c));
-  await shortRun(Q.page, 1300); if (!await asked(Q.page)) f('a new provider does not ask'); else { await Q.page.waitForTimeout(350); await Q.page.click('#p4ConsentNo'); }
+  await shortRun(Q.page, 1300); if (!await asked(Q.page)) f('a new provider does not ask'); else { await Q.page.waitForTimeout(900); await Q.page.click('#p4ConsentNo'); }
   await shortRun(Q.page, 1300); await Q.page.waitForTimeout(ASK_MS); a = await Q.page.evaluate(SINK);
   if (a.c.an !== 'denied' || a.c.prov !== 'Other' || a.S.length || a.st.queued || a.st.sent || await shown(Q.page, 'p4Consent')) f('after "No thanks" ' + JSON.stringify([a.c, a.S, a.st]));
   await finish(Q, fails, 'another provider');

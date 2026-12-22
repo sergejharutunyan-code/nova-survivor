@@ -711,7 +711,14 @@ async function phase4NShots(browser, errors) {
   const up = () => page.evaluate(() => !document.getElementById('p4Consent').classList.contains('hidden'));
   // the prompt waits for a quiet menu (it looks every 2 s and lets a toast go first): where it must not come, the test waits as long as where it must
   const ASK_MS = 6000, never = async () => { await page.waitForTimeout(ASK_MS); return !await up(); };
-  const asked = async () => { const r = await page.waitForFunction(() => !document.getElementById('p4Consent').classList.contains('hidden'), null, { timeout: ASK_MS }).then(() => true, () => false); await page.waitForTimeout(400); return r; };   // 400 ms: its entry animation
+  const asked = async () => {                      // the moment it is up, a tap lands on "Share statistics" (it was meant for PLAY, which lies under it on a small phone): no answer
+    const r = await page.evaluate((ms) => new Promise(res => {
+      const el = document.getElementById('p4Consent'), on = () => !el.classList.contains('hidden'), hit = () => { mo.disconnect(); clearTimeout(t); document.getElementById('p4ConsentYes').click(); res(true); };
+      const mo = new MutationObserver(() => { if (on()) hit(); }), t = setTimeout(() => { mo.disconnect(); res(false); }, ms);
+      mo.observe(el, { attributes: true, attributeFilter: ['class'] }); if (on()) hit();
+    }), ASK_MS);
+    await page.waitForTimeout(900); if (r && !await up()) fail.push('a tap as the prompt comes up counts as an answer: ' + JSON.stringify(await consent())); return r;   // 900 ms: the entry animation and P4_AN_GUARD
+  };
   const consent = () => page.evaluate(() => { const c = NOVA.save.consent, d = JSON.parse(localStorage.getItem('nova_survivor_save_v2')).consent; return { an: c.an, prov: c.prov, n: c.n | 0, at: c.at, stored: JSON.stringify(c) === JSON.stringify(d) }; });
   const provider = (p) => page.evaluate((x) => NOVA.p4.setProvider(x), p);
   const run = async (name) => {                    // a short run: PLAY, a death, Collect; the prompt must not come before the menu
@@ -735,7 +742,7 @@ async function phase4NShots(browser, errors) {
     const b = ['p4ConsentNo', 'p4ConsentYes'].map(id => { const e = document.getElementById(id), r = e.getBoundingClientRect(), s = getComputedStyle(e);
       return { t: e.textContent.trim(), size: [r.width, r.height, r.top].map(x => Math.round(x * 2) / 2).join('×'), look: [s.fontSize, s.fontWeight, s.color, s.backgroundImage, s.backgroundColor, s.borderColor, s.boxShadow, s.opacity].join(' | '), in: r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight, cut: e.scrollWidth > e.clientWidth + 1 }; });
     return { title: t('p4ConsentTitle'), body: t('p4ConsentBody'), b, card: c.top >= 0 && c.bottom <= innerHeight && c.left >= 0 && c.right <= innerWidth, scroll: el.scrollHeight > el.clientHeight + 1,
-      top: [...document.querySelectorAll('.screen.overlay:not(.hidden)')].sort((x, y) => (+getComputedStyle(y).zIndex || 0) - (+getComputedStyle(x).zIndex || 0))[0].id, onBtn: document.activeElement && document.activeElement.tagName === 'BUTTON' }; });
+      top: [...document.querySelectorAll('.screen.overlay:not(.hidden)')].sort((x, y) => (+getComputedStyle(y).zIndex || 0) - (+getComputedStyle(x).zIndex || 0)).map(x => x.id)[0], onBtn: document.activeElement && document.activeElement.tagName === 'BUTTON' }; });
   want('prompt title', pr.title === 'Help improve NOVA SURVIVOR?', pr.title);
   want('prompt body', pr.body === 'Share anonymous gameplay statistics (runs, choices, performance) with Test. No personal data, no ad profile. You can change this any time in Settings → Data & privacy.', pr.body);
   want('prompt buttons', pr.b[0].t === 'No thanks' && pr.b[1].t === 'Share statistics', pr.b.map(x => x.t));

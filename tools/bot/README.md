@@ -367,8 +367,8 @@ node tools/bot/net.js --file nova-survivor.html   # the single-file build, which
 - `saves.js --only consent` boots 12 stored shapes of `save.consent` twice each: anything that is not an answer to a named provider
   reads as unset.
 - `tools/shot.js` adds `<mode>-p4n-1-prompt` … `-3-switch-off`: the prompt through `setProvider('Test')` on a new save (never at
-  boot, in a run or on the results; shown after the first run; exact texts; two equal buttons), no answer three times, a stored
-  yes and no, the Settings switch; and no prompt and no switch without a provider.
+  boot, in a run or on the results; shown after the first run; exact texts; two equal buttons; a tap at the moment it comes up is
+  no answer), no answer three times, a stored yes and no, the Settings switch; and no prompt and no switch without a provider.
 
 ### Daily-challenge exit test
 

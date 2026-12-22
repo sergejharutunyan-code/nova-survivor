@@ -8053,6 +8053,7 @@ function p4xGoUI() {
 // callsign, free text, save id or device id.
 const P4_AN_PROVIDER = null;                       // e.g. 'Firebase' at soft launch (at most 40 characters); a new name asks every player again
 const P4_AN_ASKS = 3;                              // prompts without an answer (Back, a tap outside) before the answer counts as 'denied'
+const P4_AN_GUARD = 700;                           // ms: a tap as the prompt comes up is no answer (on a small phone its buttons lie over PLAY)
 const P4_AN_QUEUE = 200, P4_AN_TAP = 100;          // events waiting for the sink (memory only); events NOVA.p4.anTap keeps for tests
 const P4_AN_STR = /^[a-z0-9_.:\-]*$/i;             // every string value: these characters, at most 40 of them
 const P4_AN_TXT = {                                // exact texts (4.2.1); the prompt's title and buttons are in index.html
@@ -8137,11 +8138,11 @@ function p4AnPut(name, props, live) {              // validate, tap, queue → t
   try { nm = String(name).slice(0, 40); e = p4AnEvent(name, props); } catch (_) {}
   if (typeof e === 'string') { P4_AN.dropped++; P4_AN.why = nm + ': ' + e; return false; }
   if (P4_AN.tap) { P4_AN.ev.push(e); if (P4_AN.ev.length > P4_AN_TAP) P4_AN.ev.shift(); }
-  if (live && p4AnOn()) {
-    P4_AN.q.push(e);
-    if (P4_AN.q.length > P4_AN_QUEUE) { P4_AN.q.shift(); P4_AN.dropped++; P4_AN.why = 'queue full'; }
-  }
+  if (live && p4AnOn()) { P4_AN.q.push(e); p4AnTrim(); }
   return true;
+}
+function p4AnTrim() {                              // the oldest events go first, counted as dropped
+  const n = P4_AN.q.length - P4_AN_QUEUE; if (n > 0) { P4_AN.q.splice(0, n); P4_AN.dropped += n; P4_AN.why = 'queue full'; }
 }
 function p4Track(name, props) { return p4Track.ready === true && p4AnPut(name, props, true); }   // the only way the game emits an event
 p4Track.ready = true;                              // before this line (the unlock log of the 2.1 / 2.2 updates at boot) nothing is tracked
@@ -8150,7 +8151,7 @@ function p4AnFlush() {                             // the queue → the sink: at
   const batch = P4_AN.q; P4_AN.q = [];
   p4Call(P4_AN.test ? p4NoSink : window.P4AnSink, 'send', [batch], { ok: false }).then(r => {   // a test provider never reaches a real sink
     if (r.ok) P4_AN.sent += batch.length;
-    else if (p4AnOn()) P4_AN.q = batch.concat(P4_AN.q).slice(-P4_AN_QUEUE);   // kept for the next flush
+    else if (p4AnOn()) { P4_AN.q = batch.concat(P4_AN.q); p4AnTrim(); }   // kept for the next flush
   });
 }
 
@@ -8195,7 +8196,7 @@ function p4OnRunLogged(rec) {                      // rlCommit, once per run (al
 }
 
 // 4.2.1 the prompt (#p4Consent) and the Settings switch
-let P4_ASK_ON = false, P4_ASK_T = 0;
+let P4_ASK_ON = false, P4_ASK_T = 0, P4_ASK_AT = 0;   // up now, the timer, when it came up
 function p4AskDue() { return p4AnProv() !== null && p4Ok() && !!save.consent && save.consent.an === 'unset'; }
 function p4AskSoon(ms) { if (!P4_ASK_ON && !P4_ASK_T && p4AskDue()) P4_ASK_T = setTimeout(p4AskShow, ms || 600); }
 function p4AskShow() {                             // on the bare menu only: no run, no notice, no open sheet; a toast is read first
@@ -8203,7 +8204,7 @@ function p4AskShow() {                             // on the bare menu only: no 
   if (!p4NoticeFree() || document.querySelector('.screen.overlay:not(.hidden)')) { p4AskSoon(2000); return; }
   if (!$('toast').classList.contains('hidden')) { p4AskSoon(700); return; }
   const el = $('p4Consent'), body = $('p4ConsentBody'), p = p4AnProv(); if (!el || !body) return;
-  P4_ASK_ON = true;
+  P4_ASK_ON = true; P4_ASK_AT = performance.now();
   save.consent = { an: 'unset', at: 0, prov: p, n: (save.consent.n | 0) + 1 }; persist();   // counted when shown: closing the app on it counts too
   body.textContent = P4_AN_TXT.body(p); show('p4Consent'); el.scrollTop = 0;
   const card = el.querySelector('.modal-card'); if (card) { try { card.focus({ preventScroll: true }); } catch (_) {} }   // the keyboard leaves the menu; no button is preselected
@@ -8231,9 +8232,9 @@ function p4AnSetProvider(name) {                   // NOVA.p4.setProvider (test 
   return p4AnProv();
 }
 (function p4AnWire() {
-  const on = (id, f) => { const el = $(id); if (el) el.addEventListener('click', f); };
-  on('p4ConsentNo', () => p4AskDone(false)); on('p4ConsentYes', () => p4AskDone(true));
-  on('p4ConsentOut', () => p4AskDone(null));       // the area around the card; Escape and Android back click it too (closeTopSheet)
+  const on = (id, v) => { const el = $(id); if (el) el.addEventListener('click', () => { if (performance.now() - P4_ASK_AT >= P4_AN_GUARD) p4AskDone(v); }); };
+  on('p4ConsentNo', false); on('p4ConsentYes', true);
+  on('p4ConsentOut', null);                        // the area around the card; Escape and Android back click it too (closeTopSheet)
   document.addEventListener('visibilitychange', () => { if (document.hidden) p4AnFlush(); });
 })();
 

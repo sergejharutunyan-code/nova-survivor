@@ -692,7 +692,7 @@ device: it is never in a transfer code, and Undo last import keeps the latest on
 | Analytics provider | `P4_AN_PROVIDER`, `window.P4AnSink` (default `p4NoSink`); `NOVA.p4.setProvider(name)` (tests) | `null`: no prompt, nothing queued, stored or sent; a sink that exists before `game.js` runs replaces the no-op |
 | Analytics events | `P4_EVENTS`, `P4_EVENT_ARR`, `P4_AN_STR`, `p4Track()`; `NOVA.p4.anTap()`, `anEvents()`, `anStats()` | 19 events with fixed fields: numbers, booleans and strings of at most 40 characters out of `A-Z a-z 0-9 _ . : -`; anything else is dropped and counted |
 | Analytics queue | `P4_AN_QUEUE`, `P4_AN_TAP`, `p4AnFlush()` | 200 events in memory (never in storage; the oldest drops first), sent at a run's end and when the app is hidden; the test tap keeps 100 |
-| Analytics consent | `save.consent`, `P4_AN_ASKS`, `p4AskDue()`, `p4ConsentSet()`, `P4_AN_TXT` | `{ an, at, prov }`: unset, granted or denied, for one provider; 3 prompts without an answer = denied; a no empties the queue |
+| Analytics consent | `save.consent`, `P4_AN_ASKS`, `p4AskDue()`, `p4ConsentSet()`, `P4_AN_TXT` | `{ an, at, prov }`: unset, granted or denied, for one provider; 3 prompts without an answer = denied; a tap in the prompt's first 0.7 s (`P4_AN_GUARD`) is no answer; a no empties the queue |
 | Performance sample | `p4PerfTick()`, the `perf` event | only after a yes: one fps sample per second of play; sends the slowest tenth, the median and the most enemies |
 
 Reset your save anytime from the browser console:
