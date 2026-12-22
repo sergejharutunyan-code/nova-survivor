@@ -73,8 +73,10 @@ const P = {
   brush:'<path d="M19.6 3.6l-8.9 8.9 2.2 2.2 8.9-8.9z" fill="currentColor" opacity=".18"/><path d="M19.6 3.6l-8.9 8.9 2.2 2.2 8.9-8.9"/><path d="M10.4 13.1c-2.4-.4-4.3 1-4.6 3.3-.2 1.5-.9 2.6-2.3 3.4 3.4.8 6.9.3 8.1-2.2.6-1.3.4-2.7-1.2-4.5z" fill="currentColor" opacity=".55"/>',   // Phase 3 · B: paints
   dot:'<circle cx="12" cy="12" r="6" fill="currentColor" stroke="none"/>',
 };
-function ico(name, size = 20) {
-  const inner = P[name] || P.dot;
+const known = (name) => Object.prototype.hasOwnProperty.call(P, name);
+function ico(name, size = 20) {                   // a name outside P draws the dot and never reaches the markup (a save may hold any string)
+  if (!known(name)) name = 'dot';
+  const inner = P[name];
   return `<svg class="sic ic-${name}" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
 }
 function hydrateIcons(root) {

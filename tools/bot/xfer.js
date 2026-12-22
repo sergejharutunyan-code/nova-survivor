@@ -11,16 +11,20 @@
 //   cross   7 × 7: each fixture's code imported into a device holding each fixture; the boot after it equals booting that
 //           fixture in place (coins exact: the 2.2 credit once for the 2.1 fixtures), plus the device's own entitlements
 //   self    E7 for a self-import, the "older" line
+//   hostile codes that hold markup or prototype keys are refused (E5) and write nothing; texts a real save holds pass; and a save
+//           with markup in every place the game prints stored text runs no script (the second line of defence)
 //   boot    __failAt:'boot': the imported save never finishes a boot; the next boot puts the bundle back byte-for-byte, E8
-//   undo    Undo puts the device back byte-for-byte; the bundle stays
+//   undo    Undo puts the device back byte-for-byte; the bundle is used up, so the sheet offers no second Undo
+//   keep    purchases, restores, refunds and settings changed between an import and its Undo stay; the progress goes back
 //   ent     the entitlement union under the simulated store and under a stub provider (id 'stub'): transferred purchases count
 //           there only after that store's Restore confirms them; grandfathered entries count everywhere
 //   consent the consent record is device-local (4.2.1): no code holds it, an import keeps this device's answer whatever the code
 //           says, and Undo puts the progress back without bringing back an older answer
-//   ui      the sheet: the Settings row, Copy code, Save as file, Paste → Check code → summary → Replace my progress → reload →
-//           "Transfer complete", then Undo through the sheet (real reloads; --file nova-survivor.html checks the single-file build)
+//   ui      the sheet: the Settings row, Copy code, Save as file, Open a file, Paste → Check code → summary (in view at 640×360) →
+//           Replace my progress → reload → "Transfer complete", then Undo through the sheet (real reloads; --file
+//           nova-survivor.html checks the single-file build); from a paused run it says that the run ends; no Save as file in the app
 // Fails on any console / page error and on any network request.
-//   node tools/bot/xfer.js [--root DIR] [--file index.html] [--only round,mutate,cross,self,boot,undo,ent,consent,ui]
+//   node tools/bot/xfer.js [--root DIR] [--file index.html] [--only round,mutate,hostile,cross,self,boot,undo,keep,ent,consent,ui]
 'use strict';
 const { chromium } = require('playwright');
 const path = require('path');
@@ -48,6 +52,7 @@ const TXT = {
   copied: (n) => 'Transfer code copied (' + n.toLocaleString('en-US') + ' characters).', select: 'Select the code below to copy it',
   filed: (name) => 'Transfer code saved as ' + name,
   undoAsk: (d) => 'Restore the progress this device had before the import on ' + d + '? Progress made since then is lost.',
+  run: 'The run in progress ends and is not saved.',
 };
 const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const canon = (v) => JSON.stringify(v, (k, x) => x && typeof x === 'object' && !Array.isArray(x) ? Object.keys(x).sort().reduce((o, key) => (o[key] = x[key], o), {}) : x);
@@ -424,6 +429,89 @@ async function self(browser) {
   return report('E7 self-import, the older line', fails);
 }
 
+// ---- hostile (2.3 release fix): a code can come from anyone
+const EVIL = '"><img src=x onerror="window.__X=(window.__X||0)+1">';
+async function hostile(browser) {
+  const fails = [], f = (m) => fails.push(m), vet = SV.FIXTURES.find(x => x.name === 'veteran');
+  const V = await open(browser, fxStore(vet)), booted = await V.page.evaluate(() => JSON.parse(JSON.stringify(NOVA.save)));
+  await finish(V, fails, 'veteran');
+  const base = () => payloadOf(booted, longRuns().slice(0, 2)), bad = [], ok = [];
+  const add = (to, name, change) => { const p = base(), text = change(p); to.push([name, encode(typeof text === 'string' ? text : p)]); };
+  const inSave = (json) => JSON.stringify(base()).replace('"save":{', '"save":{' + json + ',');
+  add(bad, 'markup in a number', p => { p.save.meta.might = EVIL; }); add(bad, 'markup in a text', p => { p.save.daily.chals[0].note = EVIL; });
+  add(bad, 'markup in a key', p => { p.save.relics[EVIL] = 1; }); add(bad, 'markup in the run log', p => { p.runs[1].ship = EVIL; });
+  add(bad, 'markup in a field the game does not know', p => { p.save.zz = { a: [{ b: EVIL }] }; });
+  for (const c of ['<', '>', '"']) add(bad, 'the character ' + c, p => { p.save.storeNotice = { refund: 0, lines: [], kept: ['a' + c + 'b'] }; });
+  add(bad, '__proto__', () => inSave('"__proto__":{"coins":5}')); add(bad, '__proto__, nested', () => inSave('"zz":{"a":[{"__proto__":{"x":1}}]}'));
+  add(bad, 'constructor', () => inSave('"zz":{"constructor":{"prototype":{"x":1}}}'));
+  add(bad, '60,000 levels deep', () => inSave('"zz":' + '['.repeat(60000) + ']'.repeat(60000)));
+  add(ok, 'texts of real saves', p => { p.save.storeNotice = { refund: 0, lines: [], kept: ["don't · Game Speed ×2 (1x real time — now free) 50% & more", 'Größe 日本語 🚀'] }; });
+  const P = await open(browser, fxStore(SV.FIXTURES.find(x => x.name === 'sup'))), before = await dump(P.page);
+  const ask = (code) => P.page.evaluate((c) => { const a = NOVA.p4.xferImport(c, { dry: true }), b = a.ok ? null : NOVA.p4.xferImport(c, { reload: false }); return { a, b }; }, code);
+  for (const [name, code] of bad) {
+    const r = await ask(code).catch(e => ({ a: { ok: 'threw ' + e.message.split('\n')[0] } }));
+    if (r.a.ok !== false || r.a.err !== 'E5' || r.a.text !== ERR.E5 || !r.b || r.b.err !== 'E5') f(name + ': ' + JSON.stringify(r).slice(0, 160));
+  }
+  for (const [name, code] of ok) { const r = await ask(code); if (!r.a.ok) f(name + ' refused: ' + JSON.stringify(r.a)); }
+  if (!eq(await dump(P.page), before)) f('a refused code changed the storage');
+  await finish(P, fails, 'device');
+  // the second line: markup already in the save, in every place the sweep of all 396 fields of a save found (2026-12-22)
+  const s = JSON.parse(JSON.stringify(booted)), L = s.lifeStats;
+  for (const k in s.meta) s.meta[k] = EVIL;
+  for (const k of ['bestLevel', 'bestWave', 'bestWeapons', 'kills', 'bosses', 'coins', 'runs', 'bestTime']) L[k] = EVIL;
+  s.daily.chals.forEach(c => { c.icon = EVIL; c.verb = EVIL; c.unit = EVIL; c.note = EVIL; });
+  s.battleLog = [{ wave: EVIL, time: EVIL, kills: EVIL, out: EVIL, m: EVIL, r: EVIL, ship: EVIL }]; s.relics[EVIL] = 1;
+  s.storeNotice = { refund: EVIL, lines: [null, { label: EVIL, gems: 1 }], kept: [EVIL] };
+  s.unlockLog = [[1, EVIL, EVIL, EVIL]]; s.p35.notice = { gems: 1, ships: { [EVIL]: 1 }, credit: 1, kept: [EVIL], earlier: 1, earlierLines: [EVIL], shown: 0 };
+  const Q = await open(browser, { [KEY]: s }, { wait: 400 });
+  const x = await Q.page.evaluate(async () => {
+    const w = (ms) => new Promise(r => setTimeout(r, ms)), seen = [], shut = () => document.querySelectorAll('.screen.overlay:not(.hidden)').forEach(o => { const c = o.querySelector('#gachaClose, [data-close="' + o.id + '"]'); if (c) c.click(); });
+    await w(1500); seen.push(document.getElementById('gachaItems').textContent.indexOf('onerror') >= 0); shut(); await w(700); shut();   // the store notice prints the text
+    for (const b of ['metaBtn', 'goalsBtn', 'statsBtn', 'hangarBtn', 'premiumBtn', 'rungSetupBtn', 'settingsBtn']) { document.getElementById(b).click(); await w(150); seen.push(document.querySelectorAll('.screen.overlay:not(.hidden)').length > 0);
+      document.querySelectorAll('.screen.overlay:not(.hidden) .tab').forEach(t => t.click()); await w(150); shut(); await w(60); shut(); }
+    return { ran: window.__X || 0, seen, imgs: document.querySelectorAll('img[src="x"]').length };
+  });
+  if (x.ran || x.imgs) f('stored markup became an element: ' + JSON.stringify(x));
+  if (!x.seen.every(Boolean)) f('a screen did not open: ' + JSON.stringify(x.seen));
+  await finish(Q, fails, 'stored markup');
+  return report('hostile codes are refused; stored markup never runs', fails, bad.length + ' codes');
+}
+
+// ---- keep (2.3 release fix): what belongs to the device and its store account survives an Undo
+async function keep(browser) {
+  const fails = [], f = (m) => fails.push(m), fx = (n) => SV.FIXTURES.find(x => x.name === n), code = encode(payloadOf(fxSave(fx('veteran')), []));
+  const UNDO = () => { const r = NOVA.p4.xferUndo({ reload: false }), o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); o[k] = localStorage.getItem(k); } return { r, post: o }; };
+  const D = await open(browser, fxStore(fx('p2mid')));   // this device: ×2 Coins, 1.33× (from 2.2) and an Ad-Free Pass
+  await D.page.evaluate(() => NOVA.p4.buy('nova.adfree')); await D.page.waitForTimeout(300);
+  const r = await D.page.evaluate(IMPORT, [code, null]); await finish(D, fails, 'device');
+  if (!r.r.ok) { f('import refused ' + JSON.stringify(r.r)); return report('Undo keeps purchases, refunds and settings', fails); }
+  const B = await open(browser, r.post);          // on the imported progress: the Fast Forward Pack is bought, the pass refunded, music turned down
+  await B.page.evaluate(() => NOVA.p4.buy('nova.ffpack')); await B.page.waitForTimeout(300);
+  await B.page.evaluate(() => { NOVA.save.settings.musicVol = 0.25; NOVA.save.coins += 777; NOVA.persist(); NOVA.p4.simRevoke('nova.adfree'); }); await B.page.waitForTimeout(80);
+  const mid = await B.page.evaluate(() => NOVA.p4.ent()), u = await B.page.evaluate(UNDO); await finish(B, fails, 'import boot');
+  const af = Object.keys(mid.tx).find(id => mid.tx[id].sku === 'nova.adfree'), ff = Object.keys(mid.tx).find(id => mid.tx[id].sku === 'nova.ffpack');
+  if (!u.r.ok || mid.tx[af].st !== 'revoked' || !ff) f('before Undo ' + JSON.stringify([u.r, mid.tx]));
+  if (!eq(JSON.parse(u.post[KEY]).p4.dev.rvk, ['nova.adfree'])) f('the unseen refund notice is lost');
+  const C = await open(browser, u.post), c = await snap(C), E = c.save.ent, pre = JSON.parse(r.pre[KEY]); await finish(C, fails, 'undo boot');
+  if (!E.tx[af] || E.tx[af].st !== 'revoked' || !E.tx[ff] || E.tx[ff].st !== 'ok' || !eq(E.own, { adFree: 0, supporter: 0, ff: 1, x2: 1 })) f('ledger after Undo ' + JSON.stringify(E));
+  if (c.save.adFree !== 0 || c.save.p2w.speedPlus !== 2) f('mirrors after Undo ' + JSON.stringify([c.save.adFree, c.save.p2w.speedPlus]));
+  if (c.save.coins !== pre.coins || c.save.sid !== pre.sid || c.stored[RL] !== r.pre[RL]) f('the progress is not the device\'s from before the import');
+  if (c.save.settings.musicVol !== 0.25) f('settings after Undo ' + JSON.stringify(c.save.settings));
+  if (!c.check.ok) f('check ' + c.check.problems.join('; '));
+  // a stub store: of the two purchases in a code, its Restore confirms one; after Undo only that one stays
+  const A = await open(browser, fxStore(fx('p2mid')));
+  await A.page.evaluate(() => NOVA.p4.buy('nova.supporter')); await A.page.evaluate(() => NOVA.p4.buy('nova.ffpack')); await A.page.waitForTimeout(300);
+  const a = await A.page.evaluate(() => ({ code: NOVA.p4.xferEncode(false), tx: NOVA.p4.ent().tx })); await finish(A, fails, 'code device');
+  const id = (sku) => Object.keys(a.tx).find(k => a.tx[k].sku === sku), S = await open(browser, {}, { stub: STUB }), q = await S.page.evaluate(IMPORT, [a.code, null]); await finish(S, fails, 'stub device');
+  const T = await open(browser, Object.assign({}, q.post, { stub_owned: JSON.stringify([{ sku: 'nova.ffpack', tx: { id: id('nova.ffpack'), ts: 1 } }]) }), { stub: STUB });
+  await T.page.evaluate(() => NOVA.p4.restore()); await T.page.waitForTimeout(300);
+  const v = await T.page.evaluate(UNDO); await finish(T, fails, 'stub import boot');
+  const W = await open(browser, v.post, { stub: STUB }), w = await snap(W); await finish(W, fails, 'stub undo boot');
+  if (!eq(Object.keys(w.save.ent.tx), [id('nova.ffpack')]) || w.save.ent.tx[id('nova.ffpack')].how !== 'r' || !eq(w.save.ent.own, { adFree: 0, supporter: 0, ff: 1, x2: 0 })) f('stub, after Undo ' + JSON.stringify(w.save.ent));
+  if (!w.check.ok) f('stub check ' + w.check.problems.join('; '));
+  return report('Undo keeps purchases, restores, refunds and settings', fails);
+}
+
 // ---- boot: the imported save never finishes its boot (__failAt:'boot'); the next boot restores the bundle (E8)
 async function bootFail(browser) {
   const fails = [], f = (m) => fails.push(m);
@@ -440,7 +528,7 @@ async function bootFail(browser) {
   const B2 = await open(browser, s1.stored, { failAt: 'boot' }), s2 = await snap(B2);   // boot 2: the guard puts the bundle back
   await finish(B2, fails, 'boot 2');
   for (const k of DEVICE) if (s2.stored[k] !== r.pre[k]) f(k + ' is not byte-equal to the device before the import' + (k === KEY ? ` (coins ${s2.save.coins})` : ''));
-  if (!s2.stored[BUNDLE] || s2.stored[BUNDLE] !== r.post[BUNDLE]) f('the bundle is gone or changed');
+  if (s2.stored[BUNDLE]) f('the bundle is still there: a second Undo would lose newer progress');
   if (!s2.state || s2.state.st !== 'idle') f('state ' + JSON.stringify(s2.state));
   if (s2.T.filter(t => t === ERR.E8).length !== 1 || s2.T.indexOf(TXT.done) >= 0) f('toasts ' + JSON.stringify(s2.T));
   if (!s2.check.ok || !s2.p35.ok) f('checks ' + JSON.stringify([s2.check, s2.p35]));
@@ -473,7 +561,7 @@ async function undo(browser) {
   const B2 = await open(browser, ur.post), s2 = await snap(B2);
   await finish(B2, fails, 'undo boot');
   for (const k of DEVICE) if (s2.stored[k] !== r.pre[k]) f(k + ' is not byte-equal to the device before the import');
-  if (!s2.stored[BUNDLE] || s2.stored[BUNDLE] !== r.post[BUNDLE]) f('the bundle is not kept');
+  if (s2.stored[BUNDLE]) f('the used bundle is still there: a second Undo would lose newer progress');
   if (!s2.state || s2.state.st !== 'idle' || s2.T.filter(t => t === TXT.undone).length !== 1) f('state / toast ' + JSON.stringify([s2.state, s2.T]));
   if (!s2.check.ok || !s2.p35.ok) f('checks ' + JSON.stringify([s2.check, s2.p35]));
   return report('Undo restores the device byte-for-byte', fails);
@@ -538,7 +626,7 @@ async function ui(browser, retried) {
   const sheet = await A.page.evaluate(() => { const el = document.getElementById('p4Data'); return { vis: !el.classList.contains('hidden'), z: getComputedStyle(el).zIndex,
     text: el.querySelector('.modal-card').innerText.replace(/\s+/g, ' ').trim() }; });
   if (!sheet.vis || +sheet.z <= 60) f('sheet ' + JSON.stringify(sheet).slice(0, 120));
-  for (const t of ['MOVE YOUR PROGRESS', 'A transfer code holds your whole save. Paste it on another device to continue there.', 'COPY CODE', 'SAVE AS FILE', 'Include run history (longer code)',
+  for (const t of ['MOVE YOUR PROGRESS', 'A transfer code holds your whole save. Paste it on another device to continue there.', 'COPY CODE', 'SAVE AS FILE', 'Include run history (longer code)', 'PASTE A CODE…', 'OPEN A FILE…',
     'PURCHASES', 'Purchases follow your store account: on the new device, tap Restore purchases.', 'Restore purchases ›', 'ANALYTICS', 'Off. This build has no analytics: nothing leaves your device.'])
     if (sheet.text.indexOf(t) < 0) f('sheet text missing: ' + t);
   // Copy code: the clipboard, or the textarea when it is refused
@@ -591,7 +679,7 @@ async function ui(browser, retried) {
   }
   if (s.save.coins !== aSave.coins || s.save.sid !== aSave.sid || !s.state || s.state.st !== 'ok' || s.T.indexOf(TXT.done) < 0) f('after the import: ' + JSON.stringify({ coins: s.save.coins, want: aSave.coins, state: s.state, T: s.T }));
   if (!s.check.ok) f('check ' + s.check.problems.join('; '));
-  // Undo through the sheet (a real reload)
+  // Undo through the sheet (a real reload); then the bundle is used up and the link is gone
   await closeOverlays(B.page);
   await B.page.click('#settingsBtn'); await B.page.waitForTimeout(250); await B.page.click('#setData'); await B.page.waitForTimeout(250);
   await B.page.click('#p4xUndo'); await B.page.waitForTimeout(100);
@@ -600,7 +688,32 @@ async function ui(browser, retried) {
   const u = await snap(B);
   for (const k of DEVICE) if (u.stored[k] !== pre[k]) f('after Undo: ' + k + ' is not byte-equal');
   if (u.T.indexOf(TXT.undone) < 0) f('after Undo: toasts ' + JSON.stringify(u.T));
+  await closeOverlays(B.page); await B.page.click('#settingsBtn'); await B.page.waitForTimeout(250); await B.page.click('#setData'); await B.page.waitForTimeout(250);
+  if (await B.page.isVisible('#p4xUndo')) f('Undo is offered a second time');
   await finish(B, fails, 'importing device');
+  // Open a file (2.3 release fix), on a small landscape phone and from a paused run: the summary is in view and says that the run ends
+  const C = await open(browser, fxStore(SV.FIXTURES.find(x => x.name === 'sup')), { w: 640, h: 360 });
+  const seen = (sel) => C.page.evaluate((s) => { const e = document.querySelector(s), r = e.getBoundingClientRect(), k = e.closest('.modal-card').getBoundingClientRect();
+    return r.height > 0 && r.top >= Math.max(0, k.top) - 1 && r.bottom <= Math.min(innerHeight, k.bottom) + 1; }, sel);
+  const pick = async (text) => { const [ch] = await Promise.all([C.page.waitForEvent('filechooser', { timeout: 5000 }), C.page.click('#p4xOpenFile')]);
+    await ch.setFiles({ name: 'nova-transfer.txt', mimeType: 'text/plain', buffer: Buffer.from(text) }); await C.page.waitForTimeout(350);
+    return C.page.evaluate(() => { const v = (id) => !document.getElementById(id).classList.contains('hidden'); return { sum: v('p4xSum'), run: v('p4xRunEnds') ? document.getElementById('p4xRunEnds').textContent : null, err: v('p4xErr') ? document.getElementById('p4xErr').textContent : null, head: document.getElementById('p4xSumHead').textContent }; }); };
+  await C.page.click('#settingsBtn'); await C.page.waitForTimeout(250); await C.page.click('#setData'); await C.page.waitForTimeout(250);
+  let o = await pick('\ufeff' + code.replace(/(.{60})/g, '$1\r\n') + '\u200b\n');   // as an editor or a chat app may store it
+  if (!o.sum || o.err || o.run || o.head !== `Code from ${dateOf(at)} · NOVA v2.3` || !(await seen('#p4xGo'))) f('Open a file ' + JSON.stringify([o, await seen('#p4xGo')]));
+  o = await pick('a shopping list'); if (o.sum || o.err !== ERR.E1 || !(await seen('#p4xErr'))) f('a file without a code ' + JSON.stringify(o));
+  o = await pick('NVT1.' + 'A'.repeat(500000)); if (o.sum || o.err !== ERR.E5) f('a huge file ' + JSON.stringify(o));
+  await closeOverlays(C.page); await C.page.click('#playBtn'); await C.page.waitForTimeout(500);
+  await C.page.evaluate(() => { document.getElementById('pauseBtn').click(); document.getElementById('pauseSettingsBtn').click(); }); await C.page.waitForTimeout(200);
+  await C.page.click('#setData'); await C.page.waitForTimeout(200);
+  o = await pick(code);
+  if (await C.page.evaluate(() => NOVA.G.state) !== 'pause' || !o.sum || o.run !== TXT.run || !(await seen('#p4xGo'))) f('from a paused run ' + JSON.stringify([o, await seen('#p4xGo')]));
+  await finish(C, fails, 'file device');
+  // the Android app (a stub Capacitor): its WebView drops downloads, so there is no Save as file
+  const N = await open(browser, {}, { stub: 'window.Capacitor = { isNativePlatform: () => true };' });
+  await N.page.click('#settingsBtn'); await N.page.waitForTimeout(250); await N.page.click('#setData'); await N.page.waitForTimeout(250);
+  if (await N.page.isVisible('#p4xFile') || !(await N.page.isVisible('#p4xCopy')) || !(await N.page.isVisible('#p4xOpenFile'))) f('the app\'s export buttons');
+  await finish(N, fails, 'app');
   return report(`the sheet, export and import with real reloads (${file})`, fails);
 }
 
@@ -639,10 +752,12 @@ async function consent(browser) {
   const step = async (g, fn) => { if (!run(g)) return; try { bad += await fn(browser); } catch (e) { bad++; console.log('FAIL ' + g + ': ' + (e && e.stack || e)); } };
   await step('round', round);
   await step('mutate', mutate);
+  await step('hostile', hostile);
   await step('cross', cross);
   await step('self', self);
   await step('boot', bootFail);
   await step('undo', undo);
+  await step('keep', keep);
   await step('ent', ent);
   await step('consent', consent);
   await step('ui', (b) => ui(b, false));

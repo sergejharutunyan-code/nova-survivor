@@ -192,7 +192,7 @@
       <div class="ad-box">
         <span class="i" data-ico="ad" data-size="42"></span>
         <h3>Ad playing…</h3>
-        <p class="ad-note">Simulated — wire a real rewarded ad here (see README)</p>
+        <p class="ad-note">Simulated: this build shows no real ads.</p>
         <div class="ad-bar"><i id="adFill"></i></div>
       </div>
     </div>
@@ -425,7 +425,8 @@
       <div class="p4d-btns"><button type="button" class="btn small" id="p4xCopy">Copy code</button><button type="button" class="btn small" id="p4xFile">Save as file</button></div>
       <label class="relic-toggle"><input type="checkbox" id="p4xRuns" /> <span>Include run history (longer code)</span></label>
       <textarea id="p4xOut" class="runlog-text p4d-code hidden" readonly aria-label="Your transfer code"></textarea>
-      <button type="button" class="btn small" id="p4xPaste">Paste a code&#x2026;</button>
+      <div class="p4d-btns"><button type="button" class="btn small" id="p4xPaste">Paste a code&#x2026;</button><button type="button" class="btn small" id="p4xOpenFile">Open a file&#x2026;</button></div>
+      <input type="file" id="p4xPick" class="p4d-pick" accept=".txt,text/plain" tabindex="-1" aria-hidden="true" />
       <div id="p4xIn" class="p4d-box hidden">
         <textarea id="p4xCode" class="runlog-text p4d-code" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Paste a transfer code" placeholder="NVT1.&#x2026;"></textarea>
         <button type="button" class="btn small" id="p4xCheck">Check code</button>
@@ -435,6 +436,7 @@
           <p id="p4xSumLine" class="p4d-sum-l"></p>
           <p class="p4d-sum-c">This replaces all progress on this device with the code's. A backup is kept, and Undo last import restores it.</p>
           <p id="p4xOlder" class="p4d-sum-o hidden">This code is older than this device's progress. Importing it rolls back to that point.</p>
+          <p id="p4xRunEnds" class="p4d-sum-o hidden">The run in progress ends and is not saved.</p>
           <div class="p4d-btns"><button type="button" class="btn small" id="p4xCancel">Cancel</button><button type="button" class="btn small primary" id="p4xGo">Replace my progress</button></div>
         </div>
       </div>

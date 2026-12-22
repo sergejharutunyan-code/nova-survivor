@@ -1295,12 +1295,15 @@ button.set-row{font:inherit;color:inherit;}
 .p4d-txt{font-size:12.5px;line-height:1.5;color:var(--dim);}
 .p4d-btns{display:flex;gap:8px;width:100%;}
 .p4d-btns .btn{flex:1 1 0;min-width:0;}
+.p4d-pick{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none;}   /* the file dialog of Open a file */
 .p4d-card .runlog-text.p4d-code{height:92px;word-break:break-all;}
 .p4d-box{display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:12px;border:1px solid var(--hair);background:rgba(14,19,30,.6);}
 .p4d-err{font-size:12.5px;line-height:1.45;color:var(--danger);}
 .p4d-sum{display:flex;flex-direction:column;gap:6px;}
 .p4d-sum-h{font-family:var(--font-display);font-size:13.5px;font-weight:700;letter-spacing:.03em;color:var(--txt);}
 .p4d-sum-l{font-size:12.5px;font-weight:600;color:var(--coin);}
+.p4d-sum-l span{white-space:nowrap;}
+.p4d-err,.p4d-sum,.p4d-box{scroll-margin:14px;}   /* scrolled into view after Check code / Undo: not flush with the card's edge */
 .p4d-sum-c,.p4d-sum-o{font-size:12px;line-height:1.45;color:var(--dim);}
 .p4d-sum-o{color:var(--amber);}
 /* ===== PHASE 4 · A: the analytics prompt (4.2.1), the 2.2 notice's sheet: two equal buttons; the area around the card = no answer ===== */

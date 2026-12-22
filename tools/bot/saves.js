@@ -1,6 +1,6 @@
 // Save-fixture harness (Phase 3 spec 9.6): each fixture is written to localStorage before the game loads, the game is
 // booted twice, and the save is checked after each boot. Fails on any console / page error or failed assertion.
-//   node tools/bot/saves.js [--root DIR] [--only name,name]   (names: fixtures, actionsB, fail, downgrade, shapes, fail4, consent)
+//   node tools/bot/saves.js [--root DIR] [--only name,name]   (names: fixtures, actionsB, fail, downgrade, rollback, shapes, fail4, consent)
 // Builder A asserts its own fields (useMeta, ladder, rungSel, playSec, p3v) and that nothing earned changes.
 // Builder B adds its assertions (starter pool, grandfathered modules, feats done-not-claimed, respec math, claim
 // duplicate) in the marked B section: a checkB(fx, s, info) per fixture, run after A's checks.
@@ -458,6 +458,34 @@ async function downgrade(browser) {
   console.log(`${fails.length ? 'FAIL' : 'PASS'} downgrade (gems: 25 or 2,025 -> +${25 * R} coins, late ${lates.join(' / ')}, no notice)${fails.length ? '\n  ' + fails.join('\n  ') : ''}`);
   return fails.length ? 1 : 0;
 }
+// rollback (2.3 release fix): 2.2 ran on a 2.3 save (it keeps the ledger as an unknown key) and sold a pass, the Supporter Pack or
+// a coin speed into its own fields. The next 2.3 boot takes them over as grandfathered entries / ffBase, seeds the simulated
+// account, and the boot after it changes nothing. Nothing sold: the ledger stays as it was.
+async function rollback(browser) {
+  const fails = [], one = await bootStore(browser, { [KEY]: JSON.stringify(p2mid) }), base = JSON.parse(one.dump[KEY]);
+  const SN = () => { const s = JSON.parse(localStorage.getItem('nova_survivor_save_v2')); return { ent: s.ent, m: [s.adFree, s.supporter, s.p2w.coinDoubler, s.p2w.speedPlus], coins: s.coins,
+    sup: ((s.unlocks || {}).paint || []).filter(id => /\.sup$/.test(id)).length, acct: NOVA.p4.simAccount().owned, check: NOVA.p4.check() }; };
+  const CASES = [   // p2mid owns ×2 Coins and 1.33× (ffBase 1)
+    { name: 'nothing sold', set: () => {}, gf: ['gf-x2'], own: { adFree: 0, supporter: 0, ff: 0, x2: 1 }, ff: 1 },
+    { name: 'the Ad-Free Pass', set: s => { s.adFree = 1; }, gf: ['gf-x2', 'gf-adfree'], own: { adFree: 1, supporter: 0, ff: 0, x2: 1 }, ff: 1 },
+    { name: 'the Supporter Pack', set: s => { s.adFree = 1; s.supporter = 1; }, gf: ['gf-x2', 'gf-adfree', 'gf-supporter'], own: { adFree: 1, supporter: 1, ff: 0, x2: 1 }, ff: 1 },
+    { name: '1.67× for coins', set: s => { s.p2w.speedPlus = 2; s.coins -= 1000; }, gf: ['gf-x2'], own: { adFree: 0, supporter: 0, ff: 0, x2: 1 }, ff: 2 },
+  ];
+  for (const c of CASES) {
+    const s = JSON.parse(JSON.stringify(base)), want = (ok, m) => { if (!ok) fails.push(c.name + ': ' + m); }; c.set(s);
+    const two = await bootStore(browser, Object.assign({}, one.dump, { [KEY]: JSON.stringify(s) }), { evaluate: SN }), three = await bootStore(browser, two.dump, { evaluate: SN });
+    const r = two.result, E = r.ent;
+    want(sortJ(Object.keys(E.tx)) === sortJ(c.gf) && Object.keys(E.tx).every(id => E.tx[id].prov === 'gf' && E.tx[id].st === 'ok'), 'ledger ' + JSON.stringify(E.tx));
+    want(eq(E.own, c.own) && E.ffBase === c.ff && eq(r.m, [c.own.adFree, c.own.supporter, 1, c.ff]), 'owns ' + JSON.stringify([E.own, E.ffBase, r.m]));
+    want(c.gf.every(id => r.acct[GF_SKU[id]] === id), 'the simulated account ' + JSON.stringify(r.acct));
+    want(r.sup === (c.own.supporter ? 5 : 0) && r.coins === s.coins && r.check.ok, 'paints / coins / check ' + JSON.stringify([r.sup, r.coins, s.coins, r.check]));
+    want(eq(three.result, r), 'the boot after it changed something');
+    for (const e of two.errors.concat(three.errors)) fails.push(e);
+  }
+  for (const e of one.errors) fails.push(e);
+  console.log(`${fails.length ? 'FAIL' : 'PASS'} rollback (what 2.2 sold on a 2.3 save is kept: ${CASES.length} cases)${fails.length ? '\n  ' + fails.join('\n  ') : ''}`);
+  return fails.length ? 1 : 0;
+}
 // shapes (release fix, review F1): numbers a hand-edited 2.1 save holds as strings, and a huge gem count. 2.1 used "23456"
 // coins and "140" gems as numbers; the migration counts them (it zeroed the coins and dropped the gems), grandfathers
 // runs: "35", and clamps the credit to 1e12 (gems: 2e306 made the coins Infinity, stored as null). Boot 2 changes nothing.
@@ -600,6 +628,7 @@ if (require.main === module) (async () => {
   if (!only || only.includes('actionsB')) bad += await actionsB(browser);
   if (!only || only.includes('fail')) bad += await failInjection(browser);
   if (!only || only.includes('downgrade')) bad += await downgrade(browser);
+  if (!only || only.includes('rollback')) bad += await rollback(browser);
   if (!only || only.includes('shapes')) bad += await shapes(browser);
   if (!only || only.includes('fail4')) bad += await fail4(browser);
   if (!only || only.includes('consent')) bad += await consentShapes(browser);

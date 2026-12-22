@@ -2708,7 +2708,7 @@ function renderMeta() {
     const can = save.coins >= metaCost(d);
     const el = document.createElement('div'); el.className='shop-item';
     el.innerHTML = `<div class="ic">${ico(d.icon,26)}</div>
-      <div class="info"><h4>${d.name} <span class="lvltag">Lv ${lvl}</span></h4><p>${d.desc}</p></div>
+      <div class="info"><h4>${d.name} <span class="lvltag">Lv ${+lvl || 0}</span></h4><p>${d.desc}</p></div>
       <button ${can?'':'disabled'}>${ico('coin',14)} ${fmt(costN)}${n>1?` <span class="cost">×${n}</span>`:''}</button>`;
     el.querySelector('button').onclick = () => buyMetaLevels(d, isMax ? affordableMeta(d) : metaBuyQty);
     list.appendChild(el);
@@ -2997,7 +2997,7 @@ function renderStats(mode='base') {
     for (const d of META_DEFS)  if (m[d.key] > 0) comps.push([d.icon, d.name, 'Lv '+m[d.key], 'meta']);
     if ((p.speedPlus | 0) > 0) comps.push(['fastforward', 'Fast Forward', (p.speedPlus | 0) >= 2 ? '1.33× + 1.67×' : '1.33×', 'p2w']);   // Phase 3.5 (P2W_DEFS is gone)
     if (p.coinDoubler) comps.push(['coin', '×2 Coins, forever', 'OWNED', 'p2w']);
-    for (const k in r) if (r[k] > 0) { const [ic,nm] = RELIC_META[k]; comps.push([ic, 'Relic · '+nm, '+'+r[k], 'relic']); }
+    for (const k in r) if (r[k] > 0 && RELIC_META[k]) { const [ic,nm] = RELIC_META[k]; comps.push([ic, 'Relic · '+nm, '+'+r[k], 'relic']); }
   }
   $('compSection').textContent = live ? 'Equipped Weapons' : 'Active Components';
 
@@ -3013,10 +3013,10 @@ function renderStats(mode='base') {
   const recGrid = $('recordGrid');
   if (recGrid) {
     const recs = [
-      ['fastforward','Best Wave',   L.bestWave||0],
+      ['fastforward','Best Wave',   +L.bestWave||0],
       ['clock','Best Survival',     mmss(L.bestTime||0)],
-      ['power','Best Level',        L.bestLevel||1],
-      ['gun','Most Weapons',        L.bestWeapons||1],
+      ['power','Best Level',        +L.bestLevel||1],
+      ['gun','Most Weapons',        +L.bestWeapons||1],
       ['skull','Total Kills',       fmt(L.kills||0)],
       ['boss','Bosses Slain',       fmt(L.bosses||0)],
       ['coin','Lifetime Coins',     fmt(L.coins||0)],
@@ -3038,7 +3038,7 @@ function renderStats(mode='base') {
       ? rows.map(r => {
           const tag = r.premium ? `<span class="tag bl-prem">PREMIUM</span>` : `<span class="tag bl-clean">CLEAN</span>`;
           const skip = (r.skipped ? ` <span class="tag bl-skip">SKIP</span>` : '') + expLogTag(r);
-          return `<div class="comp-row c-${r.premium?'p2w':'weapon'}"><span class="nm">Wave ${r.wave} · ${mmss(r.time||0)} · ${fmt(r.kills||0)} kills</span>${tag}${skip}</div>`;
+          return `<div class="comp-row c-${r.premium?'p2w':'weapon'}"><span class="nm">Wave ${+r.wave||0} · ${mmss(r.time||0)} · ${fmt(r.kills||0)} kills</span>${tag}${skip}</div>`;
         }).join('')
       : `<p class="empty-hint">No runs logged yet — finish a run and it'll appear here, tagged CLEAN (crate relics off, no paid boosts) or premium.</p>`;
   }
@@ -3198,13 +3198,13 @@ const commas = (v) => String(Math.round(v) || 0).replace(/\B(?=(\d{3})+(?!\d))/g
 function showStoreNotice() {
   const n = save.storeNotice; if (!n || typeof n !== 'object') return;
   const t = $('gachaTitle'), items = $('gachaItems'); if (!t || !items) return;
-  const lines = Array.isArray(n.lines) ? n.lines : [], kept = Array.isArray(n.kept) ? n.kept : [];
+  const lines = (Array.isArray(n.lines) ? n.lines : []).filter(l => l && typeof l === 'object'), kept = Array.isArray(n.kept) ? n.kept : [];
   t.innerHTML = ico('store',24) + ' Store update';
   items.innerHTML = `<div class="store-notice">
     <p>NOVA no longer sells combat power, and real time (1x) is now free for everyone. What you spent on items that were retired or became free is back in your wallet at full price, in coins:</p>
-    ${lines.length ? `<ul>${lines.map(l => `<li><span>${l.label}</span><b>+${commas((l.gems|0) * P35_R)} ${ico('coin',13)}</b></li>`).join('')}</ul>
+    ${lines.length ? `<ul>${lines.map(l => `<li><span>${p3Esc(l.label)}</span><b>+${commas((l.gems|0) * P35_R)} ${ico('coin',13)}</b></li>`).join('')}</ul>
     <p class="sn-total">Total refunded: <b>+${commas((n.refund|0) * P35_R)} ${ico('coin',14)}</b></p>` : ''}
-    ${kept.map(k => `<p class="sn-kept">${ico('fastforward',13)} ${k}</p>`).join('')}
+    ${kept.map(k => `<p class="sn-kept">${ico('fastforward',13)} ${p3Esc(k)}</p>`).join('')}
     <p class="sn-foot">Relics you already own are kept. Crates now open with Crate Keys earned in play (bosses, login day 7, quests).</p>
   </div>`;
   const again = $('gachaAgain'); if (again) again.classList.add('hidden');
@@ -3314,8 +3314,8 @@ function genDailyChallenges(dateStr, src) {
   }));
 }
 function ensureDaily() {
-  const today = todayStr();
-  if (save.daily.date !== today) {
+  const today = todayStr(), set = save.daily.chals;
+  if (save.daily.date !== today || !Array.isArray(set) || set.some(c => !c || typeof c !== 'object')) {   // a new day, or a damaged set
     save.daily.date = today; save.daily.v = 2;
     save.daily.chals = genDailyChallenges(today);
     persist();
@@ -3342,7 +3342,7 @@ function runValue(stat) {
   }
   return 0;
 }
-const challengeName  = (c) => `${c.verb} ${fmt(c.target)}${c.unit?' '+c.unit:''} in a run${c.note?' ('+c.note+')':''}`;
+const challengeName  = (c) => p3Esc(`${c.verb} ${fmt(c.target)}${c.unit?' '+c.unit:''} in a run${c.note?' ('+c.note+')':''}`);   // HTML-safe: the set is stored in the save
 const challengeEffProg = (c) => Math.max(c.prog, runValue(c.stat));
 const totalQuestsClaimed = () => Object.values(save.quests).reduce((a,b)=>a+b,0);
 const questProgressVal = (f) => save.questProg[f.id] || 0;
@@ -7407,7 +7407,7 @@ function p4OwnOf(E) {                              // derive (4.1.4): what the c
 function p4EntDerive(s) { s = s || save; s.ent.own = p4OwnOf(s.ent); return s.ent.own; }
 function p4Mirrors(s) {                            // the 2.2 readers stay unchanged: save.adFree, save.supporter, p2w.coinDoubler / speedPlus
   s = s || save;
-  const o = s.ent.own, p = s.p2w = s.p2w && typeof s.p2w === 'object' ? s.p2w : {};
+  const o = s.ent.own, p = s.p2w = s.p2w && typeof s.p2w === 'object' && !Array.isArray(s.p2w) ? s.p2w : {};
   s.adFree = o.adFree; s.supporter = o.supporter; p.coinDoubler = o.x2 ? 1 : 0;
   p.speedPlus = Math.max(s.ent.ffBase | 0, o.ff ? 2 : 0);
   if (typeof s.speedSel === 'number' && s.speedSel > 2 + p.speedPlus) s.speedSel = 2 + p.speedPlus;   // the speed in use clamps to what is owned
@@ -7418,6 +7418,16 @@ function p4EntAdd(tx, how, prov) {                 // → true when the entry is
   E.tx[tx.id] = { sku: tx.sku, ts: p4Num(tx.ts) || Date.now(), how: P4_HOW.indexOf(how) >= 0 ? how : 'b',
     prov: prov || (/^gf-/.test(tx.id) ? 'gf' : String(p4Bill().id || 'sim').slice(0, 16)), st: 'ok', rts: 0 };
   return true;
+}
+function p4Adopt() {                               // boot: 2.2 ran on this save after 2.3 (a rollback). It sells into its own fields, which 2.3
+  const E = save.ent, o = E.own, p = p35Obj(save.p2w), gf = [];   // only writes from the ledger: whatever they hold beyond it was sold there
+  const add = (id, sku) => { if (!E.tx[id]) E.tx[id] = { sku, ts: Date.now(), how: 'g', prov: 'gf', st: 'ok', rts: 0 }; gf.push({ id, sku }); };
+  if (save.supporter && !o.supporter) { add('gf-supporter', 'nova.supporter'); add('gf-adfree', 'nova.adfree'); }
+  else if (save.adFree && !o.adFree) add('gf-adfree', 'nova.adfree');
+  if (p.coinDoubler && !o.x2) add('gf-x2', 'nova.x2coins');
+  const sp = p35Int(p.speedPlus, 0, 2);
+  if (sp > Math.max(E.ffBase | 0, o.ff ? 2 : 0)) E.ffBase = sp;   // a coin tier, or the pack
+  if (gf.length) { try { p4SimSeed(gf); } catch (_) {} }
 }
 let P4_VOLATILE = null;                            // this boot's 2.3 migration failed: the ledger in memory only (retried next boot)
 function p4Ok() { return save.p4v === 1 && !!save.ent && typeof save.ent === 'object' && !!save.ent.tx; }
@@ -7540,6 +7550,7 @@ function p4OnUpdate(u) {                           // P4Billing.onUpdate (4.1.1)
 // ---- 4.1.6 Restore: Store row and Settings → Data & privacy. Restore only adds: a store that no longer lists a purchase
 // takes nothing away (only 'revoked' does). A transferred entry (how 'x') the store returns becomes 'r' (it counts for real).
 let P4_RESTORING = false;
+function p4Active(tx) { return p4Counted(save.ent.tx[tx.id]) && (tx.sku !== 'nova.supporter.upgrade' || !!save.ent.own.supporter); }   // the upgrade alone gives nothing
 function p4RestoreUI() {                           // every "Restore purchases ›" button: ··· while the store answers
   document.querySelectorAll('[data-p4restore]').forEach(b => { b.disabled = P4_RESTORING; b.textContent = P4_RESTORING ? '···' : 'Restore purchases ›'; });
 }
@@ -7562,14 +7573,16 @@ function p4Restore() {                             // → Promise<{ ok, why?, n?
       const have = save.ent.tx[t.id], tx = { id: t.id, sku: it.sku, ts: p4Num(t.ts) || Date.now() };
       if (have && have.sku === it.sku && have.how === 'x') have.how = 'r';   // the store confirms a transferred purchase (4.1.8)
       else if (!have) p4EntAdd(tx, 'r');
-      got.push(tx); const nm = p4Name(it.sku); if (names.indexOf(nm) < 0) names.push(nm);
+      got.push(tx);
     }
     p4EntDerive(); p4Mirrors(); p4Apply(prev); persist();
+    const on = got.filter(p4Active);               // a store that still lists a refunded purchase restores nothing: it is not named
+    for (const tx of on) { const nm = p4Name(tx.sku); if (names.indexOf(nm) < 0) names.push(nm); }
     for (const tx of got) p4Finish(tx);            // acknowledged only once persisted (a redelivered purchase too)
     toast(names.length ? P4_TXT.restored(names) : P4_TXT.restoreNone, 2400);
     p4StoreRedraw();
-    if (typeof p4Track === 'function') p4Track('store_restore', { result: names.length ? 'ok' : 'none', n: got.length });   // 4.2.2 (Part A3)
-    return { ok: true, n: got.length, names };
+    if (typeof p4Track === 'function') p4Track('store_restore', { result: names.length ? 'ok' : 'none', n: on.length });   // 4.2.2 (Part A3)
+    return { ok: true, n: on.length, names };
   });
 }
 
@@ -7612,14 +7625,19 @@ function p4RvkDone() {                             // OK, Escape or back: this r
 
 // ---- 4.1.7 the revive (#adReviveBtn → p4Revive): Ad-Free / Supporter revive at once; otherwise the revive ad. The cap is used
 // only by a revive; a closed or missing ad leaves the button. The run stays on the game-over screen throughout.
-let P4_REVIVE_BUSY = false;
+let P4_REVIVE_BUSY = false, P4_RUN_N = 0;         // an ad is being asked for; runs started this session (an answer counts for its own run only)
+function p4AdReset() {                             // a new run: an ad that never answered no longer blocks the revive or mutes the game
+  P4_RUN_N++; P4_REVIVE_BUSY = false; P4_ADS.clear();
+  const b = $('adReviveBtn'); if (b) b.disabled = false;
+}
 function p4Revive() {
   if (P4_REVIVE_BUSY || G.state !== 'gameover' || G.adRevived || adRevivesLeft() <= 0) return false;
   const revive = () => { G.adRevived = true; doRevive(true); toast(ico('ad', 15) + ' Free revive!', 1500); };
   if (p4Own().adFree) { revive(); return true; }
   P4_REVIVE_BUSY = true;
-  const b = $('adReviveBtn'); if (b) b.disabled = true;
+  const b = $('adReviveBtn'), run = P4_RUN_N; if (b) b.disabled = true;
   p4AdShow('revive').then(r => {
+    if (run !== P4_RUN_N) return;                  // answered after the next run began: nothing to revive
     P4_REVIVE_BUSY = false; if (b) b.disabled = false;
     if (G.state !== 'gameover' || G.adRevived) return;
     if (r.rewarded) revive();
@@ -7633,13 +7651,13 @@ function p4Revive() {
 })();
 
 // ---- 4.1.7 the rewarded ad: one placement, the revive
-let P4_AD_N = 0;                                   // ads on screen (audioTick mutes the game meanwhile)
-function p4AdMuted() { return P4_AD_N > 0; }
+const P4_ADS = new Set();                          // ads on screen: audioTick mutes the game meanwhile, on the game-over screen only
+function p4AdMuted() { return P4_ADS.size > 0 && G.state === 'gameover'; }
 function p4AdShow(placement) {                     // → Promise<{ rewarded:true } | { rewarded:false, why }>, never rejects
   if (P4_AD_PLACEMENTS.indexOf(placement) < 0) return Promise.resolve({ rewarded: false, why: 'unavailable' });   // the provider is not asked
-  P4_AD_N++;
+  const ad = {}; P4_ADS.add(ad);
   return p4Call(p4AdsP(), 'show', [placement], { rewarded: false, why: 'error' }).then(r => {
-    P4_AD_N = Math.max(0, P4_AD_N - 1);
+    P4_ADS.delete(ad);
     const out = r.rewarded === true ? { rewarded: true } : { rewarded: false, why: ['unavailable', 'closed', 'error'].indexOf(r.why) >= 0 ? r.why : 'error' };
     if (typeof p4Track === 'function') p4Track('ad_show', { placement, result: out.rewarded ? 'rewarded' : out.why });   // 4.2.2 (Part A3)
     return out;
@@ -7701,7 +7719,7 @@ function p4Norm() {                                // boot, after p35Norm (5)
   save.p4 = p4Shape(save.p4); save.ent = p4EntShape(save.ent);
   save.consent = p4ConsentShape(save.consent); p4ConsentSync();   // 4.2.1: a new provider resets an answer given for another
   if (!p4SidOk(save.sid)) save.sid = p4NewSid();
-  p4EntDerive(); p4Mirrors();
+  p4Adopt(); p4EntDerive(); p4Mirrors();
   if (save.ent.own.supporter) p35GrantSupporterPaints();   // idempotent: a restored pack, a ship added later (4.1.3)
   else if (prev && prev.supporter) p4DropStarlight();      // the pack stopped counting here since the last session
   persist();
@@ -7854,9 +7872,24 @@ function p4xVer(a, b) {                            // compares '2.3' and '2.10' 
   for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0 ? 1 : -1; }
   return 0;
 }
+const P4X_DEPTH = 40, P4X_BADKEYS = ['__proto__', 'constructor', 'prototype'];
+function p4xClean(root) {                          // a code can come from anyone: no text or key in it may turn into markup (< > ") or
+  const todo = [root], deep = [0];                 // reach a prototype. Real saves hold none of these (tools/bot/xfer.js, chars); a list
+  while (todo.length) {                            // instead of recursion: a code cannot overflow the stack
+    const v = todo.pop(), d = deep.pop();
+    if (typeof v === 'string') { if (/[<>"]/.test(v)) return false; continue; }
+    if (!v || typeof v !== 'object') continue;
+    if (d > P4X_DEPTH) return false;
+    for (const k of Object.keys(v)) {
+      if (/[<>"]/.test(k) || P4X_BADKEYS.indexOf(k) >= 0) return false;
+      todo.push(v[k]); deep.push(d + 1);
+    }
+  }
+  return true;
+}
 function p4xDecode(code) {                         // NOVA.p4.xferDecode → { ok:true, payload } | { ok:false, err:'E1'…'E5', text }; never writes
   const fail = (e, gv) => ({ ok: false, err: e, text: e === 'E3' ? P4X_ERR.E3(gv) : P4X_ERR[e] });
-  const c = String(code == null ? '' : code).replace(/\s+/g, '');   // chat apps and text fields wrap long codes
+  const c = String(code == null ? '' : code).replace(/[\s\u00ad\u200b-\u200f\u2060]+/g, '');   // chat apps wrap long codes, some with invisible characters
   if (c.slice(0, P4X_PREFIX.length + 1) !== P4X_PREFIX + '.') return fail('E1');
   if (c.length > P4X_MAX_CHARS) return fail('E5');
   const f = c.split('.');
@@ -7871,6 +7904,7 @@ function p4xDecode(code) {                         // NOVA.p4.xferDecode → { o
   if (!P || typeof P !== 'object' || P.k !== 'nova-xfer' || typeof P.v !== 'number' || !P.save || typeof P.save !== 'object' || Array.isArray(P.save)) return fail('E5');
   if (typeof P.gv !== 'string' || !/^\d{1,4}(\.\d{1,4}){0,3}$/.test(P.gv)) return fail('E5');
   if (P.v > 1 || p4xVer(P.gv, GAME_VERSION) > 0) return fail('E3', P.gv);
+  if (!p4xClean(P.save) || !p4xClean(P.runs)) return fail('E5');
   return { ok: true, payload: P };
 }
 
@@ -7935,6 +7969,7 @@ function p4xBuild(P, at) {                         // step 3: the code's save + 
   const mine = p4EntShape(cur.ent), code = p4EntShape(N.ent), tx = Object.assign({}, mine.tx);
   for (const id in code.tx) if (!tx[id]) tx[id] = Object.assign({}, code.tx[id], { how: 'x' });
   N.ent = { v: 1, tx, own: code.own, ffBase: N.p4v === 1 ? code.ffBase : 0 };   // a pre-2.3 save: its 2.3 migration sets ffBase
+  if (N.p4v === 1) p4Mirrors(N);                   // the 2.2 fields say what the code's ledger says: p4Adopt finds nothing in a code
   return N;
 }
 function p4xImport(code, opt) {                    // NOVA.p4.xferImport; the sheet's Check code ({ dry:true }) and Replace my progress
@@ -7961,9 +7996,24 @@ function p4xImport(code, opt) {                    // NOVA.p4.xferImport; the sh
   if (opt.reload !== false) setTimeout(() => location.reload(), 60);   // 6. (reload:false is a test handle: the harness boots the storage itself)
   return { ok: true, summary: sum };
 }
-function p4xUndo(opt) {                            // 7. Undo last import: the bundle goes back (it is kept until the next import), then a reload
+function p4xUndoBundle(B) {                        // what Undo writes: the device's progress as it was. What is not progress stays as it is now: the
+  try {                                            // device-local keys (settings, consent) and the store account's purchases, restores and
+    const s = JSON.parse(B.save), eq = (a, b) => JSON.stringify(a) === JSON.stringify(b); let ch = false;   // refunds since the import
+    for (const k of P4X_LOCAL) if (save[k] !== undefined && !eq(s[k], save[k])) { s[k] = save[k]; ch = true; }
+    if (p4Ok() && s.p4v === 1 && s.ent && s.ent.tx) {
+      for (const id in save.ent.tx) {              // the code's own entries (how 'x') go with the import
+        const t = save.ent.tx[id], had = s.ent.tx[id];
+        if (had ? !eq(had, t) : t.how !== 'x') { s.ent.tx[id] = t; ch = true; }
+      }
+      const q = save.p4.dev.rvk, d = s.p4 && s.p4.dev;   // refund notices not seen yet
+      if (d && !eq(d.rvk, q)) { d.rvk = q; ch = true; }
+    }
+    return ch ? Object.assign({}, B, { save: JSON.stringify(s) }) : B;   // nothing changed: the raw text, byte for byte
+  } catch (_) { return B; }
+}
+function p4xUndo(opt) {                            // 7. Undo last import: the bundle goes back, then a reload; the boot that shows it drops the bundle
   const B = p4xBundle(); if (!B) return { ok: false, err: 'none' };
-  if (!p4xPutBack(p4ConsentKeep(B))) return p4xFail('E6');
+  if (!p4xPutBack(p4xUndoBundle(B))) return p4xFail('E6');
   p4xSetState({ st: 'undone', at: B.at });
   p4xHeld.on = true;
   if (!opt || opt.reload !== false) setTimeout(() => location.reload(), 60);
@@ -7971,14 +8021,16 @@ function p4xUndo(opt) {                            // 7. Undo last import: the b
 }
 function p4xBootStep() {                           // p4BootDone: the transfer state after a boot that finished
   const S = p4xState(); if (!S) return;
+  const drop = () => { try { localStorage.removeItem(P4X_BUNDLE_KEY); } catch (_) {} };   // it is on the device now: a second Undo would only lose progress
   const tr = (op, result) => { if (typeof p4Track === 'function') p4Track('xfer', { op, result }); };   // 4.2.2 (Part A3)
   if (S.st === 'applying') {
     if (P4_FAIL === 'boot') return;                // test hook (6): this boot "crashed" before it finished; the next boot counts it
     p4xSetState({ st: 'ok', at: S.at, gv: S.gv });
     toast(P4X_TXT.done, 2600, true); tr('import', 'ok');
-  } else if (S.st === 'failed') { p4xSetState({ st: 'idle' }); toast(P4X_ERR.E8, 4200, true); tr('import', 'failed'); }
-  else if (S.st === 'undone') { p4xSetState({ st: 'idle' }); toast(P4X_TXT.undone, 2400, true); tr('undo', 'ok'); }
+  } else if (S.st === 'failed') { p4xSetState({ st: 'idle' }); drop(); toast(P4X_ERR.E8, 4200, true); tr('import', 'failed'); }
+  else if (S.st === 'undone') { p4xSetState({ st: 'idle' }); drop(); toast(P4X_TXT.undone, 2400, true); tr('undo', 'ok'); }
 }
+function p4xNative() { return !!(window.Capacitor && (typeof window.Capacitor.isNativePlatform !== 'function' || window.Capacitor.isNativePlatform())); }   // the Android app
 function p4xExport(how) {                          // Copy code / Save as file (4.1.8): the clipboard with exportRunLog's textarea fallback, or a .txt
   let code = '';
   try { code = p4xEncode(!!($('p4xRuns') && $('p4xRuns').checked)); } catch (_) { toast(P4X_TXT.encFail, 1800); return null; }
@@ -7991,8 +8043,7 @@ function p4xExport(how) {                          // Copy code / Save as file (
     toast(P4X_TXT.select, 2200); tr('shown');
   };
   if (how === 'file') {
-    const native = !!(window.Capacitor && (typeof window.Capacitor.isNativePlatform !== 'function' || window.Capacitor.isNativePlatform()));
-    if (!native && typeof Blob === 'function' && window.URL && URL.createObjectURL) {
+    if (!p4xNative() && typeof Blob === 'function' && window.URL && URL.createObjectURL) {
       try {
         const name = 'nova-transfer-' + todayStr() + '.txt', url = URL.createObjectURL(new Blob([code], { type: 'text/plain' }));
         const a = document.createElement('a'); a.href = url; a.download = name; a.style.display = 'none';
@@ -8013,16 +8064,32 @@ function p4xReset() {
   for (const id of ['p4xIn', 'p4xSum', 'p4xErr', 'p4xUndoBox', 'p4xOut', 'p4xOlder']) p4xPanel(id, false);
   const c = $('p4xCode'); if (c) c.value = ''; const g = $('p4xGo'); if (g) g.disabled = false;
   p4xPanel('p4xUndo', !!p4xBundle());              // shown while the bundle exists
+  p4xPanel('p4xFile', !p4xNative());               // the app's WebView drops downloads: Copy code is the way out there
 }
+function p4xSee(id) { const e = $(id); if (e) { try { e.scrollIntoView({ block: 'nearest' }); } catch (_) {} } }   // small screens: the answer is below the fold
 function p4xOpen() { p4xReset(); p4RestoreUI(); p4AnRender(); show('p4Data'); }
-function p4xErrUI(r) { const e = $('p4xErr'); if (e) e.textContent = r.text || P4X_ERR.E5; p4xPanel('p4xErr', true); p4xPanel('p4xSum', false); }
+function p4xErrUI(r) { const e = $('p4xErr'); if (e) e.textContent = r.text || P4X_ERR.E5; p4xPanel('p4xErr', true); p4xPanel('p4xSum', false); p4xSee('p4xErr'); }
 function p4xCheckUI() {
   const r = p4xImport($('p4xCode').value, { dry: true });
   if (!r.ok) { p4xErrUI(r); if (typeof p4Track === 'function') p4Track('xfer', { op: 'import', result: String(r.err || 'error').toLowerCase() }); return r; }
-  $('p4xSumHead').textContent = r.summary.head; $('p4xSumLine').textContent = r.summary.line;
-  p4xPanel('p4xOlder', r.summary.older); p4xPanel('p4xErr', false); p4xPanel('p4xSum', true);
+  $('p4xSumHead').textContent = r.summary.head;
+  $('p4xSumLine').innerHTML = r.summary.line.split(' · ').map(x => '<span>' + p3Esc(x) + '</span>').join(' · ');   // a line breaks between two items only
+  p4xPanel('p4xOlder', r.summary.older); p4xPanel('p4xRunEnds', G.state !== 'menu'); p4xPanel('p4xErr', false); p4xPanel('p4xSum', true);
   const g = $('p4xGo'); if (g) g.disabled = false;
+  p4xSee('p4xSum');
   return r;
+}
+function p4xPickFile(input) {                      // Open a file: a code that Save as file wrote, read into the box and checked
+  const f = input && input.files && input.files[0]; if (!f) return;
+  const fail = () => p4xErrUI(p4xFail('E5'));
+  p4xPanel('p4xUndoBox', false); p4xPanel('p4xIn', true); p4xPanel('p4xSum', false); $('p4xCode').value = '';
+  try {
+    if (f.size > P4X_MAX_CHARS * 2) throw new Error('too long for a code');
+    const rd = new FileReader();
+    rd.onload = () => { $('p4xCode').value = String(rd.result || '').trim(); p4xCheckUI(); };
+    rd.onerror = fail; rd.readAsText(f);
+  } catch (_) { fail(); }
+  input.value = '';                                // the same file can be chosen again
 }
 function p4xGoUI() {
   const g = $('p4xGo'); if (g) g.disabled = true;
@@ -8035,12 +8102,15 @@ function p4xGoUI() {
   on('setData', p4xOpen);
   on('p4xCopy', () => p4xExport('copy')); on('p4xFile', () => p4xExport('file'));
   on('p4xPaste', () => { p4xPanel('p4xUndoBox', false); p4xPanel('p4xIn', true); const c = $('p4xCode'); if (c) { try { c.focus(); } catch (_) {} } });
+  on('p4xOpenFile', () => { const i = $('p4xPick'); if (i) i.click(); });
+  const pick = $('p4xPick'); if (pick) pick.addEventListener('change', () => p4xPickFile(pick));
   on('p4xCheck', p4xCheckUI); on('p4xGo', p4xGoUI);
   const ta = $('p4xCode'); if (ta) ta.addEventListener('input', () => { p4xPanel('p4xSum', false); p4xPanel('p4xErr', false); });   // a summary is for the code it checked
   on('p4xCancel', () => { p4xPanel('p4xSum', false); p4xPanel('p4xErr', false); });
   on('p4xUndo', () => {
     const B = p4xBundle(); if (!B) { p4xPanel('p4xUndo', false); return; }
-    $('p4xUndoAsk').textContent = P4X_TXT.undoAsk(p4xDate(B.at)); p4xPanel('p4xIn', false); p4xPanel('p4xUndoBox', true);
+    $('p4xUndoAsk').textContent = P4X_TXT.undoAsk(p4xDate(B.at)) + (G.state !== 'menu' ? ' ' + $('p4xRunEnds').textContent : ''); p4xPanel('p4xIn', false); p4xPanel('p4xUndoBox', true);
+    p4xSee('p4xUndoBox');
   });
   on('p4xUndoNo', () => p4xPanel('p4xUndoBox', false));
   on('p4xUndoGo', () => { const r = p4xUndo(); if (!r.ok && r.text) toast(r.text, 2400); });
@@ -8108,13 +8178,6 @@ function p4ConsentSet(on) {                        // the player's answer: the p
   if (!on) { P4_AN.q.length = 0; P4_AN.perf = null; }   // what was waiting is never sent
   persist();
 }
-function p4ConsentKeep(B) {                        // Undo last import: the progress goes back, the consent stays as it is now
-  try {
-    const s = JSON.parse(B.save), c = JSON.stringify(save.consent);
-    if (c === undefined || JSON.stringify(s.consent) === c) return B;
-    s.consent = JSON.parse(c); return Object.assign({}, B, { save: JSON.stringify(s) });
-  } catch (_) { return B; }
-}
 function p4AnOn() { const p = p4AnProv(), c = save.consent; return p !== null && !!c && c.an === 'granted' && c.prov === p; }
 
 // 4.2.2 the validator, 4.2.3 the queue
@@ -8157,6 +8220,7 @@ function p4AnFlush() {                             // the queue → the sink: at
 
 // 4.2.2 the run's events: run_start from startRun, the rest from the run-log record at the run's end
 function p4OnRunStart(sw) {                        // startRun's last line
+  p4AdReset();
   if (P4_ASK_ON) p4AskDone(null);                  // the prompt is never up during a run
   P4_AN.perf = null;
   p4Track('run_start', { ship: save.ship || 'vanguard', rung: G.rung | 0, mut: G.mut || 'none', sw, wk: G.p4Lend ? 1 : 0,

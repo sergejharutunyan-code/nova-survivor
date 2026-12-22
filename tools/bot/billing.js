@@ -3,8 +3,8 @@
 // on its own localStorage: every simulated outcome of 4.1.2 for each SKU (ok, cancelled, pending → granted 5 s later,
 // unavailable, error), the flows (the upgrade path and its pause after an Ad-Free refund, a page killed between persist and
 // finish, a purchase the game never saved, a pending purchase across a restart, Restore's other answers and the 2.3 gate, a
-// provider loaded before game.js), Restore on a cleared save with the same simulated account, refunds of each SKU and of the
-// grandfathered entries, and the revive ad (the only placement). Asserts the ledger (NOVA.p4.ent), the 2.2 mirrors, the
+// provider loaded before game.js, a store that still lists a refunded purchase), Restore on a cleared save with the same simulated
+// account, refunds of each SKU and of the grandfathered entries, and the revive ad (the only placement; also one that never answers). Asserts the ledger (NOVA.p4.ent), the 2.2 mirrors, the
 // simulated store account and the exact toast and notice texts. Fails on any console / page error and on any network request.
 //   node tools/bot/billing.js [--root DIR] [--file index.html] [--only outcomes,flows,restore,revoke,ads]
 // --file nova-survivor.html runs the pages on the single-file build (the release check over file://).
@@ -305,6 +305,23 @@ async function flowRestoreAnswers(browser) {      // Restore with nothing owned,
   await finish(Q, fails, 'gate');
   return fails;
 }
+async function flowRestoreRefunded(browser) {     // 2.3 release fix: a store that still lists a refunded purchase restores nothing, and Restore names nothing
+  const fails = [], f = (m) => fails.push('refunded, still listed: ' + m);
+  const P = await open(browser, {});
+  await P.page.evaluate(() => NOVA.p4.buy('nova.adfree')); await P.page.evaluate(() => NOVA.p4.buy('nova.supporter.upgrade')); await P.page.evaluate(() => NOVA.p4.buy('nova.ffpack'));
+  await P.page.waitForTimeout(300);
+  const id = txOf((await st(P)).E, 'nova.adfree')[0];
+  await P.page.evaluate(() => NOVA.p4.simRevoke('nova.adfree')); await P.page.waitForTimeout(200);
+  await P.page.evaluate((id) => { const A = NOVA.p4.simAccount(); A.owned['nova.adfree'] = id; localStorage.setItem('nova_simstore_v1', JSON.stringify(A)); window.__T.length = 0; }, id);   // a stale store cache
+  const r = await P.page.evaluate(() => NOVA.p4.restore()), a = await st(P);
+  if (!r.ok || r.n !== 1 || !eq(a.T, [TXT.restored(['Fast Forward Pack'])])) f('with the pack ' + JSON.stringify([r, a.T]));   // the upgrade alone gives nothing: not named
+  if (a.E.tx[id].st !== 'revoked' || !eq(a.own, { adFree: 0, supporter: 0, ff: 1, x2: 0 }) || !a.check.ok) f('ledger ' + JSON.stringify([a.E.tx[id], a.own, a.check]));
+  await P.page.evaluate(() => NOVA.p4.simRevoke('nova.ffpack')); await P.page.waitForTimeout(200); await clearT(P);
+  const r2 = await P.page.evaluate(() => NOVA.p4.restore()), b = await st(P);
+  if (!r2.ok || r2.n !== 0 || !eq(b.T, [TXT.none])) f('nothing left ' + JSON.stringify([r2, b.T]));
+  await finish(P, fails, 'refunded');
+  return fails;
+}
 const STUB = `window.P4Billing = { id: 'stub',
   init() { return Promise.resolve({ ok: true }); },
   prices(s) { return Promise.resolve({ ok: true, list: { 'nova.adfree': { label: '€4,49', micros: 4490000, cur: 'EUR' } } }); },
@@ -527,6 +544,33 @@ async function ads(browser, who) {
   return fails;
 }
 
+async function adHang(browser) {                   // 2.3 release fix: an ad that never answers costs that run's revive, nothing more
+  const fails = [], f = (m) => fails.push('an ad that never answers: ' + m);
+  const P = await open(browser, { [KEY]: X2 });    // not a first run: its Salvage toast would cover the revive's
+  await P.page.evaluate(() => { window.__late = []; window.__show = window.P4Ads.show; window.P4Ads.show = () => new Promise(res => window.__late.push(res)); });
+  const over = async () => { await P.page.click('#playBtn'); await P.page.waitForTimeout(500); const m = (await st(P)).muted;
+    await P.page.evaluate(() => { NOVA.G.player.invuln = 1e9; document.getElementById('quitBtn').click(); }); await P.page.waitForTimeout(300); await clearT(P); return m; };
+  const dis = () => P.page.evaluate(() => document.getElementById('adReviveBtn').disabled);
+  await over(); await P.page.click('#adReviveBtn'); await P.page.waitForTimeout(300);
+  let a = await st(P);
+  if (!a.muted || !(await dis())) f('while it is on: muted / the button waits ' + JSON.stringify([a.muted, await dis()]));
+  await P.page.click('#claimBtn'); await P.page.waitForTimeout(400);
+  a = await st(P);
+  if (a.state !== 'menu' || a.muted) f('the menu stays muted ' + JSON.stringify([a.state, a.muted]));
+  await closeOverlays(P.page);
+  if (await over()) f('the next run is muted');
+  a = await st(P);
+  if (a.state !== 'gameover' || !a.reviveBtn || (await dis()) || a.muted) f('the next run has no revive ' + JSON.stringify([a.state, a.reviveBtn, await dis(), a.muted]));
+  await P.page.evaluate(() => window.__late[0]({ rewarded: true })); await P.page.waitForTimeout(300);   // the first ad answers now: it was for another run
+  a = await st(P);
+  if (a.state !== 'gameover' || a.adRevived || a.T.length) f('a late answer revived another run ' + JSON.stringify([a.state, a.adRevived, a.T]));
+  await P.page.click('#adReviveBtn'); await P.page.waitForTimeout(200); await P.page.evaluate(() => window.__late[1]({ rewarded: true })); await P.page.waitForTimeout(400);
+  a = await st(P);
+  if (a.state !== 'play' || !a.adRevived || a.muted || !eq(a.T, [TXT.revive])) f('the next ad ' + JSON.stringify([a.state, a.adRevived, a.muted, a.T]));
+  await finish(P, fails, 'hang');
+  return fails;
+}
+
 (async () => {
   const browser = await chromium.launch();
   const t0 = Date.now(); let bad = 0;
@@ -541,7 +585,8 @@ async function ads(browser, who) {
   if (run('flows')) {
     const F = [['flow: Ad-Free → upgrade = Supporter; an Ad-Free refund pauses it', flowUpgrade], ['flow: killed between persist and finish → granted once', flowKillBeforeFinish],
       ['flow: charged but never saved → the next boot grants once', flowKillBeforePersist], ['flow: pending across a restart → granted once', flowPendingRestart],
-      ['flow: Restore with nothing owned / a failing store; the 2.3 gate', flowRestoreAnswers], ['flow: a provider loaded before game.js (stub)', flowStub]];
+      ['flow: Restore with nothing owned / a failing store; the 2.3 gate', flowRestoreAnswers], ['flow: a provider loaded before game.js (stub)', flowStub],
+      ['flow: a store that still lists a refunded purchase restores nothing', flowRestoreRefunded]];
     const res = await pool(F.map(([, fn]) => () => fn(browser).catch(e => ['harness: ' + e.message])), 3);
     F.forEach(([n], i) => { bad += report(n, res[i]); });
   }
@@ -557,6 +602,7 @@ async function ads(browser, who) {
     const A = [['revive ad: closed / unavailable / error / rewarded, muted, once per run', 'free'], ['revive: Ad-Free skips the ad', 'adfree'], ['revive: Supporter (grandfathered) skips the ad', 'supporter']];
     const res = await pool(A.map(([, w]) => () => ads(browser, w).catch(e => ['harness: ' + e.message])), 3);
     A.forEach(([n], i) => { bad += report(n, res[i]); });
+    bad += report('revive ad: one that never answers, and one that answers late', await adHang(browser).catch(e => ['harness: ' + e.message]));
   }
   await browser.close();
   console.log(bad ? `billing: ${bad} check(s) failed (${Math.round((Date.now() - t0) / 1000)} s)` : `billing: all PASS (${Math.round((Date.now() - t0) / 1000)} s)`);
