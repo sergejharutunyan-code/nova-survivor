@@ -576,8 +576,9 @@ up in the tests now (`NOVA.p4.anStats()`). To switch it on for the soft launch:
    prompt and in Settings. An answer counts for that name only, so a new name asks everyone again.
 4. **Add the file** to the script list in `build-standalone.py` too.
 5. **Switch the Play Console form** to draft 2 of [docs/play-data-safety.md](docs/play-data-safety.md).
-6. **Test:** `node tools/bot/net.js` then fails by design in `static` (there is a provider now). `--only sink`
-   still checks that nothing is sent without a yes. In a test track, check that the SDK is silent until then.
+6. **Test:** `node tools/bot/net.js` now fails by design: `static` finds the provider, `tour` and `runs` see the
+   prompt. `node tools/bot/net.js --only sink` must still pass; it fails if the SDK sends anything before
+   the yes. In a test track, check the same on a real device.
 
 What the player sees: after their first run with that build, a prompt on the main menu with two equal buttons
 ("No thanks", "Share statistics"). Closed without an answer, it comes back after the next run; the third time

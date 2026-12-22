@@ -169,6 +169,20 @@ const press = (page, sel) => page.evaluate((s) => { const e = document.querySele
 const state = (page) => page.evaluate(() => NOVA.G.state);
 const until = (page, want) => page.waitForFunction((w) => w.includes(NOVA.G.state), [].concat(want), { timeout: 12000 }).then(() => true, () => false);
 const KILL = () => { for (let i = 0; i < 20 && NOVA.G.state === 'play'; i++) { const p = NOVA.G.player; p.invuln = 0; p.shield = 0; NOVA.hurtPlayer(1e9); NOVA.step(1 / 60, 6); } return NOVA.G.state; };
+async function pickCards(page) {                    // a level-up or a cache is up: the first card
+  for (let i = 0; i < 12 && ['levelup', 'cache'].includes(await state(page)); i++) { await page.evaluate(() => { const c = document.querySelector(NOVA.G.state === 'cache' ? '#cacheCards .card' : '#cards .card'); if (c) c.click(); }); await page.waitForTimeout(400); }
+}
+async function die(page) {                         // the run's death; in real time a level-up may open at any moment, and it goes first → true on the results
+  for (let i = 0; i < 8 && await state(page) !== 'gameover'; i++) { await pickCards(page); await page.evaluate(KILL); await page.waitForTimeout(50); }
+  return await state(page) === 'gameover';
+}
+async function pause(page) {                       // the same for the pause button
+  for (let i = 0; i < 8; i++) { await pickCards(page); if (await page.evaluate(() => { if (NOVA.G.state !== 'play') return false; document.getElementById('pauseBtn').click(); return NOVA.G.state === 'pause'; })) return true; await page.waitForTimeout(50); }
+  return false;
+}
+const RESEED = (seed) => {                         // bot-inpage.js's generator from its start: the menu's meteors have used up a number of values that depends on the load
+  let a = seed >>> 0; Math.random = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+};
 const STORED = () => { const a = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/"?(app_open|run_start|run_end|card_pick|cache_pick|charge_use|store_view)\b/.test(k + localStorage.getItem(k))) a.push(k); } return a; };   // keys that hold events
 // The prompt comes on a quiet menu after a run (it looks every 2 s and lets a toast go first). Who wants it and who forbids it wait equally long
 const ASK_MS = 6000, asked = (page) => page.waitForFunction(() => !document.getElementById('p4Consent').classList.contains('hidden'), null, { timeout: ASK_MS }).then(() => true, () => false);
@@ -297,7 +311,7 @@ async function tour(browser) {
   await step('the run', async () => {
     await page.click('#playBtn'); await expect('PLAY', 'play');
     await page.evaluate(() => { NOVA.G.player.invuln = 1e9; }); await wait(2500);
-    await press(page, '#pauseBtn'); await expect('pause', 'pause'); await wait(200);
+    if (!await pause(page)) f('pause: the game is in "' + await state(page) + '"'); await wait(200);
     for (const [b, id] of [['pauseBuildBtn', 'buildView'], ['pauseStatsBtn', 'stats'], ['pauseGoalsBtn', 'goals'], ['pauseSettingsBtn', 'settings']]) {
       await press(page, '#' + b); await wait(200); n += await page.evaluate(SWEEP, [id, '#setData, #runLogExport']); await closeOverlays(page);
     }
@@ -306,16 +320,15 @@ async function tour(browser) {
     await page.evaluate(() => { const p = NOVA.G.player; p.invuln = 1e9; NOVA.G.gems.push({ x: p.x, y: p.y, vx: 0, vy: 0, xp: p.xpNext * 1.2, r: 5 }); });
     await expect('level-up', 'levelup'); await wait(700);
     for (const b of ['#rerollBtn', '#lockBtn', '#cards .card', '#banishBtn', '#cards .card', '#cards .card']) { await page.evaluate((s) => { const e = document.querySelector(s); if (e && !e.disabled) e.click(); }, b); await wait(350); }
-    const picks = async () => { for (let i = 0; i < 12 && ['levelup', 'cache'].includes(await state(page)); i++) { await page.evaluate(() => { const c = document.querySelector(NOVA.G.state === 'cache' ? '#cacheCards .card' : '#cards .card'); if (c) c.click(); }); await wait(400); } };
-    await picks(); await expect('a card', 'play');
-    await page.evaluate(() => NOVA.p2.openCache('S')); await expect('a cache', 'cache'); await wait(1200); await picks(); await expect('a cache card', 'play');
+    await pickCards(page); await expect('a card', 'play');
+    await page.evaluate(() => NOVA.p2.openCache('S')); await expect('a cache', 'cache'); await wait(1200); await pickCards(page); await expect('a cache card', 'play');
     await page.evaluate(() => { const G = NOVA.G; G.player.invuln = 1e9; G.wave = 39; G.waveT = 0; NOVA.advanceWave(); for (const e of G.enemies.slice()) if (e.boss && !e.dead) NOVA.killEnemy(e); NOVA.step(1 / 60, 2); NOVA.expShowVictory(); });
     await expect('wave 40 cleared', 'victory'); await wait(900);
-    await press(page, '#vEndless'); await expect('Endless', ['cache', 'play']); await wait(1200); await picks(); await expect('the finale cache', 'play');
-    await wait(1200); await page.evaluate(KILL); await expect('a death', 'gameover'); await wait(400);
+    await press(page, '#vEndless'); await expect('Endless', ['cache', 'play']); await wait(1200); await pickCards(page); await expect('the finale cache', 'play');
+    await wait(1200); if (!await die(page)) f('a death: the game is in "' + await state(page) + '"'); await wait(400);
     await press(page, '#adReviveBtn'); await wait(500); if (!await shown(page, 'adOverlay')) f('the revive shows no ad');
-    await expect('the revive ad', ['play', 'levelup', 'cache']); await picks(); await wait(800);
-    await press(page, '#pauseBtn'); await wait(300); await press(page, '#quitBtn'); await expect('End Run', 'gameover'); await wait(400);
+    await expect('the revive ad', ['play', 'levelup', 'cache']); await pickCards(page); await wait(800);
+    if (!await pause(page)) f('pause after the revive: the game is in "' + await state(page) + '"'); await wait(300); await press(page, '#quitBtn'); await expect('End Run', 'gameover'); await wait(400);
     await press(page, '#claimBtn'); await expect('Collect', 'menu'); await wait(900); await closeOverlays(page); await wait(ASK_MS);
   });
   await step('a Hardpoint', async () => {           // spending coins takes a second tap, which the sweeps below do not make
@@ -372,21 +385,21 @@ async function botRun(browser, seed, tot) {
   const code = await page.evaluate(() => NOVA.p4.xferEncode(false)), pre = await drain();
   for (const [name, k, want] of [['store_view', 'from', 'menu'], ['store_buy', 'result', 'ok'], ['store_restore', 'result', null], ['xfer', 'op', 'export']]) if (!pre.some(e => e.name === name && (want === null || e.props[k] === want))) f('no ' + name + ' ' + (want || '') + ' event');
   // the run: one real frame per wave, a death on wave 3 + seed % 5 → the revive ad, then on to its end
-  await page.click('#playBtn'); await wait(60);
+  await page.evaluate(RESEED, seed); await page.click('#playBtn'); await wait(60);
   const dieAt = 3 + seed % 5; let revived = false, last = null, waves = 0;
   for (; waves < 60; waves++) {
     last = await page.evaluate((o) => window.__BOT.runWave(o), { dt: 1 / 60, maxWaveTime: 360, policy: 4, onVictory: 'extract', ultPolicy: 'normal', wpnFill: 'five' });
     await page.evaluate(() => { const G = NOVA.G, s = G.state; if (s !== 'play') return; G.state = 'pause'; if (window.__frameCb) window.__frameCb(performance.now()); G.state = s; });
     if (last.extracted || last.stalled) break;
     if (!revived && (last.died || last.wave >= dieAt)) {
-      if (!last.died && await page.evaluate(KILL) !== 'gameover') { f('the death at wave ' + last.wave + ' did not end the run'); break; }
+      if (!last.died && !await die(page)) { f('the death at wave ' + last.wave + ' did not end the run'); break; }
       await press(page, '#adReviveBtn'); await wait(400); if (!await shown(page, 'adOverlay')) f('the revive shows no ad');
       if (!await until(page, ['play', 'levelup', 'cache'])) { f('the revive ad did not revive'); break; }
       revived = true; continue;
     }
     if (last.died) break;
   }
-  if (await state(page) !== 'gameover') await page.evaluate(KILL);
+  if (await state(page) !== 'gameover') await die(page);
   if (!revived) f('no revive ad in this run');
   const mid = await drain(); if (!mid.some(e => e.name === 'run_start')) f('no run_start');
   if (!mid.some(e => e.name === 'ad_show' && e.props.result === 'rewarded')) f('no ad_show event');
@@ -427,7 +440,7 @@ const STUB = () => {                               // a provider's file, before 
   Object.defineProperty(window, 'P4AnSink', { get: () => stub, set() {} });
 };
 async function shortRun(page, ms) {                // a run of a few real seconds, a death, Collect
-  await page.click('#playBtn'); await page.waitForTimeout(ms || 400); await page.evaluate(KILL); await until(page, 'gameover'); await page.waitForTimeout(150);
+  await page.click('#playBtn'); await page.waitForTimeout(ms || 400); await die(page); await page.waitForTimeout(150);
   await press(page, '#claimBtn'); await until(page, 'menu');
 }
 const SINK = () => ({ st: NOVA.p4.anStats(), S: window.__S.map(b => b.length), flat: [].concat(...window.__S), c: NOVA.save.consent });
