@@ -33,6 +33,10 @@
 // Phase 4 · A2 screens (spec 4.1.8, <mode>-p4x-1-settings-row … p4x-4-error): the Settings row Data & privacy, the sheet (its exact
 // texts; no Undo link before an import), the import summary for another device's code and an error (a code cut short: E2), with
 // the layout and gem checks (360x640, 640x360 and 1280x800 are the phone360, landscape and desktop modes).
+// Phase 4 · A3 screens (spec 4.2.1 / 4.2.5, <mode>-p4n-1-prompt … p4n-3-switch-off), on a new save: without a provider a run brings
+// no consent prompt and Settings no switch; with NOVA.p4.setProvider('Test') never at boot, in a run or on the results, but on the menu
+// after the first run, with its exact texts and two equal buttons. Escape and a tap outside are no answer: asked again after the next
+// run, and the third one counts as no. An answer is stored and not asked again; the Settings switch changes it.
 // Exit code 1 if any console or page error was captured or a layout, text or screen check failed.
 const path = require('path');
 const fs = require('fs');
@@ -109,7 +113,8 @@ const VIEW = mode === 'desktop' ? { width: 1280, height: 800, deviceScaleFactor:
   const p35b = await phase35BShots(browser, errors).catch(e => ({ fail: ['phase35BShots: ' + (e && e.message || e)] }));   // Phase 3.5 · B screens
   const p4a = await phase4AShots(browser, errors).catch(e => ({ fail: ['phase4AShots: ' + (e && e.message || e)] }));   // Phase 4 · A screens
   const p4x = await phase4XShots(browser, errors).catch(e => ({ fail: ['phase4XShots: ' + (e && e.message || e)] }));   // Phase 4 · A2: Data & privacy
-  p3.fail = (p3.fail || []).concat(p3b.fail || [], p35a.fail || [], p35b.fail || [], p4a.fail || [], p4x.fail || [], mainFail); p3.shotsB = p3b.shots; p3.shots35a = p35a.shots; p3.shots35b = p35b.shots; p3.shots4a = p4a.shots; p3.shots4x = p4x.shots;
+  const p4n = await phase4NShots(browser, errors).catch(e => ({ fail: ['phase4NShots: ' + (e && e.message || e)] }));   // Phase 4 · A3: the consent prompt
+  p3.fail = (p3.fail || []).concat(p3b.fail || [], p35a.fail || [], p35b.fail || [], p4a.fail || [], p4x.fail || [], p4n.fail || [], mainFail); p3.shotsB = p3b.shots; p3.shots35a = p35a.shots; p3.shots35b = p35b.shots; p3.shots4a = p4a.shots; p3.shots4x = p4x.shots; p3.shots4n = p4n.shots;
   fs.writeFileSync(path.join(outDir, `${mode}-summary.json`), JSON.stringify({ mode, errors, summary, p3 }, null, 2));
   console.log(JSON.stringify({ mode, errors: errors.length, summary, p3fail: p3.fail }));
   await browser.close();
@@ -690,6 +695,81 @@ async function phase4XShots(browser, errors) {
     return { t: document.getElementById('p4xErr').textContent, vis: !document.getElementById('p4xErr').classList.contains('hidden'), sum: !document.getElementById('p4xSum').classList.contains('hidden') }; });
   want('error E2', er.vis && !er.sum && er.t === 'The code is incomplete. Copy the whole code and try again.', er);
   await page.waitForTimeout(150); await shot('4-error'); await check('error');
+  await page.close();
+  return { shots, fail };
+}
+
+// ---- Phase 4 · A3 (4.2.1, 4.2.5): the consent prompt through NOVA.p4.setProvider (the build itself has no provider)
+async function phase4NShots(browser, errors) {
+  const page = await browser.newPage({ viewport: { width: VIEW.width, height: VIEW.height }, deviceScaleFactor: 1, hasTouch: mode !== 'desktop' });
+  page.on('pageerror', e => errors.push('pageerror (p4n): ' + e.message));
+  page.on('console', m => { if (m.type() === 'error') errors.push('console (p4n): ' + m.text()); });
+  const fail = [], shots = [];
+  const shot = async (n) => { await page.screenshot({ path: path.join(outDir, `${mode}-p4n-${n}.png`) }); shots.push(n); };
+  const check = async (name) => { await layoutCheck(page, fail, name); await gemCheck(page, fail, name); };
+  const want = (name, ok, got) => { if (!ok) fail.push(name + ': ' + JSON.stringify(got)); };
+  const up = () => page.evaluate(() => !document.getElementById('p4Consent').classList.contains('hidden'));
+  // the prompt waits for a quiet menu (it looks every 2 s and lets a toast go first): where it must not come, the test waits as long as where it must
+  const ASK_MS = 6000, never = async () => { await page.waitForTimeout(ASK_MS); return !await up(); };
+  const asked = async () => { const r = await page.waitForFunction(() => !document.getElementById('p4Consent').classList.contains('hidden'), null, { timeout: ASK_MS }).then(() => true, () => false); await page.waitForTimeout(400); return r; };   // 400 ms: its entry animation
+  const consent = () => page.evaluate(() => { const c = NOVA.save.consent, d = JSON.parse(localStorage.getItem('nova_survivor_save_v2')).consent; return { an: c.an, prov: c.prov, n: c.n | 0, at: c.at, stored: JSON.stringify(c) === JSON.stringify(d) }; });
+  const provider = (p) => page.evaluate((x) => NOVA.p4.setProvider(x), p);
+  const run = async (name) => {                    // a short run: PLAY, a death, Collect; the prompt must not come before the menu
+    await page.click('#playBtn'); await page.waitForTimeout(700); const a = await up();
+    await page.evaluate(() => { for (let i = 0; i < 20 && NOVA.G.state === 'play'; i++) { const p = NOVA.G.player; p.invuln = 0; p.shield = 0; NOVA.hurtPlayer(1e9); NOVA.step(1 / 60, 6); } });
+    await page.waitForTimeout(900); const b = await up(), st = await page.evaluate(() => NOVA.G.state);
+    want(name + ': no prompt in the run or on the results', !a && !b && st === 'gameover', [a, b, st]);
+    await page.click('#claimBtn');
+  };
+  await page.goto('file://' + path.join(root, 'index.html')); await page.waitForTimeout(2400);
+  for (let i = 0; i < 2; i++) { await page.evaluate(() => document.querySelectorAll('[data-close]').forEach(b => { const el = document.getElementById(b.dataset.close); if (el && !el.classList.contains('hidden')) b.click(); })); await page.waitForTimeout(150); }
+  // without a provider: a run, and nothing asks
+  await run('no provider');
+  want('no provider: no prompt', await never() && (await consent()).an === 'unset', await consent());
+  want('no provider: no switch in Settings', await page.evaluate(() => { document.getElementById('settingsBtn').click(); document.getElementById('setData').click(); const r = !document.getElementById('p4AnSwitch') && document.getElementById('p4AnBox').innerText.trim();
+    for (const id of ['p4Data', 'settings']) document.querySelector('[data-close="' + id + '"]').click(); return r; }) === 'Off. This build has no analytics: nothing leaves your device.', 'the Off text');
+  // with one: not on the menu by itself, but after the next run
+  await provider('Test'); want('a provider alone asks nothing', await never(), 'shown');
+  await run('run 1'); want('run 1: the prompt', await asked(), 'not shown');
+  const pr = await page.evaluate(() => { const el = document.getElementById('p4Consent'), c = el.querySelector('.modal-card').getBoundingClientRect(), t = (id) => document.getElementById(id).textContent.trim();
+    const b = ['p4ConsentNo', 'p4ConsentYes'].map(id => { const e = document.getElementById(id), r = e.getBoundingClientRect(), s = getComputedStyle(e);
+      return { t: e.textContent.trim(), size: [r.width, r.height, r.top].map(x => Math.round(x * 2) / 2).join('×'), look: [s.fontSize, s.fontWeight, s.color, s.backgroundImage, s.backgroundColor, s.borderColor, s.boxShadow, s.opacity].join(' | '), in: r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight, cut: e.scrollWidth > e.clientWidth + 1 }; });
+    return { title: t('p4ConsentTitle'), body: t('p4ConsentBody'), b, card: c.top >= 0 && c.bottom <= innerHeight && c.left >= 0 && c.right <= innerWidth, scroll: el.scrollHeight > el.clientHeight + 1,
+      top: [...document.querySelectorAll('.screen.overlay:not(.hidden)')].sort((x, y) => (+getComputedStyle(y).zIndex || 0) - (+getComputedStyle(x).zIndex || 0))[0].id, onBtn: document.activeElement && document.activeElement.tagName === 'BUTTON' }; });
+  want('prompt title', pr.title === 'Help improve NOVA SURVIVOR?', pr.title);
+  want('prompt body', pr.body === 'Share anonymous gameplay statistics (runs, choices, performance) with Test. No personal data, no ad profile. You can change this any time in Settings → Data & privacy.', pr.body);
+  want('prompt buttons', pr.b[0].t === 'No thanks' && pr.b[1].t === 'Share statistics', pr.b.map(x => x.t));
+  want('the two buttons are equal (size, row, weight, colours) and whole', pr.b[0].size === pr.b[1].size && pr.b[0].look === pr.b[1].look && pr.b.every(x => x.in && !x.cut) && !pr.onBtn, pr.b);
+  want('the prompt is on top and fits the screen', pr.top === 'p4Consent' && pr.card && !pr.scroll, [pr.top, pr.card, pr.scroll]);
+  await shot('1-prompt'); await check('prompt');
+  // no answer, three times: Escape, a tap outside the card, Escape
+  await page.keyboard.press('Escape'); await page.waitForTimeout(1800); let c = await consent();
+  want('Escape is no answer (asked once)', !await up() && c.an === 'unset' && c.n === 1 && c.stored, c);
+  await run('run 2'); want('run 2: asked again', await asked(), 'not shown');
+  const y = await page.evaluate(() => Math.round(document.querySelector('#p4Consent .modal-card').getBoundingClientRect().top / 2));
+  if (mode === 'desktop') await page.mouse.click(VIEW.width / 2, y); else await page.touchscreen.tap(VIEW.width / 2, y);
+  await page.waitForTimeout(300); c = await consent(); want('a tap outside is no answer (asked twice)', !await up() && c.an === 'unset' && c.n === 2 && c.stored, c);
+  await run('run 3'); want('run 3: asked a third time', await asked(), 'not shown');
+  await page.keyboard.press('Escape'); await page.waitForTimeout(300); c = await consent(); want('the third time without an answer is a no', !await up() && c.an === 'denied' && c.prov === 'Test' && c.stored, c);
+  await run('run 4'); want('run 4: not asked again', await never(), 'shown');
+  // answers: another provider asks again; the button's answer is stored and final
+  for (const [p, id, an] of [['Test2', 'p4ConsentNo', 'denied'], ['Test3', 'p4ConsentYes', 'granted']]) {
+    await provider(p); c = await consent(); want(p + ': a new provider starts unset', c.an === 'unset' && c.prov === null, c);
+    await run(p); want(p + ': asked', await asked(), 'not shown');
+    const t0 = Date.now(); await page.click('#' + id); await page.waitForTimeout(300); c = await consent();
+    want(p + ': ' + an, !await up() && c.an === an && c.prov === p && c.n === 0 && Math.abs(c.at - t0) < 5000 && c.stored, c);
+  }
+  await run('after the yes'); want('after an answer: not asked again', await never(), 'shown');
+  // the Settings switch
+  await page.click('#settingsBtn'); await page.waitForTimeout(250); await page.click('#setData'); await page.waitForTimeout(400);
+  const sw = () => page.evaluate(() => { const b = document.getElementById('p4AnBox'), s = document.getElementById('p4AnSwitch'); b.scrollIntoView({ block: 'center' }); return { t: b.innerText.replace(/\s+/g, ' ').trim(), on: !!s && s.checked }; });
+  let v = await sw(); want('Settings: the switch is on', v.on && v.t === 'Share gameplay statistics Anonymous, sent to Test3. Off unless you turn it on.', v);
+  await page.waitForTimeout(200); await shot('2-switch-on'); await check('switch-on');
+  await page.click('#p4AnSwitch'); await page.waitForTimeout(250); v = await sw(); c = await consent(); want('switched off = denied', !v.on && c.an === 'denied' && c.prov === 'Test3' && c.stored, [v, c]);
+  await shot('3-switch-off'); await check('switch-off');
+  await page.click('#p4AnSwitch'); await page.waitForTimeout(150); v = await sw(); c = await consent(); want('switched on = granted', v.on && c.an === 'granted' && c.stored, [v, c]);
+  await provider(null); v = await sw(); want('no provider again: the Off text', v.t === 'Off. This build has no analytics: nothing leaves your device.' && !v.on, v);
+  const st = await page.evaluate(() => ({ s: NOVA.p4.anStats(), k: NOVA.p4.check() })); want('no event dropped, the save is whole', st.s.dropped === 0 && st.k.ok, st);
   await page.close();
   return { shots, fail };
 }

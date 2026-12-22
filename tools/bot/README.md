@@ -32,9 +32,10 @@ conditions of earlier sweeps (all 7 weapons, 6 weapon and 6 passive slots once B
 | `dailies.js` | the roadmap 0.1 exit test: 30 days of daily challenges against real runs | 2-4 min |
 | `knockback.js` | knockback distance across frame rates and speed tiers (roadmap 0.4) | 10 s |
 | `soak.js` | invulnerable soak to wave N; fails on any console error, NaN, a missing run-log v3 record, (with `--purity`) a director number off its pure function or (with `--nofiller W`) a filler card dealt before wave W | 5-20 s |
-| `saves.js` | Phase 3 spec 9.6 + Phase 3.5 spec 13.1: save fixtures (new, Phase 2 mid, Phase 1a, v1, Sovereign owner, veteran, Supporter) booted twice; checks migrations (gems → coins at R = 120, exact credits, the backup, the 2.2 notice as drawn), idempotency and that nothing earned changes; the failure injection and the 2.1 downgrade; then B's actions (claim duplicate, respec math, Rack prices); Phase 4 spec 4.1.11: the 2.3 migration (grandfathered entries, the pre-2.3 backup) and its failure injection (`fail4`) | 2-3 min |
+| `saves.js` | Phase 3 spec 9.6 + Phase 3.5 spec 13.1: save fixtures (new, Phase 2 mid, Phase 1a, v1, Sovereign owner, veteran, Supporter) booted twice; checks migrations (gems → coins at R = 120, exact credits, the backup, the 2.2 notice as drawn), idempotency and that nothing earned changes; the failure injection and the 2.1 downgrade; then B's actions (claim duplicate, respec math, Rack prices); Phase 4 spec 4.1.11: the 2.3 migration (grandfathered entries, the pre-2.3 backup) and its failure injection (`fail4`); 4.2.1: the consent record's shapes (`consent`) | 3-4 min |
 | `billing.js` | Phase 4 spec 4.1.11 / 4.1.12 (Part A1): every simulated purchase outcome per SKU, the flows (upgrade path, a page killed between persist and finish, pending across a restart, Restore's answers, the 2.3 gate, a provider loaded before `game.js`), Restore on a cleared save, refunds of each SKU and of the grandfathered entries, the revive ad; exact texts, no network requests | 2-3 min |
-| `xfer.js` | Phase 4 spec 4.1.11 / 4.1.12 (Part A2): the transfer code: round trips (7 fixtures stored and booted, a 20-hour save), 1,000 mutations + 200 truncations (none imports), crafted E1-E6, the 7 × 7 cross-import against booting in place, E7, the boot-failure path (E8), Undo, the entitlement union under the simulated store and a stub provider, the sheet with real reloads; no network requests | 4-5 min |
+| `xfer.js` | Phase 4 spec 4.1.11 / 4.1.12 (Part A2): the transfer code: round trips (7 fixtures stored and booted, a 20-hour save), 1,000 mutations + 200 truncations (none imports), crafted E1-E6, the 7 × 7 cross-import against booting in place, E7, the boot-failure path (E8), Undo, the entitlement union under the simulated store and a stub provider, the consent record that never travels, the sheet with real reloads; no network requests | 4-5 min |
+| `net.js` | Phase 4 spec 4.2.5 (Part A3): fails on any request that is not a file of the game or a `data:` URI, images and fonts included, in every screen and in 12 full runs; the consent prompt never shows, no event is dropped, queued, sent or stored; the consent gate and the event queue with a provider patched in | 3-4 min |
 | `pacing.js` | Phase 3 spec 8.3 / 9.4, Phase 3.5 spec 12.4 / 13.3: simulated new players over 20 h on a library of real bot runs; unlock timeline, gaps, ship / Hardpoint / ability-level times, the R check and the verdicts | 10 s (+ the library) |
 | `dpsbench.js` | Phase 2 spec 3.3 DPS bench: weapons/forks vs frozen grunts (crowd + single) at dt 1/60 and 1/120; fails on a >8% frame-rate gap. The ±25% fork band is informational: a frozen dense crowd overstates area weapons, so in-run kill share (`analyze.js --p2`) is the binding balance test | 10 s |
 
@@ -307,7 +308,7 @@ crash would.
 
 ```sh
 node tools/bot/xfer.js                         # all groups (4-5 min, 3 pages at a time in one browser)
-node tools/bot/xfer.js --only cross            # or round, mutate, self, boot, undo, ent, ui
+node tools/bot/xfer.js --only cross            # or round, mutate, self, boot, undo, ent, consent, ui
 node tools/bot/xfer.js --only ui --file nova-survivor.html    # the single-file build imports a code over file://
 node tools/bot/billing.js --only outcomes,restore --file nova-survivor.html   # and sells and restores (simulated)
 ```
@@ -325,12 +326,49 @@ node tools/bot/billing.js --only outcomes,restore --file nova-survivor.html   # 
   is ordinary); **undo** (the sheet's Undo text, then the device byte-for-byte, the bundle kept); **ent** (a code with a
   bought Supporter Pack and Fast Forward Pack and `gf-x2`, into a device with its own Ad-Free Pass: under the simulated store
   everything counts; under a stub provider (`id: 'stub'`) only the device's purchase and `gf-x2` count until that store's
-  Restore confirms the same transactions); **ui** (the Settings row and the sheet's texts, Copy code, Save as file (a download
+  Restore confirms the same transactions); **consent** (4.2.1: no code holds the consent record, a crafted code that does changes
+  nothing, and Undo puts the progress back but keeps the latest answer); **ui** (the Settings row and the sheet's texts, Copy code, Save as file (a download
   holding the code), the errors in the sheet, a wrapped code → the summary → Replace my progress → the reload → "Transfer
   complete", then Undo through the sheet, with real reloads).
 - `tools/shot.js` adds `<mode>-p4x-1-settings-row` … `-4-error`: the Settings row, the Data & privacy sheet, the import summary
   and an error (E2), with the layout and gem checks (phone360, landscape and desktop are the spec's 360×640, 640×360 and
   1280×800).
+
+**Analytics plumbing (Part A3, spec 4.2).** The build has no analytics provider (`P4_AN_PROVIDER` is `null`), so the prompt never
+shows and nothing is queued, stored or sent. `NOVA.p4` has `track(name, props)` (validates one event against `P4_EVENTS`; never
+queued), `anTap(true)` (keeps the last 100 valid events in memory, whatever the consent says), `anEvents()`, `anStats()` →
+`{ sent, dropped, queued, why }` (`why` = the last drop) and `setProvider(name)` (the prompt path for tests; the sink stays a
+no-op). `window.NOVA = { p4: { __anTap: true } }` before `game.js` taps from the first event, `app_open`.
+
+```sh
+node tools/bot/net.js                          # all groups (3-4 min, 3 pages at a time in one browser)
+node tools/bot/net.js --only static,self,tour  # without the bot runs (1 min); or runs, sink
+node tools/bot/net.js --only runs --seeds 3,7  # two of the 12 runs
+node tools/bot/net.js --file nova-survivor.html   # the single-file build, which may load nothing but itself
+```
+
+- Three detectors watch every page of `net.js`, because none of them sees everything: Playwright's request log (also workers,
+  popups and iframes); a proxy on 127.0.0.1 that is the browser's only way out and refuses everything, so nothing leaves this
+  machine; and a watcher in the page for what the other two miss: `<link>` icons, `preconnect` and `dns-prefetch`, WebRTC.
+- Its groups: **static** (follows `index.html` to every file it names: no external URL, no network API, no missing file,
+  `P4_AN_PROVIDER` is `null`); **self** (26 kinds of request, made from the game's page to `.invalid` hosts, must all be caught);
+  **tour** (every `.screen` must have been shown, with its buttons, tabs and switches pressed; a new screen fails until the tour
+  opens it); **runs** (12 `mid35` runs, seeds 1-12, each with the menus, buy + restore, an export, a death and the revive ad,
+  Collect and the import; every tapped event is checked again against its own copy of the 4.2.2 table, and the run's events
+  against its run-log record); **sink** (`game.js` served with a provider patched in, the files untouched: events reach the sink
+  only after the player's yes, at a run's end and when the app is hidden; at most 200 wait, in memory only; a batch the sink
+  refuses is kept; switching off ends it; another provider asks again; with no provider a sink and a stored yes get nothing).
+- **sink** also works on a build that has its provider: the name is patched, and a stub stands in for the provider's sink. So an
+  SDK that starts before the player's yes fails here.
+- A new event needs its row in `P4_EVENTS` and in `SCHEMA` in `net.js`, and something in the tour or a run that makes it (with all
+  groups, a row no page made fails). A new screen needs its step in the tour.
+- Headless Chromium starts 10-30 % of `file://` reloads with an empty localStorage (a page without any game code does it too; a
+  headed browser and pages over http do not). `net.js` notices that and repeats the import.
+- `saves.js --only consent` boots 12 stored shapes of `save.consent` twice each: anything that is not an answer to a named provider
+  reads as unset.
+- `tools/shot.js` adds `<mode>-p4n-1-prompt` … `-3-switch-off`: the prompt through `setProvider('Test')` on a new save (never at
+  boot, in a run or on the results; shown after the first run; exact texts; two equal buttons), no answer three times, a stored
+  yes and no, the Settings switch; and no prompt and no switch without a provider.
 
 ### Daily-challenge exit test
 

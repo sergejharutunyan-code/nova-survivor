@@ -26,7 +26,7 @@ platform/
 ├── space.js              # cinematic menu backdrop + six sector backgrounds
 ├── fx.js                 # pooled VFX library (explosions, bolts, beams, damage numbers)
 ├── audio.js              # procedural WebAudio soundtrack + reward SFX (no audio files)
-├── tools/bot/            # headless real-game bot: balance runs, dailies, soak, knockback
+├── tools/bot/            # headless real-game bot: balance runs, dailies, soak, saves, purchases, network check
 ├── game.js               # the entire engine + game + economy + Sector Director
 ├── build-standalone.py   # bundles everything into one offline nova-survivor.html
 ├── nova-survivor.html    # generated single-file build (open anywhere, no server)
@@ -558,6 +558,32 @@ checked against current docs: verify before use.**
    so purchases that arrive in a transfer code count only after that store's Restore confirms them.
 8. **Test** with `node tools/bot/billing.js` against the new provider in a test track before release.
 
+### Plugging in analytics
+
+2.3 has the plumbing and **no provider**: `P4_AN_PROVIDER` is `null`, so the consent prompt never shows, no
+event is queued, stored or sent, and Settings → Data & privacy says "Off. This build has no analytics: nothing
+leaves your device." The game still checks each event against a fixed list (`P4_EVENTS`), so a wrong one shows
+up in the tests now (`NOVA.p4.anStats()`). To switch it on for the soft launch:
+
+1. **Pick a provider** (ROADMAP D24) and have the privacy policy online (D25).
+2. **Write the sink** in a new file loaded before `game.js` in `index.html`:
+   `window.P4AnSink = { id: 'myprovider', send(batch) { … } }`. `batch` is a list of `{ name, props }`. Resolve
+   `{ ok: true }` once the SDK has taken it; any other answer keeps the batch for the next flush. Start the SDK
+   inside the first `send`, never when the file loads: the game calls `send` only after the player's yes. Turn off
+   the SDK's own collection (sessions, screens, advertising ID), because the prompt promises "No personal data, no
+   ad profile".
+3. **Set the name:** `P4_AN_PROVIDER = 'Name'` in `game.js` (at most 40 characters). The player reads it in the
+   prompt and in Settings. An answer counts for that name only, so a new name asks everyone again.
+4. **Add the file** to the script list in `build-standalone.py` too.
+5. **Switch the Play Console form** to draft 2 of [docs/play-data-safety.md](docs/play-data-safety.md).
+6. **Test:** `node tools/bot/net.js` then fails by design in `static` (there is a provider now). `--only sink`
+   still checks that nothing is sent without a yes. In a test track, check that the SDK is silent until then.
+
+What the player sees: after their first run with that build, a prompt on the main menu with two equal buttons
+("No thanks", "Share statistics"). Closed without an answer, it comes back after the next run; the third time
+counts as no. The switch in Settings → Data & privacy changes the answer at any time. The answer stays on the
+device: it is never in a transfer code, and Undo last import keeps the latest one.
+
 ---
 
 ## 🛠 Tuning knobs (all in `game.js`)
@@ -650,7 +676,7 @@ checked against current docs: verify before use.**
 | Store products | `P35_BOOSTS` (names, texts), `P4_CATALOG` (SKUs and prices since 2.3), `p35RenderStore()` | Fast Forward Pack 2.99 (USD list price; Ad-Free and Supporter as in the Store section). No coins are sold: ×2 Coins (2.99 until 2026-12-18) left the Store, owners keep it (`save.p2w.coinDoubler`) |
 | Later conversions (2.1 downgrade) | `P35_LATE_CAP`, `P35_LATE_MAX`, `save.p35.late` | gems a 2.1 build wrote after 2.2 convert on the next boot at the same rate, at most 25 per boot (2.1's starting gems: its gem packs and ads never become coins), no notice; the raw count is logged, the last 20 kept |
 
-**Phase 4 · A knobs** (launch plumbing, release 2.3; spec `docs/phase4-breadth-and-cadence.md` 4.1):
+**Phase 4 · A knobs** (launch plumbing, release 2.3; spec `docs/phase4-breadth-and-cadence.md` 4.1 and 4.2):
 
 | What | Where in `game.js` | Value |
 |------|-------|-------|
@@ -663,6 +689,11 @@ checked against current docs: verify before use.**
 | 2.3 migration | `p4Norm()`, `p4Migrate()`, `P4_BACKUP_KEY`; `NOVA.p4.__failAt`, `NOVA.p4.check()` | once (`save.p4v` 1): backup `nova_survivor_save_pre23_backup`, grandfathered `gf-*` entries, `save.sid`; every boot: shapes, derive, mirrors, the Starlight grant |
 | Transfer code | `P4X_PREFIX`, `P4X_MAX_CHARS`, `P4X_MAX_RAW`, `P4X_RUNS`, `P4X_LOCAL`; `p4xEncode()`, `p4xDecode()`, `P4X_ERR` | `NVT1`; at most 200,000 characters and 1,000,000 bytes of JSON; the last 30 run-log records with "Include run history"; device-local (never in a code): `settings`, `muted`, `consent`, `save.p4.dev` |
 | Import and Undo | `p4xImport()`, `p4xBuild()`, `p4xBootGuard()`, `p4xUndo()`; `P4X_BUNDLE_KEY`, `P4X_STATE_KEY` | the bundle `nova_xfer_backup_v1` (save, run log, 2.2 and 2.3 backups; kept until the next import) and the state `nova_xfer_state`; the second boot that starts while an import applies puts the bundle back (E8) |
+| Analytics provider | `P4_AN_PROVIDER`, `window.P4AnSink` (default `p4NoSink`); `NOVA.p4.setProvider(name)` (tests) | `null`: no prompt, nothing queued, stored or sent; a sink that exists before `game.js` runs replaces the no-op |
+| Analytics events | `P4_EVENTS`, `P4_EVENT_ARR`, `P4_AN_STR`, `p4Track()`; `NOVA.p4.anTap()`, `anEvents()`, `anStats()` | 19 events with fixed fields: numbers, booleans and strings of at most 40 characters out of `A-Z a-z 0-9 _ . : -`; anything else is dropped and counted |
+| Analytics queue | `P4_AN_QUEUE`, `P4_AN_TAP`, `p4AnFlush()` | 200 events in memory (never in storage; the oldest drops first), sent at a run's end and when the app is hidden; the test tap keeps 100 |
+| Analytics consent | `save.consent`, `P4_AN_ASKS`, `p4AskDue()`, `p4ConsentSet()`, `P4_AN_TXT` | `{ an, at, prov }`: unset, granted or denied, for one provider; 3 prompts without an answer = denied; a no empties the queue |
+| Performance sample | `p4PerfTick()`, the `perf` event | only after a yes: one fps sample per second of play; sends the slowest tenth, the median and the most enemies |
 
 Reset your save anytime from the browser console:
 ```js
