@@ -13,7 +13,8 @@
 //   self    the detectors work: every kind of request, made from the game's page to *.invalid hosts, must be caught
 //   tour    real time, the veteran save: every .screen of the page must have been shown, its tabs, switches and buttons pressed once:
 //           a run (pause, Build view, level-up, cache, victory, Endless, a death, the revive ad, the results), the boot popups, the
-//           menu screens, crates, buy, restore, transfer export / import / Undo with real reloads
+//           menu screens, crates, buy, restore, transfer export / import / Undo with real reloads, a weekly run with its results and a
+//           pasted rival, every look of the Flight Log on and off
 //   runs    12 runs (mid35, seeds 1-12, bot-inpage.js), each with the menus, buy + restore, an export, a death and the revive ad on
 //           the way, Collect and the import: 0 requests, the consent prompt never shown, 0 events dropped, none queued, sent or
 //           stored. Every tapped event is checked again here against the 4.2.2 table, the run's events against its run-log record
@@ -41,8 +42,7 @@ const clip = (s, n) => (s.length > (n || 160) ? s.slice(0, n || 160) + '…' : s
 const read = (name) => fs.readFileSync(path.join(root, name), 'utf8');
 const raw = (o) => { const r = {}; for (const k in o) r[k] = typeof o[k] === 'string' ? o[k] : JSON.stringify(o[k]); return r; };   // a fixture or a storage dump
 
-// ---- the 4.2.2 table, written again here: event → its fields, each with what the 2.3 game may put in it. weekly_*, log_mark and
-// cos_equip have no caller before 4.3 / 4.5: whoever adds one adds its row here
+// ---- the 4.2.2 table, written again here: event → its fields, each with what the game may put in it (whoever adds an event adds its row)
 const one = (...a) => (v) => a.includes(v), int = (lo, hi) => (v) => Number.isInteger(v) && v >= lo && (hi == null || v <= hi);
 const num = (v) => typeof v === 'number' && isFinite(v) && v >= 0, id = (v) => typeof v === 'string' && /^[a-z0-9_.:\-]{1,40}$/i.test(v);
 const bit = one(0, 1), ship = one('vanguard', 'reaper', 'bastion', 'specter', 'sovereign');
@@ -60,6 +60,8 @@ const SCHEMA = {
   store_buy: { sku: one('nova.adfree', 'nova.supporter', 'nova.supporter.upgrade', 'nova.ffpack'), result: one('ok', 'cancelled', 'pending', 'unavailable', 'error') },
   store_restore: { result: one('ok', 'none', 'error'), n: int(0) },
   ad_show: { placement: one('revive'), result: one('rewarded', 'unavailable', 'closed', 'error') },
+  weekly_start: { wk: (v) => /^20\d\d-W\d\d$/.test(v), gen: one(1), ship }, weekly_end: { wk: (v) => /^20\d\d-W\d\d$/.test(v), medal: int(0, 4), score: int(0, 65000) },
+  log_mark: { vol: one(1), mark: int(1, 24) }, cos_equip: { kind: one('trail', 'tint', 'frame', 'kfx', 'bg', 'csc'), id },
   xfer: { op: one('export', 'import', 'undo'), result: id },
   perf: { fps10: int(0), fps50: int(0), alive: int(0), wave: int(1) },
 };
@@ -77,7 +79,7 @@ function badEvents(list, sid) {                    // → what is wrong with the
 const RUN_EV = ['run_end', 'card_pick', 'cache_pick', 'charge_use'];
 function eventsOf(rec) {                           // a run's events as 4.2.2 derives them from its run-log record
   const kind = (x) => String(x).split('.')[0], out = [];
-  out.push({ name: 'run_end', props: { ship: rec.ship, wk: 0, out: rec.out, ew: rec.ew, dur: rec.dur, kills: rec.kills, coins: rec.coins, lvl: rec.lvl, rung: rec.rung | 0, mut: rec.mut || 'none' } });
+  out.push({ name: 'run_end', props: { ship: rec.ship, wk: rec.wk ? 1 : 0, out: rec.out, ew: rec.ew, dur: rec.dur, kills: rec.kills, coins: rec.coins, lvl: rec.lvl, rung: rec.rung | 0, mut: rec.mut || 'none' } });
   for (const L of rec.lu) { const offer = L[1].split('|'), x = typeof L[2] === 'number' ? offer[L[2]] : L[2]; out.push({ name: 'card_pick', props: { lvl: L[0], kind: kind(x), id: x, offer } }); }
   for (const c of rec.cache || []) { const x = typeof c[3] === 'number' ? c[2][c[3]] : c[3]; out.push({ name: 'cache_pick', props: { src: c[1], kind: kind(x), id: x, wave: c[0] } }); }
   for (const [k, n] of [['b', 'banish'], ['l', 'lock'], ['s', 'skip'], ['rc', 'reroll'], ['rcoin', 'coin_reroll']]) if ((rec.ch || {})[k] > 0) out.push({ name: 'charge_use', props: { kind: n, n: rec.ch[k] } });
@@ -305,7 +307,10 @@ async function tour(browser) {
   const step = async (what, fn) => { try { await fn(); await drain(what); } catch (e) { f(what + ': ' + e.message.split('\n')[0]); } };
   const expect = async (what, want) => { if (!await until(page, want)) f(what + ': the game is in "' + await state(page) + '", not ' + want); };
   await wait(2700);
-  await step('the boot popups', async () => { await press(page, '#dailyClaim'); await wait(300); await press(page, '#p35NoticeOk'); await wait(200); await closeOverlays(page); });
+  await step('the boot popups', async () => {      // one after the other: the daily reward waits until the notice is closed
+    if (!await shown(page, 'p35Notice')) f('no 2.2 notice'); if (await shown(page, 'daily')) f('the daily reward opened over the notice');
+    await press(page, '#p35NoticeOk'); await wait(1500); if (!await shown(page, 'daily')) f('no daily reward after the notice'); await press(page, '#dailyClaim'); await wait(300); await closeOverlays(page);
+  });
   // a run, in real time (sound on): pause and what opens from it, a level-up, a cache, the finale, Endless, a death, the ad, the results
   await page.evaluate(() => { NOVA.save.skipOn = false; NOVA.save.muted = 0; });
   await step('the run', async () => {
@@ -336,9 +341,21 @@ async function tour(browser) {
     for (let i = 0; i < 2; i++) { await press(page, '#metashop [data-hp]:not([disabled])'); await wait(400); }
     await closeOverlays(page);
   });
+  await step('the weekly', async () => {           // 4.3: a rival's code, a short run, its results and Share; Collect comes back to the tab
+    await press(page, '#goalsBtn'); await press(page, '#weekTab'); await wait(200);
+    const code = await page.evaluate(() => { const W = NOVA.p4.weekly, k = W.setup(); return W.encode({ id: k.id, gen: k.gen, setup: k.hash, ship: k.ship, cleared: false, w: 21, t: 700, k: 900, cs: 'RIVAL', cc: 0, wpn: [{ key: 'blaster', lv: 7, evo: false, fork: null }] }); });
+    await press(page, '[data-wk="paste"]'); await page.fill('#p4wIn', code); await press(page, '[data-wk="add"]'); await wait(200);
+    if (!await page.evaluate(() => NOVA.p4.weekly.rivals().some(r => r.cs === 'RIVAL'))) f('the pasted result is not in the rivals\' list');
+    await press(page, '[data-wk="fly"]'); await expect('FLY THIS WEEK', 'play'); await wait(1500);
+    if (!await die(page)) f('the weekly: the game is in "' + await state(page) + '"'); await wait(400);
+    if (!await shown(page, 'goWeek')) f('no weekly result on the results card'); else { await press(page, '#goShare'); await wait(250); }
+    await press(page, '#claimBtn'); await expect('Collect', 'menu'); await wait(700); if (!await shown(page, 'weekPane')) f('Collect did not come back to the Weekly tab');
+    await closeOverlays(page);
+  });
+  await step('the Flight Log', async () => { await press(page, '#hangarBtn'); await wait(150); await press(page, '#p4LogBtn'); await wait(250); n += await page.evaluate(SWEEP, ['flightLog', '']); await closeOverlays(page); });
   // the menu's screens
   for (const [b, id] of [['hangarBtn', 'hangar'], ['metaBtn', 'metashop'], ['goalsBtn', 'goals'], ['statsBtn', 'stats'], ['rungSetupBtn', 'runSetup'], ['settingsBtn', 'settings'], ['premiumBtn', 'premiumshop']]) await step(id, async () => {
-    await press(page, '#' + b); await wait(200); n += await page.evaluate(SWEEP, [id, '#setData']); await wait(id === 'premiumshop' ? 900 : 60); await closeOverlays(page);
+    await press(page, '#' + b); await wait(200); n += await page.evaluate(SWEEP, [id, '#setData, [data-wk="fly"]']); await wait(id === 'premiumshop' ? 900 : 60); await closeOverlays(page);
   });
   await step('the ability picker', async () => { await press(page, '#statsBtn'); await wait(150); await press(page, '#abilSlots button'); await wait(200); n += await page.evaluate(SWEEP, ['abilPick', '']); await closeOverlays(page); });
   // Data & privacy: copy, a file, a broken code, the import, Undo (both reload)

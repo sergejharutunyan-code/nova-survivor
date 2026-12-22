@@ -27,7 +27,7 @@
 //   node tools/bot/xfer.js [--root DIR] [--file index.html] [--only round,mutate,hostile,cross,self,boot,undo,keep,ent,consent,ui]
 'use strict';
 const { chromium } = require('playwright');
-const path = require('path');
+const fs = require('fs'), path = require('path');
 const zlib = require('zlib');
 const SV = require('./saves.js');                  // the fixtures and their expected coins after the 2.2 migration (EXP35)
 const args = {};

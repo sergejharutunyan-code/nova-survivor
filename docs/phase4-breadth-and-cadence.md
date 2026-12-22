@@ -1319,7 +1319,8 @@ Pacing (`pacing.js --lib pc6,pc6r,pc6x --weekly 90`, 10 players): mark 1 after 1
 
 **Also in 2.4, outside this spec** (found while testing it): the daily reward popup opened 1.8 s after the start even over a running
 game (now on the bare menu only); the version label and the counts on progress bars were too faint (2-3:1, now at least 5:1); a
-phone held sideways has its own menu, pause card and weekly result in two columns, and the wave banner no longer covers the HUD;
+phone held sideways has its own menu, pause card and weekly result in two columns, and FLY THIS WEEK beside the ship; the wave banner
+no longer covers the HUD;
 Back and Done stay at the bottom edge of long sheets (Upgrades is 9 to 11 screens long on a phone).
 
 ---

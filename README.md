@@ -397,8 +397,8 @@ weekly medal. 24 marks (about 20 hours) each give a look: 5 engine trails, 4 bla
 4 menu backdrops, 3 callsign colours and, last, the Logbook paint for every ship. It never expires, nothing in it is sold, and
 no look changes a ship's numbers. Flights from before 2.4 count for up to 15,000 points (13 marks).
 
-**Phones held sideways** have their own menu, pause card and weekly result in two columns, and on every long sheet the way out
-(Back, Done) stays at the bottom edge.
+**Phones held sideways** have their own menu, pause card and weekly result in two columns, the Weekly tab shows FLY THIS WEEK
+without scrolling, and on every long sheet the way out (Back, Done) stays at the bottom edge.
 
 ### 📈 Why these features (market notes, mid-2026)
 

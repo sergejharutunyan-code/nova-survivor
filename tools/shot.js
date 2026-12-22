@@ -557,14 +557,7 @@ async function phase35BShots(browser, errors) {
   want('pause strip (want chips "Weapons 5/5·Passives 5/5·Abilities 2/2", 5 tiles, Overflow taken)', pm.open && pm.state === 'pause' && pm.chips === 'Weapons 5/5·Passives 5/5·Abilities 2/2'
     && pm.tiles === 5 && pm.of && pm.of.dmg === 1, pm);
   await shot('03-pause'); await check('pause');
-  if (VIEW.height >= 600) want('pause fits without scrolling (height >= 600)', pm.scrollH <= pm.clientH + 1 && pm.resume[1] <= pm.h, pm);
-  else {
-    want('pause overlay scrolls at ' + VIEW.width + 'x' + VIEW.height, pm.scrollH > pm.clientH, pm);
-    await page.evaluate(() => document.getElementById('resumeBtn').scrollIntoView({ block: 'center' })); await page.waitForTimeout(200);
-    const rs = await page.evaluate(() => { const r = document.getElementById('resumeBtn').getBoundingClientRect(); return [Math.round(r.top), Math.round(r.bottom), innerHeight, document.getElementById('pause').scrollTop]; });
-    want('Resume reachable by scrolling (want the overlay scrolled and Resume inside the viewport)', rs[3] > 0 && rs[0] >= 0 && rs[1] <= rs[2], rs);
-    await shot('03-pause-scrolled'); await check('pause-scrolled');
-  }
+  want('pause fits without scrolling (since 2.4 also in landscape, where the build sits beside the buttons)', pm.scrollH <= pm.clientH + 1 && pm.resume[0] >= 0 && pm.resume[1] <= pm.h, pm);
   // 4. the Build view over the pause card (z 31 > 20): eyebrow, rows; phone = Build | Combos tabs, desktop = two 440 px columns
   await tap('#pauseBuildBtn'); await page.waitForTimeout(400);
   const bv = await page.evaluate(() => { const v = document.getElementById('buildView'), B = document.getElementById('bvBuild'), C = document.getElementById('bvCombos');

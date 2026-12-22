@@ -6,7 +6,7 @@ when this was written, so if its wording differs, answer the question it asks. T
 
 | Use | When |
 |---|---|
-| **Draft 1: no data collected** | `P4_AN_PROVIDER` is `null` in `game.js`, and purchases and ads are the simulated ones. This is release 2.3 |
+| **Draft 1: no data collected** | `P4_AN_PROVIDER` is `null` in `game.js`, and purchases and ads are the simulated ones. These are releases 2.3 and 2.4 |
 | **Draft 2: with a provider** | from the first build that ships an analytics, ads or billing SDK (the soft launch) |
 
 One real SDK is enough to end draft 1. If only billing goes live first, take draft 2 with the purchase row alone.
@@ -15,20 +15,21 @@ One real SDK is enough to end draft 1. If only billing goes live first, take dra
 that collects nothing. It also wants a link to the policy, or its text, inside the app. The game has neither yet; Settings → Data &
 privacy is the place for it.
 
-## Draft 1: no data collected (release 2.3)
+## Draft 1: no data collected (releases 2.3 and 2.4)
 
 | Question | Answer |
 |---|---|
 | Does the app collect or share any required user data types? | No |
 | Is all user data encrypted in transit? | Not applicable (no data leaves the device) |
 | Can users request that data be deleted? | Not applicable; all progress is on the device (uninstalling deletes it) |
-| Notes for the reviewer | Purchases and ads are simulated in this build; the transfer code is text the player copies by hand |
+| Notes for the reviewer | Purchases and ads are simulated in this build; the transfer code and the weekly result (since 2.4) are text the player copies by hand |
 
 "Not applicable" means there is nothing to answer: if the form does not ask the question after the first "No", leave it out.
 
 **What this rests on.** Google counts data as collected when the app sends it off the device. `tools/bot/net.js` fails if the game makes
-any request. It opens every screen and plays 12 full runs, and it found none. The save, the run log and the analytics answer stay in the
-app's own storage. The consent prompt cannot show while there is no provider.
+any request. It opens every screen, plays 12 full runs and a weekly, and it found none. The save, the run log and the analytics answer stay in the
+app's own storage. *Share result* puts one line on the clipboard (week, ship, score, wave, time, kills, weapons and a callsign the player
+can choose); the player sends it with another app, or not at all. The game has no chat, no list of players and no server. The consent prompt cannot show while there is no provider.
 
 **Check these in the Android project first.** The game's code cannot settle them, and each one can make an answer above wrong:
 
