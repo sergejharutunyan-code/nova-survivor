@@ -86,7 +86,7 @@
         <div class="menu-btns">
           <button id="playBtn" class="btn primary big"><span class="i" data-ico="play" data-size="20"></span> <span class="b-label">PLAY</span></button>
           <div class="menu-grid">
-            <button id="hangarBtn" class="btn tile"><span class="i" data-ico="rocket" data-size="20"></span><span class="t-label">Hangar</span><span id="shipTag" class="lvltag"></span></button>
+            <button id="hangarBtn" class="btn tile"><span class="i" data-ico="rocket" data-size="20"></span><span class="t-label">Hangar</span><span id="shipTag" class="lvltag"></span><span id="hangarBadge" class="badge dot hidden" role="img" aria-label="New Flight Log reward"></span></button>
             <button id="goalsBtn" class="btn tile"><span class="i" data-ico="quests" data-size="20"></span><span class="t-label">Missions</span><span class="t-sub" id="goalsSub">Daily · Board</span><span id="goalsBadge" class="badge hidden"></span></button>
             <button id="statsBtn" class="btn tile"><span class="i" data-ico="stats" data-size="20"></span><span class="t-label">Loadout</span><span class="t-sub">Stats · Records</span></button>
             <button id="metaBtn" class="btn tile"><span class="i" data-ico="upgrades" data-size="20"></span><span class="t-label">Upgrades</span><span class="t-sub">Permanent</span><span id="metaBadge" class="badge hidden">!</span></button>
@@ -95,7 +95,7 @@
         </div>
         <p class="hint"><span class="hint-touch">Touch &amp; drag anywhere to steer</span><span class="hint-keys">WASD / arrow keys to steer</span> · weapons fire automatically</p>
       </div>
-      <p class="version">v2.3</p>
+      <p class="version">v2.4</p>
     </div>
 
     <!-- ===== Level-up card picker ===== -->
@@ -172,9 +172,18 @@
           <span class="chip coin"><span class="i" data-ico="coin" data-size="15"></span><b id="coinBal3">0</b></span>
         </span>
       </div>
+      <section id="p4LogPanel" class="fl-panel hidden"></section>
       <p class="pane-sub">Each ship starts with its own weapon and flies differently.</p>
       <div id="shipList" class="shop-list"></div>
       <button class="btn close" data-close="hangar"><span class="i" data-ico="back" data-size="16"></span> Back</button>
+    </div>
+
+    <!-- ===== Flight Log (Phase 4 · B, 4.5) ===== -->
+    <div id="flightLog" class="screen overlay hidden">
+      <div class="shop-head"><h2><span class="i" data-ico="book"></span> Flight Log</h2></div>
+      <section id="flHead" class="fl-panel"></section>
+      <div id="flList" class="shop-list"></div>
+      <button class="btn close" data-close="flightLog"><span class="i" data-ico="back" data-size="16"></span> Back</button>
     </div>
 
     <!-- ===== Daily login reward ===== -->
@@ -413,7 +422,7 @@
         <div class="set-row set-gfx" id="setGfxRow"><span class="set-txt"><b>Graphics quality</b><small id="setGfxNote">Adapts to your device</small></span><div class="gfx-seg" role="radiogroup" aria-label="Graphics quality"><button type="button" role="radio" data-gfx="auto">Auto</button><button type="button" role="radio" data-gfx="high">High</button><button type="button" role="radio" data-gfx="medium">Medium</button><button type="button" role="radio" data-gfx="low">Low</button></div></div>
         <button type="button" class="set-row set-link" id="setData"><span class="set-txt"><b>Data &amp; privacy</b><small>Transfer code, purchases, analytics</small></span><span class="set-chev" aria-hidden="true">&#x203A;</span></button>
       </div>
-      <p id="setAbout" class="set-about">NOVA SURVIVOR v2.3</p>
+      <p id="setAbout" class="set-about">NOVA SURVIVOR v2.4</p>
       <button class="btn primary" data-close="settings">Done</button>
       </div>
     </div>

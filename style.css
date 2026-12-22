@@ -286,7 +286,7 @@ h2.danger{color:#ff6b78;text-shadow:0 0 24px rgba(255,77,94,.35);}
 .hint{color:var(--faint);font-size:11.5px;line-height:1.4;text-align:center;letter-spacing:.01em;}
 .hint-keys{display:none;}
 @media (hover:hover) and (pointer:fine){ .hint-touch{display:none;} .hint-keys{display:inline;} }
-.version{font-family:var(--font-display);color:var(--faint);opacity:.7;font-size:10.5px;letter-spacing:.24em;text-align:center;flex:0 0 auto;}
+.version{font-family:var(--font-display);color:#aab5c8;font-size:10.5px;letter-spacing:.24em;text-align:center;flex:0 0 auto;}
 
 /* wave-skip selector */
 .wave-select{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 6px 6px 12px;border-radius:14px;}
@@ -1095,9 +1095,10 @@ h2 .go-sub{display:block;font-size:.46em;letter-spacing:.2em;color:var(--dim);fo
   font-family:var(--font-display);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;animation:none;}
 .shop-item .var-tgl button + button{border-left:1px solid var(--hair2);}
 .shop-item .var-tgl button.on{color:#2b1a03;background:linear-gradient(180deg,#ffd77a,#ff9a3c);}
-/* Hangar paints: a row of 32 px swatches under each owned ship */
+/* Hangar paints: the paint's name and a row of 32 px swatches under each owned ship (the swatches wrap as one) */
 #shipList .shop-item{flex-wrap:wrap;}
-.paint-row{flex:1 0 100%;display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding-top:2px;}
+.paint-row{flex:1 0 100%;display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;padding-top:2px;}
+.sw-set{display:flex;gap:6px;}
 .shop-item .paint-row button.sw{min-width:32px;width:32px;height:32px;padding:0;border-radius:50%;border:2px solid rgba(255,255,255,.18);
   background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.55),transparent 45%),var(--sw);box-shadow:inset 0 0 0 2px rgba(5,7,13,.55);
   display:inline-flex;align-items:center;justify-content:center;color:#fff;animation:none;}
@@ -1110,7 +1111,7 @@ h2 .go-sub{display:block;font-size:.46em;letter-spacing:.2em;color:var(--dim);fo
 .shop-item button.armed .sic{color:#2b1a03;}
 .shop-item button.armed{flex-wrap:wrap;row-gap:1px;padding-top:7px;padding-bottom:7px;width:min-content;}
 .shop-item button.armed small{flex:0 0 100%;display:block;font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;line-height:1.1;}
-.paint-row .pr-name{font-family:var(--font-display);font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin-left:2px;}
+.paint-row .pr-name{font-family:var(--font-display);font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);display:inline-flex;align-items:center;gap:6px;}
 /* codex: modules locked behind Board feats */
 .codex-mod.locked{color:var(--faint);background:rgba(255,255,255,.02);border:1px dashed var(--hair2);cursor:pointer;}
 .codex-lock{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:var(--faint);}
@@ -1394,3 +1395,47 @@ button.set-row{font:inherit;color:inherit;}
 .wk-won{font-size:14px;font-weight:700;color:var(--coin);display:inline-flex;align-items:center;gap:4px;}
 .modal-card .wk-res .btn.small{width:auto;min-height:36px;}
 .runlog-text.wk-out{height:74px;word-break:break-all;}
+
+/* =====================================================================
+   PHASE 4 · B3 — Flight Log: Hangar panel, log sheet, HUD frames
+   ===================================================================== */
+#hangarBadge{position:absolute;top:8px;right:8px;margin:0;}
+.fl-panel{width:var(--content);display:flex;flex-direction:column;gap:9px;padding:12px 13px;border-radius:16px;border:1px solid rgba(95,227,255,.26);
+  background:linear-gradient(180deg,rgba(18,31,46,.9),rgba(10,14,23,.92));text-align:left;}
+.fl-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px;}
+.fl-top h3{font-family:var(--font-display);font-size:13px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);white-space:nowrap;}
+.fl-top b{font-family:var(--font-display);font-size:13px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--ice);white-space:nowrap;}
+.fl-panel .pbar{height:17px;}
+.fl-panel .pfill{background:linear-gradient(90deg,#2aa9d6,var(--ice));}
+.fl-panel .pbar span{font-size:11px;}
+.fl-panel p{font-size:12.5px;line-height:1.45;color:var(--dim);min-width:0;}
+.fl-panel p b{color:var(--txt);font-weight:700;}
+.fl-panel p b.fl-new{color:var(--amber);}
+.fl-next{display:flex;align-items:center;justify-content:space-between;gap:12px;}
+.fl-next p span{display:block;font-size:12px;color:var(--faint);}
+.fl-next .btn{flex:0 0 auto;width:auto;padding:8px 14px;min-height:40px;}
+.fl-row.locked .fl-pv{opacity:.5;}
+.fl-row.locked .info{opacity:.75;}
+.fl-row.next{border-color:rgba(95,227,255,.4);}
+.fl-row.next .fl-pv,.fl-row.next .info{opacity:1;}
+.fl-row .info h4 .lvltag{color:#2b1a03;background:var(--amber);border-color:transparent;}
+.shop-item.fl-row button.off{color:var(--txt);background:rgba(255,255,255,.06);border-color:var(--hair2);box-shadow:none;}
+.fl-st{flex:0 0 auto;min-width:54px;text-align:center;font-family:var(--font-display);font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);}
+.fl-row.next .fl-st{color:var(--ice);}
+.fl-st.ok{color:var(--ok);}
+.shop-item .ic.fl-pv{color:var(--a);font-family:var(--font-display);font-size:19px;font-weight:800;}
+.fl-pv .sic{color:var(--a);}
+.fl-pv i{display:block;}
+.fl-pv.trail i{width:9px;height:32px;border-radius:50% 50% 50% 50%/18% 18% 82% 82%;background:linear-gradient(180deg,#fff,var(--a) 26%,var(--b) 68%,transparent);}
+.fl-pv.tint i{width:30px;height:6px;border-radius:3px;background:linear-gradient(90deg,transparent,var(--a) 55%,#fff);box-shadow:0 0 9px var(--a);}
+.fl-pv.frame i{width:34px;height:14px;border:2px solid transparent;border-radius:5px;background:linear-gradient(90deg,#ff4d5e 62%,#0a0e17 62%) padding-box,var(--fr) border-box;}
+.fl-pv.bg{overflow:hidden;background:radial-gradient(circle at 24% 128%,var(--a) 0 56%,transparent 58%),radial-gradient(circle at 78% 22%,rgba(255,255,255,.75) 0 1.5px,transparent 2.5px),linear-gradient(200deg,var(--b),#04060b);}
+
+/* the HUD frame: a 2 px line around both bars, 1 px of dark between it and the fill */
+.fr-brass{--fr:linear-gradient(180deg,#f8e0a4,#cf9d46 55%,#96692a);}
+.fr-circuit{--fr:repeating-linear-gradient(90deg,#6bffd6 0 7px,#1f9474 7px 24px);}
+.fr-holo{--fr:linear-gradient(90deg,#7df3ff,#b9a4ff 34%,#ff9ad8 66%,#ffe08a);}
+.hud-bars[class*="fr-"] .bar{height:21px;border:2px solid transparent;border-radius:8px;
+  background:linear-gradient(180deg,#05080f,#0c111b) padding-box,var(--fr) border-box;}
+.hud-bars[class*="fr-"] .bar.xp{height:15px;border-radius:7px;}
+.hud-bars[class*="fr-"] .bar .fill{top:1px;bottom:1px;left:1px;}

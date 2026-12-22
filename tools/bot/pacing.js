@@ -1,6 +1,6 @@
 // Unlock pacing (Phase 3 spec 8.3 / 9.4; Phase 3.5 spec 12.4 / 13.3): when does a NEW player unlock each item over the first 20 hours?
 //   node tools/bot/pacing.js [--lib pace35,pace35r,pace35x] [--players 10] [--hours 20] [--seed0 1] [--tag pace35] [--root DIR]
-//     [--weekly 90] (Phase 4 · B: ge of weekly medals per 7 model days) [--shipFund 0.25] [--optShips 0.25] [--options 0.30] (shares of each loop's coins: the ship fund while a ship is unowned, and
+//     [--weekly 90] (Phase 4 · B: ge of weekly medals per 7 model days, 90 = bronze + silver + gold; their Flight Log points come with them) [--shipFund 0.25] [--optShips 0.25] [--options 0.30] (shares of each loop's coins: the ship fund while a ship is unowned, and
 //     the options fund while ships remain / after) · what-ifs (12.5 knobs): [--price variant=15000,paint=9000,rack=5200/10000/16000/26000,
 //     hpp=1500/12000,hpw=3000/20000,hpa=6000/40000,specter=35000,sovereign=80000,abil=300/1.45] [--tierNeed 4] (feats per Board tier)
 // Step 1 (the run library) is real bot runs of the real game: run-log v3 / v4 records in p2.rec, any profile with a meta level
@@ -25,7 +25,9 @@
 // Hardpoints first (cheapest first; a weapon tier waits until the pool can fill it), then skip tiers, Rack, variants and shop
 // paints cheapest first; the rest buys meta and equipped-ability levels, cheapest level first. Abilities unlock at the end of a
 // quest trail and are equipped in unlock order up to the ability slots.
-// Writes tools/bot/runs/pacing-<tag>.json and prints the report plus the 12.4 PASS / FAIL lines.
+// Flight Log (Phase 4 · B, 4.5): every simulated run adds its points with the game's own rates and mark costs (NOVA.p4.log); the report
+// gives the hours of marks 1, 6, 12, 18 and 24 and the 4.5 lines. The weekly run itself is not flown in the model, only its medals count.
+// Writes tools/bot/runs/pacing-<tag>.json and prints the report plus the 12.4 and 4.5 PASS / FAIL lines.
 'use strict';
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
@@ -82,7 +84,11 @@ async function simulate(page, T, X, L, seed) {
     ships: ['vanguard'], abil: [], abLv: {}, hp: { w: 0, p: 0, a: 0 }, q: Object.fromEntries(T.QUESTS.map(f => [f.id, { step: 0, prog: 0 }])), qTotal: 0,
     done: {}, claimed: {}, own: new Set(), rack: 0, variants: new Set(), shopPaints: new Set(), skipMax: 1, maxWave: 0,
     ladder: {}, rung: {}, streak: {}, flown: {}, pin: null, rot: 0, day: 0, login: 0, runs: 0, clears: 0, firstClear: false,
-    life: { runs: 0, clears: 0, ships: [], shipsCleared: 0, bestWave: 0, evolved: [], ladder: {} }, log: [], at: {},
+    life: { runs: 0, clears: 0, ships: [], shipsCleared: 0, bestWave: 0, evolved: [], ladder: {} }, log: [], at: {}, lp: 0, mk: [], lp5: 0,
+  };
+  const FL = X.FL, addLp = (n) => {                  // Flight Log points → the hour each mark was reached
+    if (!FL) return;
+    P.lp += n; let c = 0; for (let m = 0; m < FL.cost.length; m++) { c += FL.cost[m]; if (P.lp >= c && P.mk[m] == null) P.mk[m] = P.t / 3600; }
   };
   const H = () => P.t / 3600;
   const unlock = (kind, id) => { P.log.push([Math.round(H() * 1000) / 1000, kind, id]); if (P.at[kind + ':' + id] == null) P.at[kind + ':' + id] = H(); };
@@ -117,7 +123,7 @@ async function simulate(page, T, X, L, seed) {
       P.day++;
       const lr = X.LOGIN_GE[P.login++ % 7]; gain += clock(lr.ge || 0, lr.min); if (P.login % 7 === 0) P.keys++;
       gain += clock(DAILY_GE, 0);
-      if (WEEKLY_GE && P.day >= 7 && P.day % 7 === 0) gain += clock(WEEKLY_GE, 0);
+      if (WEEKLY_GE && P.day >= 7 && P.day % 7 === 0) { gain += clock(WEEKLY_GE, 0); addLp(FL ? FL.weekly : 0); }
     }
     P.runs++; P.flown[ship] = (P.flown[ship] | 0) + 1; P.maxWave = Math.max(P.maxWave, rec.ew | 0);
     // the run is logged: ref moves before anything is claimed (rlCommit → p35OnRunLogged), runs of 3+ waves
@@ -128,6 +134,7 @@ async function simulate(page, T, X, L, seed) {
       { life: P.life, rec, done: P.done });
     P.life = ev.life;
     for (const id of ev.feats) P.done[id] = P.t;
+    if (FL) addLp(FL.rate.wave * Math.max(0, wp) + FL.rate.boss * (rec.bosses | 0) + (rec.cleared ? FL.rate.clear : 0) + FL.rate.feat * ev.feats.length);
     // quest chains: one step per track per run (sum tracks count since the step became active; max tracks need one run); ge → coins
     const qv = { kills: rec.kills | 0, coins, bosses: rec.bosses | 0, runs: rec.q ? 1 : 0, bestTime: Math.floor(+rec.sim || 0), bestLevel: rec.lvl | 0, cleanWave: rec.clean ? rec.ew | 0 : 0 };
     for (const f of T.QUESTS) {
@@ -212,7 +219,7 @@ async function simulate(page, T, X, L, seed) {
            t40: P.log.length >= 40 ? P.log[39][0] : null, last: times.length ? times[times.length - 1] / 60 : null, gapIn: Math.max(0, ...gaps),
            gapMed: median(gaps), gapMax: Math.max(edge, ...gaps, 0), kinds, perHour, snaps, log: inH, at: P.at,
            feats: Object.keys(P.done).length, ships: P.ships.slice(), abil: P.abil.slice(), abLv: Object.assign({}, P.abLv), hp: Object.assign({}, P.hp),
-           meta: Math.round(meanLv() * 10) / 10, runs: P.runs, clears: P.clears, ref: P.ref, geSum: P.geSum, geCoins: P.geCoins };
+           meta: Math.round(meanLv() * 10) / 10, runs: P.runs, clears: P.clears, ref: P.ref, geSum: P.geSum, geCoins: P.geCoins, lp: P.lp, mk: P.mk };
 }
 
 (async () => {
@@ -232,6 +239,11 @@ async function simulate(page, T, X, L, seed) {
       FIRST_CLEAR_MIN: t.FIRST_CLEAR_MIN, SHIP_PRICE: t.SHIP_PRICE, SHIP_WEAPONS: t.SHIP_WEAPONS, HP_PRICE: t.HP_PRICE, ABIL_MAX: t.ABIL_MAX,
       ABIL_COST: Array.from({ length: t.ABIL_MAX - 1 }, (_, i) => t.ABIL_COST(i + 1)) };
   });
+  X.FL = await page.evaluate((ge) => {               // Flight Log rates and mark costs, and the points of the weekly medals that pay `ge`
+    const L = window.NOVA.p4 && NOVA.p4.log; if (!L) return null;
+    const W = NOVA.p4.weekly && NOVA.p4.weekly.GE || [20, 30, 40, 100]; let left = ge, pts = 0; W.forEach((g, i) => { if (left >= g) { left -= g; pts += L.RATE.medal[i] || 0; } });
+    return { rate: L.RATE, cost: L.marks().map(m => m.cost), weekly: pts };
+  }, WEEKLY_GE);
   for (const kv of String(args.price || '').split(',').filter(Boolean)) {   // what-if prices (12.5)
     const [k, v] = kv.split('='), list = String(v).split('/').map(Number);
     if (k === 'variant') T.VARIANT_PRICE = +v; else if (k === 'paint') T.PAINT_PRICE = +v; else if (k === 'rack') T.RACK_PRICES = list;
@@ -263,6 +275,9 @@ async function simulate(page, T, X, L, seed) {
   console.log(`gaps: first unlock ${fm(med(r => r.first == null ? 1e9 : r.first))} min · median gap ${fm(med(r => r.gapMed))} min [${rangeOf(r => fm(r.gapMed))}] · longest gap ${fm(med(r => r.gapMax))} min [${rangeOf(r => fm(r.gapMax))}]`);
   const perGe = med(r => r.geSum ? r.geCoins / r.geSum : 0);
   console.log(`R check: the clocks paid ${Math.round(med(r => r.geCoins))} coins for ${Math.round(med(r => r.geSum))} ge over ${HOURS} h (median) = ${fm(perGe)} coins per ge; R = ${X.R}`);
+  const mkAt = (r, n) => r.mk && r.mk[n - 1] != null ? r.mk[n - 1] : never, marksBy = (r, h) => (r.mk || []).filter(t => t != null && t <= h).length;
+  if (X.FL) console.log('Flight Log marks (median [min-max]): ' + [1, 6, 12, 18, 24].map(n => `mark ${n} ${hm(med(r => mkAt(r, n)))} [${rangeOf(r => fm(mkAt(r, n)))}]`).join(' · ')
+    + ` · marks at 5 h ${med(r => marksBy(r, 5))} [${rangeOf(r => marksBy(r, 5))}] · points a hour ${Math.round(med(r => r.lp) / HOURS)}`);
   const shopKinds = ['rack', 'variant', 'shop paint', 'skip'];
   const lvAt = (h) => res[0].snaps[h] ? med(r => r.snaps[h].abLv) : null;
   const HP_BAND = { p1: 2.5, w1: 4, a1: 5, p2: 6, w2: 8, a2: 10 };
@@ -283,6 +298,10 @@ async function simulate(page, T, X, L, seed) {
   ].concat(HP.map(k => ['Hardpoint ' + k.toUpperCase() + ' (h)', fm(med(r => at(r, 'hardpoint:' + k))), (v) => v <= HP_BAND[k], '<= ' + HP_BAND[k]]))
    .concat(lvAt(10) != null ? [['equipped ability level at 10 h (median)', lvAt(10), (v) => v >= 4, '>= 4']] : [])
    .concat(lvAt(20) != null ? [['equipped ability level at 20 h (median)', lvAt(20), (v) => v >= 7, '>= 7']] : [])
+   .concat(X.FL ? [
+      ['Flight Log mark 1 (min, 4.5)', fm(med(r => mkAt(r, 1)) * 60), (v) => v <= 30, '<= 30'],
+      ['Flight Log marks at 5 h (4.5)', med(r => marksBy(r, 5)), (v) => v >= 8 && v <= 12, '8-12'],
+      ['Flight Log mark 24 (h, 4.5)', fm(med(r => mkAt(r, 24))), (v) => v >= 16 && v <= 24, '16-24'] ] : [])
    .concat([['R check: coins per ge over ' + HOURS + ' h (R = ' + X.R + ')', fm(perGe), (v) => X.R >= v, '<= R']]);
   console.log('\n12.4 unlock pacing (median of ' + PLAYERS + ' players):');
   let pass = true;

@@ -37,6 +37,7 @@ const file = args.file || 'index.html';
 const only = args.only ? String(args.only).split(',') : null;
 const KEY = SV.KEY, KEY_V1 = SV.KEY_V1, RL = 'nova_runlog_v1', BUNDLE = 'nova_xfer_backup_v1', STATE = 'nova_xfer_state';
 const BK35 = 'nova_survivor_save_pre35_backup', BK23 = 'nova_survivor_save_pre23_backup', DEVICE = [KEY, RL, BK35, BK23];
+const GV = /GAME_VERSION = '([\d.]+)'/.exec(fs.readFileSync(path.join(root, 'game.js'), 'utf8'))[1], NEWER = GV.replace(/\d+$/, (n) => +n + 1);   // the build under test, and the next one
 const SHIPS = ['vanguard', 'reaper', 'bastion', 'specter', 'sovereign'];
 const ERR = {   // 4.1.8, exact
   E1: "That isn't a NOVA transfer code.", E2: 'The code is incomplete. Copy the whole code and try again.',
@@ -109,7 +110,7 @@ function decode(code) {                            // → the payload object (th
   return JSON.parse(bytes.toString('utf8'));
 }
 const strip = (s) => { const o = JSON.parse(JSON.stringify(s)); for (const k of ['settings', 'muted', 'consent']) delete o[k]; if (o.p4 && typeof o.p4 === 'object') delete o.p4.dev; return o; };
-const payloadOf = (sv, runs, at) => ({ k: 'nova-xfer', v: 1, gv: '2.3', at: at || Date.UTC(2026, 11, 20, 12), sid: null, save: strip(sv), runs: runs || [] });
+const payloadOf = (sv, runs, at) => ({ k: 'nova-xfer', v: 1, gv: GV, at: at || Date.UTC(2026, 11, 20, 12), sid: null, save: strip(sv), runs: runs || [] });
 
 // ---- pages: a fresh context seeded once per tab (window.name), toasts recorded from the start (window.__T), an optional
 // __failAt, an optional provider loaded before game.js (stub)
@@ -200,7 +201,7 @@ async function round(browser) {
     let mine = null; try { mine = decode(r.c); } catch (e) { f(fx.name + ' (stored): the spec codec cannot read the game\'s code: ' + e.message); }
     if (!/^NVT1\.\d+\.[A-Za-z0-9_-]+\.[0-9a-f]{8}$/.test(r.c)) f(fx.name + ': code shape ' + r.c.slice(0, 40));
     if (!r.d.ok || canon(r.d.payload.save) !== canon(strip(sv)) || canon(r.d.payload.runs) !== canon(runs)) f(fx.name + ' (stored): the game\'s decode differs');
-    if (mine && (canon(mine.save) !== canon(strip(sv)) || mine.k !== 'nova-xfer' || mine.v !== 1 || mine.gv !== '2.3')) f(fx.name + ' (stored): payload ' + JSON.stringify(mine).slice(0, 120));
+    if (mine && (canon(mine.save) !== canon(strip(sv)) || mine.k !== 'nova-xfer' || mine.v !== 1 || mine.gv !== GV)) f(fx.name + ' (stored): payload ' + JSON.stringify(mine).slice(0, 120));
     // and the other way: a code from the spec codec, read by the game
     const c2 = encode(payloadOf(sv, runs)), d2 = await P.page.evaluate((c) => NOVA.p4.xferDecode(c), c2);
     if (!d2.ok || canon(d2.payload.save) !== canon(strip(sv)) || canon(d2.payload.runs) !== canon(runs)) f(fx.name + ': the game cannot read the spec codec\'s code: ' + JSON.stringify(d2).slice(0, 160));
@@ -218,7 +219,7 @@ async function round(browser) {
   for (const b of booted) {
     if (!b.d.ok || canon(b.d.payload.save) !== canon(strip(b.s)) || canon(b.d.payload.runs) !== canon(b.runs)) f(b.name + ' (booted): decode differs');
     if (b.d.ok && (('settings' in b.d.payload.save) || ('muted' in b.d.payload.save) || (b.d.payload.save.p4 && 'dev' in b.d.payload.save.p4))) f(b.name + ': a device-local key travels');
-    if (b.d.ok && (b.d.payload.sid !== b.s.sid || b.d.payload.gv !== '2.3')) f(b.name + ': sid / gv ' + b.d.payload.sid + ' ' + b.d.payload.gv);
+    if (b.d.ok && (b.d.payload.sid !== b.s.sid || b.d.payload.gv !== GV)) f(b.name + ': sid / gv ' + b.d.payload.sid + ' ' + b.d.payload.gv);
     try { const m = decode(b.c); if (canon(m.save) !== canon(strip(b.s))) f(b.name + ' (booted): the spec codec reads another save'); } catch (e) { f(b.name + ' (booted): spec codec: ' + e.message); }
   }
   // (c) the synthetic 20-hour save
@@ -267,7 +268,7 @@ async function mutate(browser) {
   if (res.bad.length) f('answers outside E2 / E4 / E5: ' + res.bad.slice(0, 8).join(', '));
   if (!res.same) f('the storage changed during the 1,200 rejected imports');
   // crafted codes: each error and its exact text (an independent encoder makes them)
-  const s0 = strip(base), good = { k: 'nova-xfer', v: 1, gv: '2.3', at: Date.now(), sid: null, save: s0 };
+  const s0 = strip(base), good = { k: 'nova-xfer', v: 1, gv: GV, at: Date.now(), sid: null, save: s0 };
   const C = [
     ['E1', 'hello', ERR.E1], ['E1', 'nvt1.12.abc.00000000', ERR.E1], ['E1', '', ERR.E1],
     ['E2', code.split('.').slice(0, 3).join('.'), ERR.E2], ['E2', code + '.extra', ERR.E2], ['E2', code.slice(0, -3), ERR.E2],
@@ -276,7 +277,7 @@ async function mutate(browser) {
     ['E5', 'NVT1.' + 'A'.repeat(200001), ERR.E5], ['E5', encode(good, { rawLen: 1000001 }), ERR.E5], ['E5', encode(good, { rawLen: 'x1' }), ERR.E5],
     ['E5', encode('{not json'), ERR.E5], ['E5', encode(Object.assign({}, good, { k: 'other' })), ERR.E5], ['E5', encode(Object.assign({}, good, { save: [1, 2] })), ERR.E5],
     ['E5', encode(Object.assign({}, good, { save: 'x' })), ERR.E5], ['E5', encode(Object.assign({}, good, { gv: 2.3 })), ERR.E5],
-    ['E3', encode(Object.assign({}, good, { gv: '2.4' })), ERR.E3('2.4')], ['E3', encode(Object.assign({}, good, { v: 2 })), ERR.E3('2.3')],
+    ['E3', encode(Object.assign({}, good, { gv: NEWER })), ERR.E3(NEWER)], ['E3', encode(Object.assign({}, good, { v: 2 })), ERR.E3(GV)],
     ['E3', encode(Object.assign({}, good, { gv: '10.0' })), ERR.E3('10.0')],
   ];
   const cr = await P.page.evaluate((list) => list.map(([e, c]) => { const a = NOVA.p4.xferImport(c, { dry: true }), b = NOVA.p4.xferDecode(c); return { a, b }; }), C);
@@ -284,7 +285,7 @@ async function mutate(browser) {
     if (x.a.ok || x.a.err !== e || x.a.text !== t) f(`crafted ${e} #${i}: ${JSON.stringify(x.a).slice(0, 140)}`);
     if (x.b.ok !== x.a.ok || x.b.err !== x.a.err) f(`crafted ${e} #${i}: xferDecode ${JSON.stringify(x.b).slice(0, 100)}`); });
   // white space and line breaks (chat apps wrap long codes) do not matter; an older build's gv imports
-  const wrapped = encode(Object.assign({}, good, { gv: '2.2.9', save: Object.assign({}, s0, { coins: s0.coins + 1 }) })).replace(/(.{60})/g, '$1\n  ');
+  const wrapped = encode(Object.assign({}, good, { gv: '2.3', save: Object.assign({}, s0, { coins: s0.coins + 1 }) })).replace(/(.{60})/g, '$1\n  ');
   const w = await P.page.evaluate((c) => NOVA.p4.xferImport(c, { dry: true }), wrapped);
   if (!w.ok) f('a wrapped code from an older version does not check: ' + JSON.stringify(w));
   // E6: a storage write throws → nothing written (the bundle first; then the save after the bundle: everything goes back)
@@ -379,7 +380,7 @@ async function cross(browser) {
     // device-local keys stay; the transfer record; the state and the toast
     if (canon(s.save.settings) !== canon(dv.settings) || s.save.muted !== dv.muted) ff('settings / muted are not the device\'s');
     const im = ((s.save.p4 || {}).dev || {}).imports || [];
-    if (!im.length || im[im.length - 1].gv !== '2.3') ff('p4.dev.imports ' + JSON.stringify(im));
+    if (!im.length || im[im.length - 1].gv !== GV) ff('p4.dev.imports ' + JSON.stringify(im));
     if (!s.state || s.state.st !== 'ok') ff('state ' + JSON.stringify(s.state));
     if (s.T.filter(t => t === TXT.done).length !== 1) ff('toasts ' + JSON.stringify(s.T));
     if (canon(JSON.parse(s.stored[RL] || '[]')) !== canon(F.fx.store[RL] || [])) ff('run log');   // the code's run history replaces the device's
@@ -669,7 +670,7 @@ async function ui(browser, retried) {
     vis: !document.getElementById('p4xSum').classList.contains('hidden'), older: !document.getElementById('p4xOlder').classList.contains('hidden'), err: !document.getElementById('p4xErr').classList.contains('hidden') }));
   const at = decode(code).at, ps = +aSave.playSec || 0;
   const wantLine = `${aSave.coins.toLocaleString('en-US')} coins · ${aSave.ships.length} ships · ${aSave.exp.clears} clears · ` + (ps >= 3600 ? Math.floor(ps / 3600) + ' h played' : Math.floor(ps / 60) + ' min played');
-  if (!sum.vis || sum.err || sum.older || sum.head !== `Code from ${dateOf(at)} · NOVA v2.3` || sum.line !== wantLine) f('summary ' + JSON.stringify(sum) + ' want ' + wantLine);
+  if (!sum.vis || sum.err || sum.older || sum.head !== `Code from ${dateOf(at)} · NOVA v${GV}` || sum.line !== wantLine) f('summary ' + JSON.stringify(sum) + ' want ' + wantLine);
   const pre = await dump(B.page);
   await Promise.all([B.page.waitForEvent('load', { timeout: 15000 }), B.page.click('#p4xGo')]);
   await B.page.waitForFunction(() => !!(window.NOVA && NOVA.p4 && NOVA.save), null, { timeout: 20000 }); await B.page.waitForTimeout(2700);
@@ -700,7 +701,7 @@ async function ui(browser, retried) {
     return C.page.evaluate(() => { const v = (id) => !document.getElementById(id).classList.contains('hidden'); return { sum: v('p4xSum'), run: v('p4xRunEnds') ? document.getElementById('p4xRunEnds').textContent : null, err: v('p4xErr') ? document.getElementById('p4xErr').textContent : null, head: document.getElementById('p4xSumHead').textContent }; }); };
   await C.page.click('#settingsBtn'); await C.page.waitForTimeout(250); await C.page.click('#setData'); await C.page.waitForTimeout(250);
   let o = await pick('\ufeff' + code.replace(/(.{60})/g, '$1\r\n') + '\u200b\n');   // as an editor or a chat app may store it
-  if (!o.sum || o.err || o.run || o.head !== `Code from ${dateOf(at)} · NOVA v2.3` || !(await seen('#p4xGo'))) f('Open a file ' + JSON.stringify([o, await seen('#p4xGo')]));
+  if (!o.sum || o.err || o.run || o.head !== `Code from ${dateOf(at)} · NOVA v${GV}` || !(await seen('#p4xGo'))) f('Open a file ' + JSON.stringify([o, await seen('#p4xGo')]));
   o = await pick('a shopping list'); if (o.sum || o.err !== ERR.E1 || !(await seen('#p4xErr'))) f('a file without a code ' + JSON.stringify(o));
   o = await pick('NVT1.' + 'A'.repeat(500000)); if (o.sum || o.err !== ERR.E5) f('a huge file ' + JSON.stringify(o));
   await closeOverlays(C.page); await C.page.click('#playBtn'); await C.page.waitForTimeout(500);

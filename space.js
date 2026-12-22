@@ -7,6 +7,7 @@
    Space.sectorName(sector)   -> 'Ion Belt', 'Outer Rim II', ...
    Space.prewarm(sector)                            bake a sector in idle slices (no hitch later)
    Space.SECTORS                                    [{name, accent}] for the 6 themes
+   Space.setMenuTheme(id)                           menu backdrop: ''|ion|crimson|void|horizon (Phase 4 · B, cosmetic)
 
    Art direction: one world-fixed key light from the upper-left, low-contrast play field so
    ships, enemies and bullets pop, glow only on emissive things (stars, accretion, embers).
@@ -247,12 +248,24 @@ const PLANET = { light: [-0.8, -0.4, 0.44], axis: [0.3, -0.92, 0.25], tf: 3.0, b
 const MOON = { light: [-0.8, -0.4, 0.44], axis: [0, -1, 0], tf: 6, bands: 1.2, turb: 5, spots: 0.6,
   surf0: hex('#46423f'), surf1: hex('#857e77'), surf2: hex('#2e2b29'), atm: hex('#cfd8e6'), rim: hex('#f0f0f0'), night: [2, 2, 4], term: hex('#ffb07a'),
   atmA: 0.12, rimA: 0.25, termA: 0.0, halo: 0.04, haloA: 0.08 };
+// Phase 4 · B (4.5): Flight Log backdrops, the menu seen from another sector: nebula, planet and limb colours (limb: lit → fading).
+// Kept as dark as the home view: the menu's text sits on them (tools/bot/flightlog.js measures 4.5:1).
+const menuT = (neb, planet, limb, hole) => ({ neb: rgbs(neb), planet: rgbs(planet), limb, hole });
+const rgbs = (o) => { const r = {}; for (const k in o) r[k] = hex(o[k]); return r; };
+const MENU_THEMES = {
+  ion:     menuT({ top: '#04131c', bot: '#02070c', A: '#0d6076', B: '#1c4f9c', C: '#9ff2ff' }, { surf0: '#03161a', surf1: '#1c7f86', surf2: '#a4efe6', atm: '#3fe6ff', rim: '#d4fbff', term: '#6dffc4' }, ['225,255,252', '120,240,250', '60,215,235']),
+  crimson: menuT({ top: '#16060a', bot: '#080305', A: '#8c1b38', B: '#6c1f5e', C: '#ffa48c' }, { surf0: '#1a0608', surf1: '#8a302c', surf2: '#eda17c', atm: '#ff5f6e', rim: '#ffdcd0', term: '#ffb04a' }, ['255,236,226', '255,160,140', '255,96,110']),
+  void:    menuT({ top: '#0b0718', bot: '#04030a', A: '#4a259a', B: '#23206e', C: '#cfaaff' }, { surf0: '#0d0820', surf1: '#54368f', surf2: '#c3aaf0', atm: '#a77bff', rim: '#eadfff', term: '#ff7ad0' }, ['244,236,255', '196,165,255', '160,120,255']),
+  horizon: menuT({ top: '#0c0b0d', bot: '#050506', A: '#4a4038', B: '#38323e', C: '#f0dcb4' }, { surf0: '#0e0c0a', surf1: '#5c5146', surf2: '#d8c39c', atm: '#e8cf9a', rim: '#fff3d8', term: '#ffb060' }, ['255,248,230', '240,214,164', '220,180,120'], true),
+};
+let menuTheme = '';
+function setMenuTheme(id) { menuTheme = Object.prototype.hasOwnProperty.call(MENU_THEMES, id) ? id : ''; }   // '' = the home view; the new bake fades in
 
 // The menu bake runs as a time-sliced job (a few ms per frame) so neither boot nor a resize
 // ever produces a long main-thread task; until it lands we draw the previous bake stretched
 // (resize) or a plain ink fill (boot), then fade the new bake in.
-function menuJob(w, h, dpr) {
-  const L = menuLayout(w, h), Md = Math.round(26 * dpr);
+function menuJob(w, h, dpr, theme) {
+  const T = theme ? MENU_THEMES[theme] : null, L = menuLayout(w, h), Md = Math.round(26 * dpr);
   const cw = Math.round(w * dpr), ch = Math.round(h * dpr), bw = cw + 2 * Md, bh = ch + 2 * Md;
   const q = Math.min(0.4, Math.sqrt(36000 / ((bw / dpr) * (bh / dpr))));
   const lw = Math.ceil(bw / dpr * q), lh = Math.ceil(bh / dpr * q), asp = w / h;
@@ -263,22 +276,22 @@ function menuJob(w, h, dpr) {
     const low = sstep(0.6, 0.85, v) * 0.6;          // glow band behind the planet limb
     const calm = 1 - 0.55 * sstep(0.06, 0.22, v) * (1 - sstep(0.62, 0.8, v)) * (1 - 0.8 * edge);   // logo / hero-ship / button column
     return clamp(0.22 + 0.78 * Math.max(edge * 0.85, corner, low), 0, 1) * calm;
-  } }, MENU_NEB));
+  } }, MENU_NEB, T && T.neb));
   const pm = 22, top = Math.max(-pm, L.cy - L.R * 1.12), rx = -pm, ry = top, rw = w + 2 * pm, rh = h + pm - top;
-  const sph = sphereJob(L.cx, L.cy, L.R, rx, ry, rw, rh, Math.min(1, Math.sqrt(90000 / (rw * rh))), PLANET);
-  const out = { key: w + 'x' + h + '@' + dpr, w, h, dpr, L, Md, cw, ch, base: null, planet: null, plx: rx, ply: ry, ms: 0 };
+  const sph = sphereJob(L.cx, L.cy, L.R, rx, ry, rw, rh, Math.min(1, Math.sqrt(90000 / (rw * rh))), T ? Object.assign({}, PLANET, T.planet) : PLANET);
+  const out = { key: w + 'x' + h + '@' + dpr + theme, w, h, dpr, L, Md, cw, ch, base: null, planet: null, plx: rx, ply: ry, ms: 0 };
   const job = pipeline([
     (b) => neb.step(b),
     () => { out.base = mkC(bw, bh); upscale(out.base.getContext('2d'), neb.canvas, bw, bh); flush(out.base.getContext('2d')); return true; },
-    () => { menuBaseA(out.base.getContext('2d'), w, h, dpr, L, Md, cw, ch, bw, bh); return true; },
+    () => { menuBaseA(out.base.getContext('2d'), w, h, dpr, L, Md, cw, ch, bw, bh, T && T.hole); return true; },
     () => { menuBaseB(out.base.getContext('2d'), Md, cw, ch, bw, bh); return true; },
     (b) => sph.step(b),
-    () => { out.planet = menuPlanet(sph.canvas, w, h, dpr, L, rx, ry, rw, rh); return true; },
+    () => { out.planet = menuPlanet(sph.canvas, w, h, dpr, L, rx, ry, rw, rh, T ? T.limb : ['225,248,255', '160,220,255', '120,190,255']); return true; },
   ]);
   return { out, step(budget) { const d = job.step(budget); out.ms = job.ms; return d; } };
 }
 
-function menuBaseA(g, w, h, dpr, L, Md, cw, ch, bw, bh) {
+function menuBaseA(g, w, h, dpr, L, Md, cw, ch, bw, bh, hole) {
   // distant sun glare (justifies the upper-left key light), warm + a wider cool haze
   g.globalCompositeOperation = 'lighter';
   const sx = Md - 0.06 * cw, sy = Md - 0.05 * ch, sR = Math.max(cw, ch);
@@ -288,6 +301,7 @@ function menuBaseA(g, w, h, dpr, L, Md, cw, ch, bw, bh) {
   g.globalCompositeOperation = 'source-over';
   // dense deep-field stars (crisp, device px)
   bakeStars(g, 0, 0, bw, bh, Math.round(w * h / 520), dpr, 31, 0.55, null);
+  if (hole) { drawBlackHole(g, Md + (L.mx - L.mr) * dpr, Md + L.my * dpr, L.mr * 0.95 * dpr, dpr); flush(g); return; }   // Event Horizon has no moon
   // distant moon (lit like everything else)
   const mr = L.mr, pad = mr * 0.3;
   const mc = sphereCanvas(L.mx, L.my, mr, L.mx - mr - pad, L.my - mr - pad, 2 * (mr + pad), 2 * (mr + pad), Math.min(2, dpr), MOON);
@@ -303,13 +317,13 @@ function menuBaseB(g, Md, cw, ch, bw, bh) {
   flush(g);
 }
 
-function menuPlanet(lo, w, h, dpr, L, rx, ry, rw, rh) {
+function menuPlanet(lo, w, h, dpr, L, rx, ry, rw, rh, limb) {
   const pl = mkC(Math.round(rw * dpr), Math.round(rh * dpr)), pg = pl.getContext('2d');
   upscale(pg, lo, pl.width, pl.height);
   // crisp lit limb at device resolution (the shaded body is upscaled, the edge must not be)
   const cx = (L.cx - rx) * dpr, cy = (L.cy - ry) * dpr, R = L.R * dpr, lx = -0.8, ly = -0.4, ll = Math.sqrt(lx * lx + ly * ly);
   let gr = pg.createLinearGradient(cx + lx / ll * R, cy + ly / ll * R, cx - lx / ll * R * 0.2, cy - ly / ll * R * 0.2);
-  gr.addColorStop(0, 'rgba(225,248,255,0.95)'); gr.addColorStop(0.45, 'rgba(160,220,255,0.55)'); gr.addColorStop(0.75, 'rgba(120,190,255,0.12)'); gr.addColorStop(1, 'rgba(120,190,255,0)');
+  gr.addColorStop(0, 'rgba(' + limb[0] + ',0.95)'); gr.addColorStop(0.45, 'rgba(' + limb[1] + ',0.55)'); gr.addColorStop(0.75, 'rgba(' + limb[2] + ',0.12)'); gr.addColorStop(1, 'rgba(' + limb[2] + ',0)');
   pg.globalCompositeOperation = 'lighter'; pg.strokeStyle = gr;
   pg.globalAlpha = 0.8; pg.lineWidth = 0.9 * dpr; pg.beginPath(); pg.arc(cx, cy, R - 0.5 * dpr, 0, TAU); pg.stroke();
   pg.globalAlpha = 0.2; pg.lineWidth = 3 * dpr; pg.beginPath(); pg.arc(cx, cy, R - 1.6 * dpr, 0, TAU); pg.stroke();
@@ -372,12 +386,12 @@ function streakSprite(dpr) {
 
 function draw(ctx, w, h, t) {
   if (!(w > 0 && h > 0)) return;
-  const M = MENU, dpr = devRatio(ctx, w), key = w + 'x' + h + '@' + dpr;
+  const M = MENU, dpr = devRatio(ctx, w), key = w + 'x' + h + '@' + dpr + menuTheme;
   if (!M.firstSeen || t - M.lastSeen > 1) M.firstSeen = t;
   M.lastSeen = t; PLAY.wantW = w; PLAY.wantH = h; PLAY.wantD = dpr; maybeFreePlay(t);
   // size bookkeeping: stars/layout follow immediately, the heavy bake is debounced + time-sliced
   if (key !== M.reqKey) { M.reqKey = key; M.reqT = t; M.L = menuLayout(w, h); menuStars(M, w, h, dpr, M.L); }
-  if ((!M.bake || M.bake.key !== key) && (!M.job || M.job.out.key !== key) && (!M.bake || t - M.reqT > 0.25)) M.job = menuJob(w, h, dpr);
+  if ((!M.bake || M.bake.key !== key) && (!M.job || M.job.out.key !== key) && (!M.bake || t - M.reqT > 0.25)) M.job = menuJob(w, h, dpr, menuTheme);
   if (M.job && M.job.step(M.bake ? 5 : 9)) { M.old = M.bake; M.bake = M.job.out; M.job = null; M.fade0 = t; }
   const B = M.bake, fresh = B && B.key === key;
   const dt = clamp(t - M.lastT, 0, 0.05); M.lastT = t;
@@ -389,6 +403,7 @@ function draw(ctx, w, h, t) {
   ctx.imageSmoothingEnabled = true;
   const cw = ctx.canvas.width, ch = ctx.canvas.height;
   const fade = fresh ? clamp((t - M.fade0) / 0.6, 0, 1) : 1;
+  if (fresh && fade >= 1) M.old = null;
   // under-layer while a bake is missing / fading in: previous bake stretched, else plain ink
   const under = !fresh ? B : (fade < 1 ? M.old : null);
   if (!B || (fresh && fade < 1)) {
@@ -438,6 +453,7 @@ function draw(ctx, w, h, t) {
   // hero planet (nearest layer): pixel-snapped; stretched while a resize re-bake is pending
   if (B && B.planet) {
     if (fresh) {
+      if (fade < 1 && M.old && M.old.planet && M.old.w === w && M.old.h === h && M.old.dpr === dpr) ctx.drawImage(M.old.planet, Math.round((M.old.plx + clamp(offX(1), -20, 20)) * dpr), Math.round((M.old.ply + clamp(offY(1), -20, 20)) * dpr));   // another backdrop: the old planet stays under the new one
       ctx.globalAlpha = fade;
       ctx.drawImage(B.planet, Math.round((B.plx + clamp(offX(1), -20, 20)) * dpr), Math.round((B.ply + clamp(offY(1), -20, 20)) * dpr));
     } else {
@@ -750,5 +766,5 @@ function stats() {
     play: PLAY.cur ? { sector: PLAY.cur.s, fading: !!PLAY.prev } : null, sectors, pendingJobs: [...PLAY.jobs.keys()], memMB: +(mem * 4 / 1048576).toFixed(1) };
 }
 
-window.Space = { draw, drawPlay, sectorAccent, sectorName, prewarm, stats, SECTORS: THEMES.map(T => ({ name: T.name, accent: T.accent })) };
+window.Space = { draw, drawPlay, setMenuTheme, MENU_THEMES: Object.keys(MENU_THEMES), sectorAccent, sectorName, prewarm, stats, SECTORS: THEMES.map(T => ({ name: T.name, accent: T.accent })) };
 })();

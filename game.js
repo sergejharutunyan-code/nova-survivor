@@ -1177,6 +1177,7 @@ function killEnemy(e) {
       dmg: E_DEF.bomber.dmg * TUNE.eliteDmg * 1.8 * dmgScale(G.wave), src:e });
   }
   FX.explosion(e.x, e.y, e.color, e.ultra ? 4 : e.boss ? 2.6 : e.elite ? 1.6 : (e.type === 'swarm' || e.isChild) ? 0.6 : 1);
+  if (P4C.kfx && !SET.reducedFx) FX.killFx(P4C.kfx, e.x, e.y, e.boss ? 2.2 : e.elite ? 1.5 : (e.type === 'swarm' || e.isChild) ? 0.7 : 1);   // Phase 4 · B: the Flight Log's kill effect
   if (e.boss) {
     G.bossesAlive = Math.max(0, G.bossesAlive - 1); G.bossesKilled++; G.shake = 12;
     G.p2BossX = e.x; G.p2BossY = e.y;                                 // Phase 2: the sector cache drops at the last boss's death point
@@ -1204,18 +1205,18 @@ function nearestEnemy(x, y, maxR=Infinity) {
   return best;
 }
 function fireBullet(x, y, ang, def, dmgBase, extra={}) {
-  const { dmg, crit } = rollDamage(dmgBase);
+  const { dmg, crit } = rollDamage(dmgBase), col = extra.color || def.color;
   const sp = def.speed * (extra.speedMul||1);
   const mt = muzzleT[def.name];
   if (mt == null || G.time - mt > 0.07 || G.time < mt) {
     muzzleT[def.name] = G.time;
     const mo = G.player ? G.player.r * 1.05 : 14;
-    FX.muzzle(x + Math.cos(ang)*mo, y + Math.sin(ang)*mo, ang, extra.emoji ? '#ff9a3c' : def.color);
+    FX.muzzle(x + Math.cos(ang)*mo, y + Math.sin(ang)*mo, ang, extra.emoji ? '#ff9a3c' : col);
   }
   G.bullets.push({
     x, y, vx:Math.cos(ang)*sp, vy:Math.sin(ang)*sp,
     dmg, crit, r: extra.r||6, pierce: extra.pierce||0, life: extra.life||1.6,
-    color: def.color, homing: extra.homing||false, emoji: extra.emoji,
+    color: col, homing: extra.homing||false, emoji: extra.emoji,
     blast: extra.blast||0, kb: (def.kb != null ? def.kb : 1), twirl: extra.twirl || 0, spin: extra.spin || 0,
     src: DSRC,
   });
@@ -1264,7 +1265,7 @@ function fireWeapon(w, def, p) {
         const off = (i - (count-1)/2) * step;
         // evolved: lances pierce everything and fly faster
         fireBullet(p.x, p.y, aim+off, def, ndmg,
-          { pierce: w.evolved ? 999 : Math.floor((lvl-1)/3), r: w.evolved?8:6, life: firingRange(p)/def.speed, speedMul: w.evolved?1.3:1 });
+          { pierce: w.evolved ? 999 : Math.floor((lvl-1)/3), r: w.evolved?8:6, life: firingRange(p)/def.speed, speedMul: w.evolved?1.3:1, color: P4C.tint });
       }
       SFX.shoot(); break;
     }
@@ -1738,7 +1739,7 @@ function update(dt) {
       let nx = 0, ny = 0.42;
       if (en.length) { nx = 0; ny = 0; for (const n of en) { nx += n.x; ny += n.y; } nx /= en.length; ny /= en.length; }
       const c = Math.cos(rot), sn = Math.sin(rot), lx = nx*sz, ly = ny*sz;
-      FX.thruster(p.x + lx*c - ly*sn, p.y + lx*sn + ly*c, p.face + Math.PI, '#ff9a3c', 0.8);
+      FX.thruster(p.x + lx*c - ly*sn, p.y + lx*sn + ly*c, p.face + Math.PI, P4C.trail ? P4C.trail[(Math.random() * P4C.trail.length) | 0] : '#ff9a3c', 0.8);
     } }
 
   // regen + invuln + ultimate timers
@@ -2857,7 +2858,7 @@ function shipModChips(mods) {
   return `<div class="ship-tags">${chips.join('')}</div>`;
 }
 function renderHangar() {
-  refreshWallet();
+  refreshWallet(); p4LogPanel();
   const list = $('shipList'); list.innerHTML = '';
   for (const key in SHIPS) {
     const d = SHIPS[key], owned = save.ships.includes(key), sel = save.ship === key;
@@ -3425,6 +3426,7 @@ function updateBadges() {
     if (n > 0) { el.textContent = n; el.classList.remove('hidden'); } else el.classList.add('hidden');
   }
   p4WkBadges(n);                                 // Phase 4 · B: the Weekly tab, its dot, the Missions tile
+  p4LogDot();                                    // the Hangar tile's dot: a new Flight Log reward
 }
 function updateTabBadges() {
   ensureDaily();
@@ -3557,7 +3559,7 @@ function switchGoalTab(tab) {
 // Settings, record-scaled daily targets + local-clock migration, qualifying runs, time-based drag
 // and the local run log. Hooks elsewhere: update() → dragUpdate/rlTick, startRun → rlStart,
 // gameOver → rlDeath, finalizeRun → rlFinish, applyCard → rlCard, hurtPlayer call sites → rlHit.
-const GAME_VERSION = '2.3';
+const GAME_VERSION = '2.4';
 const RUNLOG_KEY = 'nova_runlog_v1', RUNLOG_MAX = 100, RL_MAX_LEVELUPS = 150;   // 0.6 run log (below)
 // 0.3 — a run counts for the Veteran quest (and per-ship run mastery) only after 4 waves were actually
 // PLAYED: that is "reach wave 5" from a normal start. Wave-based (not minutes) so it means the same
@@ -5502,6 +5504,7 @@ const P3_PAINT_SLOTS = {
   shop:  { name:'Gilded', hex:{ vanguard:'#ffd36a', reaper:'#ffd36a', bastion:'#fff1a8', specter:'#ffd36a', sovereign:'#b98bff' } },
   r3:    { name:'Ember',  hex:{ vanguard:'#ff7a3d', reaper:'#ffa63d', bastion:'#ff5a3d', specter:'#ff7a3d', sovereign:'#ff7a3d' } },
   r10:   { name:'Apex',   hex:{ vanguard:'#ff4dd2', reaper:'#b98bff', bastion:'#ff4dd2', specter:'#ff4dd2', sovereign:'#ff4dd2' } },
+  log:   { name:'Logbook', hex:{ vanguard:'#c6ff4a', reaper:'#c6ff4a', bastion:'#c6ff4a', specter:'#c6ff4a', sovereign:'#c6ff4a' } },   // Phase 4 · B: Flight Log, mark 24
 };
 const PAINT_PRICE = 50000;                          // Phase 3 tuning (9.4 pacing): 3,000 → 50,000 (cosmetic: after the variants)
 const P3_PAINTS = {};                               // '<ship>.<slot>' → { id, ship, slot, name, hex }
@@ -5512,12 +5515,13 @@ for (const ship in SHIPS) {
     P3_PAINTS[id] = { id, ship, slot: sl, name: sl === 'shop' && ship === 'sovereign' ? 'Regal' : S.name, hex: S.hex[ship] || '#ffffff' };
   }
 }
-const P3_PAINT_ORDER = ['base', 'board', 'shop', 'r3', 'r10'];
+const P3_PAINT_ORDER = ['base', 'board', 'shop', 'r3', 'r10', 'log'];
 function p3bShipSprite(ship, paintId) {            // the sprite key of a ship in its equipped (or the given) paint; base when none
   ship = SHIPS[ship] ? ship : 'vanguard';
   const base = SHIPS[ship].sprite, id = paintId || (save.paintSel || {})[ship], P = id ? P3_PAINTS[id] : null;
-  if (!P || P.slot === 'base' || P.ship !== ship || !isUnlocked('paint', id) || typeof Sprites === 'undefined' || !Sprites.paintKey) return base;
-  try { return Sprites.paintKey(base, id, P.hex) || base; } catch (_) { return base; }
+  const plain = !P || P.slot === 'base' || P.ship !== ship || !isUnlocked('paint', id), noz = P4C.trail && P4C.trail[0];   // Phase 4 · B: a Flight Log trail lights the nozzles too
+  if (plain && !noz || typeof Sprites === 'undefined' || !Sprites.paintKey) return base;
+  try { return Sprites.paintKey(base, (plain ? 'base' : id) + (noz || ''), plain ? null : P.hex, noz) || base; } catch (_) { return base; }
 }
 function p3bPaintName(id) { const P = P3_PAINTS[id]; return P ? (SHIPS[P.ship] || {}).name + ' · ' + P.name : id; }
 function setPaint(id) {
@@ -6023,6 +6027,7 @@ function p3bPaintSource(P) {
   if (P.slot === 'shop') return p3bNum(PAINT_PRICE) + ' coins';
   if (P.slot === 'r3') return 'first Threat 3 clear with the ' + SHIPS[P.ship].name;
   if (P.slot === 'r10') return 'first Threat 10 clear with the ' + SHIPS[P.ship].name;
+  if (P.slot === 'log') return 'Flight Log, mark ' + P4L_MARKS.length;
   return '';
 }
 function p3bHangarPaints(list) {                   // renderHangar hook: rows go after each owned ship's button
@@ -6037,7 +6042,7 @@ function p3bHangarPaints(list) {                   // renderHangar hook: rows go
       return `<button type="button" class="sw${cur ? ' sel' : ''}${own ? '' : ' locked'}${P.slot === 'shop' && !own ? ' shop' : ''}${!own && p3bArmed('paint:' + P.id) ? ' armed' : ''}" data-paint="${P.id}" style="--sw:${P.hex}" title="${tip}" aria-label="${tip}">${own ? '' : ico(P.slot === 'shop' ? 'coin' : 'lock', 12)}</button>`;
     }).join('');
     const cur = P3_PAINTS[sel] || P3_PAINTS[ship + '.base'];
-    item.insertAdjacentHTML('beforeend', `<div class="paint-row">${ico('brush', 15)}${sw}<span class="pr-name">${cur.name}</span></div>`);
+    item.insertAdjacentHTML('beforeend', `<div class="paint-row"><span class="pr-name">${ico('brush', 15)} ${cur.name}</span><span class="sw-set">${sw}</span></div>`);
   });
   list.querySelectorAll('[data-paint]').forEach(b => b.onclick = (ev) => { if (ev && ev.stopPropagation) ev.stopPropagation(); p3bPaintTap(b.dataset.paint); });
 }
@@ -7700,6 +7705,7 @@ function p4Shape(o) {                              // save.p4 (unknown keys kept
     imports: (Array.isArray(d.imports) ? d.imports : []).filter(x => x && typeof x === 'object' && !Array.isArray(x)).slice(-5),
     rvk: (Array.isArray(d.rvk) ? d.rvk : []).filter(x => typeof x === 'string' && x).slice(-10) });   // refund notices not seen yet (4.1.7)
   P.wk = p4WkShape(P.wk);                          // Phase 4 · B (4.3.8)
+  P.fl = p4FlShape(P.fl); P.cos = p4CosShape(P.cos, P.fl);   // 4.5.5
   return P;
 }
 function p4Migrate(src, ctx) {                     // shape, grandfather, sid, flag on a deep copy; storage is never touched here
@@ -7751,6 +7757,7 @@ function p4Norm() {                                // boot, after p35Norm (5)
   p4Adopt(); p4EntDerive(); p4Mirrors();
   if (save.ent.own.supporter) p35GrantSupporterPaints();   // idempotent: a restored pack, a ship added later (4.1.3)
   else if (prev && prev.supporter) p4DropStarlight();      // the pack stopped counting here since the last session
+  p4LogCredit(); p4LogPaints();                    // Phase 4 · B (4.5): earlier flights count once; the Logbook paints, idempotent
   persist();
 }
 function p4Backup() { try { const r = localStorage.getItem(P4_BACKUP_KEY); return r ? JSON.parse(r) : null; } catch (_) { return null; } }
@@ -7771,6 +7778,9 @@ function p4Check() {                               // NOVA.p4.check (6) → { ok
     pr.push('mirrors ' + JSON.stringify({ adFree: s.adFree, supporter: s.supporter, coinDoubler: p.coinDoubler, speedPlus: p.speedPlus }));
   if (typeof s.speedSel === 'number' && s.speedSel > 2 + sp) pr.push('speedSel ' + s.speedSel);
   if (!p4SidOk(s.sid)) pr.push('sid ' + s.sid);
+  const fl = s.p4 && s.p4.fl, cos = s.p4 && s.p4.cos;   // 4.5.5
+  if (!fl || fl.ret === undefined || JSON.stringify(fl) !== JSON.stringify(p4FlShape(fl))) pr.push('flight log ' + JSON.stringify(fl));
+  if (JSON.stringify(cos) !== JSON.stringify(p4CosShape(cos, fl))) pr.push('cosmetics ' + JSON.stringify(cos));
   if (JSON.stringify(s.consent) !== JSON.stringify(p4ConsentShape(s.consent))) pr.push('consent ' + JSON.stringify(s.consent));
   if (s.p4 && s.p4.bk) {                           // the backup key must exist, and nothing the old save owned may be missing now
     let raw = null; try { raw = localStorage.getItem(P4_BACKUP_KEY); } catch (_) {}
@@ -8285,7 +8295,8 @@ function p4AnRun(rec) {                            // card ids as in the run log
   p4AnFlush();
 }
 function p4OnRunLogged(rec) {                      // rlCommit, once per run (also a run recovered at boot); never throws: the record is stored after it
-  try { if (rec.wk) p4WkOnLogged(rec); } catch (_) {}   // Phase 4 · B: the week's best result and medals
+  let md = null; try { if (rec.wk) md = p4WkOnLogged(rec); } catch (_) {}   // Phase 4 · B: the week's best result and medals
+  try { p4LogRun(rec, md); } catch (_) {}          // 4.5: Flight Log points
   try { p4AnRun(rec); } catch (_) {}
   if (P4_BOOTED) p4AskSoon();                      // 4.2.1: a run has just ended; a run recovered at boot asks nothing
 }
@@ -8499,7 +8510,7 @@ function p4WkPay(i) { return p35Coins(P4W_MEDALS[i].ge, P4W_MEDALS[i].ge * 10); 
 function p4WkResult() {                            // the weekly run in progress, or just ended, as a result (score, code, results screen)
   const W = G.wk, p = G.player || {};
   const r = { id: W.id, gen: W.gen, setup: W.hash, ship: W.ship, cleared: !!G.cleared, w: clamp(G.bestWave | 0, 1, EXPEDITION_WAVES),
-    t: Math.floor(G.time), k: G.kills | 0, cs: p4WkCs(),
+    t: Math.floor(G.time), k: G.kills | 0, cs: p4WkCs(), cc: p4Cc(),
     wpn: (p.weapons || []).map(w => ({ key: w.key, lv: w.level, evo: !!w.evolved, fork: w.fork || null })) };
   r.s = p4WkScore(r); r.m = p4WkMedal(r.s);
   return r;
@@ -8509,14 +8520,15 @@ function p4WkRec() {                               // rlRecord → rec.wk (run l
   return { id: W.id, gen: W.gen, setup: W.hash, ship: W.ship, mut: W.mut, twist: W.twist, score: r.s, medal: r.m, t: r.t, code: p4RcEncode(r) };
 }
 let P4W_GOT = 0;                                   // medal coins of the run just logged (the toast after a clear recovered at boot)
-function p4WkOnLogged(rec) {                       // p4OnRunLogged, once per run (also a clear whose Collect never came): medals, best result
-  const w = rec.wk, B = p4Wk(); P4W_GOT = 0; if (!B) return;
+function p4WkOnLogged(rec) {                       // p4OnRunLogged, once per run (also a clear whose Collect never came): medals, best result → [medals before, now]
+  const w = rec.wk, B = p4Wk(); P4W_GOT = 0; if (!B) return null;
   const had = B.paid[w.id] | 0, b = B.best[w.id];
   for (let i = had; i < w.medal; i++) P4W_GOT += p35Grant(P4W_MEDALS[i].ge, 'weekly', P4W_MEDALS[i].ge * 10);
   if (w.medal > had) B.paid[w.id] = w.medal;
   if (!b || w.score > b.s) B.best[w.id] = { s: w.score, m: w.medal, w: rec.ew, t: w.t, k: rec.kills, code: w.code };
   save.p4.wk = p4WkShape(B);                       // keeps the last 12 weeks
   p4Track('weekly_end', { wk: w.id, medal: w.medal, score: w.score });
+  return [had, w.medal];
 }
 
 // ---- 4.3.7 callsign and result code
@@ -8544,6 +8556,7 @@ function p4RcEncode(r) {                           // a result → 'NW1-XXXXX-�
     put((PHASE2_FORKS[w.key] || []).findIndex(f => f.id === w.fork) + 1, 2);
   }
   const cs = p4Cs(r.cs); put(cs.length, 4); for (const c of cs) put(P4W_CS.indexOf(c), 6);
+  put(r.cc, 2);                                    // the callsign's colour (P4_CC)
   put(p4RcCheck(b), 20);
   while (b.length % 5) b += '0';
   for (let i = 0; i < b.length; i += 5) out += (i % 25 ? '' : '-') + P4W_B32[parseInt(b.slice(i, i + 5), 2)];
@@ -8564,13 +8577,13 @@ function p4RcDecode(text) {                        // a code, or a whole message
     wpn.push({ key: key || null, lv, evo, fork: fk ? (((PHASE2_FORKS[key] || [])[fk - 1]) || {}).id || '?' : null });
   }
   let cs = ''; for (let i = get(4); i > 0; i--) cs += P4W_CS[get(6)] || '?';
-  const end = at, chk = get(20);
+  const cc = get(2), end = at, chk = get(20);
   if (short || chk !== p4RcCheck(b.slice(0, end)) || /1/.test(b.slice(at, Math.ceil(at / 5) * 5))) return no('bad');
   if (ver !== 1 || gen > P4W_GEN) return no('new');   // an intact code of a generation this build does not know
   const id = y + '-W' + (w < 10 ? '0' : '') + w, W = p4WkSetup(id);
   if (!W || gen !== W.gen || setup !== W.hash || ship !== W.ship || out > 1 || wave < 1 || wave > EXPEDITION_WAVES || (out && wave !== EXPEDITION_WAVES)
     || wpn.some(x => !x.key || x.lv > WEAPONS[x.key].max || x.fork === '?') || p4Cs(cs) !== cs) return no('bad');
-  const r = { id, gen, setup, ship, cleared: out === 1, w: wave, t: sec, k, wpn, cs };
+  const r = { id, gen, setup, ship, cleared: out === 1, w: wave, t: sec, k, wpn, cs, cc };
   r.s = p4WkScore(r); r.m = p4WkMedal(r.s);
   return { ok: true, r };
 }
@@ -8623,11 +8636,11 @@ function p4WkMedals(paid, m) {                     // the four medals: need, coi
 function p4wList(list, week) {                   // rivals of a week + the player's own best, best first → HTML rows
   const B = p4Wk(), b = B.best[week], rows = [];
   for (const x of list) { const d = p4RcDecode(x.code); if (d.ok) rows.push({ r: d.r, code: x.code }); }
-  if (b) rows.push({ r: { cs: 'You', s: b.s, m: b.m }, you: 1 });
+  if (b) rows.push({ r: { cs: 'You', cc: p4Cc(), s: b.s, m: b.m }, you: 1 });
   rows.sort((a, c) => c.r.s - a.r.s || (c.you | 0) - (a.you | 0));
   return rows.map((x, i) => {
     const r = x.r, on = !x.you && P4W_UI.open === x.code;
-    return `<li class="wk-riv${x.you ? ' you' : ''}"><button type="button" class="wk-riv-b" ${x.you ? 'disabled' : `data-wk="riv" data-c="${x.code}" aria-expanded="${on}"`}><span class="n">${i + 1}</span><span class="cs">${p3Esc(r.cs)}</span>${p4wMd(r.m)}<b>${commas(r.s)}</b></button>`
+    return `<li class="wk-riv${x.you ? ' you' : ''}"><button type="button" class="wk-riv-b" ${x.you ? 'disabled' : `data-wk="riv" data-c="${x.code}" aria-expanded="${on}"`}><span class="n">${i + 1}</span><span class="cs"${p4CcStyle(r.cc)}>${p3Esc(r.cs)}</span>${p4wMd(r.m)}<b>${commas(r.s)}</b></button>`
       + (x.you ? '<span class="wk-x"></span>' : `<button type="button" class="wk-x" data-wk="del" data-c="${x.code}" aria-label="Remove ${p3Esc(r.cs)}">×</button>`)
       + (on ? `<div class="wk-riv-d"><span>${r.cleared ? 'Expedition cleared in ' + mmss(r.t) : 'Wave ' + r.w + ' · ' + mmss(r.t)} · ${commas(r.k)} kills</span><span class="v-weapons">${r.wpn.map(w => `<span class="v-wpn${w.evo ? ' evo' : ''}" title="${WEAPONS[w.key].name}">${ico(WEAPONS[w.key].icon, 16)}<i>${w.evo ? 'EVO' : 'L' + w.lv}</i></span>`).join('')}</span></div>` : '') + '</li>';
   }).join('');
@@ -8681,7 +8694,7 @@ function p4WkShare(r, fail) {                      // Share result: one line for
   return text;
 }
 function p4WkBestResult(id) {                      // the week's best as a result, under today's callsign
-  const b = (p4Wk() || { best: {} }).best[id], d = b ? p4RcDecode(b.code) : null; return d && d.ok ? Object.assign(d.r, { cs: p4WkCs() }) : null;
+  const b = (p4Wk() || { best: {} }).best[id], d = b ? p4RcDecode(b.code) : null; return d && d.ok ? Object.assign(d.r, { cs: p4WkCs(), cc: p4Cc() }) : null;
 }
 function p4WkAdd(text) {                           // Paste result → { err } | { msg }
   const d = p4RcDecode(text), B = p4Wk(); if (!d.ok) return { err: P4W_TXT[d.err] };
@@ -8744,7 +8757,150 @@ function p4WkAbilTile() { const l = p4Lent(), d = WEAPONS[l.abil]; return `<butt
   el.addEventListener('keydown', e => { if (e.key !== 'Enter' || !e.target || e.target.id !== 'p4wIn') return; e.preventDefault(); p4WkAct(P4W_UI.box === 'cs' ? 'name' : 'add'); });
   el.addEventListener('paste', e => { if (P4W_UI.box === 'paste' && e.target && e.target.id === 'p4wIn') setTimeout(() => { if ($('p4wIn') && $('p4wIn').value) p4WkAct('add'); }, 0); });   // a pasted result is added at once
 })();
-function novaPhase4BExports() {                    // NOVA.p4.weekly (4.3.9)
+// ================================================================== the Flight Log and cosmetics (4.5)
+// Every flight adds log points. Marks follow from the points, so there is no list of rewards to lose, and points never go down.
+// All 24 rewards are looks: nothing here touches a run's numbers, clean or PURE.
+const P4L_RATE = { wave: 10, boss: 25, clear: 150, feat: 40, medal: [50, 50, 75, 100] };   // a wave flown, a boss, a clear, a Board feat, each new weekly medal
+const P4L_RETRO = 15000, P4L_CAP = 1e7;            // the most that flights before 2.4 count for (13 marks); a sane top for the points
+const p4LogCost = (n) => Math.min(3000, 400 + 120 * (n - 1));   // mark n: 400 … 3,000 points, 42,520 for a volume
+const P4_COS = {                                   // kind → its noun and its rewards: [name, colours…] (frames are drawn in style.css, bursts in fx.js, backdrops in space.js)
+  trail: { noun: 'engine trail',  items: { ion: ['Ion Blue', '#4fb4ff'], solar: ['Solar White', '#fff0c8'], emerald: ['Emerald', '#37e39a'], plasma: ['Plasma Pink', '#ff62d0'], aurora: ['Aurora', '#45f0b0', '#a877ff'] } },
+  tint:  { noun: 'blaster bolts', items: { lime: ['Lime', '#b8ff4a'], violet: ['Violet', '#d0adff'], ice: ['Ice', '#dcf5ff'], gold: ['Gold', '#ffe066'] } },   // never near red, never dark: enemy fire is
+  frame: { noun: 'HUD frame',     items: { brass: ['Brass'], circuit: ['Circuit'], holo: ['Holo'] } },
+  kfx:   { noun: 'kill effect',   items: { sparks: ['Sparks', '#ffe08a'], rings: ['Rings', '#8fe9ff'], shards: ['Shards', '#c4b0ff'], halo: ['Halo', '#ffd98a'] } },
+  bg:    { noun: 'menu backdrop', items: { ion: ['Ion Belt', '#1c7f86', '#0d2c44'], crimson: ['Crimson Expanse', '#a03a34', '#3a0f20'], void: ['Void Reach', '#5f3da2', '#1c1240'], horizon: ['Event Horizon', '#8c7a5c', '#221d1c'] } },
+  csc:   { noun: 'callsign',      items: { gold: ['Gold', '#ffd36a'], cyan: ['Cyan', '#6fe6ff'], rose: ['Rose', '#ff9ac0'] } },
+};
+const P4L_MARKS = ['trail.ion', 'frame.brass', 'tint.lime', 'kfx.sparks', 'bg.ion', 'trail.solar', 'csc.gold', 'tint.violet', 'frame.circuit', 'kfx.rings', 'trail.emerald', 'bg.crimson',
+  'tint.ice', 'csc.cyan', 'kfx.shards', 'trail.plasma', 'frame.holo', 'bg.void', 'tint.gold', 'csc.rose', 'trail.aurora', 'kfx.halo', 'bg.horizon', 'paint.log'];   // volume 1, marks 1-24
+const P4_CC = ['', 'gold', 'cyan', 'rose'];        // the callsign colour in a result code (2 bits); append only
+const P4L_TXT = {
+  how: 'Every flight adds points: +10 a wave, +25 a boss, +150 a clear, +40 a Board feat, and +50 to +100 for each new weekly medal.',
+  ever: 'The Flight Log never expires. Points carry over to the next volume.',
+  next: 'Volume 2 arrives with a coming update. Your points keep counting.',
+};
+let P4C = { trail: null, tint: '', kfx: '' };      // what a run reads of the equipped looks (p4CosApply)
+let P4L_NEW = 0, P4L_LAST = 0, P4L_FROM = 0;       // a mark reached and not announced yet; the last flight's points; marks seen before this visit
+const p4Reward = (n) => { const a = P4L_MARKS[n - 1].split('.'), K = P4_COS[a[0]], it = K ? K.items[a[1]] : ['Logbook', '#c6ff4a']; return { n, kind: a[0], id: a[1], name: it[0], c: it.slice(1), noun: K ? K.noun : 'paint for every ship' }; };
+const p4RewardName = (n) => { const r = p4Reward(n); return r.name + ' ' + r.noun; };
+const p4CosMark = (kind, id) => P4L_MARKS.indexOf(kind + '.' + id) + 1;   // 0: no such reward
+function p4LogAt(lp) {                             // points → { mark: reached, into, need: points on the way to the next } (need 0: the volume is full)
+  let n = 0, left = lp;
+  while (n < P4L_MARKS.length && left >= p4LogCost(n + 1)) left -= p4LogCost(++n);
+  return { mark: n, into: left, need: n < P4L_MARKS.length ? p4LogCost(n + 1) : 0 };
+}
+function p4FlShape(o) {                            // save.p4.fl = { lp: points ever, ret: points for flights before 2.4 (missing until given), seen: marks looked at }
+  const F = Object.assign({}, p35Obj(o));
+  F.lp = p35Int(F.lp, 0, P4L_CAP); F.seen = p35Int(F.seen, 0, p4LogAt(F.lp).mark);
+  if ('ret' in F) F.ret = p35Int(F.ret, 0, P4L_RETRO);
+  return F;
+}
+function p4CosShape(o, F) {                        // save.p4.cos = the equipped look per kind (null = the default); only what the marks have earned
+  const C = Object.assign({}, p35Obj(o)), top = p4LogAt(F ? F.lp : 0).mark;
+  for (const k in P4_COS) { const n = typeof C[k] === 'string' ? p4CosMark(k, C[k]) : 0; C[k] = n && n <= top ? C[k] : null; }
+  return C;
+}
+function p4LogCredit() {                           // once per save (2.3 keeps the block on a rollback, so going back and forth gives it once too)
+  const F = save.p4.fl; if (F.ret !== undefined) return;
+  const L = save.lifeStats || {}, n = (v) => p35Int(v, 0, 1e6);
+  F.ret = Math.min(P4L_RETRO, P4L_RATE.wave * n(L.wavesPlayed) + P4L_RATE.boss * n(L.bosses) + P4L_RATE.clear * n(save.exp && save.exp.clears));
+  F.lp = Math.min(P4L_CAP, F.lp + F.ret);
+}
+function p4LogPaints() {                           // mark 24: the Logbook paint for every ship, also one that a later update adds
+  const F = p4Fl(); if (F && p4LogAt(F.lp).mark >= P4L_MARKS.length) for (const k in SHIPS) grantUnlock('paint', k + '.log', 'log');
+}
+function p4Fl() { const F = p4Ok() && save.p4 ? save.p4.fl : null; return F && F.ret !== undefined ? F : null; }   // null while a save update is unfinished: no log then
+function p4Cos() { return p4Fl() && save.p4.cos ? save.p4.cos : null; }
+function p4Cc() { const C = p4Cos(); return C ? Math.max(0, P4_CC.indexOf(C.csc || '')) : 0; }
+function p4CcStyle(cc) { const id = P4_CC[cc | 0]; return id ? ` style="color:${P4_COS.csc.items[id][1]}"` : ''; }
+function p4LogRun(rec, md) {                       // p4OnRunLogged, once per run; md: the weekly medals paid before and now
+  const R = P4L_RATE, n = (v) => p35Int(v, 0, 1e5);
+  let pts = R.wave * n(rec.wp) + R.boss * n(rec.bosses) + (rec.cleared ? R.clear : 0) + R.feat * (Array.isArray(rec.feats) ? rec.feats.length : 0);
+  if (md) for (let i = md[0]; i < md[1]; i++) pts += R.medal[i] || 0;
+  if (p4Fl()) { P4L_LAST = pts; p4LogAdd(pts); }
+}
+function p4LogAdd(pts) {                           // → the marks this reached
+  const F = p4Fl(); if (!F || !(pts > 0)) return 0;
+  const was = p4LogAt(F.lp).mark; F.lp = Math.min(P4L_CAP, F.lp + Math.floor(pts));
+  const now = p4LogAt(F.lp).mark;
+  for (let m = was + 1; m <= now; m++) p4Track('log_mark', { vol: 1, mark: m });
+  if (now > was) { P4L_NEW = now; p4LogPaints(); }
+  return now - was;
+}
+function p4CosEquip(kind, id) {                    // no id: back to the default. false: not earned
+  const C = p4Cos(); if (!C || !Object.prototype.hasOwnProperty.call(P4_COS, kind)) return false;
+  if (id) { const n = p4CosMark(kind, id); if (!n || n > p4LogAt(p4Fl().lp).mark) return false; }
+  C[kind] = id || null; persist(); p4CosApply(); p4Track('cos_equip', { kind, id: id || 'off' });
+  return true;
+}
+function p4CosApply() {                            // boot and every change: hand the looks to the game, the HUD, the sprites and the backdrop
+  const C = p4Cos() || {}, c = (k) => (C[k] ? P4_COS[k].items[C[k]].slice(1) : null), t = c('trail'), hb = document.querySelector('.hud-bars');
+  const old = Object.keys(SHIPS).map(k => p3bShipSprite(k)); P4C = { trail: t, tint: C.tint ? c('tint')[0] : '', kfx: C.kfx || '' };
+  if (typeof Sprites !== 'undefined' && Sprites.release) old.forEach((k, i) => { if (k.indexOf('@') > 0 && k !== p3bShipSprite(Object.keys(SHIPS)[i])) Sprites.release(k); });
+  heroState.dirty = true;
+  if (typeof Sprites !== 'undefined' && Sprites.setTrail) Sprites.setTrail(t && t[0], t && t[1]);
+  if (typeof Space !== 'undefined' && Space.setMenuTheme) Space.setMenuTheme(C.bg || '');
+  if (hb) for (const id in P4_COS.frame.items) hb.classList.toggle('fr-' + id, C.frame === id);
+}
+// ---- 4.5.4 the Hangar panel, the log sheet, the dot and the toast
+function p4LogNew() { const F = p4Fl(); return F ? Math.max(0, p4LogAt(F.lp).mark - F.seen) : 0; }
+function p4LogDot() { const el = $('hangarBadge'); if (el) el.classList.toggle('hidden', !p4LogNew()); }
+function p4LogToast(ms) {                          // after Collect: waits for a toast that is up; in the next run the dot says it instead
+  if (P4L_NEW) setTimeout(() => {
+    if (!P4L_NEW || G.state !== 'menu') return;
+    if (!$('toast').classList.contains('hidden')) { p4LogToast(400); return; }
+    toast(ico('book', 15) + ' Flight Log: mark ' + P4L_NEW + ' — ' + p4RewardName(P4L_NEW), 2600); P4L_NEW = 0;
+  }, ms);
+}
+function p4LogBar(at) {
+  const full = !at.need;
+  return `<div class="pbar"><div class="pfill" style="width:${full ? 100 : Math.floor(100 * at.into / at.need)}%"></div><span>${full ? 'Volume 1 complete' : commas(at.into) + ' / ' + commas(at.need)}</span></div>`;
+}
+function p4LogPanel() {                            // renderHangar: above the ships
+  const el = $('p4LogPanel'), F = p4Fl(); if (!el) return;
+  el.classList.toggle('hidden', !F); if (!F) return;
+  const at = p4LogAt(F.lp), nw = p4LogNew();
+  el.innerHTML = `<div class="fl-top"><h3>Flight Log · Volume 1</h3><b>Mark ${at.mark} of ${P4L_MARKS.length}</b></div>${p4LogBar(at)}
+    <div class="fl-next"><p>${nw ? `<b class="fl-new">${nw > 1 ? nw + ' new rewards' : 'New: ' + p4RewardName(at.mark)}</b>` : at.need ? 'Next: <b>' + p4RewardName(at.mark + 1) + '</b>' : P4L_TXT.next}${P4L_LAST ? ` <span>Last flight: +${commas(P4L_LAST)}</span>` : ''}</p>
+    <button type="button" class="btn small" id="p4LogBtn">Open the log</button></div>`;
+  $('p4LogBtn').onclick = p4LogOpen;
+}
+function p4LogOpen() {
+  const F = p4Fl(), sheet = $('flightLog'); if (!F || !sheet) return;
+  P4L_FROM = F.seen; F.seen = p4LogAt(F.lp).mark; P4L_NEW = 0; persist(); p4LogDot();
+  p4LogRender(); show('flightLog'); sheet.scrollTop = 0;
+  const row = sheet.querySelector('.fl-row.new') || sheet.querySelector('.fl-row.next');   // a long list: start at what is new, or what is next
+  if (row) sheet.scrollTop = Math.max(0, row.getBoundingClientRect().top - sheet.getBoundingClientRect().top - sheet.clientHeight * 0.4);
+}
+function p4LogRow(n, at) {
+  const r = p4Reward(n), got = n <= at.mark, on = got && r.kind !== 'paint' && p4Cos()[r.kind] === r.id, isNew = got && n > P4L_FROM, next = n === at.mark + 1;
+  const pv = r.kind === 'kfx' ? ico({ sparks: 'starburst', rings: 'target', shards: 'shard', halo: 'orbit' }[r.id], 24) : r.kind === 'paint' ? ico('brush', 24) : r.kind === 'csc' ? 'Aa' : '<i></i>';
+  const note = r.kind === 'kfx' && SET.reducedFx ? ' · off while Reduced effects is on' : r.kind === 'csc' ? ' · in weekly results' : '';
+  return `<div class="shop-item fl-row${got ? '' : ' locked'}${on ? ' selected-ship' : ''}${isNew ? ' new' : ''}${next ? ' next' : ''}"><div class="ic fl-pv ${r.kind}${r.kind === 'frame' ? ' fr-' + r.id : ''}" style="--a:${r.c[0] || '#fff'};--b:${r.c[1] || r.c[0] || '#fff'}" aria-hidden="true">${pv}</div>
+    <div class="info"><h4>${r.name}${isNew ? ' <span class="lvltag">New</span>' : ''}</h4><p>Mark ${n} · ${r.noun}${note}</p></div>${
+    !got ? `<span class="fl-st">${next ? 'Next' : ico('lock', 15)}</span>`
+    : r.kind === 'paint' ? '<span class="fl-st ok">In the Hangar</span>'
+    : `<button type="button" class="${on ? 'off' : ''}" data-cos="${r.kind}.${r.id}">${on ? 'TAKE OFF' : 'EQUIP'}</button>`}</div>`;
+}
+function p4LogRender() {
+  const F = p4Fl(), list = $('flList'), head = $('flHead'); if (!F || !list) return;
+  const at = p4LogAt(F.lp);
+  head.innerHTML = `<div class="fl-top"><h3>Volume 1</h3><b>Mark ${at.mark} of ${P4L_MARKS.length}</b></div>${p4LogBar(at)}
+    <p>${at.need ? 'Next: <b>' + p4RewardName(at.mark + 1) + '</b>.' : P4L_TXT.next}${F.ret ? ` Your flights before the log counted for ${commas(F.ret)} points.` : ''}</p><p>${P4L_TXT.how} ${P4L_TXT.ever}</p>`;
+  list.innerHTML = P4L_MARKS.map((_, i) => p4LogRow(i + 1, at)).join('');
+}
+(function p4LogWire() {
+  const el = $('flightLog'); if (!el) return;
+  el.addEventListener('click', (ev) => {
+    const b = ev.target && ev.target.closest ? ev.target.closest('[data-cos]') : null; if (!b) return;
+    const a = b.dataset.cos.split('.'), C = p4Cos(); if (!C || !p4CosEquip(a[0], C[a[0]] === a[1] ? null : a[1])) return;
+    SFX.buy(); p4LogRender();
+    const again = el.querySelector('[data-cos="' + b.dataset.cos + '"]'); if (again) again.focus({ preventScroll: true });
+  });
+  el.querySelector('[data-close]').addEventListener('click', () => { if (!$('hangar').classList.contains('hidden')) renderHangar(); });   // the ships show the new trail
+})();
+
+function novaPhase4BExports() {                    // NOVA.p4.weekly (4.3.9) and NOVA.p4.log (4.5.6)
   if (!window.NOVA || !NOVA.p4) return;
   NOVA.p4.weekly = {
     setup: (id) => p4WkSetup(id), week: (d) => p4Week(d), byId: p4WeekById, span: p4wSpan, params: (id) => p4WeekParams(p4WkSetup(id)),
@@ -8754,8 +8910,14 @@ function novaPhase4BExports() {                    // NOVA.p4.weekly (4.3.9)
     open: p4WkOpen, due: p4WkDue, tab: p4WkBack, add: p4WkAdd, rivals: () => (p4Wk() ? p4Wk().riv.map(x => Object.assign({ at: x.at }, p4RcDecode(x.code).r)) : []), TXT: P4W_TXT,
     TWISTS: P4W_TWISTS, MEDALS: P4W_MEDALS, MODS: P4W_MODS, CARDS: P4W_CARDS, GUNS: P4W_GUNS, META: P4_WK_META, LATE: P4_WK_LATE,
   };
+  NOVA.p4.log = {
+    state: () => { const F = p4Fl(); return F ? Object.assign({ vol: 1, next: p4LogAt(F.lp).need ? p4RewardName(p4LogAt(F.lp).mark + 1) : null, cos: Object.assign({}, p4Cos()), last: P4L_LAST }, F, p4LogAt(F.lp)) : null; },
+    add: (n) => { const k = p4LogAdd(n); persist(); updateBadges(); return k; }, equip: p4CosEquip, marks: () => P4L_MARKS.map((_, i) => Object.assign({ cost: p4LogCost(i + 1) }, p4Reward(i + 1))),
+    at: p4LogAt, shape: p4FlShape, cosShape: p4CosShape, open: p4LogOpen, look: () => P4C, RATE: P4L_RATE, RETRO: P4L_RETRO, COS: P4_COS, CC: P4_CC, TXT: P4L_TXT,
+  };
 }
 p4Norm();                                          // the 2.3 / 2.4 save steps, then every boot's shapes (5)
+p4CosApply();
 // ===== end PHASE 4 · B =====
 
 // ================================================================== wire up
@@ -8789,6 +8951,7 @@ $('quitBtn').onclick    = () => { gameOver(); };
 $('claimBtn').onclick   = () => {
   const wk = !!G.wk, msg = finalizeRun(); G.state='menu'; p4WkDone(); hideToast();   // Phase 4 · B: a weekly run's loan ends here
   hide('gameover'); refreshWallet(); show('menu'); expMenuRefresh();
+  p4LogToast(msg && !wk ? 2500 : 0);             // a new Flight Log mark, after the rewards toast
   if (wk) { p4WkBack(); return; }                // Phase 4 · B: back to the Weekly tab (the new best, Share, one more flight); its tab badges say what else is ready
   if (msg) toast(msg, 2400);                     // after show('menu'): the toast sits on the menu, not under the closing results card
 };
@@ -8852,8 +9015,14 @@ setTimeout(() => { const sp = $('splash'); if (sp) { sp.classList.add('gone'); s
 // store pivot: clean-rule texts, supporter badge, one-time "Store update" refund notice (v1 -> v2 migration)
 applyCleanRuleText(); updateSupporterBadge();
 setTimeout(() => { try { showStoreNotice(); } catch (_) {} }, 1500);
-// daily login reward pops right after the splash (once per day)
-setTimeout(() => { if (loginDayIndex() !== null) { renderDaily(); show('daily'); } }, 1800);
+// daily login reward pops right after the splash (once per day), on the bare menu: never over a run or an open sheet
+(function dailyPop(ms) {
+  setTimeout(() => {
+    if (loginDayIndex() === null) return;
+    if (G.state !== 'menu' || document.querySelector('.screen.overlay:not(.hidden)')) { dailyPop(1000); return; }
+    renderDaily(); show('daily');
+  }, ms);
+})(1800);
 
 // lightweight debug handle (also useful from the browser console: NOVA.save, NOVA.claimableCount(), …)
 window.NOVA = {

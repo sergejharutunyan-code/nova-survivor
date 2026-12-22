@@ -333,7 +333,7 @@ FX.update = function (dt) {
     if (p.vr) p.rot += p.vr * dt;
   }
 };
-FX.clear = function () { while (live.length) pool.push(live.pop()); thrLast = {}; thrAcc = {}; scorchQ.length = 0; expCount = 0; };
+FX.clear = function () { while (live.length) pool.push(live.pop()); thrLast = {}; thrAcc = {}; scorchQ.length = 0; expCount = kfxCount = 0; };
 FX.stats = function () { return { alive: live.length, cap: CAP, pooled: pool.length, textures: cache.size, autoDetail: +autoQ.toFixed(2), drawMsEma: +costEma.toFixed(2), frameMsEma: +frameEma.toFixed(1) }; };
 FX.setCap = function (n) { CAP = Math.max(200, n | 0); };
 
@@ -347,7 +347,7 @@ FX.draw = function (ctx, ox, oy, layer) {
       var fd = T0 - lastFrameT;
       if (fd > 0 && fd < 400) frameEma = frameEma ? frameEma * 0.93 + fd * 0.07 : fd;
     }
-    lastFrameT = T0; expCount = 0;
+    lastFrameT = T0; expCount = kfxCount = 0;
     if (FX.autoDetail) autoQ = frameEma > 24 ? Math.max(0.35, autoQ - 0.012) : frameEma < 19 ? Math.min(1, autoQ + 0.006) : autoQ;
     else autoQ = 1;
   }
@@ -545,6 +545,19 @@ FX.explosion = function (x, y, color, scale) {
     pGlow(x, y, texGlow(e), 40 * s, 70 * s, 1.1 + 0.2 * s, 0.35, 1, 0.05, true);
     pRing(x, y, entry('#ffffff'), 10 * s, 150 * s, 0.7, 2 * Math.sqrt(s), 0.5, 0.18, false);
   }
+};
+// Phase 4 · B (4.5): Flight Log kill effects: a small flourish on top of the explosion, at most 6 particles, at most 5 a frame
+var KFX_MAX = 5, kfxCount = 0;
+var KFX = {
+  sparks: function (x, y, s) { var e = entry('#ffd76a'), a = Math.random() * TAU; for (var i = 0; i < 6; i++) { var b = a + i * TAU / 6, p = pStar(x + Math.cos(b) * 10 * s, y + Math.sin(b) * 10 * s, e, (i & 1 ? 9 : 13) * s, i & 1 ? 0.5 : 0.62, 0, 0.04, false, false); if (p) { vel(p, b, 125 * s); p.drag = 2.4; } } },
+  rings:  function (x, y, s) { var e = entry('#8fe9ff'); pRing(x, y, e, 6 * s, 38 * s, 0.34, 1.8, 0.75, 0.02, false); pRing(x, y, e, 4 * s, 24 * s, 0.34, 1.4, 0.6, 0.11, false); },
+  shards: function (x, y, s) { var e = entry('#a98bff'), a = Math.random() * TAU; for (var i = 0; i < 5; i++) { var b = a + i * TAU / 5; pSpark(x + Math.cos(b) * 12 * s, y + Math.sin(b) * 12 * s, e, b, 190 * s, 0.5, 5.5 * s, 0.15, 1.4, 0.05); } },
+  halo:   function (x, y, s) { var e = entry('#ffd98a'); pGlow(x, y, texGlow(e), 16 * s, 26 * s, 0.4, 0.3, 0, 0, false); pRing(x, y, e, 20 * s, 23 * s, 0.46, 2.4, 0.85, 0, false); pStar(x, y, entry('#ffffff'), 13 * s, 0.3, 0, 0.04, false, false); }
+};
+FX.KILL_KINDS = Object.keys(KFX);
+FX.killFx = function (kind, x, y, scale) {
+  if (++kfxCount > KFX_MAX || !Object.prototype.hasOwnProperty.call(KFX, kind)) return;
+  KFX[kind](x, y, scale > 0 ? Math.min(2.2, scale) : 1, quality());
 };
 FX.hit = function (x, y, color, angle) {
   var e = entry(color || '#ffffff'), q = quality(), n = Math.max(1, cnt(4, q)), ang = angle == null ? Math.random() * TAU : angle;

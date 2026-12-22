@@ -1,6 +1,6 @@
 // Save-fixture harness (Phase 3 spec 9.6): each fixture is written to localStorage before the game loads, the game is
 // booted twice, and the save is checked after each boot. Fails on any console / page error or failed assertion.
-//   node tools/bot/saves.js [--root DIR] [--only name,name]   (names: fixtures, actionsB, fail, downgrade, rollback, shapes, fail4, consent)
+//   node tools/bot/saves.js [--root DIR] [--only name,name]   (names: fixtures, actionsB, fail, downgrade, rollback, shapes, fail4, consent, log)
 // Builder A asserts its own fields (useMeta, ladder, rungSel, playSec, p3v) and that nothing earned changes.
 // Builder B adds its assertions (starter pool, grandfathered modules, feats done-not-claimed, respec math, claim
 // duplicate) in the marked B section: a checkB(fx, s, info) per fixture, run after A's checks.
@@ -15,6 +15,8 @@
 // ('backup', 'grandfather', 'swap'): the failed boot writes nothing of 2.3, the next boot migrates once, the one after changes
 // nothing (fail4). Part A3 (4.2.1): every fixture ends with an unanswered consent record, and a damaged or foreign one is shaped
 // at boot (consent).
+// Phase 4 · B (4.5): every fixture gets the Flight Log credit for its earlier flights once (exact, at most 15,000); damaged logs and
+// cosmetics are shaped; and a 2.4 save survives a boot of the real 2.3 (git archive of its commit) and comes back unchanged (log).
 'use strict';
 const { chromium } = require('playwright');
 const path = require('path');
@@ -317,6 +319,51 @@ function checkP4(fx, s, info, fail) {
   if (raw == null ? I.bk !== null : I.bk !== raw) fail('pre-2.3 backup ' + (I.bk == null ? 'missing' : raw == null ? 'written for a new save' : 'is not the pre-boot raw string'));
   if (!!(s.p4 || {}).bk !== (raw != null)) fail('p4.bk ' + (s.p4 || {}).bk);
   if (!I.check || !I.check.ok) fail('NOVA.p4.check: ' + (I.check ? I.check.problems.join('; ') : 'missing'));
+  const F = (s.p4 || {}).fl || {}, credit = flCredit(fx.store[KEY] || fx.store[KEY_V1] || {});   // Phase 4 · B (4.5.2)
+  if (!eq(F, { lp: credit, seen: 0, ret: credit })) fail('flight log ' + JSON.stringify(F) + ' want a credit of ' + credit);
+  if (!eq((s.p4 || {}).cos, NO_COS)) fail('cosmetics ' + JSON.stringify((s.p4 || {}).cos));
+}
+const NO_COS = { trail: null, tint: null, frame: null, kfx: null, bg: null, csc: null };
+const flCredit = (o) => { const L = o.lifeStats || {}; return Math.min(15000, 10 * (L.wavesPlayed || 0) + 25 * (L.bosses || 0) + 150 * ((o.exp || {}).clears || 0)); };
+// Phase 4 · B (4.5): the Flight Log's save block. Stored shapes → what a boot makes of them, twice; then 2.4 → 2.3 → 2.4.
+async function flightLog(browser) {
+  const fails = [], CR = flCredit(p2mid), C = (o) => Object.assign({}, NO_COS, o);
+  const EV = () => { const s = JSON.parse(localStorage.getItem('nova_survivor_save_v2')); return { fl: s.p4.fl, cos: s.p4.cos, wk: s.p4.wk, live: NOVA.save.p4.fl, check: NOVA.p4.check(), coins: s.coins,
+    paints: ((s.unlocks || {}).paint || []).filter(id => /\.log$/.test(id)).length, sel: s.paintSel, dot: !document.getElementById('hangarBadge').classList.contains('hidden') }; };
+  const dev = (await bootStore(browser, { [KEY]: JSON.stringify(p2mid) }, { wait: 500 })).dump, base = JSON.parse(dev[KEY]);
+  const FL = [   // stored fl, stored cos → fl, cos
+    [undefined, undefined, { lp: CR, seen: 0, ret: CR }, C()], [null, 'x', { lp: CR, seen: 0, ret: CR }, C()], [[5], [1], { lp: CR, seen: 0, ret: CR }, C()],
+    [{ lp: 500, seen: 1, ret: 0 }, { trail: 'ion' }, { lp: 500, seen: 1, ret: 0 }, C({ trail: 'ion' })],                // given (0): never again
+    [{ lp: 'abc', ret: 5 }, { trail: 'ion' }, { lp: 0, ret: 5, seen: 0 }, C()], [{ lp: '920', ret: '12', seen: 9 }, C({ frame: 'brass', tint: 'lime' }), { lp: 920, ret: 12, seen: 2 }, C({ frame: 'brass' })],
+    [{ lp: 1e99, ret: 1e9, seen: -4 }, { trail: 'aurora', kfx: 'nope', csc: ['gold'], bg: 'constructor', later: 'x' }, { lp: 1e7, ret: 15000, seen: 0 }, Object.assign(C({ trail: 'aurora' }), { later: 'x' })],
+    [{ lp: -9, ret: null, seen: 'x', later: 1 }, {}, { lp: 0, ret: 0, seen: 0, later: 1 }, C()],
+  ];
+  const one = async ([fl, cos, wF, wC]) => {
+    const f = (m) => fails.push(JSON.stringify([fl, cos]) + ': ' + m), s0 = JSON.parse(JSON.stringify(base)); delete s0.p4.fl; delete s0.p4.cos; if (fl !== undefined) s0.p4.fl = fl; if (cos !== undefined) s0.p4.cos = cos;
+    const A = await bootStore(browser, Object.assign({}, dev, { [KEY]: JSON.stringify(s0) }), { wait: 500, evaluate: EV }), B = await bootStore(browser, A.dump, { wait: 500, evaluate: EV });
+    const sorted = (o) => JSON.stringify(Object.keys(o).sort().map(k => [k, o[k]]));
+    for (const r of [A.result, B.result]) if (sorted(r.fl) !== sorted(wF) || sorted(r.cos) !== sorted(wC) || !eq(r.fl, r.live) || !r.check.ok || r.coins !== base.coins) f('became ' + JSON.stringify([r.fl, r.cos, r.check.problems]) + ', want ' + JSON.stringify([wF, wC]));
+    for (const e of A.errors.concat(B.errors)) f(e);
+  };
+  for (let i = 0; i < FL.length; i += 3) await Promise.all(FL.slice(i, i + 3).map(one));
+  // 2.4 → 2.3 → 2.4: a volume finished, looks and the Logbook paint equipped; 2.3 keeps the block and knows neither the looks nor the paint
+  let old = null, note = ''; const REL23 = 'b961ba2';
+  try { const cp = require('child_process'), dir = require('fs').mkdtempSync(path.join(require('os').tmpdir(), 'nova23-')); cp.execSync(`git -C "${root}" archive ${REL23} index.html style.css assets '*.js' | tar -x -C "${dir}"`, { stdio: ['ignore', 'ignore', 'ignore'], shell: '/bin/sh' }); old = dir; }
+  catch (_) { note = ' · 2.3 round trip SKIPPED: commit ' + REL23 + ' is not in this clone'; }
+  if (old) {
+    const f = (m) => fails.push('2.3 round trip: ' + m);
+    const A = await bootStore(browser, dev, { wait: 500, evaluate: () => { const L = NOVA.p4.log; L.add(40000); L.equip('trail', 'aurora'); L.equip('csc', 'rose'); NOVA.p3b.setPaint('bastion.log'); return NOVA.save.paintSel.bastion; } });
+    const a = await bootStore(browser, A.dump, { wait: 500, evaluate: EV }), O = await bootStore(browser, a.dump, { wait: 700, root: old, evaluate: () => ({ ver: NOVA.p4.log === undefined, check: NOVA.p4.check(), sel: NOVA.save.paintSel.bastion, fl: NOVA.save.p4.fl }) });
+    const z = await bootStore(browser, O.dump, { wait: 500, evaluate: EV }), r = a.result, q = z.result;
+    if (A.result !== 'bastion.log' || r.fl.lp !== CR + 40000 || r.paints !== 5 || r.cos.trail !== 'aurora') f('setup ' + JSON.stringify([A.result, r.fl, r.paints, r.cos]));
+    if (!O.result.ver || !O.result.check.ok) f('2.3 on a 2.4 save: ' + JSON.stringify(O.result));
+    if (!eq(q.fl, r.fl) || !eq(q.cos, r.cos) || !eq(q.wk, r.wk) || q.paints !== 5 || q.coins !== r.coins || !q.check.ok) f('came back as ' + JSON.stringify([q.fl, q.cos, q.paints, q.coins, q.check.problems]) + ', left as ' + JSON.stringify([r.fl, r.cos, r.paints, r.coins]));
+    note = ' · 2.4 → 2.3 → 2.4 keeps points, looks and paints (the paint worn in 2.3: ' + O.result.sel + ')';
+    for (const e of A.errors.concat(a.errors, O.errors, z.errors)) f(e);
+    require('fs').rmSync(old, { recursive: true, force: true });
+  }
+  console.log(`${fails.length ? 'FAIL' : 'PASS'} flight log (${FL.length} stored shapes, two boots each${note})${fails.length ? '\n  ' + fails.slice(0, 14).join('\n  ') : ''}`);
+  return fails.length ? 1 : 0;
 }
 // 2.3 failure injection (4.1.10 / 4.1.12): __failAt on window.NOVA.p4 before game.js runs. The failed boot writes nothing of
 // 2.3 (no p4v / ent / sid / p4 / consent in the stored save; the backup only from 'grandfather' / 'swap' on, as the step order says) and
@@ -394,7 +441,7 @@ async function bootStore(browser, store, opts, retried) {
     localStorage.clear(); for (const k in st) localStorage.setItem(k, st[k]);
     if (failAt) window.NOVA = { p35: { __failAt: failAt } };
     if (failAt4) window.NOVA = { p4: { __failAt: failAt4 } }; } } catch (_) {} }, [store, opts.failAt || null, opts.failAt4 || null]);
-  await page.goto('file://' + root + '/index.html');
+  await page.goto('file://' + (opts.root || root) + '/index.html');
   const up = await page.waitForFunction(gameUp, null, { timeout: 20000 }).then(() => true, () => false);
   if (!up) {
     await ctx.close();
@@ -632,6 +679,7 @@ if (require.main === module) (async () => {
   if (!only || only.includes('shapes')) bad += await shapes(browser);
   if (!only || only.includes('fail4')) bad += await fail4(browser);
   if (!only || only.includes('consent')) bad += await consentShapes(browser);
+  if (!only || only.includes('log')) bad += await flightLog(browser);
   await browser.close();
   console.log(bad ? `saves: ${bad} fixture(s) failed` : 'saves: all fixtures PASS');
   process.exit(bad ? 1 : 0);

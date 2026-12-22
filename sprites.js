@@ -636,8 +636,8 @@ function nozzle(P, x, y, r, hot) {
   P.part(circP(x, y, r * 1.25), { c: HULL.e, m: MAT.nozzle, h: { max: 0.30 } });
   P.part(circP(x, y, r), { c: '#2a1a12', m: MAT.dark });
   P.recess(circP(x, y, r * 0.86), 0.9);
-  P.hot(x, y, r * (hot || 1.9), NOVA.amber, NOVA.core, 1);
-  P.part(circP(x, y, r * 0.62), { e: NOVA.core });
+  P.hot(x, y, r * (hot || 1.9), NOZ_OVR || NOVA.amber, NOZ_OVR ? '#f6fbff' : NOVA.core, 1);
+  P.part(circP(x, y, r * 0.62), { e: NOZ_OVR ? '#f6fbff' : NOVA.core });
 }
 const runLight = (P, x, y, col, r) => P.hot(x, y, r || 0.045, col, '#f4fdff', 0.9);
 
@@ -662,15 +662,16 @@ function eye(P, x, y, rx, ry, hue, core, rot, hotA) {
 // Ship accents read accOr(default). withAcc(hex, fn) overrides the accent while fn bakes a painted key; paintKey(baseKey,
 // paintId, hex) lazily registers the DEFS / REC / cache entry '<baseKey>@<paintId>' cloned from the base def with its draw
 // wrapped. Painted keys are deferred keys: baked on first draw (or by prewarm / drawHero) and released like any ship.
-let ACC_OVR = null;
+// Phase 4 · B (4.5): noz = the nozzle colour of a Flight Log trail (then hex may be null: the ship's own accent).
+let ACC_OVR = null, NOZ_OVR = null;
 function accOr(hex) { return ACC_OVR || hex; }
 function withAcc(hex, fn) { const prev = ACC_OVR; ACC_OVR = hex; try { return fn(); } finally { ACC_OVR = prev; } }
-function paintKey(baseKey, paintId, hex) {
+function paintKey(baseKey, paintId, hex, noz) {
   const key = baseKey + '@' + paintId;
   if (REC[key]) return key;
   const base = DEFS[baseKey];
-  if (!base || !base.draw || !/^#[0-9a-f]{6}$/i.test(hex || '')) return baseKey;
-  const def = DEFS[key] = Object.assign({}, base, { draw: (P, S) => withAcc(hex, () => base.draw(P, S)) });
+  if (!base || !base.draw || !(noz && hex == null) && !/^#[0-9a-f]{6}$/i.test(hex || '')) return baseKey;
+  const def = DEFS[key] = Object.assign({}, base, { draw: (P, S) => { NOZ_OVR = noz || null; try { return withAcc(hex, () => base.draw(P, S)); } finally { NOZ_OVR = null; } } });
   DEFER[key] = 1;
   REC[key] = { key, def, S: 0, pad: 1, base: null, M: null, mask: null, shadowC: null, frames: null, sym: def.rot ? (def.rot.sym || 1) : 1 };
   Object.defineProperty(cache, key, { get: () => bakeKey(key).base, enumerable: true, configurable: true });
@@ -805,7 +806,7 @@ function drawSpecter(P) {
     // recessed exhaust slit (dim amber, stealth)
     const slit = polyP([m([0.08, 0.34]), m([0.22, 0.30]), m([0.24, 0.36]), m([0.10, 0.40])]);
     P.part(slit, { c: '#1a1210', m: MAT.dark }); P.recess(slit, 0.8);
-    P.glow(slit, '#ff8a2a', 0.9); P.hot(sx * 0.16, 0.37, 0.09, NOVA.amber, NOVA.core, 0.55);
+    P.glow(slit, NOZ_OVR || '#ff8a2a', 0.9); P.hot(sx * 0.16, 0.37, 0.09, NOZ_OVR || NOVA.amber, NOZ_OVR ? '#f6fbff' : NOVA.core, 0.55);
   }
   // faceted canopy
   P.facet([[0, -0.60], [0.075, -0.40], [0, -0.22]], [0.50, 0.50, 0.60], { c: '#0a2430', m: MAT.lens });
@@ -1389,8 +1390,12 @@ function castShadow(ctx, key, x, y, size, rot, alpha) {
 }
 
 // ---- thrust plumes at a ship's nozzles (additive amber flame; power 0..1, t seconds)
-let PLUME = null;
+// Phase 4 · B (4.5): setTrail(a, b) recolours every plume (a Flight Log trail; b: the tail of a two-tone one); no colours = amber.
+let PLUME = null, TRAIL = null;
+const hexRgb = (h) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+function setTrail(a, b) { const T = a ? [a, b || a] : null; if (JSON.stringify(T) === JSON.stringify(TRAIL)) return; TRAIL = T; if (PLUME) canvasBytes -= PLUME.width * PLUME.height * 4; PLUME = null; }
 function plumeCanvas() {
+  const A = TRAIL && hexRgb(TRAIL[0]), Z = TRAIL && hexRgb(TRAIL[1]);
   const W = 32, H = 96, c = newCanvas(W, H), g = c.getContext('2d'), img = g.createImageData(W, H), d = img.data;
   for (let y = 0; y < H; y++) {
     const v = y / (H - 1), wv = 0.22 + 0.78 * Math.pow(1 - v, 0.7), iv = Math.pow(1 - v, 1.6) * Math.min(1, v * 9 + 0.35);
@@ -1398,6 +1403,7 @@ function plumeCanvas() {
       const u = (x + 0.5 - W / 2) / (W / 2) / wv, a = Math.exp(-u * u * 3.2) * iv, hot = Math.exp(-u * u * 9) * Math.pow(1 - v, 5);
       const o = (y * W + x) * 4;
       d[o] = 255; d[o + 1] = Math.min(255, 120 + 125 * hot + 40 * (1 - v)); d[o + 2] = Math.min(255, 40 + 200 * hot); d[o + 3] = Math.min(255, a * 255);
+      if (A) for (let i = 0; i < 3; i++) { const k = Math.min(1, v * 1.5), c = A[i] + (Z[i] - A[i]) * k; d[o + i] = c + (255 - c) * 0.8 * hot; }
     }
   }
   g.putImageData(img, 0, 0); canvasBytes += W * H * 4;
@@ -1556,7 +1562,7 @@ function stats() {
 }
 const keys = () => Object.keys(cache);
 const isRotating = key => !!(REC[key] && REC[key].def.rot);
-window.Sprites = { draw, drawMask, drawShip, drawHero, shadow, castShadow, drawThrust, engines, prewarm, prewarmHero, release, paintKey, accOr, withAcc,
+window.Sprites = { draw, drawMask, drawShip, drawHero, shadow, castShadow, drawThrust, setTrail, engines, prewarm, prewarmHero, release, paintKey, accOr, withAcc,
                    keys, isRotating, stats, _cache: cache, _log: BAKE_LOG, _bakeStages: bakeStages, _REC: REC, _DEFS: DEFS, _HERO: HERO,
                    _buildMaps: buildMaps, _renderFrame: renderFrame, _bakeDims: bakeDims };
 })();

@@ -688,9 +688,9 @@ async function phase4XShots(browser, errors) {
     ships: ['vanguard', 'reaper', 'bastion', 'specter', 'sovereign'], exp: Object.assign({}, NOVA.save.exp, { clears: 23 }) }) }));
   await page.click('#p4xPaste'); await page.fill('#p4xCode', code); await page.click('#p4xCheck'); await page.waitForTimeout(250);
   const sm = await page.evaluate(() => { document.getElementById('p4xSum').scrollIntoView({ block: 'center' }); const d = new Date(), M = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    return { head: document.getElementById('p4xSumHead').textContent, line: document.getElementById('p4xSumLine').textContent, today: M[d.getMonth()] + ' ' + d.getDate() + ', ' + d.getFullYear(),
+    return { head: document.getElementById('p4xSumHead').textContent, line: document.getElementById('p4xSumLine').textContent, today: M[d.getMonth()] + ' ' + d.getDate() + ', ' + d.getFullYear(), gv: NOVA.version || document.querySelector('.version').textContent.slice(1),
       go: document.getElementById('p4xGo').textContent.trim(), err: !document.getElementById('p4xErr').classList.contains('hidden') }; });
-  want('summary', sm.head === 'Code from ' + sm.today + ' · NOVA v2.3' && sm.line === '1,234,567 coins · 5 ships · 23 clears · 41 h played' && sm.go === 'Replace my progress' && !sm.err, sm);
+  want('summary', sm.head === 'Code from ' + sm.today + ' · NOVA v' + sm.gv && sm.line === '1,234,567 coins · 5 ships · 23 clears · 41 h played' && sm.go === 'Replace my progress' && !sm.err, sm);
   await page.waitForTimeout(150); await shot('3-summary'); await check('summary');
   // 4. an error: the code cut short (E2)
   await page.fill('#p4xCode', code.slice(0, 400)); await page.click('#p4xCheck'); await page.waitForTimeout(200);

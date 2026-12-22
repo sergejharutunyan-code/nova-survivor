@@ -50,7 +50,7 @@ function encode(r) {                               // BigInt instead of the game
   put(1, 4); put(+r.id.slice(0, 4) - 2026, 7); put(+r.id.slice(6), 6); put(r.gen, 3); put(r.setup, 16); put(SHIPS.indexOf(r.ship), 4); put(r.cleared ? 1 : 0, 2);
   put(r.w, 6); put(Math.min(4095, r.t), 12); put(Math.min(65535, r.k), 16); put(r.wpn.length, 3);
   for (const w of r.wpn) { put(WPN.indexOf(w.key), 5); put(w.lv - 1, 3); put(w.evo ? 1 : 0, 1); put(w.fork ? FORKS[w.key].indexOf(w.fork) + 1 : 0, 2); }
-  put(r.cs.length, 4); for (const c of r.cs) put(CS.indexOf(c), 6);
+  put(r.cs.length, 4); for (const c of r.cs) put(CS.indexOf(c), 6); put(r.cc || 0, 2);   // the callsign's colour: 0 none, 1 gold, 2 cyan, 3 rose
   const pad = (4 - n % 4) % 4, hex = (v << BigInt(pad)).toString(16).padStart((n + pad) / 4, '0');
   put(fnv('nova-rc1|' + hex) % 1048576, 20);
   const z = (5 - n % 5) % 5; v <<= BigInt(z); n += z;
@@ -64,7 +64,7 @@ function randResult(R) {
   let cs = ''; for (let i = 1 + Math.floor(R() * 10); i > 0; i--) cs += CS[Math.floor(R() * CS.length)];
   cs = cs.replace(/ +/g, ' ').trim() || 'A';
   const cleared = R() < 0.3;
-  return { id: g[0], gen: 1, setup: g[5], ship: g[1], cleared, w: cleared ? 40 : 1 + Math.floor(R() * 40), t: Math.floor(R() * 4096), k: Math.floor(R() * 65536), wpn, cs };
+  return { id: g[0], gen: 1, setup: g[5], ship: g[1], cleared, w: cleared ? 40 : 1 + Math.floor(R() * 40), t: Math.floor(R() * 4096), k: Math.floor(R() * 65536), wpn, cs, cc: Math.floor(R() * 4) };
 }
 if (args['write-golden']) {
   if (fs.existsSync(GOLD)) { console.error(GOLD + ' exists. Generation 1 is frozen: it is never written again.'); process.exit(1); }
@@ -266,7 +266,7 @@ const GROUPS = {
   },
   async codes(gold) {
     const page = await open({ save: newbie }), R = mulberry(77), rs = Array.from({ length: 10000 }, () => randResult(R));
-    const norm = (r) => [r.id, r.gen, r.setup, r.ship, r.cleared, r.w, r.t, r.k, r.wpn.map(w => [w.key, w.lv, !!w.evo, w.fork]), r.cs];
+    const norm = (r) => [r.id, r.gen, r.setup, r.ship, r.cleared, r.w, r.t, r.k, r.wpn.map(w => [w.key, w.lv, !!w.evo, w.fork]), r.cs, r.cc | 0];
     const got = await page.evaluate((rs) => rs.map(r => { const c = NOVA.p4.weekly.encode(r), d = NOVA.p4.weekly.decode(c); return [c, d.ok ? d.r : d.err]; }), rs);
     let back = 0, same = 0, sc = 0; rs.forEach((r, i) => { const [c, d] = got[i]; if (typeof d === 'object' && eq(norm(d), norm(r))) back++; if (c === encode(r)) same++; if (d.s === score(r)) sc++; });
     line(back === 10000 && sc === 10000, `codes ${back}/10,000 results come back equal, with the same score`); line(same === 10000, `codes ${same}/10,000 equal the encoder written from the spec`, same === 10000 ? 'e.g. ' + got[0][0] : got[0][0] + ' vs ' + encode(rs[0]));
@@ -377,15 +377,17 @@ GROUPS.ui = async () => {
   await done(page);
   // the texts themselves
   const src = fs.readFileSync(path.join(root, 'game.js'), 'utf8'), reg = src.slice(src.indexOf('// ===== PHASE 4 · B ====='), src.indexOf('// ===== end PHASE 4 · B =====')).replace(/^\s*\/\/.*$/gm, '').replace(/\s\/\/ .*$/gm, '');
-  const hits = (reg.match(/(['"`])(?:\\.|(?!\1)[^\\])*\1/g) || []).filter(s => HURRY.test(s)); line(!hits.length && !/\bge\b/.test((reg.match(/'[^'\n]*'/g) || []).join(' ').replace(/\bge:/g, '')), 'ui   no text of the weekly counts down, hurries or says "missed"', hits.slice(0, 3).join(' | '));
+  const hits = (reg.match(/(['"`])(?:\\.|(?!\1)[^\\])*\1/g) || []).filter(s => HURRY.test(s.replace(/never expires/g, '')));   // the Flight Log says the opposite of a deadline
+  line(!hits.length && !/\bge\b/.test((reg.match(/'[^'\n]*'/g) || []).join(' ').replace(/\bge:/g, '')), 'ui   no text of the weekly counts down, hurries or says "missed"', hits.slice(0, 3).join(' | '));
 };
 
-(async () => {
-  const gold = JSON.parse(fs.readFileSync(GOLD, 'utf8')), t0 = Date.now();
-  browser = await chromium.launch();
-  for (const g of Object.keys(GROUPS)) if (want(g)) { try { await GROUPS[g](gold); } catch (e) { line(false, g + ' crashed', String(e && e.stack || e).slice(0, 700)); } }
+async function runGroups(groups, title, arg) {      // every group (or --only), a crash fails its group, then the verdict
+  const t0 = Date.now(); browser = await chromium.launch();
+  for (const g of Object.keys(groups)) if (want(g)) { try { await groups[g](arg); } catch (e) { line(false, g + ' crashed', String(e && e.stack || e).slice(0, 700)); } }
   await browser.close();
   line(!errors.length, 'no console or page error', errors.slice(0, 3).join(' | '));
-  console.log(`\nWEEKLY: ${bad ? bad + ' FAILED' : 'all PASS'} (${Math.round((Date.now() - t0) / 1000)} s)`);
+  console.log(`\n${title}: ${bad ? bad + ' FAILED' : 'all PASS'} (${Math.round((Date.now() - t0) / 1000)} s)`);
   process.exit(bad ? 1 : 0);
-})();
+}
+module.exports = { open, restart, done, line, runGroups, newbie, rich, clone, eq, root };   // tools/bot/flightlog.js uses the same harness
+if (require.main === module) runGroups(GROUPS, 'WEEKLY', JSON.parse(fs.readFileSync(GOLD, 'utf8')));
