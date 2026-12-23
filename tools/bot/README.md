@@ -41,6 +41,10 @@ conditions of earlier sweeps (all 7 weapons, 6 weapon and 6 passive slots once B
 | `monkey.js` | random taps, keys and scrolls over menus and runs: fails on a page error, a broken value on screen, a damaged save or a screen without a button that works. `--seeds 1,2,3 --actions 1500 --size 360x640` | 1-2 min a seed |
 | `pacing.js` | Phase 3 spec 8.3 / 9.4, Phase 3.5 spec 12.4 / 13.3: simulated new players over 20 h on a library of real bot runs; unlock timeline, gaps, ship / Hardpoint / ability-level times, the R check and the verdicts | 10 s (+ the library) |
 | `dpsbench.js` | Phase 2 spec 3.3 DPS bench: weapons/forks vs frozen grunts (crowd + single) at dt 1/60 and 1/120; fails on a >8% frame-rate gap. The ±25% fork band is informational: a frozen dense crowd overstates area weapons, so in-run kill share (`analyze.js --p2`) is the binding balance test | 10 s |
+| `shipstats.js` | release 2.5: every stat, module, trade-off and Overflow card changes each ship by the Vanguard's amount × the ship's factor, the card shows that number, and the weekly keeps the plain ones | 5 s |
+| `view.js` | release 2.5: Normal and Wide at four screen sizes: zoom, ring, arrival time of newcomers, stragglers, button and key, the saved choice | 15 s |
+| `perf.js` | release 2.5: what a frame of a late wave costs in both views (run it alone); fails above 1.35 × (same range) or 1.6 × (full range) | 30 s |
+| `../regress.js` | every release check side by side, split into 53 independent parts; a rerun skips what already passed for exactly this build. `--lanes 3 --only net,shot-phone --list --minutes 9` | 15-20 min |
 
 ### One run
 
@@ -1657,3 +1661,59 @@ in spec 4.3.12.
   2.3 failed once (seed 1, wave 33) and 2.4 never; an earlier 2.4 run failed on seed 7 and passed when repeated. The pilot of a soak
   does not replay exactly, so judge this check over several seeds.
 - Two identical fights differ by about 5% in frame time here, so the gate for the looks counts draw calls and only reports the time.
+
+## Release 2.5 (2026-12-23)
+
+Three owner requests: a ship's bonuses and penalties are base stats, a Normal and a Wide view, no wave skip. Rules and numbers are in
+`docs/phase5-maps.md` 5.1-5.3.
+
+```sh
+node tools/regress.js                                                          # every release check, split into 53 independent parts
+node tools/bot/shipstats.js                                                    # what each card gives each ship
+node tools/bot/view.js                                                         # both views at four screen sizes
+node tools/bot/perf.js                                                         # what a frame costs in both views (alone)
+node tools/bot/batch.js k1 mid35 $(seq -s, 149 196) 40 --ships vanguard,reaper,bastion,specter,sovereign
+node tools/bot/batch.js vw25 mid35 $(seq -s, 149 196) 40 --ships vanguard,sovereign --wide     # … the same flights in the Wide view
+```
+
+### The ships after "base stats" (`mid35`, seeds 149-196, 48 runs per ship, 0 page errors)
+
+| Ship | Factor on upgrades | Cleared before (2.4) | Cleared now | 95% interval |
+|---|---|---|---|---|
+| Vanguard | none | 96% | 96% | 86-99% |
+| Reaper | damage ×1.05, hull and regen ×0.8 | 94% | 92% | 80-97% |
+| Bastion | damage ×0.85, hull and regen ×1.4 | 100% | 100% | 93-100% |
+| Specter | hull and regen ×0.9, crit ×1.1 | 92% | 96% | 86-99% |
+| Sovereign | damage, hull and regen ×1.1 | 71% | 71% | 57-82% |
+| All | | 90.4%, spread 29 pp | 90.8%, spread 29 pp | |
+
+Boss medians 15 / 25 / 33 s, finale 86 s, 624 coins a minute. The rule moves no ship outside its interval, so no other number was
+changed. The Sovereign stays the hardest ship to clear with. In ten waves it loses 17% of a hull on average, the Vanguard, Reaper and
+Specter 11-12%, the Bastion 7%.
+
+### Normal against Wide (`mid35`, the same 48 seeds, Vanguard and Sovereign)
+
+| | Normal | Wide, first version | Wide, as released |
+|---|---|---|---|
+| Cleared | 80 of 96 | 33 of 48 (Normal on these seeds: 41) | 79 of 96 |
+| Coins a minute, median | 626 | 610 (647) | 628 |
+| Kills, median | 6,990 | | 6,978 |
+| Wave-10 boss / finale, median | 13.8 / 96.6 s | | 15.4 / 97.3 s |
+
+The first version let every hostile outside the normal ring hurry in, also those the pilot had left behind, and moved stragglers ahead
+at another distance. Now only newcomers hurry, and the distances follow the view. Of the 96 pairs, 12 were cleared only in Normal and
+11 only in Wide: a difference of −1 point, 95% interval −11 to +9. The bot reads the game's state and not the picture, so this says
+nothing about how much a person gains by seeing more.
+
+### Checks for 2.5 (9ca79c1, 2026-12-23)
+
+| check | result |
+|---|---|
+| `tools/regress.js --lanes 3` | all 53 parts PASS in 870 s: pictures in four sizes with 0 errors, 10,000 random actions, every screen and 12 full runs without a request, transfer code, purchases, save fixtures, weekly, Flight Log, soaks, dailies, DPS bench, ship stats, views; the standalone file as well |
+| `perf.js` | PASS: 24.5 ms a frame in Normal, 18.2 ms in Wide; at full range 19.5 and 9.4 ms (software rendering, no GPU) |
+| `flightlog.js --perf` | PASS: every ship look on adds 1.3% draw calls and 3.4% frame time at wave 36 with 150 enemies |
+| `pacing.js --lib pc6,pc6r,pc6x --weekly 90` | PACING PASS |
+
+The first full pass found three failures, all from the refund notice of the removed wave skip: it held the message line for five
+seconds, so "Code copied" and "Saved as file" stayed unanswered, and it moved the login popup behind the point where two tests
+expected it. Priority messages now hold the line only during a run.
