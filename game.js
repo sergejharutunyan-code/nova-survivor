@@ -232,21 +232,34 @@ const WEAPONS = {
 const WEAPON_KEYS = Object.keys(WEAPONS);
 const KB_BASE = 80;   // reference knockback impulse; each weapon's `kb` scales it (then ×player.knockback ÷ enemy mass)
 
+// ---- release 2.5: a ship's stats are BASE stats (owner request 2026-12-23). Every upgrade of a run is a share of the ship's own base:
+// p.k[stat] = 1 + the ship's mod, so a bonus makes each upgrade bigger and a penalty makes it smaller (permanent upgrades and relics
+// always worked this way, baseStats). Repairs follow the hull. Move speed and pickup range need no factor: their upgrades multiply the
+// current value. shipGrow() sets p.k in newPlayer; a card shows its real number and the ship's share (statText, statChip).
+const gk = (p, s) => (p && p.k && p.k[s]) || 1;
+const kNum = (x, d) => String(+x.toFixed(d == null ? 1 : d));       // 19.8, 42, 1.12
+const kPct = (x) => kNum(x * 100) + '%';
+const addHp = (p, v) => { p.maxHp += v; p.hp = Math.min(p.maxHp, p.hp + v); };
 const STAT_UPS = [
-  // every stat has a natural cap (max stacks); once maxed it stops appearing
-  { key:'dmg',    icon:'sword', title:'Amplify',     desc:'+18% damage',          apply:p=>p.damageMult+=0.18,                                  max:12 },
-  { key:'fire',   icon:'fire', title:'Rapid Fire',  desc:'+14% fire rate',        apply:p=>p.fireRateMult+=0.14,                                max:10 },
+  // every stat has a natural cap (max stacks); once maxed it stops appearing. k: the ship factor the card grows with; txt: its text for a ship
+  { key:'dmg',    icon:'sword', title:'Amplify',     desc:'+18% damage',          k:'dmg',  txt:p=>`+${kPct(0.18*gk(p,'dmg'))} damage`,     apply:p=>p.damageMult+=0.18*gk(p,'dmg'),      max:12 },
+  { key:'fire',   icon:'fire', title:'Rapid Fire',  desc:'+14% fire rate',        k:'fire', txt:p=>`+${kPct(0.14*gk(p,'fire'))} fire rate`, apply:p=>p.fireRateMult+=0.14*gk(p,'fire'),   max:10 },
   { key:'speed',  icon:'boot', title:'Thrusters',   desc:'+12% move speed',       apply:p=>p.moveSpeed*=1.12,                                   max:8 },
-  { key:'hp',     icon:'heart', title:'Reinforce',  desc:'+30 max HP & heal',     apply:p=>{p.maxHp+=30;p.hp=Math.min(p.maxHp,p.hp+30);},       max:12 },
-  { key:'regen',  icon:'heartplus', title:'Nanobots', desc:'+0.8 HP/sec regen',   apply:p=>p.regen+=0.8,                                        max:8 },
+  { key:'hp',     icon:'heart', title:'Reinforce',  desc:'+30 max HP & heal',     k:'hp',   txt:p=>`+${kNum(30*gk(p,'hp'))} max HP & heal`, apply:p=>addHp(p,30*gk(p,'hp')),              max:12 },
+  { key:'regen',  icon:'heartplus', title:'Nanobots', desc:'+0.8 HP/sec regen',   k:'regen',txt:p=>`+${kNum(0.8*gk(p,'regen'),2)} HP/sec regen`, apply:p=>p.regen+=0.8*gk(p,'regen'),     max:8 },
   { key:'proj',   icon:'plus', title:'Multishot',   desc:'+1 projectile (Blaster, Scatter, Swarm)', apply:p=>p.projBonus+=1,                                   max:5 },
   { key:'range',  icon:'range', title:'Targeting Array', desc:'+20% firing range', apply:p=>p.rangeMult+=0.20,                                   max:6 },
   { key:'knock',  icon:'power', title:'Knockback',       desc:'+0.3 knockback force — shove enemies back', apply:p=>p.knockback+=0.3,             max:8 },
   { key:'magnet', icon:'magnet', title:'Magnet',     desc:'+45% pickup range',    apply:p=>p.pickupRange*=1.45,                                 max:5 },
-  { key:'xp',     icon:'graph', title:'Brilliance',  desc:'+20% XP gain',         apply:p=>p.xpMult+=0.20,                                      max:8 },
-  { key:'crit',   icon:'target', title:'Precision',  desc:'+6% crit chance',      apply:p=>p.crit=Math.min(1,p.crit+0.06),                      max:10 },
-  { key:'haste2', icon:'fastforward', title:'Adrenaline', desc:'+8% fire & +8% speed', apply:p=>{p.fireRateMult+=0.08;p.moveSpeed*=1.08;},      max:8 },
+  { key:'xp',     icon:'graph', title:'Brilliance',  desc:'+20% XP gain',         k:'xp',   txt:p=>`+${kPct(0.20*gk(p,'xp'))} XP gain`,     apply:p=>p.xpMult+=0.20*gk(p,'xp'),           max:8 },
+  { key:'crit',   icon:'target', title:'Precision',  desc:'+6% crit chance',      k:'crit', txt:p=>`+${kPct(0.06*gk(p,'crit'))} crit chance`, apply:p=>p.crit=Math.min(1,p.crit+0.06*gk(p,'crit')), max:10 },
+  { key:'haste2', icon:'fastforward', title:'Adrenaline', desc:'+8% fire & +8% speed', k:'fire', txt:p=>`+${kPct(0.08*gk(p,'fire'))} fire & +8% speed`, apply:p=>{p.fireRateMult+=0.08*gk(p,'fire');p.moveSpeed*=1.08;}, max:8 },
 ];
+function statText(s, p) { return s.txt ? s.txt(p) : s.desc; }       // a stat card's or module's text with this ship's numbers
+function statChip(s, p) {                                            // '▲ SHIP +10%' / '▼ SHIP −15%': why the number differs from the standard card
+  const d = s && s.k ? Math.round((gk(p, s.k) - 1) * 100) : 0;
+  return d ? `<i class="tag-chip k-${d > 0 ? 'up' : 'dn'}">${d > 0 ? '▲ SHIP +' + d : '▼ SHIP −' + -d}%</i>` : '';
+}
 
 // gacha pool: permanent relic boosts. weight by rarity.
 const GACHA = [
@@ -292,6 +305,12 @@ const SHIPS = {
                desc:'Command flagship: four options at every level-up, but slow, short-ranged and short on rerolls.', mods:{ dmg:0.10, hp:0.10, speed:-0.05, magnet:-0.15 } },
 };
 if (!SHIPS[save.ship] || !save.ships.includes(save.ship)) save.ship = 'vanguard';
+function shipGrow(ship) {                        // the ship's base stats as growth factors of every in-run upgrade (gk, STAT_UPS)
+  const m = (SHIPS[ship] || SHIPS.vanguard).mods, k = (s) => 1 + (m[s] || 0);
+  return { dmg: k('dmg'), fire: k('fire'), hp: k('hp'), regen: k('hp'), xp: k('xp'), crit: k('crit') };
+}
+// weekly runs of generation 1 keep their frozen numbers (4.3.10): there every upgrade is the standard one, whatever the ship
+function runGrow() { return G.wk && (G.wk.gen | 0) < 2 ? { dmg:1, fire:1, hp:1, regen:1, xp:1, crit:1 } : shipGrow(p4RunShip()); }
 
 // ------------------------------------------------------------------ game state
 const G = {
@@ -347,6 +366,7 @@ function newPlayer() {
     weapons: [{ key: s.weapon, level:1 }],
     invuln: 0, guardianUsed: false,
     mods: [], areaMult: 1, slotCap: 6, phoenixUsed: false,     // Phase 2 modules (2.2)
+    k: runGrow(),                                              // release 2.5: the ship's base stats scale every upgrade of the run
   };
   p3ApplyPlayer(player);                                       // Phase 3: ship rule + ladder / mutator offsets
   if (typeof p35ApplyPlayer === 'function') p35ApplyPlayer(player);   // Phase 3.5 · A4: abilities from Loadout; caps (B) through the same hook
@@ -546,8 +566,8 @@ function relocateStragglers(dt) {
   if (G.relocT > 0) return;
   G.relocT = TUNE.relocEvery;
   const p = G.player, w = G.wave, R = spawnRange();
-  const crowded = G.enemies.length >= aliveCap(w) * 0.9;
-  const far = crowded ? R * 1.5 : Math.hypot(W, H) / (G.zoom || 1) * 1.6;
+  const crowded = G.enemies.length >= aliveCap(w) * 0.9, vk = viewK();
+  const far = Math.max(vk < 1 ? R * 1.15 : 0, vk * (crowded ? R * 1.5 : Math.hypot(W, H) / (G.zoom || 1) * 1.6));   // Wide: the normal view's distance, past the ring
   const far2 = far * far, heading = p.moving ? p.face : Math.random() * TAU;
   let n = 0;
   for (const e of G.enemies) {
@@ -773,7 +793,7 @@ function ultraComboFor(u) {                    // u = 0,1,2,… ; loops with ris
   return { keys: ULTRA_COMBOS[u % total], asc: Math.floor(u / total) };
 }
 function spawnUltra(def, hs, angle) {
-  const range = Math.max(W, H) * 0.55 + 60;
+  const range = (Math.max(W, H) * 0.55 + 60) / viewK();     // Wide: still from beyond the screen edge
   const e = {
     type: def.sprite, ultra:true, boss:true, name:def.name, attack:def.attack,
     r:def.r, color:def.color,
@@ -1624,12 +1644,10 @@ function uniqueFire(w, def, p) {
     }
     case 'annihilate': {                                // screen-wide nuke
       const dmg = (90 + lvl*45) * dm;
-      for (const e of G.enemies) { if (e.dead) continue;
-        const ex = e.x - G.camX, ey = e.y - G.camY;
-        if (ex > -60 && ex < W+60 && ey > -60 && ey < H+60) {
-          const { dmg:d, crit } = rollDamage(dmg); dealDamage(e, d, 0, 0, crit);
-        } }
-      G.flash = 0.35; G.shake = 16; ring(p.x, p.y, Math.max(W,H), '#ffcf3a'); SFX.legend(); break;
+      for (const e of G.enemies) { if (e.dead || !inView(e, 60)) continue;
+        const { dmg:d, crit } = rollDamage(dmg); dealDamage(e, d, 0, 0, crit);
+      }
+      G.flash = 0.35; G.shake = 16; ring(p.x, p.y, Math.max(W,H) / (G.zoom || 1), '#ffcf3a'); SFX.legend(); break;
     }
     case 'goldrush': {                                  // periodic GOLD RUSH — bonus gold per kill
       G.goldRush = Math.max(G.goldRush||0, 6 + lvl*1.5);
@@ -1747,9 +1765,7 @@ function update(dt) {
   if (p.invuln > 0) p.invuln -= dt;
   if (G.slowT > 0) G.slowT -= dt;
   if (G.flash > 0) G.flash -= dt;
-  // camera eases out slightly as firing range grows, so you can see your reach
-  const zTarget = clamp(1 - (p.rangeMult - 1) * 0.12, 0.80, 1);
-  G.zoom += (zTarget - G.zoom) * Math.min(1, dt*4);
+  G.zoom += (zoomFor(p) - G.zoom) * Math.min(1, dt*4);   // the chosen view (Normal / Wide)
 
   // camera follows
   G.camX += (p.x - W/2 - G.camX) * Math.min(1, dt*12);
@@ -1765,6 +1781,7 @@ function update(dt) {
 
   // enemies
   const slowMul = G.slowT > 0 ? 0.4 : 1;
+  const vK = viewK(), ringN = vK < 0.97 ? spawnRange() * vK : 0;   // Wide view: the normal view's spawn ring (0: no rush)
   for (const e of G.enemies) {
     if (e.dead) continue;
     e.hitFlash = Math.max(0, e.hitFlash - dt);
@@ -1783,6 +1800,8 @@ function update(dt) {
     }
     const a = Math.atan2(p.y-e.y, p.x-e.x);
     const move = (e.frozen > 0 ? 0 : 1) * slowMul * phase2SunderSlow(e);   // frozen = stopped; chrono / Sunder = slowed
+    let go = move;                                          // Wide view: beyond the normal ring they close in faster (VIEW_RUSH)
+    if (ringN) { const d = Math.hypot(p.x - e.x, p.y - e.y) / ringN; if (d > 1) go *= 1 + (VIEW_RUSH - 1) * Math.min(1, (d - 1) * 4); }
 
     if (e.dash) {
       // charger: approach -> wind-up (telegraph) -> high-speed dash
@@ -1794,15 +1813,15 @@ function update(dt) {
         e.dashT -= dt;                                       // winds up in place
         if (e.dashT <= 0 && e.frozen <= 0) { e.dashState = 'dash'; e.dashT = 0.45; const sp = 540; e.dvx = Math.cos(a)*sp; e.dvy = Math.sin(a)*sp; }
       } else {
-        e.x += Math.cos(a)*e.spd*dt*move; e.y += Math.sin(a)*e.spd*dt*move;
+        e.x += Math.cos(a)*e.spd*dt*go; e.y += Math.sin(a)*e.spd*dt*go;
         e.dashCD -= dt*move;
         if (e.dashCD <= 0 && dist2(e.x,e.y,p.x,p.y) < 380*380) { e.dashState = 'telegraph'; e.dashT = 0.5; }
       }
       e.x += e.knock.x*KD.knockS; e.y += e.knock.y*KD.knockS;
     } else {
       const sp = e.spd * (e.spdMul == null ? 1 : e.spdMul);              // ultimate chargers lunge fast
-      e.x += Math.cos(a)*sp*dt*move + e.knock.x*KD.knockS;
-      e.y += Math.sin(a)*sp*dt*move + e.knock.y*KD.knockS;
+      e.x += Math.cos(a)*sp*dt*go + e.knock.x*KD.knockS;
+      e.y += Math.sin(a)*sp*dt*go + e.knock.y*KD.knockS;
     }
     e.knock.x *= KD.knockF; e.knock.y *= KD.knockF;   // time-based decay (frame-rate & speed-tier independent)
 
@@ -2031,6 +2050,7 @@ function render() {
 
   const p = G.player, Z = G.zoom;
   const vx0 = W/2 - W/2/Z, vx1 = W/2 + W/2/Z, vy0 = H/2 - H/2/Z, vy1 = H/2 + H/2/Z;   // visible world rect (screen units)
+  const wide = viewK() < 0.97, tk = wide ? Math.pow(Z, -0.6) : 1;   // Wide view: numbers and bars shrink less than the ships
   // ---- world layer (zoomed around the player) ----
   ctx.save();
   ctx.translate(W/2, H/2); ctx.scale(Z, Z); ctx.translate(-W/2, -H/2);
@@ -2038,11 +2058,11 @@ function render() {
   // firing-range indicator: hairline + slowly drifting tick ring (where your shots stop)
   const rr = firingRange(p), pxr = p.x+ox, pyr = p.y+oy;
   ctx.save();
-  ctx.lineWidth = 1/Z; ctx.strokeStyle = 'rgba(150,205,255,0.07)';
+  ctx.lineWidth = 1/Z; ctx.strokeStyle = wide ? 'rgba(150,205,255,0.13)' : 'rgba(150,205,255,0.07)';
   ctx.beginPath(); ctx.arc(pxr, pyr, rr, 0, TAU); ctx.stroke();
   const seg = rr * TAU / 72;
   ctx.setLineDash([seg * 0.18, seg * 0.82]); ctx.lineDashOffset = -rt * 6;
-  ctx.lineWidth = 2/Z; ctx.strokeStyle = 'rgba(150,215,255,0.16)';
+  ctx.lineWidth = 2/Z; ctx.strokeStyle = wide ? 'rgba(150,215,255,0.34)' : 'rgba(150,215,255,0.16)';
   ctx.beginPath(); ctx.arc(pxr, pyr, rr, 0, TAU); ctx.stroke();
   ctx.setLineDash([]); ctx.restore();
 
@@ -2092,7 +2112,7 @@ function render() {
       ctx.beginPath(); ctx.arc(ex, ey, e.r+7, 0, TAU); ctx.stroke(); ctx.restore();
     }
     if (e.boss) bosses.push(e);
-    else if (e.elite && e.hp < e.maxHp) drawMiniBar(e, ex, ey);
+    else if (e.elite && e.hp < e.maxHp) drawMiniBar(e, ex, ey, tk);
   }
   if (sunderRims && sunderRims.length) {
     ctx.save(); ctx.globalAlpha = 0.8; ctx.strokeStyle = '#c99bff'; ctx.lineWidth = 2; ctx.setLineDash([4, 3]); ctx.beginPath();
@@ -2103,7 +2123,8 @@ function render() {
   // enemy bullets (additive plasma orbs)
   if (G.ebullets.length) {
     FX.batchBegin(ctx);
-    for (const b of G.ebullets) { const x = b.x+ox, y = b.y+oy; if (x < vx0-20 || x > vx1+20 || y < vy0-20 || y > vy1+20) continue; FX.drawEnemyBullet(ctx, x, y, b.r, G.time); }
+    const rMin = wide ? 4.4 / Z : 0;                      // a shot never gets too small to see
+    for (const b of G.ebullets) { const x = b.x+ox, y = b.y+oy; if (x < vx0-20 || x > vx1+20 || y < vy0-20 || y > vy1+20) continue; FX.drawEnemyBullet(ctx, x, y, Math.max(b.r, rMin), G.time); }
     FX.batchEnd(ctx);
   }
 
@@ -2152,9 +2173,10 @@ function render() {
 
   FX.draw(ctx, ox, oy, 'over');                         // fire, flashes, sparks, shockwaves, debris, smoke
 
-  for (const e of bosses) drawBossBar(e, e.x+ox, e.y+oy, vx0, vx1, vy0, vy1);
+  if (wide) ctx.scale(tk, tk);
+  for (const e of bosses) drawBossBar(e, (e.x+ox)/tk, (e.y+oy)/tk, vx0/tk, vx1/tk, vy0/tk, vy1/tk, tk);
   // floating damage numbers
-  for (const t of G.texts) FX.drawText(ctx, t.x+ox, t.y+oy, t.txt, t.color, t.big, clamp(t.life*1.6,0,1), t.age||0);
+  for (const t of G.texts) FX.drawText(ctx, (t.x+ox)/tk, (t.y+oy)/tk, t.txt, t.color, t.big, clamp(t.life*1.6,0,1), t.age||0);
 
   ctx.restore();   // ---- end world layer (back to screen space) ----
   p2DrawCacheArrows(ox, oy, rt);                                // Phase 2: edge chevrons toward off-screen caches
@@ -2250,10 +2272,10 @@ function drawHazard(hz, ox, oy) {
   }
 }
 // Boss health: rounded graphite plate, gradient fill, segment ticks, ultimate name plate.
-function drawBossBar(e, ex, ey, vx0, vx1, vy0, vy1) {
+function drawBossBar(e, ex, ey, vx0, vx1, vy0, vy1, tk) {   // tk: the wide view's text scale (coordinates come divided by it)
   const k = clamp(e.hp/e.maxHp, 0, 1), ult = !!e.ultra;
   const w = clamp(e.r*2.3, 92, 176), h = ult ? 8 : 6;
-  let y = ey - e.r*1.12 - 16;
+  let y = ey - e.r*1.12/(tk || 1) - 16;
   if (vx0 != null && vx1 - vx0 > w + 12) ex = clamp(ex, vx0 + w/2 + 6, vx1 - w/2 - 6);   // keep plate + label on screen
   if (vy0 != null && vy1 - vy0 > 60) y = clamp(y, vy0 + 26, vy1 - 12);
   const x = ex - w/2;
@@ -2279,14 +2301,38 @@ function drawBossBar(e, ex, ey, vx0, vx1, vy0, vy1) {
   if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
   ctx.restore();
 }
-function drawMiniBar(e, ex, ey) {
-  const w = 40, h = 4, x = ex-w/2, y = ey - e.r - 11, k = clamp(e.hp/e.maxHp,0,1);
+function drawMiniBar(e, ex, ey, tk) {
+  const s = tk || 1, w = 40*s, h = 4*s, x = ex-w/2, y = ey - e.r - 7 - h, k = clamp(e.hp/e.maxHp,0,1);
   ctx.fillStyle = 'rgba(5,7,13,.7)'; rrectPath(ctx, x-1.5, y-1.5, w+3, h+3, 3.5); ctx.fill();
   ctx.fillStyle = e.affix === 'shielded' && e.shield > 0 ? '#7fe8ff' : '#ff9a3c';
   if (k > 0) { rrectPath(ctx, x, y, Math.max(h, w*k), h, 2); ctx.fill(); }
 }
 // world radius your shots reach (blaster is the reference gun)
 function firingRange(p) { return WEAPONS.blaster.speed * 0.5 * p.rangeMult; }   // short to start; range upgrades visibly widen it
+
+// ---- VIEW (release 2.5, owner request 2026-12-23): Normal (the camera as before) or Wide, zoomed out until the whole attack range fits the
+// screen. The HUD button and the Z key switch it; the choice is kept (save.view). The view changes what you see, not the fight: hostiles
+// still come from beyond the screen edge, but cover the extra distance at up to VIEW_RUSH times their speed, so they reach the ring where
+// the normal view spawns them at about the same moment.
+const VIEW_STEP = 0.75, VIEW_MIN = 0.42, VIEW_RUSH = 3;      // Wide is at least this much farther out; never so far that ships become dots
+function zoomNormal(p) { return clamp(1 - (p.rangeMult - 1) * 0.12, 0.80, 1); }   // eases out slightly as the firing range grows
+function zoomWide(p) { return clamp(Math.min((Math.min(W, H) / 2 - 8) / firingRange(p), zoomNormal(p) * VIEW_STEP), VIEW_MIN, 1); }   // the ring fits the shorter side
+function zoomFor(p) { return save.view === 1 ? zoomWide(p) : zoomNormal(p); }
+function viewK() { return G.player ? clamp((G.zoom || 1) / zoomNormal(G.player), 0.1, 1) : 1; }   // 1 in the normal view, less in Wide
+function inView(e, m) {                          // is e on the screen (m px of margin)? The Annihilation ability hits what you see
+  const z = G.zoom || 1; return Math.abs(e.x - G.camX - W / 2) < W / 2 / z + m && Math.abs(e.y - G.camY - H / 2) < H / 2 / z + m;
+}
+function updateViewBtn() {
+  const b = $('viewBtn'); if (!b) return;
+  const wide = save.view === 1;
+  b.innerHTML = '<span class="i">' + ico(wide ? 'zoomin' : 'zoomout', 22) + '</span>';
+  b.classList.toggle('on', wide); b.setAttribute('aria-pressed', wide ? 'true' : 'false');
+  b.setAttribute('aria-label', wide ? 'Normal view' : 'Wide view'); b.title = (wide ? 'Normal view' : 'Wide view: your whole attack range') + ' (Z)';
+}
+function toggleView() {
+  save.view = save.view === 1 ? 0 : 1; persist(); updateViewBtn();
+  toast(ico(save.view ? 'zoomout' : 'zoomin', 15) + (save.view ? ' Wide view · the ring is your attack range' : ' Normal view'), 1100);
+}
 
 // ------------------------------------------------------------------ main loop
 // ---- GAME SPEED (v2 store pivot, decision #4) ------------------------------------------------
@@ -2388,8 +2434,8 @@ function startRun() {
   p2RunStart();                                    // Phase 2: charges, banish list, caches
   if (startWave > 1) applyWaveSkip(startWave);     // auto-leveled head start for skipped runs
   G.skipLevel0 = G.player.level; G.skipWl0 = Math.max(1, ...G.player.weapons.map(w => w.level));   // dailies count only in-run gains
-  G.camX = G.player.x - W/2; G.camY = G.player.y - H/2;
-  hide('menu'); hide('gameover'); show('hud'); updateSpeedBtn();
+  G.camX = G.player.x - W/2; G.camY = G.player.y - H/2; G.zoom = zoomFor(G.player);
+  hide('menu'); hide('gameover'); show('hud'); updateSpeedBtn(); updateViewBtn();
   // skip targets (5, 10, 15…) are boss waves — start the boss event instead of silently passing it
   G.xpMark = G.runXp || 0;             // skip head-start XP is not "earned in wave N"
   if (isBossWave(startWave)) { G.bossWave = true; spawnBossEvent(); announceWave(startWave, true, true); }
@@ -2543,7 +2589,7 @@ function renderCards() {
   wrap.dataset.n = (G.pendingCards || []).length;   // Phase 3: 2-4 card layouts
   const p = G.player;
   G.pendingCards.forEach((c, i) => {
-    let icon = 'starburst', title = '', desc = '', tag = '', kind = '';
+    let icon = 'starburst', title = '', desc = '', tag = '', kind = '', chipK = c.chipK || '';
     if (c.title) {                       // generic display rule: forks, Supply Cache, modules … carry their own text
       icon = c.icon || icon; title = c.title; desc = c.desc || ''; tag = c.tag || '';
       if (c.kind === 'fork') kind = 'fork';
@@ -2554,11 +2600,11 @@ function renderCards() {
     else if (c.kind === 'overcharge') { const nv=Math.min(2.5,p.projMult+0.3); icon='power'; title='Overcharge'; desc=`Gun projectiles ×${nv.toFixed(2)} (now ×${p.projMult.toFixed(2)})`; tag='OVERCHARGE'; }
     else if (c.kind === 'heal')  { icon='heartplus'; title='Repair Kit'; desc='Instantly restore 35% HP'; tag='RECOVER'; }
     else if (c.kind === 'coins') { icon='coin'; title='Windfall'; desc='+' + p2CoinUnit() + ' coins for this run'; tag='BONUS'; }
-    else { const s=STAT_UPS.find(x=>x.key===c.key); if (!s) return; const lv=(p.statLvl[c.key]||0), n=p3StatStep(p,s); icon=s.icon; title=s.title; desc=s.desc; tag='UPGRADE '+(lv+1)+(n>1?'-'+(lv+n):'')+'/'+s.max+(n>1?' · ×'+n:''); if (s.amp || s.key === 'critdmg') kind='amp'; if (s.tags && !c.tags) c.tags = s.tags; }
+    else { const s=STAT_UPS.find(x=>x.key===c.key); if (!s) return; const lv=(p.statLvl[c.key]||0), n=p3StatStep(p,s); icon=s.icon; title=s.title; desc=statText(s,p); chipK=statChip(s,p); tag='UPGRADE '+(lv+1)+(n>1?'-'+(lv+n):'')+'/'+s.max+(n>1?' · ×'+n:''); if (s.amp || s.key === 'critdmg') kind='amp'; if (s.tags && !c.tags) c.tags = s.tags; }
     if (typeof p35bTag === 'function') tag = p35bTag(c, tag);   // Phase 3.5 · B4: NEW PASSIVE · / NEW WEAPON · LAST SLOT
     if (c === G.lockShown) { kind = 'locked'; tag = 'LOCKED · ' + tag; }
     const lockedNext = G.locked && cardId(G.locked) === cardId(c);
-    const chips = (c.tags || []).map(t => `<i class="tag-chip">${t}</i>`).join('') + (lockedNext ? `<i class="tag-chip lock-chip">${ico('lock',10)} NEXT LEVEL-UP</i>` : '');
+    const chips = chipK + (c.tags || []).map(t => `<i class="tag-chip">${t}</i>`).join('') + (lockedNext ? `<i class="tag-chip lock-chip">${ico('lock',10)} NEXT LEVEL-UP</i>` : '');
     const el = document.createElement('div');
     el.className = 'card' + (G.luMode === 'banish' && p2Banishable(c) ? ' pick-banish' : '') + (G.luMode === 'lock' && p2Lockable(c) ? ' pick-lock' : '') + (lockedNext ? ' is-locked' : '');
     if (kind) el.dataset.kind = kind;
@@ -2574,7 +2620,7 @@ function applyCardEffect(c) {
   const p = G.player;
   if (c.kind === 'wnew') {
     p.weapons.push({ key:c.key, level:1 });
-    if (p.mods && p.mods.includes('resonance')) p.damageMult += 0.08;   // Resonance Core: +8% per later weapon
+    if (p.mods && p.mods.includes('resonance')) p.damageMult += 0.08 * gk(p, 'dmg');   // Resonance Core: +8% per later weapon
   }
   else if (c.kind === 'evolve') {
     getW(p, c.key).evolved = true;
@@ -4244,11 +4290,11 @@ const RAR_RANK = { common:0, rare:1, epic:2 };
 const mulHp = (p, k) => { p.maxHp *= k; p.hp = Math.min(p.maxHp, p.hp * k); };
 const MODULES = {
   salvage:   { rar:'common', icon:'gear',      title:'Salvage Rig',      tags:['CHARGE'],         desc:'+1 Banish, +1 Lock, +1 Reroll', apply:p=>grantCharges({ banish:1, lock:1, reroll:1 }) },
-  plating:   { rar:'common', icon:'shield',    title:'Hull Plating',     tags:['GUARD'],          desc:'+40 max HP, heal 40', trade:'Move speed −5%', apply:p=>{ p.maxHp += 40; p.hp = Math.min(p.maxHp, p.hp + 40); p.moveSpeed *= 0.95; } },
+  plating:   { rar:'common', icon:'shield',    title:'Hull Plating',     tags:['GUARD'],          desc:'+40 max HP, heal 40', k:'hp', txt:p=>`+${kNum(40*gk(p,'hp'))} max HP, heal ${kNum(40*gk(p,'hp'))}`, trade:'Move speed −5%', apply:p=>{ addHp(p, 40*gk(p,'hp')); p.moveSpeed *= 0.95; } },
   tractor:   { rar:'common', icon:'magnet',    title:'Tractor Array',    tags:['LOOT'],           desc:'Pickup range ×1.5, coins +10%', apply:p=>{ p.pickupRange *= 1.5; p.coinMult *= 1.10; } },
-  lens:      { rar:'common', icon:'target',    title:'Targeting Lens',   tags:['CRIT'],           desc:'+8% crit chance', apply:p=>{ p.crit = Math.min(1, p.crit + 0.08); } },
-  dampers:   { rar:'common', icon:'boot',      title:'Inertial Dampers', tags:['TEMPO'],          desc:'Move speed +10%, +0.6 HP/s regen', apply:p=>{ p.moveSpeed *= 1.10; p.regen += 0.6; } },
-  capacitor: { rar:'common', icon:'clock',     title:'Flux Capacitor',   tags:['TEMPO'],          desc:'+10% fire rate', apply:p=>{ p.fireRateMult += 0.10; } },
+  lens:      { rar:'common', icon:'target',    title:'Targeting Lens',   tags:['CRIT'],           desc:'+8% crit chance', k:'crit', txt:p=>`+${kPct(0.08*gk(p,'crit'))} crit chance`, apply:p=>{ p.crit = Math.min(1, p.crit + 0.08*gk(p,'crit')); } },
+  dampers:   { rar:'common', icon:'boot',      title:'Inertial Dampers', tags:['TEMPO'],          desc:'Move speed +10%, +0.6 HP/s regen', k:'regen', txt:p=>`Move speed +10%, +${kNum(0.6*gk(p,'regen'),2)} HP/s regen`, apply:p=>{ p.moveSpeed *= 1.10; p.regen += 0.6*gk(p,'regen'); } },
+  capacitor: { rar:'common', icon:'clock',     title:'Flux Capacitor',   tags:['TEMPO'],          desc:'+10% fire rate', k:'fire', txt:p=>`+${kPct(0.10*gk(p,'fire'))} fire rate`, apply:p=>{ p.fireRateMult += 0.10*gk(p,'fire'); } },
   glass:     { rar:'rare',   icon:'shard',     title:'Glass Reactor',    tags:['POWER','RISK'],   desc:'Damage ×1.30', trade:'Max HP and HP ×0.75', apply:p=>{ p.damageMult *= 1.30; mulHp(p, 0.75); } },
   feed:      { rar:'rare',   icon:'plus',      title:'Twin Feed',        tags:['GUN'],            desc:'+1 projectile for Blaster, Scatter, Swarm (beyond Multishot)', trade:'Fire rate −8%',
                req:p=>p.weapons.some(w => GUN_KEYS.includes(w.key)), apply:p=>{ p.projBonus += 1; p.fireRateMult -= 0.08; } },
@@ -4256,18 +4302,19 @@ const MODULES = {
                req:p=>!!(getW(p,'nova') || getW(p,'orbit')), apply:p=>{ p.areaMult = (p.areaMult || 1) + 0.20; } },
   optics:    { rar:'rare',   icon:'starburst', title:'Hunter Optics',    tags:['CRIT'],           desc:'Crit damage +40%', trade:'Crit chance −3%',
                req:p=>p.crit >= 0.10, apply:p=>{ p.critMult += 0.40; p.crit = Math.max(0, p.crit - 0.03); } },
-  adrenal:   { rar:'rare',   icon:'heartplus', title:'Adrenal Loop',     tags:['TEMPO','RISK'],   desc:'+20% fire rate', trade:'Max HP and HP ×0.85', apply:p=>{ p.fireRateMult += 0.20; mulHp(p, 0.85); } },
+  adrenal:   { rar:'rare',   icon:'heartplus', title:'Adrenal Loop',     tags:['TEMPO','RISK'],   desc:'+20% fire rate', k:'fire', txt:p=>`+${kPct(0.20*gk(p,'fire'))} fire rate`, trade:'Max HP and HP ×0.85', apply:p=>{ p.fireRateMult += 0.20*gk(p,'fire'); mulHp(p, 0.85); } },
   bounty:    { rar:'rare',   icon:'coins',     title:'Bounty Uplink',    tags:['LOOT','CHARGE'],  desc:'+1 Reroll. Elites and bosses drop 50% more coins', apply:p=>grantCharges({ reroll:1 }) },
   twincore:  { rar:'epic',   icon:'power',     title:'Twin Core',        tags:['POWER','RISK'],   desc:'Damage ×1.40', trade:'Weapon slots 6 → 5',
                req:p=>p.weapons.length <= 5, apply:p=>{ p.damageMult *= 1.40; p.slotCap = 5; } },
   resonance: { rar:'epic',   icon:'swirl',     title:'Resonance Core',   tags:['SYNERGY'],        desc:'+8% damage per weapon held, and per weapon added later',
-               req:p=>p.weapons.length >= 3, apply:p=>{ p.damageMult += 0.08 * p.weapons.length; } },
+               k:'dmg', txt:p=>`+${kPct(0.08*gk(p,'dmg'))} damage per weapon held, and per weapon added later`,
+               req:p=>p.weapons.length >= 3, apply:p=>{ p.damageMult += 0.08*gk(p,'dmg') * p.weapons.length; } },
   phoenix:   { rar:'epic',   icon:'fire',      title:'Phoenix Matrix',   tags:['GUARD'],          desc:'Once per run, a lethal hit leaves you at 30% HP with 2 s of invulnerability', apply:p=>{} },
   chain:     { rar:'epic',   icon:'comet',     title:'Chain Reactor',    tags:['AREA'],           desc:'Every kill blasts 15% of the victim\'s max HP into foes within 70 px', apply:p=>{} },
 };
 for (const k in MODULES) MODULES[k].key = k;
 const MODULE_KEYS = Object.keys(MODULES);
-function moduleCard(m) { return { kind:'module', key:m.key, rar:m.rar, icon:m.icon, title:m.title, desc:m.desc, trade:typeof m.trade === 'function' ? m.trade(G.player) : (m.trade || ''), tags:m.tags.slice() }; }
+function moduleCard(m) { return { kind:'module', key:m.key, rar:m.rar, icon:m.icon, title:m.title, desc:statText(m, G.player), chipK:statChip(m, G.player), trade:typeof m.trade === 'function' ? m.trade(G.player) : (m.trade || ''), tags:m.tags.slice() }; }
 function p2ApplyModule(k) {
   const m = MODULES[k], p = G.player; if (!m || !p) return;
   if (!p.mods) p.mods = [];
@@ -4424,7 +4471,7 @@ function renderCache() {
     else if (c.kind === 'module') { rar = c.rar; tag = (RAR_LABEL[c.rar] || c.rar) + ' module'; }
     else if (c.kind === 'coins') { icon = 'coin'; title = 'Windfall'; desc = '+' + p2CoinUnit() + ' coins for this run'; tag = 'BONUS'; }
     else if (c.kind === 'heal') { icon = 'heartplus'; title = 'Repair Kit'; desc = 'Instantly restore 35% HP'; tag = 'RECOVER'; }
-    const chips = (c.tags || []).map(t => `<i class="tag-chip">${t}</i>`).join('');
+    const chips = (c.chipK || '') + (c.tags || []).map(t => `<i class="tag-chip">${t}</i>`).join('');
     const el = document.createElement('div');
     el.className = 'card cache-card';
     if (rar) el.dataset.rar = rar;
@@ -5468,8 +5515,8 @@ Object.assign(MODULES.twincore, {
 
 // ---- 3.4 trade-off cards (STAT_UPS-shaped, gated: they join the pool once unlocked on the Board)
 const P3_CARDS = [
-  { key:'overdrive', icon:'fire',  title:'Overdrive',    desc:'+20% fire rate; max HP ×0.90',        apply:p=>{ p.fireRateMult += 0.20; mulHp(p, 0.90); },      max:4, weight:2, tags:['TEMPO','RISK'], gated:true },
-  { key:'heavy',     icon:'sword', title:'Heavy Rounds', desc:'+30% damage; move speed ×0.90',       apply:p=>{ p.damageMult += 0.30; p.moveSpeed *= 0.90; },  max:3, weight:2, tags:['POWER','RISK'], gated:true },
+  { key:'overdrive', icon:'fire',  title:'Overdrive',    desc:'+20% fire rate; max HP ×0.90', k:'fire', txt:p=>`+${kPct(0.20*gk(p,'fire'))} fire rate; max HP ×0.90`, apply:p=>{ p.fireRateMult += 0.20*gk(p,'fire'); mulHp(p, 0.90); },      max:4, weight:2, tags:['TEMPO','RISK'], gated:true },
+  { key:'heavy',     icon:'sword', title:'Heavy Rounds', desc:'+30% damage; move speed ×0.90', k:'dmg', txt:p=>`+${kPct(0.30*gk(p,'dmg'))} damage; move speed ×0.90`, apply:p=>{ p.damageMult += 0.30*gk(p,'dmg'); p.moveSpeed *= 0.90; },  max:3, weight:2, tags:['POWER','RISK'], gated:true },
   { key:'salvager',  icon:'coins', title:'Salvager',     desc:'Coins ×1.15 this run; damage ×0.94',  apply:p=>{ p.coinMult *= 1.15; p.damageMult *= 0.94; },  max:4, weight:2, tags:['LOOT','RISK'],  gated:true },
 ];
 for (const d of P3_CARDS) if (!STAT_UPS.some(s => s.key === d.key)) STAT_UPS.push(d);
@@ -5629,7 +5676,7 @@ function p3bVariantFire(w, def, p) {               // uniqueFire hook: true = th
     }
     case 'annihilate': {
       const on = [];
-      for (const e of G.enemies) { if (e.dead) continue; const ex = e.x - G.camX, ey = e.y - G.camY; if (ex > -60 && ex < W + 60 && ey > -60 && ey < H + 60) on.push(e); }
+      for (const e of G.enemies) if (!e.dead && inView(e, 60)) on.push(e);
       on.sort((a, b) => b.hp - a.hp);
       const dmg = (90 + lvl * 45) * dm * 3;
       for (const e of on.slice(0, 12)) {
@@ -6934,13 +6981,13 @@ const P35B_OF = {                                  // the full card's increment:
   dmg:     { v: 0.18 }, fire: { v: 0.14 }, speed: { m: 1.12 }, hp: { v: 30 }, regen: { v: 0.8 },   // Precision, amplifiers, trade-off cards
   range:   { v: 0.20 }, knock: { v: 0.3 }, magnet: { m: 1.45 }, xp: { v: 0.20 }, haste2: { v: 0.08, m: 1.08 }, critdmg: { v: 0.35 },
 };
-function p35bOfVal(key) {                          // { v, m } of one Overflow stack
-  const O = P35B_OF[key] || {}, K = P35B_OF_K;
-  return { v: (O.v || 0) * K, m: O.m ? 1 + (O.m - 1) * K : 1 };
+function p35bOfVal(key, p) {                       // { v, m } of one Overflow stack (release 2.5: v × the ship's factor, like the card itself)
+  const O = P35B_OF[key] || {}, K = P35B_OF_K, s = STAT_UPS.find(x => x.key === key);
+  return { v: (O.v || 0) * K * (s && s.k ? gk(p, s.k) : 1), m: O.m ? 1 + (O.m - 1) * K : 1 };
 }
 function p35bNum(x) { return String(Math.round(x * 100) / 100); }   // release fix (review F08): 2 decimals when needed (Knockback +0.15, was +0.2)
-function p35bOfDesc(key) {                         // the card's text at Overflow value
-  const o = p35bOfVal(key), pc = (x) => p35bNum(x * 100) + '%';
+function p35bOfDesc(key, p) {                      // the card's text at Overflow value
+  const o = p35bOfVal(key, p), pc = (x) => p35bNum(x * 100) + '%';
   switch (key) {
     case 'dmg':     return '+' + pc(o.v) + ' damage';
     case 'fire':    return '+' + pc(o.v) + ' fire rate';
@@ -6957,7 +7004,7 @@ function p35bOfDesc(key) {                         // the card's text at Overflo
   return '';
 }
 function p35bOfApply(p, key) {                     // one Overflow stack (the card's own apply at P35B_OF_K)
-  const o = p35bOfVal(key);
+  const o = p35bOfVal(key, p);
   switch (key) {
     case 'dmg':     p.damageMult += o.v; break;
     case 'fire':    p.fireRateMult += o.v; break;
@@ -6987,7 +7034,7 @@ function p35bLateFor(p, kind, key) {               // the late card (kind, key) 
     const s = STAT_UPS.find(x => x.key === key); if (!s || !P35B_OF[key]) return null;
     const n = ((p.p35of || {})[key]) | 0, cap = Math.ceil(s.max / 2);
     if ((p.statLvl[key] | 0) < s.max || n >= cap) return null;
-    return { kind, key, weight: P35B_LATE_W, icon: s.icon, title: 'Overflow · ' + s.title, desc: p35bOfDesc(key) + ' (half value, past the cap)',
+    return { kind, key, weight: P35B_LATE_W, icon: s.icon, title: 'Overflow · ' + s.title, desc: p35bOfDesc(key, p) + ' (half value, past the cap)', chipK: statChip(s, p),
              tag: 'OVERFLOW ' + (n + 1) + '/' + cap };
   }
   if (kind === 'abtune') {
@@ -8942,7 +8989,8 @@ $('premiumBtn').onclick = () => { renderP2W(); renderCrate(); renderIAP(); refre
 $('premiumBtn').addEventListener('click', () => { if (typeof p4Track === 'function') p4Track('store_view', { from: 'menu' }); });   // Phase 4 · A: 4.2.2 (Part A3)
 $('pauseBtn').onclick   = () => pauseGame();
 $('speedBtn') && ($('speedBtn').onclick = () => cycleGameSpeed());
-updateSpeedBtn();
+$('viewBtn') && ($('viewBtn').onclick = () => toggleView());
+updateSpeedBtn(); updateViewBtn();
 $('resumeBtn').onclick  = () => resumeGame();
 $('pauseStatsBtn').onclick = () => { renderStats('live'); show('stats'); };
 $('pauseGoalsBtn').onclick = () => { renderGoals(); show('goals'); };
@@ -8982,6 +9030,7 @@ function closeTopSheet() {                        // → 'closed' | 'blocked' (t
   b.click(); return 'closed';
 }
 window.addEventListener('keydown', e => {
+  if ((e.key === 'z' || e.key === 'Z') && G.state === 'play' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) { toggleView(); return; }   // Wide / Normal view
   if (e.key !== 'Escape') return;
   if (closeTopSheet() === 'closed') return;
   if (G.state==='play') pauseGame(); else if (G.state==='pause') resumeGame();
@@ -9057,6 +9106,7 @@ novaPhase4BExports();                            // Phase 4 · B: NOVA.p4.weekly
 // store-pivot debug/test handles (Phase 0 B) — separate from the NOVA literal on purpose
 Object.assign(window.NOVA, {
   migrateSave, SAVE_KEY, SAVE_KEY_V1, SAVE_BACKUP_KEY, SPEEDS, gameSpeedMult, curSpeedIdx, cycleGameSpeed, speedTopOwned, COIN_YIELD,
+  toggleView, zoomFor, zoomNormal, zoomWide, viewK, firingRange, inView, shipGrow,   // release 2.5
   PASS_DEFS, doPull, crateOdds, grantCrateKeys, KEY_SOURCES, renderCrate,
   adRevivesLeft, REVIVE_CAP, isCleanLoadout, paidCombatBoostsActive, showStoreNotice, renderP2W, renderIAP,
 });
