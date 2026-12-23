@@ -32,6 +32,8 @@ analytics.
 | 2026-12-13 | **Gems phased out** | **No premium currency.** Every gem reward now pays coins, scaled to the player's run income. Balances convert at 1 gem = 120 coins, and gems spent on Specter or Sovereign are credited. Everything bought with gems stays owned. Real money buys only Ad-Free, the Supporter Pack and Fast Forward (simulated); ×2 Coins left the Store on 2026-12-18. |
 | 2026-12-18 | **No coins are sold** | No coins are sold. ×2 Coins leaves the Store (owners keep it); ads no longer pay coins; the only rewarded ad is the revive. |
 | 2026-12-22 | **Phase 4 spec, 2.4 defaults** | The recommended answers of spec section 10 (rows 5, 7-10, 19) apply to 2.4, as announced to the owner before the build; no objection so far. The weekly lends one fair loadout (coin tracks at level 8 after tuning, the 7 classic weapons, 5 + 5 slots, one ability at Lv 5) and pays 25 / 25 / 40 / 60 ge medals once a week. The Flight Log fills a 42,520-point volume in about 20 hours and never expires. No cosmetic is sold. |
+| 2026-12-23 | **Owner: five changes** | (1) Ship bonuses and penalties are base stats: every upgrade in a run grows or shrinks with them. (2) A second, zoomed-out view that shows the whole attack range. (3) The wave skip goes. (4) The game gets maps: today's game is the first, a second one brings new enemies. (5) A bonus map plays like Galaxy Invaders, with every enemy. Items 1-3 are release 2.5, item 4 is 3.0, item 5 is 3.1. "Salvage Rights" (4.4) moves behind them. Negative stats stay, so the Sovereign keeps its −5% speed (D28). |
+| 2026-12-23 | **Wave skip refunded** | Existing saves never lose anything: every sector start or older 5-wave tier a save had bought is paid back once in coins, at the highest price it ever cost. |
 | — | Kept unchanged | #1 boss every 10th wave · #3 gradual specials · #6 minimal mega-boss gems · #10 short opening range · #11 near-zero base knockback · #14 relic toggle · #16 gold rush / Midas · #18 tiered red dots · #20 v2.0 visuals and Sector Director |
 
 > **How #15 is implemented.** ×2 Coins is no longer sold, but owners keep it, so it keeps an on/off switch in
@@ -95,7 +97,7 @@ Run-log export works (manual). A 60-wave soak shows zero console errors (bot).
       expedition retune; still a pure function of the wave).
 - [x] 1.2 Patterned sector bosses, using lighter, telegraphed versions of the ultimate patterns: one
       per sector theme.
-- [x] 1.3 Wave-skip tiers at sector starts (11, 21, 31), or start at any cleared sector.
+- [x] 1.3 Wave-skip tiers at sector starts (11, 21, 31), or start at any cleared sector. *(Removed in 2.5 on the owner's request; coins refunded.)*
 - [x] 1.4 Retune coins per expedition and re-pace the lifetime quests (Ascendant L53, Boss Hunter 144).
   Done: Ascendant now ends at L45, Boss Hunter at 66 bosses, and a +10% clear bonus (was +50%, which lifted whole-expedition coins/min ~50% over Phase 0). COIN_YIELD is unchanged; review it in the coin-tuning step.
 - [x] 1.5 First-session pass:
@@ -269,7 +271,7 @@ of kills each and ≤ 25% together; Midas ≤ +30% coins/min; a real decision ev
 the caps; the pacing model puts Specter at 4-7 h, Sovereign at 8-13 h and 45-56 unlocks in 20 h; every save
 fixture migrates exactly once with exact credits; no screen mentions gems (bot, `saves.js`, `shot.js`).
 
-## Phase 4 — Breadth and cadence  `[~]`  (2.3 and 2.4 done 2026-12-22, next 2.5; spec `docs/phase4-breadth-and-cadence.md`)
+## Phase 4 — Breadth and cadence  `[~]`  (2.3 and 2.4 done 2026-12-22; 4.4 follows after Phase 5; spec `docs/phase4-breadth-and-cadence.md`)
 
 - [x] 4.1 Purchases and the revive ad behind provider-agnostic interfaces (simulated now), an entitlement ledger with
       restore and refund handling, and an offline transfer code (Settings → Data & privacy). Catalog: Ad-Free $3.99,
@@ -282,7 +284,7 @@ fixture migrates exactly once with exact credits; no screen mentions gems (bot, 
       15-50 / 2-20). Two numbers differ from the spec: coin tracks lent at level 8 instead of 10, and enemies gain 2% HP and
       damage per wave after wave 20. Silver sits near its upper limit: the first 48 runs had 85.4%.
 - [ ] 4.4 Drop 1 "Salvage Rights": the Corsair (40,000 coins) with Harpoon and Mine Layer, Blaster and Homing Swarm forks,
-      salvage beacons with a module bank, cache carriers, Board tier 5. Drops 2-3 about 8 weeks apart. (2.5)
+      salvage beacons with a module bank, cache carriers, Board tier 5. Drops 2-3 about 8 weeks apart. (after 3.1)
 - [x] 4.5 The Flight Log: 24 cosmetic marks per volume from play, never expiring, no paid track. (2.4)
       Results (pacing model, 10 players): mark 1 after 17 min, 10 marks at 5 h, mark 24 at 19.8 h (band 16-24 h). All looks
       together add 2.5% draw calls to a wave-36 fight with 150 enemies.
@@ -298,6 +300,20 @@ consent prompt turns on, and the data-safety form switches to the "with provider
 **Exit tests:** soft-launch D1 near 26-30% and D7 measured against the 4% median and 12% top decile.
 ARPDAU and conversion for the breadth store. Store reviews free of pay-to-win complaints (analytics,
 store).
+
+## Phase 5 — Maps  `[~]`  (owner request 2026-12-23; design `docs/phase5-maps.md`)
+
+- [x] 5.1 Ship stats are base stats: a ship's bonuses and penalties scale every upgrade picked in a run, and the card shows the
+      final number with a small ▲ / ▼ SHIP tag. Weekly flights of generation 1 keep the old numbers. (2.5)
+- [x] 5.2 Normal and Wide view: the magnifier button (or Z) zooms out until the whole attack range fits the screen. (2.5)
+- [x] 5.3 No wave skip: every run starts at Wave 1; the coins spent on it come back once. (2.5)
+- [ ] 5.4 Maps: a map selector above PLAY, records per map, and a second map with its own backdrops, new enemies with new
+      behaviours, new sector bosses and a new finale. (3.0)
+- [ ] 5.5 The bonus map: a fixed-screen shooter in the style of Galaxy Invaders with every enemy of both maps. (3.1)
+
+**Exit tests (bot):** the second map's clear rate within ±8 pp of the first for the same profile; every new enemy named and
+shown alone before it mixes in; no run harder to read than wave 36 of the first map (enemies alive, shots on screen); 60 fps
+budget as in 2.4; old saves open with every record on the first map.
 
 ## Launch track (runs in parallel)
 
@@ -315,14 +331,14 @@ Phase 0 has no open items. Every other unfinished line, open note and owner-only
 |---|---|---|---|---|
 | D1 | Frame rate at wave 40 on a ~$150 Android phone | 1a exit test | owner-only | before soft launch |
 | D2 | 5-10 moderated first-session playtests at 1.0× and 0.67×, then lock the default speed | 1b | owner + playtesters | after 3.5 ships (also validates the 3-weapon, 4 + 4 first session) |
-| D3 | A signature hazard or objective per sector (asteroid field, salvage, risk beacons) | 1a Later | open | salvage beacons in drop 1 (2.5); asteroid field drop 2; risk beacons drop 3 |
+| D3 | A signature hazard or objective per sector (asteroid field, salvage, risk beacons) | 1a Later | open | salvage beacons in drop 1; asteroid field drop 2; risk beacons drop 3 |
 | D4 | Playtester run logs for the Phase 2 exit tests | 2 | needs playtesters (D19) | ongoing; required before soft launch |
-| D5 | Forks for all 7 weapons | 2 Later | 3 of 7 done (Nova, Orbs, Rail) | drop 1 (2.5): Blaster, Homing Swarm; drop 2: Scatter Cannon, Aegis Shield |
-| D6 | Elites that carry caches | 2 Later | open | drop 1 (2.5, cache carriers) |
+| D5 | Forks for all 7 weapons | 2 Later | 3 of 7 done (Nova, Orbs, Rail) | drop 1: Blaster, Homing Swarm; drop 2: Scatter Cannon, Aegis Shield |
+| D6 | Elites that carry caches | 2 Later | open | drop 1 (cache carriers) |
 | D7 | "Super modules" from card pairs | 2 Later | open | drop 3 |
 | D8 | Trade-off cards, including crit damage | 2 Later | **done** in Phase 3 (Overdrive, Heavy Rounds, Salvager, Lethal Focus) | close the line |
 | D9 | A between-sector refit | 2 Later | open | drop 2 |
-| D10 | A salvage beacon that banks one module per run | 3 Later | open | drop 1 (2.5) |
+| D10 | A salvage beacon that banks one module per run | 3 Later | open | drop 1 |
 | D11 | Sector mutators | 3 Later | open | drop 2 |
 | D12 | Cosmetics | 3 Later | **done** in 2.4 (4.5 Flight Log); Starlight paints in 3.5 | volume 2 with drop 2 |
 | D13 | The 20-hour unlock test on real players (≥ 5 playtester `unlockLog` exports) | 3 | needs playtesters | re-run after 3.5 with the new pacing; before soft launch |
@@ -340,5 +356,5 @@ Phase 0 has no open items. Every other unfinished line, open note and owner-only
 | D25 | A privacy policy: a web address, and a link to it (or its text) inside the app. Google Play asks every app for it, also one that collects nothing | owner-only | open; the place in the game is Settings → Data & privacy | before any Play release |
 | D26 | Real billing with receipt validation. Decide first: do purchases from the simulated store, and those from before 2.3 (which also count from a transfer code), stay owned? Today they do | old 4.1; 2.3 review | deferred (2026-12-13) | after D24 |
 | D27 | Play Games saved games (cloud save) | old 4.1 | deferred; transfer code now | after soft launch |
-| D28 | Sovereign ship spread 29 pp (3.5 open call: speed −5% → 0, keep, or trim the Bastion) | 3.5 release | owner | before drop 1's sidegrade gate |
+| D28 | Sovereign ship spread 29 pp (3.5 open call: speed −5% → 0, keep, or trim the Bastion). Measured again with base stats (2.5, 240 runs): Vanguard 96%, Reaper 92%, Bastion 100%, Specter 96%, Sovereign 71%, still 29 pp | 3.5 release | owner; penalties stay for now (2026-12-23) | before drop 1's sidegrade gate |
 | D29 | Weekly medal bands on real players (the bot sets them today; silver 82% of its runs, limit 85%). Generation 1 is frozen, so a change comes with generation 2 | 2.4 | needs playtesters | generation 2, at least 4 weeks after 2.5 |

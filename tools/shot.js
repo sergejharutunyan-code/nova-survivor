@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Screenshot smoke test for NOVA SURVIVOR (dev tool, not shipped to players).
 //
-//   node tools/shot.js [gameRoot] [outDir] [phone|phone360|landscape|desktop]
+//   node tools/shot.js [gameRoot] [outDir] [phone|phone360|landscape|desktop] [--only main,p3,p5v] [--conc 3]
+// The parts (main p3 p3b p35a p35b p4a p4x p4w p4l p5v p4n) each use their own page and run --conc at a time.
 //
 // Loads <gameRoot>/index.html over file:// in headless Chromium (Playwright) and saves:
 //   <mode>-1-menu.png  <mode>-2-hangar.png  <mode>-3-upgrades.png  <mode>-4-play-early.png
@@ -40,23 +41,24 @@
 // Phase 4 · B3 screens (spec 4.5.3, <mode>-p4l-1-menu … p4l-7-log-full) on the fixture with 5 marks: the dot on the Hangar tile, the
 // Flight Log panel over the ships, the log sheet (24 rows, nothing cut), equipped looks in a run (HUD frame, bolts, trail), the
 // menu on another backdrop, a full volume and the 7 paint swatches of a ship in one row. The colours: tools/bot/flightlog.js.
+// Release 2.5 screens (<mode>-p5v-1-normal, -2-wide): the same moment of a run in both views; the button is 40 px or more, on the screen,
+// free of the other HUD controls and shows its state; the attack ring fits the screen in Wide. The numbers: tools/bot/view.js.
 // Exit code 1 if any console or page error was captured or a layout, text or screen check failed.
 const path = require('path');
 const fs = require('fs');
 const { chromium } = require('playwright');
 
-const root = path.resolve(process.argv[2] || path.join(__dirname, '..'));
-const outDir = path.resolve(process.argv[3] || path.join(__dirname, 'shots'));
-const mode = ['desktop', 'phone360', 'landscape'].includes(process.argv[4]) ? process.argv[4] : 'phone';
+const argv = process.argv.slice(2), opt = {};
+for (let i = argv.length - 1; i >= 0; i--) if (argv[i].startsWith('--')) { opt[argv[i].slice(2)] = argv[i + 1]; argv.splice(i, 2); }
+const root = path.resolve(argv[0] || path.join(__dirname, '..'));
+const outDir = path.resolve(argv[1] || path.join(__dirname, 'shots'));
+const mode = ['desktop', 'phone360', 'landscape'].includes(argv[2]) ? argv[2] : 'phone';
 const VIEW = mode === 'desktop' ? { width: 1280, height: 800, deviceScaleFactor: 1 }
   : mode === 'phone360' ? { width: 360, height: 640, deviceScaleFactor: 1 }
   : mode === 'landscape' ? { width: 640, height: 360, deviceScaleFactor: 1 } : { width: 430, height: 880, deviceScaleFactor: 1 };   // landscape: Phase 3.5 · B
 
-(async () => {
-  fs.mkdirSync(outDir, { recursive: true });
-  const browser = await chromium.launch();
+async function mainShots(browser, errors) {   // a brand-new save
   const page = await browser.newPage({ viewport: { width: VIEW.width, height: VIEW.height }, deviceScaleFactor: VIEW.deviceScaleFactor, hasTouch: mode !== 'desktop' });
-  const errors = [];
   page.on('pageerror', e => errors.push('pageerror: ' + e.message));
   page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
   const shot = n => page.screenshot({ path: path.join(outDir, `${mode}-${n}.png`) });
@@ -110,20 +112,23 @@ const VIEW = mode === 'desktop' ? { width: 1280, height: 800, deviceScaleFactor:
     return { state: G.state, wave: G.wave, enemies: G.enemies.length, level: G.player ? G.player.level : null,
              weapons: G.player ? (G.player.weapons || []).map(w => (w.key || w.id) + ':' + w.level) : [] };
   });
-  const p3 = await phase3Shots(browser, errors).catch(e => ({ fail: ['phase3Shots: ' + (e && e.message || e)] }));
-  const p3b = await phase3BShots(browser, errors).catch(e => ({ fail: ['phase3BShots: ' + (e && e.message || e)] }));   // Phase 3 · B screens
-  const p35a = await phase35AShots(browser, errors).catch(e => ({ fail: ['phase35AShots: ' + (e && e.message || e)] }));   // Phase 3.5 · A screens
-  const p35b = await phase35BShots(browser, errors).catch(e => ({ fail: ['phase35BShots: ' + (e && e.message || e)] }));   // Phase 3.5 · B screens
-  const p4a = await phase4AShots(browser, errors).catch(e => ({ fail: ['phase4AShots: ' + (e && e.message || e)] }));   // Phase 4 · A screens
-  const p4x = await phase4XShots(browser, errors).catch(e => ({ fail: ['phase4XShots: ' + (e && e.message || e)] }));   // Phase 4 · A2: Data & privacy
-  const p4w = await phase4WShots(browser, errors).catch(e => ({ fail: ['phase4WShots: ' + (e && e.message || e)] }));   // Phase 4 · B: the weekly challenge
-  const p4l = await phase4LShots(browser, errors).catch(e => ({ fail: ['phase4LShots: ' + (e && e.message || e)] }));   // Phase 4 · B3: Flight Log and looks
-  const p4n = await phase4NShots(browser, errors).catch(e => ({ fail: ['phase4NShots: ' + (e && e.message || e)] }));   // Phase 4 · A3: the consent prompt
-  p3.fail = (p3.fail || []).concat(p3b.fail || [], p35a.fail || [], p35b.fail || [], p4a.fail || [], p4x.fail || [], p4w.fail || [], p4l.fail || [], p4n.fail || [], mainFail); p3.shots4w = p4w.shots; p3.shots4l = p4l.shots; p3.shotsB = p3b.shots; p3.shots35a = p35a.shots; p3.shots35b = p35b.shots; p3.shots4a = p4a.shots; p3.shots4x = p4x.shots; p3.shots4n = p4n.shots;
-  fs.writeFileSync(path.join(outDir, `${mode}-summary.json`), JSON.stringify({ mode, errors, summary, p3 }, null, 2));
-  console.log(JSON.stringify({ mode, errors: errors.length, summary, p3fail: p3.fail }));
+  await page.close(); return { fail: mainFail, summary };
+}
+(async () => {
+  fs.mkdirSync(outDir, { recursive: true });
+  const browser = await chromium.launch(), errors = [], R = {};
+  const PARTS = { p35a: phase35AShots, main: mainShots, p3: phase3Shots, p3b: phase3BShots, p35b: phase35BShots, p4a: phase4AShots, p4x: phase4XShots, p4w: phase4WShots, p4l: phase4LShots, p5v: phase5VShots, p4n: phase4NShots };
+  const names = Object.keys(PARTS).filter(k => !opt.only || opt.only.split(',').includes(k)), todo = names.slice();
+  if (!names.length) { console.error('--only: one of ' + Object.keys(PARTS).join(', ')); process.exit(2); }
+  await Promise.all(Array.from({ length: Math.min(+opt.conc || 3, names.length) }, async () => {
+    while (todo.length) { const k = todo.shift(), t = Date.now(); R[k] = (await PARTS[k](browser, errors).catch(e => ({ fail: [k + ': ' + (e && e.message || e)] }))) || {}; R[k].s = Math.round((Date.now() - t) / 1000); }
+  }));
+  const fail = [].concat(...names.map(k => R[k].fail || [])), summary = R.main && R.main.summary, parts = {};
+  for (const k of names) { parts[k] = Object.assign({}, R[k]); delete parts[k].summary; }
+  fs.writeFileSync(path.join(outDir, `${mode}-summary${opt.only ? '-' + opt.only.replace(/,/g, '+') : ''}.json`), JSON.stringify({ mode, errors, summary, fail, parts }, null, 2));
+  console.log(JSON.stringify({ mode, errors: errors.length, summary, p3fail: fail, seconds: names.reduce((o, k) => { o[k] = R[k].s; return o; }, {}) }));
   await browser.close();
-  process.exit(errors.length || (p3.fail && p3.fail.length) ? 1 : 0);
+  process.exit(errors.length || fail.length ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(2); });
 
 // ---- Phase 3 · A screens + layout checks (spec 9.7) on a fixture save: ladder open, three ships cleared
@@ -145,6 +150,30 @@ function p3Fixture() {
     ladder: { vanguard: { c: [5, 3, 2, 0, 0, 0, 0, 0, 0, 0, 0], p: [1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
               bastion: { c: [3, 2, 1, 1, 1, 0, 0, 0, 0, 0, 0], p: z() }, reaper: { c: [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], p: z() } },
     rungSel: { vanguard: 3, bastion: 2 }, skipV: 3 };
+}
+// ---- Release 2.5: Normal and Wide view of the same moment
+async function phase5VShots(browser, errors) {
+  const page = await browser.newPage({ viewport: { width: VIEW.width, height: VIEW.height }, deviceScaleFactor: 1, hasTouch: mode !== 'desktop' });
+  page.on('pageerror', e => errors.push('pageerror (p5v): ' + e.message));
+  page.on('console', m => { if (m.type() === 'error') errors.push('console (p5v): ' + m.text()); });
+  await page.addInitScript((sv) => { try { if (location.protocol === 'file:' && window.name !== 'p5vfix') { localStorage.clear(); localStorage.setItem('nova_survivor_save_v2', sv); window.name = 'p5vfix'; } } catch (_) {} }, JSON.stringify(p3Fixture()));
+  const fail = [], want = (name, ok, got) => { if (!ok) fail.push('p5v ' + name + ': ' + JSON.stringify(got)); };
+  await page.goto('file://' + path.join(root, 'index.html')); await page.waitForTimeout(2200);
+  await page.evaluate(() => { document.querySelectorAll('[data-close]').forEach(b => { const el = document.getElementById(b.dataset.close); if (el && !el.classList.contains('hidden')) b.click(); });
+    document.getElementById('playBtn').click(); const G = NOVA.G, p = G.player; p.invuln = 1e9; p.rangeMult = 1.3;
+    for (let i = 0; G.wave < 17 && i < 40; i++) { for (const e of G.enemies) if (e.boss || e.ultra) e.hp = -1; NOVA.advanceWave(); G.state = 'play'; NOVA.step(1 / 60, 30); }
+  });
+  // time passes without a level-up or a cache screen: both hide the HUD
+  const run = (n) => page.evaluate((k) => { const G = NOVA.G; for (let i = 0; i < k; i++) { G.player.xp = 0; G.pendingLevels = 0; G.gems = []; G.caches = []; G.state = 'play'; NOVA.step(1 / 60, 1); }
+    document.querySelectorAll('#levelup, #cache').forEach(e => e.classList.add('hidden')); document.getElementById('hud').classList.remove('hidden'); G.state = 'play'; }, n);
+  const look = () => page.evaluate(() => { const G = NOVA.G, r = (id) => { const b = document.getElementById(id).getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom].map(Math.round); };
+    return { zoom: G.zoom, ring: NOVA.firingRange(G.player) * G.zoom, half: Math.min(innerWidth, innerHeight) / 2, on: document.getElementById('viewBtn').classList.contains('on'), v: r('viewBtn'), s: r('speedBtn'), p: r('pauseBtn'), W: innerWidth, H: innerHeight }; });
+  await run(500); await page.waitForTimeout(120); const a = await look(); await page.screenshot({ path: path.join(outDir, `${mode}-p5v-1-normal.png`) }); await layoutCheck(page, fail, 'p5v normal'); await gemCheck(page, fail, 'p5v normal');
+  if (mode === 'desktop') await page.click('#viewBtn'); else await page.tap('#viewBtn');
+  await run(150); await page.waitForTimeout(120); const b = await look(); await page.screenshot({ path: path.join(outDir, `${mode}-p5v-2-wide.png`) }); await layoutCheck(page, fail, 'p5v wide'); await gemCheck(page, fail, 'p5v wide');
+  want('starts in Normal', !a.on, a); want('the button switches to Wide', b.on && b.zoom < a.zoom * 0.8, [a.zoom, b.zoom]); want('the ring fits in Wide', b.ring <= b.half, [b.ring, b.half]);
+  for (const x of [a, b]) want('the button (at least 40 px, on the screen, below the speed button)', x.v[2] - x.v[0] >= 40 && x.v[3] - x.v[1] >= 40 && x.v[2] <= x.W && x.v[3] <= x.H && x.v[1] >= x.s[3] && x.s[1] >= x.p[3], x);
+  await page.close(); return { fail };
 }
 // 9.7 layout checks on the visible screen: no horizontal scroll, buttons >= 32 px, text >= 9 px
 async function layoutCheck(page, fail, name) {

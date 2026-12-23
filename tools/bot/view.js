@@ -43,6 +43,11 @@ async function one(browser, [w, h]) {
     for (const v of [0, 1]) { N.save.view = v; for (let i = 0; i < 180; i++) N.step(1 / 60, 1); const T = [];
       for (let k = 0; k < 12; k++) { G.enemies = []; G.state = 'play'; const e = N.spawnEnemy(1, 'grunt'); e.spd = 62; e.hp = e.maxHp = 1e9; e.x = p.x + N.spawnRange(); e.y = p.y; let t = 0;
         while (Math.hypot(e.x - p.x, e.y - p.y) > 260 && t < 40) { G.waveT = 0; N.step(1 / 60, 1); t += 1 / 60; } T.push(t); } out.reach[v] = +(T.reduce((a, x) => a + x, 0) / T.length).toFixed(2); }
+    // one the pilot leaves behind moves at its own speed in both views, and is moved ahead at the same distance (not while it can be seen)
+    out.left = []; for (const v of [0, 1]) { N.save.view = v; for (let i = 0; i < 180; i++) N.step(1 / 60, 1); G.enemies = []; const e = N.spawnEnemy(1, 'grunt'); e.spd = 62; e.hp = e.maxHp = 1e9; e.inb = 0; e.x = p.x + 1.3 * N.spawnRange() * N.viewK(); e.y = p.y; const x0 = e.x;
+      G.relocT = 9; for (let i = 0; i < 60; i++) { G.state = 'play'; N.step(1 / 60, 1); } out.left.push(Math.round(x0 - e.x)); }
+    out.reloc = []; for (const v of [0, 1]) { N.save.view = v; for (let i = 0; i < 180; i++) N.step(1 / 60, 1); const R0 = N.spawnRange() * N.viewK(), far = 1.6 * Math.hypot(W, H) / N.zoomNormal(p); let hit = 0; void R0;
+      for (const k of [0.9, 1.1]) { G.enemies = []; const e = N.spawnEnemy(1, 'grunt'); e.x = p.x + k * far; e.y = p.y; e.inb = 0; G.relocT = 0; const x = e.x; G.state = 'play'; N.step(1 / 60, 1); if (Math.abs(e.x - x) > 40) hit += k > 1 ? 1 : 10; } out.reloc.push(hit); }
     // Annihilation: every enemy on the screen, none far outside it
     N.save.view = 1; for (let i = 0; i < 180; i++) N.step(1 / 60, 1); G.enemies = []; const z = G.zoom, on = [], off = [];
     for (const [fx, fy] of [[0.45, 0], [-0.45, 0.3], [0, 0.46], [0.3, -0.45]]) { const e = N.spawnEnemy(5, 'grunt'); e.x = p.x + fx * W / z; e.y = p.y + fy * H / z; e.hp = e.maxHp = 1e6; on.push(e); }
@@ -52,7 +57,9 @@ async function one(browser, [w, h]) {
   for (const [rm, v, z, ring, half] of r.ring) { if (v === 1 && ring > half) f(`range ×${rm}: the ring (${ring} px) leaves the screen (${half})`); if (v === 0 && Math.abs(z - Math.max(0.8, Math.min(1, 1 - (rm - 1) * 0.12))) > 0.003) f(`range ×${rm}: the normal zoom is ${z}`); }
   for (let i = 0; i < r.ring.length; i += 2) if (r.ring[i + 1][2] > r.ring[i][2] * 0.76) f('Wide is not wider at range ×' + r.ring[i][0] + ': ' + r.ring[i][2] + ' → ' + r.ring[i + 1][2]);
   if (r.spawn.some(n => n > 0)) f('hostiles appear on the screen: ' + r.spawn);
-  if (r.reach[1] > r.reach[0] * 1.5 || r.reach[1] < r.reach[0] * 0.8) f('a grunt needs ' + r.reach[0] + ' s in Normal, ' + r.reach[1] + ' s in Wide');
+  if (r.reach[1] > r.reach[0] + 1.6 || r.reach[1] < r.reach[0] - 0.3) f('a grunt needs ' + r.reach[0] + ' s in Normal, ' + r.reach[1] + ' s in Wide');
+  if (Math.abs(r.left[0] - r.left[1]) > 3) f('one left behind covers ' + r.left[0] + ' px a second in Normal, ' + r.left[1] + ' in Wide');
+  if (r.reloc[0] !== 1 || r.reloc[1] !== 1) f('stragglers move ahead at another distance: ' + r.reloc);
   if (!r.ann[0] || !r.ann[1]) f('Annihilation ' + JSON.stringify(r.ann));
   await cx.close();
   return { bad, note: `${w}×${h} zoom ${r.ring[0][2]} → ${r.ring[1][2]} (×2.2 range ${r.ring[9][2]}), a grunt arrives after ${r.reach[0]} / ${r.reach[1]} s` };

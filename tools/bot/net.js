@@ -21,7 +21,7 @@
 //   sink    the consent gate and the queue: without a provider a sink that is there gets nothing, not even with a stored "granted";
 //           with one (P4_AN_PROVIDER patched in flight, no file is touched) it gets events only after the player's yes, at a run's
 //           end and when the app is hidden, 200 at most wait in memory, a failed batch is kept, and switching it off ends it at once
-//   node tools/bot/net.js [--root DIR] [--file index.html] [--only static,self,tour,runs,sink] [--seeds 1,2,3,4,5,6,7,8,9,10,11,12]
+//   node tools/bot/net.js [--root DIR] [--file index.html] [--only static,self,tour,runs,sink] [--seeds 1,2,3,4,5,6,7,8,9,10,11,12] [--kinds FILE]
 // --file nova-survivor.html checks the single-file build.
 'use strict';
 const { chromium } = require('playwright');
@@ -537,6 +537,7 @@ async function sink(browser) {
     for (const [g, fn] of [['tour', tour], ['runs', runs], ['sink', sink]]) if (on(g)) bad += await fn(browser);
     await browser.close(); if (blanks) console.log('  (harness: headless Chromium started ' + blanks + ' file:// reloads without the storage; those imports were repeated)');
     bad += report('proxy: nothing reached it' + (on('self') ? ' after the self-test' : ''), [...new Set(wire.hits)]);
+    if (args.kinds) fs.writeFileSync(args.kinds, JSON.stringify({ all: Object.keys(SCHEMA), seen: [...KINDS_SEEN] }));   // tools/regress.js: the groups run side by side, it adds the kinds up
     if (!only) { const none = Object.keys(SCHEMA).filter(k => !KINDS_SEEN.has(k)); bad += report('events: the game made every kind in the table', none.map(k => 'never made: ' + k), KINDS_SEEN.size + ' kinds'); }
   }
   console.log(`net: ${bad ? bad + ' FAILED' : 'all PASS'} (${file}, ${Math.round((Date.now() - t0) / 1000)} s)`);

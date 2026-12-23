@@ -1,0 +1,37 @@
+// What a frame costs in Normal and in Wide view (release 2.5).  node tools/bot/perf.js [--root DIR] [--size 390x844] [--wave 36]
+// Run it alone. One frozen crowd of a late wave at full detail, drawn 60 times in each view, in turn, every frame drawn to the end; the
+// median of each view. FAILS when Wide costs more than 1.35 × Normal at the same range, or more than 1.6 × at full range.
+'use strict';
+const { chromium } = require('playwright'), path = require('path');
+const args = {}; for (let i = 2; i < process.argv.length; i++) if (process.argv[i].startsWith('--')) args[process.argv[i].slice(2)] = process.argv[++i];
+const root = path.resolve(args.root || path.join(__dirname, '..', '..')), [W, H] = String(args.size || '390x844').split('x').map(Number), wave = +(args.wave || 36);
+(async () => {
+  const b = await chromium.launch(), page = await b.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 2 }), errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.addInitScript(() => { try { localStorage.clear(); localStorage.setItem('nova_survivor_save_v2', JSON.stringify({ saveVer: 2, coins: 0, muted: 1, ships: ['vanguard'], ship: 'vanguard', p3v: 1, p3bv: 1, p35v: 1, p4v: 1, skipV: 3, viewHint: 1, lifeStats: { runs: 9, kills: 900, bosses: 9, bestWave: 30 }, fs: { boss: 1, death: 1, hint: 1, dot: 0 } })); } catch (_) {} });
+  await page.goto('file://' + path.join(root, 'index.html')); await page.waitForFunction(() => window.NOVA && NOVA.p4 && !document.getElementById('splash'), null, { timeout: 20000 }); await page.waitForTimeout(600);
+  const R = await page.evaluate(async (wave) => {
+    const N = NOVA, G = N.G, raf = window.requestAnimationFrame; let cb = null; window.requestAnimationFrame = (f) => { cb = f; return 0; };
+    document.getElementById('playBtn').click(); await new Promise(r => setTimeout(r, 300));
+    const p = G.player; p.invuln = 1e9; N.WEAPONS.blaster && (p.weapons = [{ key: 'blaster', level: 5 }, { key: 'orbit', level: 5 }, { key: 'spread', level: 5 }]);
+    while (G.wave < wave) { for (const e of G.enemies) if (e.boss || e.ultra) e.hp = -1; N.advanceWave(); G.state = 'play'; N.step(1 / 60, 2); }
+    G.enemies = G.enemies.filter(e => !e.boss && !e.ultra);
+    for (let i = 0; i < 700; i++) { p.xp = 0; G.pendingLevels = 0; p.hp = p.maxHp; G.gems.length = Math.min(G.gems.length, 80); G.state = 'play'; N.step(1 / 60, 1); }
+    const cv = document.querySelector('canvas'), sink = document.createElement('canvas').getContext('2d'); let t = performance.now();
+    const frame = () => { const f = cb; cb = null; G.state = 'pause'; f(t += 16.7); G.state = 'play'; sink.drawImage(cv, 0, 0, 1, 1); sink.getImageData(0, 0, 1, 1); };
+    const med = (a) => a.slice().sort((x, y) => x - y)[a.length >> 1], out = [];
+    for (const rm of [1, 2.2]) {
+      p.rangeMult = rm; const T = [[], []], seen = [0, 0], z = [0, 0];
+      for (let round = 0; round < 6; round++) for (const v of [0, 1]) {
+        N.save.view = v; for (let i = 0; i < 150; i++) { G.zoom += ((v ? N.zoomWide(p) : N.zoomNormal(p)) - G.zoom) * 0.2; }
+        z[v] = +G.zoom.toFixed(3); seen[v] = G.enemies.filter(e => N.inView(e, 0)).length;
+        frame(); frame(); for (let i = 0; i < 10; i++) { const t0 = performance.now(); frame(); T[v].push(performance.now() - t0); }
+      }
+      out.push({ range: rm, zoom: z, seen, alive: G.enemies.length, ms: T.map(a => +med(a).toFixed(2)) });
+    }
+    return out;
+  }, wave);
+  let bad = errors.length;
+  for (const r of R) { const k = r.ms[1] / r.ms[0], lim = r.range > 1 ? 1.6 : 1.35; if (k > lim) bad++; console.log(`${k > lim ? 'FAIL' : 'PASS'} range ×${r.range}: Normal ${r.ms[0]} ms (zoom ${r.zoom[0]}, ${r.seen[0]} of ${r.alive} in view), Wide ${r.ms[1]} ms (zoom ${r.zoom[1]}, ${r.seen[1]} in view) = ×${k.toFixed(2)} (limit ${lim})`); }
+  for (const e of errors) console.log('  ' + e); await b.close(); process.exit(bad ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(2); });

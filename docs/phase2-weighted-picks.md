@@ -89,7 +89,7 @@ stay limited.
 | *Supply Cache* filler card / *Salvage Rig* module | +1 / +1 | – / +1 | – | +1 / +1 |
 | **Typical expedition total** | **4** | **4** | **4** | **7** + coins |
 
-A wave-skip start (w11 / w21 / w31) grants the charges of every cache and pod it skipped.
+A wave-skip start (w11 / w21 / w31; removed in 2.5) grants the charges of every cache and pod it skipped.
 
 ### 1.2 Reroll pricing (coins or a charge, never gems)
 

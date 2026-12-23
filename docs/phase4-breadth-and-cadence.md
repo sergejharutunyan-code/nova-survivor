@@ -3,7 +3,7 @@
 **Status:** design spec for builders, written 2026-12-20 against `main` = `9593ebd` (v2.2, "Phase 3.5 · Build identity", live
 on GitHub Pages). No game code changes with this document. Line numbers (`game.js:L…`, `index.html:L…`) are from `9593ebd`.
 
-**Released:** 2.3 (4.1, 4.2) and 2.4 (4.3, 4.5) on 2026-12-22; 2.5 (4.4) is next. Where the sections 4.1.14, 4.3.12 and 4.5.8
+**Released:** 2.3 (4.1, 4.2) and 2.4 (4.3, 4.5) on 2026-12-22; 4.4 follows after Phase 5 (maps). Where the sections 4.1.14, 4.3.12 and 4.5.8
 ("as built") differ from the text around them, they are what ships.
 
 **Scope:** ROADMAP Phase 4 items 4.1-4.5: a provider-agnostic purchase and revive-ad layer with an entitlement ledger and an
@@ -548,7 +548,7 @@ install id at soft launch.
 | Event | Fields | Emitted from |
 |---|---|---|
 | `app_open` | `gv`, `ships`, `clears`, `days` (days since first run) | `p4BootDone` |
-| `run_start` | `ship`, `rung`, `mut`, `sw`, `wk` (0/1), `meta`, `clean`, `pure`, `speed` | `startRun` hook |
+| `run_start` | `ship`, `rung`, `mut`, `wk` (0/1), `meta`, `clean`, `pure`, `speed` | `startRun` hook |
 | `run_end` | `ship`, `wk`, `out`, `ew`, `dur`, `kills`, `coins`, `lvl`, `rung`, `mut` | `p4OnRunLogged(rec)` |
 | `card_pick` | `lvl`, `kind`, `id`, `offer` (array) | derived from `rec.lu` in `p4OnRunLogged` |
 | `cache_pick` | `src`, `kind`, `id`, `wave` | from `rec.cache` |
@@ -713,7 +713,7 @@ the hangar. Fly it as often as you like; your best score counts.`
 | Slots | 5 weapon + 5 passive (`P35B_CAP_WEEKLY`); Hardpoints ignored; ship rules that change slots apply as usual |
 | Ability | the week's ability at Lv 5 in one slot; the player's abilities, levels and variants are off |
 | Permanent upgrades | lent: every meta track at `P4_WK_META = 10` (the same for everyone); the player's own levels are off |
-| Relics, ×2 Coins, Charge Rack, wave skip | off (the run is clean by definition) |
+| Relics, ×2 Coins, Charge Rack | off (the run is clean by definition) |
 | Modules and stat cards | the generation's modules and cards are lent (no Board gating): `P4_GEN1_MODS` / `P4_GEN1_CARDS`, frozen copies of the 2.4 lists, so modules and cards added later (4.4.7) never change a generation-1 week |
 | Start, Threat, revive, Endless | W1, Threat 0 plus the week's mutator and twist; no revive of any kind; no Continue into Endless on victory |
 | Speed | the player's choice (Calm or Fast Forward); the score uses game time, so speed never changes it |

@@ -205,8 +205,8 @@ The magnifier button under the speed button (or `Z`) switches between two views,
   shrink less than the ships, so they stay readable.
 
 The view changes what you see, not the fight. Hostiles still come from beyond the screen edge, but in Wide they cover the
-extra distance at up to three times their speed, so they reach you at about the same moment. Only Annihilation, which
-hits every enemy on screen, gains from it.
+extra distance in under a second, so they reach you at about the same moment; those you leave behind move as in Normal.
+Only Annihilation, which hits every enemy on screen, gains from it.
 
 ### 🎯 Missions: five tabs
 
@@ -640,7 +640,7 @@ device: it is never in a transfer code, and Undo last import keeps the latest on
 | Enemy types & behaviors | `E_DEF`, `enemyTypeFor()`, `killEnemy()` |
 | Wave engine (timing, boss waves) | `WAVE_TIME`, `BOSS_EVERY`, `updateWaves()`, `advanceWave()` |
 | Ship stats as base stats (2.5) | `shipGrow()`, `runGrow()`, `gk()`, `STAT_UPS` `k` / `txt` |
-| Normal / Wide view (2.5) | `VIEW_STEP`, `VIEW_MIN`, `VIEW_RUSH`, `zoomNormal()`, `zoomWide()`, `toggleView()`, `save.view` |
+| Normal / Wide view (2.5) | `VIEW_STEP`, `VIEW_MIN`, `VIEW_RUSH_T`, `zoomNormal()`, `zoomWide()`, `toggleView()`, `save.view` |
 | Difficulty (Sector Director) | `TUNE`, `hpMult()`, `dmgMult()`, `threatRate()`, `aliveCap()`, `spawnWave()`, `sectorOf()`, `SECTOR_NAMES`, `BREATHER_TIME` |
 | Elite affixes | `AFFIXES`, `eliteChance()`, `rollAffix()`, `dealDamage()` |
 | Debut call-outs & wave banner | `THREAT_INFO`, `announceWave()` |
