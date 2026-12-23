@@ -67,14 +67,6 @@
         <div id="menuHero" class="menu-hero" aria-hidden="true"></div>
       </div>
       <div class="menu-panel">
-        <div id="waveSelect" class="wave-select hidden">
-          <label class="ws-toggle"><input type="checkbox" id="skipToggle" checked /> <span>Skip</span></label>
-          <div class="ws-stepper">
-            <button id="waveDown" class="ws-btn" aria-label="Earlier start wave"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg></button>
-            <span class="ws-label">Start · Wave <b id="startWaveVal">1</b> <small id="startSectorVal" class="ws-sector">Sector 1</small></span>
-            <button id="waveUp" class="ws-btn" aria-label="Later start wave"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 6l6 6-6 6"/></svg></button>
-          </div>
-        </div>
         <!-- Phase 3 · A: Threat ladder row (shown once the expedition has been cleared) -->
         <div id="rungSelect" class="wave-select rung-select hidden">
           <div class="ws-stepper">
@@ -96,7 +88,7 @@
         </div>
         <p class="hint"><span class="hint-touch">Touch &amp; drag anywhere to steer</span><span class="hint-keys">WASD / arrow keys to steer</span> · weapons fire automatically</p>
       </div>
-      <p class="version">v2.4</p>
+      <p class="version">v2.5</p>
     </div>
 
     <!-- ===== Level-up card picker ===== -->
@@ -174,7 +166,7 @@
         </span>
       </div>
       <section id="p4LogPanel" class="fl-panel hidden"></section>
-      <p class="pane-sub">Each ship starts with its own weapon and flies differently.</p>
+      <p class="pane-sub">Each ship starts with its own weapon and flies differently. Its bonuses and penalties are base stats: every upgrade in a run grows or shrinks with them.</p>
       <div id="shipList" class="shop-list"></div>
       <button class="btn close" data-close="hangar"><span class="i" data-ico="back" data-size="16"></span> Back</button>
     </div>
@@ -223,9 +215,6 @@
       <h3 class="shop-section" id="rackHead"><span class="i" data-ico="chest" data-size="15"></span> Charge Rack · +1 starting charge per slot</h3>
       <div id="rackList" class="shop-list"></div>
 
-      <h3 class="shop-section"><span class="i" data-ico="fastforward" data-size="15"></span> Wave Skip · start later (unlock by reaching the wave)</h3>
-      <div id="skipList" class="shop-list"></div>
-
       <h3 class="shop-section" id="abilHead"><span class="i" data-ico="tempest" data-size="15"></span> Abilities · unlock via Missions, level up with coins</h3>
       <div id="weaponCodex" class="shop-list"></div>
 
@@ -254,7 +243,7 @@
       <h3 class="shop-section" id="ladderHead"><span class="i" data-ico="threat" data-size="15"></span> Threat Ladder</h3>
       <div id="ladderGrid" class="ladder-grid"></div>
       <p id="loadoutLiveNote" class="toggle-note" hidden>Change between runs: these switches apply from the next launch.</p>
-      <label class="relic-toggle meta-toggle"><input type="checkbox" id="metaToggle" checked /> <span>Use coin upgrades, abilities &amp; relics — switch off for a <b>★ PURE</b> run (a star on the ladder grid; also needs ×2 Coins off, a Wave 1 start and no mutator)</span></label>
+      <label class="relic-toggle meta-toggle"><input type="checkbox" id="metaToggle" checked /> <span>Use coin upgrades, abilities &amp; relics — switch off for a <b>★ PURE</b> run (a star on the ladder grid; also needs ×2 Coins off and no mutator)</span></label>
       <label class="relic-toggle"><input type="checkbox" id="relicToggle" checked /> <span>Deploy premium relics (loot-crate gear) — switch off for a <b>CLEAN</b> run</span></label>
       <label class="relic-toggle" hidden><input type="checkbox" id="coinDoublerToggle" checked /> <span>×2 Coins active — switch off for a <b>CLEAN</b> run</span></label>
       <h3 class="shop-section" id="recordSection"><span class="i" data-ico="trophy" data-size="15"></span> Records · Personal Bests</h3>
@@ -423,7 +412,7 @@
         <div class="set-row set-gfx" id="setGfxRow"><span class="set-txt"><b>Graphics quality</b><small id="setGfxNote">Adapts to your device</small></span><div class="gfx-seg" role="radiogroup" aria-label="Graphics quality"><button type="button" role="radio" data-gfx="auto">Auto</button><button type="button" role="radio" data-gfx="high">High</button><button type="button" role="radio" data-gfx="medium">Medium</button><button type="button" role="radio" data-gfx="low">Low</button></div></div>
         <button type="button" class="set-row set-link" id="setData"><span class="set-txt"><b>Data &amp; privacy</b><small>Transfer code, purchases, analytics</small></span><span class="set-chev" aria-hidden="true">&#x203A;</span></button>
       </div>
-      <p id="setAbout" class="set-about">NOVA SURVIVOR v2.4</p>
+      <p id="setAbout" class="set-about">NOVA SURVIVOR v2.5</p>
       <button class="btn primary" data-close="settings">Done</button>
       </div>
     </div>
@@ -478,7 +467,7 @@
         <div id="rsMuts" class="rs-muts"></div>
         <p id="rsMutDesc" class="rs-mutdesc" aria-live="polite"></p>
         <h3 class="shop-section">Pure run</h3>
-        <label class="relic-toggle"><input type="checkbox" id="rsMeta" checked /> <span>Use coin upgrades, abilities &amp; relics — off = <b>★ PURE</b> (also needs ×2 Coins off, a Wave 1 start and no mutator)</span></label>
+        <label class="relic-toggle"><input type="checkbox" id="rsMeta" checked /> <span>Use coin upgrades, abilities &amp; relics — off = <b>★ PURE</b> (also needs ×2 Coins off and no mutator)</span></label>
         <p id="rsPureNote" class="rs-note rs-purenote"></p>
         <button class="btn primary" data-close="runSetup">Done</button>
       </div>

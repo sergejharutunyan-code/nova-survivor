@@ -48,7 +48,7 @@ const num = (v) => typeof v === 'number' && isFinite(v) && v >= 0, id = (v) => t
 const bit = one(0, 1), ship = one('vanguard', 'reaper', 'bastion', 'specter', 'sovereign');
 const SCHEMA = {
   app_open: { gv: (v) => /^\d+\.\d+$/.test(v), ships: int(1, 6), clears: int(0), days: int(0) },
-  run_start: { ship, rung: int(0, 10), mut: id, sw: int(1), wk: bit, meta: bit, clean: bit, pure: bit, speed: num },
+  run_start: { ship, rung: int(0, 10), mut: id, wk: bit, meta: bit, clean: bit, pure: bit, speed: num },
   run_end: { ship, wk: bit, out: one('fell', 'surrender', 'extracted', 'endless'), ew: int(1), dur: num, kills: int(0), coins: num, lvl: int(1), rung: int(0, 10), mut: id },
   card_pick: { lvl: int(1), kind: id, id, offer: (v) => Array.isArray(v) && v.length >= 1 && v.length <= 4 && v.every(id) },
   cache_pick: { src: one('S', 'P', 'U'), kind: id, id, wave: int(1) },
@@ -312,7 +312,7 @@ async function tour(browser) {
     await press(page, '#p35NoticeOk'); await wait(1500); if (!await shown(page, 'daily')) f('no daily reward after the notice'); await press(page, '#dailyClaim'); await wait(300); await closeOverlays(page);
   });
   // a run, in real time (sound on): pause and what opens from it, a level-up, a cache, the finale, Endless, a death, the ad, the results
-  await page.evaluate(() => { NOVA.save.skipOn = false; NOVA.save.muted = 0; });
+  await page.evaluate(() => { NOVA.save.muted = 0; });
   await step('the run', async () => {
     await page.click('#playBtn'); await expect('PLAY', 'play');
     await page.evaluate(() => { NOVA.G.player.invuln = 1e9; }); await wait(2500);
@@ -389,7 +389,7 @@ async function botRun(browser, seed, tot) {
   await page.evaluate(() => {                      // mid35 (bot.js): meta 15, three ships, Hardpoints 1/1/1, Tempest 4 + Chrono 3
     window.requestAnimationFrame = (cb) => { window.__frameCb = cb; return 0; };
     const s = NOVA.save; for (const k of ['might', 'vitality', 'swift', 'haste', 'magnet', 'greed']) s.meta[k] = 15;
-    s.muted = 1; s.ship = 'vanguard'; s.skipOn = false; for (const k of ['reaper', 'bastion']) NOVA.p35.give('ship', k); for (const t of ['w', 'p', 'a']) NOVA.p35.give('hp', t);
+    s.muted = 1; s.ship = 'vanguard'; for (const k of ['reaper', 'bastion']) NOVA.p35.give('ship', k); for (const t of ['w', 'p', 'a']) NOVA.p35.give('hp', t);
     [['tempest', 4], ['chrono', 3]].forEach(([k, L], i) => { NOVA.p35.give('ability', k); NOVA.p35.level(k, L); NOVA.p35.equip(i, k); });
   });
   // the menus, the Store (buy + restore), an export

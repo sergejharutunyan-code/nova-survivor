@@ -1,6 +1,6 @@
 // Headless balance run of the REAL game: node tools/bot/bot.js [--root DIR] --profile fresh|mid|strong --seed N
-//   [--dt 0.0166667] [--maxWave 50] [--maxGameTime 1500] [--start 1] [--out file.json] [--vp phone|desktop]
-//   [--policy 4] [--ship vanguard] [--skipAvgXp N] [--shots 10,20 --shotDir DIR] [--tune JSON] [--onVictory extract|continue] [--maxWaveTime 360]
+//   [--dt 0.0166667] [--maxWave 50] [--maxGameTime 1500] [--out file.json] [--vp phone|desktop]
+//   [--policy 4] [--ship vanguard] [--wide] [--shots 10,20 --shotDir DIR] [--tune JSON] [--onVictory extract|continue] [--maxWaveTime 360]
 //   Phase 3 · A: [--rung R] (Threat rung 0-10, forced through NOVA.p3.setRung(R, true)) [--pure] (coin meta + relics off)
 //   --profile lvN sets every coin meta track to N (fresh = lv0, mid = lv15, strong = lv40)
 //   Phase 3 · B: [--pool starter|p2|all] (default p2 = the 16 Phase 2 modules, starter cards, no mutators: the Phase 2 baseline)
@@ -38,7 +38,7 @@ const seed = +(args.seed || 1);
 const dt = +(args.dt || (1 / 60));   // 1/60 s = a 60 Hz phone (Phase 2 measurement standard; 1/180 overstated frame-dependent damage)
 const maxWave = +(args.maxWave || 50);
 const maxGameTime = +(args.maxGameTime || 1500);
-const startWave = +(args.start || 1);
+const wide = !!args.wide;                              // release 2.5: fly the run in the Wide view
 const rung = args.rung != null && args.rung !== true ? Math.max(0, Math.min(10, +args.rung | 0)) : null;   // Phase 3 · A
 const pure = args.pure === true || args.pure === 'true' || args.pure === '1';
 const pool = ['starter', 'p2', 'all'].includes(args.pool) ? args.pool : 'p2';                       // Phase 3 · B
@@ -80,7 +80,6 @@ if (!hpFlag && p35.abil.length > 1 + p35.hp[2]) p35.hp[2] = Math.min(2, p35.abil
 if (ults) console.log('note: --ults only unlocks abilities in 2.2 (they are equipped, never dealt as cards); use --abil k:L to equip them');
 const maxWaveTime = +(args.maxWaveTime || (rung != null && rung >= 8 ? 480 : 360));   // Phase 3: twin finales (r10) are not cut short
 const ship = args.ship || 'vanguard';
-const skipAvgXp = args.skipAvgXp ? +args.skipAvgXp : null;   // lifetime avg XP/wave for applyWaveSkip
 const weekly = typeof args.weekly === 'string' ? args.weekly : null;   // Phase 4 · B: a week id
 if ((profile === 'weekly') !== !!weekly) { console.error('--profile weekly and --weekly <week id> go together'); process.exit(2); }
 const onVictory = args.onVictory === 'continue' ? 'continue' : 'extract';   // what the bot picks on the wave-40 victory screen
@@ -98,7 +97,7 @@ const onVictory = args.onVictory === 'continue' ? 'continue' : 'extract';   // w
   await page.waitForTimeout(2200);
   const daily = page.locator('#daily [data-close="daily"]').first();
   if (await daily.isVisible().catch(() => false)) await daily.click().catch(() => {});
-  const p35got = await page.evaluate(({ LV, ship, startWave, skipAvgXp, rung, pure, pool, mutator, rackN, variants, ults, p35, overflowOff }) => {
+  const p35got = await page.evaluate(({ LV, ship, wide, rung, pure, pool, mutator, rackN, variants, ults, p35, overflowOff }) => {
     window.requestAnimationFrame = (cb) => { window.__frameCb = cb; return 0; };   // stop the real-time loop (keep the callback for debug renders)
     const s = NOVA.save;
     for (const k of ['might', 'vitality', 'swift', 'haste', 'magnet', 'greed']) s.meta[k] = LV;
@@ -106,10 +105,7 @@ const onVictory = args.onVictory === 'continue' ? 'continue' : 'extract';   // w
     for (const k in s.relics) s.relics[k] = 0;
     s.muted = 1; s.ship = ship; if (!s.ships.includes(ship)) s.ships.push(ship);
     if (ults) s.unlockedWeapons = ults.slice();
-    if (startWave > 1) {
-      s.skipMax = startWave; s.maxWave = startWave; s.startWave = startWave; s.skipOn = true;
-      if (skipAvgXp != null) { s.lifeStats.totalXp = skipAvgXp * 100; s.lifeStats.wavesPlayed = 100; }
-    }
+    s.view = wide ? 1 : 0;
     if (NOVA.p3) { if (rung != null) NOVA.p3.setRung(rung, true); if (pure) NOVA.p3.setMeta(false); }   // Phase 3 · A
     if (NOVA.p3b) {                                                                                       // Phase 3 · B
       NOVA.p3b.setPool(pool);
@@ -124,7 +120,7 @@ const onVictory = args.onVictory === 'continue' ? 'continue' : 'extract';   // w
     const h = NOVA.p35.hp(); ['w', 'p', 'a'].forEach((t, i) => { for (let n = h[t] | 0; n < p35.hp[i]; n++) NOVA.p35.give('hp', t); });
     p35.abil.forEach(([k, L], i) => { NOVA.p35.give('ability', k); NOVA.p35.level(k, L); NOVA.p35.equip(i, k); });
     return { pool: NOVA.p35.pool(), hp: NOVA.p35.hp(), abil: NOVA.p35.abil().map(a => a.key + ':' + a.abil) };
-  }, { LV, ship, startWave, skipAvgXp, rung, pure, pool, mutator, rackN, variants, ults, p35, overflowOff });
+  }, { LV, ship, wide, rung, pure, pool, mutator, rackN, variants, ults, p35, overflowOff });
   if (weekly) { if (!await page.evaluate((id) => NOVA.p4.weekly.start(id), weekly)) throw new Error('no such week: ' + weekly); } else await page.click('#playBtn');
   await page.waitForTimeout(50);
   const waves = [];
@@ -171,7 +167,7 @@ const onVictory = args.onVictory === 'continue' ? 'continue' : 'extract';   // w
   const p3 = { rung: p3state ? p3state.rung : rung, mut: p3state ? p3state.mut : mutator, pure: p3state ? p3state.pure : pure,
                lv: LV, pool, rack: rackN, variants, ults, ultPolicy, wpnFill, rule: p3state ? p3state.rule : null, hand: p3state ? p3state.hand : null };
   const p35out = Object.assign({}, p35, { got: p35got, run: p35run });   // asked (fleet, wpool, hp, abil), set, and live at the start
-  const result = { weekly: weekly ? ((p2.rec || {}).wk || { id: weekly }) : null, onVictory, expedition, p2, p3, p35: p35out, build, tune: args.tune || null, overflow: overflowOff ? 'off' : 'on', policy: +(args.policy || 4), root, profile, LV, seed, dt, startWave, ship, start, dead, stalled, deathWave: dead ? waves[waves.length - 1].wave : null,
+  const result = { weekly: weekly ? ((p2.rec || {}).wk || { id: weekly }) : null, onVictory, expedition, p2, p3, p35: p35out, build, tune: args.tune || null, overflow: overflowOff ? 'off' : 'on', policy: +(args.policy || 4), root, profile, LV, seed, dt, view: wide ? 1 : 0, ship, start, dead, stalled, deathWave: dead ? waves[waves.length - 1].wave : null,
                    lastWave: waves[waves.length - 1].wave, cleared: waves.some(w => w.victory), clearTime: (waves.find(w => w.victory) || {}).clearTime || null, gameTime: waves[waves.length - 1].time, wallSec: (Date.now() - t0) / 1000, errors, waves };
   fs.writeFileSync(out, JSON.stringify(result, null, 1));
   console.log(`EXPEDITION ${profile} s${seed}${p3.rung ? ' r' + p3.rung : ''}${p3.mut ? ' ' + p3.mut : ''}${p3.pure ? ' pure' : ''} pool ${pool}${p35run ? ' · weapons ' + p35run.pool.length + ' · hp ' + p35.hp.join('/') + ' · abil ' + (p35run.abil.join(',') || '-') : ''}: ${expedition.outcome} at wave ${expedition.endWave} after ${(expedition.time / 60).toFixed(2)} min, coins ${Math.round(expedition.coins)}, first level-up ${expedition.firstLvlT == null ? '-' : expedition.firstLvlT.toFixed(1) + 's'}, bosses ${expedition.bossFights.map(b => 'w' + b.wave + ':' + b.dur.toFixed(0) + 's' + (b.killed ? '' : '!')).join(' ')}`);

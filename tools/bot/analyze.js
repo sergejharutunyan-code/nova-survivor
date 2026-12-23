@@ -41,7 +41,7 @@ for (const prof of profiles) {
     for (const w of r.waves) { coins += w.coins; t += w.dur; xp += w.xp; lvl = w.level; if ([10, 15, 20, 25, 30].includes(w.wave)) marks[w.wave] = { coins: Math.round(coins), t: Math.round(t), coinsPerMin: +(coins / t * 60).toFixed(1), lvl }; }
     return { seed: r.seed, end: r.dead ? r.deathWave : r.lastWave, totalCoins: Math.round(coins), gameMin: +(t / 60).toFixed(2), coinsPerGameMin: +(coins / t * 60).toFixed(1), marks };
   });
-  for (let w = runs[0].startWave || 1; w <= maxW; w++) {
+  for (let w = 1; w <= maxW; w++) {
     const rows = runs.map(r => r.waves.find(x => x.wave === w)).filter(Boolean);
     if (!rows.length) continue;
     const full = rows.filter(x => !x.died && !x.stalled);

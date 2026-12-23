@@ -5,7 +5,7 @@
 //   week   every calendar day of 2026-2030 belongs to its ISO week, in 3 time zones, at 00:00 and at 23:59
 //   deals  the same choices see the same offers: 10 weeks × 2 different random streams, 8 hands with a reroll and a banish, the first cache
 //   fair   the run starts the same for a new player and for a veteran with everything, ★ PURE selected or not: 6 weeks × 3 saves
-//   iso    12 weekly runs change no record, no skip tier, no Board feat, no ladder, no mastery, no reference income; totals do count
+//   iso    12 weekly runs change no record, no Board feat, no ladder, no mastery, no reference income; totals do count
 //   pay    medals pay once a week, in exact coins; replays pay nothing; the best result stays; a new week starts from zero
 //   boot   a weekly clear whose Collect never came is paid once at the next boot
 //   codes  10,000 results survive the trip through a code, 2,000 damaged codes are refused; pasted messages, old and newer codes
@@ -114,7 +114,7 @@ const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 // a new player of today (the flags keep the one-time migrations from treating it as an old save and unlocking everything): 1 ship, 4 + 4 slots
 const newbie = { saveVer: 2, coins: 40, ships: ['vanguard'], ship: 'vanguard', muted: 1, p3v: 1, p3bv: 1, p35v: 1, p4v: 1, p35: { v: 1, ref: 400, pool: [], hp: { w: 0, p: 0, a: 0 }, abil: { lv: {}, eq: [] } }, lifeStats: { kills: 900, coins: 900, bosses: 1, runs: 3, bestTime: 260, bestLevel: 12, bestWeapons: 3, bestWave: 11 }, fs: { boss: 1, death: 1, hint: 1, dot: 0 } };
 const rich = {                                     // everything a player can own, and every switch in the "wrong" place for a fair start
-  saveVer: 2, coins: 500000, crateKeys: 40, ships: SHIPS, ship: 'bastion', muted: 1, skipV: 2, maxWave: 90, skipMax: 31, startWave: 31, skipOn: true, speedSel: 4, adFree: 1, supporter: 1,
+  saveVer: 2, coins: 500000, crateKeys: 40, ships: SHIPS, ship: 'bastion', muted: 1, skipV: 3, maxWave: 90, view: 1, speedSel: 4, adFree: 1, supporter: 1,
   meta: { might: 40, vitality: 40, swift: 30, greed: 40, magnet: 30, haste: 35 }, p2w: { coinDoubler: 1, megaDmg: 0, guardian: 0, vip: 0, arsenal: 0, gameSpeed: 0, speedPlus: 2 }, useCoinDoubler: true,
   relics: { dmg: 30, hp: 30, speed: 12, firerate: 20, magnet: 10, xp: 15, crit: 12 }, useRelics: true,
   lifeStats: { kills: 2e6, coins: 9e6, bosses: 2000, runs: 900, bestTime: 4000, bestLevel: 90, bestWeapons: 6, bestWave: 90, totalXp: 5e6, wavesPlayed: 30000 },
@@ -125,7 +125,7 @@ const rich = {                                     // everything a player can ow
   varSel: Object.fromEntries(ABIL.map(k => [k, 1])), paintSel: Object.fromEntries(SHIPS.map(s => [s, s + '.shop'])), rack: { banish: 1, lock: 1, skip: 1, reroll: 1 }, mutSel: 'horde',
   p35v: 1, p35: { v: 1, ref: 24000, pool: WPN, hp: { w: 2, p: 2, a: 2 }, abil: { lv: Object.fromEntries(ABIL.map(k => [k, 10])), eq: ['meteor', 'tempest', 'singularity'] } }, fs: { boss: 1, death: 1, hint: 1, dot: 0 },
 };
-const pure = Object.assign(clone(rich), { useMeta: false, useRelics: false, useCoinDoubler: false, mutSel: null, startWave: 1 });
+const pure = Object.assign(clone(rich), { useMeta: false, useRelics: false, useCoinDoubler: false, mutSel: null });
 const TZ = ['UTC', 'America/Los_Angeles', 'Pacific/Auckland'];
 
 const GROUPS = {
@@ -217,7 +217,7 @@ const GROUPS = {
     const page = await open({ save: newbie }), ids = Array.from({ length: 12 }, (_, i) => gold.weeks[40 + i][0]);
     const r = await page.evaluate((ids) => { const out = [], G = NOVA.G;
       const own = () => { const s = NOVA.save, L = s.lifeStats, P = s.p35; return JSON.parse(JSON.stringify({ exp: s.exp, ladder: s.ladder, rungSel: s.rungSel, board: s.board, mastery: s.mastery, unlocks: s.unlocks, unlockLog: s.unlockLog, unlockedWeapons: s.unlockedWeapons,
-        ref: P.ref, hp: P.hp, abil: P.abil, pool: P.pool, best: s.best, L: [L.bestTime, L.bestLevel, L.bestWeapons, L.bestWave, L.bestRunWaves, L.xpWS, L.xpWN], skip: [s.maxWave, s.skipMax, s.startWave], meta: s.meta, relics: s.relics, ships: s.ships, ship: s.ship,
+        ref: P.ref, hp: P.hp, abil: P.abil, pool: P.pool, best: s.best, L: [L.bestTime, L.bestLevel, L.bestWeapons, L.bestWave, L.bestRunWaves], maxWave: s.maxWave, meta: s.meta, relics: s.relics, ships: s.ships, ship: s.ship,
         sel: [s.varSel, s.paintSel, s.rack, s.mutSel, s.useMeta, s.useRelics, s.useCoinDoubler], daily: NOVA.dailyTargets() })); };
       const tot = () => { const L = NOVA.save.lifeStats; return [L.kills, L.bosses, L.runs, L.wavesPlayed, L.coins, NOVA.save.questProg.slayer, NOVA.save.playSec]; };
       ids.forEach((id, i) => { const a = own(), ta = tot(), how = ['fall', 'clear', 'quit'][i % 3]; NOVA.p4.weekly.start(id);

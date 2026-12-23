@@ -22,7 +22,7 @@
 // NOVA.p3b.tables() and NOVA.p35.tables(). The 12.4 model: every clock pays ge through coins(ge) = max(min, round10(ge × max(8,
 // 0.0125 × ref))) with ref moved per run as in the game (0.8 ref + 0.2 run coins, runs of 3+ waves, clamp 400-25,000); 25% of the
 // coins go to a ship fund while a ship is unowned (bought in price order); 25% (30% once every ship is owned) go to options, spent
-// Hardpoints first (cheapest first; a weapon tier waits until the pool can fill it), then skip tiers, Rack, variants and shop
+// Hardpoints first (cheapest first; a weapon tier waits until the pool can fill it), then Rack, variants and shop
 // paints cheapest first; the rest buys meta and equipped-ability levels, cheapest level first. Abilities unlock at the end of a
 // quest trail and are equipped in unlock order up to the ability slots.
 // Flight Log (Phase 4 · B, 4.5): every simulated run adds its points with the game's own rates and mark costs (NOVA.p4.log); the report
@@ -82,7 +82,7 @@ async function simulate(page, T, X, L, seed) {
   const P = {
     t: 0, coins: 0, fund: 0, opt: 0, keys: 0, ref: X.REF_MIN, geSum: 0, geCoins: 0, meta: Object.fromEntries(T.META.map(d => [d.key, 0])),
     ships: ['vanguard'], abil: [], abLv: {}, hp: { w: 0, p: 0, a: 0 }, q: Object.fromEntries(T.QUESTS.map(f => [f.id, { step: 0, prog: 0 }])), qTotal: 0,
-    done: {}, claimed: {}, own: new Set(), rack: 0, variants: new Set(), shopPaints: new Set(), skipMax: 1, maxWave: 0,
+    done: {}, claimed: {}, own: new Set(), rack: 0, variants: new Set(), shopPaints: new Set(), maxWave: 0,
     ladder: {}, rung: {}, streak: {}, flown: {}, pin: null, rot: 0, day: 0, login: 0, runs: 0, clears: 0, firstClear: false,
     life: { runs: 0, clears: 0, ships: [], shipsCleared: 0, bestWave: 0, evolved: [], ladder: {} }, log: [], at: {}, lp: 0, mk: [], lp5: 0,
   };
@@ -188,7 +188,6 @@ async function simulate(page, T, X, L, seed) {
       if (hpOffers.length) o = hpOffers.sort((a, b) => a.cost - b.cost)[0];
       else {
         const offers = [];
-        const nextSkip = T.SKIP.find(s => s.w > P.skipMax); if (nextSkip && P.maxWave >= nextSkip.w) offers.push({ kind: 'skip', id: 'w' + nextSkip.w, cost: nextSkip.cost });
         if (P.rack < T.RACK_PRICES.length) offers.push({ kind: 'rack', id: ['reroll', 'banish', 'lock', 'skip'][P.rack], cost: T.RACK_PRICES[P.rack] });
         const v = P.abil.find(k => !P.variants.has(k) && T.VARIANTS.includes(k)); if (v) offers.push({ kind: 'variant', id: v, cost: T.VARIANT_PRICE });
         const most = Object.keys(P.flown).sort((a, b) => P.flown[b] - P.flown[a]).find(k => !P.shopPaints.has(k));
@@ -198,7 +197,7 @@ async function simulate(page, T, X, L, seed) {
       if (!o || P.opt < o.cost) break;
       P.opt -= o.cost; unlock(o.kind, o.id);
       if (o.kind === 'hardpoint') P.hp[o.t]++;
-      else if (o.kind === 'skip') P.skipMax = +o.id.slice(1); else if (o.kind === 'rack') P.rack++; else if (o.kind === 'variant') P.variants.add(o.id); else P.shopPaints.add(o.id.split('.')[0]);
+      else if (o.kind === 'rack') P.rack++; else if (o.kind === 'variant') P.variants.add(o.id); else P.shopPaints.add(o.id.split('.')[0]);
     }
     for (;;) {                                       // the rest: meta and equipped-ability levels, cheapest level first
       let best = null;
@@ -256,7 +255,7 @@ async function simulate(page, T, X, L, seed) {
   for (let i = 0; i < PLAYERS; i++) res.push(await simulate(page, T, X, lib, SEED0 + i));
   await browser.close();
   const med = (f) => median(res.map(f)), rangeOf = (f) => { const a = res.map(f); return Math.min(...a) + '-' + Math.max(...a); };
-  const KINDS = ['module', 'card', 'mutator', 'paint', 'ship', 'ability', 'hardpoint', 'rack', 'variant', 'shop paint', 'skip'];
+  const KINDS = ['module', 'card', 'mutator', 'paint', 'ship', 'ability', 'hardpoint', 'rack', 'variant', 'shop paint'];
   const fm = (x) => Math.round(x * 10) / 10, never = HOURS + 1;
   const at = (r, key) => r.at[key] == null ? never : r.at[key];   // hours; not within HOURS = HOURS + 1
   const hm = (v) => v >= never ? '>' + HOURS + ' h' : fm(v) + ' h';
@@ -278,7 +277,7 @@ async function simulate(page, T, X, L, seed) {
   const mkAt = (r, n) => r.mk && r.mk[n - 1] != null ? r.mk[n - 1] : never, marksBy = (r, h) => (r.mk || []).filter(t => t != null && t <= h).length;
   if (X.FL) console.log('Flight Log marks (median [min-max]): ' + [1, 6, 12, 18, 24].map(n => `mark ${n} ${hm(med(r => mkAt(r, n)))} [${rangeOf(r => fm(mkAt(r, n)))}]`).join(' · ')
     + ` · marks at 5 h ${med(r => marksBy(r, 5))} [${rangeOf(r => marksBy(r, 5))}] · points a hour ${Math.round(med(r => r.lp) / HOURS)}`);
-  const shopKinds = ['rack', 'variant', 'shop paint', 'skip'];
+  const shopKinds = ['rack', 'variant', 'shop paint'];
   const lvAt = (h) => res[0].snaps[h] ? med(r => r.snaps[h].abLv) : null;
   const HP_BAND = { p1: 2.5, w1: 4, a1: 5, p2: 6, w2: 8, a2: 10 };
   const all5 = res.filter(r => SH.every(k => at(r, 'ship:' + k) <= 13)).length;

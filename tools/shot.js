@@ -126,14 +126,14 @@ const VIEW = mode === 'desktop' ? { width: 1280, height: 800, deviceScaleFactor:
   process.exit(errors.length || (p3.fail && p3.fail.length) ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(2); });
 
-// ---- Phase 3 · A screens + layout checks (spec 9.7) on a fixture save: ladder open, three ships cleared, wave skip owned
+// ---- Phase 3 · A screens + layout checks (spec 9.7) on a fixture save: ladder open, three ships cleared
 function p3Fixture() {
   const today = new Date(); const d = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
   const z = () => [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
   return { saveVer: 2, coins: 12400, crateKeys: 4, muted: 1,
     meta: { might: 15, vitality: 15, swift: 15, greed: 15, magnet: 15, haste: 15 },
     // Phase 3.5 (13.4): no gems; three ships = a pool of 5 weapons; Hardpoints 1/1/1 (two ability slots, both filled)
-    ships: ['vanguard', 'reaper', 'bastion'], ship: 'vanguard', maxWave: 40, skipMax: 21, startWave: 11, skipOn: true,
+    ships: ['vanguard', 'reaper', 'bastion'], ship: 'vanguard', maxWave: 40,
     unlockedWeapons: ['tempest', 'meteor'], p35v: 1,
     p35: { v: 1, ref: 1200, pool: [], hp: { w: 1, p: 1, a: 1 }, abil: { eq: ['tempest', 'meteor', null], lv: { tempest: 3, meteor: 2 } },
            ad: { date: '', n: 0 }, gf: {}, late: [],
@@ -144,7 +144,7 @@ function p3Fixture() {
            ship: { vanguard: { clears: 5, best: 812 }, bastion: { clears: 3, best: 860 }, reaper: { clears: 1, best: 905 } } },
     ladder: { vanguard: { c: [5, 3, 2, 0, 0, 0, 0, 0, 0, 0, 0], p: [1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
               bastion: { c: [3, 2, 1, 1, 1, 0, 0, 0, 0, 0, 0], p: z() }, reaper: { c: [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], p: z() } },
-    rungSel: { vanguard: 3, bastion: 2 }, skipV: 2 };
+    rungSel: { vanguard: 3, bastion: 2 }, skipV: 3 };
 }
 // 9.7 layout checks on the visible screen: no horizontal scroll, buttons >= 32 px, text >= 9 px
 async function layoutCheck(page, fail, name) {
@@ -244,12 +244,12 @@ async function phase3Shots(browser, errors) {
   await page.click('#stats [data-close]'); await page.click('#hangarBtn'); await page.waitForTimeout(400); await shot('4-hangar'); await check('hangar');
   // a rung-5 run (forced) on the HUD
   await page.click('#hangar [data-close]'); await page.waitForTimeout(150);
-  await page.evaluate(() => { NOVA.save.skipOn = false; NOVA.p3.setRung(5, true); document.getElementById('playBtn').click(); NOVA.G.player.invuln = 1e9; NOVA.step(1 / 60, 600); });
+  await page.evaluate(() => { NOVA.p3.setRung(5, true); document.getElementById('playBtn').click(); NOVA.G.player.invuln = 1e9; NOVA.step(1 / 60, 600); });
   await page.waitForTimeout(300); await shot('5-hud-r5'); await check('hud');
   // level-up hands: 4 cards (Sovereign, rung 0) and 2 cards (Vanguard, rung 7)
   for (const [ship, rung, n] of [['sovereign', 0, 4], ['vanguard', 7, 2]]) {
     await boot();
-    await page.evaluate(({ ship, rung }) => { NOVA.save.ship = ship; NOVA.save.skipOn = false; NOVA.p3.setRung(rung, true); document.getElementById('playBtn').click();
+    await page.evaluate(({ ship, rung }) => { NOVA.save.ship = ship; NOVA.p3.setRung(rung, true); document.getElementById('playBtn').click();
       const p = NOVA.G.player; p.invuln = 1e9; NOVA.G.gems.push({ x: p.x, y: p.y, vx: 0, vy: 0, xp: p.xpNext * 1.2, r: 5 });   // one level's worth of XP
       for (let i = 0; i < 30 && NOVA.G.state !== 'levelup'; i++) NOVA.step(1 / 60, 1); }, { ship, rung });
     await page.waitForTimeout(400); await shot((n === 4 ? '6' : '7') + '-levelup-' + n); await check('levelup' + n);
@@ -260,7 +260,7 @@ async function phase3Shots(browser, errors) {
   }
   // victory at rung 3 (first clear: key, Ember paint, Threat 4 unlocked) in a pure run, then the results card
   await boot();
-  await page.evaluate(() => { NOVA.p3.setRung(null, true); NOVA.p3.setMeta(false); NOVA.save.ship = 'vanguard'; NOVA.save.skipOn = false; document.getElementById('playBtn').click();
+  await page.evaluate(() => { NOVA.p3.setRung(null, true); NOVA.p3.setMeta(false); NOVA.save.ship = 'vanguard'; document.getElementById('playBtn').click();
     const G = NOVA.G; G.player.invuln = 1e9; G.wave = 39; G.waveT = 0; NOVA.advanceWave(); for (const e of G.enemies.slice()) if (e.boss && !e.dead) NOVA.killEnemy(e); NOVA.step(1 / 60, 2); NOVA.expShowVictory(); });
   await page.waitForTimeout(500); await shot('8-victory'); await check('victory');
   const va = await page.evaluate(() => { const b = (id) => document.getElementById(id).getBoundingClientRect();   // both actions on screen, no scrolling
@@ -481,7 +481,7 @@ async function phase35AShots(browser, errors) {
   await tap('#claimBtn'); await page.waitForTimeout(500);   // Collect & Continue → the menu
   await page.evaluate(() => document.querySelectorAll('[data-close]').forEach(b => { const el = document.getElementById(b.dataset.close); if (el && !el.classList.contains('hidden')) b.click(); }));
   await page.waitForTimeout(300);
-  await page.evaluate(() => { NOVA.save.skipOn = false; document.getElementById('playBtn').click(); const p = NOVA.G.player; NOVA.step(1 / 60, 30); p.invuln = 0; p.shield = 0; NOVA.hurtPlayer(1e9); NOVA.step(1 / 60, 30); });
+  await page.evaluate(() => { document.getElementById('playBtn').click(); const p = NOVA.G.player; NOVA.step(1 / 60, 30); p.invuln = 0; p.shield = 0; NOVA.hurtPlayer(1e9); NOVA.step(1 / 60, 30); });
   await page.waitForTimeout(400);
   want('death screen', await open('gameover'), 'hidden');
   await shot('16-death'); await check('death'); await coinOfferCheck(page, fail, 'death');
@@ -493,7 +493,7 @@ async function phase35AShots(browser, errors) {
 
 // ---- Phase 3.5 · B screens (spec 13.4, 14.2 step 5) on the p3 fixture started at wave 1: Hardpoints 1/1/1 = caps 5 weapons / 5
 // passives, a pool of 5, Tempest + Meteor equipped. Toasts are hidden before each shot (setup toasts would cover the cards).
-function p35bFixture() { const f = p3Fixture(); f.skipOn = false; return f; }
+function p35bFixture() { return p3Fixture(); }
 async function phase35BShots(browser, errors) {
   const page = await browser.newPage({ viewport: { width: VIEW.width, height: VIEW.height }, deviceScaleFactor: 1, hasTouch: mode !== 'desktop' });
   page.on('pageerror', e => errors.push('pageerror (p35b): ' + e.message));
@@ -760,7 +760,7 @@ async function phase4LShots(browser, errors) {
   page.on('pageerror', e => errors.push('pageerror (p4l): ' + e.message));
   page.on('console', m => { if (m.type() === 'error') errors.push('console (p4l): ' + m.text()); });
   await page.addInitScript((sv) => { try { if (location.protocol === 'file:' && window.name !== 'p4lfix') { localStorage.clear(); localStorage.setItem('nova_survivor_save_v2', sv); window.name = 'p4lfix'; } } catch (_) {} },
-    JSON.stringify(Object.assign(p3Fixture(), { startWave: 1, p4: { fl: { lp: 3300, seen: 3, ret: 0 } } })));
+    JSON.stringify(Object.assign(p3Fixture(), { p4: { fl: { lp: 3300, seen: 3, ret: 0 } } })));
   const fail = [], shots = [];
   const shot = async (n) => { await page.waitForTimeout(250); await page.screenshot({ path: path.join(outDir, `${mode}-p4l-${n}.png`) }); shots.push(n); };
   const want = (name, ok, got) => { if (!ok) fail.push(name + ': ' + JSON.stringify(got)); };

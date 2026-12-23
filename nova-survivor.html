@@ -88,7 +88,7 @@ h2.danger{color:#ff6b78;text-shadow:0 0 24px rgba(255,77,94,.35);}
 .sub{color:var(--dim);margin-top:-8px;font-size:14px;}
 .tag{font-family:var(--font-display);color:var(--dim);letter-spacing:.42em;text-transform:uppercase;font-size:10.5px;font-weight:500;}
 .cost,.chip b,.lvltag,.badge,.go-stats b,.stat-card b,.ship-tag,.pbar span,.bar span,.day-tile b,.comp-row .tag,
-.qty-btn,.speed-btn,#startWaveVal,.shop-item button,.goal-item button{font-variant-numeric:tabular-nums;}
+.qty-btn,.speed-btn,.shop-item button,.goal-item button{font-variant-numeric:tabular-nums;}
 
 /* ---------- screens ---------- */
 .screen{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:safe center;
@@ -207,6 +207,8 @@ h2.danger{color:#ff6b78;text-shadow:0 0 24px rgba(255,77,94,.35);}
   box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 6px 16px rgba(0,0,0,.35);transition:transform .12s var(--ease);}
 .round-btn .sic{color:var(--txt);}
 .round-btn:active{transform:scale(.92);}
+.view-btn{top:calc(var(--sat) + 114px);}
+.view-btn.on{border-color:rgba(255,154,60,.55);} .view-btn.on .sic{color:var(--amber);}
 .speed-btn{top:calc(var(--sat) + 62px);width:auto;min-width:44px;padding:0 11px;
   font-family:var(--font-display);font-weight:800;font-size:15px;letter-spacing:.04em;color:var(--amber);}
 
@@ -299,7 +301,7 @@ h2.danger{color:#ff6b78;text-shadow:0 0 24px rgba(255,77,94,.35);}
 @media (hover:hover) and (pointer:fine){ .hint-touch{display:none;} .hint-keys{display:inline;} }
 .version{font-family:var(--font-display);color:#aab5c8;font-size:10.5px;letter-spacing:.24em;text-align:center;flex:0 0 auto;}
 
-/* wave-skip selector */
+/* menu selector rows */
 .wave-select{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 6px 6px 12px;border-radius:14px;}
 .ws-stepper{display:flex;align-items:center;gap:8px;}
 .wave-select .ws-label{font-family:var(--font-display);font-size:14px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);
@@ -308,10 +310,7 @@ h2.danger{color:#ff6b78;text-shadow:0 0 24px rgba(255,77,94,.35);}
 .ws-btn{width:36px;height:36px;border-radius:10px;border:1px solid var(--hair2);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;
   background:linear-gradient(180deg,#1f2a3f,#121a29);color:var(--txt);box-shadow:inset 0 1px 0 rgba(255,255,255,.08);transition:transform .12s var(--ease);}
 .ws-btn:active{transform:scale(.9);}
-.ws-toggle{display:inline-flex;align-items:center;gap:7px;font-family:var(--font-display);font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;
-  color:var(--dim);cursor:pointer;}
-.ws-toggle input,.auto-pick input,.relic-toggle input{width:16px;height:16px;margin:0;accent-color:var(--amber);cursor:pointer;flex:0 0 auto;}
-.wave-select.skip-off .ws-btn,.wave-select.skip-off .ws-label{opacity:.35;pointer-events:none;}
+.auto-pick input,.relic-toggle input{width:16px;height:16px;margin:0;accent-color:var(--amber);cursor:pointer;flex:0 0 auto;}
 
 /* compact heights (no scrolling down to 360x640) */
 @media (max-height:780px){
@@ -504,6 +503,7 @@ h2.danger{color:#ff6b78;text-shadow:0 0 24px rgba(255,77,94,.35);}
 .card .chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px;}
 .tag-chip{font-style:normal;font-family:var(--font-display);font-size:9px;font-weight:700;letter-spacing:.12em;padding:1px 6px;border-radius:5px;
   color:var(--dim);background:rgba(255,255,255,.05);border:1px solid var(--hair2);display:inline-flex;align-items:center;gap:3px;}
+.tag-chip.k-up{color:var(--ok);border-color:rgba(61,220,151,.4);} .tag-chip.k-dn{color:#ff8f9a;border-color:rgba(255,77,94,.4);}   /* release 2.5: the ship's share of an upgrade */
 .tag-chip.lock-chip{color:var(--ice);border-color:rgba(95,227,255,.4);}
 .card .trade{font-style:normal;color:#ff8a8a;white-space:nowrap;}
 .card.is-locked{border-color:rgba(95,227,255,.6);}
@@ -629,8 +629,6 @@ h2 .go-sub{display:block;font-size:.46em;letter-spacing:.2em;color:var(--dim);fo
 .toast.top-menu{top:calc(var(--sat) + 70px);bottom:auto;}
 @keyframes hintPulse{0%,100%{box-shadow:0 12px 30px rgba(0,0,0,.4),0 0 0 0 rgba(255,154,60,.0);}50%{box-shadow:0 12px 30px rgba(0,0,0,.4),0 0 0 6px rgba(255,154,60,.14);}}
 #metaBadge{position:absolute;top:8px;right:8px;margin:0;}
-.ws-sector{font-size:.72em;color:var(--faint);letter-spacing:.12em;margin-left:2px;}
-@media (max-width:370px){ .ws-sector{display:none;} }
 @media (max-height:860px){ .v-card{gap:9px;padding-top:20px;padding-bottom:16px;} .v-card h2 > .i{display:none;} .v-stats div{padding:9px 6px;} }
 @media (max-height:700px){
   .v-card{gap:7px;padding:16px 14px 14px;} .v-card h2{font-size:24px;}
@@ -951,7 +949,7 @@ h2 .go-sub{display:block;font-size:.46em;letter-spacing:.2em;color:var(--dim);fo
 .ship-rule .sic{color:var(--amber);vertical-align:-2px;}
 .comp-rule{width:100%;text-align:left;padding:2px 2px 4px;}
 .comp-row.c-pure{--cc:#ffd36a;} .comp-row.c-pure .ic{color:#ffd36a;font-weight:800;}
-/* menu: Threat row (same .wave-select surface as the wave-skip row) */
+/* menu: Threat row (.wave-select surface) */
 .rung-select{gap:8px;padding:5px 6px;}
 .rung-select .ws-stepper{flex:1;min-width:0;justify-content:space-between;}
 .rung-select .ws-label{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:1px;line-height:1.12;}
@@ -1528,6 +1526,7 @@ button.set-row{font:inherit;color:inherit;}
       <!-- first-run controls hint (roadmap 1.5): game.js hides it on the first movement -->
       <div id="ctrlHint" class="ctrl-hint hidden" aria-live="polite"><span class="ch-ico i" data-ico="target" data-size="22"></span><b><span class="hint-touch">Touch &amp; drag to steer</span><span class="hint-keys">Steer with WASD / arrows</span></b><small>Weapons fire on their own · grab the XP shards to level up</small></div>
       <button id="speedBtn" class="round-btn speed-btn" aria-label="Game speed">1x</button>
+      <button id="viewBtn" class="round-btn view-btn" aria-label="Wide view" aria-pressed="false"><span class="i" data-ico="zoomout"></span></button>
       <button id="pauseBtn" class="round-btn" aria-label="Pause"><span class="i" data-ico="pause"></span></button>
     </div>
 
@@ -1550,14 +1549,6 @@ button.set-row{font:inherit;color:inherit;}
         <div id="menuHero" class="menu-hero" aria-hidden="true"></div>
       </div>
       <div class="menu-panel">
-        <div id="waveSelect" class="wave-select hidden">
-          <label class="ws-toggle"><input type="checkbox" id="skipToggle" checked /> <span>Skip</span></label>
-          <div class="ws-stepper">
-            <button id="waveDown" class="ws-btn" aria-label="Earlier start wave"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg></button>
-            <span class="ws-label">Start · Wave <b id="startWaveVal">1</b> <small id="startSectorVal" class="ws-sector">Sector 1</small></span>
-            <button id="waveUp" class="ws-btn" aria-label="Later start wave"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 6l6 6-6 6"/></svg></button>
-          </div>
-        </div>
         <!-- Phase 3 · A: Threat ladder row (shown once the expedition has been cleared) -->
         <div id="rungSelect" class="wave-select rung-select hidden">
           <div class="ws-stepper">
@@ -1579,7 +1570,7 @@ button.set-row{font:inherit;color:inherit;}
         </div>
         <p class="hint"><span class="hint-touch">Touch &amp; drag anywhere to steer</span><span class="hint-keys">WASD / arrow keys to steer</span> · weapons fire automatically</p>
       </div>
-      <p class="version">v2.4</p>
+      <p class="version">v2.5</p>
     </div>
 
     <!-- ===== Level-up card picker ===== -->
@@ -1657,7 +1648,7 @@ button.set-row{font:inherit;color:inherit;}
         </span>
       </div>
       <section id="p4LogPanel" class="fl-panel hidden"></section>
-      <p class="pane-sub">Each ship starts with its own weapon and flies differently.</p>
+      <p class="pane-sub">Each ship starts with its own weapon and flies differently. Its bonuses and penalties are base stats: every upgrade in a run grows or shrinks with them.</p>
       <div id="shipList" class="shop-list"></div>
       <button class="btn close" data-close="hangar"><span class="i" data-ico="back" data-size="16"></span> Back</button>
     </div>
@@ -1706,9 +1697,6 @@ button.set-row{font:inherit;color:inherit;}
       <h3 class="shop-section" id="rackHead"><span class="i" data-ico="chest" data-size="15"></span> Charge Rack · +1 starting charge per slot</h3>
       <div id="rackList" class="shop-list"></div>
 
-      <h3 class="shop-section"><span class="i" data-ico="fastforward" data-size="15"></span> Wave Skip · start later (unlock by reaching the wave)</h3>
-      <div id="skipList" class="shop-list"></div>
-
       <h3 class="shop-section" id="abilHead"><span class="i" data-ico="tempest" data-size="15"></span> Abilities · unlock via Missions, level up with coins</h3>
       <div id="weaponCodex" class="shop-list"></div>
 
@@ -1737,7 +1725,7 @@ button.set-row{font:inherit;color:inherit;}
       <h3 class="shop-section" id="ladderHead"><span class="i" data-ico="threat" data-size="15"></span> Threat Ladder</h3>
       <div id="ladderGrid" class="ladder-grid"></div>
       <p id="loadoutLiveNote" class="toggle-note" hidden>Change between runs: these switches apply from the next launch.</p>
-      <label class="relic-toggle meta-toggle"><input type="checkbox" id="metaToggle" checked /> <span>Use coin upgrades, abilities &amp; relics — switch off for a <b>★ PURE</b> run (a star on the ladder grid; also needs ×2 Coins off, a Wave 1 start and no mutator)</span></label>
+      <label class="relic-toggle meta-toggle"><input type="checkbox" id="metaToggle" checked /> <span>Use coin upgrades, abilities &amp; relics — switch off for a <b>★ PURE</b> run (a star on the ladder grid; also needs ×2 Coins off and no mutator)</span></label>
       <label class="relic-toggle"><input type="checkbox" id="relicToggle" checked /> <span>Deploy premium relics (loot-crate gear) — switch off for a <b>CLEAN</b> run</span></label>
       <label class="relic-toggle" hidden><input type="checkbox" id="coinDoublerToggle" checked /> <span>×2 Coins active — switch off for a <b>CLEAN</b> run</span></label>
       <h3 class="shop-section" id="recordSection"><span class="i" data-ico="trophy" data-size="15"></span> Records · Personal Bests</h3>
@@ -1906,7 +1894,7 @@ button.set-row{font:inherit;color:inherit;}
         <div class="set-row set-gfx" id="setGfxRow"><span class="set-txt"><b>Graphics quality</b><small id="setGfxNote">Adapts to your device</small></span><div class="gfx-seg" role="radiogroup" aria-label="Graphics quality"><button type="button" role="radio" data-gfx="auto">Auto</button><button type="button" role="radio" data-gfx="high">High</button><button type="button" role="radio" data-gfx="medium">Medium</button><button type="button" role="radio" data-gfx="low">Low</button></div></div>
         <button type="button" class="set-row set-link" id="setData"><span class="set-txt"><b>Data &amp; privacy</b><small>Transfer code, purchases, analytics</small></span><span class="set-chev" aria-hidden="true">&#x203A;</span></button>
       </div>
-      <p id="setAbout" class="set-about">NOVA SURVIVOR v2.4</p>
+      <p id="setAbout" class="set-about">NOVA SURVIVOR v2.5</p>
       <button class="btn primary" data-close="settings">Done</button>
       </div>
     </div>
@@ -1961,7 +1949,7 @@ button.set-row{font:inherit;color:inherit;}
         <div id="rsMuts" class="rs-muts"></div>
         <p id="rsMutDesc" class="rs-mutdesc" aria-live="polite"></p>
         <h3 class="shop-section">Pure run</h3>
-        <label class="relic-toggle"><input type="checkbox" id="rsMeta" checked /> <span>Use coin upgrades, abilities &amp; relics — off = <b>★ PURE</b> (also needs ×2 Coins off, a Wave 1 start and no mutator)</span></label>
+        <label class="relic-toggle"><input type="checkbox" id="rsMeta" checked /> <span>Use coin upgrades, abilities &amp; relics — off = <b>★ PURE</b> (also needs ×2 Coins off and no mutator)</span></label>
         <p id="rsPureNote" class="rs-note rs-purenote"></p>
         <button class="btn primary" data-close="runSetup">Done</button>
       </div>
@@ -2031,6 +2019,8 @@ const P = {
   magnet:'<path d="M7 4.5v6.8a5 5 0 0 0 10 0V4.5h-3.4v6.8a1.6 1.6 0 0 1-3.2 0V4.5z" fill="currentColor" opacity=".14"/><path d="M7 4.5v6.8a5 5 0 0 0 10 0V4.5h-3.4v6.8a1.6 1.6 0 0 1-3.2 0V4.5z"/>',
   graph:'<path d="M4 16.5l5-5 3 3 7.5-7.5"/><path d="M16 6.5h4v4"/>',
   target:'<circle cx="12" cy="12" r="8.2"/><circle cx="12" cy="12" r="4.3" opacity=".6"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/>',
+  zoomout:'<circle cx="10.6" cy="10.6" r="6.6" fill="currentColor" opacity=".12"/><circle cx="10.6" cy="10.6" r="6.6"/><path d="M15.6 15.6l4.9 4.9M7.7 10.6h5.8"/>',   // release 2.5: the view button
+  zoomin:'<circle cx="10.6" cy="10.6" r="6.6" fill="currentColor" opacity=".12"/><circle cx="10.6" cy="10.6" r="6.6"/><path d="M15.6 15.6l4.9 4.9M7.7 10.6h5.8M10.6 7.7v5.8"/>',
   range:'<circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><path d="M12 7.2a4.8 4.8 0 0 1 4.8 4.8"/><path d="M12 4.4a7.6 7.6 0 0 1 7.6 7.6" opacity=".55"/><path d="M12 16.8a4.8 4.8 0 0 1-4.8-4.8"/><path d="M12 19.6A7.6 7.6 0 0 1 4.4 12" opacity=".55"/>',
   fastforward:'<path d="M5 6.5l6 5.5-6 5.5zM12.5 6.5l6 5.5-6 5.5z" fill="currentColor" opacity=".18"/><path d="M5 6.5l6 5.5-6 5.5zM12.5 6.5l6 5.5-6 5.5z"/>',
   shield:'<path d="M12 3.2l7 2.6v5.6c0 4.7-3.1 7.8-7 9.4-3.9-1.6-7-4.7-7-9.4V5.8z" fill="currentColor" opacity=".14"/><path d="M12 3.2l7 2.6v5.6c0 4.7-3.1 7.8-7 9.4-3.9-1.6-7-4.7-7-9.4V5.8z"/>',
@@ -5658,8 +5648,8 @@ const DEFAULT_SAVE = {
   saveVer: 2, speedSel: 2, crateKeys: 0, adFree: 0, supporter: 0, storeNotice: null,
   relics: { dmg:0, hp:0, speed:0, firerate:0, magnet:0, xp:0, crit:0 },
   best:   { time:0, kills:0 },
-  // wave progression: highest wave ever reached + the chosen / unlocked start wave
-  maxWave: 1, skipMax: 1, startWave: 1, skipOn: true,
+  // highest wave ever reached · the view in a run (0 Normal, 1 Wide). Every run starts at Wave 1 (release 2.5: no wave skip)
+  maxWave: 1, view: 0,
   // lifetime + best stats that feed quests
   lifeStats: { kills:0, coins:0, bosses:0, runs:0, bestTime:0, bestLevel:0, bestWeapons:1, bestWave:0, totalXp:0, wavesPlayed:0 },
   // per-field count of quests completed (chain progress)
@@ -5858,21 +5848,34 @@ const WEAPONS = {
 const WEAPON_KEYS = Object.keys(WEAPONS);
 const KB_BASE = 80;   // reference knockback impulse; each weapon's `kb` scales it (then ×player.knockback ÷ enemy mass)
 
+// ---- release 2.5: a ship's stats are BASE stats (owner request 2026-12-23). Every upgrade of a run is a share of the ship's own base:
+// p.k[stat] = 1 + the ship's mod, so a bonus makes each upgrade bigger and a penalty makes it smaller (permanent upgrades and relics
+// always worked this way, baseStats). Repairs follow the hull. Move speed and pickup range need no factor: their upgrades multiply the
+// current value. shipGrow() sets p.k in newPlayer; a card shows its real number and the ship's share (statText, statChip).
+const gk = (p, s) => (p && p.k && p.k[s]) || 1;
+const kNum = (x, d) => String(+x.toFixed(d == null ? 1 : d));       // 19.8, 42, 1.12
+const kPct = (x) => kNum(x * 100) + '%';
+const addHp = (p, v) => { p.maxHp += v; p.hp = Math.min(p.maxHp, p.hp + v); };
 const STAT_UPS = [
-  // every stat has a natural cap (max stacks); once maxed it stops appearing
-  { key:'dmg',    icon:'sword', title:'Amplify',     desc:'+18% damage',          apply:p=>p.damageMult+=0.18,                                  max:12 },
-  { key:'fire',   icon:'fire', title:'Rapid Fire',  desc:'+14% fire rate',        apply:p=>p.fireRateMult+=0.14,                                max:10 },
+  // every stat has a natural cap (max stacks); once maxed it stops appearing. k: the ship factor the card grows with; txt: its text for a ship
+  { key:'dmg',    icon:'sword', title:'Amplify',     desc:'+18% damage',          k:'dmg',  txt:p=>`+${kPct(0.18*gk(p,'dmg'))} damage`,     apply:p=>p.damageMult+=0.18*gk(p,'dmg'),      max:12 },
+  { key:'fire',   icon:'fire', title:'Rapid Fire',  desc:'+14% fire rate',        k:'fire', txt:p=>`+${kPct(0.14*gk(p,'fire'))} fire rate`, apply:p=>p.fireRateMult+=0.14*gk(p,'fire'),   max:10 },
   { key:'speed',  icon:'boot', title:'Thrusters',   desc:'+12% move speed',       apply:p=>p.moveSpeed*=1.12,                                   max:8 },
-  { key:'hp',     icon:'heart', title:'Reinforce',  desc:'+30 max HP & heal',     apply:p=>{p.maxHp+=30;p.hp=Math.min(p.maxHp,p.hp+30);},       max:12 },
-  { key:'regen',  icon:'heartplus', title:'Nanobots', desc:'+0.8 HP/sec regen',   apply:p=>p.regen+=0.8,                                        max:8 },
+  { key:'hp',     icon:'heart', title:'Reinforce',  desc:'+30 max HP & heal',     k:'hp',   txt:p=>`+${kNum(30*gk(p,'hp'))} max HP & heal`, apply:p=>addHp(p,30*gk(p,'hp')),              max:12 },
+  { key:'regen',  icon:'heartplus', title:'Nanobots', desc:'+0.8 HP/sec regen',   k:'regen',txt:p=>`+${kNum(0.8*gk(p,'regen'),2)} HP/sec regen`, apply:p=>p.regen+=0.8*gk(p,'regen'),     max:8 },
   { key:'proj',   icon:'plus', title:'Multishot',   desc:'+1 projectile (Blaster, Scatter, Swarm)', apply:p=>p.projBonus+=1,                                   max:5 },
   { key:'range',  icon:'range', title:'Targeting Array', desc:'+20% firing range', apply:p=>p.rangeMult+=0.20,                                   max:6 },
   { key:'knock',  icon:'power', title:'Knockback',       desc:'+0.3 knockback force — shove enemies back', apply:p=>p.knockback+=0.3,             max:8 },
   { key:'magnet', icon:'magnet', title:'Magnet',     desc:'+45% pickup range',    apply:p=>p.pickupRange*=1.45,                                 max:5 },
-  { key:'xp',     icon:'graph', title:'Brilliance',  desc:'+20% XP gain',         apply:p=>p.xpMult+=0.20,                                      max:8 },
-  { key:'crit',   icon:'target', title:'Precision',  desc:'+6% crit chance',      apply:p=>p.crit=Math.min(1,p.crit+0.06),                      max:10 },
-  { key:'haste2', icon:'fastforward', title:'Adrenaline', desc:'+8% fire & +8% speed', apply:p=>{p.fireRateMult+=0.08;p.moveSpeed*=1.08;},      max:8 },
+  { key:'xp',     icon:'graph', title:'Brilliance',  desc:'+20% XP gain',         k:'xp',   txt:p=>`+${kPct(0.20*gk(p,'xp'))} XP gain`,     apply:p=>p.xpMult+=0.20*gk(p,'xp'),           max:8 },
+  { key:'crit',   icon:'target', title:'Precision',  desc:'+6% crit chance',      k:'crit', txt:p=>`+${kPct(0.06*gk(p,'crit'))} crit chance`, apply:p=>p.crit=Math.min(1,p.crit+0.06*gk(p,'crit')), max:10 },
+  { key:'haste2', icon:'fastforward', title:'Adrenaline', desc:'+8% fire & +8% speed', k:'fire', txt:p=>`+${kPct(0.08*gk(p,'fire'))} fire & +8% speed`, apply:p=>{p.fireRateMult+=0.08*gk(p,'fire');p.moveSpeed*=1.08;}, max:8 },
 ];
+function statText(s, p) { return s.txt ? s.txt(p) : s.desc; }       // a stat card's or module's text with this ship's numbers
+function statChip(s, p) {                                            // '▲ SHIP +10%' / '▼ SHIP −15%': why the number differs from the standard card
+  const d = s && s.k ? Math.round((gk(p, s.k) - 1) * 100) : 0;
+  return d ? `<i class="tag-chip k-${d > 0 ? 'up' : 'dn'}">${d > 0 ? '▲ SHIP +' + d : '▼ SHIP −' + -d}%</i>` : '';
+}
 
 // gacha pool: permanent relic boosts. weight by rarity.
 const GACHA = [
@@ -5918,6 +5921,12 @@ const SHIPS = {
                desc:'Command flagship: four options at every level-up, but slow, short-ranged and short on rerolls.', mods:{ dmg:0.10, hp:0.10, speed:-0.05, magnet:-0.15 } },
 };
 if (!SHIPS[save.ship] || !save.ships.includes(save.ship)) save.ship = 'vanguard';
+function shipGrow(ship) {                        // the ship's base stats as growth factors of every in-run upgrade (gk, STAT_UPS)
+  const m = (SHIPS[ship] || SHIPS.vanguard).mods, k = (s) => 1 + (m[s] || 0);
+  return { dmg: k('dmg'), fire: k('fire'), hp: k('hp'), regen: k('hp'), xp: k('xp'), crit: k('crit') };
+}
+// weekly runs of generation 1 keep their frozen numbers (4.3.10): there every upgrade is the standard one, whatever the ship
+function runGrow() { return G.wk && (G.wk.gen | 0) < 2 ? { dmg:1, fire:1, hp:1, regen:1, xp:1, crit:1 } : shipGrow(p4RunShip()); }
 
 // ------------------------------------------------------------------ game state
 const G = {
@@ -5930,7 +5939,7 @@ const G = {
   wave: 1, waveT: 0, bossWave: false, bestWave: 1,
   spawnT: 0, bossesKilled: 0, bossesAlive: 0, bossEvent: 0, ultraIndex: 0,
   camX: 0, camY: 0, shake: 0, slowT: 0, flash: 0, zoom: 1,
-  revives: 0, pendingCards: [], pendingLevels: 0, rerolls: 0, goldRush: 0, cleanRun: false, premiumUsed: false, skippedStart: false, runXp: 0, runWaves: 0,
+  revives: 0, pendingCards: [], pendingLevels: 0, rerolls: 0, goldRush: 0, cleanRun: false, premiumUsed: false, runXp: 0, runWaves: 0,
 };
 
 // Derived starting stats from all permanent sources (meta + premium + relics + ship).
@@ -5973,6 +5982,7 @@ function newPlayer() {
     weapons: [{ key: s.weapon, level:1 }],
     invuln: 0, guardianUsed: false,
     mods: [], areaMult: 1, slotCap: 6, phoenixUsed: false,     // Phase 2 modules (2.2)
+    k: runGrow(),                                              // release 2.5: the ship's base stats scale every upgrade of the run
   };
   p3ApplyPlayer(player);                                       // Phase 3: ship rule + ladder / mutator offsets
   if (typeof p35ApplyPlayer === 'function') p35ApplyPlayer(player);   // Phase 3.5 · A4: abilities from Loadout; caps (B) through the same hook
@@ -6026,7 +6036,7 @@ window.addEventListener('keyup',   e=>{ keys[e.key.toLowerCase()] = false; });
 //  • A SECTOR is 10 waves: s = floor((w-1)/10), k = (w-1)%10. k0 = arrival (after a boss it is a
 //    SHORT, calm breather with no elites), k1..k8 = the ramp, k9 = BOSS (every 4th boss = ULTIMATE).
 //  • Every enemy stat is a pure function of the wave number — never of run history — so a
-//    wave-skip start at wave N is exactly as hard as reaching wave N naturally.
+//    wave is exactly as hard in every run.
 //  • Pressure has four levers:
 //      toughness  hpMult(w)      hybrid curve: ~12.5%/wave early → ~1%/wave late (w23-40) → ~6%/wave in Endless (w41+)
 //      damage     dmgMult(w)     gentle polynomial, sized against the player's max HP
@@ -6071,16 +6081,7 @@ function updateWaves(dt) {
   G.waveT += dt;
   if (G.waveT >= waveDuration(G.wave)) { advanceWave(); p2WaveStarted(G.wave); }   // Phase 2: supply pods
 }
-// per-wave XP history (save.lifeStats.xpWS = sum, xpWN = count; index = wave-1, waves 1-200) — feeds wave-skip
-function recordWaveXp(w) {
-  const L = save.lifeStats; if (!L || G.wk) return;   // Phase 4 · B: a weekly run's lent loadout says nothing about the player's own XP
-  if (!Array.isArray(L.xpWS) || !Array.isArray(L.xpWN)) { L.xpWS = []; L.xpWN = []; }
-  const d = Math.max(0, (G.runXp || 0) - (G.xpMark || 0)); G.xpMark = G.runXp || 0;
-  if (w < 1 || w > 200 || !isFinite(d)) return;
-  L.xpWS[w - 1] = (L.xpWS[w - 1] || 0) + d; L.xpWN[w - 1] = (L.xpWN[w - 1] || 0) + 1;
-}
 function advanceWave() {
-  recordWaveXp(G.wave);
   G.wave++; G.waveT = 0;
   G.runWaves = (G.runWaves || 0) + 1;       // waves actually played this run
   if (G.wave > G.bestWave) G.bestWave = G.wave;
@@ -6134,13 +6135,13 @@ function announceWave(w, boss, intro) {
   for (const t in ENEMY_INTRO) if (p3IntroWave(t) === w) debut = 'NEW THREAT: <b>' + THREAT_INFO[t][0] + '</b> — ' + THREAT_INFO[t][1];
   if (w === 2) debut = 'NEW THREAT: <b>' + THREAT_INFO.swarm[0] + '</b> — ' + THREAT_INFO.swarm[1];
   for (const a of AFFIXES) if (p3AffixDebut(a) === w) debut = 'ELITE AFFIX: <b>' + a.title + '</b> — ' + a.desc;
-  if (intro && w > 1) {                 // wave-skip start: one call-out listing every elite affix already active
-    const act = AFFIXES.filter(a => p3AffixDebut(a) <= w).map(a => a.title);
-    if (act.length) debut = (debut ? debut + '<br>' : '') + 'ELITE AFFIXES ACTIVE: <b>' + act.join(', ') + '</b>';
-  }
   if (p3IsSurge(w) && !boss) debut = (debut ? debut + '<br>' : '') + 'ELITE SURGE: <b>' + p3SurgePool(w).map(a => a.title).join(', ') + '</b> elites inbound';   // Phase 3 rung 6
   p3WaveStart(w);                       // Phase 3 run log: sector HP floor, surge count
   if (debut && !boss) setTimeout(() => { if (G.state === 'play' || G.state === 'levelup') toast(ico('skull', 15) + ' ' + debut, 2600, true); }, 1100);
+  else if (!boss && w > 1 && !save.viewHint) {       // once, on the first wave without a call-out of its own
+    save.viewHint = 1;
+    setTimeout(() => { if (G.state === 'play' && save.view !== 1) toast('Tip: ' + ico('zoomout', 15) + ' zooms out to your whole attack range', 3000); }, 1100);
+  }
 }
 
 // ------------------------------------------------------------------ spawning
@@ -6172,8 +6173,8 @@ function relocateStragglers(dt) {
   if (G.relocT > 0) return;
   G.relocT = TUNE.relocEvery;
   const p = G.player, w = G.wave, R = spawnRange();
-  const crowded = G.enemies.length >= aliveCap(w) * 0.9;
-  const far = crowded ? R * 1.5 : Math.hypot(W, H) / (G.zoom || 1) * 1.6;
+  const crowded = G.enemies.length >= aliveCap(w) * 0.9, vk = viewK();
+  const far = Math.max(vk < 1 ? R * 1.15 : 0, vk * (crowded ? R * 1.5 : Math.hypot(W, H) / (G.zoom || 1) * 1.6));   // Wide: the normal view's distance, past the ring
   const far2 = far * far, heading = p.moving ? p.face : Math.random() * TAU;
   let n = 0;
   for (const e of G.enemies) {
@@ -6399,7 +6400,7 @@ function ultraComboFor(u) {                    // u = 0,1,2,… ; loops with ris
   return { keys: ULTRA_COMBOS[u % total], asc: Math.floor(u / total) };
 }
 function spawnUltra(def, hs, angle) {
-  const range = Math.max(W, H) * 0.55 + 60;
+  const range = (Math.max(W, H) * 0.55 + 60) / viewK();     // Wide: still from beyond the screen edge
   const e = {
     type: def.sprite, ultra:true, boss:true, name:def.name, attack:def.attack,
     r:def.r, color:def.color,
@@ -6415,7 +6416,7 @@ function spawnUltra(def, hs, angle) {
   return e;
 }
 // every (NORMAL_PER_ULTIMATE+1)th boss wave is an ULTIMATE: waves 40, 80, 120 … — indexed by the wave
-// number (not by bosses met this run), so wave-skip runs meet the same boss at the same wave.
+// number (not by bosses met this run): every run meets the same boss at the same wave.
 function isUltraWave(w) { return isBossWave(w) && (w / BOSS_EVERY) % (NORMAL_PER_ULTIMATE + 1) === 0; }
 function clearForBoss() {
   const p = G.player, lim = spawnRange() * 1.2, lim2 = lim * lim;
@@ -7250,12 +7251,10 @@ function uniqueFire(w, def, p) {
     }
     case 'annihilate': {                                // screen-wide nuke
       const dmg = (90 + lvl*45) * dm;
-      for (const e of G.enemies) { if (e.dead) continue;
-        const ex = e.x - G.camX, ey = e.y - G.camY;
-        if (ex > -60 && ex < W+60 && ey > -60 && ey < H+60) {
-          const { dmg:d, crit } = rollDamage(dmg); dealDamage(e, d, 0, 0, crit);
-        } }
-      G.flash = 0.35; G.shake = 16; ring(p.x, p.y, Math.max(W,H), '#ffcf3a'); SFX.legend(); break;
+      for (const e of G.enemies) { if (e.dead || !inView(e, 60)) continue;
+        const { dmg:d, crit } = rollDamage(dmg); dealDamage(e, d, 0, 0, crit);
+      }
+      G.flash = 0.35; G.shake = 16; ring(p.x, p.y, Math.max(W,H) / (G.zoom || 1), '#ffcf3a'); SFX.legend(); break;
     }
     case 'goldrush': {                                  // periodic GOLD RUSH — bonus gold per kill
       G.goldRush = Math.max(G.goldRush||0, 6 + lvl*1.5);
@@ -7373,9 +7372,7 @@ function update(dt) {
   if (p.invuln > 0) p.invuln -= dt;
   if (G.slowT > 0) G.slowT -= dt;
   if (G.flash > 0) G.flash -= dt;
-  // camera eases out slightly as firing range grows, so you can see your reach
-  const zTarget = clamp(1 - (p.rangeMult - 1) * 0.12, 0.80, 1);
-  G.zoom += (zTarget - G.zoom) * Math.min(1, dt*4);
+  G.zoom += (zoomFor(p) - G.zoom) * Math.min(1, dt*4);   // the chosen view (Normal / Wide)
 
   // camera follows
   G.camX += (p.x - W/2 - G.camX) * Math.min(1, dt*12);
@@ -7391,6 +7388,7 @@ function update(dt) {
 
   // enemies
   const slowMul = G.slowT > 0 ? 0.4 : 1;
+  const vK = viewK(), ringN = vK < 0.97 ? spawnRange() * vK : 0;   // Wide view: the normal view's spawn ring (0: no rush)
   for (const e of G.enemies) {
     if (e.dead) continue;
     e.hitFlash = Math.max(0, e.hitFlash - dt);
@@ -7409,6 +7407,8 @@ function update(dt) {
     }
     const a = Math.atan2(p.y-e.y, p.x-e.x);
     const move = (e.frozen > 0 ? 0 : 1) * slowMul * phase2SunderSlow(e);   // frozen = stopped; chrono / Sunder = slowed
+    let go = move;                                          // Wide view: beyond the normal ring they close in faster (VIEW_RUSH)
+    if (ringN) { const d = Math.hypot(p.x - e.x, p.y - e.y) / ringN; if (d > 1) go *= 1 + (VIEW_RUSH - 1) * Math.min(1, (d - 1) * 4); }
 
     if (e.dash) {
       // charger: approach -> wind-up (telegraph) -> high-speed dash
@@ -7420,15 +7420,15 @@ function update(dt) {
         e.dashT -= dt;                                       // winds up in place
         if (e.dashT <= 0 && e.frozen <= 0) { e.dashState = 'dash'; e.dashT = 0.45; const sp = 540; e.dvx = Math.cos(a)*sp; e.dvy = Math.sin(a)*sp; }
       } else {
-        e.x += Math.cos(a)*e.spd*dt*move; e.y += Math.sin(a)*e.spd*dt*move;
+        e.x += Math.cos(a)*e.spd*dt*go; e.y += Math.sin(a)*e.spd*dt*go;
         e.dashCD -= dt*move;
         if (e.dashCD <= 0 && dist2(e.x,e.y,p.x,p.y) < 380*380) { e.dashState = 'telegraph'; e.dashT = 0.5; }
       }
       e.x += e.knock.x*KD.knockS; e.y += e.knock.y*KD.knockS;
     } else {
       const sp = e.spd * (e.spdMul == null ? 1 : e.spdMul);              // ultimate chargers lunge fast
-      e.x += Math.cos(a)*sp*dt*move + e.knock.x*KD.knockS;
-      e.y += Math.sin(a)*sp*dt*move + e.knock.y*KD.knockS;
+      e.x += Math.cos(a)*sp*dt*go + e.knock.x*KD.knockS;
+      e.y += Math.sin(a)*sp*dt*go + e.knock.y*KD.knockS;
     }
     e.knock.x *= KD.knockF; e.knock.y *= KD.knockF;   // time-based decay (frame-rate & speed-tier independent)
 
@@ -7589,7 +7589,7 @@ function gainXP(n) {
   const p = G.player;
   const got = n * p.xpMult;
   p.xp += got;
-  G.runXp = (G.runXp || 0) + got;          // tracks XP actually earned this run (feeds wave-skip math)
+  G.runXp = (G.runXp || 0) + got;          // tracks XP actually earned this run
   // Crossing several thresholds at once (boss gem showers, big single gems) queues one
   // card pick PER level; they're presented one at a time so no level-up is ever skipped.
   const lv0 = p.level;
@@ -7657,6 +7657,8 @@ function render() {
 
   const p = G.player, Z = G.zoom;
   const vx0 = W/2 - W/2/Z, vx1 = W/2 + W/2/Z, vy0 = H/2 - H/2/Z, vy1 = H/2 + H/2/Z;   // visible world rect (screen units)
+  const wide = viewK() < 0.97, tk = wide ? Math.pow(Z, -0.6) : 1;   // Wide view: numbers and bars shrink less than the ships,
+  const uk = wide ? Math.pow(Z, -0.28) : 1;                         // and ships, pickups and shots less than the space between them (looks only: hits use the true size)
   // ---- world layer (zoomed around the player) ----
   ctx.save();
   ctx.translate(W/2, H/2); ctx.scale(Z, Z); ctx.translate(-W/2, -H/2);
@@ -7664,19 +7666,19 @@ function render() {
   // firing-range indicator: hairline + slowly drifting tick ring (where your shots stop)
   const rr = firingRange(p), pxr = p.x+ox, pyr = p.y+oy;
   ctx.save();
-  ctx.lineWidth = 1/Z; ctx.strokeStyle = 'rgba(150,205,255,0.07)';
+  ctx.lineWidth = 1/Z; ctx.strokeStyle = wide ? 'rgba(150,205,255,0.13)' : 'rgba(150,205,255,0.07)';
   ctx.beginPath(); ctx.arc(pxr, pyr, rr, 0, TAU); ctx.stroke();
   const seg = rr * TAU / 72;
   ctx.setLineDash([seg * 0.18, seg * 0.82]); ctx.lineDashOffset = -rt * 6;
-  ctx.lineWidth = 2/Z; ctx.strokeStyle = 'rgba(150,215,255,0.16)';
+  ctx.lineWidth = 2/Z; ctx.strokeStyle = wide ? 'rgba(150,215,255,0.34)' : 'rgba(150,215,255,0.16)';
   ctx.beginPath(); ctx.arc(pxr, pyr, rr, 0, TAU); ctx.stroke();
   ctx.setLineDash([]); ctx.restore();
 
   FX.draw(ctx, ox, oy, 'under');                        // scorch decals + floor light
 
   // pickups (culled)
-  for (const g of G.gems) { const x = g.x+ox, y = g.y+oy; if (x < vx0-12 || x > vx1+12 || y < vy0-12 || y > vy1+12) continue; Sprites.draw(ctx, 'gem', x, y, 16); }
-  for (const c of G.coins) { const x = c.x+ox, y = c.y+oy; if (x < vx0-14 || x > vx1+14 || y < vy0-14 || y > vy1+14) continue; Sprites.draw(ctx, 'coin', x, y, 22); }
+  for (const g of G.gems) { const x = g.x+ox, y = g.y+oy; if (x < vx0-12 || x > vx1+12 || y < vy0-12 || y > vy1+12) continue; Sprites.draw(ctx, 'gem', x, y, 16*uk); }
+  for (const c of G.coins) { const x = c.x+ox, y = c.y+oy; if (x < vx0-14 || x > vx1+14 || y < vy0-14 || y > vy1+14) continue; Sprites.draw(ctx, 'coin', x, y, 22*uk); }
   p2DrawCaches(ox, oy, rt);                                     // Phase 2 cache pickups
 
   // hazards (black holes / meteors / volatile fuses), under enemies
@@ -7694,7 +7696,8 @@ function render() {
     if (e.ultra) rot = G.time*0.12;                       // slow, heavy drift: lit frames keep the light world-fixed
     else if (e.boss) rot = G.time*0.22;
     else if (e.dash) rot = Math.atan2(p.y-e.y, p.x-e.x) + Math.PI/2;   // charger faces the player
-    const sz = e.r*2.7;
+    const sz = e.r*2.7, grow = uk > 1 && !e.boss && !e.ultra;
+    if (grow) { ctx.save(); ctx.translate(ex, ey); ctx.scale(uk, uk); ctx.translate(-ex, -ey); }
     if (BIG_SHADOW[e.type] && (e.boss || e.ultra || bigShadows)) Sprites.castShadow(ctx, e.type, ex, ey, sz, rot, 0.6);
     else Sprites.shadow(ctx, ex, ey + e.r*0.5, e.r*2.3, e.r*1.0);   // contact shadow grounds the enemy
     if (e.affix) drawAffixUnder(e, ex, ey, p, rt);
@@ -7708,7 +7711,7 @@ function render() {
     if (e.burnT > 0) FX.glow(ctx, ex, ey, e.r*1.25, '#ff8a5b', 0.35 + 0.2*Math.abs(Math.sin(rt*17 + e.x)));
     if (e.sunderT > 0) {                                  // Sunder Pulse: violet tint + cracked rim
       FX.glow(ctx, ex, ey, e.r*1.4, '#b06bff', 0.45);
-      if (sunderRims) sunderRims.push(ex, ey, e.r*1.12);
+      if (sunderRims) sunderRims.push(ex, ey, e.r*1.12*(grow ? uk : 1));
     }
     if (e.affix) drawAffixOver(e, ex, ey, rt);
     if (e.dash && e.dashState === 'telegraph') {              // wind-up warning
@@ -7717,8 +7720,9 @@ function render() {
       ctx.save(); ctx.globalAlpha = 0.35 + 0.45*k; ctx.strokeStyle = '#ff4d5e'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(ex, ey, e.r+7, 0, TAU); ctx.stroke(); ctx.restore();
     }
+    if (grow) ctx.restore();
     if (e.boss) bosses.push(e);
-    else if (e.elite && e.hp < e.maxHp) drawMiniBar(e, ex, ey);
+    else if (e.elite && e.hp < e.maxHp) drawMiniBar(e, ex, ey - (uk - 1)*e.r, tk);
   }
   if (sunderRims && sunderRims.length) {
     ctx.save(); ctx.globalAlpha = 0.8; ctx.strokeStyle = '#c99bff'; ctx.lineWidth = 2; ctx.setLineDash([4, 3]); ctx.beginPath();
@@ -7729,7 +7733,8 @@ function render() {
   // enemy bullets (additive plasma orbs)
   if (G.ebullets.length) {
     FX.batchBegin(ctx);
-    for (const b of G.ebullets) { const x = b.x+ox, y = b.y+oy; if (x < vx0-20 || x > vx1+20 || y < vy0-20 || y > vy1+20) continue; FX.drawEnemyBullet(ctx, x, y, b.r, G.time); }
+    const rMin = wide ? 4.4 / Z : 0;                      // a shot never gets too small to see
+    for (const b of G.ebullets) { const x = b.x+ox, y = b.y+oy; if (x < vx0-20 || x > vx1+20 || y < vy0-20 || y > vy1+20) continue; FX.drawEnemyBullet(ctx, x, y, Math.max(b.r, rMin), G.time); }
     FX.batchEnd(ctx);
   }
 
@@ -7740,7 +7745,7 @@ function render() {
     if (b.emoji) { anyMissile = true; continue; }
     const bx = b.x+ox, by = b.y+oy;
     if (bx < vx0-30 || bx > vx1+30 || by < vy0-30 || by > vy1+30) continue;
-    FX.drawBolt(ctx, bx, by, b.vx, b.vy, b.r, b.color, b.crit);
+    FX.drawBolt(ctx, bx, by, b.vx, b.vy, b.r*uk, b.color, b.crit);
   }
   // laser / arc / chain-lightning beams
   for (const bm of G.beams) {
@@ -7755,18 +7760,18 @@ function render() {
     if (!b.emoji) continue;
     const bx = b.x+ox, by = b.y+oy;
     if (bx < vx0-30 || bx > vx1+30 || by < vy0-30 || by > vy1+30) continue;
-    FX.drawMissileTrail(ctx, bx, by, b.vx, b.vy, b.r, '#ff9a3c');
-    Sprites.draw(ctx, 'missile', bx, by, b.r*3.4, Math.atan2(b.vy,b.vx)+Math.PI/2);
+    FX.drawMissileTrail(ctx, bx, by, b.vx, b.vy, b.r*uk, '#ff9a3c');
+    Sprites.draw(ctx, 'missile', bx, by, b.r*3.4*uk, Math.atan2(b.vy,b.vx)+Math.PI/2);
   }
 
   // player ship: cast shadow, amber plume under the hull, lit hull with roll into turns
-  const px = p.x+ox, py = p.y+oy, pk = p.sprite || 'player', prot = p.face + Math.PI/2, psz = p.r*3.0, bank = p.bank || 0;
+  const px = p.x+ox, py = p.y+oy, pk = p.sprite || 'player', prot = p.face + Math.PI/2, psz = p.r*3.0*uk, bank = p.bank || 0;
   Sprites.castShadow(ctx, pk, px, py, psz, prot, 0.55);
   Sprites.drawThrust(ctx, pk, px, py, psz, prot, p.thr == null ? 0.35 : p.thr, rt);
   Sprites.drawShip(ctx, pk, px, py, psz, prot, bank);
   if (p.invuln > 0 && p.invuln < 60) Sprites.drawMask(ctx, pk, px, py, psz, prot, 0.18 + 0.22*Math.abs(Math.sin(rt*22)), bank);
   if (p.shield > 0) {                                    // Aegis bubble: brighter with more charges
-    const a = Math.min(0.75, 0.28 + p.shield*0.14), R = p.r + 13;
+    const a = Math.min(0.75, 0.28 + p.shield*0.14), R = (p.r + 13)*uk;
     FX.glow(ctx, px, py, R*1.5, '#5fe3ff', a*0.22);
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
     ctx.strokeStyle = 'rgba(95,227,255,' + (a*0.35).toFixed(3) + ')'; ctx.lineWidth = 5;
@@ -7778,9 +7783,10 @@ function render() {
 
   FX.draw(ctx, ox, oy, 'over');                         // fire, flashes, sparks, shockwaves, debris, smoke
 
-  for (const e of bosses) drawBossBar(e, e.x+ox, e.y+oy, vx0, vx1, vy0, vy1);
+  if (wide) ctx.scale(tk, tk);
+  for (const e of bosses) drawBossBar(e, (e.x+ox)/tk, (e.y+oy)/tk, vx0/tk, vx1/tk, vy0/tk, vy1/tk, tk);
   // floating damage numbers
-  for (const t of G.texts) FX.drawText(ctx, t.x+ox, t.y+oy, t.txt, t.color, t.big, clamp(t.life*1.6,0,1), t.age||0);
+  for (const t of G.texts) FX.drawText(ctx, (t.x+ox)/tk, (t.y+oy)/tk, t.txt, t.color, t.big, clamp(t.life*1.6,0,1), t.age||0);
 
   ctx.restore();   // ---- end world layer (back to screen space) ----
   p2DrawCacheArrows(ox, oy, rt);                                // Phase 2: edge chevrons toward off-screen caches
@@ -7876,10 +7882,10 @@ function drawHazard(hz, ox, oy) {
   }
 }
 // Boss health: rounded graphite plate, gradient fill, segment ticks, ultimate name plate.
-function drawBossBar(e, ex, ey, vx0, vx1, vy0, vy1) {
+function drawBossBar(e, ex, ey, vx0, vx1, vy0, vy1, tk) {   // tk: the wide view's text scale (coordinates come divided by it)
   const k = clamp(e.hp/e.maxHp, 0, 1), ult = !!e.ultra;
   const w = clamp(e.r*2.3, 92, 176), h = ult ? 8 : 6;
-  let y = ey - e.r*1.12 - 16;
+  let y = ey - e.r*1.12/(tk || 1) - 16;
   if (vx0 != null && vx1 - vx0 > w + 12) ex = clamp(ex, vx0 + w/2 + 6, vx1 - w/2 - 6);   // keep plate + label on screen
   if (vy0 != null && vy1 - vy0 > 60) y = clamp(y, vy0 + 26, vy1 - 12);
   const x = ex - w/2;
@@ -7905,14 +7911,38 @@ function drawBossBar(e, ex, ey, vx0, vx1, vy0, vy1) {
   if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
   ctx.restore();
 }
-function drawMiniBar(e, ex, ey) {
-  const w = 40, h = 4, x = ex-w/2, y = ey - e.r - 11, k = clamp(e.hp/e.maxHp,0,1);
+function drawMiniBar(e, ex, ey, tk) {
+  const s = tk || 1, w = 40*s, h = 4*s, x = ex-w/2, y = ey - e.r - 7 - h, k = clamp(e.hp/e.maxHp,0,1);
   ctx.fillStyle = 'rgba(5,7,13,.7)'; rrectPath(ctx, x-1.5, y-1.5, w+3, h+3, 3.5); ctx.fill();
   ctx.fillStyle = e.affix === 'shielded' && e.shield > 0 ? '#7fe8ff' : '#ff9a3c';
   if (k > 0) { rrectPath(ctx, x, y, Math.max(h, w*k), h, 2); ctx.fill(); }
 }
 // world radius your shots reach (blaster is the reference gun)
 function firingRange(p) { return WEAPONS.blaster.speed * 0.5 * p.rangeMult; }   // short to start; range upgrades visibly widen it
+
+// ---- VIEW (release 2.5, owner request 2026-12-23): Normal (the camera as before) or Wide, zoomed out until the whole attack range fits the
+// screen. The HUD button and the Z key switch it; the choice is kept (save.view). The view changes what you see, not the fight: hostiles
+// still come from beyond the screen edge, but cover the extra distance at up to VIEW_RUSH times their speed, so they reach the ring where
+// the normal view spawns them at about the same moment.
+const VIEW_STEP = 0.75, VIEW_MIN = 0.3, VIEW_RUSH = 3;       // Wide is at least this much farther out; 0.3 still fits the ring at full range (×2.2) on a 360 px phone
+function zoomNormal(p) { return clamp(1 - (p.rangeMult - 1) * 0.12, 0.80, 1); }   // eases out slightly as the firing range grows
+function zoomWide(p) { return clamp(Math.min((Math.min(W, H) / 2 - 8) / firingRange(p), zoomNormal(p) * VIEW_STEP), VIEW_MIN, 1); }   // the ring fits the shorter side
+function zoomFor(p) { return save.view === 1 ? zoomWide(p) : zoomNormal(p); }
+function viewK() { return G.player ? clamp((G.zoom || 1) / zoomNormal(G.player), 0.1, 1) : 1; }   // 1 in the normal view, less in Wide
+function inView(e, m) {                          // is e on the screen (m px of margin)? The Annihilation ability hits what you see
+  const z = G.zoom || 1; return Math.abs(e.x - G.camX - W / 2) < W / 2 / z + m && Math.abs(e.y - G.camY - H / 2) < H / 2 / z + m;
+}
+function updateViewBtn() {
+  const b = $('viewBtn'); if (!b) return;
+  const wide = save.view === 1;
+  b.innerHTML = '<span class="i">' + ico(wide ? 'zoomin' : 'zoomout', 22) + '</span>';
+  b.classList.toggle('on', wide); b.setAttribute('aria-pressed', wide ? 'true' : 'false');
+  b.setAttribute('aria-label', wide ? 'Normal view' : 'Wide view'); b.title = (wide ? 'Normal view' : 'Wide view: your whole attack range') + ' (Z)';
+}
+function toggleView() {
+  save.view = save.view === 1 ? 0 : 1; save.viewHint = 1; persist(); updateViewBtn();
+  toast(ico(save.view ? 'zoomout' : 'zoomin', 15) + (save.view ? ' Wide view · the ring is your attack range' : ' Normal view'), 1100);
+}
 
 // ------------------------------------------------------------------ main loop
 // ---- GAME SPEED (v2 store pivot, decision #4) ------------------------------------------------
@@ -7982,18 +8012,17 @@ function refreshWallet() {
   for (const id of ['keyBal','keyBal2']) { const el=$(id); if(el) el.textContent = fmt(save.crateKeys | 0); }   // Phase 3.5: no gems; Crate Keys
 }
 
-function nextStartWave() { return save.skipOn === false ? 1 : allowedStartWaves().filter(w => w <= (save.startWave || 1)).pop() || 1; }   // sector starts only (1.3)
 function startRun() {
-  const startWave = p4WkArm() ? 1 : nextStartWave();   // Phase 4 · B: a weekly run starts at Wave 1 (p4WkArm clears the last one's loan)
+  p4WkArm();                                       // Phase 4 · B: arms a weekly run (or clears the last one's loan)
   Object.assign(G, {
     state:'play', enemies:[], bullets:[], ebullets:[], gems:[], coins:[], parts:[], texts:[], orbs:[], beams:[], hazards:[],
-    time:0, kills:0, dmgBy:{}, killBy:{}, runCoins:0, runXp:0, runWaves:0, spawnT:0, threat:3, nextType:null, sector:0, relocT:0, xpMark:0,
+    time:0, kills:0, dmgBy:{}, killBy:{}, runCoins:0, runXp:0, runWaves:0, spawnT:0, threat:3, nextType:null, sector:0, relocT:0,
     runSeed:(Math.random() * 4) | 0, bossesKilled:0, bossesAlive:0, bossEvent:0, ultraIndex:0, revives:0, finalized:false, pendingLevels:0,
-    wave:startWave, waveT:0, bossWave:false, bestWave:startWave,
+    wave:1, waveT:0, bossWave:false, bestWave:1,
     slowT:0, flash:0, zoom:1, adRevived:false,
     endless:false, cleared:false, extracted:false, clearTime:null, clearBonus:0, outcome:null,   // 1.1 expedition
   });
-  p3RunStart(startWave);                           // Phase 3: rung, mutator, meta toggle, ship rule (G.lp frozen for the run)
+  p3RunStart();                                    // Phase 3: rung, mutator, meta toggle, ship rule (G.lp frozen for the run)
   G.player = newPlayer();
   FX.clear();
   if (Sprites.prewarm) {
@@ -8005,26 +8034,19 @@ function startRun() {
       Sprites.release(keys);
     }
   }
-  // run flags: clean loadout (isCleanLoadout: relics off + no paid combat boosts) and did we skip ahead?
-  // Purist needs both: clean AND from Wave 1.
-  G.skippedStart = startWave > 1;
+  // run flags: clean loadout (isCleanLoadout: relics off + no paid combat boosts), what Purist needs
   G.premiumUsed  = !isCleanLoadout();
-  G.cleanRun     = !G.premiumUsed && !G.skippedStart;
+  G.cleanRun     = !G.premiumUsed;
   G.goldRush     = 0;
   p2RunStart();                                    // Phase 2: charges, banish list, caches
-  if (startWave > 1) applyWaveSkip(startWave);     // auto-leveled head start for skipped runs
-  G.skipLevel0 = G.player.level; G.skipWl0 = Math.max(1, ...G.player.weapons.map(w => w.level));   // dailies count only in-run gains
-  G.camX = G.player.x - W/2; G.camY = G.player.y - H/2;
-  hide('menu'); hide('gameover'); show('hud'); updateSpeedBtn();
-  // skip targets (5, 10, 15…) are boss waves — start the boss event instead of silently passing it
-  G.xpMark = G.runXp || 0;             // skip head-start XP is not "earned in wave N"
-  if (isBossWave(startWave)) { G.bossWave = true; spawnBossEvent(); announceWave(startWave, true, true); }
-  else announceWave(startWave, false, true);
-  prewarmBossFor(startWave);
+  G.camX = G.player.x - W/2; G.camY = G.player.y - H/2; G.zoom = zoomFor(G.player);
+  hide('menu'); hide('gameover'); show('hud'); updateSpeedBtn(); updateViewBtn();
+  announceWave(1, false, true);
+  prewarmBossFor(1);
   if (audioNeedsResume(actx)) actx.resume();
-  rlStart(startWave);
+  rlStart();
   expRunStart();                                 // expedition flags + first-run controls hint (1.1/1.5)
-  if (typeof p4OnRunStart === 'function') p4OnRunStart(startWave);   // Phase 4 · A (4.2.2): run_start
+  if (typeof p4OnRunStart === 'function') p4OnRunStart();   // Phase 4 · A (4.2.2): run_start
 }
 // Defeat screen (death OR surrender). Does NOT bank yet — revive can continue the run.
 function gameOver() {
@@ -8169,7 +8191,7 @@ function renderCards() {
   wrap.dataset.n = (G.pendingCards || []).length;   // Phase 3: 2-4 card layouts
   const p = G.player;
   G.pendingCards.forEach((c, i) => {
-    let icon = 'starburst', title = '', desc = '', tag = '', kind = '';
+    let icon = 'starburst', title = '', desc = '', tag = '', kind = '', chipK = c.chipK || '';
     if (c.title) {                       // generic display rule: forks, Supply Cache, modules … carry their own text
       icon = c.icon || icon; title = c.title; desc = c.desc || ''; tag = c.tag || '';
       if (c.kind === 'fork') kind = 'fork';
@@ -8180,11 +8202,11 @@ function renderCards() {
     else if (c.kind === 'overcharge') { const nv=Math.min(2.5,p.projMult+0.3); icon='power'; title='Overcharge'; desc=`Gun projectiles ×${nv.toFixed(2)} (now ×${p.projMult.toFixed(2)})`; tag='OVERCHARGE'; }
     else if (c.kind === 'heal')  { icon='heartplus'; title='Repair Kit'; desc='Instantly restore 35% HP'; tag='RECOVER'; }
     else if (c.kind === 'coins') { icon='coin'; title='Windfall'; desc='+' + p2CoinUnit() + ' coins for this run'; tag='BONUS'; }
-    else { const s=STAT_UPS.find(x=>x.key===c.key); if (!s) return; const lv=(p.statLvl[c.key]||0), n=p3StatStep(p,s); icon=s.icon; title=s.title; desc=s.desc; tag='UPGRADE '+(lv+1)+(n>1?'-'+(lv+n):'')+'/'+s.max+(n>1?' · ×'+n:''); if (s.amp || s.key === 'critdmg') kind='amp'; if (s.tags && !c.tags) c.tags = s.tags; }
+    else { const s=STAT_UPS.find(x=>x.key===c.key); if (!s) return; const lv=(p.statLvl[c.key]||0), n=p3StatStep(p,s); icon=s.icon; title=s.title; desc=statText(s,p); chipK=statChip(s,p); tag='UPGRADE '+(lv+1)+(n>1?'-'+(lv+n):'')+'/'+s.max+(n>1?' · ×'+n:''); if (s.amp || s.key === 'critdmg') kind='amp'; if (s.tags && !c.tags) c.tags = s.tags; }
     if (typeof p35bTag === 'function') tag = p35bTag(c, tag);   // Phase 3.5 · B4: NEW PASSIVE · / NEW WEAPON · LAST SLOT
     if (c === G.lockShown) { kind = 'locked'; tag = 'LOCKED · ' + tag; }
     const lockedNext = G.locked && cardId(G.locked) === cardId(c);
-    const chips = (c.tags || []).map(t => `<i class="tag-chip">${t}</i>`).join('') + (lockedNext ? `<i class="tag-chip lock-chip">${ico('lock',10)} NEXT LEVEL-UP</i>` : '');
+    const chips = chipK + (c.tags || []).map(t => `<i class="tag-chip">${t}</i>`).join('') + (lockedNext ? `<i class="tag-chip lock-chip">${ico('lock',10)} NEXT LEVEL-UP</i>` : '');
     const el = document.createElement('div');
     el.className = 'card' + (G.luMode === 'banish' && p2Banishable(c) ? ' pick-banish' : '') + (G.luMode === 'lock' && p2Lockable(c) ? ' pick-lock' : '') + (lockedNext ? ' is-locked' : '');
     if (kind) el.dataset.kind = kind;
@@ -8194,13 +8216,13 @@ function renderCards() {
   });
   p2UpdateLuUi();
 }
-// pure mutation — no UI/SFX, so it can also drive the silent auto-build on wave-skip
+// pure mutation — no UI/SFX
 function applyCardEffect(c) {
   if (typeof p35bApply === 'function' && p35bApply(c)) return;   // Phase 3.5 · B3: Overflow, Ability Tune (late cards)
   const p = G.player;
   if (c.kind === 'wnew') {
     p.weapons.push({ key:c.key, level:1 });
-    if (p.mods && p.mods.includes('resonance')) p.damageMult += 0.08;   // Resonance Core: +8% per later weapon
+    if (p.mods && p.mods.includes('resonance')) p.damageMult += 0.08 * gk(p, 'dmg');   // Resonance Core: +8% per later weapon
   }
   else if (c.kind === 'evolve') {
     getW(p, c.key).evolved = true;
@@ -8240,52 +8262,6 @@ function p2Advance() {
   if (G.pendingLevels > 0) openLevelUp();
   else { hide('levelup'); show('hud'); G.state = 'play'; }
 }
-// Wave-skip head start: drop in at a level scaled to the wave with an auto-built
-// loadout, so a skipped run is actually playable (skipping is a fast-forward, not a
-// handicap). Permanent power still carries from meta/relics/ship as usual.
-// natural levelling curve (median measured runs: L13 at w10, L31 at w20, L42 at w30, then ~+1/wave)
-const NAT_LEVEL = [[0, 1], [10, 13], [20, 31], [30, 42]];
-function natLevelAt(w) {
-  if (w >= 30) return 42 + (w - 30);
-  for (let i = 1; i < NAT_LEVEL.length; i++) if (w <= NAT_LEVEL[i][0]) {
-    const [a, la] = NAT_LEVEL[i - 1], [b, lb] = NAT_LEVEL[i]; return la + (lb - la) * (w - a) / (b - a);
-  }
-  return 42;
-}
-function cumXpToLevel(lv) { let t = 0; const f = Math.floor(lv); for (let i = 1; i < f; i++) t += xpForLevel(i); return t + (lv - f) * xpForLevel(f); }
-function naturalWaveXp(i) { return cumXpToLevel(natLevelAt(i)) - cumXpToLevel(natLevelAt(i - 1)); }
-// 70% of the XP actually earned in each skipped wave (per-wave averages over played runs), natural curve otherwise
-function skipXpBank(w) {
-  const L = save.lifeStats || {}, S = L.xpWS || [], N = L.xpWN || [];
-  let bank = 0;
-  for (let i = 1; i < w; i++) { const n = N[i - 1] || 0; bank += n > 0 ? (S[i - 1] || 0) / n : naturalWaveXp(i); }
-  return 0.7 * bank;
-}
-function applyWaveSkip(w) {
-  const p = G.player;
-  let xpBank = skipXpBank(w);
-  // spend that XP banking levels, keeping the remainder as progress toward the current level
-  let target = 1;
-  while (target < 200 && xpBank >= xpForLevel(target)) { xpBank -= xpForLevel(target); target++; }
-  let guard = 0;
-  while (p.level < target && guard++ < 400) {
-    const cards = rollCards();
-    // bias toward a strong build: new weapons first, then weapon levels, then anything
-    const chosen = typeof p35bSkipPick === 'function' ? p35bSkipPick(p, cards)   // Phase 3.5 release fix (review F06): half the passive slots stay the player's
-                : cards.find(c=>c.kind==='wnew') || cards.find(c=>c.kind==='wlvl')
-                || cards.find(c=>c.kind==='overcharge')
-                || cards.find(c=>c.kind==='stat') || cards[0];
-    if (!chosen) break;                            // nothing the auto-build may take: the levels left stay XP (below)
-    applyCardEffect(chosen);
-    p.level++;
-    p2AutoFork();                                  // Phase 2: a fork reached by the auto-build is picked at random
-  }
-  for (let l = p.level; l < target; l++) xpBank += xpForLevel(l);   // levels not auto-taken are banked: real level-ups in the run
-  p2SkipCaches(w);                                 // Phase 2: skipped sector caches (auto-taken) + their charges
-  p.xp = Math.max(0, Math.floor(xpBank)); p.xpNext = xpForLevel(p.level);
-  p.hp = p.maxHp;
-}
-
 // ---- pause
 function pauseGame(){ if (G.state!=='play') return; G.state='pause'; hide('hud'); p2RenderPause(); show('pause'); }
 function resumeGame(){ if (G.state!=='pause') return; G.state='play'; hide('pause'); show('hud'); last=performance.now(); }
@@ -8347,19 +8323,6 @@ function renderMeta() {
   if (typeof p35RenderHardpoints === 'function') p35RenderHardpoints();   // Phase 3.5 · A (7.2): Upgrades → Hardpoints
 }
 
-// ---- wave-skip upgrade (roadmap 1.3) — buy the right to start runs at a SECTOR START (11, 21, 31).
-// Each tier is GATED behind having actually reached that wave (save.maxWave). Prices follow one exponential
-// tier formula, 150·3.65^(tier−1) rounded to 10 → 150 / 550 / 2,000 coins: about what a median (mid) pilot
-// earns in the waves the tier skips (W1-20 ≈ 450-550, W1-30 ≈ 2,150 coins in bot runs), so a tier costs
-// roughly one run's income from the skipped stretch. Old 5-wave tiers are migrated by expSkipMigrate().
-const SKIP_STARTS = [11, 21, 31];                      // the arrival wave of sectors 2, 3 and 4
-function skipTierCost(w) {
-  const tier = Math.max(1, SKIP_STARTS.indexOf(w) + 1 || SKIP_STARTS.filter(x => x <= w).length || 1);
-  return Math.round(150 * Math.pow(3.65, tier - 1) / 10) * 10;
-}
-function allowedStartWaves() {                          // [1, 11, 21, 31 up to what's unlocked] — the wave AFTER a boss
-  return [1].concat(SKIP_STARTS.filter(w => w <= (save.skipMax || 1)));
-}
 // ---- special-weapons codex (Upgrades screen): which unique weapons exist & how to unlock each
 function renderWeaponCodex() {
   if (typeof renderSpecialWeapons === 'function') { renderSpecialWeapons(); return; }   // Phase 3 · B: the variants menu
@@ -8376,57 +8339,6 @@ function renderWeaponCodex() {
     return `<div class="shop-item${owned?'':' locked-item'}"><div class="ic">${ico(d.icon,26)}</div>
       <div class="info"><h4>${d.name} ${status}</h4><p>${d.desc}</p><p class="qsub">${how}</p></div></div>`;
   }).join('');
-}
-function renderSkip() {
-  const list = $('skipList'); if (!list) return;
-  const cur = save.skipMax || 1, next = SKIP_STARTS.find(w => w > cur);
-  const curTxt = cur > 1 ? 'Sector ' + (sectorOf(cur) + 1) + ' · W' + cur : 'Wave 1';
-  if (!next) {
-    list.innerHTML = `<div class="shop-item"><div class="ic">${ico('fastforward',26)}</div>
-      <div class="info"><h4>Wave Skip <span class="lvltag">Start: ${curTxt}</span></h4>
-      <p>Every sector start is unlocked. Pick your start on the menu; a skipped run grants <b>70% of your average XP-per-wave</b> for the waves skipped. The expedition still ends at Wave 40.</p></div>
-      <button disabled>${ico('trophy',13)} MAX</button></div>`;
-    return;
-  }
-  const reached = (save.maxWave||1) >= next, cost = skipTierCost(next), can = reached && save.coins >= cost;
-  const btn = !reached
-    ? `<button disabled>${ico('lock',13)} Reach W${next}</button>`
-    : `<button data-skip="${next}" ${can?'':'disabled'}>${ico('coin',14)} ${fmt(cost)}</button>`;
-  list.innerHTML = `<div class="shop-item"><div class="ic">${ico('fastforward',26)}</div>
-    <div class="info"><h4>Wave Skip <span class="lvltag">Start: ${curTxt}</span></h4>
-    <p>Unlock the next sector start (&rarr; Sector ${sectorOf(next) + 1}, Wave ${next}), then choose it on the menu. A skipped run grants <b>70% of your average XP-per-wave</b> across the waves skipped. The expedition still ends at Wave 40, and you can switch skipping off anytime.</p></div>${btn}</div>`;
-  list.querySelectorAll('[data-skip]').forEach(b => b.onclick = () => buySkip(+b.dataset.skip));
-}
-function buySkip(w) {
-  if (!SKIP_STARTS.includes(w)) return;
-  const cost = skipTierCost(w);
-  if ((save.maxWave||1) < w) { toast('Reach wave '+w+' first'); return; }
-  if (save.coins < cost)     { toast('Not enough '+ico('coin',13)); return; }
-  save.coins -= cost; save.skipMax = Math.max(save.skipMax||1, w); save.startWave = w; save.skipOn = true; p3bLog('skip', 'w' + w, 'shop');
-  persist(); refreshWallet(); renderSkip(); renderWaveSelect(); SFX.buy();
-  toast(ico('fastforward',15)+' Sector '+(sectorOf(w)+1)+' start (Wave '+w+') unlocked — set as your start', 1900);
-}
-// menu control to choose which unlocked wave to start the next run at
-function renderWaveSelect() {
-  renderRungSelect();                                   // Phase 3: the Threat row sits under this one
-  const wrap = $('waveSelect'); if (!wrap) return;
-  const waves = allowedStartWaves();
-  if (waves.length <= 1) { wrap.classList.add('hidden'); return; }
-  wrap.classList.remove('hidden');
-  if (!waves.includes(save.startWave)) save.startWave = waves.reduce((a,b)=> b<=(save.startWave||1)?b:a, 1);
-  const on = save.skipOn !== false;
-  const tgl = $('skipToggle'); if (tgl) tgl.checked = on;
-  wrap.classList.toggle('skip-off', !on);
-  $('startWaveVal').textContent = on ? save.startWave : 1;
-  const ss = $('startSectorVal'); if (ss) ss.textContent = 'Sector ' + (sectorOf(on ? save.startWave : 1) + 1);
-  heroState.dirty = true;
-  if (on && save.startWave > 1 && typeof Space !== 'undefined' && Space.prewarm) Space.prewarm(sectorOf(save.startWave));
-}
-function cycleStartWave(dir) {
-  const waves = allowedStartWaves();
-  let i = waves.indexOf(save.startWave); if (i < 0) i = 0;
-  i = clamp(i + dir, 0, waves.length-1);
-  save.startWave = waves[i]; persist(); renderWaveSelect();
 }
 
 // ================================================================== STORE PIVOT (Phase 0 B — roadmap 0.8-0.14)
@@ -8660,7 +8572,7 @@ function renderStats(mode='base') {
 
   // premium-relic deploy toggle reflects the saved setting
   const rt = $('relicToggle'); if (rt) rt.checked = save.useRelics !== false; applyCleanRuleText();
-  // battle log — recent runs tagged CLEAN vs PREMIUM (loot-crate gear) and SKIP
+  // battle log — recent runs tagged CLEAN vs PREMIUM (loot-crate gear); SKIP marks an old run from before 2.5
   const log = $('battleLog');
   if (log) {
     const rows = (save.battleLog || []).slice(0, 12);
@@ -8815,7 +8727,7 @@ function isCleanLoadout() { return !relicsActive() && !coinDoublerActive() && pa
 const CLEAN_RULE = 'crate relics off and ×2 Coins off (no paid boosts); every ship and Fast Forward are allowed';
 function applyCleanRuleText() {
   const purist = QUEST_FIELDS.find(q => q.id === 'purist');
-  if (purist) purist.unit = 'in a clean run (crate relics off, no paid boosts), from Wave 1';
+  if (purist) purist.unit = 'in a clean run (crate relics off, no paid boosts)';
   const lbl = document.querySelector('#relicToggle + span') || document.querySelector('.relic-toggle > span');
   if (lbl) lbl.innerHTML = 'Deploy crate relics — switch off for a <b>CLEAN</b> run. Clean = ' + CLEAN_RULE + '.';
   const ct = $('coinDoublerToggle'), row = ct && ct.closest('label');
@@ -8869,7 +8781,7 @@ const QUEST_FIELDS = [
   { id:'ascend',   icon:'starburst', name:'Ascendant',   stat:'bestLevel', agg:'max', verb:'Reach level', unit:'in one run',   unlockAt:6,  weapon:'singularity', steps:EXP_ASCEND_STEPS },
   { id:'boss',     icon:'boss', name:'Boss Hunter', stat:'bosses',    agg:'sum', verb:'Slay',        unit:'bosses',       unlockAt:9,  weapon:'annihilate',  steps:EXP_BOSS_STEPS },
   { id:'veteran',  icon:'medal', name:'Veteran',     stat:'runs',      agg:'sum', verb:'Complete',    unit:'runs of 4+ waves', unlockAt:12, weapon:'cryo',        steps:questSteps(3,   1.4,  10) },
-  { id:'purist',   icon:'shield', name:'Purist',      stat:'cleanWave', agg:'max', verb:'Reach wave',  unit:'with NO premium gear, from Wave 1', unlockAt:3, weapon:'goldrush',
+  { id:'purist',   icon:'shield', name:'Purist',      stat:'cleanWave', agg:'max', verb:'Reach wave',  unit:'with NO premium gear', unlockAt:3, weapon:'goldrush',
     steps:[{target:8,reward:22},{target:12,reward:20},{target:16,reward:18},{target:20,reward:16},{target:25,reward:30}] },
 ];
 function questRunContribution(f, earned) {
@@ -8880,7 +8792,7 @@ function questRunContribution(f, earned) {
     case 'runs':      return runQualifies() ? 1 : 0;   // only runs that played QUALIFY_WAVES+ waves
     case 'bestTime':  return Math.floor(G.time);
     case 'bestLevel': return G.player.level;
-    case 'cleanWave': return G.cleanRun ? G.bestWave : 0;   // only counts runs with no premium gear & no wave-skip
+    case 'cleanWave': return G.cleanRun ? G.bestWave : 0;   // only counts runs with no premium gear
   }
   return 0;
 }
@@ -8888,11 +8800,11 @@ function questRunContribution(f, earned) {
 const CHAL_POOL = [
   { id:'kills',  stat:'kills',       icon:'skull', verb:'Defeat',             unit:'enemies', base:80,  reward:12 },
   { id:'time',   stat:'time',        icon:'clock', verb:'Survive',            unit:'seconds', base:90,  reward:12 },
-  { id:'level',  stat:'level',       icon:'starburst', verb:'Reach level',        unit:'',        base:9,   reward:10, note:'skipped waves don\'t count' },
-  { id:'waves',  stat:'waves',       icon:'fastforward', verb:'Clear',              unit:'waves',   base:5,   reward:12, note:'skipped waves don\'t count' },
+  { id:'level',  stat:'level',       icon:'starburst', verb:'Reach level',        unit:'',        base:9,   reward:10 },
+  { id:'waves',  stat:'waves',       icon:'fastforward', verb:'Clear',              unit:'waves',   base:5,   reward:12 },
   { id:'coins',  stat:'coins',       icon:'coin', verb:'Collect',            unit:'coins',   base:150, reward:10 },
   { id:'boss',   stat:'bosses',      icon:'boss', verb:'Kill',               unit:'boss(es)',base:1,   reward:14 },
-  { id:'weapon', stat:'weaponLevel', icon:'gun', verb:'Get a weapon to Lv', unit:'',        base:5,   reward:10, note:'skipped waves don\'t count' },
+  { id:'weapon', stat:'weaponLevel', icon:'gun', verb:'Get a weapon to Lv', unit:'',        base:5,   reward:10 },
 ];
 
 // ---- Mastery tier — one-time achievements tied to specific weapons & ships.
@@ -8962,17 +8874,16 @@ function runValue(stat) {
   switch (stat) {
     case 'kills':       return G.kills;
     case 'time':        return Math.floor(G.time);
-    case 'waves':       return G.runWaves || 0;              // waves actually cleared this run (skip head start excluded)
+    case 'waves':       return G.runWaves || 0;              // waves cleared this run
     case 'wave':        return (G.runWaves || 0) + 1;        // legacy 'reach wave N' sets: as if started from wave 1
     case 'coins':       return Math.round(G.runCoins);
-    case 'level':       return G.skippedStart ? 1 + Math.max(0, G.player.level - (G.skipLevel0 | 0)) : G.player.level;   // skip head start excluded
+    case 'level':       return G.player.level;
     case 'bosses':      return G.bossesKilled;
-    case 'weaponLevel': { const wl = Math.max(1, ...G.player.weapons.map(w=>w.level));
-                          return G.skippedStart ? 1 + Math.max(0, wl - (G.skipWl0 | 0)) : wl; }
+    case 'weaponLevel': return Math.max(1, ...G.player.weapons.map(w=>w.level));
   }
   return 0;
 }
-const challengeName  = (c) => p3Esc(`${c.verb} ${fmt(c.target)}${c.unit?' '+c.unit:''} in a run${c.note?' ('+c.note+')':''}`);   // HTML-safe: the set is stored in the save
+const challengeName  = (c) => p3Esc(`${c.verb} ${fmt(c.target)}${c.unit?' '+c.unit:''} in a run`);   // HTML-safe: the set is stored in the save
 const challengeEffProg = (c) => Math.max(c.prog, runValue(c.stat));
 const totalQuestsClaimed = () => Object.values(save.quests).reduce((a,b)=>a+b,0);
 const questProgressVal = (f) => save.questProg[f.id] || 0;
@@ -8986,9 +8897,9 @@ function runSummary(earned, outcome) {
   return {
     earned, kills: G.kills, bosses: G.bossesKilled, xp: G.runXp || 0, waves: G.runWaves || 0, time: G.time,
     level: p.level, weapons: p.weapons.length, bestWave: G.bestWave, ship, qual: runQualifies() ? 1 : 0, q, dv, day: todayStr(), wk,
-    // battle log: newest first, flags whether premium loot-crate gear was deployed / wave was skipped
+    // battle log: newest first, flags whether premium loot-crate gear was deployed
     log: { wave:G.bestWave, time:Math.floor(G.time), kills:G.kills, coins:earned,
-           premium:!!G.premiumUsed, skipped:!!G.skippedStart, ship, cy:1,   // cy: coins already at COIN_YIELD
+           premium:!!G.premiumUsed, ship, cy:1,   // cy: coins already at COIN_YIELD
            out:outcome||'fell', cleared:G.cleared?1:0, r:G.rung|0, m:G.mut||null, pu:G.pure?1:0, wk },   // 1.1 outcome · Phase 3 rung / mutator / pure
   };
 }
@@ -9000,13 +8911,13 @@ function commitSummary(S) {
   L.runs       += 1;
   L.totalXp     = (L.totalXp||0) + (S.xp||0);
   L.wavesPlayed = (L.wavesPlayed||0) + (S.waves||0);
-  if (!S.wk) {                                   // Phase 4 · B: a weekly run (lent loadout) sets no record, opens no skip tier and counts for no ship
+  if (!S.wk) {                                   // Phase 4 · B: a weekly run (lent loadout) sets no record and counts for no ship
     L.bestTime    = Math.max(L.bestTime,  Math.floor(S.time));
     L.bestLevel   = Math.max(L.bestLevel, S.level);
     L.bestWeapons = Math.max(L.bestWeapons||1, S.weapons);
     L.bestWave    = Math.max(L.bestWave||0, S.bestWave);
     L.bestRunWaves = Math.max(L.bestRunWaves||0, S.waves||0);   // most waves actually played in one run
-    if (S.bestWave > (save.maxWave||1)) save.maxWave = S.bestWave;   // unlocks wave-skip tiers
+    if (S.bestWave > (save.maxWave||1)) save.maxWave = S.bestWave;
   }
   save.battleLog = save.battleLog || [];
   save.battleLog.unshift(Object.assign({}, S.log));
@@ -9185,7 +9096,7 @@ function switchGoalTab(tab) {
 // Settings, record-scaled daily targets + local-clock migration, qualifying runs, time-based drag
 // and the local run log. Hooks elsewhere: update() → dragUpdate/rlTick, startRun → rlStart,
 // gameOver → rlDeath, finalizeRun → rlFinish, applyCard → rlCard, hurtPlayer call sites → rlHit.
-const GAME_VERSION = '2.4';
+const GAME_VERSION = '2.5';
 const RUNLOG_KEY = 'nova_runlog_v1', RUNLOG_MAX = 100, RL_MAX_LEVELUPS = 150;   // 0.6 run log (below)
 // 0.3 — a run counts for the Veteran quest (and per-ship run mastery) only after 4 waves were actually
 // PLAYED: that is "reach wave 5" from a normal start. Wave-based (not minutes) so it means the same
@@ -9335,7 +9246,7 @@ function normSettingsSafe() { try { normSettings(); } catch (_) { save.settings 
 
 // ================================================================== MUSIC DIRECTOR + REWARD SFX (Phase 1a, roadmap 1.6)
 // audio.js (window.Music) owns synthesis; game.js only says WHICH context should play. Polled once per frame so
-// every flow (menu, run start, wave-skip start, revive, sector change, boss / ultimate spawn and death, game over)
+// every flow (menu, run start, revive, sector change, boss / ultimate spawn and death, game over)
 // lands on the right context without hooks in each code path. Unknown states (e.g. a victory screen) are left
 // alone: that screen calls Music.sting('victory') / Music.play('victory') itself.
 // save.muted (the "Sound effects" switch) silences effects only; the soundtrack follows the Music volume slider.
@@ -9445,7 +9356,7 @@ const DAILY_RULES = {
   kills: [0.45, 0.85, 60, 2500],          // most kills in one run
   time:  [0.50, 0.85, 75, 480],           // longest survival (s)
   level: [0.65, 0.90, 7, 40],             // best level
-  waves: [0.60, 0.85, 5, 25],             // most waves actually PLAYED in one run (skip head start excluded)
+  waves: [0.60, 0.85, 5, 25],             // most waves played in one run
   coins: [0.25, 0.75, Math.round(45 * COIN_YIELD), Infinity],   // best single-run coins; floor ~15 at today's yield (~wave 7-8 fresh)
 };
 // Runs logged before the v2 store pivot (no cy flag) paid ~1/COIN_YIELD more coins per run; scale them to today's yield.
@@ -9526,13 +9437,13 @@ function rlName(e) {
 }
 function cardId(c) { if (!c) return '?'; const k = CARD_ABBR[c.kind] || c.kind || '?'; return c.key ? k + '.' + c.key + (c.kind === 'fork' && c.fork ? '.' + c.fork : '') : k; }
 function curSpeed() { try { const m = typeof gameSpeedMult === 'function' ? +gameSpeedMult() : 1; return m > 0 && isFinite(m) ? m : 1; } catch (_) { return 1; } }
-function rlStart(startWave) {
+function rlStart() {
   let relics = null; try { relics = typeof relicsActive === 'function' ? (relicsActive() ? 1 : 0) : null; } catch (_) {}
-  RL = { ts: Date.now(), ship: p4RunShip(), sw: startWave, real: 0, spd: {}, lastM: -1, lastK: '',
+  RL = { ts: Date.now(), ship: p4RunShip(), sw: 1, real: 0, spd: {}, lastM: -1, lastK: '',
          lu: [], luCut: 0, rr: 0, cl: 0, relics, deaths: [],   // Phase 3.5: cl = clock coins paid during the run (p35Grant)
          ch: { b:0, l:0, s:0, rc:0, rcoin:0, coinsSpent:0 }, ban: [], cache: [], fork: [], decT: [], finT: null };   // Phase 2 (v2)
   RL_HIT.k = ''; RL_HIT.src = null;
-  p3RlStart(startWave);                          // Phase 3 (v3): minHpS, boss, surge
+  p3RlStart();                                   // Phase 3 (v3): minHpS, boss, surge
 }
 function rlTick(dt) {                            // sim dt → real seconds at the current speed multiplier
   if (!RL || !(dt > 0)) return;
@@ -9579,7 +9490,7 @@ function rlRecord(earned, outcome) {             // the finished run's v5 run-lo
       lu: RL.lu, luCut: RL.luCut || undefined, rr: RL.rr,
       rev: { gem: 0, ad: G.adRevived ? 1 : 0, guardian: p.guardianUsed ? 1 : 0 }, adx2: 0,   // v4: no gem revive; no ad doubles coins since 2026-12-18 (both 0 for old readers)
       coins: earned | 0, cl: RL.cl | 0, x2: coinDoublerActive() ? 1 : 0, kills: G.kills | 0, bosses: G.bossesKilled | 0,   // v4: no gems; cl clock coins, x2 ×2 Coins on
-      relics: RL.relics, clean: G.cleanRun ? 1 : 0, skip: G.skippedStart ? 1 : 0, q: runQualifies() ? 1 : 0,
+      relics: RL.relics, clean: G.cleanRun ? 1 : 0, skip: 0, q: runQualifies() ? 1 : 0,
       out: outcome || 'fell', cleared: G.cleared ? 1 : 0, clearT: G.clearTime != null ? r1(G.clearTime) : undefined,   // 1.1 expedition outcome
     };
     Object.assign(rec, p2RunLogFields());          // Phase 2: ch, ban, cache, fork, mods, kill, dmg, dec, gapMax, gapMed
@@ -9610,7 +9521,7 @@ function rlFinish(earned) {
 }
 function runLogJson() {
   return JSON.stringify({ game: 'NOVA SURVIVOR', ver: GAME_VERSION, exported: new Date().toISOString(),
-    fields: 'sw/ew start/end wave · wp waves played · dur active real s · wall s · sim game s · spd real s per speed multiplier · lu [level, offered, taken index|id|skip, rerolls, t game s, acts (B banish L lock S skip R charge reroll C coin reroll)] · ch run charge totals {b,l,s,rc,rcoin,coinsSpent} · ban banished ids · cache [wave, src S|P|U, offered ids, taken index|salvage, t] · fork [weapon, fork, wave, t] · mods modules held · kill/dmg by weapon · dec real decisions, gapMax/gapMed s between them (to the w40 finale) · rev revives (gem always 0 since v4) · cl clock coins paid during the run (v4) · x2 1 = ×2 Coins on (v4) · abil [ability, level 1-10, Tune stacks] equipped (v4) · caps [weapon cap, passive cap] (v4) · pool weapons in the ship pool (v4) · pass passives held (v4) · of Overflow stacks (v4) · ex first level whose hand needed late cards or fillers (v4) · q counts for Veteran · v3: rung 0-10 · mut mutator id · meta 1 = coin meta + relics on · pure 1 = ★ pure run (meta off, clean, W1) · rule ship rule id · hand level-up hand size · ch0 starting charges {b,l,s,r} · minHpS min HP fraction per sector · boss {wave: {k pattern, hit pattern hits taken, kill, t s}} · ultT finale s · crit crit chance at the end · surge Elite Surge waves · play lifetime real play s · unl unlocks this run · feats Board feats · evo evolved weapons · top level: unlocks [play s, kind, id, src] and playSec (the unlock timeline)',
+    fields: 'sw/ew start/end wave (sw is 1 since 2.5) · wp waves played · dur active real s · wall s · sim game s · spd real s per speed multiplier · lu [level, offered, taken index|id|skip, rerolls, t game s, acts (B banish L lock S skip R charge reroll C coin reroll)] · ch run charge totals {b,l,s,rc,rcoin,coinsSpent} · ban banished ids · cache [wave, src S|P|U, offered ids, taken index|salvage, t] · fork [weapon, fork, wave, t] · mods modules held · kill/dmg by weapon · dec real decisions, gapMax/gapMed s between them (to the w40 finale) · rev revives (gem always 0 since v4) · cl clock coins paid during the run (v4) · x2 1 = ×2 Coins on (v4) · abil [ability, level 1-10, Tune stacks] equipped (v4) · caps [weapon cap, passive cap] (v4) · pool weapons in the ship pool (v4) · pass passives held (v4) · of Overflow stacks (v4) · ex first level whose hand needed late cards or fillers (v4) · q counts for Veteran · v3: rung 0-10 · mut mutator id · meta 1 = coin meta + relics on · pure 1 = ★ pure run (meta off, clean, W1) · rule ship rule id · hand level-up hand size · ch0 starting charges {b,l,s,r} · minHpS min HP fraction per sector · boss {wave: {k pattern, hit pattern hits taken, kill, t s}} · ultT finale s · crit crit chance at the end · surge Elite Surge waves · play lifetime real play s · unl unlocks this run · feats Board feats · evo evolved weapons · top level: unlocks [play s, kind, id, src] and playSec (the unlock timeline)',
     runs: rlRead(), unlocks: Array.isArray(save.unlockLog) ? save.unlockLog : [], playSec: Math.round(+save.playSec || 0) }, null, 1);   // Phase 3 · B: the unlock timeline
 }
 function renderRunLogInfo() {
@@ -9673,7 +9584,7 @@ function novaPhase0Exports() {
 // openLevelUp / rollCards / renderCards / applyCard (level-up flow) · startRun → p2RunStart · updateWaves →
 // p2BossWaveCleared / p2WaveStarted · expContinue → p2OnContinue · killEnemy → p2OnKill (+ Bounty, boss point) ·
 // hurtPlayer → p2Phoenix · update → p2UpdateCaches · render → p2DrawCaches / p2DrawCacheArrows · pauseGame →
-// p2RenderPause · applyWaveSkip → p2AutoFork / p2SkipCaches · rlCard / rlFinish → run log v2 · metaBtn → renderEvoCodex.
+// p2RenderPause · rlCard / rlFinish → run log v2 · metaBtn → renderEvoCodex.
 // Builder B provides phase2ForkOffers / applyForkCard / phase2AmpCards / setDmgSrc; every call is typeof-guarded.
 const CHARGE_KEYS  = ['banish', 'lock', 'skip', 'reroll'];
 const CHARGE_START = { banish:1, lock:1, skip:1, reroll:1 };   // Phase 3 hook: coin-shop ranks may add to this (coins, never gems)
@@ -9828,13 +9739,6 @@ function p2RecordFork(c) {
   const p = G.player; if (p) FX.levelUp(p.x, p.y);
   toast(ico(c.icon || 'starburst', 15) + ' ' + (c.title || 'Fork') + ' locked in', 1400);
 }
-function p2AutoFork() {                  // wave-skip auto-build: forks reached on the way are chosen at random
-  if (typeof phase2ForkOffers !== 'function' || typeof applyForkCard !== 'function') return;
-  for (let g = 0; g < 8; g++) {
-    const f = phase2ForkOffers(G.player) || []; if (!f.length) return;
-    applyForkCard(f[Math.random() < 0.5 ? 0 : Math.min(1, f.length - 1)]);
-  }
-}
 
 // ---- evolutions: cache-only, harder recipes (weapon at max + 3-4 catalyst stacks [+ a partner weapon])
 const EVO_RECIPES = {
@@ -9870,11 +9774,11 @@ const RAR_RANK = { common:0, rare:1, epic:2 };
 const mulHp = (p, k) => { p.maxHp *= k; p.hp = Math.min(p.maxHp, p.hp * k); };
 const MODULES = {
   salvage:   { rar:'common', icon:'gear',      title:'Salvage Rig',      tags:['CHARGE'],         desc:'+1 Banish, +1 Lock, +1 Reroll', apply:p=>grantCharges({ banish:1, lock:1, reroll:1 }) },
-  plating:   { rar:'common', icon:'shield',    title:'Hull Plating',     tags:['GUARD'],          desc:'+40 max HP, heal 40', trade:'Move speed −5%', apply:p=>{ p.maxHp += 40; p.hp = Math.min(p.maxHp, p.hp + 40); p.moveSpeed *= 0.95; } },
+  plating:   { rar:'common', icon:'shield',    title:'Hull Plating',     tags:['GUARD'],          desc:'+40 max HP, heal 40', k:'hp', txt:p=>`+${kNum(40*gk(p,'hp'))} max HP, heal ${kNum(40*gk(p,'hp'))}`, trade:'Move speed −5%', apply:p=>{ addHp(p, 40*gk(p,'hp')); p.moveSpeed *= 0.95; } },
   tractor:   { rar:'common', icon:'magnet',    title:'Tractor Array',    tags:['LOOT'],           desc:'Pickup range ×1.5, coins +10%', apply:p=>{ p.pickupRange *= 1.5; p.coinMult *= 1.10; } },
-  lens:      { rar:'common', icon:'target',    title:'Targeting Lens',   tags:['CRIT'],           desc:'+8% crit chance', apply:p=>{ p.crit = Math.min(1, p.crit + 0.08); } },
-  dampers:   { rar:'common', icon:'boot',      title:'Inertial Dampers', tags:['TEMPO'],          desc:'Move speed +10%, +0.6 HP/s regen', apply:p=>{ p.moveSpeed *= 1.10; p.regen += 0.6; } },
-  capacitor: { rar:'common', icon:'clock',     title:'Flux Capacitor',   tags:['TEMPO'],          desc:'+10% fire rate', apply:p=>{ p.fireRateMult += 0.10; } },
+  lens:      { rar:'common', icon:'target',    title:'Targeting Lens',   tags:['CRIT'],           desc:'+8% crit chance', k:'crit', txt:p=>`+${kPct(0.08*gk(p,'crit'))} crit chance`, apply:p=>{ p.crit = Math.min(1, p.crit + 0.08*gk(p,'crit')); } },
+  dampers:   { rar:'common', icon:'boot',      title:'Inertial Dampers', tags:['TEMPO'],          desc:'Move speed +10%, +0.6 HP/s regen', k:'regen', txt:p=>`Move speed +10%, +${kNum(0.6*gk(p,'regen'),2)} HP/s regen`, apply:p=>{ p.moveSpeed *= 1.10; p.regen += 0.6*gk(p,'regen'); } },
+  capacitor: { rar:'common', icon:'clock',     title:'Flux Capacitor',   tags:['TEMPO'],          desc:'+10% fire rate', k:'fire', txt:p=>`+${kPct(0.10*gk(p,'fire'))} fire rate`, apply:p=>{ p.fireRateMult += 0.10*gk(p,'fire'); } },
   glass:     { rar:'rare',   icon:'shard',     title:'Glass Reactor',    tags:['POWER','RISK'],   desc:'Damage ×1.30', trade:'Max HP and HP ×0.75', apply:p=>{ p.damageMult *= 1.30; mulHp(p, 0.75); } },
   feed:      { rar:'rare',   icon:'plus',      title:'Twin Feed',        tags:['GUN'],            desc:'+1 projectile for Blaster, Scatter, Swarm (beyond Multishot)', trade:'Fire rate −8%',
                req:p=>p.weapons.some(w => GUN_KEYS.includes(w.key)), apply:p=>{ p.projBonus += 1; p.fireRateMult -= 0.08; } },
@@ -9882,18 +9786,19 @@ const MODULES = {
                req:p=>!!(getW(p,'nova') || getW(p,'orbit')), apply:p=>{ p.areaMult = (p.areaMult || 1) + 0.20; } },
   optics:    { rar:'rare',   icon:'starburst', title:'Hunter Optics',    tags:['CRIT'],           desc:'Crit damage +40%', trade:'Crit chance −3%',
                req:p=>p.crit >= 0.10, apply:p=>{ p.critMult += 0.40; p.crit = Math.max(0, p.crit - 0.03); } },
-  adrenal:   { rar:'rare',   icon:'heartplus', title:'Adrenal Loop',     tags:['TEMPO','RISK'],   desc:'+20% fire rate', trade:'Max HP and HP ×0.85', apply:p=>{ p.fireRateMult += 0.20; mulHp(p, 0.85); } },
+  adrenal:   { rar:'rare',   icon:'heartplus', title:'Adrenal Loop',     tags:['TEMPO','RISK'],   desc:'+20% fire rate', k:'fire', txt:p=>`+${kPct(0.20*gk(p,'fire'))} fire rate`, trade:'Max HP and HP ×0.85', apply:p=>{ p.fireRateMult += 0.20*gk(p,'fire'); mulHp(p, 0.85); } },
   bounty:    { rar:'rare',   icon:'coins',     title:'Bounty Uplink',    tags:['LOOT','CHARGE'],  desc:'+1 Reroll. Elites and bosses drop 50% more coins', apply:p=>grantCharges({ reroll:1 }) },
   twincore:  { rar:'epic',   icon:'power',     title:'Twin Core',        tags:['POWER','RISK'],   desc:'Damage ×1.40', trade:'Weapon slots 6 → 5',
                req:p=>p.weapons.length <= 5, apply:p=>{ p.damageMult *= 1.40; p.slotCap = 5; } },
   resonance: { rar:'epic',   icon:'swirl',     title:'Resonance Core',   tags:['SYNERGY'],        desc:'+8% damage per weapon held, and per weapon added later',
-               req:p=>p.weapons.length >= 3, apply:p=>{ p.damageMult += 0.08 * p.weapons.length; } },
+               k:'dmg', txt:p=>`+${kPct(0.08*gk(p,'dmg'))} damage per weapon held, and per weapon added later`,
+               req:p=>p.weapons.length >= 3, apply:p=>{ p.damageMult += 0.08*gk(p,'dmg') * p.weapons.length; } },
   phoenix:   { rar:'epic',   icon:'fire',      title:'Phoenix Matrix',   tags:['GUARD'],          desc:'Once per run, a lethal hit leaves you at 30% HP with 2 s of invulnerability', apply:p=>{} },
   chain:     { rar:'epic',   icon:'comet',     title:'Chain Reactor',    tags:['AREA'],           desc:'Every kill blasts 15% of the victim\'s max HP into foes within 70 px', apply:p=>{} },
 };
 for (const k in MODULES) MODULES[k].key = k;
 const MODULE_KEYS = Object.keys(MODULES);
-function moduleCard(m) { return { kind:'module', key:m.key, rar:m.rar, icon:m.icon, title:m.title, desc:m.desc, trade:typeof m.trade === 'function' ? m.trade(G.player) : (m.trade || ''), tags:m.tags.slice() }; }
+function moduleCard(m) { return { kind:'module', key:m.key, rar:m.rar, icon:m.icon, title:m.title, desc:statText(m, G.player), chipK:statChip(m, G.player), trade:typeof m.trade === 'function' ? m.trade(G.player) : (m.trade || ''), tags:m.tags.slice() }; }
 function p2ApplyModule(k) {
   const m = MODULES[k], p = G.player; if (!m || !p) return;
   if (!p.mods) p.mods = [];
@@ -10050,7 +9955,7 @@ function renderCache() {
     else if (c.kind === 'module') { rar = c.rar; tag = (RAR_LABEL[c.rar] || c.rar) + ' module'; }
     else if (c.kind === 'coins') { icon = 'coin'; title = 'Windfall'; desc = '+' + p2CoinUnit() + ' coins for this run'; tag = 'BONUS'; }
     else if (c.kind === 'heal') { icon = 'heartplus'; title = 'Repair Kit'; desc = 'Instantly restore 35% HP'; tag = 'RECOVER'; }
-    const chips = (c.tags || []).map(t => `<i class="tag-chip">${t}</i>`).join('');
+    const chips = (c.chipK || '') + (c.tags || []).map(t => `<i class="tag-chip">${t}</i>`).join('');
     const el = document.createElement('div');
     el.className = 'card cache-card';
     if (rar) el.dataset.rar = rar;
@@ -10083,17 +9988,6 @@ function pickCache(i) {
   G.state = 'play'; show('hud'); last = performance.now();
   if (!maybeFork() && G.pendingLevels > 0) openLevelUp();
   return true;
-}
-function p2SkipCaches(w) {               // wave-skip start: auto-take each skipped sector cache, grant skipped charges
-  for (let b = BOSS_EVERY; b < w; b += BOSS_EVERY) {
-    const offer = rollCache('S');
-    let best = offer.find(c => c.kind === 'evolve');
-    if (!best) for (const c of offer) if (c.kind === 'module' && (!best || RAR_RANK[c.rar] > RAR_RANK[best.rar])) best = c;
-    if (best) applyCardEffect(best);
-    grantCharges(CACHE_SRC.S.charges);
-  }
-  for (let q = 15; q < w; q += BOSS_EVERY) grantCharges(p3PodCharges());
-  p2CheckRecipes(false);
 }
 
 // ---- pause screen: modules + charge counts
@@ -10194,10 +10088,10 @@ function novaPhase2AExports() {
 // Hooks elsewhere: updateWaves → expBossWaveCleared · announceWave → expBannerSuffix · updateHUD/announceWave →
 // expHudTick · startRun → expRunStart · gameOver → expResultsText · finalizeRun → expOutcome + expRunEnd ·
 // commitRun/rlFinish store G.outcome · renderStats → expRecordCards/expLogTag · renderReviveButtons →
-// earlyRuns · claimBtn → expMenuRefresh · metaBtn → expClearUpgradeDot · wave skip (1.3) lives in SHOPS.
+// earlyRuns · claimBtn → expMenuRefresh · metaBtn → expClearUpgradeDot.
 const EXPEDITION_WAVES = 40;
-const EXP_CLEAR_BONUS = 0.1;                  // clearing pays +10% of the coins earned this run (skip starts earn less;
-                                              // 0.5 lifted whole-expedition coins/min ~50% over Phase 0)
+const EXP_CLEAR_BONUS = 0.1;                  // clearing pays +10% of the coins earned this run
+                                              // (0.5 lifted whole-expedition coins/min ~50% over Phase 0)
 const FIRST_CLEAR = { keys: 3, ge: 100, min: 2000 };   // first-ever clear (also marks Endless as unlocked); Phase 3.5: 100 ge, at least 2,000 coins
 const FIRST_BOSS_KEYS = 1;                    // 1.5: bonus Crate Key at the first-ever boss kill
 const EARLY_RUNS = 2;                         // 1.5: no store offers before run 3
@@ -10218,27 +10112,26 @@ function expNorm() {
   save.exp = { clears: n(e.clears) | 0, cleanClears: n(e.cleanClears) | 0, firstClear: n(e.firstClear), bestTime: n(e.bestTime),
                endlessBest: n(e.endlessBest) | 0, ship };
 }
-// 1.3 migration: old 5-wave skip tiers (6, 11, 16, 21, 26, 31, 36, …; bought in order, so skipMax = all tiers up to it)
-// map to the highest sector start <= the old max. Every owned tier that no longer exists (6, 16, 26, 36+) is refunded
-// at its exact old price, so "only W6 owned" gets its 150 coins back. Guarded by skipV, so it runs once.
-function expSkipMigrate() {
-  if (save.skipV === 2) return;
-  const old = Math.max(1, Math.floor(+save.skipMax || 1));
-  if (old > 1) {
-    const oldCost = (w) => Math.floor(150 * Math.pow(1.7, Math.max(1, Math.round((w - 1) / 5)) - 1));
-    let refund = 0;
-    for (let w = 6; w <= old && w <= 1000; w += 5) if (!SKIP_STARTS.includes(w)) refund += oldCost(w);
-    const keep = SKIP_STARTS.filter(w => w <= old).pop() || 1;
-    const sw = Math.floor(+save.startWave || 1);
-    save.skipMax = keep;
-    save.startWave = [1].concat(SKIP_STARTS).filter(w => w <= Math.min(sw, keep)).pop() || 1;
+// Release 2.5 (owner request 2026-12-23): the wave skip is gone, every run starts at Wave 1. Each start a save had bought is paid back
+// once, at the highest price it ever cost: 150 × 1.7^(tier − 1), which is above the later 150 / 550 / 2,000. A save that saw the 1.3
+// change (skipV 2) owns the starts 11, 21 and 31 up to skipMax (the other old tiers were paid back then); an older one owns every
+// fifth wave (6, 11, 16, …) up to it. skipV 3 marks it done; the fields nothing reads any more leave the save.
+function expSkipRefund() {
+  if (save.skipV === 3) return;
+  const max = Math.max(1, Math.floor(+save.skipMax || 1)), step = save.skipV === 2 ? 10 : 5;
+  let refund = 0;
+  for (let w = 1 + step; w <= max && w <= (step === 10 ? 31 : 1000); w += step) refund += Math.floor(150 * Math.pow(1.7, Math.max(1, Math.round((w - 1) / 5)) - 1));
+  if (refund > 0) {
+    refund = Math.min(1e9, refund);                // a hand-edited save cannot turn the balance into an endless number
     save.coins = (+save.coins || 0) + refund;
-    save.skipNotice = { from: old, to: keep, refund };
+    save.skipNotice = { refund };
   }
-  save.skipV = 2; persist();
+  for (const k of ['skipMax', 'startWave', 'skipOn']) delete save[k];
+  if (save.lifeStats) { delete save.lifeStats.xpWS; delete save.lifeStats.xpWN; }
+  save.skipV = 3; persist();
 }
 expNorm();
-expSkipMigrate();
+expSkipRefund();
 // a cleared expedition whose results screen never got its Collect (app killed / reloaded on the victory screen).
 // Called from the boot (after every module is set up: Board feats need Phase 3 · B's tables). A v2 pending run carries
 // what Collect would have committed (expVictory → expPendingRun): coins, the run summary (lifetime stats, battle log,
@@ -10278,12 +10171,11 @@ function expPendingRun() {                       // expVictory: the clear as Col
   const P = { v: 2, coins, time: G.time, kills: G.kills, ts: Date.now(), sum, rec, real: RL ? +RL.real || 0 : 0 };
   try { return JSON.parse(JSON.stringify(P)); } catch (_) { return { coins, time: G.time, ts: P.ts }; }   // a snapshot: Endless must not change it
 }
-setTimeout(() => {                          // one-time note about the skip migration
+setTimeout(() => {                          // one-time note about the wave-skip refund
   const n = save.skipNotice; if (!n || typeof n !== 'object') return;
   save.skipNotice = null; persist();
-  toast(ico('fastforward', 15) + ' Wave Skip now starts at sector starts. ' + (n.to > 1 ? 'You keep <b>Wave ' + n.to + '</b>.' : '')
-        + (n.refund > 0 ? ' Refunded <b>+' + fmt(n.refund) + '</b> ' + ico('coin', 13) + ' for retired tiers.' : ''), 4200, true);
-  refreshWallet(); renderWaveSelect();
+  if (n.refund > 0) toast(ico('coin', 15) + ' Every run now starts at Wave 1. Your Wave Skip was refunded: <b>+' + commas(n.refund) + '</b> ' + ico('coin', 13), 5200, true);
+  refreshWallet();
 }, 2600);
 
 // ---- HUD: expedition progress ("12 /40", "47 · ENDLESS") + the first-run controls hint
@@ -10334,10 +10226,8 @@ function expRecordClear() {
   X.clears++; sh.clears++;
   if (G.cleanRun) X.cleanClears++;
   const rec = { first: !X.firstClear, best: false, shipBest: false };
-  if (!G.skippedStart) {
-    if (!X.bestTime || G.time < X.bestTime) { X.bestTime = G.time; rec.best = true; }
-    if (!sh.best || G.time < sh.best) { sh.best = G.time; rec.shipBest = true; }
-  }
+  if (!X.bestTime || G.time < X.bestTime) { X.bestTime = G.time; rec.best = true; }
+  if (!sh.best || G.time < sh.best) { sh.best = G.time; rec.shipBest = true; }
   if (rec.first) { X.firstClear = Date.now(); grantCrateKeys(FIRST_CLEAR.keys); rec.fc = p35Grant(FIRST_CLEAR.ge, 'firstclear', FIRST_CLEAR.min); }
   G.victoryRec = rec;
 }
@@ -10402,7 +10292,6 @@ function expShowVictory() {
     return `<span class="v-wpn${w.evolved ? ' evo' : ''}" title="${d.name || w.key}">${ico(d.icon || 'gun', 18)}<i>${w.evolved ? 'EVO' : 'L' + w.level}</i></span>`; }).join(''));
   const shipName = (SHIPS[p4RunShip()] || SHIPS.vanguard).name;
   set('vTags', (G.premiumUsed ? '<span class="tag bl-prem">PREMIUM</span>' : '<span class="tag bl-clean">CLEAN</span>')
-             + (G.skippedStart ? ' <span class="tag bl-skip">SKIP</span>' : '')
              + ' <span class="tag bl-ship">' + shipName + '</span>' + p3TagsHtml());
   p4WkVictory();                                           // Phase 4 · B: a weekly run: its tag, no Endless, the note
   const X = save.exp, rw = [];
@@ -10500,13 +10389,12 @@ function novaPhase1aExports() {
   if (!window.NOVA) return;
   // a frozen victory screen is not simulated (headless bots call NOVA.expeditionContinue / Extract)
   NOVA.step = (dt = 0.016, n = 1) => { for (let i = 0; i < n; i++) { if (G.state === 'victory') break; update(dt); } };
-  NOVA.expedition = { WAVES: EXPEDITION_WAVES, CLEAR_BONUS: EXP_CLEAR_BONUS, FIRST_CLEAR, FIRST_BOSS_KEYS, SKIP_STARTS };
+  NOVA.expedition = { WAVES: EXPEDITION_WAVES, CLEAR_BONUS: EXP_CLEAR_BONUS, FIRST_CLEAR, FIRST_BOSS_KEYS };
   NOVA.expeditionExtract = expExtract;
   NOVA.expeditionContinue = expContinue;
   NOVA.expShowVictory = expShowVictory;
-  NOVA.expSkipMigrate = expSkipMigrate;
+  NOVA.expSkipRefund = expSkipRefund;
   NOVA.expNorm = expNorm;
-  NOVA.skipTierCost = skipTierCost;
   NOVA.xpForLevel = xpForLevel;
   NOVA.earlyRuns = earlyRuns;
 }
@@ -10520,10 +10408,10 @@ function novaPhase1aExports() {
 // renderCards / applyCardEffect → p3StatStep · rerollCoinCost × G.rerollK · rollDamage (Keen Edge) · updateOrbs (Bulwark Core) ·
 // director: difficultyScale / dmgScale × G.lp, restatEnemy, spawnEnemy, spawnWave, enemyTypeFor, eliteChance, rollAffix,
 // announceWave → p3WaveStart, spawnBoss → p3BossEscorts / p3BossStart, initBossPattern, bossAtkDmg, the volatile fuse,
-// spawnBossEvent / bossKeysFor → p3TwinKeys, killEnemy → p3NoteBoss · pickCache / p2SkipCaches / renderCache → p3PodCharges ·
+// spawnBossEvent / bossKeysFor → p3TwinKeys, killEnemy → p3NoteBoss · pickCache / renderCache → p3PodCharges ·
 // hurtPlayer → p3NoteHit · rlStart → p3RlStart · rlFinish → p3RunLogFields (run log v3) · expVictory → p3OnClear ·
 // expShowVictory / expResultsText / expBannerSuffix / expHudTick / expRecordCards / expLogTag · commitRun (battle log r/m/pu) ·
-// renderWaveSelect → renderRungSelect · renderHangar (rule line) · renderStats / powerRating (Keen Edge, meta toggle, grid).
+// renderHangar (rule line) · renderStats / powerRating (Keen Edge, meta toggle, grid).
 // G.lp is frozen at run start: every director number is f(wave) × G.lp, so difficulty stays a pure function of the wave.
 
 // ---- 3.1 ship rules (tuning knobs: chargeCap, statStep, orbHpK, critPerCrit, nonCrit, rerollK, plus SHIPS[k].mods)
@@ -10664,9 +10552,9 @@ function p3PodCharges() { return LPk().podReroll ? CACHE_SRC.P.charges : {}; }  
 
 // ---- run log v3 trackers (7.1): per-sector HP floor, sector-boss fights, surge waves
 const P3_BOSS_HITS = { bullet: 1, charge: 1, beam: 1, blast: 1 };   // pattern attacks; contact does not count
-function p3RlStart(sw) {                          // end of rlStart
+function p3RlStart() {                            // end of rlStart
   if (!RL) return;
-  RL.minHpS = []; RL.minHpS[sectorOf(sw)] = 1; RL.boss = {}; RL.surge = p3IsSurge(sw) ? 1 : 0;
+  RL.minHpS = [1]; RL.boss = {}; RL.surge = 0;
 }
 function p3WaveStart(w) {                          // announceWave
   const p = G.player; if (!RL || !p) return;
@@ -10693,28 +10581,27 @@ function p3NoteHit() {                            // hurtPlayer, right after p.h
 
 // ---- ★ PURE (spec 2.7 + review): the ONE eligibility rule. The menu chip, Run Setup, the Loadout, G.pure (HUD, results, battle
 // log, run log, the ladder star) all read it. Pure = coin upgrades & relics off (the meta toggle) + a clean loadout (isCleanLoadout:
-// ×2 Coins off, no paid boost) + a Wave 1 start + no mutator (mutator runs never advance the ladder, so they cannot earn a star).
+// ×2 Coins off, no paid boost) + no mutator (mutator runs never advance the ladder, so they cannot earn a star).
 // → { on: the toggle asks for a pure run, ok: this run would be pure, why: [what is still needed] }
-function p3PureState(startWave, mutId) {
+function p3PureState(mutId) {
   const on = save.useMeta === false, why = [];
   if (!isCleanLoadout()) why.push('×2 Coins off');
-  if ((startWave | 0) > 1) why.push('Wave 1');
   if (mutId) why.push('no mutator');
   return { on, ok: on && !why.length, why };
 }
-function p3PureNext() { return p3PureState(nextStartWave(), p3MutAvailable(save.mutSel) ? save.mutSel : null); }   // the next run (menu)
+function p3PureNext() { return p3PureState(p3MutAvailable(save.mutSel) ? save.mutSel : null); }   // the next run (menu)
 function p3PureWhy(ps) { return 'PURE needs ' + ps.why.join(' · '); }
 
 // ---- run start (startRun, after the G reset and before newPlayer / p2RunStart)
 function p3MutAvailable(id) { return !!id && typeof isUnlocked === 'function' && !!isUnlocked('mutator', id); }
-function p3RunStart(startWave) {
+function p3RunStart() {
   const wk = G.wk, ship = p4RunShip();             // Phase 4 · B: a weekly run is Threat 0 with the week's ship, mutator and twist
   G.rung = wk ? 0 : P3_FORCE.rung != null ? clamp(P3_FORCE.rung | 0, 0, LADDER.MAX) : p3SelRung(ship);
   G.mut = wk ? wk.mut : P3_FORCE.mut ? P3_FORCE.mut : (p3MutAvailable(save.mutSel) ? save.mutSel : null);
   G.lp = Object.freeze(wk ? p4WeekParams(wk) : ladderParams(G.rung, G.mut));
   if (wk) G.runSeed = wk.seed % 4;                 // the week's finale
   G.metaOn = !!wk || save.useMeta !== false;       // the weekly's coin tracks are lent, whatever the player's toggle says
-  G.pure = !wk && p3PureState(startWave, G.mut).ok;   // the one rule (meta off, clean, W1, no mutator)
+  G.pure = !wk && p3PureState(G.mut).ok;           // the one rule (meta off, clean, no mutator)
   G.rule = p3Rule(ship);
   G.keen = G.rule.critPerCrit ? { cm: G.rule.critPerCrit, non: G.rule.nonCrit } : null;
   G.orbHpK = G.rule.orbHpK || 0;
@@ -10728,7 +10615,7 @@ function p3RunStart(startWave) {
 function p3LadderOpen() { return ((save.exp && save.exp.clears) | 0) > 0; }
 function p3UnlockedRung(ship) { const c = ((save.ladder || {})[ship] || {}).c || []; let r = 0; while (r < LADDER.MAX && c[r] > 0) r++; return r; }
 function p3SelRung(ship) { return Math.min((save.rungSel || {})[ship] | 0, p3UnlockedRung(ship)); }
-// 6: idempotent normalization of A's save fields (runs at boot after expNorm / expSkipMigrate, before B's p3bNorm)
+// 6: idempotent normalization of A's save fields (runs at boot after expNorm / expSkipRefund, before B's p3bNorm)
 function p3Norm() {
   const int = (v) => (typeof v === 'number' && isFinite(v) && v > 0) ? Math.floor(v) : 0;
   const arr = (a) => { const o = []; for (let i = 0; i <= LADDER.MAX; i++) o.push(int(Array.isArray(a) ? a[i] : 0)); return o; };
@@ -10854,7 +10741,7 @@ function cycleRung(dir) { const ship = save.ship || 'vanguard'; p3SetRung(clamp(
 const p3Vis = (id) => { const el = $(id); return !!el && !el.classList.contains('hidden'); };
 function p3Refresh() { renderRungSelect(); if (p3Vis('runSetup')) renderRunSetup(); }
 
-// ---- 5.1 menu row #rungSelect (under #waveSelect; shown once the ladder is open)
+// ---- 5.1 menu row #rungSelect (above PLAY; shown once the ladder is open)
 function renderRungSelect() {
   const wrap = $('rungSelect'); if (!wrap) return;
   const open = p3LadderOpen();
@@ -11046,7 +10933,7 @@ function novaPhase3AExports() {
 // movement (Haste Field) · uniqueFire → p3bVariantFire · updateHazards (white hole, module damage source) · newPlayer /
 // drawMenuHero / renderHangar → p3bShipSprite + paint rows · claimableCount / updateTabBadges / switchGoalTab / renderGoals →
 // Board · renderEvoCodex (x/20, locks) · renderMeta → respec + Charge Rack · renderWeaponCodex → renderSpecialWeapons ·
-// claimQuest / buySkip / ship purchase → p3bLog · runLogJson (unlock export) · finalizeRun (Board toast).
+// claimQuest / ship purchase → p3bLog · runLogJson (unlock export) · finalizeRun (Board toast).
 // Sell breadth, not power: everything bought here costs COINS only and is an option (a slot, a behaviour, a colour).
 
 // ---- 3.1 gating API
@@ -11069,7 +10956,7 @@ function grantUnlock(kind, id, src) {              // true = newly granted; fals
   (save.unlocks[kind] = Array.isArray(save.unlocks[kind]) ? save.unlocks[kind] : []).push(id);
   p3bLog(kind, id, src); persist(); return true;
 }
-function p3bLog(kind, id, src) {                   // every unlock, including ships / ultimates / skip tiers bought or earned elsewhere
+function p3bLog(kind, id, src) {                   // every unlock, including ships / abilities bought or earned elsewhere
   if (!Array.isArray(save.unlockLog)) save.unlockLog = [];
   save.unlockLog.push([Math.round(+save.playSec || 0), kind, id, src || '']);
   if (save.unlockLog.length > 400) save.unlockLog.splice(0, save.unlockLog.length - 400);
@@ -11094,8 +10981,8 @@ Object.assign(MODULES.twincore, {
 
 // ---- 3.4 trade-off cards (STAT_UPS-shaped, gated: they join the pool once unlocked on the Board)
 const P3_CARDS = [
-  { key:'overdrive', icon:'fire',  title:'Overdrive',    desc:'+20% fire rate; max HP ×0.90',        apply:p=>{ p.fireRateMult += 0.20; mulHp(p, 0.90); },      max:4, weight:2, tags:['TEMPO','RISK'], gated:true },
-  { key:'heavy',     icon:'sword', title:'Heavy Rounds', desc:'+30% damage; move speed ×0.90',       apply:p=>{ p.damageMult += 0.30; p.moveSpeed *= 0.90; },  max:3, weight:2, tags:['POWER','RISK'], gated:true },
+  { key:'overdrive', icon:'fire',  title:'Overdrive',    desc:'+20% fire rate; max HP ×0.90', k:'fire', txt:p=>`+${kPct(0.20*gk(p,'fire'))} fire rate; max HP ×0.90`, apply:p=>{ p.fireRateMult += 0.20*gk(p,'fire'); mulHp(p, 0.90); },      max:4, weight:2, tags:['TEMPO','RISK'], gated:true },
+  { key:'heavy',     icon:'sword', title:'Heavy Rounds', desc:'+30% damage; move speed ×0.90', k:'dmg', txt:p=>`+${kPct(0.30*gk(p,'dmg'))} damage; move speed ×0.90`, apply:p=>{ p.damageMult += 0.30*gk(p,'dmg'); p.moveSpeed *= 0.90; },  max:3, weight:2, tags:['POWER','RISK'], gated:true },
   { key:'salvager',  icon:'coins', title:'Salvager',     desc:'Coins ×1.15 this run; damage ×0.94',  apply:p=>{ p.coinMult *= 1.15; p.damageMult *= 0.94; },  max:4, weight:2, tags:['LOOT','RISK'],  gated:true },
 ];
 for (const d of P3_CARDS) if (!STAT_UPS.some(s => s.key === d.key)) STAT_UPS.push(d);
@@ -11255,7 +11142,7 @@ function p3bVariantFire(w, def, p) {               // uniqueFire hook: true = th
     }
     case 'annihilate': {
       const on = [];
-      for (const e of G.enemies) { if (e.dead) continue; const ex = e.x - G.camX, ey = e.y - G.camY; if (ex > -60 && ex < W + 60 && ey > -60 && ey < H + 60) on.push(e); }
+      for (const e of G.enemies) if (!e.dead && inView(e, 60)) on.push(e);
       on.sort((a, b) => b.hp - a.hp);
       const dmg = (90 + lvl * 45) * dm * 3;
       for (const e of on.slice(0, 12)) {
@@ -11335,7 +11222,7 @@ function p3bRespecTap() {
 // ---- 3.2 / 3.3 the Board: 22 feats in 4 tiers, each rewarding CONTENT. Tier t opens after 3 feats of tier t-1 are done.
 const BOARD_TIERS = [ { t:1, name:'Recruit', need:0 }, { t:2, name:'Pilot', need:3 }, { t:3, name:'Veteran', need:3 }, { t:4, name:'Ace', need:3 } ];
 const p3bEvo = (r) => r && r.evo != null ? r.evo | 0 : ((r && r.wpn) || []).filter(x => /E$/.test(String(x))).length;
-const p3bW1 = (r) => (r.sw | 0) === 1;
+const p3bW1 = (r) => (r.sw | 0) === 1;             // always true since 2.5; a run stored by an older build can hold a skipped start
 const p3bBossClean = (r, w, k) => { const b = r.boss && r.boss[w]; return !!b && b.k === k && (b.kill | 0) === 1 && (b.hit | 0) === 0; };
 const p3bShipClears = (s, k) => (((s.exp && s.exp.ship) || {})[k] || {}).clears | 0;
 // FEATS[i] = { id, t, icon, name, cond (display text), test(rec, life) → bool, hist(save, log) → bool (grandfathering), reward:{ kind, id } }
@@ -11350,19 +11237,19 @@ const FEATS = [
     test:(r) => ((r.ch || {}).b | 0) >= 3,                                 hist:(s, log) => log.some(x => x && ((x.ch || {}).b | 0) >= 3), reward:{ kind:'module', id:'scrapper' } },
   { id:'t1_caches',    t:1, icon:'chest',     name:'Treasure Hunter',   cond:'Open 4 caches in one run (Salvage counts)',
     test:(r) => (r.cache || []).length >= 4,                               hist:(s, log) => log.some(x => x && (x.cache || []).length >= 4), reward:{ kind:'mutator', id:'wilddraft' } },
-  { id:'t1_steady',    t:1, icon:'shield',    name:'Steady Hands',      cond:'Clear sector 1 from W1 without dropping below 50% HP',
+  { id:'t1_steady',    t:1, icon:'shield',    name:'Steady Hands',      cond:'Clear sector 1 without dropping below 50% HP',
     test:(r) => p3bW1(r) && (r.bosses | 0) >= 1 && r.minHpS != null && r.minHpS[0] != null && r.minHpS[0] >= 0.5, hist:null, reward:{ kind:'paint', id:'vanguard.board' } },
-  { id:'t2_deep',      t:2, icon:'rocket',    name:'Deep Space',        cond:'Reach wave 30 from W1',
+  { id:'t2_deep',      t:2, icon:'rocket',    name:'Deep Space',        cond:'Reach wave 30',
     test:(r) => p3bW1(r) && (r.ew | 0) >= 30,                              hist:(s) => ((s.lifeStats || {}).bestWave | 0) >= 30,     reward:{ kind:'module', id:'adrenal' } },
   { id:'t2_evolve',    t:2, icon:'starburst', name:'Evolution',         cond:'Evolve a weapon',
     test:(r) => p3bEvo(r) >= 1,                                            hist:(s) => ((s.mastery || {}).evolved || []).length >= 1, reward:{ kind:'module', id:'resonance' } },
   { id:'t2_warden',    t:2, icon:'nova',      name:'Eye of the Storm',  cond:'Defeat the Ion Warden (w20) without taking a hit from its radial volley',
     test:(r) => p3bBossClean(r, '20', 'radial'),                           hist:null,                                                 reward:{ kind:'module', id:'leech' } },
-  { id:'t2_lean',      t:2, icon:'target',    name:'Lean Machine',      cond:'Reach wave 21 from W1 and end the run with 3 weapons or fewer',
+  { id:'t2_lean',      t:2, icon:'target',    name:'Lean Machine',      cond:'Reach wave 21 and end the run with 3 weapons or fewer',
     test:(r) => p3bW1(r) && (r.ew | 0) >= 21 && (r.wpn || []).length <= 3, hist:null,                                                 reward:{ kind:'card', id:'heavy' } },
   { id:'t2_clean',     t:2, icon:'medal',     name:'By the Book',       cond:'Reach wave 20 in a clean run',
     test:(r) => !!r.clean && (r.ew | 0) >= 20,                             hist:(s) => ((s.quests || {}).purist | 0) >= 4,           reward:{ kind:'mutator', id:'biggame' } },
-  { id:'t2_reaper',    t:2, icon:'sword',     name:'Glass Act',         cond:'Reach wave 20 from W1 in the Reaper',
+  { id:'t2_reaper',    t:2, icon:'sword',     name:'Glass Act',         cond:'Reach wave 20 in the Reaper',
     test:(r) => r.ship === 'reaper' && p3bW1(r) && (r.ew | 0) >= 20,
     hist:(s) => (s.battleLog || []).some(b => b && b.ship === 'reaper' && (b.wave | 0) >= 20) || p3bShipClears(s, 'reaper') >= 1, reward:{ kind:'paint', id:'reaper.board' } },
   { id:'t3_clear',     t:3, icon:'trophy',    name:'Expedition Complete', cond:'Clear the expedition',
@@ -11704,7 +11591,7 @@ function p3bTables() {                              // serialisable game data fo
     QUESTS: QUEST_FIELDS.map(f => ({ id: f.id, stat: f.stat, agg: f.agg, unlockAt: f.unlockAt, weapon: f.weapon || null, steps: f.steps.map(s => ({ target: s.target, reward: s.reward })) })),
     FEATS: FEATS.map(f => ({ id: f.id, t: f.t, name: f.name, reward: f.reward })), BOARD_TIERS,
     RACK_PRICES, VARIANT_PRICE, PAINT_PRICE, VARIANTS: Object.keys(P3_VARIANTS), PAINTS: Object.keys(P3_PAINTS).filter(id => !/\.base$/.test(id)),
-    SKIP: SKIP_STARTS.map(w => ({ w, cost: skipTierCost(w) })), LOGIN_REWARDS, KEY_SOURCES, FIRST_CLEAR,
+    LOGIN_REWARDS, KEY_SOURCES, FIRST_CLEAR,
     LADDER: { MAX: LADDER.MAX, coinStep: LADDER.coinStep, paintRungs: LADDER.paintRungs, keyFirstClear: LADDER.keyFirstClear },
     STARTER: P3_STARTER, P2_MODULE_KEYS, MODULE_KEYS: MODULE_KEYS.slice(), GREED_K: 0.06,
   };
@@ -11948,7 +11835,7 @@ function p35CoinTap(id, price, buy, redraw) {      // every 2.2 coin purchase (s
 }
 
 // ---- 5: ship-bound weapons. Owning a ship adds its weapons to the level-up pool of every ship, account-wide;
-// a weapon outside the pool is never dealt (cardPool A1 → new-weapon cards, the early-weapon guarantee and the wave skip).
+// a weapon outside the pool is never dealt (cardPool A1 → new-weapon cards and the early-weapon guarantee).
 const P35_SHIP_WEAPONS = { vanguard: ['blaster', 'nova', 'shield'], reaper: ['spread'], bastion: ['orbit'],
                            specter: ['missile'], sovereign: ['laser'] };   // Phase 4.4 adds corsair: ['harpoon', 'mines']
 function p35OwnPool(k) {                           // the account's pool: grandfathered (p35.pool) or brought by an owned ship
@@ -12535,20 +12422,6 @@ function p35bTag(c, tag) {                         // the slot a card takes: a n
   return tag;
 }
 
-// ---- release fix (review F06, 2026-12-20): the wave-skip head start (applyWaveSkip) leaves at least half the passive slots to the
-// player. Its pick from each dealt hand: a new weapon, a weapon level, Overcharge, a stack on a passive already held, a late card, and
-// a new passive only while fewer than floor(pCap / 2) are held. A hand with none of these is dealt again from the whole pool in
-// the same order (weighted); with nothing left the pick is null and applyWaveSkip banks the remaining levels as XP (real picks).
-function p35bSkipPick(p, cards) {
-  const half = Math.floor((p.pCap || 99) / 2), held = (c) => c.kind === 'stat' && (p.statLvl[c.key] | 0) > 0;
-  const order = [(c) => c.kind === 'wnew', (c) => c.kind === 'wlvl', (c) => c.kind === 'overcharge', held, p35bIsLate,
-                 (c) => c.kind === 'stat' && !held(c) && p35bPassCount(p) < half];
-  for (const f of order) { const c = (cards || []).find(f); if (c) return c; }
-  const pool = cardPool(p).concat(p35bLateAll(p));   // the re-deal
-  for (const f of order) { const opts = pool.filter(f); if (opts.length) return weightedTake(opts); }
-  return null;
-}
-
 // ---- 7.4 late cards: dealt when the regular pool can't fill the hand (rollCards B2), before the fillers; from wave 31 an
 // Ability Tune card can also come in a regular hand (p35bTuneDeal, below).
 // Overflow: a held passive at its stack cap, again at P35B_OF_K of its value, up to ceil(max / 2) extra stacks (p.p35of).
@@ -12560,13 +12433,13 @@ const P35B_OF = {                                  // the full card's increment:
   dmg:     { v: 0.18 }, fire: { v: 0.14 }, speed: { m: 1.12 }, hp: { v: 30 }, regen: { v: 0.8 },   // Precision, amplifiers, trade-off cards
   range:   { v: 0.20 }, knock: { v: 0.3 }, magnet: { m: 1.45 }, xp: { v: 0.20 }, haste2: { v: 0.08, m: 1.08 }, critdmg: { v: 0.35 },
 };
-function p35bOfVal(key) {                          // { v, m } of one Overflow stack
-  const O = P35B_OF[key] || {}, K = P35B_OF_K;
-  return { v: (O.v || 0) * K, m: O.m ? 1 + (O.m - 1) * K : 1 };
+function p35bOfVal(key, p) {                       // { v, m } of one Overflow stack (release 2.5: v × the ship's factor, like the card itself)
+  const O = P35B_OF[key] || {}, K = P35B_OF_K, s = STAT_UPS.find(x => x.key === key);
+  return { v: (O.v || 0) * K * (s && s.k ? gk(p, s.k) : 1), m: O.m ? 1 + (O.m - 1) * K : 1 };
 }
 function p35bNum(x) { return String(Math.round(x * 100) / 100); }   // release fix (review F08): 2 decimals when needed (Knockback +0.15, was +0.2)
-function p35bOfDesc(key) {                         // the card's text at Overflow value
-  const o = p35bOfVal(key), pc = (x) => p35bNum(x * 100) + '%';
+function p35bOfDesc(key, p) {                      // the card's text at Overflow value
+  const o = p35bOfVal(key, p), pc = (x) => p35bNum(x * 100) + '%';
   switch (key) {
     case 'dmg':     return '+' + pc(o.v) + ' damage';
     case 'fire':    return '+' + pc(o.v) + ' fire rate';
@@ -12583,7 +12456,7 @@ function p35bOfDesc(key) {                         // the card's text at Overflo
   return '';
 }
 function p35bOfApply(p, key) {                     // one Overflow stack (the card's own apply at P35B_OF_K)
-  const o = p35bOfVal(key);
+  const o = p35bOfVal(key, p);
   switch (key) {
     case 'dmg':     p.damageMult += o.v; break;
     case 'fire':    p.fireRateMult += o.v; break;
@@ -12613,7 +12486,7 @@ function p35bLateFor(p, kind, key) {               // the late card (kind, key) 
     const s = STAT_UPS.find(x => x.key === key); if (!s || !P35B_OF[key]) return null;
     const n = ((p.p35of || {})[key]) | 0, cap = Math.ceil(s.max / 2);
     if ((p.statLvl[key] | 0) < s.max || n >= cap) return null;
-    return { kind, key, weight: P35B_LATE_W, icon: s.icon, title: 'Overflow · ' + s.title, desc: p35bOfDesc(key) + ' (half value, past the cap)',
+    return { kind, key, weight: P35B_LATE_W, icon: s.icon, title: 'Overflow · ' + s.title, desc: p35bOfDesc(key, p) + ' (half value, past the cap)', chipK: statChip(s, p),
              tag: 'OVERFLOW ' + (n + 1) + '/' + cap };
   }
   if (kind === 'abtune') {
@@ -13800,7 +13673,7 @@ const P4_AN_TXT = {                                // exact texts (4.2.1); the p
 };
 const P4_EVENTS = {                                // 4.2.2: the allowlist, event → its fields
   app_open: ['gv', 'ships', 'clears', 'days'],
-  run_start: ['ship', 'rung', 'mut', 'sw', 'wk', 'meta', 'clean', 'pure', 'speed'],
+  run_start: ['ship', 'rung', 'mut', 'wk', 'meta', 'clean', 'pure', 'speed'],
   run_end: ['ship', 'wk', 'out', 'ew', 'dur', 'kills', 'coins', 'lvl', 'rung', 'mut'],
   card_pick: ['lvl', 'kind', 'id', 'offer'],
   cache_pick: ['src', 'kind', 'id', 'wave'],
@@ -13884,12 +13757,12 @@ function p4AnFlush() {                             // the queue → the sink: at
 }
 
 // 4.2.2 the run's events: run_start from startRun, the rest from the run-log record at the run's end
-function p4OnRunStart(sw) {                        // startRun's last line
+function p4OnRunStart() {                          // startRun's last line
   p4AdReset();
   if (P4_ASK_ON) p4AskDone(null);                  // the prompt is never up during a run
   P4_AN.perf = null;
   if (G.wk) p4Track('weekly_start', { wk: G.wk.id, gen: G.wk.gen, ship: G.wk.ship });   // Phase 4 · B
-  p4Track('run_start', { ship: p4RunShip(), rung: G.rung | 0, mut: G.mut || 'none', sw, wk: G.p4Lend ? 1 : 0,
+  p4Track('run_start', { ship: p4RunShip(), rung: G.rung | 0, mut: G.mut || 'none', wk: G.p4Lend ? 1 : 0,
     meta: G.metaOn === false ? 0 : 1, clean: G.cleanRun ? 1 : 0, pure: G.pure ? 1 : 0, speed: Math.round(curSpeed() * 100) / 100 });
 }
 const P4_AN_CH = { b: 'banish', l: 'lock', s: 'skip', rc: 'reroll', rcoin: 'coin_reroll' };   // rec.ch → charge_use kinds
@@ -14019,7 +13892,7 @@ function novaPhase4Exports() {                     // NOVA.p4 (4.1.11, 6); __fai
 // what the run is flown with: baseStats, relicsActive, coinDoublerActive, newPlayer, p3RunStart, p3ChargeStart, p3bRunStart (variants),
 //   p35InPool, p35ApplyPlayer, p35bCaps · what is offered: cardPool → p4CardOk, rollCache → p4ModOk, p2DealHand / p2Banish → p4Deal,
 //   openCache → p4DealCache · no revive (adRevivesLeft), no Endless (expContinue)
-// what it never touches: records and skip tiers (commitSummary, finalizeRun, expBankPending, recordWaveXp), daily targets (dailyTargets),
+// what it never touches: records (commitSummary, finalizeRun, expBankPending), daily targets (dailyTargets),
 //   mastery (commitSummary, applyCardEffect), expedition and ladder records (expVictory), Board feats (p3bOnRunLogged), the reference
 //   income (p35OnRunLogged). It is a real run otherwise: coins, Crate Keys, lifetime totals, quests and dailies count.
 
@@ -14558,17 +14431,15 @@ $('adReviveBtn').onclick = () => {
   playRewardedAd(() => { G.adRevived = true; doRevive(true); toast(ico('ad',15)+' Free revive!', 1500); });
 };
 $('goalsBtn').onclick   = () => { renderGoals(); show('goals'); };
-$('metaBtn').onclick    = () => { expClearUpgradeDot(); renderMeta(); renderSkip(); renderWeaponCodex(); renderEvoCodex(); refreshWallet(); show('metashop'); };
+$('metaBtn').onclick    = () => { expClearUpgradeDot(); renderMeta(); renderWeaponCodex(); renderEvoCodex(); refreshWallet(); show('metashop'); };
 $('relicToggle') && ($('relicToggle').onchange = (e) => { save.useRelics = e.target.checked; persist(); if (G.state === 'menu') renderStats(); });
 $('coinDoublerToggle') && ($('coinDoublerToggle').onchange = (e) => { save.useCoinDoubler = e.target.checked; persist(); if (G.state === 'menu') { renderStats(); p3Refresh(); } });   // ×2 Coins decides ★ PURE too
-$('waveUp')   && ($('waveUp').onclick   = () => cycleStartWave(1));
-$('waveDown') && ($('waveDown').onclick = () => cycleStartWave(-1));
-$('skipToggle') && ($('skipToggle').onchange = e => { save.skipOn = e.target.checked; persist(); renderWaveSelect(); });
 $('premiumBtn').onclick = () => { renderP2W(); renderCrate(); renderIAP(); refreshWallet(); show('premiumshop'); };
 $('premiumBtn').addEventListener('click', () => { if (typeof p4Track === 'function') p4Track('store_view', { from: 'menu' }); });   // Phase 4 · A: 4.2.2 (Part A3)
 $('pauseBtn').onclick   = () => pauseGame();
 $('speedBtn') && ($('speedBtn').onclick = () => cycleGameSpeed());
-updateSpeedBtn();
+$('viewBtn') && ($('viewBtn').onclick = () => toggleView());
+updateSpeedBtn(); updateViewBtn();
 $('resumeBtn').onclick  = () => resumeGame();
 $('pauseStatsBtn').onclick = () => { renderStats('live'); show('stats'); };
 $('pauseGoalsBtn').onclick = () => { renderGoals(); show('goals'); };
@@ -14608,6 +14479,7 @@ function closeTopSheet() {                        // → 'closed' | 'blocked' (t
   b.click(); return 'closed';
 }
 window.addEventListener('keydown', e => {
+  if ((e.key === 'z' || e.key === 'Z') && G.state === 'play' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) { toggleView(); return; }   // Wide / Normal view
   if (e.key !== 'Escape') return;
   if (closeTopSheet() === 'closed') return;
   if (G.state==='play') pauseGame(); else if (G.state==='pause') resumeGame();
@@ -14634,7 +14506,7 @@ expBankPending();                                // 1.1 + Phase 3: a clear whose
 refreshWallet();
 updateBadges();
 updateShipTag();
-renderWaveSelect();
+renderRungSelect();
 expMenuRefresh();
 show('menu');
 // fade out the boot splash once the first frames are up
@@ -14659,10 +14531,9 @@ window.NOVA = {
   difficultyScale, dmgScale, enemyTypeFor, spawnEnemy, killEnemy, E_DEF,
   hpMult, dmgMult, speedMult, threatRate, aliveCap, eliteChance, rollAffix, sectorOf, waveInSector, sectorName,
   isUltraWave, isBreather, waveDuration, coinValue, xpValue, lootMult, THREAT, AFFIXES, ENEMY_INTRO, TUNE, BOSS_HP_K, ULTRA_HP_K, bossHpK,
-  waveIntensity, spawnRange, relocateStragglers, restatEnemy, clearForBoss, recordWaveXp, skipXpBank, naturalWaveXp, natLevelAt,
+  waveIntensity, spawnRange, relocateStragglers, restatEnemy, clearForBoss,
   announceWave, toast, hurtPlayer, updateHazards,
-  updateWaves, advanceWave, applyWaveSkip, isBossWave, allowedStartWaves,
-  renderSkip, buySkip, renderWaveSelect, cycleStartWave, WAVE_TIME, BOSS_EVERY,
+  updateWaves, advanceWave, isBossWave, WAVE_TIME, BOSS_EVERY,
   spawnBossEvent, ultraComboFor, ULTRA_BOSSES, ULTRA_COMBOS,
   projCount, baseProj, applyCard,
   QUEST_FIELDS, CHAL_POOL, WEAPONS, SHIPS, LOGIN_REWARDS,
@@ -14683,6 +14554,7 @@ novaPhase4BExports();                            // Phase 4 · B: NOVA.p4.weekly
 // store-pivot debug/test handles (Phase 0 B) — separate from the NOVA literal on purpose
 Object.assign(window.NOVA, {
   migrateSave, SAVE_KEY, SAVE_KEY_V1, SAVE_BACKUP_KEY, SPEEDS, gameSpeedMult, curSpeedIdx, cycleGameSpeed, speedTopOwned, COIN_YIELD,
+  toggleView, zoomFor, zoomNormal, zoomWide, viewK, firingRange, inView, shipGrow,   // release 2.5
   PASS_DEFS, doPull, crateOdds, grantCrateKeys, KEY_SOURCES, renderCrate,
   adRevivesLeft, REVIVE_CAP, isCleanLoadout, paidCombatBoostsActive, showStoreNotice, renderP2W, renderIAP,
 });

@@ -50,7 +50,7 @@ node tools/bot/bot.js --profile mid --seed 3 --maxWave 30
 
 Options: `--root DIR`, `--dt 0.0166667` (sim step, default 1/60 s = a 60 Hz phone; the Phase 2 measurement standard. Phase 0 / 1a
 tables used 1/180 s, which overstated frame-dependent damage before the pierce fix), `--maxWave 50`, `--maxGameTime 1500`,
-`--start 1` (wave-skip start), `--skipAvgXp N` (lifetime average XP per wave fed to the skip head start),
+`--wide` (flies the run in the Wide view of 2.5; the bot itself sees the same in both),
 `--ship vanguard`, `--policy 4` (the tuned bot; 2 is the older fight-first policy), `--vp phone|desktop`,
 `--out FILE`, `--shots 10,20 --shotDir DIR` (screenshots at those waves), `--tune '{"capMax":150}'`
 (overrides the game's `TUNE` table through `window.NOVA_TUNE`), `--onVictory extract|continue` (what the bot

@@ -29,6 +29,8 @@ const only = args.only ? String(args.only).split(',').map(n => n === 'empty' ? '
 const SHIPS = ['vanguard', 'reaper', 'bastion', 'specter', 'sovereign'];
 const KEY = 'nova_survivor_save_v2', KEY_V1 = 'nova_survivor_save_v1';
 const z11 = () => [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+// Release 2.5: the wave skip is gone; each start a save had bought is paid back once (11: 255, 21: 736, 31: 2,129 coins)
+const BACK = { p2mid: 3120, p1a: 991, veteran: 3120 };
 const META15 = { might: 15, vitality: 15, swift: 15, greed: 15, magnet: 15, haste: 15 };
 
 // ---- fixtures (plain objects, as older builds stored them)
@@ -118,8 +120,9 @@ function checkA(fx, s, info, fail) {
     if ((s.rungSel || {})[k] !== 0) fail('rungSel.' + k + ' ' + (s.rungSel || {})[k]);
   }
   if (s.mutSel !== null) fail('mutSel ' + s.mutSel);
+  if (s.skipV !== 3 || ['skipMax', 'startWave', 'skipOn'].some(k => k in s)) fail('the wave skip is still in the save: ' + JSON.stringify([s.skipV, s.skipMax, s.startWave, s.skipOn]));
   if (src && fx.name !== 'v1') {   // nothing earned changes
-    for (const k of ['crateKeys', 'ships', 'unlockedWeapons', 'maxWave', 'skipMax', 'pity'])   // coins: exact in checkP35 (gems are converted)
+    for (const k of ['crateKeys', 'ships', 'unlockedWeapons', 'maxWave', 'pity'])   // coins: exact in checkP35 (gems are converted)
       if (src[k] !== undefined && !eq(s[k], src[k])) fail(k + ' changed: ' + JSON.stringify(src[k]) + ' -> ' + JSON.stringify(s[k]));
     for (const k of ['meta', 'relics', 'quests', 'questProg', 'lifeStats'])
       if (src[k]) for (const f in src[k]) if (!eq(s[k][f], src[k][f])) fail(k + '.' + f + ' changed');
@@ -189,16 +192,16 @@ const B_CHECKS = [
 const R = 120, BK_KEY = 'nova_survivor_save_pre35_backup', AB0 = [null, null, null];
 const EXP35 = {   // coins after boot 1; pool size; hp w/p/a; equipped abilities; ref seed (lifeStats.coins / runs, clamped 400-25,000)
   fresh:     { coins: 0, pool: 0, hp: [0, 0, 0], eq: AB0, ref: 400, notice: null },
-  p2mid:     { coins: 23456 + 140 * R, pool: 7, hp: [2, 2, 1], eq: ['tempest', 'meteor', null], ref: 3417,
+  p2mid:     { coins: 23456 + 140 * R + BACK.p2mid, pool: 7, hp: [2, 2, 1], eq: ['tempest', 'meteor', null], ref: 3417,
                notice: { gems: 140, ships: {}, credit: 16800, earlier: 0, earlierLines: [], kept: ['ff1', 'x2'] } },
-  p1a:       { coins: 5400 + 60 * R, pool: 7, hp: [2, 2, 0], eq: ['tempest', null, null], ref: 2000,
+  p1a:       { coins: 5400 + 60 * R + BACK.p1a, pool: 7, hp: [2, 2, 0], eq: ['tempest', null, null], ref: 2000,
                notice: { gems: 60, ships: {}, credit: 7200, earlier: 0, earlierLines: [], kept: [] } },
   v1:        { coins: 900 + 810 * R, pool: 7, hp: [2, 2, 0], eq: AB0, ref: 400,
                notice: { gems: 810, ships: {}, credit: 97200, earlier: 760, kept: ['ff1'],   // review F04: the refunded items by name
                          earlierLines: ['Mega Damage +50% ×2', 'VIP Pass', 'Guardian Angel', 'Game Speed ×2', 'Game Speed ×3'] } },
   sovereign: { coins: 3000 + 333 * R + 1500 * R, pool: 7, hp: [2, 2, 0], eq: AB0, ref: 1000,
                notice: { gems: 333, ships: { sovereign: 1500 }, credit: 219960, earlier: 0, earlierLines: [], kept: [] } },
-  veteran:   { coins: 250000 + 900 * R + 800 * R + 1500 * R, pool: 7, hp: [2, 2, 1], eq: ['tempest', 'chrono', null], ref: 7500,
+  veteran:   { coins: 250000 + 900 * R + 800 * R + 1500 * R + BACK.veteran, pool: 7, hp: [2, 2, 1], eq: ['tempest', 'chrono', null], ref: 7500,
                notice: { gems: 900, ships: { specter: 800, sovereign: 1500 }, credit: 384000, earlier: 0, earlierLines: [], kept: [] } },
   sup:       { coins: 1000 + 150 * R, pool: 7, hp: [2, 2, 0], eq: AB0, ref: 833, starlight: 5,
                notice: { gems: 150, ships: {}, credit: 18000, earlier: 0, earlierLines: [], kept: ['adfree', 'sup'] } },
@@ -248,7 +251,8 @@ function checkP35(fx, s, info, fail) {
   else if (!N) fail('notice data missing');
   else {
     for (const k of ['gems', 'ships', 'credit', 'earlier', 'earlierLines', 'kept']) if (!eq(N[k], X.notice[k])) fail('notice.' + k + ' ' + JSON.stringify(N[k]) + ' want ' + JSON.stringify(X.notice[k]));
-    if (N.credit !== s.coins - (b ? b.coins : 0)) fail('notice total ' + N.credit + ' != coins gained ' + (s.coins - (b ? b.coins : 0)));
+    const got = s.coins - (b ? b.coins : 0) - (BACK[fx.name] || 0);
+    if (N.credit !== got) fail('notice total ' + N.credit + ' != coins gained ' + got);
   }
   if (s.storeNotice) fail('the v1 store notice was not merged');
   const star = SHIPS.filter(k => ((s.unlocks || {}).paint || []).includes(k + '.sup'));
@@ -256,7 +260,7 @@ function checkP35(fx, s, info, fail) {
   if (X.starlight && SHIPS.some(k => !(s.unlockLog || []).some(e => e[1] === 'paint' && e[2] === k + '.sup' && e[3] === 'supporter'))) fail('Starlight grants not logged');
   if (!I.check || !I.check.ok) fail('NOVA.p35.check: ' + (I.check ? I.check.problems.join('; ') : 'missing'));
   if (I.dry) {                                     // NOVA.p35.migrate: a dry run on the plain fixture, storage untouched
-    if (I.dry.coins !== X.coins || I.dry.total !== (X.notice ? X.notice.credit : 0) || I.dry.p35v !== 1) fail('dry run ' + JSON.stringify(I.dry));
+    if (I.dry.coins !== X.coins - (BACK[fx.name] || 0) || I.dry.total !== (X.notice ? X.notice.credit : 0) || I.dry.p35v !== 1) fail('dry run ' + JSON.stringify(I.dry));
     if (!I.dry.untouched) fail('dry run wrote to storage');
   }
 }
@@ -467,14 +471,14 @@ async function failInjection(browser) {
   const C = await bootStore(browser, B.dump, { evaluate: SN, arg: BK_KEY });
   const a = A.result, b = B.result, c = C.result;
   const want = (ok, m) => { if (!ok) fails.push(m); };
-  want(a.s.p35v === undefined && !('p35' in a.s) && a.s.gems === 140 && a.s.coins === 23456, 'boot 1 (failed) changed the save: ' + JSON.stringify({ p35v: a.s.p35v, p35: 'p35' in a.s, gems: a.s.gems, coins: a.s.coins }));
-  want(a.live.p35v === undefined && a.live.gems === 140 && a.live.coins === 23456, 'boot 1 (failed) changed the live save ' + JSON.stringify(a.live));
+  want(a.s.p35v === undefined && !('p35' in a.s) && a.s.gems === 140 && a.s.coins === 23456 + BACK.p2mid, 'boot 1 (failed) changed the save: ' + JSON.stringify({ p35v: a.s.p35v, p35: 'p35' in a.s, gems: a.s.gems, coins: a.s.coins }));
+  want(a.live.p35v === undefined && a.live.gems === 140 && a.live.coins === 23456 + BACK.p2mid, 'boot 1 (failed) changed the live save ' + JSON.stringify(a.live));
   want(a.bk === raw, 'boot 1 backup ' + (a.bk == null ? 'missing' : 'differs'));
-  want(b.s.p35v === 1 && !('gems' in b.s) && b.s.coins === 23456 + 140 * R && b.ok, 'boot 2 did not credit exactly once: ' + JSON.stringify({ p35v: b.s.p35v, gems: b.s.gems, coins: b.s.coins, ok: b.ok }));
+  want(b.s.p35v === 1 && !('gems' in b.s) && b.s.coins === 23456 + BACK.p2mid + 140 * R && b.ok, 'boot 2 did not credit exactly once: ' + JSON.stringify({ p35v: b.s.p35v, gems: b.s.gems, coins: b.s.coins, ok: b.ok }));
   want(b.bk === raw, 'boot 2 overwrote the backup');
   want(c.s.coins === b.s.coins && c.s.p35v === 1, 'boot 3 changed coins ' + c.s.coins);
   for (const e of A.errors.concat(B.errors, C.errors)) fails.push(e);
-  console.log(`${fails.length ? 'FAIL' : 'PASS'} failure injection (credits: untouched, then +${(b.s.coins - 23456).toLocaleString('en-US')} once)${fails.length ? '\n  ' + fails.join('\n  ') : ''}`);
+  console.log(`${fails.length ? 'FAIL' : 'PASS'} failure injection (credits: untouched, then +${(b.s.coins - 23456 - BACK.p2mid).toLocaleString('en-US')} once)${fails.length ? '\n  ' + fails.join('\n  ') : ''}`);
   return fails.length ? 1 : 0;
 }
 // downgrade (13.1): a migrated save that 2.1 wrote back (its DEFAULT_SAVE adds gems: 25 and adGems) gains 25 × R coins,
@@ -539,9 +543,9 @@ async function rollback(browser) {
 async function shapes(browser) {
   const fails = [], want = (ok, m) => { if (!ok) fails.push(m); };
   const SH = [
-    { name: 'string coins', fx: Object.assign({}, p2mid, { coins: '23456' }), coins: 23456 + 140 * R },
-    { name: 'string gems and runs', fx: Object.assign({}, p1a, { gems: '60', lifeStats: Object.assign({}, p1a.lifeStats, { runs: '35' }) }), coins: 5400 + 60 * R, hp: [2, 2, 0], pool: 7 },
-    { name: 'huge gems', fx: Object.assign({}, p1a, { gems: 2e306 }), coins: 5400 + Math.floor(1e12 / R) * R },   // whole gems up to 1e12 coins
+    { name: 'string coins', fx: Object.assign({}, p2mid, { coins: '23456' }), coins: 23456 + 140 * R + BACK.p2mid },
+    { name: 'string gems and runs', fx: Object.assign({}, p1a, { gems: '60', lifeStats: Object.assign({}, p1a.lifeStats, { runs: '35' }) }), coins: 5400 + 60 * R + BACK.p1a, hp: [2, 2, 0], pool: 7 },
+    { name: 'huge gems', fx: Object.assign({}, p1a, { gems: 2e306 }), coins: 5400 + Math.floor(1e12 / R) * R + BACK.p1a },   // whole gems up to 1e12 coins
   ];
   const EV = () => { const s = JSON.parse(localStorage.getItem('nova_survivor_save_v2'));
     return { coins: s.coins, live: NOVA.save.coins, gems: 'gems' in s, hp: s.p35 && s.p35.hp, pool: s.p35 && (s.p35.pool || []).length, ok: NOVA.p35.check().ok }; };
@@ -556,6 +560,26 @@ async function shapes(browser) {
     for (const e of one.errors.concat(two.errors)) fails.push(c.name + ': ' + e);
   }
   console.log(`${fails.length ? 'FAIL' : 'PASS'} shapes (string coins / gems / runs counted and grandfathered, credit clamped to 1e12)${fails.length ? '\n  ' + fails.join('\n  ') : ''}`);
+  return fails.length ? 1 : 0;
+}
+
+// the wave-skip refund (release 2.5): every start that was bought is paid back once, the fields leave the save, one toast says so
+async function skipBack(browser) {
+  const fails = [], b0 = { saveVer: 2, coins: 100, ships: ['vanguard'], ship: 'vanguard', muted: 1, p3v: 1, p3bv: 1, p35v: 1, p4v: 1, lifeStats: { kills: 900, coins: 900, bosses: 1, runs: 3, bestWave: 33, xpWS: [4, 5], xpWN: [1, 1] } };
+  const CASES = [   // [what the save holds, coins paid back]
+    [{ skipV: 2, skipMax: 31, startWave: 21, skipOn: true }, 3120], [{ skipV: 2, skipMax: 21, startWave: 1, skipOn: false }, 991], [{ skipV: 2, skipMax: 11 }, 255], [{ skipV: 2, skipMax: 1, startWave: 1, skipOn: true }, 0], [{}, 0],
+    [{ skipMax: 26, startWave: 26 }, 2826], [{ skipMax: 6 }, 150], [{ skipMax: 11 }, 405], [{ skipMax: '21', skipV: 2 }, 991], [{ skipMax: 'x', startWave: null }, 0], [{ skipMax: -5, skipV: 2 }, 0], [{ skipMax: 1e9 }, 1e9], [{ skipV: 3, skipMax: 31 }, 0] ];
+  const EV = () => { const s = JSON.parse(localStorage.getItem('nova_survivor_save_v2')), t = document.getElementById('toast');
+    return { coins: s.coins, v: s.skipV, left: ['skipMax', 'startWave', 'skipOn', 'skipNotice'].filter(k => s[k] != null), xp: 'xpWS' in s.lifeStats || 'xpWN' in s.lifeStats, best: s.lifeStats.bestWave, toast: /Wave Skip was refunded/.test(t.textContent) && !t.classList.contains('hidden') ? t.textContent.trim() : '', wave: NOVA.G.wave }; };
+  const one = async ([set, pay]) => {
+    const a = await bootStore(browser, { [KEY]: JSON.stringify(Object.assign({}, b0, set)) }, { wait: 3200, evaluate: EV }), z = await bootStore(browser, a.dump, { wait: 3200, evaluate: EV }), r = a.result, q = z.result, n = JSON.stringify(set);
+    if (r.coins !== 100 + pay || q.coins !== r.coins) fails.push(n + ': coins ' + r.coins + ', then ' + q.coins + ' (want ' + (100 + pay) + ')');
+    if (r.v !== 3 || q.v !== 3 || (r.left.length && set.skipV !== 3) || r.best !== 33 || (r.xp && set.skipV !== 3)) fails.push(n + ': the save holds ' + JSON.stringify(r));
+    if (!!r.toast !== pay > 0 || q.toast || (pay > 0 && r.toast.indexOf('+' + pay.toLocaleString('en-US')) < 0)) fails.push(n + ': toast ' + JSON.stringify([r.toast, q.toast]));
+    for (const e of a.errors.concat(z.errors)) fails.push(n + ': ' + e);
+  };
+  for (let i = 0; i < CASES.length; i += 4) await Promise.all(CASES.slice(i, i + 4).map(one));
+  console.log(`${fails.length ? 'FAIL' : 'PASS'} wave-skip refund (${CASES.length} saves, two boots each)${fails.length ? '\n  ' + fails.join('\n  ') : ''}`);
   return fails.length ? 1 : 0;
 }
 
@@ -677,6 +701,7 @@ if (require.main === module) (async () => {
   if (!only || only.includes('downgrade')) bad += await downgrade(browser);
   if (!only || only.includes('rollback')) bad += await rollback(browser);
   if (!only || only.includes('shapes')) bad += await shapes(browser);
+  if (!only || only.includes('skip')) bad += await skipBack(browser);
   if (!only || only.includes('fail4')) bad += await fail4(browser);
   if (!only || only.includes('consent')) bad += await consentShapes(browser);
   if (!only || only.includes('log')) bad += await flightLog(browser);

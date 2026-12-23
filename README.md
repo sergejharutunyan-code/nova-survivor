@@ -75,7 +75,7 @@ sideways, and fits a 360×640 screen without scrolling. Every screen and the HUD
 two-line wave banner tinted by the sector.
 
 **Logical difficulty escalation: the "Sector Director".** Every stat is a pure function of the
-wave number, so a run that starts at wave 21 is exactly as hard as reaching wave 21 naturally.
+wave number, never of the run's history, so a wave is exactly as hard in every run.
 - **Sectors of 10 waves**, each with its own name, backdrop and intro banner. Wave 10, 20, 30… is
   the sector boss, and the wave right after a boss is a short **breather**.
 - **Pressure grows in several ways, not only HP:** a calm-to-surge intensity curve inside each
@@ -118,7 +118,7 @@ JS/CSS into **`nova-survivor.html`**, one fully-offline file you can open direct
 
 **Controls**
 - **Mobile:** touch & hold anywhere to spawn a joystick; drag to move. Guns fire automatically.
-- **Desktop:** WASD / arrow keys to move, `Esc` to pause.
+- **Desktop:** WASD / arrow keys to move, `Z` for the Normal / Wide view, `Esc` to pause.
 
 ---
 
@@ -154,7 +154,7 @@ convenience, breadth and support.
 ### 🌊 Wave-based progression (v1.3)
 
 Difficulty no longer rides a raw clock — runs advance through discrete **waves** (Brotato-style),
-which makes enemy scaling far easier to tune and unlocks the **wave-skip** meta feature:
+which makes enemy scaling far easier to tune:
 
 - **Each wave** sets enemy HP and damage, the spawn budget and the enemy mix as pure functions of
   the wave number (`hpMult(wave)`, `dmgMult(wave)`, `threatRate(wave)`, `enemyTypeFor(wave)`; v2.0
@@ -168,30 +168,18 @@ which makes enemy scaling far easier to tune and unlocks the **wave-skip** meta 
   **Extract** (bank everything) or **Continue into Endless** (wave 41+, today's scaling, an ultimate
   every 40 waves; the run ends on death or surrender as before). The HUD shows `WAVE 12 /40`, or
   `47 · ENDLESS`. Records: clears (total, clean, per ship), best clear time and fastest clear per
-  ship (Wave-1 starts only), best Endless wave. The run log and battle log store the outcome
+  ship, best Endless wave. The run log and battle log store the outcome
   (`extracted`, `endless`, `fell`, `surrender`).
 - **First session.** The first level-up comes at about 13 s at 1x (level 1 needs 8 XP), a controls
   hint shows until the first move, the first-ever boss kill pays a bonus Crate Key, the first run's
   end tops coins up to afford a first Might level and puts a dot on Upgrades.
-- **Wave Skip (meta upgrade, coins).** A single tiered upgrade unlocks the **sector starts**
-  (waves 11, 21, 31) for 150 / 550 / 2,000 coins, each **gated behind actually reaching that wave**
-  (`save.maxWave`). A **start-wave selector** on the main menu lets you pick any unlocked start
-  before pressing PLAY. The expedition still ends at wave 40. Saves that owned the old 5-wave tiers
-  keep the highest sector start at or below their old maximum and get every retired tier refunded
-  at its old price (`expSkipMigrate`, runs once).
-- **Skipping is a head start with a cost.** Start-wave tiers are the sector starts (11, 21, 31).
-  A skipped run drops you in with an **auto-built loadout** (`applyWaveSkip`) banked from **70% of
-  the average XP you actually earned in each skipped wave** across your runs (waves you've never
-  played use the natural levelling curve). That makes it a discount, not free power. Since 2.2 the
-  auto-build stacks passives you already hold and opens new ones only up to half your passive slots,
-  so at least half of them stay your choice; a level it can't fill that way stays XP for you to pick
-  in the run. A **checkbox on the menu** switches skipping off to run from Wave 1 anytime. Permanent power
-  (meta / relics / ship) carries as always.
+- **Every run starts at Wave 1** (since 2.5). The wave skip of earlier versions is gone. A save that had
+  bought sector starts got those coins back once, at the highest price they ever cost (`expSkipRefund`).
 - Survival time is still tracked (HUD timer, "survive X seconds" challenges) — waves just drive the
   difficulty and the new **Reach Wave N** daily challenge.
 
 Tuning knobs: `TUNE`, `WAVE_TIME`, `BREATHER_TIME`, `BOSS_EVERY`, `hpMult`, `dmgMult`,
-`threatRate`, `aliveCap`, `eliteChance`, `AFFIXES`, `enemyTypeFor`, `SKIP_STARTS`, `skipTierCost()`, `EXPEDITION_WAVES`, `EXP_CLEAR_BONUS`,
+`threatRate`, `aliveCap`, `eliteChance`, `AFFIXES`, `enemyTypeFor`, `EXPEDITION_WAVES`, `EXP_CLEAR_BONUS`,
 `NORMAL_PER_ULTIMATE`.
 
 Enemies are introduced **one type at a time on a complexity ramp** (basics dominate early and thin
@@ -206,6 +194,19 @@ Everything scales off `gameSpeedMult()` (`SPEEDS`). Knockback and drift decay ov
 frame, so physics feels the same at every speed and frame rate. A single `COIN_YIELD` constant keeps
 coins per *real* minute at 1× equal to what the old ⅓-speed default paid; the bot measured +2% over
 waves 1-30.
+
+### 🔭 Normal and Wide view (2.5)
+
+The magnifier button under the speed button (or `Z`) switches between two views, live in a run; the choice is kept.
+
+- **Normal** is the camera as before.
+- **Wide** zooms out until your whole attack range fits the screen (the ring, drawn brighter there), at least 25%
+  farther out than Normal. As range upgrades widen the ring, the view follows. Damage numbers, health bars and enemy shots
+  shrink less than the ships, so they stay readable.
+
+The view changes what you see, not the fight. Hostiles still come from beyond the screen edge, but in Wide they cover the
+extra distance at up to three times their speed, so they reach you at about the same moment. Only Annihilation, which
+hits every enemy on screen, gains from it.
 
 ### 🎯 Missions: five tabs
 
@@ -259,9 +260,8 @@ Aegis Orbs also need Aegis Shield), and the evolution is offered in the next sec
 ### 📜 Records, battle log & the Purist run
 
 - **Records + Battle Log** (Loadout & Stats screen) — personal bests plus a history of recent runs,
-  each tagged **CLEAN** vs **PREMIUM** (loot-crate relics deployed) and **SKIP**, so scores compare.
-- **Purist** — a lifetime mission to reach high waves with **no premium gear, from Wave 1** (a
-  wave-skip voids it). It unlocks **Midas Protocol**, an ability that periodically triggers a
+  each tagged **CLEAN** vs **PREMIUM** (loot-crate relics deployed), so scores compare.
+- **Purist** — a lifetime mission to reach high waves with **no premium gear**. It unlocks **Midas Protocol**, an ability that periodically triggers a
   **gold rush** (bonus gold per kill).
 - **Abilities** (2.2): the 7 former ultimates are never dealt as cards. Equip them in **Loadout →
   Abilities** (1 slot, 2 more from Hardpoints) and they fire on their own cooldown from the first
@@ -305,8 +305,7 @@ Aegis Orbs also need Aegis Shield), and the evolution is offered in the next sec
 
 - **Meta (coin) upgrades are limitless** (smaller per-level effect, exponential price) — buy in bulk
   with **×1 / ×10 / ×100 / MAX**.
-- **Exponential XP curve** (`xpForLevel`) so leveling decelerates the higher you climb; a **skipped
-  wave** banks 70% of the average XP you actually earned in that wave.
+- **Exponential XP curve** (`xpForLevel`) so leveling decelerates the higher you climb.
 - **Reroll** spends a Reroll charge, else coins: the coin price doubles with each reroll in the same
   level-up and scales with the wave. When only filler cards remain you can **auto-pick** them.
 - **Supply crates** open with earned keys in **×1 / ×10** pulls, with odds and pity shown first.
@@ -339,6 +338,13 @@ Vanguard (free, balanced) · Reaper (800 🪙, glass cannon) · Bastion (2,500 �
 Specter (35,000 🪙, fast crit) · Sovereign (80,000 🪙, command flagship). Since Phase 3 each ship also
 has a rule (see below), so the later ships are sidegrades, not upgrades.
 
+**Ship stats are base stats (2.5).** A ship's bonuses and penalties also scale the upgrades you pick in a run: the
+Bastion (+40% hull, −15% damage) gets +42 max HP from Reinforce but +15.3% damage from Amplify, the Sovereign (+10%
+both) gets +33 and +19.8%, the Vanguard the plain +30 and +18%. The card shows the final number and a small ▲ / ▼
+**SHIP** tag with the reason. It covers damage, fire rate, hull, regen, XP and crit cards, the modules and trade-off
+cards with those stats, and Overflow; speed and pickup range already multiplied. Weekly flights of generation 1 keep
+the old numbers, so their results stay comparable (`shipGrow()`, `runGrow()`, `gk()`).
+
 ### 🎚 Options over numbers (Phase 3)
 
 After the first expedition clear, progress widens instead of inflating stats
@@ -357,9 +363,9 @@ After the first expedition clear, progress widens instead of inflating stats
   in the finale. Each rung pays +15% coins. The first clear of a rung gives a Crate Key, and
   Threats 3 and 10 give a paint. Pick the rung on the menu row or in **Run Setup**. The Loadout
   shows the 5 × 10 grid (tap a cell for its rules).
-- **★ PURE runs.** Switch coin upgrades and relics off (Run Setup or Loadout). With ×2 Coins off, a
-  Wave 1 start and no mutator, a clear adds a star to the grid. The menu, Run Setup and Loadout use
-  the same rule and name what is missing ("PURE needs Wave 1 · no mutator").
+- **★ PURE runs.** Switch coin upgrades and relics off (Run Setup or Loadout). With ×2 Coins off
+  and no mutator, a clear adds a star to the grid. The menu, Run Setup and Loadout use the same rule
+  and name what is missing ("PURE needs ×2 Coins off · no mutator").
 - **Mutators.** One-run rule sets in Run Setup, each unlocked by a Board feat: Horde, Glass Hull,
   Elite Hunt and Big Game (+10% coins each) and Wild Draft. A mutator run never advances the ladder.
 - **The Board** (Missions → Board): 22 feats in 4 tiers unlock content, not power: modules,
@@ -633,7 +639,8 @@ device: it is never in a transfer code, and Undo last import keeps the latest on
 | Level-up stat cards | `STAT_UPS` |
 | Enemy types & behaviors | `E_DEF`, `enemyTypeFor()`, `killEnemy()` |
 | Wave engine (timing, boss waves) | `WAVE_TIME`, `BOSS_EVERY`, `updateWaves()`, `advanceWave()` |
-| Wave-skip tiers (cost, gating, start-wave selector) | `SKIP_STARTS`, `skipTierCost()`, `renderSkip()`, `applyWaveSkip()`, `expSkipMigrate()` |
+| Ship stats as base stats (2.5) | `shipGrow()`, `runGrow()`, `gk()`, `STAT_UPS` `k` / `txt` |
+| Normal / Wide view (2.5) | `VIEW_STEP`, `VIEW_MIN`, `VIEW_RUSH`, `zoomNormal()`, `zoomWide()`, `toggleView()`, `save.view` |
 | Difficulty (Sector Director) | `TUNE`, `hpMult()`, `dmgMult()`, `threatRate()`, `aliveCap()`, `spawnWave()`, `sectorOf()`, `SECTOR_NAMES`, `BREATHER_TIME` |
 | Elite affixes | `AFFIXES`, `eliteChance()`, `rollAffix()`, `dealDamage()` |
 | Debut call-outs & wave banner | `THREAT_INFO`, `announceWave()` |
@@ -643,7 +650,7 @@ device: it is never in a transfer code, and Undo last import keeps the latest on
 | Coin yield per real minute | `COIN_YIELD` |
 | Knockback + enemy mass | `WEAPONS` `kb`, `KB_BASE`, `E_DEF` `mass`, `dealDamage()`, STAT_UP `knock` |
 | Aegis Shield | `updateShield()`, `shieldArc()`, `hurtPlayer()` |
-| XP curve / skip XP | `xpForLevel()`, `applyWaveSkip()` (70% of avg XP earned per skipped wave) |
+| XP curve | `xpForLevel()` |
 | Records & battle log | `renderStats()`, `commitRun()`, `save.battleLog` |
 | Daily reward popup | `dailyPop()` | 1.8 s after the start, on the bare main menu only |
 | Clean-run rule (relics off, no paid boosts) | `isCleanLoadout()`, `relicsActive()`, `save.useRelics`, quest `purist` |
@@ -675,7 +682,7 @@ device: it is never in a transfer code, and Undo last import keeps the latest on
 | Threat ladder: rewards | `LADDER` `keyFirstClear`, `paintRungs`; `p3OnClear()` | 1 Crate Key per first clear; paints at Threat 3 and 10 |
 | Ship rules | `SHIP_RULES` (`chargeStart`, `chargeCap`, `statStep`, `statOnce`, `slotDelta`, `orbHpK`, `critPerCrit`, `nonCrit`, `handDelta`, `rerollK`) | Vanguard +1 each charge, cap 7 · Reaper stat cards ×2 (amplifiers, Reinforce, Nanobots once), one weapon slot fewer (`slotDelta` −1 since 2.2; was 5 slots) · Bastion orbs +10% per 100 max HP, damage ×0.85 · Specter +2% crit damage per 1% crit, non-crits ×0.9 · Sovereign +1 card, −1 Reroll and Skip, coin rerolls ×2 |
 | Mutators | `P3_MUTATORS` `params`, `coin`; `p3bMutatorParams()` | Horde spawn rate ×1.6, HP ×0.8, coins and XP per kill ×0.625 · Glass Hull max HP ×0.5, damage ×1.25 · Elite Hunt affixes 14 waves early, elites ×2, elite coins ×1/3 · Big Game spawn rate ×0.6, HP ×1.7, damage ×1.25, coins and XP per kill ×1.6 · Wild Draft +1 card, unweighted · coin bonus +10% (Wild Draft 0) |
-| ★ PURE rule | `p3PureState()`, `p3PureNext()` | coin upgrades and relics off + clean loadout (×2 Coins off) + Wave 1 + no mutator |
+| ★ PURE rule | `p3PureState()`, `p3PureNext()` | coin upgrades and relics off + clean loadout (×2 Coins off) + no mutator |
 | Board | `FEATS`, `BOARD_TIERS`, `p3bFeatsMet()` | 22 feats in 4 tiers; 3 feats open the next tier |
 | Charge Rack | `RACK_PRICES`, `CHARGE_CAP` | 5,200 / 10,000 / 16,000 / 26,000 coins; charges cap at 5 per type (Vanguard 7) |
 | Respec | `RESPEC_FEE`, `respecQuote()` | exact refund of the coins paid; first free, then a 10% fee |
