@@ -130,7 +130,7 @@ function pool(S) { if (S > POOL_S) return makeBuffers(S); return POOL || (POOL =
 // compact shading-input arrays; pooled (per size) for keys whose maps are not retained
 function compactArrays(S, B) {
   const N = B ? B.H.length : S * S;
-  if (B && B.cm) { B.cm.a.fill(0); B.cm.glow.fill(0); return B.cm; }
+  if (B && B.cm) { B.cm.a.fill(0); B.cm.glow.fill(0); B.cm.H.fill(0); return B.cm; }   // H too: the shadow march reads it outside the hull
   const cm = { a: new Uint8Array(N), n: new Int8Array(N * 3), kd: new Uint16Array(N * 3), f0: new Uint16Array(N * 3),
                ro: new Uint8Array(N), cc: new Uint8Array(N), H: new Float32Array(N), glow: new Uint16Array(N * 3) };
   if (B) B.cm = cm;

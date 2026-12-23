@@ -2188,7 +2188,7 @@ function pool(S) { if (S > POOL_S) return makeBuffers(S); return POOL || (POOL =
 // compact shading-input arrays; pooled (per size) for keys whose maps are not retained
 function compactArrays(S, B) {
   const N = B ? B.H.length : S * S;
-  if (B && B.cm) { B.cm.a.fill(0); B.cm.glow.fill(0); return B.cm; }
+  if (B && B.cm) { B.cm.a.fill(0); B.cm.glow.fill(0); B.cm.H.fill(0); return B.cm; }   // H too: the shadow march reads it outside the hull
   const cm = { a: new Uint8Array(N), n: new Int8Array(N * 3), kd: new Uint16Array(N * 3), f0: new Uint16Array(N * 3),
                ro: new Uint8Array(N), cc: new Uint8Array(N), H: new Float32Array(N), glow: new Uint16Array(N * 3) };
   if (B) B.cm = cm;
@@ -6174,15 +6174,15 @@ function relocateStragglers(dt) {
   G.relocT = TUNE.relocEvery;
   const p = G.player, w = G.wave, R = spawnRange();
   const crowded = G.enemies.length >= aliveCap(w) * 0.9, vk = viewK();
-  const far = Math.max(vk < 1 ? R * 1.15 : 0, vk * (crowded ? R * 1.5 : Math.hypot(W, H) / (G.zoom || 1) * 1.6));   // Wide: the normal view's distance, past the ring
+  const far = vk * (crowded ? R * 1.5 : Math.hypot(W, H) / (G.zoom || 1) * 1.6);   // × vk: the normal view's distance in both views
   const far2 = far * far, heading = p.moving ? p.face : Math.random() * TAU;
   let n = 0;
   for (const e of G.enemies) {
     if (n >= TUNE.relocMax) break;
     if (e.dead || e.boss || e.ultra) continue;
-    if (dist2(e.x, e.y, p.x, p.y) < far2) continue;
+    if (dist2(e.x, e.y, p.x, p.y) < far2 || (vk < 0.97 && inView(e, 40))) continue;   // Wide: never one the pilot can see
     const ang = heading + rand(-1.22, 1.22);                       // ±70° around the travel direction
-    e.x = p.x + Math.cos(ang) * R; e.y = p.y + Math.sin(ang) * R;
+    e.x = p.x + Math.cos(ang) * R; e.y = p.y + Math.sin(ang) * R; e.inb = inbound(R);
     if (e.knock) { e.knock.x = 0; e.knock.y = 0; }
     if (e.dash) { e.dashState = 'approach'; e.dashT = 0; }
     if ((e.w || w) <= w - 2) restatEnemy(e, w);
@@ -6345,7 +6345,7 @@ function spawnEnemy(w, type, director) {
     dash: d.dash, splits: d.splits, bomb: d.bomb, heals: d.heals,
     hitFlash:0, orbCD:0, novaCD:0, shootCD:rand(1,2.5), knock:{x:0,y:0}, frozen:0, hazCD:0,
     healCD:rand(2,3.5), dashState:'approach', dashCD:rand(1.5,3), dashT:0, dvx:0, dvy:0, isChild:false,
-    affix: null, sinceHit: 0,
+    affix: null, sinceHit: 0, inb: inbound(range),
   };
   if (director && !d.boss && !d.elite) { const af = rollAffix(w); if (af) applyAffix(e, af); }
   G.enemies.push(e);
@@ -6410,7 +6410,7 @@ function spawnUltra(def, hs, angle) {
     spd: def.spd, dmg: def.dmg * dmgScale(G.wave) * MEGA_DMG,
     xp:90, coin:30, coinV: coinValue(G.wave), mass:60, boss:true,
     hitFlash:0, knock:{x:0,y:0}, frozen:0, hazCD:0, orbCD:0,
-    atkCD: rand(2,4), spin:0, chargeT:0, spdMul:1,
+    atkCD: rand(2,4), spin:0, chargeT:0, spdMul:1, inb: inbound(range),
   };
   G.enemies.push(e); G.bossesAlive++;
   return e;
@@ -6419,9 +6419,11 @@ function spawnUltra(def, hs, angle) {
 // number (not by bosses met this run): every run meets the same boss at the same wave.
 function isUltraWave(w) { return isBossWave(w) && (w / BOSS_EVERY) % (NORMAL_PER_ULTIMATE + 1) === 0; }
 function clearForBoss() {
-  const p = G.player, lim = spawnRange() * 1.2, lim2 = lim * lim;
+  const p = G.player, lim = spawnRange() * viewK() * 1.2, lim2 = lim * lim;
   let n = 0;
-  for (const e of G.enemies) if (!e.dead && !e.boss && !e.elite && dist2(e.x, e.y, p.x, p.y) > lim2) { e.dead = true; n++; }
+  for (const e of G.enemies) if (!e.dead && !e.boss && !e.elite && dist2(e.x, e.y, p.x, p.y) > lim2) {
+    e.dead = true; n++; if (inView(e, 0)) FX.explosion(e.x, e.y, e.color, 0.5);   // Wide view: the pilot sees them go
+  }
   return n;
 }
 function spawnBossEvent() {
@@ -7388,7 +7390,7 @@ function update(dt) {
 
   // enemies
   const slowMul = G.slowT > 0 ? 0.4 : 1;
-  const vK = viewK(), ringN = vK < 0.97 ? spawnRange() * vK : 0;   // Wide view: the normal view's spawn ring (0: no rush)
+  const vK = viewK(), rushV = vK < 0.97 ? spawnRange() * (1 - vK) / VIEW_RUSH_T : 0;   // Wide view: newcomers cross the extra distance in this time (0: no rush)
   for (const e of G.enemies) {
     if (e.dead) continue;
     e.hitFlash = Math.max(0, e.hitFlash - dt);
@@ -7407,8 +7409,11 @@ function update(dt) {
     }
     const a = Math.atan2(p.y-e.y, p.x-e.x);
     const move = (e.frozen > 0 ? 0 : 1) * slowMul * phase2SunderSlow(e);   // frozen = stopped; chrono / Sunder = slowed
-    let go = move;                                          // Wide view: beyond the normal ring they close in faster (VIEW_RUSH)
-    if (ringN) { const d = Math.hypot(p.x - e.x, p.y - e.y) / ringN; if (d > 1) go *= 1 + (VIEW_RUSH - 1) * Math.min(1, (d - 1) * 4); }
+    let go = move;
+    if (e.inb) {                                            // Wide view: a newcomer hurries from the screen edge to where the normal view spawns it
+      const d = Math.hypot(p.x - e.x, p.y - e.y) / e.inb;
+      if (d > 1.02 && rushV) go *= 1 + rushV / Math.max(20, e.spd) * Math.min(1, (d - 1) * 4); else e.inb = 0;
+    }
 
     if (e.dash) {
       // charger: approach -> wind-up (telegraph) -> high-speed dash
@@ -7922,12 +7927,13 @@ function firingRange(p) { return WEAPONS.blaster.speed * 0.5 * p.rangeMult; }   
 
 // ---- VIEW (release 2.5, owner request 2026-12-23): Normal (the camera as before) or Wide, zoomed out until the whole attack range fits the
 // screen. The HUD button and the Z key switch it; the choice is kept (save.view). The view changes what you see, not the fight: hostiles
-// still come from beyond the screen edge, but cover the extra distance at up to VIEW_RUSH times their speed, so they reach the ring where
+// still come from beyond the screen edge, but a newcomer covers the extra distance in VIEW_RUSH_T seconds (e.inb), so it reaches the ring where
 // the normal view spawns them at about the same moment.
-const VIEW_STEP = 0.75, VIEW_MIN = 0.3, VIEW_RUSH = 3;       // Wide is at least this much farther out; 0.3 still fits the ring at full range (×2.2) on a 360 px phone
+const VIEW_STEP = 0.75, VIEW_MIN = 0.3, VIEW_RUSH_T = 0.8;   // Wide is at least this much farther out; 0.3 still fits the ring at full range (×2.2) on a 360 px phone
 function zoomNormal(p) { return clamp(1 - (p.rangeMult - 1) * 0.12, 0.80, 1); }   // eases out slightly as the firing range grows
 function zoomWide(p) { return clamp(Math.min((Math.min(W, H) / 2 - 8) / firingRange(p), zoomNormal(p) * VIEW_STEP), VIEW_MIN, 1); }   // the ring fits the shorter side
 function zoomFor(p) { return save.view === 1 ? zoomWide(p) : zoomNormal(p); }
+function inbound(range) { const k = viewK(); return k < 0.97 ? range * k : 0; }   // where a newcomer's rush ends (0: none, the normal view)
 function viewK() { return G.player ? clamp((G.zoom || 1) / zoomNormal(G.player), 0.1, 1) : 1; }   // 1 in the normal view, less in Wide
 function inView(e, m) {                          // is e on the screen (m px of margin)? The Annihilation ability hits what you see
   const z = G.zoom || 1; return Math.abs(e.x - G.camX - W / 2) < W / 2 / z + m && Math.abs(e.y - G.camY - H / 2) < H / 2 / z + m;
