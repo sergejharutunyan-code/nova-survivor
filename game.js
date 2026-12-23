@@ -2382,7 +2382,7 @@ let toastT = null, toastPrioUntil = 0;
 function hideToast() { const el = $('toast'); clearTimeout(toastT); toastT = null; toastPrioUntil = 0; if (el) el.classList.add('hidden'); }
 function toast(msg, ms=1200, prio=false) {
   const now = performance.now();
-  if (!prio && now < toastPrioUntil) return;          // a debut call-out is on screen
+  if (!prio && now < toastPrioUntil && G.state !== 'menu') return;   // a debut call-out is on screen (in the menus a tap is always answered)
   if (prio) toastPrioUntil = now + ms;
   const el = $('toast'), mm = /^\s*(<svg[\s\S]*?<\/svg>)\s*([\s\S]*)$/.exec(String(msg));
   el.innerHTML = mm ? mm[1] + '<span>' + mm[2] + '</span>' : '<span>' + msg + '</span>';

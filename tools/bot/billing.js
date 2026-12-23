@@ -66,9 +66,18 @@ async function open(browser, store, o) {
   const up = await page.waitForFunction(() => !!(window.NOVA && NOVA.p4 && NOVA.save && typeof NOVA.p4.ent === 'function'), null, { timeout: 20000 }).then(() => true, () => false);
   if (!up) throw new Error('the game did not come up in 20 s' + (P.errors.length ? ': ' + P.errors.join(' | ') : ''));
   await page.waitForTimeout(o.wait || 2700);       // the splash, the 2.2 notice (1.5 s) and the login popup (1.8 s) are up
+  await dailyUp(page);
   await closeOverlays(page);
   if (!o.keepT) await page.evaluate(() => { window.__T.length = 0; });
   return P;
+}
+// The login popup waits while another notice is up and tries again a second later: close what is in its way until it has come.
+async function dailyUp(page) {
+  for (let i = 0; i < 60; i++) {
+    const done = await page.evaluate(() => { const d = document.getElementById('daily'); if (!d || !d.classList.contains('hidden') || NOVA.G.state !== 'menu' || NOVA.loginDayIndex() === null) return true;
+      document.querySelectorAll('.screen.overlay:not(.hidden) [data-close]').forEach(b => { if (b.dataset.close !== 'premiumshop') b.click(); }); return false; });
+    if (done) return; await page.waitForTimeout(100);
+  }
 }
 async function closeOverlays(page) {
   for (let i = 0; i < 2; i++) {
