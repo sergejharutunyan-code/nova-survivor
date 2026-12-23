@@ -45,11 +45,11 @@ const raw = (o) => { const r = {}; for (const k in o) r[k] = typeof o[k] === 'st
 // ---- the 4.2.2 table, written again here: event → its fields, each with what the game may put in it (whoever adds an event adds its row)
 const one = (...a) => (v) => a.includes(v), int = (lo, hi) => (v) => Number.isInteger(v) && v >= lo && (hi == null || v <= hi);
 const num = (v) => typeof v === 'number' && isFinite(v) && v >= 0, id = (v) => typeof v === 'string' && /^[a-z0-9_.:\-]{1,40}$/i.test(v);
-const bit = one(0, 1), ship = one('vanguard', 'reaper', 'bastion', 'specter', 'sovereign');
+const bit = one(0, 1), mapId = one('frontier', 'veil'), ship = one('vanguard', 'reaper', 'bastion', 'specter', 'sovereign');
 const SCHEMA = {
   app_open: { gv: (v) => /^\d+\.\d+$/.test(v), ships: int(1, 6), clears: int(0), days: int(0) },
-  run_start: { ship, rung: int(0, 10), mut: id, wk: bit, meta: bit, clean: bit, pure: bit, speed: num },
-  run_end: { ship, wk: bit, out: one('fell', 'surrender', 'extracted', 'endless'), ew: int(1), dur: num, kills: int(0), coins: num, lvl: int(1), rung: int(0, 10), mut: id },
+  run_start: { ship, rung: int(0, 10), mut: id, wk: bit, meta: bit, clean: bit, pure: bit, speed: num, map: mapId },
+  run_end: { ship, wk: bit, out: one('fell', 'surrender', 'extracted', 'endless'), ew: int(1), dur: num, kills: int(0), coins: num, lvl: int(1), rung: int(0, 10), mut: id, map: mapId },
   card_pick: { lvl: int(1), kind: id, id, offer: (v) => Array.isArray(v) && v.length >= 1 && v.length <= 4 && v.every(id) },
   cache_pick: { src: one('S', 'P', 'U'), kind: id, id, wave: int(1) },
   charge_use: { kind: one('banish', 'lock', 'skip', 'reroll', 'coin_reroll'), n: int(1) },
@@ -79,7 +79,7 @@ function badEvents(list, sid) {                    // → what is wrong with the
 const RUN_EV = ['run_end', 'card_pick', 'cache_pick', 'charge_use'];
 function eventsOf(rec) {                           // a run's events as 4.2.2 derives them from its run-log record
   const kind = (x) => String(x).split('.')[0], out = [];
-  out.push({ name: 'run_end', props: { ship: rec.ship, wk: rec.wk ? 1 : 0, out: rec.out, ew: rec.ew, dur: rec.dur, kills: rec.kills, coins: rec.coins, lvl: rec.lvl, rung: rec.rung | 0, mut: rec.mut || 'none' } });
+  out.push({ name: 'run_end', props: { ship: rec.ship, wk: rec.wk ? 1 : 0, out: rec.out, ew: rec.ew, dur: rec.dur, kills: rec.kills, coins: rec.coins, lvl: rec.lvl, rung: rec.rung | 0, mut: rec.mut || 'none', map: rec.map || 'frontier' } });
   for (const L of rec.lu) { const offer = L[1].split('|'), x = typeof L[2] === 'number' ? offer[L[2]] : L[2]; out.push({ name: 'card_pick', props: { lvl: L[0], kind: kind(x), id: x, offer } }); }
   for (const c of rec.cache || []) { const x = typeof c[3] === 'number' ? c[2][c[3]] : c[3]; out.push({ name: 'cache_pick', props: { src: c[1], kind: kind(x), id: x, wave: c[0] } }); }
   for (const [k, n] of [['b', 'banish'], ['l', 'lock'], ['s', 'skip'], ['rc', 'reroll'], ['rcoin', 'coin_reroll']]) if ((rec.ch || {})[k] > 0) out.push({ name: 'charge_use', props: { kind: n, n: rec.ch[k] } });
@@ -357,6 +357,11 @@ async function tour(browser) {
   for (const [b, id] of [['hangarBtn', 'hangar'], ['metaBtn', 'metashop'], ['goalsBtn', 'goals'], ['statsBtn', 'stats'], ['rungSetupBtn', 'runSetup'], ['settingsBtn', 'settings'], ['premiumBtn', 'premiumshop']]) await step(id, async () => {
     await press(page, '#' + b); await wait(200); n += await page.evaluate(SWEEP, [id, '#setData, [data-wk="fly"]']); await wait(id === 'premiumshop' ? 900 : 60); await closeOverlays(page);
   });
+  await step('the maps', async () => {             // 3.0: the row above PLAY, the sheet and both maps
+    await press(page, '#mapOpen'); await wait(250); n += await page.evaluate(SWEEP, ['mapsSheet', '']); await closeOverlays(page);
+    for (const b of ['#mapPrev', '#mapNext', '#mapPrev']) { await press(page, b); await wait(80); }
+    if (await page.evaluate(() => NOVA.p5.sel()) !== 'frontier') f('the map row did not come back to the Frontier');
+  });
   await step('the ability picker', async () => { await press(page, '#statsBtn'); await wait(150); await press(page, '#abilSlots button'); await wait(200); n += await page.evaluate(SWEEP, ['abilPick', '']); await closeOverlays(page); });
   // Data & privacy: copy, a file, a broken code, the import, Undo (both reload)
   await step('the transfer', async () => {
@@ -402,6 +407,7 @@ async function botRun(browser, seed, tot) {
   const code = await page.evaluate(() => NOVA.p4.xferEncode(false)), pre = await drain();
   for (const [name, k, want] of [['store_view', 'from', 'menu'], ['store_buy', 'result', 'ok'], ['store_restore', 'result', null], ['xfer', 'op', 'export']]) if (!pre.some(e => e.name === name && (want === null || e.props[k] === want))) f('no ' + name + ' ' + (want || '') + ' event');
   // the run: one real frame per wave, a death on wave 3 + seed % 5 → the revive ad, then on to its end
+  const map = seed % 4 ? 'frontier' : 'veil'; await page.evaluate((m) => { NOVA.p5.force(m); }, map);   // 3.0: every fourth run flies the Veil
   await page.evaluate(RESEED, seed); await page.click('#playBtn'); await wait(60);
   const dieAt = 3 + seed % 5; let revived = false, last = null, waves = 0;
   for (; waves < 60; waves++) {
@@ -418,7 +424,7 @@ async function botRun(browser, seed, tot) {
   }
   if (await state(page) !== 'gameover') await die(page);
   if (!revived) f('no revive ad in this run');
-  const mid = await drain(); if (!mid.some(e => e.name === 'run_start')) f('no run_start');
+  const mid = await drain(), rs = mid.find(e => e.name === 'run_start'); if (!rs) f('no run_start'); else if (rs.props.map !== map) f('run_start names the map ' + rs.props.map + ', not ' + map);
   if (!mid.some(e => e.name === 'ad_show' && e.props.result === 'rewarded')) f('no ad_show event');
   await press(page, '#claimBtn'); await until(page, 'menu'); await wait(900); await closeOverlays(page); await wait(ASK_MS);
   const end = await drain(), rec = await page.evaluate(() => { const l = NOVA.runLog(); return l[l.length - 1] || null; });

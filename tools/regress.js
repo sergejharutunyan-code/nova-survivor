@@ -25,6 +25,8 @@ for (const [g, w] of [['marks,points', 25], ['looks,colours', 25], ['ui', 20]]) 
 add('soak-vanguard', 15, 'bot/soak.js', '--ship', 'vanguard', '--waves', 60, '--seed', 5, '--looks');
 add('soak-sovereign', 15, 'bot/soak.js', '--ship', 'sovereign', '--waves', 45, '--rung', 6, '--seed', 3, '--looks');
 add('soak-weekly', 15, 'bot/soak.js', '--weekly', '2027-W03', '--seed', 2, '--looks');
+add('soak-veil', 20, 'bot/soak.js', '--map', 'veil', '--ship', 'bastion', '--waves', 60, '--rung', 5, '--seed', 4, '--looks');
+for (const [g, w] of [['rules', 10], ['foes', 40], ['bosses', 25], ['records', 50], ['menu', 20]]) for (const f of [null, F]) add('maps-' + (f ? 'file-' : '') + g, w, 'bot/maps.js', '--only', g, ...(f ? ['--file', f] : []));
 add('dailies', 80, 'bot/dailies.js');
 add('dpsbench', 30, 'bot/dpsbench.js');
 for (const f of [null, F]) { add('shipstats' + (f ? '-file' : ''), 10, 'bot/shipstats.js', ...(f ? ['--file', f] : [])); add('view' + (f ? '-file' : ''), 15, 'bot/view.js', ...(f ? ['--file', f] : [])); }

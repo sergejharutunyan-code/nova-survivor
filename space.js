@@ -171,6 +171,69 @@ function strands(g, x0, y0, w, h, dpr, rgb, seed, n) {
   g.restore();
 }
 
+// Living ornaments of map 2 (The Veil), baked once per sector: dim, near the edges, never brighter than a hostile.
+const ORN = {
+  // a point near the frame's edge: [x, y, inward angle]
+  _edge(r, x0, y0, w, h) { const v = r() < 0.5, far = r() < 0.5; return v ? [x0 + (far ? 1 - r() * 0.12 : r() * 0.12) * w, y0 + r() * h, far ? Math.PI : 0] : [x0 + r() * w, y0 + (far ? 1 - r() * 0.1 : r() * 0.1) * h, far ? -Math.PI / 2 : Math.PI / 2]; },
+  _line(g, pts, wide, rgb, a, dpr) { for (const [k, q] of [[7, 0.10], [3, 0.28], [1, 1]]) { g.lineWidth = wide * k * dpr; g.strokeStyle = rgba(rgb, a * q); g.beginPath(); g.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) g.lineTo(pts[i], pts[i + 1]); g.stroke(); } },
+  // far jellyfish: a faint bell and trailing threads
+  jelly(g, x0, y0, w, h, dpr, c, seed) {
+    const r = rng(seed); g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
+    for (let i = 0; i < 9; i++) {
+      const [ex, ey] = ORN._edge(r, x0, y0, w, h), x = ex + (r() - 0.5) * w * 0.2, y = ey + (r() - 0.5) * h * 0.2, R = (12 + r() * 30) * dpr, an = (r() - 0.5) * 1.4, col = c[(r() * c.length) | 0], a = 0.05 + r() * 0.09;
+      g.save(); g.translate(x, y); g.rotate(an);
+      const gr = g.createRadialGradient(0, -R * 0.2, R * 0.1, 0, 0, R * 1.5); gr.addColorStop(0, rgba(col, a * 1.5)); gr.addColorStop(0.55, rgba(col, a * 0.7)); gr.addColorStop(1, rgba(col, 0));
+      g.fillStyle = gr; g.beginPath(); g.moveTo(-R, R * 0.2); g.bezierCurveTo(-R * 1.1, -R * 1.25, R * 1.1, -R * 1.25, R, R * 0.2); g.quadraticCurveTo(0, R * 0.55, -R, R * 0.2); g.fill();
+      g.strokeStyle = rgba(col, a * 2.2); g.lineWidth = 1.1 * dpr; g.beginPath(); g.moveTo(-R, R * 0.2); g.bezierCurveTo(-R * 1.1, -R * 1.25, R * 1.1, -R * 1.25, R, R * 0.2); g.stroke();
+      for (let k = -3; k <= 3; k++) { const L = R * (1.6 + r() * 1.6), p = r() * TAU, pts = []; for (let j = 0; j <= 12; j++) { const q = j / 12; pts.push(k * R * 0.28 + Math.sin(p + q * 5) * R * 0.16 * q, R * 0.28 + q * L); } g.lineWidth = 0.9 * dpr; g.strokeStyle = rgba(col, a * 1.1); g.beginPath(); g.moveTo(pts[0], pts[1]); for (let j = 2; j < pts.length; j += 2) g.lineTo(pts[j], pts[j + 1]); g.stroke(); }
+      g.restore();
+    } g.restore();
+  },
+  // coral growing in from the frame
+  reef(g, x0, y0, w, h, dpr, c, seed) {
+    const r = rng(seed); g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
+    const grow = (x, y, a, L, wd, d, col, al) => { const n = 6, pts = [x, y]; for (let i = 0; i < n; i++) { a += (r() - 0.5) * 0.35; x += Math.cos(a) * L / n; y += Math.sin(a) * L / n; pts.push(x, y); } ORN._line(g, pts, wd, col, al, dpr);
+      if (d <= 0) { const gr = g.createRadialGradient(x, y, 0, x, y, 7 * dpr); gr.addColorStop(0, rgba(col, al * 2.6)); gr.addColorStop(1, rgba(col, 0)); g.fillStyle = gr; g.fillRect(x - 7 * dpr, y - 7 * dpr, 14 * dpr, 14 * dpr); return; }
+      const k = 2 + (r() < 0.4 ? 1 : 0); for (let i = 0; i < k; i++) grow(x, y, a + (i - (k - 1) / 2) * 0.75 + (r() - 0.5) * 0.3, L * 0.72, wd * 0.72, d - 1, col, al); };
+    for (let i = 0; i < 9; i++) { const [x, y, a] = ORN._edge(r, x0, y0, w, h); grow(x, y, a + (r() - 0.5) * 0.7, Math.min(w, h) * (0.07 + r() * 0.05), 2.4, 3, c[(r() * c.length) | 0], 0.07 + r() * 0.05); }
+    g.restore();
+  },
+  // kelp: long swaying stems with leaves, rising along the sides
+  kelp(g, x0, y0, w, h, dpr, c, seed) {
+    const r = rng(seed); g.save(); g.lineCap = 'round';
+    for (let i = 0; i < 13; i++) {
+      const side = i % 2, bx = x0 + (side ? 1 - r() * 0.24 : r() * 0.24) * w, L = h * (0.5 + r() * 0.6), col = c[(r() * c.length) | 0], al = 0.06 + r() * 0.08, p = r() * TAU, pts = [], N = 44;
+      for (let j = 0; j <= N; j++) { const q = j / N; pts.push(bx + Math.sin(p + q * 6.5) * 22 * dpr * (0.3 + q) + (side ? -1 : 1) * q * q * 40 * dpr, y0 + h + 46 * dpr - q * L); }
+      g.globalCompositeOperation = 'lighter'; ORN._line(g, pts, 1.6, col, al, dpr);
+      for (let j = 3; j < N; j += 2) { const x = pts[j * 2], y = pts[j * 2 + 1], dx = pts[j * 2 + 2] - x, dy = pts[j * 2 + 3] - y, a = Math.atan2(dy, dx) + (j % 4 === 1 ? 0.75 : -0.75), l = (10 + 12 * r()) * dpr * (1 - j / N * 0.5), ax = Math.cos(a), ay = Math.sin(a);
+        g.fillStyle = rgba(col, al * 0.8); g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + ax * l * 0.5 - ay * l * 0.24, y + ay * l * 0.5 + ax * l * 0.24, x + ax * l, y + ay * l); g.quadraticCurveTo(x + ax * l * 0.5 + ay * l * 0.24, y + ay * l * 0.5 - ax * l * 0.24, x, y); g.fill(); }
+    } g.restore();
+  },
+  // frozen lightning between dark walls
+  bolt(g, x0, y0, w, h, dpr, c, seed) {
+    const r = rng(seed); g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round'; g.lineJoin = 'round';
+    const zap = (x, y, a, L, wd, d, col, al) => { const n = 9, pts = [x, y]; for (let i = 0; i < n; i++) { const b = a + (r() - 0.5) * 1.5; x += Math.cos(b) * L / n; y += Math.sin(b) * L / n; pts.push(x, y); if (d > 0 && r() < 0.26) zap(x, y, a + (r() < 0.5 ? -1 : 1) * (0.5 + r() * 0.5), L * 0.42, wd * 0.6, d - 1, col, al * 0.75); } ORN._line(g, pts, wd, col, al, dpr); };
+    for (let i = 0; i < 6; i++) { const [x, y, a] = ORN._edge(r, x0, y0, w, h); zap(x, y, a + (r() - 0.5) * 1.4, Math.max(w, h) * (0.16 + r() * 0.14), 1.3, 2, c[(r() * c.length) | 0], 0.10 + r() * 0.08); }
+    g.restore();
+  },
+  // clusters of glowing roe
+  roe(g, x0, y0, w, h, dpr, c, seed) {
+    const r = rng(seed); g.save(); g.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 12; i++) { const [ex, ey] = ORN._edge(r, x0, y0, w, h), col = c[(r() * c.length) | 0], n = 8 + (r() * 16 | 0), al = 0.05 + r() * 0.06;
+      for (let k = 0; k < n; k++) { const a = r() * TAU, d = Math.sqrt(r()) * 46 * dpr, x = ex + Math.cos(a) * d, y = ey + Math.sin(a) * d, R = (4 + r() * 8) * dpr, gr = g.createRadialGradient(x - R * 0.2, y - R * 0.2, 0, x, y, R);
+        gr.addColorStop(0, rgba(col, al * 3)); gr.addColorStop(0.35, rgba(col, al)); gr.addColorStop(0.86, rgba(col, al * 0.8)); gr.addColorStop(0.95, rgba(col, al * 2)); gr.addColorStop(1, rgba(col, 0)); g.fillStyle = gr; g.beginPath(); g.arc(x, y, R, 0, TAU); g.fill(); } }
+    g.restore();
+  },
+  // the maw: ribs of something vast on both sides
+  maw(g, x0, y0, w, h, dpr, c, seed) {
+    const r = rng(seed); g.save(); g.lineCap = 'round';
+    for (const side of [0, 1]) for (let i = 0; i < 8; i++) { const y = y0 + h * (0.02 + i * 0.135 + r() * 0.03), L = w * (0.13 + 0.12 * Math.sin(i / 7 * Math.PI)) + 60 * dpr, d = side ? -1 : 1, bx = side ? x0 + w + 46 * dpr : x0 - 46 * dpr, wd = h * 0.030, tx = bx + d * L, ty = y + h * 0.075;
+      g.globalCompositeOperation = 'source-over'; g.fillStyle = 'rgba(2,1,6,0.55)'; g.beginPath(); g.moveTo(bx, y - wd); g.quadraticCurveTo(bx + d * L * 0.72, y - wd * 0.6, tx, ty); g.quadraticCurveTo(bx + d * L * 0.5, y + wd * 1.7, bx, y + wd); g.fill();
+      g.globalCompositeOperation = 'lighter'; const pts = []; for (let j = 0; j <= 14; j++) { const q = j / 14, u = 1 - q; pts.push(u * u * bx + 2 * u * q * (bx + d * L * 0.72) + q * q * tx, u * u * (y - wd) + 2 * u * q * (y - wd * 0.6) + q * q * ty); } ORN._line(g, pts, 1.2, c[i % 2 ? 1 : 0], 0.15, dpr); }
+    g.restore();
+  },
+};
+
 // ---------------------------------------------------------------- shaded spheres
 // Per-pixel lit sphere (planet / moon) incl. atmosphere halo, into an RGBA canvas covering the
 // region [rx, ry, rw, rh] (CSS px) at scale q. Key light from the upper-left: soft terminator,
@@ -480,12 +543,33 @@ const THEMES = [
   { name: 'Event Horizon', accent: '#e8cf9a', top: '#09090b', bot: '#030304', A: '#2a2a30', B: '#201d28', C: '#a8a090', core: 0.25, lane: 0.5, amb: 0.3,
     hole: true, stars: 0.8, mote: ['#d8d2c6', '#f0e2c0'], moteKind: 'dust', rim: '#e8d6b0', plan: ['#222128', '#0a0a0d'] },
 ];
-THEMES.forEach(T => { ['top', 'bot', 'A', 'B', 'C', 'fil', 'rim', 'accent', 'glare'].forEach(k => { if (T[k]) T[k + 'Rgb'] = hex(T[k]); }); T.moteRgb = T.mote.map(hex); T.planRgb = T.plan.map(hex); });
+// Map 2, The Veil (release 3.0): a living nebula. orn = the ornament drawn into the far layer: kelp / reef / jelly / bolt / roe / maw
+const THEMES_VEIL = [
+  { name: 'Glow Shallows', accent: '#4ff0c0', top: '#03131a', bot: '#02080d', A: '#0c5450', B: '#123a66', C: '#6ff0d0', core: 0.34, lane: 0.22, amb: 0.24, seedOff: 41,
+    orn: 'jelly', ornCol: ['#4ff0c0', '#7fb8ff'], stars: 0.6, mote: ['#7ff5d6', '#baffee', '#8fd0ff'], moteKind: 'spore', rim: '#7ff0d8', plan: ['#0d2c30', '#041014'] },
+  { name: 'Coral Drift', accent: '#ff7fb0', top: '#140812', bot: '#07030a', A: '#6a1f4e', B: '#28306e', C: '#ff9fb8', core: 0.3, lane: 0.3, amb: 0.22, seedOff: 13,
+    orn: 'reef', ornCol: ['#ff7fb0', '#ffb08a'], stars: 0.6, mote: ['#ff9fc4', '#ffd0de', '#ffb08a'], moteKind: 'spore', rim: '#ff9fc0', plan: ['#35142a', '#12060f'] },
+  { name: 'Kelp Dark', accent: '#9be04a', top: '#060f06', bot: '#030703', A: '#28520f', B: '#0c4a44', C: '#b8f070', core: 0.24, lane: 0.42, amb: 0.26, seedOff: 29,
+    orn: 'kelp', ornCol: ['#8fd63c', '#3fae7a'], stars: 0.45, mote: ['#c4f58a', '#e6ffc0'], moteKind: 'spore', rim: '#a8e870', plan: ['#182c10', '#080f05'] },
+  { name: 'Storm Trench', accent: '#6f9bff', top: '#050a1a', bot: '#02040b', A: '#1a2f7a', B: '#3a1f70', C: '#8fb4ff', core: 0.22, lane: 0.5, amb: 0.3, seedOff: 3,
+    orn: 'bolt', ornCol: ['#9fc0ff', '#d8b0ff'], stars: 0.5, mote: ['#a8c4ff', '#e0eaff'], moteKind: 'ion', rim: '#8fb0ff', plan: ['#161f44', '#070a18'] },
+  { name: 'Brood Deep', accent: '#ffb84a', top: '#120a04', bot: '#060302', A: '#5a2a0a', B: '#4a1430', C: '#ffc070', core: 0.3, lane: 0.4, amb: 0.2, seedOff: 17,
+    orn: 'roe', ornCol: ['#ffb84a', '#ff7f9a'], stars: 0.45, mote: ['#ffcf80', '#ffe8c0', '#ff9f8a'], moteKind: 'spore', rim: '#ffc880', plan: ['#361e0c', '#130904'] },
+  { name: 'Leviathan Maw', accent: '#d66bff', top: '#0c0514', bot: '#040208', A: '#4a1470', B: '#0a3a50', C: '#e09aff', core: 0.26, lane: 0.55, amb: 0.36, seedOff: 7,
+    orn: 'maw', ornCol: ['#d66bff', '#4fe8e0'], stars: 0.35, mote: ['#d8a0ff', '#8ff0ea'], moteKind: 'spore', rim: '#d090ff', plan: ['#261038', '#0b0413'] },
+];
+const SETS = [THEMES, THEMES_VEIL];
+THEMES.concat(THEMES_VEIL).forEach(T => { ['top', 'bot', 'A', 'B', 'C', 'fil', 'rim', 'accent', 'glare'].forEach(k => { if (T[k]) T[k + 'Rgb'] = hex(T[k]); }); T.moteRgb = T.mote.map(hex); T.planRgb = T.plan.map(hex); if (T.ornCol) T.ornRgb = T.ornCol.map(hex); });
 const ROMAN = ['', '', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 const secIdx = (s) => { s = Math.floor(+s || 0); return s > 0 ? s : 0; };
-const themeOf = (s) => THEMES[secIdx(s) % 6];
-function sectorName(s) { s = secIdx(s); const tier = Math.floor(s / 6) + 1; return THEMES[s % 6].name + (tier >= 2 ? ' ' + (ROMAN[tier] || String(tier)) : ''); }
-function sectorAccent(s) { return themeOf(s).accent; }
+// Maps (release 3.0): inside this module a sector key is map × SPAN + sector, so bakes of two maps never mix (SPAN is a multiple of 6)
+const SPAN = 6000;
+let mapIx = 0;
+const absKey = (s, m) => (m == null ? mapIx : SETS[m] ? m : 0) * SPAN + Math.min(SPAN - 1, secIdx(s));
+const themeOf = (k) => SETS[Math.floor(k / SPAN)][k % 6];
+function sectorName(s, m) { const k = absKey(s, m), tier = Math.floor((k % SPAN) / 6) + 1; return themeOf(k).name + (tier >= 2 ? ' ' + (ROMAN[tier] || String(tier)) : ''); }
+function sectorAccent(s, m) { return themeOf(absKey(s, m)).accent; }
+function setMap(m) { m = SETS[m] ? m : 0; if (m === mapIx) return; mapIx = m; PLAY.jobs.clear(); if (PLAY.w) prewarmKey(absKey(0)); }   // the next run's first sector is baked ahead
 
 const PLAY = { w: 0, h: 0, dpr: 0, cache: new Map(), jobs: new Map(), cur: null, prev: null, fade0: 0, lastT: -1, stars: null, lastSeen: -1, wanted: [], nextAt: 0 };
 const PM = 40;                       // CSS px of overscan for the far layer's saturating parallax
@@ -512,7 +596,7 @@ function pipeline(stages) {
 }
 
 function sectorJob(s, w, h, dpr) {
-  const T = themeOf(s), tier = Math.floor(s / 6);
+  const T = themeOf(s), tier = Math.floor((s % SPAN) / 6);
   const Md = Math.round(PM * dpr), cw = Math.round(w * dpr), ch = Math.round(h * dpr), bw = cw + 2 * Md, bh = ch + 2 * Md;
   const q = Math.min(0.36, Math.sqrt(30000 / ((bw / dpr) * (bh / dpr))));
   const lw = Math.ceil(bw / dpr * q), lh = Math.ceil(bh / dpr * q), asp = bw / bh;
@@ -529,6 +613,7 @@ function sectorJob(s, w, h, dpr) {
       if (T.filRgb) strands(g, Md, Md, cw, ch, dpr, T.filRgb, 300 + s * 11, 5);
       flush(g); return true;
     },
+    () => { if (T.orn) { ORN[T.orn](g, Md, Md, cw, ch, dpr, T.ornRgb, 700 + s * 7); flush(g); } return true; },   // map 2: living ornaments
     () => {   // vignette: darker periphery, centre untouched
       const gr = g.createRadialGradient(cx, cy, Math.min(cw, ch) * 0.3, cx, cy, D * 0.75);
       gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(0.6, 'rgba(0,0,0,0.2)'); gr.addColorStop(1, 'rgba(0,0,0,0.55)');
@@ -644,8 +729,8 @@ function pump() {
     if (any && PLAY.jobs.size) idle(slice); else pumping = false;
   });
 }
-function prewarm(s) {
-  s = secIdx(s);
+function prewarm(s) { prewarmKey(absKey(s)); }
+function prewarmKey(s) {
   if (!PLAY.w) { PLAY.wanted.push(s); return; }
   if (PLAY.cache.has(s) || PLAY.jobs.has(s)) return;
   getSector(s, false); pump();
@@ -661,9 +746,10 @@ function maybeFreePlay(t) {
   if (!PLAY.stars && t - MENU.firstSeen > 2 && PLAY.wantW) { setPlaySize(PLAY.wantW, PLAY.wantH, PLAY.wantD); prewarm(0); return; }
   if (!PLAY.freed && PLAY.lastSeen >= 0 && t - PLAY.lastSeen > 3) {
     PLAY.freed = true;
-    for (const k of [...PLAY.cache.keys()]) if (k !== 0) PLAY.cache.delete(k);
+    const home = absKey(0);
+    for (const k of [...PLAY.cache.keys()]) if (k !== home) PLAY.cache.delete(k);
     PLAY.jobs.clear(); PLAY.cur = PLAY.prev = PLAY.stale = null;
-    if (!PLAY.cache.has(0) && PLAY.w) prewarm(0);   // next run starts in sector 0: have it ready
+    if (!PLAY.cache.has(home) && PLAY.w) prewarmKey(home);   // next run starts in the chosen map's first sector: have it ready
   }
 }
 function maybeFreeMenu(t) { if ((MENU.bake || MENU.job) && t - MENU.lastSeen > 3) { MENU.bake = MENU.old = MENU.job = null; MENU.reqKey = ''; } }
@@ -703,6 +789,7 @@ function drawMotes(ctx, e, w, h, camX, camY, t, dpr, alpha) {
     let x = m.x - camX * m.par, y = m.y - camY * m.par, a = m.a;
     if (kind === 'ember' || kind === 'spark') { y -= t * m.vy; x += Math.sin(t * 0.6 * m.sp + m.ph) * 6; a *= 0.55 + 0.45 * Math.sin(t * 3.1 * m.sp + m.ph); }
     else if (kind === 'ion') a *= 0.5 + 0.5 * Math.pow(Math.max(0, Math.sin(t * 0.9 * m.sp + m.ph)), 6) * 2;
+    else if (kind === 'spore') { x += Math.sin(t * 0.35 * m.sp + m.ph) * 14; y -= t * m.vy * 0.45; a *= 0.5 + 0.5 * Math.sin(t * 1.1 * m.sp + m.ph); }
     else if (kind === 'void') a *= 0.6 + 0.4 * Math.sin(t * 0.4 * m.sp + m.ph);
     x -= Math.floor(x / TW) * TW; x -= 20; y -= Math.floor(y / TH) * TH; y -= 20;
     ctx.globalAlpha = clamp(a * alpha, 0, 1); ctx.fillStyle = m.c;
@@ -712,13 +799,13 @@ function drawMotes(ctx, e, w, h, camX, camY, t, dpr, alpha) {
 
 function drawPlay(ctx, w, h, camX, camY, t, sector) {
   if (!(w > 0 && h > 0)) return;
-  const P = PLAY, dpr = devRatio(ctx, w), s = secIdx(sector);
+  const P = PLAY, dpr = devRatio(ctx, w), s = absKey(sector);
   camX = +camX || 0; camY = +camY || 0;
   const gap = P.lastT < 0 ? 99 : t - P.lastT; P.lastT = t; P.lastSeen = t; P.freed = false;
   maybeFreeMenu(t);
   // resize: keep the old bake on screen (stretched) while the new size bakes in slices
   if (w !== P.w || h !== P.h || dpr !== P.dpr || !P.stars) { P.stale = P.cur || P.stale; setPlaySize(w, h, dpr); }
-  if (P.wanted.length) { const wl = P.wanted; P.wanted = []; wl.forEach(prewarm); }
+  if (P.wanted.length) { const wl = P.wanted; P.wanted = []; wl.forEach(prewarmKey); }
   // sector switch: use the prewarmed bake, else bake in ~6 ms slices while the old sector stays up
   if (!P.cur || P.cur.s !== s) {
     let next = P.cache.get(s);
@@ -731,7 +818,7 @@ function drawPlay(ctx, w, h, camX, camY, t, sector) {
       P.cur = next; P.stale = null; P.nextAt = t + 4;
     }
   }
-  if (P.nextAt && t > P.nextAt) { P.nextAt = 0; prewarm(s + 1); }     // next sector ready before it's needed
+  if (P.nextAt && t > P.nextAt) { P.nextAt = 0; prewarmKey(s + 1); }     // next sector ready before it's needed
   let a = 1;
   if (P.prev) { a = clamp((t - P.fade0) / FADE, 0, 1); a = a * a * (3 - 2 * a); if (a >= 1) P.prev = null; }
   const cur = P.cur || P.stale, prev = P.cur ? P.prev : null;
@@ -760,11 +847,16 @@ function drawPlay(ctx, w, h, camX, camY, t, sector) {
 // Debug / integration aid: bake timings and memory held by baked canvases.
 function stats() {
   const px = (c) => (c ? c.width * c.height : 0); let mem = 0; const sectors = [];
-  for (const [k, e] of PLAY.cache) { mem += px(e.base); e.sil.forEach(c => { mem += px(c); }); sectors.push({ s: k, name: sectorName(k), bakeMs: e.ms }); }
+  for (const [k, e] of PLAY.cache) { mem += px(e.base); e.sil.forEach(c => { mem += px(c); }); sectors.push({ s: k % SPAN, map: Math.floor(k / SPAN), name: sectorName(k % SPAN, Math.floor(k / SPAN)), bakeMs: e.ms }); }
   const B = MENU.bake; if (B) mem += px(B.base) + px(B.planet);
   return { menu: B ? { key: B.key, bakeMs: Math.round(B.ms || 0), ready: B.key === MENU.reqKey } : null, menuBaking: !!MENU.job,
-    play: PLAY.cur ? { sector: PLAY.cur.s, fading: !!PLAY.prev } : null, sectors, pendingJobs: [...PLAY.jobs.keys()], memMB: +(mem * 4 / 1048576).toFixed(1) };
+    play: PLAY.cur ? { sector: PLAY.cur.s % SPAN, map: Math.floor(PLAY.cur.s / SPAN), fading: !!PLAY.prev } : null, sectors, pendingJobs: [...PLAY.jobs.keys()], memMB: +(mem * 4 / 1048576).toFixed(1) };
 }
 
-window.Space = { draw, drawPlay, setMenuTheme, MENU_THEMES: Object.keys(MENU_THEMES), sectorAccent, sectorName, prewarm, stats, SECTORS: THEMES.map(T => ({ name: T.name, accent: T.accent })) };
+// a small still of a sector for the Maps sheet (its own canvas, not kept)
+function thumb(m, s, w, h, dpr) {
+  const j = sectorJob(absKey(s, m), w, h, dpr); j.step(1e9); const e = j.result(), c = mkC(e.cw, e.ch); c.getContext('2d').drawImage(e.base, -e.Md, -e.Md); return c;
+}
+const setInfo = (A) => A.map(T => ({ name: T.name, accent: T.accent }));
+window.Space = { draw, drawPlay, setMenuTheme, MENU_THEMES: Object.keys(MENU_THEMES), setMap, thumb, sectorAccent, sectorName, prewarm, stats, SECTORS: setInfo(THEMES), MAPS: SETS.map(setInfo) };
 })();

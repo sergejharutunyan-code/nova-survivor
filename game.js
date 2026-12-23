@@ -454,8 +454,8 @@ const waveDuration = (w) => (isBreather(w) ? BREATHER_TIME : WAVE_TIME) * LPk().
 const SECTOR_NAMES = ['Outer Rim', 'Ion Belt', 'Crimson Expanse', 'Void Reach', 'Solar Forge', 'Event Horizon'];
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 function sectorName(s) {
-  const tier = Math.floor(s / SECTOR_NAMES.length) + 1;
-  return SECTOR_NAMES[s % SECTOR_NAMES.length] + (tier > 1 ? ' ' + (ROMAN[tier] || tier) : '');
+  const N = MP().sectors, tier = Math.floor(s / N.length) + 1;
+  return N[s % N.length] + (tier > 1 ? ' ' + (ROMAN[tier] || tier) : '');
 }
 function updateWaves(dt) {
   if (G.bossWave) {                   // a boss wave holds the run until it's cleared
@@ -493,7 +493,7 @@ function fitBanner(el) {
 }
 function announceWave(w, boss, intro) {
   const s = sectorOf(w), k = waveInSector(w);
-  const name = (typeof Space !== 'undefined' && Space.sectorName) ? Space.sectorName(s) : sectorName(s);
+  const name = (typeof Space !== 'undefined' && Space.sectorName) ? Space.sectorName(s, MP().ix) : sectorName(s);
   G.sector = s;
   const el = $('waveBanner');
   if (el) {
@@ -509,15 +509,18 @@ function announceWave(w, boss, intro) {
   const sn = $('sectorName'); if (sn) sn.textContent = name;
   const chip = $('sectorChip');
   if (typeof Space !== 'undefined' && Space.sectorAccent) {      // shared contract: accent for chip + banner
-    const acc = Space.sectorAccent(s);
+    const acc = Space.sectorAccent(s, MP().ix);
     if (chip) chip.style.setProperty('--sector-accent', acc);
     if (el) el.style.setProperty('--sector-accent', acc);
     const hud = $('hud'); if (hud) hud.style.setProperty('--sector-accent', acc);
   }
   // debut call-outs: a new enemy type or a new elite affix
   let debut = null;
-  for (const t in ENEMY_INTRO) if (p3IntroWave(t) === w) debut = 'NEW THREAT: <b>' + THREAT_INFO[t][0] + '</b> — ' + THREAT_INFO[t][1];
-  if (w === 2) debut = 'NEW THREAT: <b>' + THREAT_INFO.swarm[0] + '</b> — ' + THREAT_INFO.swarm[1];
+  const M = MP(), b0 = THREAT_INFO[M.basics[0]], b1 = THREAT_INFO[M.basics[1]];
+  for (const t in M.intro) if (p3IntroWave(t) === w) debut = 'NEW THREAT: <b>' + THREAT_INFO[t][0] + '</b> — ' + THREAT_INFO[t][1];
+  if (w === 1 && b0) debut = 'NEW THREAT: <b>' + b0[0] + '</b> — ' + b0[1];         // a later map's first hostile is new too
+  if (w === 2) debut = 'NEW THREAT: <b>' + b1[0] + '</b> — ' + b1[1];
+  mapPrewarm(w);
   for (const a of AFFIXES) if (p3AffixDebut(a) === w) debut = 'ELITE AFFIX: <b>' + a.title + '</b> — ' + a.desc;
   if (p3IsSurge(w) && !boss) debut = (debut ? debut + '<br>' : '') + 'ELITE SURGE: <b>' + p3SurgePool(w).map(a => a.title).join(', ') + '</b> elites inbound';   // Phase 3 rung 6
   p3WaveStart(w);                       // Phase 3 run log: sector HP floor, surge count
@@ -568,7 +571,7 @@ function relocateStragglers(dt) {
     const ang = heading + rand(-1.22, 1.22);                       // ±70° around the travel direction
     e.x = p.x + Math.cos(ang) * R; e.y = p.y + Math.sin(ang) * R; e.inb = inbound(R);
     if (e.knock) { e.knock.x = 0; e.knock.y = 0; }
-    if (e.dash) { e.dashState = 'approach'; e.dashT = 0; }
+    if (e.dash) { e.dashState = 'approach'; e.dashT = 0; } else if (e.ai) veilReset(e);
     if ((e.w || w) <= w - 2) restatEnemy(e, w);
     n++;
   }
@@ -597,16 +600,16 @@ function spawnWave(dt) {
   const LP = LPk();                                                  // Phase 3: rung 5 boss adds, rateK density
   if (G.bossWave && G.enemies.length >= aliveCap(w) * LP.addsFill) return;
   const t = G.bossWave ? 0.5 : G.waveT / waveDuration(w);
-  const rate = threatRate(w) * sectorRamp(w) * (G.bossWave ? LP.addsRamp : waveIntensity(w, t)) * LP.rateK;
+  const rate = threatRate(w) * sectorRamp(w) * (G.bossWave ? LP.addsRamp * (MP().addsK || 1) : waveIntensity(w, t)) * LP.rateK;
   G.threat = Math.min((G.threat || 0) + rate * dt, 12 + rate);     // banked threat (bounded while capped)
   const cap = aliveCap(w);
   for (let n = 0; n < 24 && G.enemies.length < cap; n++) {
     if (!G.nextType) G.nextType = enemyTypeFor(w);
-    const cost = THREAT[G.nextType] || 1;
-    if (G.threat < cost) break;
-    G.threat -= cost;
-    spawnEnemy(w, G.nextType, true);
-    G.nextType = null;
+    const cost = THREAT[G.nextType] || 1, many = E_DEF[G.nextType].school ? G.nextN || (G.nextN = schoolSize(G.nextType)) : 1;   // the Veil: a school comes as one
+    if (G.threat < cost * many) break;
+    G.threat -= cost * many;
+    if (many > 1) spawnSchool(w, G.nextType, many, true); else spawnEnemy(w, G.nextType, true);
+    G.nextType = null; G.nextN = 0;
   }
 }
 // Weighted spawn pool. Basics (grunt/swarm) dominate the opening and thin out to a floor (never
@@ -622,17 +625,17 @@ const ENEMY_INTRO = {
   brute:    [22, 1.2, 0.20, 6],
 };
 function enemyTypeFor(w) {
-  const pool = [['grunt', Math.max(2.5, 12 - (w - 1) * 0.42)]];
-  if (w >= 2) pool.push(['swarm', Math.max(1.5, 8 - (w - 2) * 0.22)]);
-  for (const type in ENEMY_INTRO) {
-    const [, base, growth, max] = ENEMY_INTRO[type], intro = p3IntroWave(type);   // Phase 3 rung 5: early specials
+  const M = MP(), pool = [[M.basics[0], Math.max(2.5, 12 - (w - 1) * 0.42)]];
+  if (w >= 2) pool.push([M.basics[1], Math.max(1.5, 8 - (w - 2) * 0.22) * M.basicK]);
+  for (const type in M.intro) {
+    const [, base, growth, max] = M.intro[type], intro = p3IntroWave(type);   // Phase 3 rung 5: early specials
     if (w < intro) continue;
     pool.push([type, w === intro ? base * 1.6 : Math.min(max, base + (w - intro) * growth)]);   // debut = showcase
   }
   let total = 0; for (const e of pool) total += e[1];
   let r = Math.random() * total;
   for (const [type, wt] of pool) { r -= wt; if (r <= 0) return type; }
-  return 'grunt';
+  return M.basics[0];
 }
 const E_DEF = {
   grunt:   { r:16, hp:22,   spd:62,  dmg:8,  xp:1, coin:0.18, color:'#b56bff', mass:1 },
@@ -726,7 +729,7 @@ function spawnEnemy(w, type, director) {
     dmg: d.dmg * ds,
     xp: d.xp * xpValue(w), coin: d.coin, coinV: coinValue(w) * LPk().coinPerKillK, threat: THREAT[type] || 1,
     mass: d.mass || 1, shoots: d.shoots, boss: d.boss, elite: d.elite,
-    dash: d.dash, splits: d.splits, bomb: d.bomb, heals: d.heals,
+    dash: d.dash, splits: d.splits, bomb: d.bomb, heals: d.heals, ai: d.ai, spines: d.spines, face: d.face, hd: null,   // ai / spines / face / hd: the Veil
     hitFlash:0, orbCD:0, novaCD:0, shootCD:rand(1,2.5), knock:{x:0,y:0}, frozen:0, hazCD:0,
     healCD:rand(2,3.5), dashState:'approach', dashCD:rand(1.5,3), dashT:0, dvx:0, dvy:0, isChild:false,
     affix: null, sinceHit: 0, inb: inbound(range),
@@ -752,9 +755,10 @@ function spawnBoss() {
   b.hp = b.maxHp = E_DEF.boss.hp * difficultyScale(G.wave) * bossHpK(G.wave) * LPk().bossHpK;   // Phase 3 rung 8: ×1.25
   G.bossesAlive++;
   const bdef = initBossPattern(b, G.wave);                         // 1.2: telegraphed pattern per sector theme
+  if (bdef.veil) veilBossUp(b, bdef);                              // release 3.0: its own sprite, body and way of moving
   const esc = p3BossEscorts(b); p3BossStart(b);                    // Phase 3: rung 3 Brute escorts, run-log boss record
   G.shake = 14; SFX.boss();
-  toast(ico('boss',16)+' '+b.bossName+(esc ? ' + '+esc+' Brute escorts' : '')+' &nbsp;<small>'+bdef.hint+'</small>', 2400);
+  toast(ico('boss',16)+' '+b.bossName+(esc ? ' + '+esc+' '+THREAT_INFO[MP().escort][0]+' escorts' : '')+' &nbsp;<small>'+bdef.hint+'</small>', 2400);
   return b;
 }
 
@@ -780,8 +784,8 @@ function buildCombos(n) {
 }
 const ULTRA_COMBOS = buildCombos(ULTRA_BOSSES.length);
 function ultraComboFor(u) {                    // u = 0,1,2,… ; loops with rising "ascension"
-  const total = ULTRA_COMBOS.length;
-  return { keys: ULTRA_COMBOS[u % total], asc: Math.floor(u / total) };
+  const C = MP().combos, total = C.length;
+  return { keys: C[u % total], asc: Math.floor(u / total) };
 }
 function spawnUltra(def, hs, angle) {
   const range = (Math.max(W, H) * 0.55 + 60) / viewK();     // Wide: still from beyond the screen edge
@@ -797,6 +801,7 @@ function spawnUltra(def, hs, angle) {
     atkCD: rand(2,4), spin:0, chargeT:0, spdMul:1, inb: inbound(range),
   };
   G.enemies.push(e); G.bossesAlive++;
+  if (def.veil) veilUltraUp(e, def);
   return e;
 }
 // every (NORMAL_PER_ULTIMATE+1)th boss wave is an ULTIMATE: waves 40, 80, 120 … — indexed by the wave
@@ -816,12 +821,13 @@ function spawnBossEvent() {
   if (isUltraWave(w)) {
     const u = w / (BOSS_EVERY * (NORMAL_PER_ULTIMATE + 1)) - 1;   // 0 at w40, 1 at w80, …
     let { keys, asc } = ultraComboFor(u);
-    if (u < ULTRA_BOSSES.length) keys = [(u + (G.runSeed || 0)) % ULTRA_BOSSES.length];
+    const U = MP().ultras;
+    if (u < U.length) keys = [(u + (G.runSeed || 0)) % U.length];
     G.ultraIndex = u + 1;
     let hs = difficultyScale(w) * bossHpK(w) * ultraHpK(w) * (1 + asc*0.6);
     const tk = p3TwinKeys(w, keys); if (tk !== keys) { keys = tk; hs *= LADDER.twinHpK; }   // Phase 3 rung 10: twin finale, each ×0.6
-    keys.forEach((idx, k) => spawnUltra(ULTRA_BOSSES[idx], hs, (k/keys.length)*TAU + rand(-0.3,0.3)));
-    const names = keys.map(i => ULTRA_BOSSES[i].name);
+    keys.forEach((idx, k) => spawnUltra(U[idx], hs, (k/keys.length)*TAU + rand(-0.3,0.3)));
+    const names = keys.map(i => U[i].name);
     const title = ico('boss',16) + (keys.length > 1 ? ' ULTIMATE: ' + names.join(' + ') : ' ULTIMATE BOSS: ' + names[0]);
     G.shake = 18; SFX.boss();
     toast(title + (asc > 0 ? '  ✦' + (asc+1) : ''), 2400);
@@ -831,6 +837,7 @@ function spawnBossEvent() {
   G.bossEvent++;
 }
 function updateUltraAttack(e, p, dt, a) {
+  if (e.bp) { updateVeilBoss(e, p, dt, a); return; }               // a finale of the Veil
   e.atkCD -= dt;
   switch (e.attack) {
     case 'summon':
@@ -884,13 +891,14 @@ const SECTOR_BOSSES = [
 ];
 // mines: the boss's 0.4 s cast is followed by each mine's own 1.1 s fuse ring, so the warning is 1.1 s
 const BP_FIRST_CD = 2.2, BP_MINE_FUSE = 1.1, BP_MINE_R = 58, BP_PULL_R = 480, BP_BEAM_LEN = 600, BP_CHARGE_SPD = 600, BP_CHARGE_T = 0.45;
-function sectorBossFor(w) { return SECTOR_BOSSES[sectorOf(w) % SECTOR_BOSSES.length]; }
+function mapBossN(M, w) { const s = sectorOf(w); return M.ix ? s - Math.floor((s + 1) / (NORMAL_PER_ULTIMATE + 1)) : s; }   // which sector boss: the Frontier by sector theme (as always), later maps without the finales' places
+function sectorBossFor(w) { const M = MP(); return M.bosses[mapBossN(M, w) % M.bosses.length]; }
 function bossAtkDmg(w, k, capFrac) {
   const p = G.player, cap = (p ? p.maxHp : 100) * Math.min(TUNE.blastCap, capFrac == null ? TUNE.blastCap : capFrac);
   return Math.min(E_DEF.boss.dmg * dmgScale(w) * k, cap);
 }
 function initBossPattern(e, w) {
-  const def = sectorBossFor(w), tier = Math.floor(sectorOf(w) / SECTOR_BOSSES.length);
+  const def = sectorBossFor(w), tier = Math.floor(mapBossN(MP(), w) / MP().bosses.length);
   e.bp = { key:def.key, def, phase:'idle', t:0, teleT:def.tele, cd:BP_FIRST_CD, cdK:1 / (1 + 0.15 * tier) * LPk().bossCdK, tier,
            ang:0, dir:1, hitDone:false, spots:null, gap:0, n:0 };
   e.bossName = def.name.toUpperCase() + (tier > 0 ? ' ' + (ROMAN[tier + 1] || (tier + 1)) : '');
@@ -898,6 +906,7 @@ function initBossPattern(e, w) {
 }
 function bossPatternBeep(f, d, type, v) { try { beep(f, d, type, v); } catch (_) {} }
 function updateBossPattern(e, p, dt, a) {
+  if (e.bp.def.veil) { updateVeilBoss(e, p, dt, a); return; }
   const b = e.bp, w = e.w || G.wave;
   b.t += dt;
   if (b.phase === 'idle') {
@@ -1013,6 +1022,7 @@ function drawBossTelegraphs(ox, oy) {
   for (const e of G.enemies) {
     const b = e.bp; if (!b || e.dead) continue;
     const ex = e.x + ox, ey = e.y + oy, col = b.def.color;
+    if (b.def.veil) { drawVeilTelegraph(e, b, ex, ey, ox, oy); continue; }
     FX.glow(ctx, ex, ey, e.r * 2.1, col, 0.16 + (b.phase === 'tele' ? 0.22 * (0.5 + 0.5 * Math.sin(G.time * 18)) : 0));
     if (b.phase === 'idle') continue;
     const k = b.phase === 'tele' ? clamp(b.t / b.teleT, 0, 1) : 1;
@@ -1101,6 +1111,503 @@ function drawBossTelegraphs(ox, oy) {
   }
 }
 
+// ================================================================== MAPS (release 3.0, docs/phase5-maps.md 5.4)
+// A map = its own sectors, hostiles, bosses, finales and backdrops on the one wave curve. The first row points at the tables the game
+// always had, so none of its numbers can move. G.mp is the run's row; MP() is safe everywhere (outside a run: the last run's map).
+const VEIL_NAMES = ['Glow Shallows', 'Coral Drift', 'Kelp Dark', 'Storm Trench', 'Brood Deep', 'Leviathan Maw'];
+const VEIL_INTRO = {                               // [first wave, base, growth/wave, max], as ENEMY_INTRO
+  urchin:    [4,  2.0, 0.26, 8],
+  manta:     [6,  2.0, 0.42, 14],
+  spitter:   [8,  2.0, 0.28, 8],
+  eel:       [12, 2.0, 0.34, 11],
+  shellback: [15, 2.0, 0.40, 13],
+  nautilus:  [18, 1.3, 0.22, 7],
+  grasper:   [22, 1.2, 0.20, 6],
+  angler:    [26, 1.8, 0.30, 10],
+};
+// Sector bosses of the Veil (waves 10, 20, 30, 50 …). key = the attack (VEIL_ATK); face: the sprite turns with its heading; seg: a body of segN parts
+const VEIL_BOSSES = [
+  { key:'rings',  name:'Tide Matron',  hint:'rings roll out - slip through the gap',             color:'#ff7fc8', cd:5.4, tele:1.0, veil:1, sprite:'b_matron',  r:54 },
+  { key:'star',   name:'Coral Tyrant', hint:'spines follow the thin lines - stand between them', color:'#ff6f91', cd:4.4, tele:1.0, veil:1, sprite:'b_tyrant',  r:54 },
+  { key:'coil',   name:'Volt Serpent', hint:'it coils around you - leave by the open side',   color:'#ffd84a', cd:4.6, tele:1.0, veil:1, sprite:'b_serpent', r:36, seg:'b_volt', segN:9, segR:19, gap:33, spd:108, hpK:1.3, ai:'serp' },
+  { key:'sweep',  name:'Dread Manta',  hint:'three sweeps along the marked curves',              color:'#4a8dff', cd:5.0, tele:1.0, veil:1, sprite:'b_dread',   r:54, face:1 },
+  { key:'spiral', name:'Brood Mother', hint:'turning arms of shots - drift along with a lane', color:'#ffb060', cd:5.6, tele:1.0, veil:1, sprite:'b_brood',   r:54, face:1 },
+  { key:'dark',   name:'Deep Lantern', hint:'it strikes where its lights fall',                  color:'#ffe28a', cd:5.0, tele:1.0, veil:1, sprite:'b_lantern', r:54, face:1 },
+];
+// Finales of the Veil: seq = their attacks in turn
+const VEIL_ULTRAS = [
+  { sprite:'v_leviathan', name:'The Leviathan',   hp:4900, r:46, spd:112, dmg:26, attack:'seq', seq:['ram', 'coil'],            cd:3.4, color:'#ff5ad0', veil:1, seg:'v_levseg', tail:'v_levtail', segN:14, segR:25, gap:43, ai:'serp' },
+  { sprite:'v_kraken',    name:'The Kraken',      hp:3700, r:66, spd:36,  dmg:34, attack:'seq', seq:['slam', 'pull'],           cd:3.2, color:'#b06bff', veil:1 },
+  { sprite:'v_queen',     name:'The Abyss Queen', hp:3200, r:62, spd:38,  dmg:32, attack:'seq', seq:['rings', 'star', 'brood'], cd:3.0, color:'#c77bff', veil:1 },
+];
+const MAPS = [
+  { id:'frontier', ix:0, name:'The Frontier', line:'Hostile space. They come straight at you.', accent:'#7aa2ff', coinK:1, sectors:SECTOR_NAMES,
+    basics:['grunt', 'swarm'], basicK:1, intro:ENEMY_INTRO, introR5:null, bosses:SECTOR_BOSSES, ultras:ULTRA_BOSSES, combos:ULTRA_COMBOS, escort:'brute' },
+  { id:'veil', ix:1, name:'The Veil', line:'A living nebula. They swim in pulses, schools and circles.', accent:'#4ff0c0', coinK:1.15, sectors:VEIL_NAMES,
+    basics:['drifter', 'needle'], basicK:0.27, intro:VEIL_INTRO, introR5:{ urchin:3, manta:5, spitter:6, eel:8, shellback:12, nautilus:14, grasper:19, angler:22 },
+    addsK:0.45, dmgK:0.9, bosses:VEIL_BOSSES, ultras:VEIL_ULTRAS, combos:buildCombos(VEIL_ULTRAS.length), escort:'grasper' },
+];
+function MP() { return G.mp || MAPS[0]; }
+function mapById(id) { for (const m of MAPS) if (m.id === id) return m; return MAPS[0]; }
+function bossParts(defs) {                         // the sprite keys of bosses, bodies included (prewarming)
+  const o = []; for (const d of defs) for (const k of [d.sprite, d.seg, d.tail]) if (k && o.indexOf(k) < 0) o.push(k); return o;
+}
+function mapPrewarm(w) {                           // announceWave: the frames of a hostile are ready before the wave it debuts in
+  const M = MP(); if (!M.ix || !Sprites.prewarm) return;
+  const o = []; if (w === 1) o.push(M.basics[1]);
+  for (const t in M.intro) if (p3IntroWave(t) === w + 1) { o.push(t); if (E_DEF[t].ai === 'brood') o.push('hatch'); }
+  if (o.length) Sprites.prewarm(o);
+}
+
+// ------------------------------------------------------------------ THE VEIL: hostiles
+// ai = how it swims (veilMove). face: the sprite turns with its heading.
+Object.assign(THREAT, { drifter:1, needle:0.5, urchin:3.2, manta:1.9, spitter:2.8, eel:2.6, shellback:3.4, nautilus:3.6, hatch:0.3, grasper:9, angler:2.4 });
+Object.assign(E_DEF, {
+  drifter:  { r:16, hp:24,  spd:62,  dmg:10, xp:1,   coin:0.25, color:'#ff8ad8', mass:1,   ai:'pulse', face:true },
+  needle:   { r:10, hp:9,   spd:150, dmg:9,  xp:0.8, coin:0.15, color:'#7fe7ff', mass:0.5, ai:'school', school:[4, 6], face:true },
+  urchin:   { r:25, hp:88,  spd:38,  dmg:14, xp:3,   coin:0.64,  color:'#b06bff', mass:4,   spines:true },
+  manta:    { r:20, hp:34,  spd:112, dmg:16, xp:2,   coin:0.47,  color:'#4f9dff', mass:1.4, ai:'manta', face:true },
+  spitter:  { r:19, hp:42,  spd:66,  dmg:11, xp:3,   coin:0.58,  color:'#b6f03c', mass:2,   ai:'spit' },
+  eel:      { r:15, hp:52,  spd:78,  dmg:12, xp:3,   coin:0.64,  color:'#ffd84a', mass:1.3, ai:'eel', face:true },
+  shellback:{ r:24, hp:92,  spd:48,  dmg:14, xp:3,   coin:0.58,  color:'#ff9a5a', mass:4,   ai:'shell', face:true },
+  nautilus: { r:24, hp:84,  spd:40,  dmg:10, xp:4,   coin:1,  color:'#ff9ec2', mass:3,   ai:'brood' },
+  hatch:    { r:9,  hp:8,   spd:116, dmg:5,  xp:0,   coin:0,    color:'#ff9ec2', mass:0.4, face:true },
+  grasper:  { r:34, hp:300, spd:34,  dmg:16, xp:8,   coin:1.65,  color:'#ff4f7d', mass:8,   ai:'grasp', elite:true, face:true },
+  angler:   { r:20, hp:58,  spd:60,  dmg:14.5, xp:3, coin:0.55,  color:'#ffe9a0', mass:1.8, ai:'lure', face:true },
+});
+Object.assign(THREAT_INFO, {
+  drifter:  ['Drifter',   'surges, then glides — sidestep the surge'],
+  needle:   ['Needles',   'a school that turns slowly — cut across its path'],
+  urchin:   ['Urchin',    'bursts into spines on death — finish it at range'],
+  manta:    ['Manta',     'circles, lights up, sweeps in — leave its curve'],
+  spitter:  ['Spitter',   'drops anchor and lobs acid — keep moving'],
+  eel:      ['Eel',       'leaves a charged wake — do not cross it'],
+  shellback:['Shellback', 'its shell stops most shots — hit it from the side'],
+  nautilus: ['Nautilus',  'releases its young — kill it first'],
+  grasper:  ['Grasper',   'elite heavy — reels you in with a tendril'],
+  angler:   ['Angler',    'only its lure glows — then it lunges'],
+});
+const VL = {                                       // tuning: s, px, px/s, rad
+  pulse:  { T:1.25, on:0.45, hi:2.6, lo:0.34 },
+  school: { gap:30, turn:1.4 },
+  manta:  { R:250, circle:[1.7, 2.9], wind:0.55, sweep:0.8, sp:470, bend:1.5 },
+  spit:   { hold:340, loose:520, first:0.8, cd:3.4, fuse:1.1, r:50, k:0.34, lead:0.35, max:2 },
+  eel:    { amp:50, w:2.6, every:0.11, life:1.5, r:12, k:0.9 },
+  shell:  { turn:0.95, arc:0.96, k:0.55 },
+  brood:  { R:300, cd:4.6, n:2, max:6 },
+  grasp:  { r:245, out:305, pull:44, T:2.4, wind:0.55, cd:[2.8, 4], max:2 },
+  lure:   { see:225, r:215, wind:0.5, dash:0.42, sp:560, cd:[1.5, 2.6] },
+  spines: { n:6, sp:135, life:1.25, k:0.18 },
+  gap: 0.72,                                       // half the open side of a Tide Matron's ring
+  bodyK: 0.2,                                      // contact with a serpent's body part, of its head's
+  segK: 0.45,                                      // a hit on a boss's body part counts this much
+};
+const angDiff = (x) => Math.atan2(Math.sin(x), Math.cos(x));
+const angTo = (cur, want, max) => cur + clamp(angDiff(want - cur), -max, max);
+const swim = (e, hd, v) => { e.x += Math.cos(hd) * v; e.y += Math.sin(hd) * v; };
+function schoolSize(type) { const s = E_DEF[type].school; return s ? s[0] + ((Math.random() * (s[1] - s[0] + 1)) | 0) : 1; }
+function spawnSchool(w, type, n, director) {       // an arrowhead, its point toward the pilot; each fish keeps its place in it
+  const p = G.player, an = Math.random() * TAU, R = spawnRange(), c = Math.cos(an), s = Math.sin(an), g = VL.school.gap, pace = rand(0.9, 1.08);
+  for (let i = 0; i < n; i++) {
+    const e = spawnEnemy(w, type, director), row = (i + 1) >> 1, off = row * g * 0.8 * (i % 2 ? -1 : 1);
+    e.spd *= pace / e.spdR; e.spdR = pace;
+    e.x = p.x + c * (R + row * g) - s * off; e.y = p.y + s * (R + row * g) + c * off;
+    e.hd = an + Math.PI; e.ox = -s * off; e.oy = c * off;
+  }
+}
+// One creature's move. go = its speed factor (0 frozen, slowed, or hurried in from the edge of the Wide view), mt = the time it lives through.
+function veilMove(e, p, dt, a, go, mt) {
+  if (e.hd == null) { e.hd = a; e.vt = Math.random() * 10; }
+  const sp = e.spd * go * dt, d = Math.hypot(p.x - e.x, p.y - e.y), rush = e.inb > 0;
+  e.vt += mt;
+  switch (e.ai) {
+    case 'pulse': {                                // drifter: the heading is set at the start of each surge
+      const q = VL.pulse; e.pt = e.pt == null ? Math.random() * q.T : e.pt + mt;
+      if (e.pt >= q.T) { e.pt -= q.T; e.hd = a + rand(-0.14, 0.14); }
+      swim(e, rush ? a : e.hd, sp * (rush ? 1 : e.pt < q.on ? q.hi : q.lo)); break; }
+    case 'school': {
+      const want = Math.atan2(p.y + (e.oy || 0) - e.y, p.x + (e.ox || 0) - e.x);
+      e.hd = angTo(e.hd, want, VL.school.turn * (d > 380 ? 2.4 : 1) * mt); swim(e, e.hd, sp); break; }
+    case 'manta': {
+      const q = VL.manta; e.mT = (e.mT || 0) - mt; e.dashState = 'approach';
+      if (!e.ms) { e.hd = angTo(e.hd, a, 5 * mt); swim(e, e.hd, sp); if (d < q.R + 40) { e.ms = 1; e.mT = rand(q.circle[0], q.circle[1]); e.dir = Math.random() < 0.5 ? -1 : 1; } }
+      else if (e.ms === 1) {
+        e.hd = angTo(e.hd, a + e.dir * (Math.PI / 2 - clamp((d - q.R) / 90, -1, 1) * 0.9), 4.5 * mt); swim(e, e.hd, sp * 1.1);
+        if (e.mT <= 0 && d < q.R + 110) { e.ms = 2; e.mT = q.wind; }
+      } else if (e.ms === 2) { e.hd = angTo(e.hd, a + e.dir * 0.55, 7 * mt); swim(e, e.hd, sp * 0.25); if (e.mT <= 0) { e.ms = 3; e.mT = q.sweep; e.hd = a + e.dir * 0.55; } }
+      else { e.dashState = 'dash'; e.hd -= e.dir * q.bend * mt; swim(e, e.hd, q.sp * mt); if (e.mT <= 0) e.ms = 0; }
+      break; }
+    case 'spit': {
+      const q = VL.spit;
+      if (!e.anch) { swim(e, a, sp); if (d < q.hold) { e.anch = 1; e.aCD = q.first; } }
+      else if (d > q.loose) e.anch = 0;
+      else if ((e.aCD -= mt) <= 0) {
+        let n = 0; for (const h of G.hazards) if (h.type === 'acid') n++;
+        if (n >= q.max) { e.aCD = rand(0.2, 0.7); break; }                     // never a carpet of acid, however many there are
+        e.aCD = q.cd * rand(0.9, 1.15);
+        const v = p.moving ? p.moveSpeed * q.lead : 0, x = p.x + Math.cos(p.face) * v + rand(-18, 18), y = p.y + Math.sin(p.face) * v + rand(-18, 18);
+        G.hazards.push({ type:'acid', vl:1, x, y, sx:e.x, sy:e.y, t:0, life:q.fuse, fuse:q.fuse, radius:q.r, color:e.color, dmg:e.dmg * q.k, src:e });
+      }
+      break; }
+    case 'eel': {
+      const q = VL.eel, k = clamp((d - 40) / 120, 0.15, 1), lat = q.amp * q.w * Math.cos(e.vt * q.w) * k * mt, ox = e.x, oy = e.y;
+      swim(e, a, sp); e.x -= Math.sin(a) * lat; e.y += Math.cos(a) * lat;
+      if (mt > 0) e.hd = angTo(e.hd, Math.atan2(e.y - oy, e.x - ox), 9 * mt);
+      const T = e.tr || (e.tr = []); e.trT = (e.trT || 0) - mt;
+      if (e.trT <= 0) { e.trT = q.every; T.push(e.x, e.y, G.time); }
+      while (T.length && G.time - T[2] > q.life) T.splice(0, 3);
+      const rr = q.r + p.r * 0.6;
+      for (let i = 0; i < T.length - 6; i += 3) if (dist2(T[i], T[i + 1], p.x, p.y) < rr * rr) { rlHit('contact', e); hurtPlayer(e.dmg * q.k * 1.4 * dt, Math.atan2(T[i + 1] - p.y, T[i] - p.x), true); break; }
+      break; }
+    case 'shell': e.hd = angTo(e.hd, a, VL.shell.turn * mt); swim(e, e.hd, sp); if (e.blk > 0) e.blk -= dt; break;
+    case 'brood': {
+      const q = VL.brood;
+      if (d > q.R) swim(e, a, sp); else swim(e, a + Math.PI / 2, sp * 0.5);
+      if (d < 620 && (e.aCD = (e.aCD == null ? 1.6 : e.aCD) - mt) <= 0) { e.aCD = q.cd; veilBrood(e, q.n, q.max); }
+      break; }
+    case 'grasp': {
+      const q = VL.grasp; e.hd = angTo(e.hd, a, 3 * mt); swim(e, a, sp * (e.gs === 2 ? 0.5 : 1)); e.gT = (e.gT == null ? 1 : e.gT) - mt;
+      if (!e.gs) { if (e.gT <= 0 && d < q.r && mt > 0) { let n = 0; for (const o of G.enemies) if (o.gs && !o.dead) n++; if (n < q.max) { e.gs = 1; e.gT = q.wind; } } }
+      else if (d > q.out || mt <= 0) { e.gs = 0; e.gT = rand(q.cd[0], q.cd[1]); }                     // broken off, or frozen
+      else if (e.gs === 1) { if (e.gT <= 0) { e.gs = 2; e.gT = q.T; } }
+      else { if (d > e.r + p.r) { const v = q.pull * dt; p.x -= Math.cos(a) * v; p.y -= Math.sin(a) * v; } if (e.gT <= 0) { e.gs = 0; e.gT = rand(q.cd[0], q.cd[1]); } }
+      break; }
+    case 'lure': {
+      const q = VL.lure; e.mT = (e.mT == null ? rand(q.cd[0], q.cd[1]) : e.mT) - mt; e.dashState = 'approach';
+      if (e.hitFlash > 0) e.lit = 1.1; else if (e.lit > 0) e.lit -= dt;
+      const show = e.ms || e.lit > 0 || d < q.see || e.frozen > 0; e.vis = clamp((e.vis || 0) + (show ? 4 : -1.6) * dt, 0, 1);
+      if (!e.ms) { e.hd = angTo(e.hd, a, 3.2 * mt); swim(e, e.hd, sp); if (e.mT <= 0 && d < q.r) { e.ms = 1; e.mT = q.wind; } }
+      else if (e.ms === 1) { e.hd = angTo(e.hd, a, 1.6 * mt); if (e.mT <= 0) { e.ms = 2; e.mT = q.dash; } }
+      else { e.dashState = 'dash'; swim(e, e.hd, q.sp * mt); if (e.mT <= 0) { e.ms = 0; e.mT = rand(q.cd[0], q.cd[1]); } }
+      break; }
+    case 'serp': veilSerp(e, p, sp, a, d, mt); break;
+  }
+  e.x += e.knock.x * KD.knockS; e.y += e.knock.y * KD.knockS;
+}
+function veilReset(e) { e.hd = null; e.tr = null; e.ms = 0; e.gs = 0; e.anch = 0; if (e.dashState) e.dashState = 'approach'; }   // moved to another place: its states start over
+function veilBrood(e, n, max) {                    // young: no loot, so a mother is no farm
+  let alive = 0; for (const o of G.enemies) if (o.mum === e && !o.dead) alive++;
+  for (let i = 0; i < n && alive < max && G.enemies.length < aliveCap(G.wave); i++, alive++) {
+    const c = spawnEnemy(G.wave, 'hatch'), g = Math.random() * TAU; c.mum = e; c.inb = 0;
+    c.x = e.x + Math.cos(g) * e.r; c.y = e.y + Math.sin(g) * e.r;
+  }
+  ring(e.x, e.y, e.r + 18, e.color);
+}
+function veilSpines(e) {                           // an urchin's death: spines all round, slow enough to step between, gone before they reach a pilot who fired from afar
+  const q = VL.spines, g = Math.random() * TAU;
+  for (let i = 0; i < q.n; i++) { const an = g + i / q.n * TAU; G.ebullets.push({ x:e.x + Math.cos(an) * e.r * 0.6, y:e.y + Math.sin(an) * e.r * 0.6, vx:Math.cos(an) * q.sp, vy:Math.sin(an) * q.sp, r:6, dmg:e.dmg * q.k, life:q.life, src:e }); }
+}
+// dealDamage: what a Veil hostile's body does to a hit → the damage that gets through
+function veilArmour(e, dmg) {
+  if (e.ai !== 'shell' || e.hd == null) return dmg;
+  const from = fxHitAng != null ? fxHitAng : Math.atan2(G.player.y - e.y, G.player.x - e.x);
+  if (Math.abs(angDiff(from - e.hd)) > VL.shell.arc) return dmg;
+  e.blk = 0.14; return dmg * VL.shell.k;
+}
+
+// ------------------------------------------------------------------ THE VEIL: bosses
+function veilBossUp(b, d) {                       // spawnBoss: a sector boss of the Veil
+  b.sk = d.sprite; b.r = d.r; b.color = d.color; b.ai = d.ai; b.face = !!(d.face || d.seg);
+  if (d.spd) b.spd = d.spd * speedMult(b.w);
+  if (d.hpK) b.hp = b.maxHp = b.maxHp * d.hpK;
+  if (d.seg) veilBody(b, d);
+}
+function veilUltraUp(e, d) {                       // spawnUltra: a finale of the Veil. It takes its attacks in turn (seq)
+  e.w = G.wave; e.ai = d.ai; e.hd = null; e.face = !!(d.face || d.seg);
+  e.bp = { key:d.seq[0], seq:d.seq, si:0, def:d, phase:'idle', t:0, teleT:1, cd:BP_FIRST_CD, cdK:1, tier:0, ang:0, dir:1, hitDone:false, spots:null, n:0, i:0 };
+  if (d.seg) veilBody(e, d);
+}
+// Serpents: a head (the boss) and body parts that trail it. A part is an enemy of its own (host = the head): it blocks shots, passes
+// VL.segK of a hit on to the head and hurts on contact. One blast that covers several parts counts once.
+let segAt = null;                                  // the body part a hit struck: sparks, flash and number show there
+function veilBody(h, D) {
+  const n = G.enemies.length - 1; let prev = h; const S = [];
+  for (let i = 0; i < D.segN; i++) {
+    const tail = D.tail && i === D.segN - 1, k = 1 - 0.38 * Math.max(0, (i - D.segN * 0.55) / (D.segN * 0.45));
+    const s = { type:h.type, sk:tail ? D.tail : D.seg, host:h, prev, boss:true, ultra:h.ultra, r:Math.round(D.segR * (tail ? 1 : k)), color:h.color, x:h.x, y:h.y, gap:D.gap * (0.6 + 0.4 * k),
+      hp:h.hp, maxHp:h.maxHp, dmg:h.dmg * VL.bodyK, spd:0, mass:1e6, xp:0, coin:0, coinV:0, hitFlash:0, knock:{ x:0, y:0 }, frozen:0, hazCD:0, orbCD:0, novaCD:0, hd:0, face:true, w:h.w };
+    S.push(s); prev = s;
+  }
+  G.enemies.splice(n, 0, ...S.slice().reverse());  // under the head, the tail lowest
+  h.segs = S;
+}
+function veilBodyMove(h, p, dt) {                  // after the head: each part follows the one before it
+  let hurt = 0, hx = 0, hy = 0;
+  for (const s of h.segs) {
+    s.hitFlash = Math.max(0, s.hitFlash - dt); s.frozen = h.frozen; s.hp = h.hp; s.maxHp = h.maxHp; s.burnT = 0; s.sunderT = h.sunderT;
+    s.knock.x = s.knock.y = 0;
+    const q = s.prev, dx = q.x - s.x, dy = q.y - s.y, d = Math.hypot(dx, dy) || 1;
+    if (d > s.gap) { const k = 1 - s.gap / d; s.x += dx * k; s.y += dy * k; }
+    s.hd = Math.atan2(dy, dx);
+    const rr = s.r * 0.85 + p.r; if (dist2(s.x, s.y, p.x, p.y) < rr * rr && s.dmg > hurt) { hurt = s.dmg; hx = s.x; hy = s.y; }
+  }
+  if (hurt) { rlHit('contact', h); hurtPlayer(hurt * dt * 1.4, Math.atan2(hy - p.y, hx - p.x), true); }   // one contact stream for the whole body
+}
+function veilBodyDown(h) { let i = 0; for (const s of h.segs) { s.dead = true; if (i++ % 2 === 0) FX.explosion(s.x, s.y, h.color, 1.2); } }
+function veilSegHit(s, dmg, crit) {                // dealDamage on a body part
+  const h = s.host; if (h.dead) return;
+  if (fxHitAng == null) { if (h.aoeT === G.time && h.aoeS === DSRC) return; h.aoeT = G.time; h.aoeS = DSRC; }
+  segAt = s; dealDamage(h, dmg * VL.segK, 0, 0, crit); segAt = null;
+}
+function veilSerp(e, p, sp, a, d, mt) {            // the head swims past and wheels round; coil and ram steer it themselves
+  const b = e.bp; if (b && b.phase === 'act' && VEIL_ATK[b.key].steers) return;
+  sp *= e.spdMul == null ? 1 : e.spdMul;
+  let want = a + Math.sin(e.vt * 2.1) * 0.55, turn = 1.9;
+  if (b && b.phase === 'tele' && b.key === 'coil') { const g = Math.atan2(e.y - b.cy, e.x - b.cx) + b.dir * 0.7; want = Math.atan2(b.cy + Math.sin(g) * b.R0 - e.y, b.cx + Math.cos(g) * b.R0 - e.x); turn = 5; sp *= 2.4; }
+  else if (b && b.phase === 'tele' && b.key === 'ram') { want = b.ang; turn = 5; }
+  e.hd = angTo(e.hd, want, turn * mt); swim(e, e.hd, sp);
+}
+const veilHurt = (e, b, k, cap, kind, ang) => { rlHit(kind, e); hurtPlayer(bossAtkDmg(e.w || G.wave, k, cap) * (e.ultra ? 1.15 : 1), ang); };
+// lanes from the boss outward (Coral Tyrant's spines, the Kraken's arms): round i has its angles in veilLanes, a round every P s, out for 0.25 s
+const LANE = { star:{ P:1.2, L:620, hw:12 }, slam:{ P:1.25, L:540, hw:32 } };
+function veilLanes(b, i) {
+  if (b.key === 'star') { const n = 8, o = []; for (let k = 0; k < n; k++) o.push(b.ang + (k + (i % 2) * 0.5) / n * TAU); return o; }
+  return i % 2 ? [-0.93, -0.31, 0.31, 0.93].map(x => b.ang + x) : [-0.62, 0, 0.62].map(x => b.ang + x);
+}
+function veilLaneAct(e, b, p, w) {
+  const q = LANE[b.key], i = Math.floor(b.t / q.P), u = b.t - i * q.P;
+  if (i >= b.n) return true;
+  if (b.i !== i) { b.i = i; b.hitDone = false; }
+  if (u < 0.25) {
+    if (!b.snd || b.snd !== i + 1) { b.snd = i + 1; G.shake = Math.max(G.shake, b.key === 'slam' ? 9 : 5); bossPatternBeep(b.key === 'slam' ? 75 : 240, 0.2, 'sawtooth', 0.05); }
+    const L = q.L * Math.min(1, u / 0.12), dx = p.x - e.x, dy = p.y - e.y;
+    if (!b.hitDone) for (const g of veilLanes(b, i)) { const c = Math.cos(g), s = Math.sin(g), al = dx * c + dy * s; if (al > 0 && al < L && Math.abs(-dx * s + dy * c) < q.hw + p.r * 0.7) { b.hitDone = true; veilHurt(e, b, b.key === 'slam' ? 0.5 : 0.3, 0.17, 'blast', g + Math.PI); break; } }
+  }
+  return i === b.n - 1 && u >= 0.25;
+}
+const VEIL_ATK = {
+  rings: {                                         // rings that run outward, each with one gap; the next gap is never far from the last
+    begin(e, b, p, a) { b.n = Math.min(4, 2 + b.tier + (e.ultra ? 1 : 0)); b.i = 0; b.ang = a + (Math.random() < 0.5 ? -1 : 1) * rand(0.45, 1.15); },
+    act(e, b, p, dt, w) {
+      if (b.i < b.n && b.t >= b.i * 0.9) {
+        G.hazards.push({ type:'tide', vl:1, x:e.x, y:e.y, t:0, life:3.3, r0:e.r * 0.7, sp:168, gap:b.ang, gw:VL.gap, color:b.def.color, src:e, k:0.32, hit:false });
+        b.ang += (Math.random() < 0.5 ? -1 : 1) * rand(0.5, 0.95); b.i++; ring(e.x, e.y, e.r + 24, b.def.color); bossPatternBeep(180 + 40 * b.i, 0.25, 'sine', 0.06);
+      }
+      return b.i >= b.n && b.t > b.n * 0.9;
+    } },
+  star: { hold: 0, speed: 0, begin(e, b, p, a) { b.ang = a + rand(-0.08, 0.08); b.n = Math.min(4, 2 + b.tier + (e.ultra ? 1 : 0)); b.i = -1; b.snd = 0; }, act: veilLaneActOf },
+  slam: { hold: 0.2, speed: 0, begin(e, b, p, a) { b.ang = a; b.n = 2; b.i = -1; b.snd = 0; }, act: veilLaneActOf },
+  coil: { steers: 1, speed: 1,                     // swims half round the pilot, lies still as a C, then discharges inside: the open side is the way out
+    begin(e, b, p, a) { const u = e.ultra; b.cx = p.x; b.cy = p.y; b.R0 = u ? 285 : 235; b.R1 = u ? 150 : 112; b.v = u ? 470 : 400; b.T1 = u ? 1.9 : 1.6; b.T = b.T1 + 1.5; b.dir = Math.random() < 0.5 ? -1 : 1; },
+    act(e, b, p, dt) {
+      const th0 = Math.atan2(e.y - b.cy, e.x - b.cx), R = Math.hypot(e.x - b.cx, e.y - b.cy);
+      if (b.t < b.T1) {
+        const k = Math.min(1, b.t / (b.T1 * 0.55)), Rw = b.R0 + (b.R1 + b.def.segR * 0.5 - b.R0) * k;
+        if (k < 1) { const dx = p.x - b.cx, dy = p.y - b.cy, d = Math.hypot(dx, dy); if (d > 1) { const v = Math.min(d, 70 * dt); b.cx += dx / d * v; b.cy += dy / d * v; } }   // the ring drifts after the pilot, then stays
+        const v = b.v * dt, R2 = R + clamp(Rw - R, -v * 0.6, v * 0.6), th = th0 + b.dir * v / Math.max(60, R2);
+        const x = b.cx + Math.cos(th) * R2, y = b.cy + Math.sin(th) * R2; e.hd = Math.atan2(y - e.y, x - e.x); e.x = x; e.y = y;
+      } else e.hd = angTo(e.hd, Math.atan2(b.cy - e.y, b.cx - e.x) + Math.sin(b.t * 5) * 0.12, 2.6 * dt);   // it lies still and looks in
+      if (b.t < b.T) return false;
+      FX.explosion(b.cx, b.cy, b.def.color, 2); FX.shockwave(b.cx, b.cy, b.R1, b.def.color); G.shake = Math.max(G.shake, 9); bossPatternBeep(95, 0.35, 'sawtooth', 0.06);
+      if (dist2(p.x, p.y, b.cx, b.cy) < (b.R1 + 6) * (b.R1 + 6)) veilHurt(e, b, 0.65, 0.22, 'blast', Math.atan2(b.cy - p.y, b.cx - p.x));
+      return true;
+    } },
+  ram: { steers: 1, hold: 0.25,
+    begin(e, b, p, a) { b.ang = a; b.len = clamp(Math.hypot(p.x - e.x, p.y - e.y) + 280, 420, 820); },
+    tele(e, b, p, dt) { if (b.t < 0.45) { b.ang = angTo(b.ang, Math.atan2(p.y - e.y, p.x - e.x), 1.6 * dt); } b.x0 = e.x; b.y0 = e.y; },
+    act(e, b, p, dt) {
+      const v = 780 * dt; e.hd = b.ang; swim(e, b.ang, v);
+      const rr = e.r + p.r; if (!b.hitDone && dist2(e.x, e.y, p.x, p.y) < rr * rr) { b.hitDone = true; veilHurt(e, b, 0.7, 0.24, 'charge', b.ang + Math.PI); }
+      return b.t >= b.len / 780;
+    } },
+  sweep: { hold: 0.05, speed: 0, again: 0.9,       // three passes along marked curves
+    begin(e, b, p) { b.i = 0; veilCurve(e, b, p); },
+    act(e, b, p, dt) {
+      const k = Math.min(1, b.t / b.T), q = bez(b, k), q2 = bez(b, Math.min(1, k + 0.02)); e.x = q[0]; e.y = q[1]; if (k < 0.98) e.hd = Math.atan2(q2[1] - q[1], q2[0] - q[0]);
+      const rr = e.r * 0.85 + p.r; if (!b.hitDone && dist2(e.x, e.y, p.x, p.y) < rr * rr) { b.hitDone = true; veilHurt(e, b, 0.6, 0.21, 'charge', e.hd + Math.PI); }
+      if (k < 1) return false;
+      if (++b.i >= 3) return true;
+      veilCurve(e, b, p); return 'again';
+    } },
+  spiral: { hold: 0.3, speed: 0.15,                // rings of shots, each turned a little further: curved arms with open lanes between them
+    begin(e, b, p, a) { b.n = 8 + Math.min(2, b.tier); b.ang = a + Math.PI / b.n; b.dir = Math.random() < 0.5 ? -1 : 1; b.i = 0; },
+    act(e, b, p, dt, w) {
+      while (b.i < 7 && b.t >= b.i * 0.42) {
+        const dmg = bossAtkDmg(w, 0.35, 0.17), q = e.r * 0.8; b.i++; b.ang += b.dir * 0.22; if (b.i % 2) bossPatternBeep(330 + 30 * b.i, 0.09, 'triangle', 0.03);
+        for (let i = 0; i < b.n; i++) { const g = b.ang + i / b.n * TAU, c = Math.cos(g), s = Math.sin(g); G.ebullets.push({ x:e.x + c * q, y:e.y + s * q, vx:c * 145, vy:s * 145, r:7, dmg, life:4.6, src:e }); }
+      }
+      if (b.i < 7) return false;
+      veilBrood(e, 4, 8); return true;
+    } },
+  brood: { begin() {}, act(e) { veilBrood(e, 6, 10); bossPatternBeep(520, 0.12, 'triangle', 0.035); return true; } },
+  pull: { hold: 0.3, speed: 0.1, begin() {},       // the Kraken drags everything in, then strikes all round itself
+    act(e, b, p, dt) {
+      const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy) || 1, R = 190;
+      if (b.t < 2.3) { if (d > e.r + p.r && d < 520) { const f = 105 * (0.6 + 0.4 * (1 - d / 520)) * dt; p.x += dx / d * f; p.y += dy / d * f; } return false; }
+      FX.shockwave(e.x, e.y, R, b.def.color); FX.explosion(e.x, e.y, b.def.color, 2.2); G.shake = Math.max(G.shake, 11); bossPatternBeep(60, 0.4, 'sawtooth', 0.07);
+      if (d < R + p.r * 0.5) veilHurt(e, b, 0.7, 0.24, 'blast', Math.atan2(dy, dx));
+      return true;
+    } },
+  dark: { hold: 0.1, speed: 0,                     // darkness; it strikes its lights one after the other
+    begin(e, b, p) { b.n = 4 + Math.min(2, b.tier); b.i = 0; b.spots = []; const g0 = Math.random() * TAU; for (let i = 0; i < b.n; i++) { const g = g0 + i * 2.4, q = i ? 90 + 28 * i : 0; b.spots.push({ x:p.x + Math.cos(g) * q, y:p.y + Math.sin(g) * q }); } },
+    act(e, b, p, dt) {
+      const G1 = 0.5, s = b.spots[b.i]; if (!s) return b.t > b.n * G1 + 0.2;
+      const k = Math.min(1, dt * 14); e.hd = angTo(e.hd == null ? 0 : e.hd, Math.atan2(s.y - e.y, s.x - e.x), 12 * dt); e.x += (s.x - e.x) * k; e.y += (s.y - e.y) * k;
+      if (b.t >= (b.i + 1) * G1) {
+        b.i++; FX.explosion(s.x, s.y, b.def.color, 1.4); FX.shockwave(s.x, s.y, 84, b.def.color); G.shake = Math.max(G.shake, 7); bossPatternBeep(110, 0.18, 'sawtooth', 0.05);
+        if (dist2(s.x, s.y, p.x, p.y) < 84 * 84) veilHurt(e, b, 0.5, 0.19, 'blast', Math.atan2(s.y - p.y, s.x - p.x));
+      }
+      return false;
+    } },
+};
+function veilLaneActOf(e, b, p, dt, w) { return veilLaneAct(e, b, p, w); }
+function veilCurve(e, b, p) {                      // the next sweep: through the pilot's place, bent to one side, ending beyond it
+  const dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, s = (Math.random() < 0.5 ? -1 : 1) * clamp(d * 0.45, 70, 190), L = d + 250;
+  b.P = [e.x, e.y, e.x + ux * L / 2 - uy * s, e.y + uy * L / 2 + ux * s, e.x + ux * L - uy * s * 0.1, e.y + uy * L + ux * s * 0.1];
+  // the curve's middle passes at half the bend: shift the control point so that it runs through the pilot
+  const q = d / L, w1 = 2 * q * (1 - q) || 0.5; b.P[2] = (p.x - (1 - q) * (1 - q) * b.P[0] - q * q * b.P[4]) / w1; b.P[3] = (p.y - (1 - q) * (1 - q) * b.P[1] - q * q * b.P[5]) / w1;
+  const mx = (b.P[0] + b.P[4]) / 2, my = (b.P[1] + b.P[5]) / 2; b.P[2] = clamp(b.P[2], mx - 420, mx + 420); b.P[3] = clamp(b.P[3], my - 420, my + 420);
+  b.T = clamp(L / 620, 0.55, 1.05); b.hitDone = false;
+}
+function bez(b, k) { const P = b.P, u = 1 - k; return [u * u * P[0] + 2 * u * k * P[2] + k * k * P[4], u * u * P[1] + 2 * u * k * P[3] + k * k * P[5]]; }
+function updateVeilBoss(e, p, dt, a) {
+  const b = e.bp, w = e.w || G.wave, A = VEIL_ATK[b.key];
+  b.t += dt;
+  if (e.face && !e.ai && !(b.phase === 'act' && (b.key === 'sweep' || b.key === 'dark'))) e.hd = e.hd == null ? a : angTo(e.hd, a, 1.8 * dt);
+  if (b.phase === 'idle') {
+    e.spdMul = 1; b.cd -= dt;                      // it attacks from where its warning can be seen; a pilot who only runs is not left alone
+    if (b.cd <= 0 && dist2(e.x, e.y, p.x, p.y) < 620 * 620 && (inView(e, 0) || b.cd < -3.5)) { b.phase = 'tele'; b.t = 0; b.teleT = b.def.tele || 1; b.hitDone = false; A.begin(e, b, p, a, w); bossPatternBeep(300, 0.18, 'triangle', 0.035); }
+    return;
+  }
+  if (b.phase === 'tele') { e.spdMul = A.hold == null ? 0.35 : A.hold; if (A.tele) A.tele(e, b, p, dt); if (b.t >= b.teleT) { b.phase = 'act'; b.t = 0; } return; }
+  e.spdMul = A.speed == null ? 0.35 : A.speed;
+  const r = A.act(e, b, p, dt, w);
+  if (r === 'again') { b.phase = 'tele'; b.t = 0; b.teleT = A.again; return; }
+  if (r) { b.phase = 'idle'; b.t = 0; b.cd = b.def.cd * b.cdK; e.spdMul = 1; if (b.seq) { b.si = (b.si + 1) % b.seq.length; b.key = b.seq[b.si]; } }
+}
+function veilHazard(hz, p) {                       // updateHazards: rings and acid
+  if (hz.type === 'tide') {
+    hz.r = hz.r0 + hz.sp * hz.t; if (hz.life <= 0) { hz.done = true; return; }
+    if (hz.hit) return;
+    const dx = p.x - hz.x, dy = p.y - hz.y;
+    if (Math.abs(Math.hypot(dx, dy) - hz.r) < 9 + p.r * 0.5) { if (Math.abs(angDiff(Math.atan2(dy, dx) - hz.gap)) > hz.gw) { hz.hit = true; veilHurt(hz.src, null, hz.k, 0.17, 'blast', Math.atan2(-dy, -dx)); } }
+  } else if (hz.life <= 0 && !hz.done) {
+    hz.done = true; FX.explosion(hz.x, hz.y, hz.color, 0.9); FX.shockwave(hz.x, hz.y, hz.radius, hz.color);
+    const rr = hz.radius + p.r * 0.4; if (dist2(hz.x, hz.y, p.x, p.y) < rr * rr) { rlHit('blast', hz.src); hurtPlayer(Math.min(hz.dmg, p.maxHp * TUNE.blastCap), Math.atan2(hz.y - p.y, hz.x - p.x)); }
+  }
+}
+
+// ------------------------------------------------------------------ THE VEIL: drawing
+function drawVeilHazard(hz, hx, hy) {
+  ctx.save(); ctx.lineCap = 'round';
+  if (hz.type === 'tide') {
+    const r = hz.r || hz.r0, a0 = hz.gap + hz.gw, a1 = hz.gap - hz.gw + TAU, f = clamp(hz.life * 2.5, 0, 1);
+    ctx.strokeStyle = hz.color; for (const [lw, al] of [[22, 0.10], [11, 0.22], [4, 0.95]]) { ctx.lineWidth = lw; ctx.globalAlpha = al * f; ctx.beginPath(); ctx.arc(hx, hy, r, a0, a1); ctx.stroke(); }
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.4; ctx.globalAlpha = 0.8 * f; ctx.beginPath(); ctx.arc(hx, hy, r, a0, a1); ctx.stroke();
+    ctx.restore(); for (const g of [a0, a1]) FX.glow(ctx, hx + Math.cos(g) * r, hy + Math.sin(g) * r, 17, '#ffffff', 0.85 * f);
+    return;
+  }
+  const k = clamp(hz.t / hz.fuse, 0, 1), pulse = 0.5 + 0.5 * Math.sin(hz.t * 26);      // acid: the marked spot, and the blob on its way
+  ctx.fillStyle = hz.color; ctx.strokeStyle = hz.color; ctx.globalAlpha = 0.07 + 0.13 * k; ctx.beginPath(); ctx.arc(hx, hy, hz.radius, 0, TAU); ctx.fill();
+  ctx.globalAlpha = 0.85; ctx.lineWidth = 2; ctx.setLineDash([9, 7]); ctx.lineDashOffset = -hz.t * 50; ctx.beginPath(); ctx.arc(hx, hy, hz.radius, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+  ctx.globalAlpha = 0.5 + 0.4 * pulse; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(hx, hy, Math.max(3, hz.radius * (1 - k)), 0, TAU); ctx.stroke(); ctx.restore();
+  const ox = hx - hz.x, oy = hy - hz.y, bx = hz.sx + (hz.x - hz.sx) * k + ox, by = hz.sy + (hz.y - hz.sy) * k + oy, up = Math.sin(k * Math.PI);
+  FX.glow(ctx, bx, by - up * 46, 15 + 9 * up, hz.color, 0.95); FX.glow(ctx, bx, by - up * 46, 6 + 4 * up, '#ffffff', 0.9);
+}
+function drawVeilWakes(ox, oy) {                   // eels' charged wakes and graspers' tendrils, under the hostiles
+  const p = G.player; let open = false;
+  for (const e of G.enemies) {
+    if (e.dead) continue;
+    if (e.tr && e.tr.length > 5) {
+      if (!open) { ctx.save(); ctx.lineCap = ctx.lineJoin = 'round'; ctx.globalCompositeOperation = 'lighter'; open = true; }
+      const T = e.tr, n = T.length; ctx.strokeStyle = e.color;
+      for (const [lw, al] of [[15, 0.10], [6, 0.26], [2, 0.8]]) { ctx.lineWidth = lw; ctx.globalAlpha = al; ctx.beginPath(); ctx.moveTo(T[0] + ox, T[1] + oy); for (let i = 3; i < n; i += 3) { const j = lw < 5 ? (hashNoise(i + e.w * 7, (G.time * 14) | 0) - 0.5) * 9 : 0; ctx.lineTo(T[i] + ox + j, T[i + 1] + oy - j); } ctx.lineTo(e.x + ox, e.y + oy); ctx.stroke(); }
+    }
+    if (e.gs) {
+      if (!open) { ctx.save(); ctx.lineCap = ctx.lineJoin = 'round'; ctx.globalCompositeOperation = 'lighter'; open = true; }
+      const q = VL.grasp, k = e.gs === 1 ? clamp(1 - e.gT / q.wind, 0, 1) : 1, dx = p.x - e.x, dy = p.y - e.y, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
+      ctx.strokeStyle = e.color;
+      for (const [lw, al] of [[13, 0.14], [6, 0.45], [2, 0.95]]) { ctx.lineWidth = lw * (e.gs === 2 ? 1 : 0.6); ctx.globalAlpha = al * (e.gs === 2 ? 1 : 0.55); ctx.beginPath(); ctx.moveTo(e.x + ox, e.y + oy);
+        for (let i = 1; i <= 10; i++) { const u = i / 10 * k, s = Math.sin(u * 9 + G.time * 11) * 9 * Math.sin(Math.PI * u) * (e.gs === 2 ? 0.6 : 1.4); ctx.lineTo(e.x + dx * u + nx * s + ox, e.y + dy * u + ny * s + oy); } ctx.stroke(); }
+    }
+  }
+  if (open) ctx.restore();
+}
+function hashNoise(i, s) { const x = Math.sin(i * 127.1 + s * 311.7) * 43758.5453; return x - Math.floor(x); }
+// a hostile's own light or plate, over its sprite
+function drawVeilMark(e, ex, ey) {
+  if (e.ai === 'manta' && e.ms >= 2) { const k = e.ms === 3 ? 1 : 0.5 + 0.5 * Math.abs(Math.sin(G.time * 30)); FX.glow(ctx, ex, ey, e.r * 2.1, '#bfe0ff', 0.5 * k); }
+  else if (e.ai === 'shell') {
+    const g = e.hd, on = e.blk > 0; ctx.save(); ctx.lineCap = 'round'; ctx.strokeStyle = on ? '#fff2e2' : e.color; ctx.globalAlpha = on ? 0.95 : 0.42; ctx.lineWidth = on ? 4 : 2.5;
+    ctx.beginPath(); ctx.arc(ex, ey, e.r * 1.22, g - VL.shell.arc, g + VL.shell.arc); ctx.stroke(); ctx.restore();
+  } else if (e.ai === 'lure') {
+    const f = e.r * 1.16, x = ex + Math.cos(e.hd || 0) * f, y = ey + Math.sin(e.hd || 0) * f, k = 0.65 + 0.35 * Math.sin(G.time * 5 + (e.vt || 0));
+    FX.glow(ctx, x, y, e.r * (e.ms === 1 ? 1.5 : 0.85), e.color, 0.85 * k); FX.glow(ctx, x, y, e.r * 0.34, '#ffffff', 0.95);
+    if (e.ms === 1) FX.glow(ctx, ex, ey, e.r * 1.8, '#ff4d5e', 0.4 * Math.abs(Math.sin(G.time * 34)));
+  }
+}
+function drawVeilTelegraph(e, b, ex, ey, ox, oy) {
+  const col = b.def.color, tele = b.phase === 'tele', k = tele ? clamp(b.t / b.teleT, 0, 1) : 1, p = G.player;
+  FX.glow(ctx, ex, ey, e.r * 2.1, col, 0.16 + (tele ? 0.22 * (0.5 + 0.5 * Math.sin(G.time * 18)) : 0));
+  if (b.phase === 'idle') return;
+  ctx.save(); ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineCap = 'round';
+  switch (b.key) {
+    case 'rings': if (tele) {                      // the first ring's gap, shown as the open side of a dashed circle
+      for (const [r, al] of [[e.r * 1.25 + 26 * k, 0.8], [e.r * 1.25 + 60 * k, 0.35]]) { ctx.globalAlpha = al * (0.35 + 0.65 * k); ctx.lineWidth = 3; ctx.setLineDash([10, 8]); ctx.lineDashOffset = -G.time * 50; ctx.beginPath(); ctx.arc(ex, ey, r, b.ang + VL.gap, b.ang - VL.gap + TAU); ctx.stroke(); }
+      ctx.setLineDash([]); const c = Math.cos(b.ang), s = Math.sin(b.ang), r = e.r * 1.25 + 74 * k; ctx.globalAlpha = 0.6 + 0.4 * k; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3;
+      for (let j = 0; j < 2; j++) { const q = r + j * 13; ctx.beginPath(); ctx.moveTo(ex + c * q - s * 9 - c * 8, ey + s * q + c * 9 - s * 8); ctx.lineTo(ex + c * q, ey + s * q); ctx.lineTo(ex + c * q + s * 9 - c * 8, ey + s * q - c * 9 - s * 8); ctx.stroke(); }
+    } break;
+    case 'star': case 'slam': {
+      const q = LANE[b.key], i = tele ? 0 : Math.floor(b.t / q.P), u = tele ? 9 : b.t - i * q.P, arm = b.key === 'slam';
+      const show = (list, kk) => { for (const g of list) { ctx.save(); ctx.translate(ex, ey); ctx.rotate(g);
+        if (arm) { ctx.globalAlpha = 0.10 + 0.12 * kk; ctx.fillRect(0, -q.hw, q.L, q.hw * 2); ctx.globalAlpha = 0.22; ctx.fillRect(0, -q.hw, q.L * kk, q.hw * 2); ctx.globalAlpha = 0.8; ctx.lineWidth = 2; ctx.setLineDash([12, 8]); ctx.lineDashOffset = -G.time * 70; ctx.strokeRect(0, -q.hw, q.L, q.hw * 2); ctx.setLineDash([]); }
+        else { ctx.globalAlpha = 0.10 + 0.10 * kk; ctx.lineWidth = q.hw * 2; ctx.beginPath(); ctx.moveTo(e.r, 0); ctx.lineTo(q.L, 0); ctx.stroke(); ctx.globalAlpha = 0.45 + 0.5 * kk; ctx.lineWidth = 1.6 + 1.6 * kk; ctx.beginPath(); ctx.moveTo(e.r, 0); ctx.lineTo(q.L, 0); ctx.stroke(); }
+        ctx.restore(); } };
+      if (tele) show(veilLanes(b, 0), k);
+      else if (u < 0.34) { const L = q.L * Math.min(1, u / 0.12), f = 1 - clamp((u - 0.2) / 0.14, 0, 1);
+        for (const g of veilLanes(b, i)) { ctx.save(); ctx.translate(ex, ey); ctx.rotate(g); ctx.globalAlpha = f;
+          if (arm) { ctx.fillStyle = '#3a2a5c'; ctx.beginPath(); ctx.moveTo(0, -q.hw * 0.95); ctx.quadraticCurveTo(L * 0.7, -q.hw * 0.7, L, 0); ctx.quadraticCurveTo(L * 0.7, q.hw * 0.7, 0, q.hw * 0.95); ctx.fill(); ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.stroke(); ctx.fillStyle = 'rgba(240,205,196,.8)'; for (let j = 1; j < 9; j++) { const x = L * j / 9; ctx.beginPath(); ctx.arc(x, 0, q.hw * 0.34 * (1 - j / 11), 0, TAU); ctx.fill(); } }
+          else { ctx.fillStyle = '#ffd6de'; ctx.beginPath(); ctx.moveTo(e.r * 0.5, -q.hw * 0.8); ctx.lineTo(L, 0); ctx.lineTo(e.r * 0.5, q.hw * 0.8); ctx.fill(); ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.stroke(); }
+          ctx.restore(); if (!arm) FX.glow(ctx, ex + Math.cos(g) * L, ey + Math.sin(g) * L, 18, col, 0.9 * f); } }
+      if (!tele && u > 0.25 && i + 1 < b.n) show(veilLanes(b, i + 1), clamp((u - 0.25) / (q.P - 0.25), 0, 1));
+      break; }
+    case 'coil': {
+      const cx = b.cx + ox, cy = b.cy + oy, q = tele ? 0 : clamp(b.t / b.T, 0, 1), still = !tele && b.t >= b.T1;
+      if (!still) { const R = b.R0 + (b.R1 - b.R0) * (tele ? 0 : Math.min(1, b.t / (b.T1 * 0.55))); ctx.globalAlpha = 0.25 + 0.4 * k; ctx.lineWidth = 2; ctx.setLineDash([12, 10]); ctx.lineDashOffset = -b.dir * G.time * 70; ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.stroke(); ctx.setLineDash([]); }
+      ctx.globalAlpha = 0.05 + 0.22 * q; ctx.beginPath(); ctx.arc(cx, cy, b.R1, 0, TAU); ctx.fill(); ctx.globalAlpha = 0.75; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, b.R1, 0, TAU); ctx.stroke();
+      if (!tele) { ctx.globalAlpha = 0.9; ctx.lineWidth = 3; ctx.strokeStyle = '#ffffff'; ctx.beginPath(); ctx.arc(cx, cy, b.R1 * (1 - q * 0.96), 0, TAU); ctx.stroke(); }
+      if (still && e.segs) {                       // arrows out of the open side
+        const T = e.segs[e.segs.length - 1], h = Math.atan2(e.y - b.cy, e.x - b.cx), tl = Math.atan2(T.y - b.cy, T.x - b.cx), gap = (((tl - h) * b.dir) % TAU + TAU) % TAU, g = h + b.dir * gap / 2, c = Math.cos(g), s = Math.sin(g), f = (G.time * 1.6) % 1;
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3.5; for (let i = 0; i < 3; i++) { const r = b.R1 - 34 + (i + f) * 22; ctx.globalAlpha = 0.9 * Math.sin(Math.PI * clamp((i + f) / 3, 0, 1)); ctx.beginPath(); ctx.moveTo(cx + c * (r - 9) - s * 11, cy + s * (r - 9) + c * 11); ctx.lineTo(cx + c * r, cy + s * r); ctx.lineTo(cx + c * (r - 9) + s * 11, cy + s * (r - 9) - c * 11); ctx.stroke(); }
+      }
+      break; }
+    case 'ram': {
+      const L = b.len + e.r, hw = e.r * 0.9; if (!tele) { FX.glow(ctx, ex, ey, e.r * 2.2, col, 0.6); break; }
+      ctx.translate(ex, ey); ctx.rotate(b.ang); ctx.globalAlpha = 0.12; ctx.fillRect(0, -hw, L, hw * 2); ctx.globalAlpha = 0.26; ctx.fillRect(0, -hw, L * k, hw * 2);
+      ctx.globalAlpha = 0.85; ctx.lineWidth = 2; ctx.setLineDash([12, 8]); ctx.lineDashOffset = -G.time * 80; ctx.strokeRect(0, -hw, L, hw * 2); ctx.setLineDash([]);
+      ctx.lineWidth = 3; ctx.globalAlpha = 0.5 + 0.5 * k; for (let i = 1; i <= 4; i++) { const x = L * 0.2 * i; ctx.beginPath(); ctx.moveTo(x - 14, -hw * 0.5); ctx.lineTo(x, 0); ctx.lineTo(x - 14, hw * 0.5); ctx.stroke(); }
+      break; }
+    case 'sweep': {
+      const P = b.P, hw = e.r * 0.85; ctx.beginPath(); ctx.moveTo(P[0] + ox, P[1] + oy); ctx.quadraticCurveTo(P[2] + ox, P[3] + oy, P[4] + ox, P[5] + oy); ctx.lineCap = 'butt';
+      ctx.globalAlpha = tele ? 0.12 + 0.12 * k : 0.16; ctx.lineWidth = hw * 2; ctx.stroke(); ctx.globalAlpha = tele ? 0.55 + 0.4 * k : 0.4; ctx.lineWidth = 2.5; ctx.setLineDash([14, 9]); ctx.lineDashOffset = -G.time * 110; ctx.stroke(); ctx.setLineDash([]);
+      if (tele) { const q = bez(b, 0.92), q2 = bez(b, 1), g = Math.atan2(q2[1] - q[1], q2[0] - q[0]); ctx.lineWidth = 3.5; ctx.beginPath(); ctx.moveTo(q2[0] + ox - Math.cos(g - 0.6) * 22, q2[1] + oy - Math.sin(g - 0.6) * 22); ctx.lineTo(q2[0] + ox, q2[1] + oy); ctx.lineTo(q2[0] + ox - Math.cos(g + 0.6) * 22, q2[1] + oy - Math.sin(g + 0.6) * 22); ctx.stroke(); }
+      break; }
+    case 'spiral': if (tele) { ctx.lineWidth = 2.5; ctx.globalAlpha = 0.3 + 0.6 * k; const n = b.n;
+      for (let i = 0; i < n; i++) { ctx.beginPath(); for (let j = 0; j <= 14; j++) { const r = e.r + j * 9 * k, g = b.ang + i / n * TAU - b.dir * j * 0.034; ctx.lineTo(ex + Math.cos(g) * r, ey + Math.sin(g) * r); } ctx.stroke(); } } break;
+    case 'brood': if (tele) FX.glow(ctx, ex, ey, e.r * (1.6 + k), '#ff7fc8', 0.5 * k); break;
+    case 'pull': {
+      const R = 190, u = tele ? 0 : clamp(b.t / 2.3, 0, 1); ctx.lineWidth = 2.5; ctx.setLineDash([14, 10]); ctx.lineDashOffset = G.time * 60;
+      for (let j = 0; j < 3; j++) { const f = 1 - ((b.t * 1.1 + j / 3) % 1); ctx.globalAlpha = (0.2 + 0.4 * k) * f; ctx.beginPath(); ctx.arc(ex, ey, e.r + (520 - e.r) * f, 0, TAU); ctx.stroke(); } ctx.setLineDash([]);
+      ctx.globalAlpha = 0.06 + 0.16 * u; ctx.beginPath(); ctx.arc(ex, ey, R, 0, TAU); ctx.fill(); ctx.globalAlpha = 0.85; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(ex, ey, R, 0, TAU); ctx.stroke();
+      if (!tele) { ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(ex, ey, Math.max(e.r, R * (1 - u)), 0, TAU); ctx.stroke(); }
+      const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy) || 1;
+      if (d < 520) { const ux = dx / d, uy = dy / d; ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.globalAlpha = 0.4 + 0.5 * k; for (let j = 1; j <= 3; j++) { const q = 26 + j * 22 + ((b.t * 60) % 22), x = p.x + ox + ux * q, y = p.y + oy + uy * q; ctx.beginPath(); ctx.moveTo(x - ux * 9 - uy * 9, y - uy * 9 + ux * 9); ctx.lineTo(x, y); ctx.lineTo(x - ux * 9 + uy * 9, y - uy * 9 - ux * 9); ctx.stroke(); } }
+      break; }
+    case 'dark': for (let i = tele ? 0 : b.i; i < b.n; i++) { const s = b.spots[i], x = s.x + ox, y = s.y + oy, left = tele ? b.teleT - b.t + (i + 1) * 0.5 : (i + 1) * 0.5 - b.t, f = clamp(1 - left / 1.9, 0.12, 1);
+      ctx.globalAlpha = 0.10 + 0.16 * f; ctx.beginPath(); ctx.arc(x, y, 84, 0, TAU); ctx.fill(); ctx.globalAlpha = 0.45 + 0.5 * f; ctx.lineWidth = 2 + 1.5 * f; ctx.beginPath(); ctx.arc(x, y, 84, 0, TAU); ctx.stroke();
+      ctx.globalAlpha = 0.9; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, Math.max(4, 84 * clamp(left / 1.6, 0, 1)), 0, TAU); ctx.stroke(); FX.glow(ctx, x, y, 16 + 22 * f, col, 0.35 + 0.5 * f); } break;
+  }
+  ctx.restore();
+}
+function veilTick(dt) {                            // update(), on the Veil only
+  let on = 0; if (G.bossesAlive > 0) for (const e of G.enemies) if (e.bp && e.bp.key === 'dark' && e.bp.phase !== 'idle' && !e.dead) on = 1;
+  G.dark = clamp((G.dark || 0) + (on ? 2.4 : -1.8) * dt, 0, 1);
+}
+function drawVeilDark(ox, oy) {                    // Deep Lantern: the screen falls dark but for the pilot's own light (screen space, under the HUD)
+  const p = G.player, Z = G.zoom || 1, x = W / 2 + (p.x + ox - W / 2) * Z, y = H / 2 + (p.y + oy - H / 2) * Z, R = Math.max(W, H) * 0.62, g = ctx.createRadialGradient(x, y, 70 * Z, x, y, R);
+  g.addColorStop(0, 'rgba(1,3,6,0)'); g.addColorStop(0.45, 'rgba(1,3,6,' + (0.52 * G.dark).toFixed(3) + ')'); g.addColorStop(1, 'rgba(1,3,6,' + (0.80 * G.dark).toFixed(3) + ')'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+}
+
 // ------------------------------------------------------------------ combat helpers
 // Damage attribution (spec §6.2): DSRC names the weapon dealing the current hit; dealDamage books it into
 // G.dmgBy / G.killBy (run-log v2 kill share). Set around each damage call, reset to null afterwards.
@@ -1111,11 +1618,15 @@ function setDmgSrc(k) { DSRC = k; }
 // Cryo build locks a boss fight down (Permafrost Lv5 was 100% frozen, 0 boss shots). Every other enemy freezes in full.
 const BOSS_FREEZE = { k: 0.3, immune: 2.0 };
 function freezeEnemy(e, dur) {
+  if (e.host) e = e.host;                                             // a serpent's body: the head freezes
   if (!e.boss) { e.frozen = Math.max(e.frozen || 0, dur); return true; }
   if (!(e.frozen > 0) && e.frzImm > 0) return false;                  // still immune after the last thaw
   e.frozen = Math.max(e.frozen || 0, dur * BOSS_FREEZE.k); return true;
 }
 function dealDamage(e, dmg, knockX=0, knockY=0, crit=false) {
+  if (e.host) { veilSegHit(e, dmg, crit); return; }                  // a serpent's body passes a part of the hit on to its head
+  const at = segAt || e;                                              // where the hit shows (the body part that was struck)
+  if (e.ai === 'shell') dmg = veilArmour(e, dmg);
   if (e.frozen > 0) dmg *= 1.5;          // frozen enemies take +50% (Cryo Nova shatter)
   if (e.sunderT > 0) dmg *= phase2SunderAmp(e);   // Sunder Pulse fork: +20% from every source (PHASE 2 · B)
   if (e.affix) {
@@ -1126,15 +1637,15 @@ function dealDamage(e, dmg, knockX=0, knockY=0, crit=false) {
       if (dmg <= 0) { fxHitCol = '#7fe8ff'; fxHit(e, crit); fxHitCol = null; e.hitFlash = 0.08; spawnText(e.x, e.y - e.r, Math.round(soak), '#7fe8ff', crit); return; }
     }
   }
-  fxHit(e, crit);
+  fxHit(at, crit);
   if (G.dmgBy && dmg > 0) { const k = DSRC || 'other'; G.dmgBy[k] = (G.dmgBy[k] || 0) + Math.min(Math.max(0, e.hp), dmg); }
-  e.hp -= dmg; e.hitFlash = 0.08;
+  e.hp -= dmg; at.hitFlash = 0.08;
   if (G.p3Leech) p3bOnDamage(e, dmg);    // Phase 3 · B: Nanite Leech
   if (knockX || knockY) {                 // knockback scales with the player's Knockback stat and inversely with enemy mass
     const kf = (G.player ? (G.player.knockback || 0) : 0) / (e.mass || 1);
     e.knock.x += knockX * kf; e.knock.y += knockY * kf;
   }
-  spawnText(e.x, e.y - e.r, Math.round(dmg), crit ? '#ffcf3a' : '#ffffff', crit);
+  spawnText(at.x, at.y - at.r, Math.round(dmg), crit ? '#ffcf3a' : '#ffffff', crit);
   if (e.hp <= 0) {
     if (!e.dead && G.killBy) { const k = DSRC || 'other'; G.killBy[k] = (G.killBy[k] || 0) + 1; }
     killEnemy(e);
@@ -1153,7 +1664,7 @@ function killEnemy(e) {
   // Midas Protocol gold rush: +base gold/kill. × the mutator's per-kill factor like every per-kill coin (e.coinV), so
   // Horde (1.6× kills, coinPerKillK 0.625) and Big Game (0.6×, 1.6) stay coin-neutral apart from their stated bonus
   if (G.goldRush > 0 && !(G.var && G.var.goldrush)) G.runCoins += Math.max(COIN_YIELD, G.player.coinMult * coinValue(G.wave) * LPk().coinPerKillK * COIN_YIELD);
-  const gemN = e.ultra ? 6 : e.boss ? 14 : e.elite ? 5 : 1;   // mega bosses pay out in coins, not XP-gem orbs
+  const gemN = e.ultra ? 6 : e.boss ? 14 : e.elite ? 5 : e.xp > 0 ? 1 : 0;   // mega bosses pay out in coins, not XP-gem orbs
   for (let i = 0; i < gemN; i++) {
     G.gems.push({ x:e.x+rand(-e.r,e.r), y:e.y+rand(-e.r,e.r), vx:rand(-40,40), vy:rand(-40,40), xp:e.xp, r:5 });
   }
@@ -1178,6 +1689,8 @@ function killEnemy(e) {
       c.isChild = true; c.hp = c.maxHp = Math.max(8, c.maxHp*0.4); c.spd *= 1.25;
     }
   }
+  if (e.segs) veilBodyDown(e);                                       // a serpent goes down with its body
+  if (e.spines && !e._exploded) { e._exploded = true; veilSpines(e); }   // urchin
   // bomber — detonates, hitting the player if caught in the blast
   if (e.bomb && !e._exploded) {
     e._exploded = true; const R = 115;
@@ -1189,8 +1702,8 @@ function killEnemy(e) {
     G.hazards.push({ type:'fuse', x:e.x, y:e.y, t:0, life:0.6, fuse:0.6, radius:95, color:e.color,
       dmg: E_DEF.bomber.dmg * TUNE.eliteDmg * 1.8 * dmgScale(G.wave), src:e });
   }
-  FX.explosion(e.x, e.y, e.color, e.ultra ? 4 : e.boss ? 2.6 : e.elite ? 1.6 : (e.type === 'swarm' || e.isChild) ? 0.6 : 1);
-  if (P4C.kfx && !SET.reducedFx) FX.killFx(P4C.kfx, e.x, e.y, e.boss ? 2.2 : e.elite ? 1.5 : (e.type === 'swarm' || e.isChild) ? 0.7 : 1);   // Phase 4 · B: the Flight Log's kill effect
+  FX.explosion(e.x, e.y, e.color, e.ultra ? 4 : e.boss ? 2.6 : e.elite ? 1.6 : (e.type === 'swarm' || e.isChild || e.r < 12) ? 0.6 : 1);
+  if (P4C.kfx && !SET.reducedFx) FX.killFx(P4C.kfx, e.x, e.y, e.boss ? 2.2 : e.elite ? 1.5 : (e.type === 'swarm' || e.isChild || e.r < 12) ? 0.7 : 1);   // Phase 4 · B: the Flight Log's kill effect
   if (e.boss) {
     G.bossesAlive = Math.max(0, G.bossesAlive - 1); G.bossesKilled++; G.shake = 12;
     G.p2BossX = e.x; G.p2BossY = e.y;                                 // Phase 2: the sector cache drops at the last boss's death point
@@ -1675,6 +2188,8 @@ function updateHazards(dt) {
       }
     } else if (hz.type === 'bmine') {                              // sector boss mine (1.2)
       updateBossMine(hz, p);
+    } else if (hz.vl) {                                            // the Veil: rings and acid
+      veilHazard(hz, p);
     } else if (hz.type === 'meteor') {
       if (hz.life <= 0 && !hz.done) { hz.done = true;
         for (const e of G.enemies) { if (e.dead) continue;
@@ -1685,7 +2200,7 @@ function updateHazards(dt) {
     }
   }
   DSRC = null;
-  G.hazards = G.hazards.filter(h => !((h.type==='blackhole'&&h.exploded) || ((h.type==='meteor'||h.type==='fuse'||h.type==='bmine')&&h.done)));
+  G.hazards = G.hazards.filter(h => !((h.type==='blackhole'&&h.exploded) || ((h.type==='meteor'||h.type==='fuse'||h.type==='bmine'||h.vl)&&h.done)));
 }
 
 // ------------------------------------------------------------------ fx
@@ -1709,11 +2224,11 @@ function fxHit(e, crit) {
 }
 // sprite keys of the boss(es) a boss wave will bring (for background prewarming)
 function bossKeysFor(w) {
-  if (!isUltraWave(w)) return ['boss'];
+  if (!isUltraWave(w)) return MP().ix ? bossParts([sectorBossFor(w)]) : ['boss'];
   const u = w / (BOSS_EVERY * (NORMAL_PER_ULTIMATE + 1)) - 1;
   let keys = ultraComboFor(u).keys;
-  if (u < ULTRA_BOSSES.length) keys = [(u + (G.runSeed || 0)) % ULTRA_BOSSES.length];
-  return p3TwinKeys(w, keys).map(i => ULTRA_BOSSES[i].sprite);
+  const U = MP().ultras; if (u < U.length) keys = [(u + (G.runSeed || 0)) % U.length];
+  return bossParts(p3TwinKeys(w, keys).map(i => U[i]));
 }
 function prewarmBossFor(w) { if (isBossWave(w + 1) && Sprites.prewarm) Sprites.prewarm(bossKeysFor(w + 1)); }
 
@@ -1776,7 +2291,7 @@ function update(dt) {
   const slowMul = G.slowT > 0 ? 0.4 : 1;
   const vK = viewK(), rushV = vK < 0.97 ? spawnRange() * (1 - vK) / VIEW_RUSH_T : 0;   // Wide view: newcomers cross the extra distance in this time (0: no rush)
   for (const e of G.enemies) {
-    if (e.dead) continue;
+    if (e.dead || e.host) continue;                          // host: a serpent's body part moves with its head (veilBodyMove)
     e.hitFlash = Math.max(0, e.hitFlash - dt);
     if (e.frozen > 0) { e.frozen -= dt; if (e.frozen <= 0 && e.boss) e.frzImm = BOSS_FREEZE.immune; }   // a boss thaws into a short immunity
     else if (e.frzImm > 0) e.frzImm -= dt;
@@ -1799,7 +2314,9 @@ function update(dt) {
       if (d > 1.02 && rushV) go *= 1 + rushV / Math.max(20, e.spd) * Math.min(1, (d - 1) * 4); else e.inb = 0;
     }
 
-    if (e.dash) {
+    if (e.ai) {                                              // the Veil: they swim
+      veilMove(e, p, dt, a, go, move * dt);
+    } else if (e.dash) {
       // charger: approach -> wind-up (telegraph) -> high-speed dash
       if (e.dashState === 'dash') {
         e.dashT -= dt;
@@ -1824,6 +2341,8 @@ function update(dt) {
     // ultimate boss attack patterns
     if (e.ultra && e.frozen <= 0) updateUltraAttack(e, p, dt, a);
     else if (e.bp && e.frozen <= 0) updateBossPattern(e, p, dt, a);   // sector boss pattern (1.2)
+
+    if (e.segs) veilBodyMove(e, p, dt);
 
     // healer — periodically restores HP to nearby enemies (prioritize killing it!)
     if (e.heals && e.frozen <= 0) {
@@ -1851,6 +2370,8 @@ function update(dt) {
       rlHit('contact', e); hurtPlayer(e.dmg*dt*1.4 * cm, Math.atan2(e.y - p.y, e.x - p.x), true);   // contact = damage stream
     }
   }
+
+  if (MP().ix) veilTick(dt);
 
   // player bullets
   for (const b of G.bullets) {
@@ -1962,6 +2483,7 @@ function hurtPlayer(amount, srcAng, dot) {
     if (sw && sw.evolved && srcAng != null) shieldArc(p, srcAng);
     return;
   }
+  amount *= MP().dmgK || 1;              // release 3.0: a map's own factor (none on the Frontier)
   p.hp -= amount;
   p3NoteHit();                          // Phase 3 run log v3: sector HP floor, boss pattern hits
   if (dot) {                            // contact stream: no i-frames (frame-rate independent), but a hurt
@@ -2011,7 +2533,8 @@ function rrectPath(c, x, y, w, h, r) {
   c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
   c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
 }
-const BIG_SHADOW = { tank:1, brute:1, splitter:1, boss:1, u_overlord:1, u_warden:1, u_colossus:1, u_leech:1 };
+const BIG_SHADOW = { tank:1, brute:1, splitter:1, boss:1, u_overlord:1, u_warden:1, u_colossus:1, u_leech:1,
+  urchin:1, shellback:1, nautilus:1, grasper:1, b_matron:1, b_tyrant:1, b_serpent:1, b_dread:1, b_brood:1, b_lantern:1, v_leviathan:1, v_kraken:1, v_queen:1 };
 // Menu hero: the equipped ship showcased inside #menuHero's rect, painted on the main canvas.
 var heroState = { rect: null, dirty: true, t: 0, key: null };
 function heroRectRefresh() {
@@ -2074,6 +2597,8 @@ function render() {
   for (const hz of G.hazards) drawHazard(hz, ox, oy);
   drawBossTelegraphs(ox, oy);                           // sector boss telegraphs / beams (1.2)
 
+  if (MP().ix) drawVeilWakes(ox, oy);
+
   // enemies
   const bosses = [];
   const sunderRims = FX.detail >= 0.6 ? [] : null;   // dashed Sunder rims, stroked as one path after the loop
@@ -2082,18 +2607,23 @@ function render() {
     const ex = e.x+ox, ey = e.y+oy, m = e.r*2;
     if (ex < vx0 - m || ex > vx1 + m || ey < vy0 - m || ey > vy1 + m) continue;   // zoom-aware cull
     let rot = 0;
-    if (e.ultra) rot = G.time*0.12;                       // slow, heavy drift: lit frames keep the light world-fixed
+    const key = e.sk || e.type, see = e.ai === 'lure' ? 0.10 + 0.90 * (e.vis || 0) : 1;   // sk: a Veil boss's own sprite; an angler is almost invisible far away
+    if (e.face && e.hd != null) rot = e.hd + Math.PI/2;   // the Veil: it looks where it swims
+    else if (e.ultra) rot = G.time*0.12;                       // slow, heavy drift: lit frames keep the light world-fixed
     else if (e.boss) rot = G.time*0.22;
     else if (e.dash) rot = Math.atan2(p.y-e.y, p.x-e.x) + Math.PI/2;   // charger faces the player
     const sz = e.r*2.7, grow = uk > 1 && !e.boss && !e.ultra;
     if (grow) { ctx.save(); ctx.translate(ex, ey); ctx.scale(uk, uk); ctx.translate(-ex, -ey); }
-    if (BIG_SHADOW[e.type] && (e.boss || e.ultra || bigShadows)) Sprites.castShadow(ctx, e.type, ex, ey, sz, rot, 0.6);
-    else Sprites.shadow(ctx, ex, ey + e.r*0.5, e.r*2.3, e.r*1.0);   // contact shadow grounds the enemy
+    if (BIG_SHADOW[key] && (e.boss || e.ultra || bigShadows)) Sprites.castShadow(ctx, key, ex, ey, sz, rot, 0.6);
+    else Sprites.shadow(ctx, ex, ey + e.r*0.5, e.r*2.3, e.r*1.0, see);   // contact shadow grounds the enemy
     if (e.affix) drawAffixUnder(e, ex, ey, p, rt);
-    Sprites.draw(ctx, e.type, ex, ey, sz, rot);
-    if (e.hitFlash > 0) Sprites.drawMask(ctx, e.type, ex, ey, sz, rot, clamp(e.hitFlash/0.08,0,1)*0.85);
+    if (see < 1) ctx.globalAlpha = see;
+    Sprites.draw(ctx, key, ex, ey, sz, rot);
+    if (see < 1) ctx.globalAlpha = 1;
+    if (e.ai) drawVeilMark(e, ex, ey);
+    if (e.hitFlash > 0) Sprites.drawMask(ctx, key, ex, ey, sz, rot, clamp(e.hitFlash/0.08,0,1)*0.85);
     if (e.frozen > 0) {                                   // frost: pale silhouette + thin ice rim
-      Sprites.drawMask(ctx, e.type, ex, ey, sz, rot, 0.38);
+      Sprites.drawMask(ctx, key, ex, ey, sz, rot, 0.38);
       ctx.strokeStyle = 'rgba(200,245,255,.55)'; ctx.lineWidth = 1.5;
       ctx.beginPath(); ctx.arc(ex, ey, e.r*1.05, 0, TAU); ctx.stroke();
     }
@@ -2110,7 +2640,7 @@ function render() {
       ctx.beginPath(); ctx.arc(ex, ey, e.r+7, 0, TAU); ctx.stroke(); ctx.restore();
     }
     if (grow) ctx.restore();
-    if (e.boss) bosses.push(e);
+    if (e.boss) { if (!e.host) bosses.push(e); }
     else if (e.elite && e.hp < e.maxHp) drawMiniBar(e, ex, ey - (uk - 1)*e.r, tk);
   }
   if (sunderRims && sunderRims.length) {
@@ -2178,6 +2708,7 @@ function render() {
   for (const t of G.texts) FX.drawText(ctx, (t.x+ox)/tk, (t.y+oy)/tk, t.txt, t.color, t.big, clamp(t.life*1.6,0,1), t.age||0);
 
   ctx.restore();   // ---- end world layer (back to screen space) ----
+  if (G.dark > 0.01) drawVeilDark(ox, oy);                      // the Deep Lantern's darkness
   p2DrawCacheArrows(ox, oy, rt);                                // Phase 2: edge chevrons toward off-screen caches
 
   FX.drawVignette(ctx, W, H, p.hp / p.maxHp, rt);     // low-HP danger vignette
@@ -2249,6 +2780,7 @@ function drawAffixOver(e, ex, ey, rt) {
 }
 function drawHazard(hz, ox, oy) {
   const hx = hz.x+ox, hy = hz.y+oy;
+  if (hz.vl) { drawVeilHazard(hz, hx, hy); return; }
   if (hz.type === 'blackhole') {
     FX.drawBlackHole(ctx, hx, hy, hz.radius, hz.t, Math.min(1, Math.max(0, hz.life)*3));
   } else if (hz.type === 'fuse') {                         // volatile-elite charge: telegraph ring collapsing to detonation
@@ -2407,7 +2939,7 @@ function startRun() {
   Object.assign(G, {
     state:'play', enemies:[], bullets:[], ebullets:[], gems:[], coins:[], parts:[], texts:[], orbs:[], beams:[], hazards:[],
     time:0, kills:0, dmgBy:{}, killBy:{}, runCoins:0, runXp:0, runWaves:0, spawnT:0, threat:3, nextType:null, sector:0, relocT:0,
-    runSeed:(Math.random() * 4) | 0, bossesKilled:0, bossesAlive:0, bossEvent:0, ultraIndex:0, revives:0, finalized:false, pendingLevels:0,
+    runSeed:(Math.random() * 4) | 0, nextN:0, dark:0, bossesKilled:0, bossesAlive:0, bossEvent:0, ultraIndex:0, revives:0, finalized:false, pendingLevels:0,
     wave:1, waveT:0, bossWave:false, bestWave:1,
     slowT:0, flash:0, zoom:1, adRevived:false,
     endless:false, cleared:false, extracted:false, clearTime:null, clearBonus:0, outcome:null,   // 1.1 expedition
@@ -2417,10 +2949,11 @@ function startRun() {
   FX.clear();
   if (Sprites.prewarm) {
     const sk = G.player.sprite || 'player';
-    Sprites.prewarm([sk, 'missile', 'dasher']);
+    Sprites.prewarm([sk, 'missile'].concat(MP().ix ? MP().basics : ['dasher']));
     // free every other ship's rotation frames: its base key and its equipped paint's key (a painted key is its own sprite)
     if (Sprites.release) {
       const keys = []; for (const k in SHIPS) for (const key of [SHIPS[k].sprite, p3bShipSprite(k)]) if (key !== sk && !keys.includes(key)) keys.push(key);
+      if (Sprites.group && !MP().ix) keys.push.apply(keys, Sprites.group('veil'));      // the Veil's frames go when the run is on another map
       Sprites.release(keys);
     }
   }
@@ -3286,11 +3819,11 @@ function runSummary(earned, outcome) {
   for (const c of CHAL_POOL) dv[c.stat] = runValue(c.stat);
   return {
     earned, kills: G.kills, bosses: G.bossesKilled, xp: G.runXp || 0, waves: G.runWaves || 0, time: G.time,
-    level: p.level, weapons: p.weapons.length, bestWave: G.bestWave, ship, qual: runQualifies() ? 1 : 0, q, dv, day: todayStr(), wk,
+    level: p.level, weapons: p.weapons.length, bestWave: G.bestWave, ship, qual: runQualifies() ? 1 : 0, q, dv, day: todayStr(), wk, map: MP().id,
     // battle log: newest first, flags whether premium loot-crate gear was deployed
     log: { wave:G.bestWave, time:Math.floor(G.time), kills:G.kills, coins:earned,
            premium:!!G.premiumUsed, ship, cy:1,   // cy: coins already at COIN_YIELD
-           out:outcome||'fell', cleared:G.cleared?1:0, r:G.rung|0, m:G.mut||null, pu:G.pure?1:0, wk },   // 1.1 outcome · Phase 3 rung / mutator / pure
+           out:outcome||'fell', cleared:G.cleared?1:0, r:G.rung|0, m:G.mut||null, pu:G.pure?1:0, wk, mp:MP().ix ? MP().id : undefined },   // 1.1 outcome · Phase 3 rung / mutator / pure
   };
 }
 function commitSummary(S) {
@@ -3308,6 +3841,7 @@ function commitSummary(S) {
     L.bestWave    = Math.max(L.bestWave||0, S.bestWave);
     L.bestRunWaves = Math.max(L.bestRunWaves||0, S.waves||0);   // most waves actually played in one run
     if (S.bestWave > (save.maxWave||1)) save.maxWave = S.bestWave;
+    const R = mapRec(typeof S.map === 'string' ? S.map : MAPS[0].id); R.w = Math.max(R.w | 0, S.bestWave);   // release 3.0
   }
   save.battleLog = save.battleLog || [];
   save.battleLog.unshift(Object.assign({}, S.log));
@@ -3486,7 +4020,7 @@ function switchGoalTab(tab) {
 // Settings, record-scaled daily targets + local-clock migration, qualifying runs, time-based drag
 // and the local run log. Hooks elsewhere: update() → dragUpdate/rlTick, startRun → rlStart,
 // gameOver → rlDeath, finalizeRun → rlFinish, applyCard → rlCard, hurtPlayer call sites → rlHit.
-const GAME_VERSION = '2.5';
+const GAME_VERSION = '3.0';
 const RUNLOG_KEY = 'nova_runlog_v1', RUNLOG_MAX = 100, RL_MAX_LEVELUPS = 150;   // 0.6 run log (below)
 // 0.3 — a run counts for the Veteran quest (and per-ship run mastery) only after 4 waves were actually
 // PLAYED: that is "reach wave 5" from a normal start. Wave-based (not minutes) so it means the same
@@ -3664,7 +4198,7 @@ function audioTick() {
   if (!inRun) return;
   let boss = false, ultra = false;
   if (G.bossesAlive > 0) for (const e of G.enemies) if (e.boss && !e.dead) { boss = true; if (e.ultra) { ultra = true; break; } }
-  const sec = G.sector || 0, theme = sec % 6;
+  const sec = G.sector || 0, theme = sec % 6 + 6 * MP().ix;      // six tracks per map
   if (G.wave === EXPEDITION_WAVES && !G.endless) ultra = true;   // the whole wave-40 finale gets the finale theme (1.1 x 1.6)
   if (ultra)     { if (!d.ultra) M.sting('ultimate'); M.play('finale', theme); }
   else if (boss) { if (!d.boss) M.sting('boss'); M.play('boss', theme); }
@@ -3823,7 +4357,7 @@ function rlHit(kind, src) { RL_HIT.k = kind; RL_HIT.src = src; return true; }
 function rlName(e) {
   if (!e) return '';
   if (typeof e === 'string') return e;
-  return e.ultra ? 'ultimate:' + (e.type || '') : e.boss ? 'boss' : ((e.affix ? e.affix + ' ' : '') + (e.type || 'enemy'));
+  return e.ultra ? 'ultimate:' + (e.type || '') : e.boss ? (e.sk ? 'boss:' + e.sk : 'boss') : ((e.affix ? e.affix + ' ' : '') + (e.type || 'enemy'));
 }
 function cardId(c) { if (!c) return '?'; const k = CARD_ABBR[c.kind] || c.kind || '?'; return c.key ? k + '.' + c.key + (c.kind === 'fork' && c.fork ? '.' + c.fork : '') : k; }
 function curSpeed() { try { const m = typeof gameSpeedMult === 'function' ? +gameSpeedMult() : 1; return m > 0 && isFinite(m) ? m : 1; } catch (_) { return 1; } }
@@ -3886,6 +4420,7 @@ function rlRecord(earned, outcome) {             // the finished run's v5 run-lo
     Object.assign(rec, p2RunLogFields());          // Phase 2: ch, ban, cache, fork, mods, kill, dmg, dec, gapMax, gapMed
     Object.assign(rec, p3RunLogFields());          // Phase 3 (v3): rung, mut, meta, pure, rule, hand, ch0, minHpS, boss, ultT, crit, surge, unl
     if (typeof p35RunLogFields === 'function') Object.assign(rec, p35RunLogFields());   // Phase 3.5 (v4): abil, caps, pool, pass, of, ex
+    if (MP().ix) rec.map = MP().id;                // release 3.0: a missing map is the Frontier
     if (G.wk) rec.wk = p4WkRec();                  // Phase 4 · B (v5): the weekly's setup, score, medal and result code
     return rec;
   } catch (_) { return null; }
@@ -4608,6 +5143,7 @@ function expBossWaveCleared() {
     setTimeout(() => { if (G.state === 'play' || G.state === 'levelup')
       toast(ico('cratekey', 16) + ' FIRST BOSS DOWN! Bonus <b>+' + k + ' Crate Key</b> — each key opens a Supply Crate', 2800, true); }, 1500);
   }
+  if (G.wave >= MAP_OPEN_WAVE && !G.wk && MP().ix === 0) mapUnlock('veil');   // release 3.0
   if (G.wave === EXPEDITION_WAVES && !G.endless && !G.cleared) expVictory();
 }
 function expRecordClear() {
@@ -4615,7 +5151,10 @@ function expRecordClear() {
   const sh = X.ship[ship] || (X.ship[ship] = { clears: 0, best: 0 });
   X.clears++; sh.clears++;
   if (G.cleanRun) X.cleanClears++;
-  const rec = { first: !X.firstClear, best: false, shipBest: false };
+  const rec = { first: !X.firstClear, best: false, shipBest: false }, M = MP(), R = mapRec(M.id);
+  rec.mapFirst = M.ix > 0 && !R.c; R.c++;                    // release 3.0: the map's own record
+  if (!R.t || G.time < R.t) R.t = G.time;
+  if (rec.mapFirst) { grantCrateKeys(FIRST_CLEAR.keys); rec.mfc = p35Grant(FIRST_CLEAR.ge, 'mapclear', FIRST_CLEAR.min); }
   if (!X.bestTime || G.time < X.bestTime) { X.bestTime = G.time; rec.best = true; }
   if (!sh.best || G.time < sh.best) { sh.best = G.time; rec.shipBest = true; }
   if (rec.first) { X.firstClear = Date.now(); grantCrateKeys(FIRST_CLEAR.keys); rec.fc = p35Grant(FIRST_CLEAR.ge, 'firstclear', FIRST_CLEAR.min); }
@@ -4649,7 +5188,7 @@ function expCelebrate() {
   const el = $('waveBanner');
   if (el) {
     el.className = 'wave-banner ultra sector-intro';
-    el.innerHTML = '<span class="wb-main">' + ico('trophy', 20) + ' EXPEDITION COMPLETE</span><span class="wb-sub">ALL 4 SECTORS CLEARED</span>';
+    el.innerHTML = '<span class="wb-main">' + ico('trophy', 20) + ' EXPEDITION COMPLETE</span><span class="wb-sub">' + (MP().ix ? MP().name.toUpperCase() + ' · ' : '') + 'ALL 4 SECTORS CLEARED</span>';
     fitBanner(el); el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
   }
   FX.shockwave(p.x, p.y, 420, '#ffd36a'); FX.levelUp(p.x, p.y); G.shake = 10;
@@ -4687,6 +5226,8 @@ function expShowVictory() {
   const X = save.exp, rw = [];
   rw.push(`<li><span>Expedition bonus <small>+${Math.round(EXP_CLEAR_BONUS * 100)}% of run coins</small></span><b class="c">+${fmt(G.clearBonus)} ${ico('coin', 14)}</b></li>`);
   if (rec.first) rw.push(`<li class="first"><span>FIRST CLEAR! <small>Endless unlocked</small></span><b>+${FIRST_CLEAR.keys} ${ico('cratekey', 14)} +${commas(rec.fc || 0)} ${ico('coin', 14)}</b></li>`);
+  if (rec.mapFirst) rw.push(`<li class="first"><span>FIRST CLEAR OF ${MP().name.toUpperCase()}</span><b>+${FIRST_CLEAR.keys} ${ico('cratekey', 14)} +${commas(rec.mfc || 0)} ${ico('coin', 14)}</b></li>`);
+  else if (rec.first) { /* its row is above */ }
   else if (rec.best) rw.push(`<li><span>New best clear time</span><b>${mmss(G.time)}</b></li>`);
   else if (rec.shipBest) rw.push(`<li><span>Fastest clear in the ${shipName}</span><b>${mmss(G.time)}</b></li>`);
   p3VictoryRows(rw);                                       // Phase 3: rung bonus, first-clear key, paint, unlock, ★
@@ -4745,7 +5286,7 @@ function expOutcome() {
 }
 // run end: Endless record + the first-run "death is progress" unlock (1.5)
 function expRunEnd() {
-  if (G.endless) save.exp.endlessBest = Math.max(save.exp.endlessBest | 0, G.bestWave | 0);
+  if (G.endless) { save.exp.endlessBest = Math.max(save.exp.endlessBest | 0, G.bestWave | 0); if (G.mp) { const R = mapRec(G.mp.id); R.e = Math.max(R.e | 0, G.bestWave | 0); } }
   if (save.fs && !save.fs.death) {
     save.fs.death = 1; save.fs.dot = 1;
     const might = META_DEFS.find(d => d.key === 'might'), need = might ? metaCost(might) : 30;
@@ -4765,7 +5306,7 @@ function expRecordCards() {
 }
 function expLogTag(r) {
   if (!r) return '';
-  const p3 = p3LogTag(r);                              // Phase 3: R3 / mutator / PURE
+  const p3 = (r.mp && !r.wk ? ' <span class="tag bl-map">' + p3Esc(mapById(r.mp).name).toUpperCase() + '</span>' : '') + p3LogTag(r);   // the map · Phase 3: R3 / mutator / PURE
   if (r.out === 'extracted') return ' <span class="tag bl-clear">CLEARED</span>' + p3;
   if (r.out === 'endless') return ' <span class="tag bl-clear">ENDLESS W' + (r.wave | 0) + '</span>' + p3;
   return p3;
@@ -4840,7 +5381,7 @@ function p3HandSize() { return clamp(3 + (p3RunRule().handDelta | 0) + (LPk().ha
 function p3ApplyPlayer(p) {                      // newPlayer, just before hp = maxHp
   const L = LPk(), r = p3RunRule();
   if (r.slotCap) p.slotCap = r.slotCap;
-  p.coinMult *= L.coinK; p.xpMult *= L.xpK;
+  p.coinMult *= L.coinK * MP().coinK; p.xpMult *= L.xpK;
   p.maxHp *= L.playerHpK; p.damageMult *= L.playerDmgK;
 }
 // Keen Edge on the Loadout / power rating: effective crit damage (critMult + 2·crit) and the non-crit factor
@@ -4865,7 +5406,7 @@ const RUNG_TEXT = [
   'Standard expedition',
   'Threat rises: tougher, harder-hitting, denser',
   'Elite affixes arrive 8 waves early',
-  'Two elite Brutes escort every sector boss',
+  'Two elite heavies escort every sector boss',
   'One fewer starting charge of each type; supply pods drop no Reroll',
   'Specials arrive early; boss waves draw more adds',
   'Elite Surge waves (w18, w28, w38, then every sector)',
@@ -4917,14 +5458,15 @@ function p3AffixDebut(a, L) {
   return w;
 }
 function p3IntroWave(type) {
-  return LPk().introR5 && LADDER.INTRO_R5[type] != null ? LADDER.INTRO_R5[type] : ENEMY_INTRO[type][0];
+  const M = MP(), R5 = M.introR5 || LADDER.INTRO_R5;
+  return LPk().introR5 && R5[type] != null ? R5[type] : M.intro[type][0];
 }
 function p3IsSurge(w) { return !!LPk().surge && w > BOSS_EVERY && waveInSector(w) === LADDER.surgeK; }   // 18, 28, 38, 48 …
 function p3SurgePool(w) { const o = AFFIXES.filter(a => p3AffixDebut(a) <= w + LADDER.surgeLook); return o.length ? o : [AFFIXES[0]]; }
 // twin finale (rung 10): a seeded pair, never the same boss twice (Overlord+Warden, Warden+Colossus, Colossus+Overlord, Leech+Warden)
 function p3TwinKeys(w, keys) {
   if (w === EXPEDITION_WAVES && !G.endless && LPk().twinFinale && keys.length === 1)
-    return [keys[0], (keys[0] + 1 + (((G.runSeed || 0) >> 1) & 1)) % ULTRA_BOSSES.length];
+    return [keys[0], (keys[0] + 1 + (((G.runSeed || 0) >> 1) & 1)) % MP().ultras.length];
   return keys;
 }
 function p3BossEscorts(b) {                       // rung 3: elite Brutes either side of a SECTOR boss (normal enemies, not bosses)
@@ -4933,7 +5475,7 @@ function p3BossEscorts(b) {                       // rung 3: elite Brutes either
   const a = Math.atan2(b.y - p.y, b.x - p.x), px = -Math.sin(a), py = Math.cos(a);
   for (let i = 0; i < n; i++) {
     const side = i % 2 ? -1 : 1, off = LADDER.escortOff * (1 + (i >> 1));
-    const e = spawnEnemy(G.wave, LADDER.escortType);
+    const e = spawnEnemy(G.wave, MP().ix ? MP().escort : LADDER.escortType);
     e.x = b.x + px * off * side; e.y = b.y + py * off * side;
   }
   return n;
@@ -4985,6 +5527,9 @@ function p3PureWhy(ps) { return 'PURE needs ' + ps.why.join(' · '); }
 // ---- run start (startRun, after the G reset and before newPlayer / p2RunStart)
 function p3MutAvailable(id) { return !!id && typeof isUnlocked === 'function' && !!isUnlocked('mutator', id); }
 function p3RunStart() {
+  G.mp = G.wk ? MAPS[0] : mapForRun();             // release 3.0: the map; a weekly run always flies the Frontier
+  if (G.mp.ix) G.runSeed = (Math.random() * 12) | 0;   // its three finales and the twin, evenly (the Frontier draws as it always did)
+  if (Space.setMap) Space.setMap(G.mp.ix);
   const wk = G.wk, ship = p4RunShip();             // Phase 4 · B: a weekly run is Threat 0 with the week's ship, mutator and twist
   G.rung = wk ? 0 : P3_FORCE.rung != null ? clamp(P3_FORCE.rung | 0, 0, LADDER.MAX) : p3SelRung(ship);
   G.mut = wk ? wk.mut : P3_FORCE.mut ? P3_FORCE.mut : (p3MutAvailable(save.mutSel) ? save.mutSel : null);
@@ -5059,7 +5604,8 @@ function p3MutInfo(id) {                           // B's p3bMutators() → [{ i
 }
 function p3MutName(id) { const m = p3MutInfo(id); return m ? m.name : ''; }
 function p3TagsHtml() {                            // #vTags
-  return (G.rung > 0 ? ' <span class="tag bl-rung">THREAT ' + G.rung + '</span>' : '')
+  return (MP().ix && !G.wk ? ' <span class="tag bl-map">' + MP().name.toUpperCase() + '</span>' : '')
+       + (G.rung > 0 ? ' <span class="tag bl-rung">THREAT ' + G.rung + '</span>' : '')
        + (G.mut ? ' <span class="tag bl-mut">' + p3Esc(p3MutName(G.mut)).toUpperCase() + '</span>' : '')
        + (G.pure ? ' <span class="tag bl-pure">★ PURE</span>' : '');
 }
@@ -5082,6 +5628,7 @@ function p3ResultsLine() {                         // #goRung under the results 
   p4WkResults();                                   // Phase 4 · B: #goWeek, a weekly run's score, medals and Share
   const el = $('goRung'); if (!el) return;
   const parts = G.wk ? ['WEEKLY', 'WEEK ' + G.wk.w, SHIPS[G.wk.ship].name.toUpperCase()] : [];
+  if (MP().ix && !G.wk) parts.push(MP().name.toUpperCase());
   if (G.rung > 0) parts.push('THREAT ' + G.rung);
   if (G.mut && !G.wk) parts.push(p3MutName(G.mut).toUpperCase());
   if (G.pure) parts.push('★ PURE');
@@ -5129,7 +5676,7 @@ function p3SetMutator(id) { save.mutSel = id && p3MutAvailable(id) ? id : null; 
 function p3SetMeta(on) { save.useMeta = !!on; persist(); p3Refresh(); if (G.state === 'menu' && p3Vis('stats')) renderStats('base'); }
 function cycleRung(dir) { const ship = save.ship || 'vanguard'; p3SetRung(clamp(p3SelRung(ship) + (dir | 0), 0, p3UnlockedRung(ship))); }
 const p3Vis = (id) => { const el = $(id); return !!el && !el.classList.contains('hidden'); };
-function p3Refresh() { renderRungSelect(); if (p3Vis('runSetup')) renderRunSetup(); }
+function p3Refresh() { renderMapSelect(); renderRungSelect(); if (p3Vis('runSetup')) renderRunSetup(); }
 
 // ---- 5.1 menu row #rungSelect (above PLAY; shown once the ladder is open)
 function renderRungSelect() {
@@ -8063,8 +8610,8 @@ const P4_AN_TXT = {                                // exact texts (4.2.1); the p
 };
 const P4_EVENTS = {                                // 4.2.2: the allowlist, event → its fields
   app_open: ['gv', 'ships', 'clears', 'days'],
-  run_start: ['ship', 'rung', 'mut', 'wk', 'meta', 'clean', 'pure', 'speed'],
-  run_end: ['ship', 'wk', 'out', 'ew', 'dur', 'kills', 'coins', 'lvl', 'rung', 'mut'],
+  run_start: ['ship', 'rung', 'mut', 'wk', 'meta', 'clean', 'pure', 'speed', 'map'],
+  run_end: ['ship', 'wk', 'out', 'ew', 'dur', 'kills', 'coins', 'lvl', 'rung', 'mut', 'map'],
   card_pick: ['lvl', 'kind', 'id', 'offer'],
   cache_pick: ['src', 'kind', 'id', 'wave'],
   charge_use: ['kind', 'n'],
@@ -8153,7 +8700,7 @@ function p4OnRunStart() {                          // startRun's last line
   P4_AN.perf = null;
   if (G.wk) p4Track('weekly_start', { wk: G.wk.id, gen: G.wk.gen, ship: G.wk.ship });   // Phase 4 · B
   p4Track('run_start', { ship: p4RunShip(), rung: G.rung | 0, mut: G.mut || 'none', wk: G.p4Lend ? 1 : 0,
-    meta: G.metaOn === false ? 0 : 1, clean: G.cleanRun ? 1 : 0, pure: G.pure ? 1 : 0, speed: Math.round(curSpeed() * 100) / 100 });
+    meta: G.metaOn === false ? 0 : 1, clean: G.cleanRun ? 1 : 0, pure: G.pure ? 1 : 0, speed: Math.round(curSpeed() * 100) / 100, map: MP().id });
 }
 const P4_AN_CH = { b: 'banish', l: 'lock', s: 'skip', rc: 'reroll', rcoin: 'coin_reroll' };   // rec.ch → charge_use kinds
 function p4PerfTick(rawMs) {                       // novaFrameHooks, every frame: one fps sample per second of play, only while p4AnOn()
@@ -8167,7 +8714,7 @@ function p4AnRun(rec) {                            // card ids as in the run log
   const num = (v) => (isFinite(+v) ? +v : 0), kind = (id) => String(id).split('.')[0], P = P4_AN.perf;
   p4AnFlush(); P4_AN.perf = null;                  // what the run itself queued goes first, so the queue holds its record's events whole
   p4Track('run_end', { ship: rec.ship, wk: rec.wk ? 1 : 0, out: rec.out, ew: num(rec.ew), dur: num(rec.dur), kills: num(rec.kills),
-    coins: num(rec.coins), lvl: num(rec.lvl), rung: rec.rung | 0, mut: rec.mut || 'none' });
+    coins: num(rec.coins), lvl: num(rec.lvl), rung: rec.rung | 0, mut: rec.mut || 'none', map: typeof rec.map === 'string' ? rec.map : 'frontier' });
   for (const L of rec.lu || []) {                  // [level, 'id|id|id', the index taken | an id | 'skip', …]
     const offer = String(L[1]).split('|').filter(Boolean), id = typeof L[2] === 'number' ? offer[L[2]] : L[2];
     p4Track('card_pick', { lvl: num(L[0]), kind: kind(id), id, offer });
@@ -8810,6 +9357,119 @@ p4Norm();                                          // the 2.3 / 2.4 save steps, 
 p4CosApply();
 // ===== end PHASE 4 · B =====
 
+// ===== MAPS · records, choice, menu row and the Maps sheet (release 3.0, docs/phase5-maps.md 5.4.2) =====
+// save.map = the chosen map; save.maps[id] = { w best wave, c clears, t best clear time (s), e best Endless wave, open, nu (new, not looked at) }.
+// save.exp and save.lifeStats keep counting across all maps, so every quest, feat, ship record and the ladder read what they always read.
+const MAP_OPEN_WAVE = 20;                          // the Veil opens with the Frontier's second sector boss
+const P5_FORCE = { map: null };                    // debug / bot override (NOVA.p5.force)
+function mapRec(id) { return (save.maps && save.maps[id]) || { w:0, c:0, t:0, e:0, open:0, nu:0 }; }
+function mapIsOpen(id) { return id === MAPS[0].id || !!mapRec(id).open; }
+function mapSel() { return mapIsOpen(save.map) ? mapById(save.map) : MAPS[0]; }
+function mapForRun() { return P5_FORCE.map ? mapById(P5_FORCE.map) : mapSel(); }
+// Idempotent, every boot after expNorm. What save.exp / lifeStats hold beyond the maps' own records was flown before maps existed (or in an
+// older version after a rollback): it belongs to the Frontier.
+function mapNorm() {
+  const n = (v) => (typeof v === 'number' && isFinite(v) && v > 0 ? v : 0), old = save.maps && typeof save.maps === 'object' && !Array.isArray(save.maps) ? save.maps : {}, out = {};
+  for (const k in old) if (!MAPS.some(m => m.id === k)) out[k] = old[k];                  // a later version's map stays untouched
+  for (const m of MAPS) { const r = old[m.id] && typeof old[m.id] === 'object' ? old[m.id] : {}; out[m.id] = { w:Math.floor(n(r.w)), c:Math.floor(n(r.c)), t:n(r.t), e:Math.floor(n(r.e)), open:n(r.open), nu:n(r.nu) ? 1 : 0 }; }
+  const F = out[MAPS[0].id], X = save.exp || {}, L = save.lifeStats || {}, rest = MAPS.slice(1), top = (k) => Math.max.apply(null, MAPS.map(m => out[m.id][k]));
+  F.c = Math.max(F.c, (X.clears | 0) - rest.reduce((a, m) => a + out[m.id].c, 0));
+  if ((L.bestWave | 0) > top('w')) F.w = L.bestWave | 0;
+  if ((X.endlessBest | 0) > top('e')) F.e = X.endlessBest | 0;
+  if (n(X.bestTime) && MAPS.every(m => !out[m.id].t || X.bestTime < out[m.id].t)) F.t = X.bestTime;
+  F.open = 1; F.nu = 0;
+  const V = out.veil; if (!V.open && (F.c > 0 || F.w > MAP_OPEN_WAVE)) { V.open = 1; V.nu = 1; }
+  save.maps = out;
+  if (typeof save.map !== 'string' || !MAPS.some(m => m.id === save.map) || !mapIsOpen(save.map)) save.map = MAPS[0].id;
+}
+function mapUnlock(id) {                           // the wave-20 boss of the Frontier is down → true when it was still closed
+  const R = save.maps && save.maps[id]; if (!R || R.open) return false;
+  R.open = Date.now(); R.nu = 1; persist(); mapWake();
+  const M = mapById(id), say = (k) => { if (G.state === 'play') toast(ico('map', 16) + ' NEW MAP: <b>' + M.name + '</b> — new hostiles, new bosses, +' + Math.round((M.coinK - 1) * 100) + '% coins. Choose it above PLAY', 4200, true); else if (k > 0) setTimeout(() => say(k - 1), 700); };
+  setTimeout(() => say(40), 1700);
+  return true;
+}
+function mapWake() { if (Sprites.wake && MAPS.some(m => m.ix > 0 && mapIsOpen(m.id))) Sprites.wake('veil'); }   // its hostiles bake in idle time, only for who can fly there
+function mapSet(id) {
+  if (!mapIsOpen(id) || G.state !== 'menu') return false;
+  const M = mapById(id); save.map = M.id; if (save.maps[M.id].nu) save.maps[M.id].nu = 0;
+  persist(); if (Space.setMap) Space.setMap(M.ix);
+  renderMapSelect(); if (p3Vis('mapsSheet')) renderMaps();
+  return true;
+}
+function mapStep(d) {
+  const i = MAPS.indexOf(mapSel()), M = MAPS[i + d]; if (!M) return;
+  if (mapIsOpen(M.id)) { mapSet(M.id); SFX.buy(); } else mapsShow();
+}
+function mapHow(id) { return 'Beat the wave ' + MAP_OPEN_WAVE + ' boss of ' + MAPS[0].name; }
+function mapLine(M) {                              // the row's second line: the map's record
+  const R = mapRec(M.id), pay = M.coinK > 1 ? ' · +' + Math.round((M.coinK - 1) * 100) + '% ' + ico('coin', 11) : '';
+  return (R.c ? 'Cleared ' + fmt(R.c) + '× · best ' + mmss(R.t) : R.w > 1 ? 'Best wave ' + R.w : 'Not flown yet') + pay;
+}
+function renderMapSelect() {                       // menu row #mapSelect, once the first boss is down
+  const wrap = $('mapSelect'); if (!wrap) return;
+  const M = mapSel(), on = !!(save.fs && save.fs.boss) || MAPS.some(m => m.ix > 0 && mapIsOpen(m.id)), nx = MAPS.find(m => !mapIsOpen(m.id));
+  if (wrap.classList.contains('hidden') === on) heroState.dirty = true;
+  wrap.classList.toggle('hidden', !on); if (!on) return;
+  const solo = !MAPS.some(m => m.ix > 0 && mapIsOpen(m.id)), fresh = MAPS.find(m => mapRec(m.id).nu), set = (id, v) => { const el = $(id); if (el) el.innerHTML = v; };
+  set('mapName', '<b>' + M.name + '</b>' + (fresh && fresh !== M ? ' <i class="map-new">NEW MAP</i>' : ''));
+  set('mapSub', solo && nx ? ico('lock', 11) + ' ' + nx.name + ' · beat the wave ' + MAP_OPEN_WAVE + ' boss' : mapLine(M));
+  wrap.style.setProperty('--map', M.accent);
+  const i = MAPS.indexOf(M), a = $('mapPrev'), b = $('mapNext'); if (a) a.disabled = i <= 0; if (b) { b.disabled = i >= MAPS.length - 1; b.classList.toggle('glow', !!fresh && MAPS.indexOf(fresh) > i); }
+}
+// the Maps sheet: a card per map; the chosen one also shows its records and its hostiles (a silhouette until its wave was reached)
+let mapsArtT = null;
+function mapsShow() { renderMaps(); show('mapsSheet'); }
+function mapFoes(M) {                              // [sprite, name, first wave, boss?]
+  const w0 = (t) => (M.basics[0] === t ? 1 : 2), o = M.basics.map(t => [t, THREAT_INFO[t] ? THREAT_INFO[t][0] : 'Grunt', w0(t), 0]);
+  for (const t in M.intro) o.push([t, THREAT_INFO[t][0], M.intro[t][0], 0]);
+  for (const w of [10, 20, 30]) { const d = M.bosses[mapBossN(M, w) % M.bosses.length]; o.push([d.sprite || 'boss', d.name, w, 1]); }
+  for (const d of M.ultras) o.push([d.sprite, d.name, EXPEDITION_WAVES, 1]);
+  return o;
+}
+function renderMaps() {
+  const list = $('mapsList'); if (!list) return;
+  const cur = mapSel();
+  list.innerHTML = MAPS.map(M => {
+    const R = mapRec(M.id), open = mapIsOpen(M.id), sel = M === cur, chip = (a, b) => '<span class="mc-rec"><small>' + a + '</small><b>' + b + '</b></span>';
+    const recs = !sel ? '' : '<div class="mc-recs">' + chip('Best wave', R.w > 1 ? R.w : '—') + chip('Clears', fmt(R.c)) + chip('Best clear', R.t ? mmss(R.t) : '—') + chip('Endless', R.e ? 'W' + R.e : '—') + '</div>';
+    const foes = !sel ? '' : '<div class="mc-foes">' + mapFoes(M).map(f => { const met = R.w >= f[2]; return '<span class="mc-foe' + (f[3] ? ' boss' : '') + (met ? '' : ' unmet') + '"><canvas data-k="' + f[0] + '" data-met="' + (met ? 1 : 0) + '"></canvas><small>' + (met ? f[1] : 'Wave ' + f[2]) + '</small></span>'; }).join('') + '</div>';
+    return '<div class="map-card' + (sel ? ' sel' : '') + (open ? '' : ' locked') + '" data-map="' + M.id + '" style="--map:' + M.accent + '"><button type="button" class="mc-art" aria-label="' + M.name + (open ? '' : ' (locked)') + '"><canvas data-art="' + M.ix + '"></canvas>'
+      + '<span class="mc-head"><small>MAP ' + (M.ix + 1) + (M.coinK > 1 ? ' · COINS +' + Math.round((M.coinK - 1) * 100) + '%' : '') + '</small><b>' + M.name + '</b><i>' + (open ? M.line : ico('lock', 12) + ' ' + mapHow(M.id)) + '</i></span>'
+      + (sel ? '<span class="mc-tag">SELECTED</span>' : open ? '<span class="mc-tag go">FLY HERE</span>' : '') + '</button>' + recs + foes + '</div>';
+  }).join('');
+  mapsPaint();
+}
+function mapsPaint() {                             // backdrops and hostiles, one picture per tick: nothing bakes before the sheet is up
+  clearTimeout(mapsArtT);
+  const q = Array.from(document.querySelectorAll('#mapsList canvas')), dpr = Math.min(2, window.devicePixelRatio || 1);
+  (function step() {
+    const c = q.shift(); if (!c || (!p3Vis('mapsSheet') && +c.dataset.wait > 8)) return;
+    const r = c.getBoundingClientRect(); if (r.width < 4) { c.dataset.wait = String((+c.dataset.wait || 0) + 1); q.unshift(c); mapsArtT = setTimeout(step, 40); return; }
+    const w = Math.round(r.width), h = Math.round(r.height), x = c.getContext('2d'); c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+    if (c.dataset.art != null) { try { const im = Space.thumb(+c.dataset.art, 0, w, h, dpr); x.drawImage(im, 0, 0, c.width, c.height); } catch (_) {} }
+    else { x.setTransform(dpr, 0, 0, dpr, 0, 0); const met = c.dataset.met === '1', s = Math.min(w, h) * 1.06; if (met) Sprites.draw(x, c.dataset.k, w / 2, h / 2, s, 0); else Sprites.drawMask(x, c.dataset.k, w / 2, h / 2, s, 0, 0.13); }
+    mapsArtT = setTimeout(step, 10);
+  })();
+}
+(function mapWire() {
+  const on = (id, fn) => { const el = $(id); if (el) el.addEventListener('click', fn); };
+  on('mapPrev', () => mapStep(-1)); on('mapNext', () => mapStep(1)); on('mapOpen', () => mapsShow());
+  on('mapsList', (e) => {
+    const b = e.target && e.target.closest ? e.target.closest('.mc-art') : null, card = b && b.closest('[data-map]'); if (!card) return;
+    const id = card.dataset.map;
+    if (!mapIsOpen(id)) { toast(ico('lock', 14) + ' ' + mapHow(id) + ' to open ' + mapById(id).name, 2400); return; }
+    if (id !== mapSel().id) { mapSet(id); SFX.buy(); }
+  });
+})();
+function novaPhase5Exports() {
+  if (!window.NOVA) return;
+  NOVA.p5 = { MAPS, VL, ATK: VEIL_ATK, run: () => MP().id, sel: () => mapSel().id, set: mapSet, isOpen: mapIsOpen, unlock: mapUnlock, norm: mapNorm, rec: mapRec, foes: (id) => mapFoes(mapById(id)), show: mapsShow,
+    force: (id) => { P5_FORCE.map = id || null; }, school: spawnSchool, brood: veilBrood, armour: veilArmour, lanes: veilLanes, LANE, hit: () => RL_HIT };
+}
+mapNorm(); persist();
+// ===== end MAPS =====
+
 // ================================================================== wire up
 $('playBtn').onclick    = () => { startRun(); };
 $('hangarBtn').onclick  = () => { renderHangar(); show('hangar'); };
@@ -8838,7 +9498,7 @@ $('quitBtn').onclick    = () => { gameOver(); };
 // level-up action row + cache screen: wired in PHASE 2 · A (p2Wire)
 $('claimBtn').onclick   = () => {
   const wk = !!G.wk, msg = finalizeRun(); G.state='menu'; p4WkDone(); hideToast();   // Phase 4 · B: a weekly run's loan ends here
-  hide('gameover'); refreshWallet(); show('menu'); expMenuRefresh();
+  hide('gameover'); refreshWallet(); show('menu'); expMenuRefresh(); renderMapSelect(); if (Space.setMap) Space.setMap(mapSel().ix);
   p4LogToast(msg && !wk ? 2500 : 0);             // a new Flight Log mark, after the rewards toast
   if (wk) { p4WkBack(); return; }                // Phase 4 · B: back to the Weekly tab (the new best, Share, one more flight); its tab badges say what else is ready
   if (msg) toast(msg, 2400);                     // after show('menu'): the toast sits on the menu, not under the closing results card
@@ -8896,6 +9556,7 @@ expBankPending();                                // 1.1 + Phase 3: a clear whose
 refreshWallet();
 updateBadges();
 updateShipTag();
+renderMapSelect(); if (Space.setMap) Space.setMap(mapSel().ix); setTimeout(mapWake, 2500);   // release 3.0
 renderRungSelect();
 expMenuRefresh();
 show('menu');
@@ -8941,6 +9602,7 @@ if (typeof novaPhase3BExports === 'function') novaPhase3BExports();
 if (typeof novaPhase35Exports === 'function') novaPhase35Exports();
 if (typeof novaPhase4Exports === 'function') novaPhase4Exports();   // Phase 4 · A: NOVA.p4 (4.1.11)
 novaPhase4BExports();                            // Phase 4 · B: NOVA.p4.weekly (4.3.9)
+novaPhase5Exports();                             // release 3.0: NOVA.p5 (maps)
 // store-pivot debug/test handles (Phase 0 B) — separate from the NOVA literal on purpose
 Object.assign(window.NOVA, {
   migrateSave, SAVE_KEY, SAVE_KEY_V1, SAVE_BACKUP_KEY, SPEEDS, gameSpeedMult, curSpeedIdx, cycleGameSpeed, speedTopOwned, COIN_YIELD,

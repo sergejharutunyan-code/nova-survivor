@@ -307,8 +307,9 @@ store).
       final number with a small ▲ / ▼ SHIP tag. Weekly flights of generation 1 keep the old numbers. (2.5)
 - [x] 5.2 Normal and Wide view: the magnifier button (or Z) zooms out until the whole attack range fits the screen. (2.5)
 - [x] 5.3 No wave skip: every run starts at Wave 1; the coins spent on it come back once. (2.5)
-- [ ] 5.4 Maps: a map selector above PLAY, records per map, and a second map with its own backdrops, new enemies with new
-      behaviours, new sector bosses and a new finale. (3.0)
+- [x] 5.4 Maps: a map selector above PLAY, records per map, and a second map, The Veil, with six backdrops of its own, ten new
+      enemies with new behaviours, six new sector bosses and three new finales. (3.0)
+      The Veil is cleared by 86% of the mid bot runs (the Frontier: 91%) and pays 13% more a minute; the Frontier is unchanged.
 - [ ] 5.5 The bonus map: a fixed-screen shooter in the style of Galaxy Invaders with every enemy of both maps. (3.1)
 
 **Exit tests (bot):** the second map's clear rate within ±8 pp of the first for the same profile; every new enemy named and

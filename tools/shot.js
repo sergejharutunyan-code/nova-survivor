@@ -2,7 +2,7 @@
 // Screenshot smoke test for NOVA SURVIVOR (dev tool, not shipped to players).
 //
 //   node tools/shot.js [gameRoot] [outDir] [phone|phone360|landscape|desktop] [--only main,p3,p5v] [--conc 3]
-// The parts (main p3 p3b p35a p35b p4a p4x p4w p4l p5v p4n) each use their own page and run --conc at a time.
+// The parts (main p3 p3b p35a p35b p4a p4x p4w p4l p5v p5m p4n) each use their own page and run --conc at a time.
 //
 // Loads <gameRoot>/index.html over file:// in headless Chromium (Playwright) and saves:
 //   <mode>-1-menu.png  <mode>-2-hangar.png  <mode>-3-upgrades.png  <mode>-4-play-early.png
@@ -41,6 +41,7 @@
 // Phase 4 · B3 screens (spec 4.5.3, <mode>-p4l-1-menu … p4l-7-log-full) on the fixture with 5 marks: the dot on the Hangar tile, the
 // Flight Log panel over the ships, the log sheet (24 rows, nothing cut), equipped looks in a run (HUD frame, bolts, trail), the
 // menu on another backdrop, a full volume and the 7 paint swatches of a ship in one row. The colours: tools/bot/flightlog.js.
+// Release 3.0 screens (<mode>-p5m-1-menu … -5-victory): the map row and the Maps sheet, a run and a boss on the Veil, its first clear.
 // Release 2.5 screens (<mode>-p5v-1-normal, -2-wide): the same moment of a run in both views; the button is 40 px or more, on the screen,
 // free of the other HUD controls and shows its state; the attack ring fits the screen in Wide. The numbers: tools/bot/view.js.
 // Exit code 1 if any console or page error was captured or a layout, text or screen check failed.
@@ -117,7 +118,7 @@ async function mainShots(browser, errors) {   // a brand-new save
 (async () => {
   fs.mkdirSync(outDir, { recursive: true });
   const browser = await chromium.launch(), errors = [], R = {};
-  const PARTS = { p35a: phase35AShots, main: mainShots, p3: phase3Shots, p3b: phase3BShots, p35b: phase35BShots, p4a: phase4AShots, p4x: phase4XShots, p4w: phase4WShots, p4l: phase4LShots, p5v: phase5VShots, p4n: phase4NShots };
+  const PARTS = { p35a: phase35AShots, main: mainShots, p3: phase3Shots, p3b: phase3BShots, p35b: phase35BShots, p4a: phase4AShots, p4x: phase4XShots, p4w: phase4WShots, p4l: phase4LShots, p5v: phase5VShots, p5m: phase5MShots, p4n: phase4NShots };
   const names = Object.keys(PARTS).filter(k => !opt.only || opt.only.split(',').includes(k)), todo = names.slice();
   if (!names.length) { console.error('--only: one of ' + Object.keys(PARTS).join(', ')); process.exit(2); }
   await Promise.all(Array.from({ length: Math.min(+opt.conc || 3, names.length) }, async () => {
@@ -173,6 +174,34 @@ async function phase5VShots(browser, errors) {
   await run(150); await page.waitForTimeout(120); const b = await look(); await page.screenshot({ path: path.join(outDir, `${mode}-p5v-2-wide.png`) }); await layoutCheck(page, fail, 'p5v wide'); await gemCheck(page, fail, 'p5v wide');
   want('starts in Normal', !a.on, a); want('the button switches to Wide', b.on && b.zoom < a.zoom * 0.8, [a.zoom, b.zoom]); want('the ring fits in Wide', b.ring <= b.half, [b.ring, b.half]);
   for (const x of [a, b]) want('the button (at least 40 px, on the screen, below the speed button)', x.v[2] - x.v[0] >= 40 && x.v[3] - x.v[1] >= 40 && x.v[2] <= x.W && x.v[3] <= x.H && x.v[1] >= x.s[3] && x.s[1] >= x.p[3], x);
+  await page.close(); return { fail };
+}
+// ---- Release 3.0: the maps
+async function phase5MShots(browser, errors) {
+  const page = await browser.newPage({ viewport: { width: VIEW.width, height: VIEW.height }, deviceScaleFactor: 1, hasTouch: mode !== 'desktop' });
+  page.on('pageerror', e => errors.push('pageerror (p5m): ' + e.message));
+  page.on('console', m => { if (m.type() === 'error') errors.push('console (p5m): ' + m.text()); });
+  await page.addInitScript((sv) => { try { if (location.protocol === 'file:' && window.name !== 'p5mfix') { localStorage.clear(); localStorage.setItem('nova_survivor_save_v2', sv); window.name = 'p5mfix'; } } catch (_) {} }, JSON.stringify(p3Fixture()));
+  const fail = [], want = (name, ok, got) => { if (!ok) fail.push('p5m ' + name + ': ' + JSON.stringify(got)); }, tap = (s) => (mode === 'desktop' ? page.click(s) : page.tap(s));
+  const shot = async (name) => { await page.waitForTimeout(350); await page.screenshot({ path: path.join(outDir, `${mode}-p5m-${name}.png`) }); await layoutCheck(page, fail, 'p5m ' + name); await gemCheck(page, fail, 'p5m ' + name); };
+  await page.goto('file://' + path.join(root, 'index.html')); await page.waitForTimeout(2600);
+  for (let i = 0; i < 2; i++) { await page.evaluate(() => document.querySelectorAll('[data-close]').forEach(b => { const el = document.getElementById(b.dataset.close); if (el && !el.classList.contains('hidden')) b.click(); })); await page.waitForTimeout(300); }
+  await page.evaluate(() => { document.querySelectorAll('.screen.overlay').forEach(e => e.classList.add('hidden')); });
+  const row = await page.evaluate(() => { const r = (id) => { const e = document.getElementById(id), b = e.getBoundingClientRect(), x = (b.left + b.right) / 2, y = (b.top + b.bottom) / 2; return [[0, 0], [19, 0], [-19, 0], [0, 19], [0, -19]].filter(q => { const t = document.elementFromPoint(x + q[0], y + q[1]); return t && (t === e || e.contains(t)); }).length; }; return { a: r('mapPrev'), o: r('mapOpen'), b: r('mapNext'), d: r('rungDown'), t: r('rungUp'), g: r('rungSetupBtn'), open: NOVA.p5.isOpen('veil') }; });
+  want('each button of the row answers 40 × 40 px', row.open && ['a', 'o', 'b', 'd', 't', 'g'].every(k => row[k] === 5), row);
+  await shot('1-menu'); await tap('#mapOpen'); await page.waitForTimeout(900); await tap('.map-card[data-map="veil"]'); await shot('2-maps');
+  want('a tap on the card chooses the Veil', await page.evaluate(() => NOVA.p5.sel()) === 'veil', 0);
+  await page.evaluate(() => { document.querySelector('#mapsSheet [data-close]').click(); document.getElementById('playBtn').click(); const G = NOVA.G, p = G.player; p.invuln = 1e9; p.rangeMult = 1.3;
+    for (let i = 0; G.wave < 17 && i < 40; i++) { for (const e of G.enemies) if (e.boss || e.ultra) e.hp = -1; NOVA.advanceWave(); G.state = 'play'; NOVA.step(1 / 60, 30); } });
+  const run = (n) => page.evaluate((k) => { const G = NOVA.G; for (let i = 0; i < k; i++) { G.player.xp = 0; G.pendingLevels = 0; G.gems = []; G.caches = []; G.state = 'play'; G.player.invuln = 1; NOVA.step(1 / 60, 1); }
+    document.querySelectorAll('#levelup, #cache').forEach(e => e.classList.add('hidden')); document.getElementById('hud').classList.remove('hidden'); G.state = 'play'; }, n);
+  await run(500); await shot('3-veil'); want('the run is on the Veil', await page.evaluate(() => NOVA.p5.run()) === 'veil', 0);
+  await page.evaluate(() => { const G = NOVA.G; while (G.wave < 29) { G.wave++; } G.enemies.length = 0; G.waveT = 0; NOVA.advanceWave(); G.player.damageMult = 1e-4; });
+  await run(330); await shot('4-boss'); want('a boss of the Veil is up', await page.evaluate(() => NOVA.G.bossesAlive) >= 1, 0);
+  await page.evaluate(() => { const G = NOVA.G; for (const e of G.enemies.slice()) if (e.boss) NOVA.killEnemy(e); G.enemies.length = 0; G.bossesAlive = 0; G.wave = 39; G.waveT = 0; G.state = 'play'; NOVA.advanceWave(); });
+  for (let i = 0; i < 40 && await page.evaluate(() => NOVA.G.state) !== 'victory'; i++) await page.evaluate(() => { const G = NOVA.G; for (const e of G.enemies.slice()) if (e.boss && !e.host) { e.hp = 1; NOVA.dealDamage(e, 1e9, 0, 0, false); } G.pendingLevels = 0; G.caches = []; if (G.state !== 'victory') { G.state = 'play'; NOVA.step(1 / 60, 20); } });
+  await page.evaluate(() => { document.querySelectorAll('#levelup, #cache').forEach(e => e.classList.add('hidden')); }); await page.waitForFunction(() => !document.getElementById('victory').classList.contains('hidden'), null, { timeout: 8000 }).catch(() => {}); await shot('5-victory');
+  want('the first clear of the Veil is on the victory screen', /FIRST CLEAR OF THE VEIL/.test(await page.evaluate(() => document.getElementById('victory').textContent)), await page.evaluate(() => NOVA.G.state));
   await page.close(); return { fail };
 }
 // 9.7 layout checks on the visible screen: no horizontal scroll, buttons >= 32 px, text >= 9 px

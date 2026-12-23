@@ -48,7 +48,7 @@ coins for one, two or three sector starts, and every 5-wave tier of older saves.
 
 ---
 
-## 5.4 Release 3.0: the map system and The Veil
+## 5.4 Release 3.0: the map system and The Veil (as built)
 
 ### 5.4.1 Goals and rules
 
@@ -59,7 +59,7 @@ coins for one, two or three sector starts, and every 5-wave tier of older saves.
 3. **Same difficulty curve.** Every number stays a function of the wave. The Veil may be a little harder (up to 8 pp fewer clears for
    the same profile) and pays a little more.
 4. **Nothing a player owns changes.** Records, ladder, Board, quests, mastery and old runs stay. All of them count on every map.
-5. **Readable first.** Each hostile debuts alone and named. Every attack is announced by at least 0.45 s (hostiles) or 1.0 s (bosses).
+5. **Readable first.** Each hostile debuts alone and named. Every attack is announced by at least 0.5 s (hostiles) or 1.0 s (bosses).
 
 ### 5.4.2 The maps
 
@@ -69,7 +69,7 @@ coins for one, two or three sector starts, and every 5-wave tier of older saves.
 | Name | The Frontier | The Veil |
 | One line | "Hostile space. They come straight at you." | "A living nebula. They swim in pulses, schools and circles." |
 | Opens | from the start | when the wave-20 boss of the Frontier is down (older saves: best wave above 20 or any clear) |
-| Coins | ×1 | ×1.15 |
+| Coins | ×1 | +15% |
 | Sectors | Outer Rim, Ion Belt, Crimson Expanse, Void Reach, Solar Forge, Event Horizon | Glow Shallows, Coral Drift, Kelp Dark, Storm Trench, Brood Deep, Leviathan Maw |
 
 - **Selector:** one row above PLAY (the place the wave skip had), `◀ MAP 2 · THE VEIL ▶`, with the map's best wave under it. A locked map
@@ -88,11 +88,11 @@ coins for one, two or three sector starts, and every 5-wave tier of older saves.
 |---|---|---|---|---|
 | Drifter | 1 | basic | a jellyfish: surges, glides, surges | step aside between two pulses |
 | Needle | 2 | school | 4-6 fish in formation; they turn slowly, overshoot and wheel round | cut across their path |
-| Urchin | 4 | tank | slow and tough; bursts into 8 spines when destroyed | finish it at a distance, weave through |
+| Urchin | 4 | tank | slow and tough; bursts into 6 spines when destroyed; they fly 170 px | finish it at a distance, weave through |
 | Manta | 6 | circler | circles at a distance, its wings light up, then it sweeps through in a curve | leave the curve |
-| Spitter | 8 | mortar | drops anchor and lobs acid on marked spots | keep moving, or go and kill it |
+| Spitter | 8 | mortar | drops anchor 340 px away and lobs acid on marked spots, never more than two globs at a time from all of them together | keep moving, or go and kill it |
 | Eel | 12 | trail | swims in a wave and leaves a charged wake for a moment | do not cross the wake |
-| Shellback | 15 | shield | its shell stops most damage from the front and it turns slowly | get behind it |
+| Shellback | 15 | shield | its shell stops 45% of the damage from the front and it turns slowly | get behind it |
 | Nautilus | 18 | brood | releases hatchlings as long as it lives | kill it first |
 | Grasper | 22 | elite | latches on with a tendril and reels the pilot in | break away or burn it down |
 | Angler | 26 | lurker | almost invisible; only its lure glows, then it lunges | watch the lights |
@@ -103,23 +103,47 @@ coins for one, two or three sector starts, and every 5-wave tier of older saves.
 |---|---|---|
 | 10 | Tide Matron (jellyfish) | rings that run outward, each with one gap |
 | 20 | Coral Tyrant (urchin) | a star of spines: thin lines first, then the spines shoot out |
-| 30 | Volt Serpent (eel) | swims a circle round the pilot and closes it; one way out |
+| 30 | Volt Serpent (eel), a body of 9 parts | swims round the pilot, closes to a C and tightens; the way out is between its head and its tail |
 | 50 | Dread Manta | three crossing sweeps along marked curves |
-| 60 | Brood Mother (nautilus) | a turning spiral of shots, and hatchlings |
+| 60 | Brood Mother (nautilus) | arms of shots that turn slowly: drift along between two of them; then hatchlings |
 | 70 | Deep Lantern (angler) | darkness; its lights show where it strikes |
 
-**The finale (wave 40, and later every 40 waves)** rotates between three, as on the Frontier: the **Leviathan**, a serpent of segments that
+**The finale (wave 40, and later every 40 waves)** rotates between three (the Frontier has four): the **Leviathan**, a serpent of 14 parts that
 coils round the pilot and rams; the **Kraken**, whose arms slam along marked lanes and which pulls; and the **Abyss Queen**, rings,
 spines and her brood. The twin finale of Threat 10 uses two of them.
+
+A hit on a serpent's body counts 45%, a touch of its body costs 20% of a touch of its head. While a boss of the Veil lives, 55% fewer
+escorts come than on the Frontier: here they do more harm. All damage the ship takes on this map counts 90% (`dmgK` of its row), the
+one number that moves the whole map a little up or down.
 
 ### 5.4.5 Balance gates (bot, profile mid35, 5 ships, at least 24 seeds)
 
 - Clear rate of the Veil between −8 pp and +3 pp of the Frontier on the same build; no ship below 60%.
 - Boss times: wave 10 within 10-25 s, wave 20 within 15-35 s, wave 30 within 20-45 s, finale 60-150 s (medians).
-- No single hostile causes more than 30% of all damage taken, and none less than 1% after wave 26.
+- No single hostile causes more than 30% of all damage taken. (A second half of this gate, "none less than 1% after wave 26", was dropped:
+  Drifters, Needles and hatchlings fill the field and pay XP, as Grunts and Swarms do on the Frontier.)
 - Coins per minute on the Veil ×1.10 to ×1.20 of the Frontier.
 - Fresh players (profile fresh35) reach wave 10 as often as on the Frontier, ±10 pp.
 - Hostiles alive and shots on screen at wave 36 at most as on the Frontier.
+
+### 5.4.6 Results
+
+| Gate | The Frontier | The Veil | |
+|---|---|---|---|
+| Cleared (`mid35`) | 91% (240 runs, seeds 149-196) | 86% (120 runs, seeds 205-228; 95% interval 78-91%) | −5 pp |
+| Vanguard / Reaper / Bastion / Specter / Sovereign | 96 / 92 / 100 / 96 / 71% | 92 / 92 / 100 / 79 / 67% | none below 60% |
+| Boss medians, waves 10 / 20 / 30 / 40 | 15 / 25 / 33 / 87 s | 16 / 26 / 25 / 64 s (360 runs) | inside |
+| Coins a minute | 628 | 710 | ×1.13 |
+| Largest cause of damage | | Spitter 23%, Urchin 23% | below 30% |
+| Fresh player (`fresh35`) reaches wave 10 | 90% | 87% (30 runs each) | −3 pp |
+| Hostiles alive in wave 36, average | 110 | 89 | |
+| One frame in wave 36 (`perf.js`, no GPU) | 19.5 ms | 20.6 ms | ×1.06 |
+
+The Frontier did not move: five full runs, one per ship, are equal to 2.5 in every recorded value (3,100 to 3,150 per run).
+
+The first tuning was luck. On the eight seeds it was made on, 88% of the runs were cleared; on 24 fresh seeds only 78%. Normal waves
+cost no more hull than on the Frontier, the boss waves did, so the bosses' attacks and their escorts were eased (84%, then 79% on
+other seeds), and at last the whole map by 10% (`dmgK`). The 86% above come from seeds that no number was tuned on.
 
 ---
 

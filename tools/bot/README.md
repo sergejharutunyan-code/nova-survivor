@@ -1717,3 +1717,33 @@ nothing about how much a person gains by seeing more.
 The first full pass found three failures, all from the refund notice of the removed wave skip: it held the message line for five
 seconds, so "Code copied" and "Saved as file" stayed unanswered, and it moved the login popup behind the point where two tests
 expected it. Priority messages now hold the line only during a run.
+
+## Release 3.0 (2026-12-23): maps
+
+A map is a row in `MAPS`: the Frontier is the game as it was, the Veil brings its own hostiles, bosses, finales and backdrops. Rules and
+numbers: `docs/phase5-maps.md` 5.4.
+
+```sh
+node tools/bot/maps.js                                                         # rules, foes, bosses, records, menu (--only …, --file nova-survivor.html)
+node tools/bot/bot.js --profile mid35 --seed 157 --map veil                    # one flight on the Veil; batch.js takes --map too
+node tools/bot/batch.js v7 mid35 $(seq -s, 157 180) 40 --ships vanguard,reaper,bastion,specter,sovereign --map veil
+node tools/bot/soak.js --map veil --waves 60
+node tools/bot/perf.js --maps frontier,veil                                    # what a frame costs on each map (alone)
+```
+
+`bot-inpage.js` reads the marks of the Veil's attacks (rings, lanes, coils, arms, dark spots) and the traits (wakes, tendrils, dives): the pilot
+avoids what a person can see coming. `NOVA.p5.hit()` names the last hit, so a run's record holds the damage by cause.
+
+### The Veil against the Frontier (`mid35`, five ships, 0 page errors)
+
+| Batch | Seeds | Runs | Cleared | What changed before it |
+|---|---|---|---|---|
+| k1 (Frontier, 2.5) | 149-196 | 240 | 91% | |
+| v5 | 149-156 | 40 | 88% | tuned on these seeds |
+| v6 | 157-180 | 120 | 78% | nothing: fresh seeds |
+| v7 | 157-180 | 120 | 84% | Spitter, Grasper, rings, star and slam lighter; 55% fewer escorts in boss waves |
+| v8 | 181-204 | 120 | 79% | Spitter, Urchin, Angler, Leviathan lighter again |
+| v9 (as released) | 205-228 | 120 | 86% | all damage on this map ×0.9 |
+
+Tune on some seeds, prove on others: the eight tuning seeds flattered the map by ten points. The gates and all results are in
+`docs/phase5-maps.md` 5.4.5 and 5.4.6.

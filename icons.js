@@ -57,6 +57,7 @@ const P = {
   magnet:'<path d="M7 4.5v6.8a5 5 0 0 0 10 0V4.5h-3.4v6.8a1.6 1.6 0 0 1-3.2 0V4.5z" fill="currentColor" opacity=".14"/><path d="M7 4.5v6.8a5 5 0 0 0 10 0V4.5h-3.4v6.8a1.6 1.6 0 0 1-3.2 0V4.5z"/>',
   graph:'<path d="M4 16.5l5-5 3 3 7.5-7.5"/><path d="M16 6.5h4v4"/>',
   target:'<circle cx="12" cy="12" r="8.2"/><circle cx="12" cy="12" r="4.3" opacity=".6"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/>',
+  map:'<path d="M3.8 6.2l5.4-2 5.6 2 5.4-2v13.6l-5.4 2-5.6-2-5.4 2z" fill="currentColor" opacity=".13"/><path d="M3.8 6.2l5.4-2 5.6 2 5.4-2v13.6l-5.4 2-5.6-2-5.4 2z"/><path d="M9.2 4.2v13.6M14.8 6.2v13.6" opacity=".55"/>',   // release 3.0: maps
   zoomout:'<circle cx="10.6" cy="10.6" r="6.6" fill="currentColor" opacity=".12"/><circle cx="10.6" cy="10.6" r="6.6"/><path d="M15.6 15.6l4.9 4.9M7.7 10.6h5.8"/>',   // release 2.5: the view button
   zoomin:'<circle cx="10.6" cy="10.6" r="6.6" fill="currentColor" opacity=".12"/><circle cx="10.6" cy="10.6" r="6.6"/><path d="M15.6 15.6l4.9 4.9M7.7 10.6h5.8M10.6 7.7v5.8"/>',
   range:'<circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><path d="M12 7.2a4.8 4.8 0 0 1 4.8 4.8"/><path d="M12 4.4a7.6 7.6 0 0 1 7.6 7.6" opacity=".55"/><path d="M12 16.8a4.8 4.8 0 0 1-4.8-4.8"/><path d="M12 19.6A7.6 7.6 0 0 1 4.4 12" opacity=".55"/>',

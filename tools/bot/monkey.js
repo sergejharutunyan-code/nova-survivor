@@ -1,6 +1,6 @@
 // Random taps, keys and scrolls over the whole game, menus and runs: finds errors, broken values and dead screens that no script looks for.
 //   node tools/bot/monkey.js [--seeds 1,2,3] [--actions 1500] [--size 360x640|640x360|1280x720] (default: a different size per seed) [--root DIR]
-// Seeds: odd = a save that owns everything, even = a new player, every third with a part-filled Flight Log. Every 400 actions the game restarts
+// Seeds: odd = a save that owns everything, even = a new player, every third with a part-filled Flight Log, every fourth on the Veil. Every 400 actions the game restarts
 // with what it stored. FAIL on a page or console error, a save that NOVA.p4.check() rejects, negative or broken coins or keys, "undefined",
 // "NaN" or "[object" on a visible screen, or a screen without a button that works. The save reset and the file buttons are left alone.
 'use strict';
@@ -40,6 +40,7 @@ SEEDS.forEach((seed, n) => { GROUPS['seed ' + seed] = async () => {
   const [w, h] = String(arg('size', SIZES[n % 3])).split('x').map(Number), vp = { width: w, height: h };
   let a = seed * 7919; const R = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const base = H.clone(seed % 2 ? H.rich : H.newbie); base.muted = 1; if (seed % 3 === 0) base.p4 = { fl: { lp: 20000, seen: 2, ret: 0 } };
+  if (seed % 4 === 1) { base.map = 'veil'; base.maps = { veil: { open: 1 } }; }   // 3.0: starts on the second map
   const wire = async (p) => { p.on('dialog', d => d.dismiss().catch(() => {})); await p.waitForTimeout(2400); return p; };   // the splash is gone
   let page = await wire(await H.open({ save: base, vp, noRaf: false })), stuck = 0; const seen = {}, states = {}, bad = [];
   for (let i = 0; i < N && bad.length < 6; i++) {

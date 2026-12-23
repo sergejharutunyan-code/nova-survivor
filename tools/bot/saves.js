@@ -302,6 +302,13 @@ const EXP4 = {
 };
 const GF_SKU = { 'gf-adfree': 'nova.adfree', 'gf-supporter': 'nova.supporter', 'gf-x2': 'nova.x2coins' };
 const UNSET = { an: 'unset', at: 0, prov: null };   // save.consent before anyone is asked (4.2.1)
+// Release 3.0: whatever a save held before maps existed is the Frontier's; the Veil is open from a clear or a best wave above 20.
+function checkP5(fx, s, info, fail) {
+  const m = s.maps || {}, F = m.frontier || {}, V = m.veil || {}, X = s.exp || {}, L = s.lifeStats || {}, open = (X.clears | 0) > 0 || (L.bestWave | 0) > 20;
+  if (s.map !== 'frontier') fail('map ' + s.map);
+  if (F.c !== (X.clears | 0) || F.w !== (L.bestWave | 0) || F.t !== (+X.bestTime || 0) || F.e !== (X.endlessBest | 0) || F.open !== 1) fail('the Frontier\'s records ' + JSON.stringify([F, X.clears, L.bestWave, X.bestTime, X.endlessBest]));
+  if (!!V.open !== open || V.nu !== (open ? 1 : 0) || V.w || V.c || V.t || V.e) fail('the Veil ' + JSON.stringify(V) + ' (want ' + (open ? 'open' : 'closed') + ', no records)');
+}
 function checkP4(fx, s, info, fail) {
   const X = EXP4[fx.name], I = info.p4; if (!X) { fail('no Phase 4 · A expectations for ' + fx.name); return; }
   if (!I) { fail('NOVA.p4 missing'); return; }
@@ -680,6 +687,7 @@ if (require.main === module) (async () => {
       checkP35(fx, info.save, info, fail);         // Phase 3.5 · A, every fixture (veteran included)
       checkP35B(fx, info, fail);                   // Phase 3.5 · B: NOVA.p35b.caps (14.2)
       checkNoticeUI(fx, info, i + 1, fail);
+      checkP5(fx, info.save, info, fail);
       checkP4(fx, info.save, info, fail);          // Phase 4 · A: the 2.3 migration (4.1.11)
     });
     const VOL = ['daily', 'login', 'playSec'];      // volatile keys (13.1), plus p35.ad (the old free-ad counter, inert since 2026-12-18)

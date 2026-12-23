@@ -32,6 +32,59 @@
   function dirToward(dx, dy) {          // best of the 8 key directions toward (dx,dy)
     const a = Math.atan2(dy, dx); const i = ((Math.round(a / (TAU / 8)) % 8) + 8) % 8; return DIRS[i];
   }
+  // Release 3.0: the marked attacks of the Veil (lanes, circles, rings, curves, wakes) as the areas a pilot reads on the screen.
+  // Each is { u: how soon it strikes (0.3-1), c(x, y): clearance in px, negative = inside }. The Frontier has none of them.
+  const segD = (x, y, ax, ay, bx, by) => { const vx = bx - ax, vy = by - ay, l2 = vx * vx + vy * vy || 1; let t = ((x - ax) * vx + (y - ay) * vy) / l2; t = t < 0 ? 0 : t > 1 ? 1 : t; return Math.hypot(x - ax - vx * t, y - ay - vy * t); };
+  const adiff = (x) => Math.atan2(Math.sin(x), Math.cos(x));
+  function veilMarks(G, p) {
+    const M = [], P5 = NOVA.p5; if (!P5 || !P5.run || P5.run() === 'frontier') return M;
+    const V = P5.VL, soon = (t) => t <= 0.35 ? 1 : Math.max(0.3, 1.25 - t * 0.6);
+    const circle = (x, y, r, u) => M.push({ u, c: (qx, qy) => Math.hypot(qx - x, qy - y) - r });
+    const poly = (P, hw, u) => M.push({ u, c: (qx, qy) => { let m = 1e9; for (let i = 0; i + 3 < P.length; i += 2) { const d = segD(qx, qy, P[i], P[i + 1], P[i + 2], P[i + 3]); if (d < m) m = d; } return m - hw; } });
+    for (const h of G.hazards) {
+      if (h.type === 'acid') { if (Math.hypot(h.x - p.x, h.y - p.y) < h.radius + 140) circle(h.x, h.y, h.radius + p.r * 0.4 + 6, soon(h.life)); }
+      else if (h.type === 'tide' && !h.hit) {
+        const r = h.r || h.r0, t = (Math.hypot(p.x - h.x, p.y - h.y) - r) / h.sp;
+        if (t > -0.12 && t < 1.9 && t < h.life) M.push({ u: soon(t), c: (qx, qy) => (h.gw - 0.14 - Math.abs(adiff(Math.atan2(qy - h.y, qx - h.x) - h.gap))) * Math.max(40, Math.hypot(qx - h.x, qy - h.y)) });
+      }
+    }
+    const wake = [];
+    for (const e of G.enemies) {
+      if (e.dead || e.host) continue;
+      if (e.tr) for (let i = 0; i < e.tr.length - 6; i += 3) if (Math.abs(e.tr[i] - p.x) < 130 && Math.abs(e.tr[i + 1] - p.y) < 130) wake.push(e.tr[i], e.tr[i + 1]);
+      if (e.ai === 'manta' && e.ms >= 2 && Math.hypot(e.x - p.x, e.y - p.y) < 560) {
+        const q = V.manta, P = [e.x, e.y], left = e.ms === 3 ? e.mT : q.sweep; let h = e.hd, x = e.x, y = e.y;
+        for (let i = 0; i < 6; i++) { const dt = left / 6; h -= e.dir * q.bend * dt; x += Math.cos(h) * q.sp * dt; y += Math.sin(h) * q.sp * dt; P.push(x, y); }
+        poly(P, e.r + p.r + 10, e.ms === 3 ? 1 : soon(e.mT));
+      } else if (e.ai === 'lure' && e.ms) { const L = V.lure.sp * (e.ms === 2 ? e.mT : V.lure.dash); poly([e.x, e.y, e.x + Math.cos(e.hd) * L, e.y + Math.sin(e.hd) * L], e.r + p.r + 8, 1); }
+      const b = e.bp; if (!b || !b.def || !b.def.veil || (b.phase !== 'tele' && b.phase !== 'act')) continue;
+      const tele = b.phase === 'tele', left = tele ? b.teleT - b.t : 0, K = b.key;
+      if (K === 'star' || K === 'slam') {
+        const q = P5.LANE[K]; let i = 0, t = left;
+        if (!tele) { i = Math.floor(b.t / q.P); const u = b.t - i * q.P; t = 0; if (u >= 0.25) { i++; t = q.P - u; } if (i >= b.n) continue; }
+        for (const g of P5.lanes(b, i)) poly([e.x, e.y, e.x + Math.cos(g) * q.L, e.y + Math.sin(g) * q.L], q.hw + p.r * 0.7 + 8, soon(t));
+      } else if (K === 'coil') {                       // out through the open side: between the head (forward) and the tail
+        const s = e.segs, tl = s[s.length - 1], rim = b.R1 + b.def.segR * 1.5 + p.r + 12, d = Math.hypot(p.x - b.cx, p.y - b.cy);
+        if (tele || b.t < b.T1 * 0.6) circle(b.cx, b.cy, rim, 0.45);
+        else if (d < rim) {
+          const rot = (o) => Math.atan2(o.y - b.cy, o.x - b.cx), fwd = (f, g) => (((g - f) * b.dir) % TAU + TAU) % TAU, gap = fwd(rot(e), rot(tl)), room = fwd(rot(e), rot(p));
+          const g = d > 25 && room > 0.5 && room < gap - 0.5 ? rot(p) : rot(e) + b.dir * gap / 2, x = b.cx + Math.cos(g) * (rim + 14), y = b.cy + Math.sin(g) * (rim + 14);
+          M.push({ u: 1, c: (qx, qy) => -5 - Math.min(150, Math.hypot(qx - x, qy - y) * 0.5) });
+        }
+      }
+      else if (K === 'ram') { const L = tele ? b.len + 60 : Math.max(40, b.len - 780 * b.t); poly([e.x, e.y, e.x + Math.cos(b.ang) * L, e.y + Math.sin(b.ang) * L], e.r + p.r + 12, soon(left)); }
+      else if (K === 'sweep') { const P = [], k0 = tele ? 0 : Math.min(1, b.t / b.T); for (let i = 0; i <= 7; i++) { const k = k0 + (1 - k0) * i / 7, u = 1 - k, B = b.P; P.push(u * u * B[0] + 2 * u * k * B[2] + k * k * B[4], u * u * B[1] + 2 * u * k * B[3] + k * k * B[5]); } poly(P, e.r * 0.85 + p.r + 10, soon(left)); }
+      else if (K === 'pull') circle(e.x, e.y, 190 + p.r * 0.5 + 12, 1);
+      else if (K === 'spiral' && !tele && b.i > 0) S.arms = { x:e.x, y:e.y, q:e.r * 0.8, n:b.n, dir:b.dir, a0:b.ang - b.dir * 0.22 * (b.i - 1), t0:G.time - b.t };
+      else if (K === 'dark') b.spots.forEach((s, i) => { if (i >= b.i) circle(s.x, s.y, 92, soon(tele ? left + (i + 1) * 0.5 : (i + 1) * 0.5 - b.t)); });
+    }
+    if (S.arms && (G.time < S.arms.t0 || G.time - S.arms.t0 > 7.2)) S.arms = null;
+    if (S.arms) { const A = S.arms, t = G.time - A.t0 + 0.3;                  // turning arms of shots: walls that go round, also after the last ring has left
+      M.push({ u: 0.7, c: (qx, qy) => { const r = Math.hypot(qx - A.x, qy - A.y), j = (t - (r - A.q) / 145) / 0.42; if (j < -0.6 || j > 6.6) return 99;
+        const w = TAU / A.n, g = Math.atan2(qy - A.y, qx - A.x) - A.a0 - A.dir * 0.22 * j, d = Math.abs(((g % w) + w * 1.5) % w - w / 2) * r; return d - 7 - p.r - 10; } }); }
+    if (wake.length) { const rr = V.eel.r + p.r * 0.6 + 6; M.push({ u: 0.9, c: (qx, qy) => { let m = 1e9; for (let i = 0; i < wake.length; i += 2) { const d = Math.hypot(qx - wake[i], qy - wake[i + 1]); if (d < m) m = d; } return m - rr; } }); }
+    return M;
+  }
   function firingRange(p) { return 520 * 0.5 * p.rangeMult; }
 
   // Fight-first policy (what a decent player does in a facing-aimed shooter): hold position and
@@ -165,14 +218,14 @@
       if (e.dead) continue;
       const d = Math.hypot(e.x - p.x, e.y - p.y);
       if (d < nd) { nd = d; nearest = e; }
-      if (e.boss && d < bd) { bd = d; boss = e; }
+      if (e.boss && !e.host && d < bd) { bd = d; boss = e; }
       if (d < 720) near.push(e);
     }
     const H = 0.3;
     // anti "flee-loop": a pilot who has not killed anything for 4 s while a pack chases him turns and
     // shoots (the bot otherwise kites a capped blob forever at full HP and 0 kills)
     const starving = S.policy === 4 && (G.time - (S.lastKillT || 0)) > 4 && near.length >= 6;
-    const tW = starving ? 45 : 20, cW = starving ? 0.45 : 1;
+    const tW = starving ? 45 : 20, cW = starving ? 0.45 : 1, marks = veilMarks(G, p);
     let best = [0, 0], bs = -Infinity, bestTargets = 0;
     for (let oi = 0; oi < 9; oi++) {
       const o = oi === 0 ? [0, 0] : DIRS[oi - 1];
@@ -183,19 +236,21 @@
       for (const e of near) {
         let ex = e.x, ey = e.y;
         if (e.dash && e.dashState === 'dash') { ex += e.dvx * H; ey += e.dvy * H; }
+        else if (e.ai && e.dashState === 'dash') { const v = (e.ai === 'manta' ? NOVA.p5.VL.manta.sp : NOVA.p5.VL.lure.sp) * H; ex += Math.cos(e.hd) * v; ey += Math.sin(e.hd) * v; }   // the Veil's mantas and anglers
         else if (!(e.frozen > 0)) { const a = Math.atan2(qy - ey, qx - ex); const sp = (e.spd || 50) * (e.spdMul || 1) * H; ex += Math.cos(a) * sp; ey += Math.sin(a) * sp; }
         let extra = 0;
         if (e.dash && e.dashState === 'telegraph') extra = 70;
         if (e.bomb) extra = Math.max(extra, 70);
-        if (e.boss) extra = S.policy === 4 ? 30 + (e.spdMul > 1 || bpCharge(e) ? 140 : 0) : 50 + (e.spdMul > 1 ? 120 : 0);
+        if (e.host) extra = 10;                             // a serpent's body part: no boss of its own
+        else if (e.boss) extra = S.policy === 4 ? 30 + (e.spdMul > 1 || bpCharge(e) ? 140 : 0) : 50 + (e.spdMul > 1 ? 120 : 0);
         const c = Math.hypot(qx - ex, qy - ey) - e.r - p.r - extra;
         if (c < minClear) minClear = c;
         const dq = Math.hypot(e.x - qx, e.y - qy);
         if (dq < R * 0.95) {
           let da = Math.atan2(e.y - qy, e.x - qx) - face; while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU;
-          if (Math.abs(da) < 0.55) targets += e.boss ? (S.policy === 4 ? 6 : 3) : e.elite ? 2 : 1;
+          if (Math.abs(da) < 0.55) targets += e.host ? 1 : e.boss ? (S.policy === 4 ? 6 : 3) : e.elite ? 2 : 1;
         }
-        if (dq < 190) crowd += e.boss ? 4 : e.elite ? 2 : 1;
+        if (dq < 190) crowd += e.host ? 0.4 : e.boss ? 4 : e.elite ? 2 : 1;
       }
       for (const hz of G.hazards) if (hz.type === 'fuse' || hz.type === 'bmine') { const c = Math.hypot(qx - hz.x, qy - hz.y) - hz.radius - p.r - 8; if (c < minClear) minClear = c; }
       // bullets: closest approach between bullet and our moved position over the horizon
@@ -247,6 +302,7 @@
         let da = Math.atan2(boss.y - p.y, boss.x - p.x) - face; while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU;
         if (Math.abs(da) < 0.5) s += 16;
       }
+      for (const m of marks) { const c = m.c(qx, qy); if (c < 0) s -= m.u * (36 + Math.min(-c, 160) * 5); else if (c < 14) s -= m.u * (14 - c) * 1.6; }   // the Veil's marked attacks
       if (o[0] === S.moveX && o[1] === S.moveY) s += 5;   // inertia
       if (!moving && targets) s += 6;                     // holding still keeps the aim steady
       if (s > bs) { bs = s; best = o; bestTargets = targets; }
@@ -448,8 +504,8 @@
     const G = NOVA.G, dt = opts.dt;
     const w0 = G.wave, t0 = G.time, kills0 = G.kills, coins0 = G.runCoins, xp0 = G.runXp || 0, lvl0 = G.player.level;
     const rec = { wave: w0, boss: !!G.bossWave, ticks: 0, spawned: 0, spawnedHp: 0, byType: {}, dmg: 0, heal: 0,
-                  taken: 0, minHpPct: 1, aliveSum: 0, aliveMax: 0, samples: 0, coinDrops: 0, gruntTtk: [], gruntHp: 0,
-                  lifetimes: [], cards: [], modes: {}, died: false, bossHp: 0, src: {}, bigHits: 0 };
+                  taken: 0, minHpPct: 1, aliveSum: 0, aliveMax: 0, samples: 0, coinDrops: 0, gruntTtk: [], gruntHp: 0, shotsMax: 0,
+                  lifetimes: [], cards: [], modes: {}, died: false, bossHp: 0, src: {}, by: {}, bigHits: 0 };
     const tracked = S.lastHp;   // Map enemy -> last seen hp
     let hpPrev = G.player.hp;
     // boss fight clock (Phase 1a tuning): from the first tick a boss is alive until the last boss dies
@@ -487,6 +543,8 @@
           src = worst ? (worst.dashState === 'dash' ? 'dash' : worst.ultra ? 'ultra' : worst.boss ? 'boss' : 'c_' + worst.type) : 'other';
         }
         rec.src[src] = (rec.src[src] || 0) + loss;
+        const ht = NOVA.p5 && NOVA.p5.hit ? NOVA.p5.hit() : null;      // the game's own record of the last hit: kind and who
+        if (ht) { const o = ht.src, h = o && o.host ? o.host : o, k = ht.k + ':' + (!h ? '?' : typeof h === 'string' ? h : h.boss ? 'boss ' + (h.bossName || h.name || '') : h.type); rec.by[k] = (rec.by[k] || 0) + loss; }
         if (loss > 2) rec.bigHits++;
       }
       hpPrev = p.hp;
@@ -496,7 +554,7 @@
       if (G.state === 'levelup' || G.state === 'cache') { resolveLevelups(rec.cards); hpPrev = G.player.hp; }
       if (bf) {
         if (G.bossesAlive > 0) {
-          if (bf.start == null) { bf.start = G.time; for (const e of G.enemies) if (e.boss && !e.dead) { bf.maxHp += e.maxHp; bf.ultra = bf.ultra || !!e.ultra; bf.name = bf.name || e.bossName || e.name || ''; } }
+          if (bf.start == null) { bf.start = G.time; for (const e of G.enemies) if (e.boss && !e.dead && !e.host) { bf.maxHp += e.maxHp; bf.ultra = bf.ultra || !!e.ultra; bf.name = bf.name || e.bossName || e.name || ''; } }
         } else if (bf.start != null && bf.end == null) bf.end = G.time;
       }
       // wave-40 expedition finale (roadmap 1.1): EXTRACT (default) ends the run on the results screen;
@@ -512,6 +570,7 @@
       if (S.tick % 3 === 0) {
         const cur = new Set();
         for (const e of G.enemies) {
+          if (e.host) continue;                                        // a serpent's body has its head's HP
           cur.add(e);
           if (!S.seen.has(e)) {
             S.seen.add(e); S.born.set(e, G.time);
@@ -537,6 +596,7 @@
         for (const c of G.coins) if (!S.coinSeen.has(c)) { S.coinSeen.add(c); rec.coinDrops += c.v; }
         rec.aliveSum += G.enemies.length; rec.samples++;
         if (G.enemies.length > rec.aliveMax) rec.aliveMax = G.enemies.length;
+        if (G.ebullets.length > rec.shotsMax) rec.shotsMax = G.ebullets.length;
       }
       if (G.wave !== w0) break;
     }
@@ -551,13 +611,13 @@
       spawned: rec.spawned, spawnsPerSec: rec.spawned / dur, spawnedHp: rec.spawnedHp, incomingHpPerSec: rec.spawnedHp / dur,
       effDps: rec.dmg / dur, healPerSec: rec.heal / dur, bossHp: rec.bossHp,
       takenPerSec: rec.taken / dur, takenPctMaxHp: rec.taken / p.maxHp, minHpPct: rec.minHpPct, endHpPct: p.hp / p.maxHp, maxHp: p.maxHp,
-      aliveAvg: rec.aliveSum / Math.max(1, rec.samples), aliveMax: rec.aliveMax,
+      aliveAvg: rec.aliveSum / Math.max(1, rec.samples), aliveMax: rec.aliveMax, shotsMax: rec.shotsMax,
       coins: G.runCoins - coins0, coinsPerMin: (G.runCoins - coins0) / dur * 60, coinDrops: rec.coinDrops,
       xp: (G.runXp || 0) - xp0, level: p.level, levelsGained: p.level - lvl0,
       gruntHp: rec.gruntHp, gruntTtk: avg(rec.gruntTtk), gruntKills: rec.gruntTtk.length, avgLifetime: avg(rec.lifetimes),
       sheetSt: sd.st, sheetCrowd: sd.crowd, damageMult: p.damageMult, fireRateMult: p.fireRateMult,
       weapons: p.weapons.map(w => w.key + (w.evolved ? '*' : '') + w.level).join(' '), cards: rec.cards.join(','),
-      byType: rec.byType, modes: rec.modes, time: G.time, src: rec.src, bigHits: rec.bigHits,
+      byType: rec.byType, modes: rec.modes, time: G.time, src: rec.src, by: rec.by, bigHits: rec.bigHits,
       kb: Object.assign({}, G.killBy || {}),   // Phase 3.5 · A: kills by source so far (cumulative; analyze.js --abil splits waves 1-30 / 31-40)
     };
   }
@@ -571,5 +631,5 @@
              abil: (p.abil || []).map(a => ({ k: a.key, l: a.abil })),     // Phase 3.5 · A: the equipped abilities
              pCap: p.pCap || 0, of: Object.assign({}, p.p35of || {}), tune: Object.assign({}, p.p35tune || {}) };   // Phase 3.5 · B: passive cap, late stacks
   }
-  window.__BOT = { S, decide, runWave, sheetDps, scoreCard, scoreCache, resolveLevelups, setMove, build };
+  window.__BOT = { S, decide, decide2, runWave, sheetDps, scoreCard, scoreCache, resolveLevelups, setMove, build };
 })();

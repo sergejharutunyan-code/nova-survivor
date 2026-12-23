@@ -19,6 +19,7 @@
 //   dealt before wave W holds a filler. The Reaper check: node tools/bot/soak.js --ship reaper --waves 40 --nofiller 35
 //   Phase 4 · B (spec 4.3.9): [--weekly 2026-W52] flies that week's challenge (its fixed ship, ability, mutator and twist; the other
 //   loadout flags do nothing) through the finale to EXTRACT; the record must hold the week, a Platinum score and a readable result code.
+//   Release 3.0: [--map veil] flies on the second map; the record must name it.
 //   [--looks] flies with a full Flight Log and one look of every kind on (their cost per frame: flightlog.js --perf).
 'use strict';
 const { chromium } = require('playwright');
@@ -41,6 +42,7 @@ const abil = typeof args.abil === 'string' ? (args.abil === 'all' ? [['meteor', 
 const hpArg = typeof args.hp === 'string' ? args.hp.split(',').map(x => Math.max(0, Math.min(2, +x | 0))) : null;
 const hp = hpArg ? [hpArg[0] | 0, hpArg[1] | 0, hpArg[2] | 0] : [0, 0, Math.min(2, Math.max(0, abil.length - 1))];
 const fleet = typeof args.fleet === 'string' ? args.fleet.split(',').filter(Boolean) : [], wpool = args.wpool === 'all' ? 'all' : 'own';
+const map = typeof args.map === 'string' ? args.map : null;            // 3.0: a map id
 const weekly = typeof args.weekly === 'string' ? args.weekly : null;   // Phase 4 · B: a week id
 const nofiller = args.nofiller == null ? null : args.nofiller === true ? 35 : +args.nofiller;   // Phase 3.5 · B: no filler before this wave
 if (ults) console.log('note: --ults only unlocks abilities in 2.2 (never dealt as cards); use --abil k:L to equip them');
@@ -69,6 +71,7 @@ if (ults) console.log('note: --ults only unlocks abilities in 2.2 (never dealt a
     }
   }, { ship, rung, pure, mutator, pool, ults, variants, abil, hp, fleet, wpool });
   if (args.looks) await page.evaluate(() => { const L = NOVA.p4.log; L.add(50000); for (const [k, id] of [['trail', 'aurora'], ['tint', 'gold'], ['frame', 'holo'], ['kfx', 'shards'], ['bg', 'horizon'], ['csc', 'rose'], ['kfx', 'sparks']]) if (!L.equip(k, id)) throw new Error('look ' + id); });
+  if (map) await page.evaluate((m) => { NOVA.p5.force(m); }, map);
   await page.evaluate((wk) => { if (wk) { if (!NOVA.p4.weekly.start(wk)) throw new Error('no such week: ' + wk); } else document.getElementById('playBtn').click(); }, weekly);
   const before = await page.evaluate(() => NOVA.runLog().length);
   let res; const pur = [];
@@ -133,8 +136,9 @@ if (ults) console.log('note: --ults only unlocks abilities in 2.2 (never dealt a
   const abilOk = !abil.length || (Array.isArray(end.last && end.last.abil) && end.last.abil.length === Math.min(abil.length, 1 + hp[2]));   // run log v4 rec.abil
   const nf = res.nf, nfOk = nofiller == null || (!!nf && nf.pre.fill === 0);   // Phase 3.5 · B: no filler before wave W
   const w = (end.last && end.last.wk) || {}, wkOk = !weekly || (w.id === weekly && w.medal === 4 && w.score >= 50000 && end.code.ok && end.code.r.s === w.score && res.state === 'victory');
-  const ok = wkOk && !errors.length && !res.nan && res.wave >= waves && end.n === before + 1 && purOk && v3 && abilOk && nfOk;
-  console.log(`soak ${ok ? 'PASS' : 'FAIL'}: ${weekly ? `weekly ${weekly} ${w.ship} ${w.mut || '-'} ${w.twist} score ${w.score} ${w.code} ` : ''}${res.p3 ? (res.p3.rule + ' r' + res.p3.rung + (res.p3.mut ? ' ' + res.p3.mut : '') + (res.p3.pure ? ' pure' : '') + ' ') : ''}${pool ? 'pool ' + pool + ' ' : ''}wave ${res.wave} (expedition cleared at ${res.cleared || '-'}) game ${Math.round(res.time)}s kills ${res.kills} level ${res.level} maxAlive ${res.maxAlive} nan ${res.nan} ` +
+  const mapOk = !map || ((end.last && end.last.map) || 'frontier') === map;
+  const ok = wkOk && mapOk && !errors.length && !res.nan && res.wave >= waves && end.n === before + 1 && purOk && v3 && abilOk && nfOk;
+  console.log(`soak ${ok ? 'PASS' : 'FAIL'}: ${map ? 'map ' + map + (mapOk ? ' ' : ' (NOT IN THE RECORD) ') : ''}${weekly ? `weekly ${weekly} ${w.ship} ${w.mut || '-'} ${w.twist} score ${w.score} ${w.code} ` : ''}${res.p3 ? (res.p3.rule + ' r' + res.p3.rung + (res.p3.mut ? ' ' + res.p3.mut : '') + (res.p3.pure ? ' pure' : '') + ' ') : ''}${pool ? 'pool ' + pool + ' ' : ''}wave ${res.wave} (expedition cleared at ${res.cleared || '-'}) game ${Math.round(res.time)}s kills ${res.kills} level ${res.level} maxAlive ${res.maxAlive} nan ${res.nan} ` +
     `runlog +${end.n - before} (ew ${end.last && end.last.ew}, ${end.last && end.last.lu.length} level-ups, ${end.last && end.last.cache ? end.last.cache.length : 0} caches, v${end.last && end.last.v}, hand ${end.last && end.last.hand}, surge ${end.last && end.last.surge}) ` +
     (purity ? `purity ${purOk ? 'PASS' : 'FAIL'} (${pur.length} probes) ` : '') + (abil.length ? `abilities ${res.abil.join(', ')} (share of kills; rec v${end.last && end.last.v} abil ${abilOk ? 'ok' : 'MISSING'}) ` : '') + `assisted bosses ${res.assist} errors ${errors.length} wall ${Math.round((Date.now() - t0) / 1000)}s`);
   if (purity && !purOk) console.log(JSON.stringify(pur));

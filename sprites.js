@@ -1154,6 +1154,351 @@ function drawLeech(P) {
   }
 }
 
+// ================================================================ THE VEIL (map 2, release 3.0): living nebula, bioluminescent hulls
+// Shared pieces: a tapering tentacle (flesh tube with a lit vein), a fan of them, a rim of small lights.
+function tentacle(P, pts, w0, w1, col, hue, lit) {
+  const L = [], R = [], n = pts.length;
+  for (let i = 0; i < n; i++) {
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, w = w0 + (w1 - w0) * i / (n - 1);
+    L.push([pts[i][0] - dy / l * w, pts[i][1] + dx / l * w]); R.push([pts[i][0] + dy / l * w, pts[i][1] - dx / l * w]);
+  }
+  P.part(smoothP(L.concat(R.reverse())), { c: col, m: MAT.flesh, h: 0.14 });
+  for (let i = 0; i < n - 1; i++) P.tube(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], (w0 + (w1 - w0) * i / (n - 1)) * 0.95, w0 * 0.6);
+  if (lit) P.glowStroke(smoothP(pts, false), hue, w0 * 0.34, lit);
+}
+const wave = (x0, y0, len, amp, turns, ph, n, lean) => { const o = []; for (let i = 0; i <= n; i++) { const t = i / n; o.push([x0 + (lean || 0) * t + Math.sin(ph + t * turns * TAU) * amp * t, y0 + len * t]); } return o; };
+function lights(P, pts, r, hue, core, a) { for (const q of pts) { P.part(circP(q[0], q[1], r * 0.62), { c: '#0a1014', m: MAT.lens, e: hue }); P.hot(q[0], q[1], r * 1.7, hue, core, a == null ? 0.9 : a); } }
+
+// ---- drifter — jellyfish: a ribbed glass bell ahead, frilled arms behind (rose)
+function drawDrifter(P) {
+  const hue = '#ff7fd0', core = '#ffeaf8';
+  for (const [x, ph, l] of [[-0.34, 0.4, 0.92], [-0.12, 2.2, 1.04], [0.12, 0.9, 1.0], [0.34, 2.9, 0.88]]) tentacle(P, wave(x, -0.02, l, 0.13, 0.9, ph, 7, x * 0.35), 0.055, 0.012, '#3a1630', hue, 0.75);
+  for (const sx of [-1, 1]) tentacle(P, wave(sx * 0.52, -0.08, 0.62, 0.10, 0.8, sx > 0 ? 0 : 3.1, 6, sx * 0.20), 0.038, 0.010, '#30122a', hue, 0.5);
+  const bell = smoothP([[0, -0.94], [0.42, -0.82], [0.68, -0.46], [0.72, -0.10], [0.52, 0.06], [0.26, -0.02], [0, 0.08], [-0.26, -0.02], [-0.52, 0.06], [-0.72, -0.10], [-0.68, -0.46], [-0.42, -0.82]]);
+  P.part(bell, { c: rg(-0.2, -0.6, 1.0, [[0, '#8a3a74'], [0.6, '#4a1c44'], [1, '#26102a']]), m: MAT.lens, h: { rad: [0, -0.34, 0.80, 0.70, 0.12] }, seam: 0.014 });
+  P.clip(bell, Q => {
+    for (let i = -3; i <= 3; i++) Q.glowStroke(smoothP([[i * 0.03, -0.90], [i * 0.15, -0.50], [i * 0.20, 0.10]], false), hue, 0.020, 0.55);
+    Q.glow(ellP(0, 0.02, 0.76, 0.24), lg(0, -0.20, 0, 0.12, [[0, 'rgba(0,0,0,0)'], [1, hue]]), 0.75);
+  });
+  P.part(ellP(0, -0.40, 0.25, 0.28), { c: '#5a1f50', m: MAT.lens, h: { max: 0.62 }, e: rg(0, -0.36, 0.30, [[0, '#ff9ad8'], [0.45, '#b04a94'], [1, '#3a1032']]) });
+  P.hot(0, -0.38, 0.30, '#c0508f', core, 0.30);
+  lights(P, [[-0.60, -0.10], [-0.36, 0.0], [0, 0.03], [0.36, 0.0], [0.60, -0.10]], 0.042, hue, core, 0.8);
+}
+
+// ---- needle — a slim silver fish, always seen in schools (ice blue)
+function drawNeedle(P) {
+  const hue = '#8fe4ff', core = '#f2fcff';
+  P.part(polyP([[0, 0.42], [0.34, 0.96], [0.10, 0.80], [0, 0.90], [-0.10, 0.80], [-0.34, 0.96]]), { c: '#27414e', m: MAT.chitin, h: 0.16, seam: 0.02 });
+  for (const sx of [-1, 1]) { const fin = polyP([[sx * 0.12, -0.12], [sx * 0.52, 0.22], [sx * 0.44, 0.34], [sx * 0.12, 0.20]]);
+    P.part(fin, { c: '#203844', m: MAT.chitin, h: { lin: [sx * 0.12, 0, sx * 0.5, 0, 0.26, 0.06] }, seam: 0.018 }); P.glowStroke(lineP([[sx * 0.14, -0.06], [sx * 0.48, 0.26]]), hue, 0.026, 0.8); }
+  const body = smoothP([[0, -0.98], [0.10, -0.66], [0.20, -0.20], [0.17, 0.24], [0.07, 0.62], [-0.07, 0.62], [-0.17, 0.24], [-0.20, -0.20], [-0.10, -0.66]]);
+  P.part(body, { c: lg(0, -0.98, 0, 0.62, [[0, '#d5ecf5'], [0.35, '#6d93a5'], [1, '#26404c']]), m: MAT.ti, h: { tube: [-0.20, 0, 0.20, 0, 0.18, 0.62] }, seam: 0.018 });
+  for (let i = 0; i < 4; i++) P.seam(smoothP([[-0.17, -0.28 + i * 0.16], [0, -0.22 + i * 0.16], [0.17, -0.28 + i * 0.16]], false), 0.016, 0.6);
+  P.glowStroke(lineP([[0, -0.50], [0, 0.52]]), hue, 0.040, 1);
+  for (const sx of [-1, 1]) eye(P, sx * 0.095, -0.48, 0.055, 0.070, hue, core, 0, 1);
+  P.hot(0, 0.62, 0.15, hue, core, 0.9);
+}
+
+// ---- urchin — a dark core in a crown of spines with lit tips (violet)
+function drawUrchin(P) {
+  const hue = '#a97bff', core = '#f4ecff';
+  for (const [n, r0, r1, w, off, c0, c1] of [[16, 0.40, 0.98, 0.052, 0, '#1a1228', '#5c4a86'], [16, 0.36, 0.80, 0.060, TAU / 32, '#221836', '#7a63ac']]) for (let i = 0; i < n; i++) {
+    const a = off + i * TAU / n, t = rotPts([[-w, -r0], [0, -r1], [w, -r0]], a), b0 = rot2([0, -r0], a), b1 = rot2([0, -r1], a);
+    P.part(polyP(t), { c: lg(b0[0], b0[1], b1[0], b1[1], [[0, c0], [1, c1]]), m: MAT.bone, h: { lin: [b0[0], b0[1], b1[0], b1[1], 0.40, 0.08] }, seam: 0.012 });
+    if (r1 > 0.9) P.hot(b1[0] * 0.97, b1[1] * 0.97, 0.075, hue, core, 0.75);
+  }
+  P.part(circP(0, 0, 0.52), { c: rg(-0.2, -0.22, 0.85, [[0, '#4a3670'], [0.55, '#241838'], [1, '#100a1c']]), m: MAT.chitin, h: { rad: [0, 0, 0.52, 0.86, 0.36] }, seam: 0.02 });
+  for (let i = 0; i < 5; i++) { const a = i * TAU / 5; vein(P, rotPts([[0, -0.12], [0.03, -0.28], [0, -0.46]], a), hue, 0.026, true, 0.9); lights(P, rotPts([[0.15, -0.30], [-0.15, -0.30]], a), 0.030, hue, core, 0.6); }
+  P.part(circP(0, 0, 0.15), { c: '#0c0716', m: MAT.lens, h: { max: 0.90 }, e: hue }); P.hot(0, 0, 0.22, hue, core, 0.45);
+}
+
+// ---- manta — broad blue wings with a lit leading edge, whip tail
+function drawManta(P) {
+  const hue = '#4f9dff', core = '#e6f2ff';
+  tentacle(P, [[0, 0.30], [0.03, 0.52], [-0.03, 0.74], [0.02, 0.98]], 0.045, 0.010, '#13233e', hue, 0.8);
+  for (const sx of [-1, 1]) {
+    const wing = smoothP([[sx * 0.06, -0.52], [sx * 0.40, -0.44], [sx * 0.78, -0.10], [sx * 0.99, 0.32], [sx * 0.72, 0.18], [sx * 0.46, 0.30], [sx * 0.20, 0.42], [sx * 0.04, 0.36]]);
+    P.part(wing, { c: lg(sx * 0.05, 0, sx * 0.98, 0.2, [[0, '#2d4a78'], [0.6, '#182b4c'], [1, '#0c1830']]), m: MAT.chitin, h: { lin: [sx * 0.04, 0, sx * 0.95, 0.2, 0.50, 0.05] }, seam: 0.018 });
+    for (const t of [0.34, 0.56, 0.76]) P.seam(smoothP([[sx * 0.14, -0.34 + t * 0.3], [sx * (0.2 + t * 0.6), -0.10 + t * 0.24], [sx * (0.18 + t * 0.9), 0.10 + t * 0.18]], false), 0.016, 0.7);
+    P.glowStroke(smoothP([[sx * 0.10, -0.50], [sx * 0.40, -0.42], [sx * 0.76, -0.09], [sx * 0.96, 0.28]], false), hue, 0.040, 1);
+    lights(P, [[sx * 0.36, -0.10], [sx * 0.54, 0.04], [sx * 0.70, 0.17]], 0.034, hue, core, 0.75);
+    P.part(smoothP([[sx * 0.05, -0.50], [sx * 0.17, -0.58], [sx * 0.20, -0.86], [sx * 0.12, -0.74], [sx * 0.04, -0.60]]), { c: '#22395f', m: MAT.chitin, h: 0.30, seam: 0.016 });
+  }
+  P.part(smoothP([[0, -0.60], [0.20, -0.46], [0.22, -0.06], [0.12, 0.34], [0, 0.44], [-0.12, 0.34], [-0.22, -0.06], [-0.20, -0.46]]), { c: lg(0, -0.6, 0, 0.44, [[0, '#3f629a'], [1, '#14243f']]), m: MAT.chitin, h: { rad: [0, -0.10, 0.52, 0.76, 0.40] }, seam: 0.018 });
+  vein(P, [[0, -0.34], [0, 0.34]], hue, 0.030, false, 0.9);
+  for (const sx of [-1, 1]) eye(P, sx * 0.145, -0.42, 0.060, 0.045, hue, core, sx * 0.4, 1);
+}
+
+// ---- spitter — a rooted polyp seen from above: a ring of arms round an acid mouth (lime)
+function drawSpitter(P) {
+  const hue = '#b8f23a', core = '#fbffe0';
+  for (let i = 0; i < 9; i++) { const a = i * TAU / 9; tentacle(P, rotPts([[0, -0.40], [0.06, -0.58], [0.02, -0.76], [-0.08, -0.95]], a), 0.085, 0.030, '#2c3a14', hue, 0.55); const t = rot2([-0.08, -0.93], a); lights(P, [t], 0.050, hue, core, 0.9); }
+  P.part(circP(0, 0, 0.54), { c: rg(-0.2, -0.2, 0.8, [[0, '#4a5e22'], [0.6, '#26330f'], [1, '#131b08']]), m: MAT.flesh, h: { rad: [0, 0, 0.54, 0.44, 0.26] }, seam: 0.02 });
+  for (let i = 0; i < 18; i++) P.seam(lineP(rotPts([[0, -0.36], [0, -0.52]], i * TAU / 18)), 0.018, 0.7);
+  P.part(ringP(0, 0, 0.25, 0.38), { c: '#566e26', m: MAT.flesh, h: 0.62, seam: 0.018 });
+  P.part(circP(0, 0, 0.26), { c: '#0c1204', m: MAT.lens, h: 0.22, e: rg(0, 0, 0.26, [[0, '#e4ff9a'], [0.30, '#8fc41c'], [0.75, '#3c5408'], [1, '#141c04']]) });
+  P.hot(0, 0, 0.26, '#8fc41c', core, 0.35);
+  lights(P, [0, 1, 2, 3, 4, 5].map(i => rot2([0, -0.45], i * TAU / 6 + 0.26)), 0.026, hue, core, 0.55);
+}
+
+// ---- eel — a charged serpent's head and neck (its wake is drawn by the game), yellow
+function drawEel(P) {
+  const hue = '#ffd84a', core = '#fffbe0';
+  const spine = []; for (let i = 0; i <= 9; i++) { const t = i / 9; spine.push([Math.sin(t * 5.4) * 0.17 * t, -0.46 + t * 1.42]); }
+  for (const sx of [-1, 1]) P.part(smoothP(spine.map((q, i) => [q[0] + sx * (0.30 - i * 0.020), q[1]]).concat(spine.slice().reverse().map((q) => [q[0], q[1]]))), { c: '#3a3010', m: MAT.flesh, h: 0.10, a: 0.95 });
+  tentacle(P, spine, 0.20, 0.045, '#2c2712', hue, 0);
+  for (const sx of [-1, 1]) P.glowStroke(smoothP(spine.map((q, i) => [q[0] + sx * (0.29 - i * 0.020), q[1]]), false), hue, 0.026, 0.9);
+  for (let i = 1; i < 9; i++) { const q = spine[i]; vein(P, [[q[0] - 0.10, q[1] - 0.03], [q[0], q[1] + 0.05], [q[0] + 0.10, q[1] - 0.03]], hue, 0.030, true, 1); }
+  P.part(smoothP([[0, -0.99], [0.17, -0.88], [0.27, -0.62], [0.22, -0.36], [0, -0.24], [-0.22, -0.36], [-0.27, -0.62], [-0.17, -0.88]]), { c: rg(-0.1, -0.7, 0.5, [[0, '#6e5e22'], [1, '#231e0c']]), m: MAT.chitin, h: { rad: [0, -0.62, 0.38, 0.80, 0.36] }, seam: 0.018 });
+  P.seam(smoothP([[-0.15, -0.86], [0, -0.80], [0.15, -0.86]], false), 0.022);
+  vein(P, [[0, -0.74], [0, -0.34]], hue, 0.032, false, 1);
+  for (const sx of [-1, 1]) { eye(P, sx * 0.14, -0.66, 0.062, 0.045, hue, core, sx * 0.5, 1); tentacle(P, [[sx * 0.12, -0.92], [sx * 0.24, -0.98], [sx * 0.36, -0.90]], 0.026, 0.008, '#3a3010', hue, 0.8); }
+}
+
+// ---- shellback — a crab behind a great shell: the shell is its front (coral)
+function drawShellback(P) {
+  const hue = '#ff9a5a', core = '#fff0de';
+  for (const sx of [-1, 1]) {
+    for (let j = 0; j < 4; j++) { const y = 0.06 + j * 0.20, k = 1 - j * 0.10; const leg = smoothP([[sx * 0.40, y], [sx * 0.72 * k, y - 0.05], [sx * 0.94 * k, y + 0.16], [sx * 0.84 * k, y + 0.12], [sx * 0.66 * k, y + 0.05], [sx * 0.40, y + 0.10]]);
+      P.part(leg, { c: '#4a2418', m: MAT.chitin, h: { lin: [sx * 0.4, 0, sx * 0.95, 0, 0.28, 0.06] }, seam: 0.014 }); }
+    const claw = smoothP([[sx * 0.44, -0.30], [sx * 0.76, -0.40], [sx * 0.96, -0.68], [sx * 0.88, -0.94], [sx * 0.78, -0.76], [sx * 0.68, -0.90], [sx * 0.62, -0.62], [sx * 0.42, -0.46]]);
+    P.part(claw, { c: rg(sx * 0.7, -0.7, 0.4, [[0, '#a4543a'], [1, '#4a2016']]), m: MAT.chitin, h: { rad: [sx * 0.76, -0.62, 0.36, 0.52, 0.16] }, seam: 0.018 }); P.glowStroke(lineP([[sx * 0.76, -0.74], [sx * 0.72, -0.56]]), hue, 0.026, 0.9);
+  }
+  P.part(ellP(0, 0.36, 0.44, 0.44), { c: rg(-0.1, 0.2, 0.6, [[0, '#7a3a28'], [1, '#2a120c']]), m: MAT.flesh, h: { rad: [0, 0.36, 0.44, 0.46, 0.18] }, seam: 0.018 });
+  lights(P, [[-0.18, 0.56], [0, 0.66], [0.18, 0.56], [0, 0.44]], 0.050, hue, core, 1);
+  const shell = smoothP([[0, -0.86], [0.44, -0.74], [0.72, -0.34], [0.66, 0.08], [0.34, 0.24], [0, 0.20], [-0.34, 0.24], [-0.66, 0.08], [-0.72, -0.34], [-0.44, -0.74]]);
+  P.part(shell, { c: rg(-0.22, -0.5, 1.0, [[0, '#f0b48c'], [0.45, '#b0603f'], [1, '#4a2016']]), m: MAT.ivory, h: { rad: [0, -0.24, 0.86, 0.96, 0.30] }, seam: 0.028 });
+  P.clip(shell, Q => { for (let i = -4; i <= 4; i++) Q.seam(smoothP([[i * 0.02, 0.22], [i * 0.11, -0.22], [i * 0.20, -0.88]], false), 0.024, 0.9); for (const r of [0.34, 0.60, 0.86]) Q.seam(circP(0, 0.18, r), 0.018, 0.6); });
+  for (let i = -2; i <= 2; i++) { const a = i * 0.42, x = Math.sin(a) * 0.86, y = 0.16 - Math.cos(a) * 0.94; P.dome(x * 0.9, y * 0.9 + 0.02, 0.09, 0.09, 0.12); P.hot(x * 0.9, y * 0.9 + 0.02, 0.09, hue, core, 0.45); }
+}
+
+// ---- nautilus — a spiral shell with a fringe of feelers, its brood glowing inside (pearl and rust)
+function drawNautilus(P) {
+  const hue = '#ff9ec2', core = '#fff2f7';
+  for (let i = 0; i < 7; i++) { const t = i / 6, x = -0.30 - t * 0.02, y0 = 0.10 + t * 0.42; tentacle(P, [[x, y0], [x - 0.24, y0 + 0.04 - t * 0.05], [x - 0.46, y0 + (t - 0.5) * 0.34], [x - 0.64, y0 + (t - 0.5) * 0.62]], 0.048, 0.014, '#4a2230', hue, 0.6); }
+  P.part(ellP(-0.26, 0.30, 0.22, 0.32, 0.15), { c: '#5e2a3c', m: MAT.flesh, h: { rad: [-0.26, 0.30, 0.32, 0.42, 0.20] }, seam: 0.016 });
+  eye(P, -0.32, 0.16, 0.085, 0.085, hue, core, 0, 1);
+  P.part(circP(0.12, -0.04, 0.80), { c: rg(-0.14, -0.4, 1.3, [[0, '#fbe9da'], [0.5, '#d8a489'], [1, '#6d3a30']]), m: MAT.ivory, h: { rad: [0.12, -0.04, 0.80, 0.78, 0.22] }, seam: 0.026 });
+  P.clip(circP(0.12, -0.04, 0.80), Q => {
+    for (let i = 0; i < 9; i++) { const a = -2.5 + i * 0.52; Q.part(smoothP([[0.12 + Math.cos(a) * 0.30, -0.04 + Math.sin(a) * 0.30], [0.12 + Math.cos(a + 0.10) * 0.58, -0.04 + Math.sin(a + 0.10) * 0.58], [0.12 + Math.cos(a + 0.03) * 0.84, -0.04 + Math.sin(a + 0.03) * 0.84], [0.12 + Math.cos(a + 0.22) * 0.84, -0.04 + Math.sin(a + 0.22) * 0.84], [0.12 + Math.cos(a + 0.26) * 0.56, -0.04 + Math.sin(a + 0.26) * 0.56]]), { c: '#8f4436', a: 0.85 }); }
+    const sp = []; for (let i = 0; i <= 40; i++) { const t = i / 40, a = 2.2 - t * 11.2, r = 0.80 * Math.pow(1 - t, 1.25) + 0.03; sp.push([0.12 + Math.cos(a) * r, -0.04 + Math.sin(a) * r]); } Q.seam(smoothP(sp, false), 0.034, 1); Q.glowStroke(smoothP(sp.slice(16), false), hue, 0.020, 0.7);
+  });
+  P.part(circP(0.12, -0.04, 0.15), { c: '#3a1620', m: MAT.lens, h: { max: 0.84 }, e: hue }); P.hot(0.12, -0.04, 0.26, hue, core, 0.55);
+}
+
+// ---- hatchling — a nautilus' young: a bead with two feelers
+function drawHatch(P) {
+  const hue = '#ff9ec2', core = '#fff2f7';
+  for (const sx of [-1, 1]) tentacle(P, wave(sx * 0.22, 0.20, 0.72, 0.16, 0.7, sx > 0 ? 0 : 3.1, 5, sx * 0.1), 0.09, 0.02, '#5e2a3c', hue, 0.9);
+  P.part(circP(0, -0.20, 0.62), { c: rg(-0.15, -0.4, 0.9, [[0, '#ffe6ee'], [0.5, '#c4788e'], [1, '#5c2636']]), m: MAT.lens, h: { rad: [0, -0.2, 0.62, 0.80, 0.24] }, seam: 0.03 });
+  P.hot(0, -0.20, 0.42, hue, core, 0.7);
+}
+
+// ---- grasper — heavy squid: mantle behind, arms and two long tendrils ahead (crimson)
+function drawGrasper(P) {
+  const hue = '#ff4f7d', core = '#ffe6ee';
+  for (const sx of [-1, 1]) {
+    tentacle(P, [[sx * 0.10, -0.20], [sx * 0.26, -0.52], [sx * 0.16, -0.78], [sx * 0.26, -0.98]], 0.055, 0.030, '#4a1626', hue, 0.8); P.part(ellP(sx * 0.27, -0.92, 0.065, 0.10, sx * 0.4), { c: '#7a2a40', m: MAT.flesh, h: 0.30, seam: 0.014 });
+    tentacle(P, [[sx * 0.24, -0.16], [sx * 0.50, -0.40], [sx * 0.56, -0.66], [sx * 0.44, -0.84]], 0.085, 0.022, '#4a1626', hue, 0.55);
+    tentacle(P, [[sx * 0.30, -0.06], [sx * 0.66, -0.20], [sx * 0.84, -0.44], [sx * 0.76, -0.66]], 0.085, 0.022, '#431322', hue, 0.55);
+    tentacle(P, [[sx * 0.30, 0.06], [sx * 0.68, 0.06], [sx * 0.94, -0.12], [sx * 0.97, -0.34]], 0.075, 0.020, '#3a101d', hue, 0.45);
+    P.part(smoothP([[sx * 0.22, 0.46], [sx * 0.62, 0.70], [sx * 0.50, 0.90], [sx * 0.10, 0.90]]), { c: '#5a1c30', m: MAT.flesh, h: { lin: [sx * 0.2, 0, sx * 0.6, 0, 0.34, 0.06] }, seam: 0.018 });
+  }
+  P.part(smoothP([[0, -0.24], [0.32, -0.14], [0.44, 0.18], [0.38, 0.56], [0.18, 0.86], [0, 0.98], [-0.18, 0.86], [-0.38, 0.56], [-0.44, 0.18], [-0.32, -0.14]]), { c: rg(-0.18, 0.1, 1.0, [[0, '#a03a56'], [0.5, '#5a1a2e'], [1, '#260a14']]), m: MAT.chitin, h: { rad: [0, 0.28, 0.72, 0.88, 0.26] }, seam: 0.022 });
+  vein(P, [[0, 0.02], [0, 0.84]], hue, 0.034, false, 1);
+  for (const sx of [-1, 1]) { for (let j = 0; j < 3; j++) vein(P, [[sx * 0.05, 0.20 + j * 0.18], [sx * 0.20, 0.14 + j * 0.19], [sx * 0.33, 0.22 + j * 0.17]], hue, 0.022, true, 0.75); eye(P, sx * 0.21, -0.03, 0.095, 0.070, hue, core, sx * 0.35, 1); }
+}
+
+// ---- angler — a dark maw with a lure light ahead (the hull is near black: only the lure shows from afar)
+function drawAngler(P) {
+  const hue = '#ffe9a0', core = '#fffdf0', cold = '#3fd6b0';
+  for (const sx of [-1, 1]) { P.part(smoothP([[sx * 0.40, 0.04], [sx * 0.82, 0.10], [sx * 0.90, 0.34], [sx * 0.62, 0.36], [sx * 0.38, 0.30]]), { c: '#0f2a2a', m: MAT.flesh, h: { lin: [sx * 0.4, 0, sx * 0.9, 0, 0.26, 0.05] }, seam: 0.016 }); P.glowStroke(smoothP([[sx * 0.46, 0.10], [sx * 0.80, 0.16], [sx * 0.86, 0.30]], false), cold, 0.020, 0.6); }
+  P.part(smoothP([[0, 0.52], [0.34, 0.92], [0.12, 0.84], [0, 0.98], [-0.12, 0.84], [-0.34, 0.92]]), { c: '#0f2a2a', m: MAT.flesh, h: 0.14, seam: 0.016 });
+  P.part(smoothP([[0, -0.50], [0.40, -0.46], [0.60, -0.12], [0.50, 0.34], [0.20, 0.64], [0, 0.72], [-0.20, 0.64], [-0.50, 0.34], [-0.60, -0.12], [-0.40, -0.46]]), { c: rg(-0.15, -0.1, 0.9, [[0, '#1f4a48'], [0.6, '#0e2624'], [1, '#061211']]), m: MAT.flesh, h: { rad: [0, 0.02, 0.74, 0.72, 0.18] }, seam: 0.02 });
+  P.part(smoothP([[-0.46, -0.34], [-0.20, -0.58], [0, -0.62], [0.20, -0.58], [0.46, -0.34], [0.24, -0.16], [0, -0.10], [-0.24, -0.16]]), { c: '#020605', m: MAT.lens, h: 0.16, seam: 0.022, e: rg(0, -0.30, 0.46, [[0, '#0e5a48'], [1, '#000000']]) });
+  for (let i = -4; i <= 4; i++) { const x = i * 0.10, y = -0.60 + Math.abs(i) * 0.055; P.part(polyP([[x - 0.030, y], [x + 0.030, y], [x, y + 0.20 - Math.abs(i) * 0.012]]), { c: '#e6efe0', m: MAT.bone, h: 0.44 }); if (Math.abs(i) < 4) P.part(polyP([[x - 0.026 + 0.05, -0.13 - Math.abs(i) * 0.03], [x + 0.026 + 0.05, -0.13 - Math.abs(i) * 0.03], [x + 0.05, -0.27 - Math.abs(i) * 0.02]]), { c: '#d5e0d0', m: MAT.bone, h: 0.40 }); }
+  for (const sx of [-1, 1]) { eye(P, sx * 0.36, -0.02, 0.070, 0.070, cold, '#e8fff8', 0, 0.9); lights(P, [[sx * 0.30, 0.24], [sx * 0.20, 0.42]], 0.030, cold, '#e8fff8', 0.6); }
+  tentacle(P, [[0, 0.02], [0.05, -0.34], [-0.04, -0.66], [0, -0.86]], 0.036, 0.014, '#16302e', hue, 0.7);
+  P.part(circP(0, -0.87, 0.085), { c: '#40391a', m: MAT.lens, h: 0.60, e: core }); P.hot(0, -0.87, 0.20, hue, core, 1);
+}
+
+// ---- THE VEIL: sector bosses
+// an arm that curls away from the hull (as in drawLeech): centre line r0 → r1 turned by `turn`, width w0 → w1
+function armCurl(P, a0, r0, r1, turn, w0, w1, col, hue, lit, suck) {
+  const L = [], R = [], cl = [], N = 9;
+  for (let j = 0; j <= N; j++) {
+    const t = j / N, r = r0 + t * (r1 - r0), g = a0 + turn * t * t, w = w0 + (w1 - w0) * t, c = [Math.sin(g) * r, -Math.cos(g) * r];
+    const t2 = t + 0.02, r2 = r0 + t2 * (r1 - r0), g2 = a0 + turn * t2 * t2, dx = Math.sin(g2) * r2 - c[0], dy = -Math.cos(g2) * r2 - c[1], l = Math.hypot(dx, dy) || 1;
+    L.push([c[0] + dy / l * w, c[1] - dx / l * w]); R.push([c[0] - dy / l * w, c[1] + dx / l * w]); cl.push([c, w]);
+  }
+  P.part(smoothP(L.concat(R.reverse())), { c: col, m: MAT.flesh, h: 0.18, seam: 0.012 });
+  for (let j = 0; j < N; j++) P.tube(cl[j][0][0], cl[j][0][1], cl[j + 1][0][0], cl[j + 1][0][1], cl[j][1] * 0.95, cl[j][1] * 0.65);
+  if (suck) for (let j = 1; j < N; j++) { const [c, w] = cl[j]; P.part(ringP(c[0], c[1], w * 0.22, w * 0.46), { c: '#e8c8c0', m: MAT.flesh, a: 0.8 }); }
+  if (lit) vein(P, cl.map(q => q[0]), hue, 0.014, true, lit);
+  return cl[N][0];
+}
+
+// b_matron — Tide Matron: a moon jellyfish from above: ribbed bell, clover core, sixteen frills (rose and pearl), 8-fold
+function drawMatron(P) {
+  const hue = '#ff7fc8', core = '#ffeefa';
+  for (let i = 0; i < 16; i++) { const e = armCurl(P, i * TAU / 16, 0.60, i % 2 ? 0.90 : 0.99, 0.34, 0.050, 0.012, '#4a1c3e', hue, 0.75); P.hot(e[0], e[1], 0.05, hue, core, 0.7); }
+  const rim = []; for (let i = 0; i < 48; i++) { const a = i * TAU / 48, r = 0.70 + 0.035 * Math.cos(a * 16); rim.push([Math.sin(a) * r, -Math.cos(a) * r]); }
+  P.part(smoothP(rim), { c: rg(-0.22, -0.24, 1.1, [[0, '#8e4a86'], [0.55, '#4c2350'], [1, '#231029']]), m: MAT.lens, h: { rad: [0, 0, 0.72, 0.72, 0.12] }, seam: 0.018 });
+  P.clip(smoothP(rim), Q => { for (let i = 0; i < 16; i++) Q.glowStroke(smoothP(rotPts([[0, -0.36], [0.02, -0.52], [0, -0.72]], i * TAU / 16), false), hue, 0.016, 0.55); Q.glowStroke(circP(0, 0, 0.665), hue, 0.030, 0.6); });
+  P.part(ringP(0, 0, 0.40, 0.45), { c: '#7a3a70', m: MAT.flesh, h: 0.66, seam: 0.014 });
+  for (let i = 0; i < 4; i++) { const a = i * TAU / 4 + TAU / 8, c = rot2([0, -0.205], a);
+    P.part(ellP(c[0], c[1], 0.150, 0.125, a), { c: '#5e2050', m: MAT.flesh, h: { max: 0.74 }, seam: 0.014 });
+    P.part(smoothP(rotPts([[0, -0.300], [0.095, -0.255], [0.100, -0.170], [0, -0.120], [-0.100, -0.170], [-0.095, -0.255]], a)), { c: '#2a0c24', m: MAT.lens, h: 0.70, e: rg(c[0], c[1], 0.13, [[0, '#ffb8e4'], [0.6, hue], [1, '#5a1648']]) }); }
+  P.part(circP(0, 0, 0.085), { c: '#ffe6f6', m: MAT.lens, h: { max: 0.86 }, e: hue }); P.hot(0, 0, 0.13, hue, core, 0.6);
+  lights(P, ngonPts(8, 0.545, TAU / 16), 0.026, hue, core, 0.7);
+}
+
+// b_tyrant — Coral Tyrant: a crown of branching coral round one eye (coral red and violet), 6-fold
+function drawTyrant(P) {
+  const hue = '#ff6f91', core = '#fff0f3', tip = '#ffc0cc';
+  for (let i = 0; i < 12; i++) { const a = i * TAU / 12 + TAU / 24, b0 = rot2([0, -0.40], a), b1 = rot2([0, -0.90], a);
+    P.part(polyP(rotPts([[-0.060, -0.40], [0, -0.88], [0.060, -0.40]], a)), { c: lg(...b0, ...b1, [[0, '#34162c'], [1, '#8a4a78']]), m: MAT.bone, h: { lin: [...b0, ...b1, 0.34, 0.06] }, seam: 0.014 }); P.hot(b1[0] * 0.965, b1[1] * 0.965, 0.045, '#b77bff', '#f3e8ff', 0.8); }
+  for (let i = 0; i < 6; i++) {
+    const a = i * TAU / 6, br = (pts, h0) => { const p0 = rot2(pts[0], a), q = rot2(pts[Math.floor(pts.length / 2)], a); P.part(smoothP(rotPts(pts, a)), { c: lg(...p0, ...q, [[0, '#6a2338'], [1, '#e0708a']]), m: MAT.bone, h: { lin: [...p0, ...q, h0, 0.14] }, seam: 0.016 }); };
+    br([[-0.10, -0.38], [-0.12, -0.56], [-0.27, -0.72], [-0.31, -0.86], [-0.20, -0.76], [-0.06, -0.66], [0.02, -0.40]], 0.46); br([[0.10, -0.38], [0.02, -0.40], [0.06, -0.66], [0.20, -0.76], [0.31, -0.86], [0.27, -0.72], [0.12, -0.56]], 0.46);
+    br([[-0.115, -0.36], [-0.085, -0.66], [-0.075, -0.84], [0, -0.99], [0.075, -0.84], [0.085, -0.66], [0.115, -0.36]], 0.60);
+    for (const [x, y, r] of [[0, -0.95, 0.060], [-0.285, -0.82, 0.050], [0.285, -0.82, 0.050]]) { const q = rot2([x, y], a); P.hot(q[0], q[1], r, hue, tip, 0.9); }
+    vein(P, rotPts([[0, -0.44], [0.018, -0.62], [0, -0.82]], a), hue, 0.020, true, 0.9);
+  }
+  P.part(circP(0, 0, 0.45), { c: rg(-0.14, -0.16, 0.7, [[0, '#7c3450'], [0.6, '#3c1628'], [1, '#1c0a14']]), m: MAT.chitin, h: { rad: [0, 0, 0.45, 0.70, 0.40] }, seam: 0.022 });
+  for (let i = 0; i < 18; i++) { const q = rot2([0, -0.375], i * TAU / 18); P.dome(q[0], q[1], 0.045, 0.045, 0.045); P.seam(circP(q[0], q[1], 0.047), 0.010, 0.6); }
+  P.part(ringP(0, 0, 0.21, 0.30), { c: '#9a5068', m: MAT.flesh, h: 0.76, seam: 0.018 });
+  P.part(circP(0, 0, 0.21), { c: '#12060a', m: MAT.lens, h: 0.62, e: rg(0, 0, 0.21, [[0, '#200810'], [0.30, '#7a1c34'], [0.62, hue], [0.86, tip], [1, '#4a1020']]) });
+  for (let i = 0; i < 18; i++) P.occlude(lineP(rotPts([[0, -0.085], [0, -0.19]], i * TAU / 18)), 0.007); P.dome(0, 0, 0.21, 0.21, 0.13);
+}
+
+// b_serpent — Volt Serpent: horned head; b_volt — its segments (yellow and storm blue)
+function drawSerpent(P) {
+  const hue = '#ffd84a', core = '#fffbe2', cold = '#6fd0ff';
+  for (const sx of [-1, 1]) {
+    P.part(smoothP([[sx * 0.30, -0.10], [sx * 0.66, 0.02], [sx * 0.96, 0.40], [sx * 0.72, 0.32], [sx * 0.74, 0.62], [sx * 0.52, 0.44], [sx * 0.42, 0.74], [sx * 0.24, 0.42]]), { c: lg(sx * 0.3, 0, sx * 0.95, 0.4, [[0, '#3a4a5c'], [1, '#15202c']]), m: MAT.chitin, h: { lin: [sx * 0.3, 0, sx * 0.95, 0.4, 0.40, 0.05] }, seam: 0.016 });
+    for (const [x, y] of [[0.94, 0.38], [0.72, 0.58], [0.42, 0.70]]) P.glowStroke(lineP([[sx * 0.32, 0.08], [sx * x, y]]), cold, 0.018, 0.75);
+    P.part(smoothP([[sx * 0.18, -0.30], [sx * 0.42, -0.36], [sx * 0.66, -0.18], [sx * 0.80, 0.14], [sx * 0.58, -0.02], [sx * 0.34, -0.08]]), { c: lg(sx * 0.2, -0.3, sx * 0.8, 0.14, [[0, '#8a7634'], [1, '#f0dfa0']]), m: MAT.bone, h: { lin: [sx * 0.2, -0.3, sx * 0.8, 0.14, 0.62, 0.10] }, seam: 0.018 });
+    P.part(smoothP([[sx * 0.06, -0.62], [sx * 0.24, -0.70], [sx * 0.27, -0.88], [sx * 0.12, -0.99], [sx * 0.15, -0.82]]), { c: '#efe2b0', m: MAT.bone, h: 0.40, seam: 0.014 });
+  }
+  P.part(smoothP([[0, 0.98], [0.24, 0.86], [0.30, 0.40], [0.24, 0], [-0.24, 0], [-0.30, 0.40], [-0.24, 0.86]]), { c: lg(-0.3, 0, 0.3, 0, [[0, '#1c2a38'], [0.5, '#4a6076'], [1, '#1c2a38']]), m: MAT.chitin, h: { tube: [-0.30, 0, 0.30, 0, 0.16, 0.54] }, seam: 0.018 });
+  for (const y of [0.52, 0.68, 0.84]) P.seam(smoothP([[-0.27, y - 0.05], [0, y + 0.04], [0.27, y - 0.05]], false), 0.018, 0.8);
+  P.part(smoothP([[0, -0.86], [0.17, -0.76], [0.30, -0.46], [0.36, -0.12], [0.28, 0.24], [0.12, 0.42], [0, 0.48], [-0.12, 0.42], [-0.28, 0.24], [-0.36, -0.12], [-0.30, -0.46], [-0.17, -0.76]]), { c: rg(-0.12, -0.30, 0.95, [[0, '#6f8aa4'], [0.55, '#33475a'], [1, '#141e28']]), m: MAT.chitin, h: { rad: [0, -0.14, 0.62, 0.92, 0.36] }, seam: 0.022 });
+  P.seam(smoothP([[-0.20, -0.62], [0, -0.52], [0.20, -0.62]], false), 0.018); vein(P, [[0, -0.44], [0, 0.40]], hue, 0.032, false, 1);
+  for (const sx of [-1, 1]) { vein(P, [[sx * 0.04, 0.06], [sx * 0.17, -0.02], [sx * 0.29, 0.06]], hue, 0.022, true, 0.9); vein(P, [[sx * 0.04, 0.24], [sx * 0.14, 0.18], [sx * 0.22, 0.24]], hue, 0.020, true, 0.8); eye(P, sx * 0.185, -0.30, 0.085, 0.055, hue, core, sx * 0.6, 1); P.hot(sx * 0.07, -0.76, 0.035, hue, core, 0.8); }
+}
+function drawVoltSeg(P) {
+  const hue = '#ffd84a', cold = '#6fd0ff';
+  for (const sx of [-1, 1]) { P.part(smoothP([[sx * 0.40, -0.40], [sx * 0.94, 0.10], [sx * 0.66, 0.12], [sx * 0.76, 0.52], [sx * 0.40, 0.36]]), { c: lg(sx * 0.4, 0, sx * 0.94, 0.1, [[0, '#3a4a5c'], [1, '#15202c']]), m: MAT.chitin, h: { lin: [sx * 0.4, 0, sx * 0.94, 0.1, 0.36, 0.05] }, seam: 0.022 }); P.glowStroke(lineP([[sx * 0.46, -0.18], [sx * 0.88, 0.09]]), cold, 0.030, 0.9); P.glowStroke(lineP([[sx * 0.46, 0.10], [sx * 0.72, 0.46]]), cold, 0.026, 0.7); }
+  P.part(smoothP([[0, -0.84], [0.40, -0.70], [0.54, -0.20], [0.50, 0.40], [0.30, 0.78], [0, 0.88], [-0.30, 0.78], [-0.50, 0.40], [-0.54, -0.20], [-0.40, -0.70]]), { c: rg(-0.15, -0.3, 1.0, [[0, '#64809a'], [0.55, '#30424f'], [1, '#141e28']]), m: MAT.chitin, h: { rad: [0, 0, 0.86, 0.86, 0.26] }, seam: 0.030 });
+  P.seam(smoothP([[-0.50, -0.16], [0, 0.06], [0.50, -0.16]], false), 0.030); P.seam(smoothP([[-0.46, 0.28], [0, 0.50], [0.46, 0.28]], false), 0.030); vein(P, [[0, -0.66], [0, 0.70]], hue, 0.052, false, 1); for (const sx of [-1, 1]) vein(P, [[sx * 0.10, -0.40], [sx * 0.34, -0.46]], hue, 0.036, false, 0.8);
+}
+
+// b_dread — Dread Manta: armoured wings with three lit rows, twin tails, ram horns (deep blue)
+function drawDread(P) {
+  const hue = '#4a8dff', core = '#e4eeff', red = '#ff5a7a';
+  for (const sx of [-1, 1]) tentacle(P, [[sx * 0.08, 0.28], [sx * 0.16, 0.56], [sx * 0.07, 0.78], [sx * 0.18, 0.99]], 0.050, 0.010, '#101c34', hue, 0.9);
+  for (const sx of [-1, 1]) {
+    P.part(smoothP([[sx * 0.08, -0.54], [sx * 0.36, -0.60], [sx * 0.74, -0.30], [sx * 0.99, 0.18], [sx * 0.94, 0.42], [sx * 0.78, 0.20], [sx * 0.66, 0.44], [sx * 0.50, 0.22], [sx * 0.36, 0.52], [sx * 0.22, 0.34], [sx * 0.06, 0.42]]), { c: lg(sx * 0.05, 0, sx * 0.98, 0.2, [[0, '#2a4270'], [0.6, '#142444'], [1, '#080f20']]), m: MAT.obsid, h: { lin: [sx * 0.05, 0, sx * 0.96, 0.24, 0.46, 0.06] }, seam: 0.018 });
+    for (const [k, w] of [[0, 0.026], [0.13, 0.018], [0.26, 0.018]]) vein(P, [[sx * 0.20, -0.50 + k], [sx * (0.40), -0.50 + k * 1.1], [sx * (0.70 - k * 0.2), -0.24 + k * 0.9], [sx * (0.92 - k * 0.3), 0.18 + k * 0.4]], hue, w, true, 0.95);
+    P.part(smoothP([[sx * 0.18, -0.46], [sx * 0.46, -0.42], [sx * 0.60, -0.16], [sx * 0.42, 0.02], [sx * 0.20, -0.04]]), { c: '#223764', m: [0.45, 0.35, 0.6], h: { max: 0.52 }, seam: 0.018 }); P.glowStroke(smoothP([[sx * 0.24, -0.34], [sx * 0.44, -0.30], [sx * 0.52, -0.14]], false), hue, 0.016, 0.8);
+    P.part(smoothP([[sx * 0.10, -0.50], [sx * 0.24, -0.62], [sx * 0.24, -0.88], [sx * 0.10, -0.98], [sx * 0.14, -0.80], [sx * 0.05, -0.62]]), { c: lg(0, -0.5, 0, -0.98, [[0, '#26395e'], [1, '#a9bde0']]), m: MAT.bone, h: { lin: [0, -0.5, 0, -0.98, 0.56, 0.12] }, seam: 0.016 });
+    lights(P, [[sx * 0.30, 0.18], [sx * 0.46, 0.10], [sx * 0.62, 0.12], [sx * 0.78, 0.10]], 0.024, hue, core, 0.7);
+  }
+  P.part(smoothP([[0, -0.68], [0.17, -0.58], [0.25, -0.22], [0.20, 0.18], [0.10, 0.42], [0, 0.50], [-0.10, 0.42], [-0.20, 0.18], [-0.25, -0.22], [-0.17, -0.58]]), { c: rg(-0.08, -0.28, 0.8, [[0, '#4a68a4'], [0.6, '#1e3058'], [1, '#0b1426']]), m: MAT.obsid, h: { rad: [0, -0.12, 0.56, 0.88, 0.44] }, seam: 0.02 });
+  for (const y of [-0.16, 0.02, 0.20]) P.seam(smoothP([[-0.20, y - 0.05], [0, y + 0.05], [0.20, y - 0.05]], false), 0.018, 0.9);
+  for (const sx of [-1, 1]) { eye(P, sx * 0.115, -0.46, 0.060, 0.038, red, '#fff0f3', sx * 0.55, 1); eye(P, sx * 0.165, -0.32, 0.040, 0.026, red, '#fff0f3', sx * 0.55, 0.8); }
+  P.part(circP(0, -0.06, 0.080), { c: '#081024', m: MAT.lens, h: 0.84, e: hue }); P.hot(0, -0.06, 0.12, hue, core, 0.7);
+}
+
+// b_brood — Brood Mother: a spiral shell ringed with egg sacs (pearl, rust and rose)
+function drawBrood(P) {
+  const hue = '#ffb060', core = '#fff6e6', egg = '#ff86b4';
+  for (let i = 0; i < 11; i++) armCurl(P, i * TAU / 11, 0.56, 0.99, 0.55, 0.052, 0.014, '#5a2a30', egg, 0.55);
+  for (let i = 0; i < 11; i++) { const q = rot2([0, -0.70], i * TAU / 11 + 0.18); P.part(circP(q[0], q[1], 0.105), { c: rg(q[0] - 0.03, q[1] - 0.04, 0.16, [[0, '#ffd2e2'], [0.5, '#a84a6c'], [1, '#3e1424']]), m: MAT.lens, h: { rad: [q[0], q[1], 0.105, 0.50, 0.24] }, seam: 0.014 }); P.hot(q[0], q[1], 0.070, egg, '#fff0f6', 0.6); }
+  P.part(circP(0, 0, 0.64), { c: rg(-0.24, -0.28, 1.1, [[0, '#ffeeda'], [0.45, '#d59a72'], [1, '#5c2c20']]), m: MAT.ivory, h: { rad: [0, 0, 0.64, 0.86, 0.26] }, seam: 0.026 });
+  P.clip(circP(0, 0, 0.64), Q => {
+    for (let i = 0; i < 13; i++) { const g = i * TAU / 13, pt = (a, r) => [Math.cos(g + a) * r, Math.sin(g + a) * r]; Q.part(smoothP([pt(0, 0.24), pt(0.10, 0.46), pt(0.02, 0.68), pt(0.20, 0.68), pt(0.24, 0.44)]), { c: '#97492c', a: 0.85 }); }
+    const sp = []; for (let i = 0; i <= 54; i++) { const t = i / 54, g = 1.2 - t * 14.4, r = 0.645 * Math.pow(1 - t, 1.15) + 0.02; sp.push([Math.cos(g) * r, Math.sin(g) * r]); } Q.seam(smoothP(sp, false), 0.030, 1); Q.glowStroke(smoothP(sp, false), hue, 0.014, 0.85);
+  });
+  lights(P, ngonPts(11, 0.585, 0.12), 0.022, hue, core, 0.65);
+  P.part(circP(0, 0, 0.150), { c: '#2a0f0a', m: MAT.lens, h: { max: 0.92 }, e: rg(0, 0, 0.15, [[0, '#ffe0b0'], [0.5, hue], [1, '#5a2408']]) }); P.dome(0, 0, 0.150, 0.150, 0.10);
+}
+
+// b_lantern — Deep Lantern: a black hull with a wide maw and three lures (lantern gold, cold teal)
+function drawLantern(P) {
+  const hue = '#ffe28a', core = '#fffdf2', cold = '#35d8b4';
+  for (const sx of [-1, 1]) {
+    P.part(smoothP([[sx * 0.46, 0], [sx * 0.86, -0.02], [sx * 0.99, 0.26], [sx * 0.80, 0.22], [sx * 0.78, 0.46], [sx * 0.60, 0.34], [sx * 0.42, 0.36]]), { c: '#0d2626', m: MAT.flesh, h: { lin: [sx * 0.45, 0, sx * 0.99, 0.2, 0.30, 0.05] }, seam: 0.016 }); for (const [x, y] of [[0.95, 0.24], [0.76, 0.42]]) P.glowStroke(lineP([[sx * 0.52, 0.12], [sx * x, y]]), cold, 0.014, 0.7);
+  }
+  P.part(smoothP([[0, 0.60], [0.40, 0.98], [0.16, 0.86], [0, 0.96], [-0.16, 0.86], [-0.40, 0.98]]), { c: '#0d2626', m: MAT.flesh, h: 0.14, seam: 0.016 });
+  P.part(smoothP([[0, -0.52], [0.46, -0.50], [0.70, -0.16], [0.62, 0.30], [0.32, 0.66], [0, 0.78], [-0.32, 0.66], [-0.62, 0.30], [-0.70, -0.16], [-0.46, -0.50]]), { c: rg(-0.18, -0.05, 1.0, [[0, '#1d4b48'], [0.55, '#0c2523'], [1, '#040e0d']]), m: MAT.flesh, h: { rad: [0, 0.06, 0.84, 0.78, 0.20] }, seam: 0.022 });
+  for (const [x, y, r] of [[0.30, 0.40, 0.09], [-0.34, 0.34, 0.08], [0.06, 0.52, 0.10], [-0.12, 0.30, 0.07], [0.42, 0.16, 0.07]]) { P.dome(x, y, r, r, r * 0.8); P.seam(circP(x, y, r), 0.012, 0.6); }
+  P.part(smoothP([[-0.60, -0.28], [-0.34, -0.60], [0, -0.68], [0.34, -0.60], [0.60, -0.28], [0.34, -0.08], [0, -0.02], [-0.34, -0.08]]), { c: '#010504', m: MAT.lens, h: 0.12, seam: 0.026, e: rg(0, -0.26, 0.60, [[0, '#18806a'], [0.6, '#06302a'], [1, '#000000']]) });
+  for (let i = -6; i <= 6; i++) { const x = i * 0.092, y = -0.665 + Math.abs(i) * 0.052, l = 0.26 - Math.abs(i) * 0.016; P.part(polyP([[x - 0.030, y], [x + 0.030, y], [x * 0.94, y + l]]), { c: '#eef4e6', m: MAT.bone, h: { lin: [x, y, x, y + l, 0.60, 0.30] }, seam: 0.008 }); if (Math.abs(i) < 6) { const x2 = x + 0.046, y2 = -0.045 - Math.abs(i + 0.5) * 0.036; P.part(polyP([[x2 - 0.026, y2], [x2 + 0.026, y2], [x2, y2 - 0.19 + Math.abs(i) * 0.010]]), { c: '#dbe6d8', m: MAT.bone, h: 0.46, seam: 0.008 }); } }
+  for (const sx of [-1, 1]) { eye(P, sx * 0.47, 0.02, 0.085, 0.075, cold, '#e8fff8', 0, 0.95); eye(P, sx * 0.36, 0.17, 0.045, 0.040, cold, '#e8fff8', 0, 0.8); }
+  for (const [x, y, k] of [[-0.44, -0.80, 0.085], [0.44, -0.80, 0.085], [0, -0.90, 0.105]]) { tentacle(P, [[x * 0.22, 0.10], [x * 0.55 + (x ? 0 : 0.05), -0.30], [x * 1.05 - (x ? 0 : 0.05), -0.62], [x, y]], 0.034, 0.014, '#16302e', hue, 0.7); P.part(circP(x, y, k), { c: '#40391a', m: MAT.lens, h: 0.62, e: core }); P.hot(x, y, k * 2.1, hue, core, 1); }
+}
+
+// ---- THE VEIL: finales
+// v_leviathan — an armoured sea dragon's head: four eyes, mandibles, a crest of lit plates (teal hull, magenta light); v_levseg / v_levtail its body
+function drawLeviathan(P) {
+  const hue = '#ff5ad0', core = '#fff0fb', cold = '#4ff0e0';
+  for (const sx of [-1, 1]) {
+    for (let j = 0; j < 4; j++) { const y = -0.18 + j * 0.24, k = 0.98 - j * 0.09;
+      P.part(smoothP([[sx * 0.30, y], [sx * 0.62 * k, y - 0.10], [sx * k, y + 0.16], [sx * 0.66 * k, y + 0.12], [sx * 0.32, y + 0.20]]), { c: lg(sx * 0.3, y, sx * k, y + 0.16, [[0, '#1c4a4c'], [1, '#7fd8c8']]), m: MAT.bone, h: { lin: [sx * 0.3, y, sx * k, y + 0.16, 0.46, 0.06] }, seam: 0.016 }); P.glowStroke(lineP([[sx * 0.38, y + 0.06], [sx * 0.90 * k, y + 0.13]]), cold, 0.013, 0.8); }
+    P.part(smoothP([[sx * 0.12, -0.58], [sx * 0.36, -0.60], [sx * 0.46, -0.80], [sx * 0.30, -0.99], [sx * 0.12, -0.94], [sx * 0.27, -0.84], [sx * 0.24, -0.72]]), { c: lg(0, -0.55, 0, -0.98, [[0, '#2c5a58'], [1, '#f2ead0']]), m: MAT.bone, h: { lin: [0, -0.55, 0, -0.98, 0.56, 0.16] }, seam: 0.018 });
+  }
+  P.part(smoothP([[0, -0.78], [0.22, -0.70], [0.38, -0.46], [0.46, -0.10], [0.42, 0.34], [0.28, 0.74], [0, 0.94], [-0.28, 0.74], [-0.42, 0.34], [-0.46, -0.10], [-0.38, -0.46], [-0.22, -0.70]]), { c: rg(-0.16, -0.26, 1.15, [[0, '#3f8a86'], [0.45, '#1a4648'], [1, '#081c20']]), m: MAT.chitin, h: { rad: [0, 0, 0.90, 0.80, 0.22] }, seam: 0.024 });
+  for (let j = 0; j < 5; j++) { const y = 0.76 - j * 0.23, w = 0.24 + Math.sin(j * 0.8 + 0.4) * 0.09, pl = smoothP([[0, y - 0.25], [w * 0.72, y - 0.14], [w, y + 0.04], [0, y + 0.13], [-w, y + 0.04], [-w * 0.72, y - 0.14]]);
+    P.part(pl, { c: lg(0, y - 0.25, 0, y + 0.13, [[0, '#56a49c'], [1, '#163c3e']]), m: [0.35, 0.34, 0.7], h: { lin: [0, y - 0.25, 0, y + 0.13, 0.94, 0.62] }, seam: 0.020 }); P.glowStroke(smoothP([[-w * 0.82, y + 0.03], [0, y + 0.10], [w * 0.82, y + 0.03]], false), hue, 0.018, 0.9); }
+  P.part(circP(0, -0.40, 0.085), { c: '#2a0a22', m: MAT.lens, h: 0.98, e: hue }); P.hot(0, -0.40, 0.14, hue, core, 0.75);
+  for (const sx of [-1, 1]) { eye(P, sx * 0.235, -0.40, 0.090, 0.055, hue, core, sx * 0.55, 1); eye(P, sx * 0.325, -0.20, 0.055, 0.034, hue, core, sx * 0.65, 0.85); P.hot(sx * 0.08, -0.68, 0.030, cold, '#eafffb', 0.8); }
+}
+function drawLevSeg(P) {
+  const hue = '#ff5ad0', cold = '#4ff0e0';
+  for (const sx of [-1, 1]) { P.part(smoothP([[sx * 0.42, -0.34], [sx * 0.80, -0.26], [sx * 0.99, 0.22], [sx * 0.72, 0.14], [sx * 0.44, 0.34]]), { c: lg(sx * 0.42, 0, sx * 0.99, 0.2, [[0, '#1c4a4c'], [1, '#8fe4d4']]), m: MAT.bone, h: { lin: [sx * 0.42, 0, sx * 0.99, 0.2, 0.44, 0.06] }, seam: 0.022 }); P.glowStroke(smoothP([[sx * 0.48, -0.16], [sx * 0.76, -0.10], [sx * 0.93, 0.16]], false), cold, 0.024, 0.85); }
+  P.part(smoothP([[0, -0.90], [0.42, -0.74], [0.60, -0.22], [0.56, 0.38], [0.34, 0.80], [0, 0.92], [-0.34, 0.80], [-0.56, 0.38], [-0.60, -0.22], [-0.42, -0.74]]), { c: rg(-0.18, -0.3, 1.15, [[0, '#3f8a86'], [0.5, '#1a4648'], [1, '#081c20']]), m: MAT.chitin, h: { rad: [0, 0, 0.92, 0.72, 0.20] }, seam: 0.030 });
+  for (const [y, w] of [[0.40, 0.42], [-0.04, 0.46]]) { P.part(smoothP([[0, y - 0.50], [w * 0.75, y - 0.30], [w, y + 0.06], [0, y + 0.24], [-w, y + 0.06], [-w * 0.75, y - 0.30]]), { c: lg(0, y - 0.5, 0, y + 0.24, [[0, '#56a49c'], [1, '#163c3e']]), m: [0.35, 0.34, 0.7], h: { lin: [0, y - 0.5, 0, y + 0.24, 0.98, 0.62] }, seam: 0.030 }); P.glowStroke(smoothP([[-w * 0.84, y + 0.05], [0, y + 0.19], [w * 0.84, y + 0.05]], false), hue, 0.036, 0.95); }
+}
+function drawLevTail(P) {
+  const hue = '#ff5ad0', cold = '#4ff0e0';
+  for (const sx of [-1, 1]) for (const [x, y, w] of [[0.86, 0.96, 1], [0.92, 0.46, 0.9]]) { P.part(smoothP([[sx * 0.10, y - 0.62], [sx * x * 0.62, y - 0.40], [sx * x, y], [sx * x * 0.56, y - 0.10], [sx * 0.08, y - 0.22]]), { c: lg(sx * 0.1, y - 0.5, sx * x, y, [[0, '#1c4a4c'], [1, '#6fd0c2']]), m: MAT.chitin, h: { lin: [sx * 0.1, y - 0.5, sx * x, y, 0.40, 0.05] }, seam: 0.018 }); for (const t of [0.35, 0.7]) P.glowStroke(lineP([[sx * 0.12, y - 0.5 + t * 0.2], [sx * x * (0.95 - t * 0.2), y - 0.04 - t * 0.02]]), t < 0.5 ? cold : hue, 0.018, 0.75 * w); }
+  P.part(smoothP([[0, -0.94], [0.30, -0.80], [0.36, -0.36], [0.22, 0.14], [0.08, 0.66], [0, 0.90], [-0.08, 0.66], [-0.22, 0.14], [-0.36, -0.36], [-0.30, -0.80]]), { c: rg(-0.1, -0.5, 1.2, [[0, '#3f8a86'], [0.5, '#1a4648'], [1, '#081c20']]), m: MAT.chitin, h: { tube: [-0.34, 0, 0.34, 0, 0.20, 0.74] }, seam: 0.026 });
+  for (const y of [-0.56, -0.24, 0.06]) P.seam(smoothP([[-0.33, y - 0.06], [0, y + 0.06], [0.33, y - 0.06]], false), 0.026, 0.9); vein(P, [[0, -0.76], [0, 0.72]], hue, 0.034, false, 1);
+}
+
+// v_kraken — eight suckered arms round a beaked mantle ringed with eyes (abyss violet, amber eyes), 8-fold
+function drawKraken(P) {
+  const hue = '#b06bff', core = '#fff6e0', amb = '#ffb84a';
+  for (let i = 0; i < 8; i++) { const e = armCurl(P, i * TAU / 8 + TAU / 16, 0.30, 0.86, 1.05, 0.060, 0.016, '#241a3c', hue, 0.5, false); P.hot(e[0], e[1], 0.045, hue, '#f4ecff', 0.7); }
+  for (let i = 0; i < 8; i++) armCurl(P, i * TAU / 8, 0.34, 0.99, 0.80, 0.125, 0.020, '#3a2a5c', hue, 0.85, true);
+  const m = []; for (let i = 0; i < 48; i++) { const a = i * TAU / 48, r = 0.50 + 0.035 * Math.cos(a * 8); m.push([Math.sin(a) * r, -Math.cos(a) * r]); }
+  P.part(smoothP(m), { c: rg(-0.18, -0.2, 0.9, [[0, '#6a4c9c'], [0.5, '#34224f'], [1, '#150c24']]), m: MAT.flesh, h: { rad: [0, 0, 0.52, 0.76, 0.40] }, seam: 0.024 });
+  for (let i = 0; i < 8; i++) { const a = i * TAU / 8 + TAU / 16; vein(P, rotPts([[0, -0.24], [0.02, -0.34], [0, -0.46]], a), hue, 0.018, true, 0.8); const q = rot2([0, -0.365], i * TAU / 8); eye(P, q[0], q[1], 0.060, 0.040, amb, core, i * TAU / 8, 0.9); }
+  P.part(circP(0, 0, 0.235), { c: '#4a3468', m: MAT.flesh, h: 0.80, seam: 0.018 });
+  for (let i = 0; i < 24; i++) P.seam(lineP(rotPts([[0, -0.175], [0, -0.23]], i * TAU / 24)), 0.012, 0.8);
+  P.part(circP(0, 0, 0.17), { c: '#0c0614', m: MAT.lens, h: 0.52, e: rg(0, 0, 0.17, [[0, '#ffe2a0'], [0.4, amb], [1, '#40200a']]) });
+  for (let i = 0; i < 4; i++) { const a = i * TAU / 4; P.part(smoothP(rotPts([[-0.105, -0.155], [0, -0.185], [0.105, -0.155], [0.040, -0.060], [0, -0.012], [-0.040, -0.060]], a)), { c: lg(...rot2([0, -0.18], a), ...rot2([0, 0], a), [[0, '#f0e2c4'], [1, '#6e5a3c']]), m: MAT.bone, h: { lin: [...rot2([0, -0.18], a), ...rot2([0, 0], a), 0.70, 0.98] }, seam: 0.014 }); }
+}
+
+// v_queen — Abyss Queen: a crowned lotus of lit fins round a bright core (royal violet and gold), 6-fold
+function drawQueen(P) {
+  const hue = '#c77bff', core = '#fffaf0', gold = '#ffcf6a';
+  for (let i = 0; i < 12; i++) { const a = i * TAU / 12 + TAU / 24, b0 = rot2([0, -0.34], a), b1 = rot2([0, -0.90], a);
+    P.part(smoothP(rotPts([[-0.06, -0.36], [-0.155, -0.62], [-0.07, -0.86], [0, -0.92], [0.07, -0.86], [0.155, -0.62], [0.06, -0.36]], a)), { c: lg(...b0, ...b1, [[0, '#2a1244'], [1, '#6a34a0']]), m: MAT.lens, h: { lin: [...b0, ...b1, 0.30, 0.08] }, seam: 0.012 });
+    for (const x of [-0.07, 0, 0.07]) P.glowStroke(smoothP(rotPts([[x * 0.4, -0.42], [x * 1.2, -0.64], [x * 0.5, -0.88]], a), false), hue, 0.012, 0.75); }
+  for (let i = 0; i < 6; i++) { const a = i * TAU / 6, b0 = rot2([0, -0.34], a), b1 = rot2([0, -0.99], a), p0 = rot2([-0.10, -0.6], a), p1 = rot2([0.10, -0.6], a);
+    P.part(smoothP(rotPts([[-0.09, -0.34], [-0.115, -0.60], [-0.045, -0.84], [0, -0.99], [0.045, -0.84], [0.115, -0.60], [0.09, -0.34]], a)), { c: lg(...b0, ...b1, [[0, '#6a4a22'], [0.6, '#c89a4a'], [1, '#ffe9b0']]), m: MAT.gold, h: { tube: [p0[0], p0[1], p1[0], p1[1], 0.30, 0.62] }, seam: 0.016 });
+    vein(P, rotPts([[0, -0.42], [0, -0.84]], a), hue, 0.022, false, 1); const t = rot2([0, -0.95], a); P.hot(t[0], t[1], 0.055, gold, core, 0.9);
+    const g = rot2([0, -0.555], a + TAU / 12); P.part(circP(g[0], g[1], 0.055), { c: '#ffe0f0', m: MAT.lens, h: { max: 0.52 }, e: '#ff7fc8' }); P.hot(g[0], g[1], 0.065, '#ff7fc8', core, 0.6); }
+  P.part(circP(0, 0, 0.40), { c: rg(-0.14, -0.16, 0.66, [[0, '#6a3f92'], [0.6, '#341a50'], [1, '#160a24']]), m: MAT.chitin, h: { rad: [0, 0, 0.40, 0.72, 0.44] }, seam: 0.022 });
+  P.part(ringP(0, 0, 0.275, 0.325), { c: '#d8a850', m: MAT.gold, h: 0.80, seam: 0.014 }); P.rivets(ngonPts(18, 0.30, 0), 0.013, 0.014);
+  for (let i = 0; i < 6; i++) { const a = i * TAU / 6 + TAU / 12; P.part(polyP(rotPts([[-0.05, -0.31], [0, -0.45], [0.05, -0.31]], a)), { c: '#ffdf90', m: MAT.gold, h: 0.84, seam: 0.012 }); }
+  P.part(circP(0, 0, 0.255), { c: '#12061c', m: MAT.lens, h: 0.60, e: rg(0, 0, 0.255, [[0, '#ffe8ff'], [0.22, '#d79aff'], [0.6, '#7a2fc0'], [1, '#22083c']]) });
+  for (let i = 0; i < 12; i++) P.occlude(smoothP(rotPts([[0, -0.09], [0.022, -0.17], [0, -0.245]], i * TAU / 12), false), 0.010); P.dome(0, 0, 0.255, 0.255, 0.16);
+}
+
 // ================================================================ PICKUPS & PROJECTILES
 function drawCoin(P) {
   P.part(circP(0, 0, 0.96), { c: '#f2b938', m: MAT.gold, h: 0.30 });
@@ -1208,6 +1553,30 @@ const DEFS = {
   u_warden:   { S: 256, k: 0.84, draw: drawWarden,   hs: 0.36, va: 0.10, vr: 0.10, eg: 1.8, rot: { n: 12, sym: 8 } },
   u_colossus: { S: 256, k: 0.84, draw: drawColossus, hs: 0.36, va: 0.12, vr: 0.12, eg: 1.7, rot: { n: 12, sym: 4 } },
   u_leech:    { S: 256, k: 0.84, draw: drawLeech,    hs: 0.36, va: 0.16, vr: 0.14, eg: 1.8, rot: { n: 12, sym: 5 } },
+  // map 2, the Veil (release 3.0)
+  drifter:    { S: 112, k: 0.82, draw: drawDrifter,  hs: 0.40, va: 0.16, vr: 0.16, eg: 2.0, rot: { n: 24 } },
+  needle:     { S: 80,  k: 0.86, draw: drawNeedle,   hs: 0.40, va: 0.12, vr: 0.12, eg: 2.0, rot: { n: 24 } },
+  urchin:     { S: 144, k: 0.84, draw: drawUrchin,   hs: 0.40, va: 0.18, vr: 0.18, eg: 1.9 },
+  manta:      { S: 144, k: 0.86, draw: drawManta,    hs: 0.40, va: 0.14, vr: 0.14, eg: 2.0, rot: { n: 24 } },
+  spitter:    { S: 128, k: 0.82, draw: drawSpitter,  hs: 0.40, va: 0.20, vr: 0.18, eg: 1.8 },
+  eel:        { S: 128, k: 0.86, draw: drawEel,      hs: 0.40, va: 0.14, vr: 0.14, eg: 2.0, rot: { n: 24 } },
+  shellback:  { S: 144, k: 0.84, draw: drawShellback, hs: 0.42, va: 0.20, vr: 0.18, eg: 1.8, rot: { n: 24 } },
+  nautilus:   { S: 144, k: 0.86, draw: drawNautilus, hs: 0.42, va: 0.18, vr: 0.18, eg: 1.8 },
+  hatch:      { S: 64,  k: 0.82, draw: drawHatch,    hs: 0.40, va: 0.16, vr: 0.16, eg: 2.0, rot: { n: 24 } },
+  grasper:    { S: 192, k: 0.86, draw: drawGrasper,  hs: 0.42, va: 0.18, vr: 0.18, eg: 1.8, rot: { n: 24 } },
+  angler:     { S: 128, k: 0.84, draw: drawAngler,   hs: 0.42, va: 0.18, vr: 0.16, eg: 2.0, rot: { n: 24 } },
+  b_matron:   { S: 256, k: 0.86, draw: drawMatron,   hs: 0.36, va: 0.12, vr: 0.12, eg: 1.8, rot: { n: 12, sym: 4 } },
+  b_tyrant:   { S: 256, k: 0.86, draw: drawTyrant,   hs: 0.36, va: 0.10, vr: 0.10, eg: 1.8, rot: { n: 12, sym: 6 } },
+  b_serpent:  { S: 208, k: 0.86, draw: drawSerpent,  hs: 0.40, va: 0.12, vr: 0.12, eg: 1.9, rot: { n: 24 } },
+  b_volt:     { S: 128, k: 0.84, draw: drawVoltSeg,  hs: 0.40, va: 0.16, vr: 0.14, eg: 1.9, rot: { n: 24 } },
+  b_dread:    { S: 256, k: 0.88, draw: drawDread,    hs: 0.38, va: 0.10, vr: 0.10, eg: 1.9, rot: { n: 24 } },
+  b_brood:    { S: 256, k: 0.86, draw: drawBrood,    hs: 0.38, va: 0.12, vr: 0.12, eg: 1.7, rot: { n: 24 } },
+  b_lantern:  { S: 256, k: 0.86, draw: drawLantern,  hs: 0.40, va: 0.16, vr: 0.14, eg: 1.9, rot: { n: 24 } },
+  v_leviathan:{ S: 256, k: 0.88, draw: drawLeviathan, hs: 0.40, va: 0.12, vr: 0.12, eg: 1.9, rot: { n: 24 } },
+  v_levseg:   { S: 144, k: 0.86, draw: drawLevSeg,   hs: 0.40, va: 0.14, vr: 0.12, eg: 1.9, rot: { n: 24 } },
+  v_levtail:  { S: 144, k: 0.88, draw: drawLevTail,  hs: 0.38, va: 0.12, vr: 0.12, eg: 1.9, rot: { n: 24 } },
+  v_kraken:   { S: 288, k: 0.88, draw: drawKraken,   hs: 0.38, va: 0.14, vr: 0.12, eg: 1.8, rot: { n: 12, sym: 4 } },
+  v_queen:    { S: 288, k: 0.88, draw: drawQueen,    hs: 0.36, va: 0.10, vr: 0.10, eg: 1.8, rot: { n: 12, sym: 6 } },
   coin:       { S: 64,  k: 0.88, draw: drawCoin,     hs: 0.30, va: 0.08, vr: 0.08, ao: 1.2, nb: 1 },
   gem:        { S: 64,  k: 0.86, draw: drawGem,      hs: 0.36, va: 0.02, vr: 0.06, eg: 1.9, ao: 1.0 },
   missile:    { S: 64,  k: 0.84, draw: drawMissile,  hs: 0.40, va: 0.06, vr: 0.08, eg: 1.9, rot: { n: 24 }, eng: [[0, 0.56, 0.12]] },
@@ -1221,13 +1590,17 @@ const DEFS = {
 const EAGER = { player: 1, grunt: 1, swarm: 1, coin: 1, gem: 1, missile: 1 };
 const DEFER_ORDER = ['ship_reaper', 'ship_bastion', 'ship_specter', 'ship_sovereign', 'tank', 'shooter', 'dasher', 'splitter',
                      'bomber', 'healer', 'brute', 'boss', 'u_overlord', 'u_warden', 'u_colossus', 'u_leech'];
+// Hostiles of a later map (release 3.0) bake only for a player who can fly there: wake('veil') puts them in the idle queue; a first use bakes at once.
+const LAZY = { veil: ['drifter', 'needle', 'urchin', 'manta', 'spitter', 'eel', 'shellback', 'nautilus', 'hatch', 'grasper', 'angler', 'b_matron', 'b_tyrant', 'b_serpent', 'b_volt',
+                      'v_leviathan', 'v_levseg', 'v_levtail', 'v_kraken', 'v_queen', 'b_dread', 'b_brood', 'b_lantern'] };
+const isLazy = (k) => Object.keys(LAZY).some(g => LAZY[g].indexOf(k) >= 0);
 const DEFER = {}; for (const k in DEFS) if (!EAGER[k]) DEFER[k] = 1;
-for (const k in DEFER) if (DEFER_ORDER.indexOf(k) < 0) DEFER_ORDER.push(k);
+for (const k in DEFER) if (DEFER_ORDER.indexOf(k) < 0 && !isLazy(k)) DEFER_ORDER.push(k);
 const REC = {}, cache = {};
 let initPx = 0, mapBytes = 0, deferMs = 0;
 const mapSize = M => M.a.length * (1 + 3 + 6 + 6 + 1 + 1 + 4 + 6);
 const BAKE_LOG = {};
-for (const key in DEFS) { const d = bakeDims(DEFS[key], DEFS[key].S); if (d.S > POOL_S) POOL_S = d.S; }
+for (const key in DEFS) { const d = bakeDims(DEFS[key], DEFS[key].S); if (d.S > POOL_S && !isLazy(key)) POOL_S = d.S; }
 function bakeKey(key) {
   const rec = REC[key]; if (rec.base) return rec;
   const tk = now(), def = rec.def, dims = bakeDims(def, def.S), keep = !!def.rot && !DEFER[key];
@@ -1259,6 +1632,11 @@ function deferStep() {
   bakeKey(k); idle(deferStep);
 }
 setTimeout(() => idle(deferStep), 600);
+function wake(group) {                        // (again) bake a map's sprites in idle time
+  let n = 0; (LAZY[group] || []).forEach(k => { if (DEFER_ORDER.indexOf(k) < 0) { DEFER_ORDER.push(k); n++; } });
+  if (n && deferDone) { deferDone = false; idle(deferStep); }
+  return n;
+}
 
 // ================================================================ rotation frames (lazy, time-budgeted)
 const PH_MAX = 35 * Math.PI / 180;            // roll angle at |bank| = 1
@@ -1562,7 +1940,7 @@ function stats() {
 }
 const keys = () => Object.keys(cache);
 const isRotating = key => !!(REC[key] && REC[key].def.rot);
-window.Sprites = { draw, drawMask, drawShip, drawHero, shadow, castShadow, drawThrust, setTrail, engines, prewarm, prewarmHero, release, paintKey, accOr, withAcc,
+window.Sprites = { draw, drawMask, drawShip, drawHero, shadow, castShadow, drawThrust, setTrail, engines, prewarm, prewarmHero, release, wake, group: (g) => (LAZY[g] || []).slice(), paintKey, accOr, withAcc,
                    keys, isRotating, stats, _cache: cache, _log: BAKE_LOG, _bakeStages: bakeStages, _REC: REC, _DEFS: DEFS, _HERO: HERO,
                    _buildMaps: buildMaps, _renderFrame: renderFrame, _bakeDims: bakeDims };
 })();

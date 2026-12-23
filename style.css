@@ -1480,3 +1480,44 @@ button.set-row{font:inherit;color:inherit;}
   background:linear-gradient(180deg,#05080f,#0c111b) padding-box,var(--fr) border-box;}
 .hud-bars[class*="fr-"] .bar.xp{height:15px;border-radius:7px;}
 .hud-bars[class*="fr-"] .bar .fill{top:1px;bottom:1px;left:1px;}
+
+/* =====================================================================
+   RELEASE 3.0 — maps: the menu row and the Maps sheet
+   ===================================================================== */
+.ic-map{color:#4ff0c0;}
+.map-select .map-label{background:none;border:0;padding:2px 4px;cursor:pointer;min-width:0;}
+.map-select .ws-label b{color:var(--map,var(--txt));font-size:1.02em;}
+.map-select .ws-label small .sic{flex:0 0 auto;}
+.wave-select .ws-btn,.map-select .map-label{position:relative;}   /* the tap area is larger than the button (40 px and more) */
+.wave-select .ws-btn::before{content:"";position:absolute;left:-5px;right:-5px;top:-6px;bottom:-6px;}
+.map-select .map-label::before{content:"";position:absolute;left:0;right:0;top:-6px;bottom:-6px;}
+.map-new{font-style:normal;font-family:var(--font-display);font-size:9.5px;font-weight:800;letter-spacing:.1em;color:#07130f;background:#4ff0c0;border-radius:6px;padding:1px 6px;margin-left:4px;vertical-align:2px;}
+.map-select .ws-btn.glow{border-color:#4ff0c0;box-shadow:0 0 0 1px rgba(79,240,192,.45),0 0 14px rgba(79,240,192,.35);}
+#mapsSheet{z-index:32;justify-content:flex-start;}
+.maps-list{display:flex;flex-direction:column;gap:12px;}
+.map-card{border:1px solid var(--hair2);border-radius:16px;overflow:hidden;background:rgba(255,255,255,.03);}
+.map-card.sel{border-color:var(--map);box-shadow:0 0 0 1px var(--map),0 10px 30px rgba(0,0,0,.35);}
+.mc-art{position:relative;display:block;width:100%;height:112px;padding:0;border:0;background:#060a12;color:var(--txt);cursor:pointer;text-align:left;overflow:hidden;font:inherit;}
+.mc-art canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block;}
+.mc-art::after{content:"";position:absolute;left:0;top:0;right:0;bottom:0;background:linear-gradient(180deg,rgba(5,8,14,.10),rgba(5,8,14,.78));}
+.map-card.locked .mc-art canvas{opacity:.35;}
+.mc-head{position:absolute;left:14px;right:14px;bottom:10px;z-index:1;display:flex;flex-direction:column;gap:1px;}
+.mc-head small{font-family:var(--font-display);font-size:10px;font-weight:700;letter-spacing:.16em;color:var(--map);}
+.mc-head b{font-family:var(--font-display);font-size:21px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;line-height:1.1;}
+.mc-head i{font-style:normal;font-size:12px;line-height:1.3;color:#c7d1e2;}
+.mc-head i .sic{vertical-align:-2px;}
+.mc-tag{position:absolute;right:10px;top:10px;z-index:1;font-family:var(--font-display);font-size:10px;font-weight:800;letter-spacing:.12em;padding:4px 9px;border-radius:8px;background:rgba(6,10,18,.72);border:1px solid var(--map);color:var(--map);}
+.mc-tag.go{background:var(--map);color:#07101a;}
+.mc-recs{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--hair);border-top:1px solid var(--hair);}
+.mc-rec{display:flex;flex-direction:column;align-items:center;gap:1px;padding:8px 2px;background:#0c121e;}
+.mc-rec small{font-size:10px;color:var(--dim);white-space:nowrap;}
+.mc-rec b{font-family:var(--font-display);font-size:15px;font-weight:800;}
+.mc-foes{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:4px 2px;padding:10px 6px;}
+.mc-foe{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;}
+.mc-foe canvas{width:46px;height:46px;display:block;}
+.mc-foe.boss canvas{width:52px;height:52px;}
+.mc-foe small{font-size:10px;line-height:1.15;color:var(--dim);text-align:center;max-width:100%;}
+.mc-foe.unmet small{color:var(--faint);}
+.tag.bl-map{background:rgba(79,240,192,.12);border-color:rgba(79,240,192,.45);color:#7df5d4;}
+@media (max-height:480px) and (orientation:landscape){ .mc-art{height:92px;} .maps-list{gap:8px;} }
+@media (min-width:900px) and (min-height:560px){ #mapsSheet{justify-content:center;} .mc-art{height:132px;} }

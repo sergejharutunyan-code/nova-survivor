@@ -1,7 +1,7 @@
 /* audio.js - NOVA SURVIVOR procedural soundtrack + reward sounds  ->  window.Music
  *
  * No audio files and no build step: every note is synthesised with WebAudio at play time.
- *   - contexts: 'menu', 'sector' (6 themes: key / tempo / timbre per sector theme), 'boss', 'finale', 'victory',
+ *   - contexts: 'menu', 'sector' (12 themes, 6 per map: key / tempo / timbre), 'boss', 'finale', 'victory',
  *     'none' (silence). Switching context crossfades (~1.5 s).
  *   - lookahead scheduler (a 40 ms timer schedules ~0.2 s ahead on the audio clock), 16 steps per bar
  *   - percussion from ONE cached noise buffer; a handful of short-lived oscillator nodes per beat
@@ -10,7 +10,7 @@
  *
  * API (all calls are safe before the first gesture and on browsers without WebAudio - they no-op):
  *   Music.play(name, theme)   switch context: 'menu' | 'sector' | 'boss' | 'finale' | 'victory' | 'none';
- *                             theme = sector theme index (0-5, used by 'sector'; boss/finale take it as a tint)
+ *                             theme = sector theme index (0-11, used by 'sector'; boss/finale take it as a tint)
  *   Music.sting(name)         one-shot over the music: 'victory' | 'defeat' | 'boss' | 'sector' | 'ultimate'
  *   Music.sfx(name, arg)      reward sounds: 'level' | 'coin' | 'crate' (arg = rarity 0-4) | 'evolve' | 'bossdown' | 'buy'
  *   Music.pause(bool)         pause / resume the soundtrack (game pause)
@@ -196,6 +196,31 @@ var SECTOR_TRACKS = [
     bpm: 132, root: 46, scale: 'harm', prog: [0, 5, 3, 4], bassW: 'triangle', bassCut: 0, bass: 'x.xox.xox.xox.xo',
     padW: 'sawtooth', padVol: 0.03, padCut: 1200, arpW: 'square', arp: 'x.xxx.xxx.xxx.xx', arpOct: 2, arpVol: 0.024, arpCut: 2200,
     k: 'x..x..x.x..x..x.', s: '....x.......x...', h: 'x.x.x.x.x.x.x.x.' },
+  // ---- map 2, the Veil (release 3.0): softer drums, water-like arps
+  { // 6 Glow Shallows - floating, lydian
+    bpm: 104, root: 48, scale: 'lyd', prog: [0, 4, 1, 5], bassW: 'sine', bassCut: 0, bass: 'x.....x...x.....',
+    padW: 'sine', padVol: 0.06, arpW: 'sine', arp: 'x..x..x..x..x.x.', arpOct: 3, arpVol: 0.045,
+    k: 'x.......x.......', s: '............x...', h: '..x...x...x...x.' },
+  { // 7 Coral Drift - warm, swinging dorian
+    bpm: 110, root: 45, scale: 'dorian', prog: [0, 6, 3, 0], bassW: 'triangle', bassCut: 620, bass: 'x..x....x..x..5.',
+    padW: 'triangle', padVol: 0.05, arpW: 'triangle', arp: 'x.xx..x.x.xx..x.', arpOct: 2, arpVol: 0.042,
+    k: 'x.....x.x.......', s: '....x.......x..x', h: 'x.x.x.x.x.x.x.x.' },
+  { // 8 Kelp Dark - low and slow
+    bpm: 90, root: 40, scale: 'minor', prog: [0, 0, 5, 3], bassW: 'sawtooth', bassCut: 300, bass: 'x.......x..x....',
+    padW: 'sawtooth', padVol: 0.035, padCut: 620, arpW: 'sine', arp: 'x...x.....x.x...', arpOct: 2, arpVol: 0.05,
+    k: 'x.........x.....', s: '........x.......', h: '....x.......x..x' },
+  { // 9 Storm Trench - charged, fast sixteenths
+    bpm: 128, root: 42, scale: 'phryg', prog: [0, 1, 5, 6], bassW: 'square', bassCut: 560, bass: 'x.x.xx.x.x.xx.x.',
+    padW: 'sawtooth', padVol: 0.03, padCut: 1000, arpW: 'square', arp: 'xx.xx.xx.xx.xx.x', arpOct: 2, arpVol: 0.024, arpCut: 2400,
+    k: 'x...x...x...x...', s: '....x.......x.x.', h: 'xxxxxxxxxxxxxxxx' },
+  { // 10 Brood Deep - uneasy harmonic minor in halves
+    bpm: 98, root: 41, scale: 'harm', prog: [0, 3, 1, 4], bassW: 'triangle', bassCut: 480, bass: 'x..x..x...x..x..',
+    padW: 'sawtooth', padVol: 0.035, padCut: 760, arpW: 'triangle', arp: '..x..x..x..x..x.', arpOct: 2, arpVol: 0.046,
+    k: 'x.....x.....x...', s: '........x.......', h: '..x..x..x..x..x.' },
+  { // 11 Leviathan Maw - heavy, driving
+    bpm: 134, root: 38, scale: 'phryg', prog: [0, 0, 1, 6], bassW: 'sawtooth', bassCut: 540, bass: 'x.xxx.xxx.xxx.xo',
+    padW: 'sawtooth', padVol: 0.032, padCut: 900, arpW: 'square', arp: 'x..x..x.x..x..x.', arpOct: 2, arpVol: 0.026, arpCut: 2000,
+    k: 'x..x..x.x..x..x.', s: '....x.......x...', h: 'x.x.x.x.x.x.x.xo' },
 ];
 var TRACKS = {
   menu: { bpm: 84, root: 45, scale: 'lyd', prog: [0, 4, 5, 3], bassW: 'sine', bassCut: 0, bass: 'x...............',
@@ -213,7 +238,7 @@ var TRACKS = {
     k: 'x.......x.......', s: '....x.......x...', h: '..x...x...x...x.' },
 };
 function trackDef(name, theme) {
-  if (name === 'sector') { var th = ((theme | 0) % 6 + 6) % 6; return SECTOR_TRACKS[th]; }
+  if (name === 'sector') { var n = SECTOR_TRACKS.length, th = ((theme | 0) % n + n) % n; return SECTOR_TRACKS[th]; }   // 0-5 the Frontier, 6-11 the Veil
   return TRACKS[name] || null;
 }
 function chordMidi(def, degree, idx) {     // scale degree + chord tone idx (0=root,1=third,2=fifth,3=octave...)
