@@ -1,8 +1,9 @@
-// Release 3.2: the looks (Original, Comic, Tarot).  node tools/bot/themes.js [--root DIR] [--file nova-survivor.html] [--only save,flight,switch,taps,sizes,bars,line,words,calm,memory,css]
+// Release 3.2: the looks (Original, Comic, Tarot).  node tools/bot/themes.js [--root DIR] [--file nova-survivor.html] [--only save,flight,switch,taps,hand,sizes,bars,line,words,calm,memory,css]
 // save     the field "theme": old, odd and hostile values, a reload, a transfer code
 // flight   the same seeded flight on every map gives the same ship, hostiles, coins and cards in every look: a look never changes the rules
 // switch   the tiles in Settings with real taps, in the menu and in a paused run; after the way back the page is exactly the original again
 // taps     every button of both menus with real taps and all motion on: the right screen opens, the arrow leads back, no picture stays
+// hand     a menu card that rises under the mouse (or a finger) never slips away from it: every point of every card, at every moment of the way up
 // sizes    both menus on 26 screens, with a new and an old save: nothing wider than the page, every button free
 // bars     on every page of a look the back arrow and the title do not touch, on seven screens
 // line     the bonus map's field has the same rows and columns in every look, on ten screens
@@ -111,6 +112,19 @@ T.taps = async () => {
     for (const [b, id] of WHERE) { const t0 = Date.now(); await press(p, '#' + b, s[2]); await p.waitForFunction((id) => !document.getElementById(id).classList.contains('hidden'), id, { timeout: 4000 }).catch(() => fail(tag + b + ' does not open ' + id)); const ms = Date.now() - t0; await calm(); if (ms > 2500) fail(tag + id + ' took ' + ms + ' ms');
       await p.evaluate((id) => { document.getElementById(id).scrollTop = 0; }, id); await press(p, '#' + id + ' .th-back', s[2]); await p.waitForFunction((id) => document.getElementById(id).classList.contains('hidden'), id, { timeout: 4000 }).catch(() => fail(tag + 'the arrow does not close ' + id)); await calm(); const L = await open1(); if (L.join() !== 'menu') fail(tag + 'after ' + id + ' these are open: ' + L); }
     await press(p, '#playBtn', s[2]); await p.waitForFunction(() => NOVA.G.state === 'play', null, { timeout: 4000 }).catch(() => fail(tag + 'Play does not start')); await calm(); await p.done(); } }));
+};
+
+T.hand = async () => {                                // the way up is stepped through by hand: nothing here depends on the machine's speed
+  const jobs = []; for (const th of SKINS) for (const s of [[1280, 800], [844, 390], [390, 844]]) jobs.push([th, s]);
+  await Promise.all([0, 1, 2].map(async () => { while (jobs.length) { const [th, s] = jobs.shift(), p = await open(mk({ theme: th }), { w: s[0], h: s[1], mouse: true, move: true }); await p.waitForTimeout(700);
+    const r = await p.evaluate(() => { window.requestAnimationFrame = () => 0; const out = [], at = (x, y) => { const e = document.elementFromPoint(x, y), t = e && e.closest('.mi'); return t ? t.id : ''; }, G = Math.max(6, Math.round(innerWidth / 160)), pts = {}; let n = 0, way = 0;
+      for (let y = 4; y < innerHeight; y += G) for (let x = 4; x < innerWidth; x += G) { const id = at(x, y); if (id) (pts[id] = pts[id] || []).push([x, y]); }
+      for (const id of ['hangarBtn', 'statsBtn', 'metaBtn', 'goalsBtn', 'premiumBtn', 'playBtn']) { const e = document.getElementById(id), P = pts[id] || [], lost = {}; let k = 0; if (P.length < 40) { out.push(id + ': only ' + P.length + ' points to touch'); continue; } n += P.length;
+        e.classList.add('go'); void e.offsetWidth; const A = document.getAnimations().filter(a => a.transitionProperty && a.effect && a.effect.target && e.contains(a.effect.target)); A.forEach(a => a.pause()); if (A.some(a => a.transitionProperty === 'transform' && a.effect.target === e)) way++;
+        for (let t = 0; t <= 300; t += 20) { A.forEach(a => { a.currentTime = t; }); void e.offsetWidth; for (const [x, y] of P) if (at(x, y) !== id) { k++; if (!lost[x + ',' + y]) lost[x + ',' + y] = t; } }
+        A.forEach(a => a.cancel()); e.classList.remove('go'); document.getAnimations().forEach(a => { if (a.transitionProperty) a.cancel(); }); const L = Object.keys(lost); if (L.length) out.push(id + ' slips away at ' + L.length + ' of ' + P.length + ' points, first at ' + L[0] + ' after ' + lost[L[0]] + ' ms'); }
+      return { out, n, way }; });
+    for (const x of r.out) fail(th + ' ' + s.join('x') + ': ' + x); if (r.n < 1500) fail(th + ' ' + s.join('x') + ': only ' + r.n + ' points tried'); if (th === 'tarot' && r.way !== 6) fail(th + ' ' + s.join('x') + ': harness: ' + r.way + ' of 6 cards rise'); await p.done(); } }));
 };
 
 T.sizes = async () => {

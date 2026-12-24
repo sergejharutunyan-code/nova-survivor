@@ -43,7 +43,7 @@ const put = (e, t) => { if (e && e.textContent !== t) e.textContent = t; };
 function menuTexts() {                                            // the lines that follow the save
   if (!M) return; const g = G(), c = cm(), n = g.claims(), a = g.afford(), k = g.keys(), t = /\d+/.exec($('rungVal').textContent), rung = t ? +t[0] : 0;
   put(M.money, g.coins().toLocaleString('en-US') + ' coins'); put(M.keys, k + (c ? '' : ' crate') + (k === 1 ? ' key' : ' keys'));
-  put(M.st.goalsBtn, c ? (n ? String(n) : '') : n ? n + ' to claim' : 'All claimed'); M.st.goalsBtn.classList.toggle('hot', n > 0);
+  put(M.st.goalsBtn, c ? (n ? String(n) : '') : n ? n + ' to claim' : 'In progress'); M.st.goalsBtn.classList.toggle('hot', n > 0);
   put(M.st.metaBtn, c ? '' : a + ' affordable'); put(M.st.hangarBtn, c ? '' : g.shipName()); put(M.st.statsBtn, c ? '' : 'Power ' + g.power()); put(M.st.premiumBtn, c ? '' : k + (k === 1 ? ' crate' : ' crates'));
   put(M.threat, rung ? 'Threat ' + (c ? rung : T.roman(rung)) : 'Standard'); put(M.roman, rung ? T.roman(rung) : '0'); const mn = $('mapName'); put(M.map, (mn.querySelector('b') || mn).textContent); $('mapSelect').classList.toggle('nu', !!mn.querySelector('.map-new'));
   M.ships.forEach(q => { const key = g.ship(''); if (q[0].dataset.key !== key) T.portrait(q[0], '', Math.round(q[1] * M.s * Math.min(3, window.devicePixelRatio || 1))); });
