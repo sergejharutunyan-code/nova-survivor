@@ -87,7 +87,7 @@ function tarotPlaces(X, Y, W, H) {
     const w = Math.min(W, 1180, H * 2.1), x0 = X + (W - w) / 2; cardH = Math.min(H - 24, 640, w * 0.36 * 371 / 216); const cw = cardH * 216 / 371; cardL = x0 + 18; cardT = Y + (H - cardH) / 2;
     const l = cardL + cw + 14, rw = x0 + w - l - 8; cx = l + rw / 2; hs = clamp(Math.min(rw / 400, H * 0.56 / 256), 0.7, 1.75); hand = Y + H - 256 * hs * (H < 420 ? 0.94 : 1); s = clamp(Math.min(rw / 400, H / 420), 0.72, 1.8);
     const top = Y + 48, room = hand - top - 44 * (rows ? 1 : 0); title = top + Math.max(0, (room - 62 * s) / 2); rowT = title + 60 * s + Math.max(0, (hand - title - 60 * s - 44) / 2);
-    at('.menu-top', l, Y + 4, rw, 44); const rr = Math.min(rw, 460), u = rr / 2; at('#mapSelect', two ? cx - u - 12 : cx - 105, rowT, two ? u - 8 : 210); at('#rungSelect', two ? cx + 4 : cx - 105, rowT, two ? u - 34 : 210);
+    at('.menu-top', l, Y + 4, rw, 44); const rr = Math.min(rw, 460), u = rr / 2; at('#mapSelect', two ? cx - u - 12 : cx - 105, rowT, two ? u - 8 : 210); at('#rungSelect', two ? cx + 4 : cx - 105, rowT, two ? u - 46 : 210);
   } else {
     cx = X + W / 2; hs = clamp(Math.min(W / 390, H / 760), 0.7, 1.7); s = clamp(Math.min(W / 390, H / 800), 0.72, 1.7); hand = Y + H - 256 * hs; title = Y + 48; const rh = 38, end = hand - rows * rh - 4;
     cardT = title + 60 * s + 8; cardH = Math.min(end - cardT - 6, 371 * s * 1.05); cardT += Math.max(0, (end - cardT - 6 - cardH) / 2); cardL = cx - cardH * 216 / 371 / 2; rowT = cardT + cardH + Math.max(4, (hand - cardT - cardH - rows * rh) / 2);

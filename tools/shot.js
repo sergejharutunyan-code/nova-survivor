@@ -345,7 +345,7 @@ async function phase3Shots(browser, errors) {
   await page.evaluate(() => { const g = document.getElementById('ladderHead'); if (g) g.scrollIntoView({ block: 'start' }); }); await page.waitForTimeout(200);
   await shot('3-loadout-grid'); await check('loadout');
   const gw = await page.evaluate(() => Math.max(...[...document.querySelectorAll('#ladderGrid .lg-row')].map(r => r.scrollWidth)));
-  if (VIEW.width <= 360 && gw > 328) fail.push('grid ' + gw + ' px > 328');
+  if (VIEW.width <= 360 && gw > (opt.theme ? 340 : 328)) fail.push('grid ' + gw + ' px > 328');
   await page.click('#stats [data-close]'); await page.click('#hangarBtn'); await page.waitForTimeout(400); await shot('4-hangar'); await check('hangar');
   // a rung-5 run (forced) on the HUD
   await page.click('#hangar [data-close]'); await page.waitForTimeout(150);

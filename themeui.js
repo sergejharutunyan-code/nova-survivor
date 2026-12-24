@@ -193,6 +193,8 @@ function hudDress() {
   const w = put(hud.querySelector('.hud-top'), el('div', 'th-wave')); H.wave = b(w, 'th-w1'); H.next = b(w, 'th-w2'); H.rung = b(w, 'th-w3'); if (!cm()) H.roman = put(w, el('b', 'th-roman'), w.firstChild);
   const t = put(hud, el('div', 'th-tally')); H.time = b(t, 't1'); H.coins = b(t, 't2'); H.kills = b(t, 't3');
 }
+// the bonus map counts its ranks from the lower end of the HUD. A look must not change the rules: this is the end of the original's HUD, whose chips stand in two lines on a narrow screen
+function hudEnd(r, w, rung) { return r.height ? r.top + (cm() ? 0 : 2) + (w >= (rung ? 490 : 457) ? 65.5 : w > 400 ? 93.9 : 92.6) : r.bottom; }
 const num = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, ',');
 function hud(p, g) {
   if (!H.hp) return; const c = cm(), hp = Math.ceil(p.hp), mx = Math.ceil(p.maxHp), w = g.wave | 0, left = 10 - w % 10;
@@ -229,7 +231,7 @@ function undress() {
 // the two printed tiles in Settings (also in the original look)
 function fillTiles() { document.querySelectorAll('[data-pic]').forEach(e => { if (!e.firstChild) e.innerHTML = pic(e.dataset.pic); }); }
 
-Object.assign(T, { pic, uri, icon, card, hud, dress, undress, say, roman: ROMAN, portrait, shipPage, shipOpen,
+Object.assign(T, { hudEnd, pic, uri, icon, card, hud, dress, undress, say, roman: ROMAN, portrait, shipPage, shipOpen,
   put, el, move, cls, inkText: ink, vars: () => VARS[T.id], hot: () => HOT[T.id], SIDE,
   calm() { root.classList.toggle('calm', !!(T.id && G().calm && G().calm())); } });
 })();

@@ -1646,7 +1646,7 @@ function lineHull(w) { if (G.bossWave) return 1; const P = LNQ.hp; let i = 1; wh
 function lineFit() {                               // the field for this screen; whoever held a place gets one in the new grid
   const q = LNQ, Z = Math.min(1.3, W / q.W, H / q.H), FH = H / Z, V = W / Z, FW = Math.min(V, FH * 1.25), tall = H > W;   // V = what the screen shows: on a wide one the field has edges
   if (LN.slots.length && Math.abs(LN.V - V) < 1 && Math.abs(LN.H - FH) < 1) return;
-  const bar = document.querySelector('#hud .hud-top'), hud = (bar ? Math.min(H * 0.24, bar.getBoundingClientRect().bottom) : 90) / Z;
+  const bar = document.querySelector('#hud .hud-top'), br = bar && bar.getBoundingClientRect(), hud = (bar ? Math.min(H * 0.24, TH.id && TH.hudEnd ? TH.hudEnd(br, W, G.rung | 0) : br.bottom) : 90) / Z;
   LN.Z = Z; LN.V = V; LN.W = FW; LN.H = FH; LN.y1 = FH / 2 - (tall ? clamp(FH * 0.145, 80, 170) : clamp(FH * 0.09, 46, 90)); LN.y0 = LN.y1 - clamp(FH * q.band, 120, 190);   // on a phone the ship flies above the thumb
   LN.dep = clamp(FH * 0.085, 46, q.depth); LN.low = LN.y0 - clamp(FH * 0.2, 118, 225) - LN.dep;      // a low screen marches less deep: the back rank stays clear of the bar
   LN.rows = clamp(Math.floor((LN.low + FH / 2 - hud - 24) / q.cell) + 1, 3, 6); LN.cols = clamp(Math.floor((FW - 2 * q.sway - 20) / q.cell), 7, 14);
@@ -4681,7 +4681,7 @@ TH.game = {                                      // what themeui.js may ask the 
   ship: (k) => p3bShipSprite(k || save.ship), sel: () => save.ship, shipName: () => (SHIPS[save.ship] || SHIPS.vanguard).name, calm: () => !!SET.reducedFx || prefersReducedMotion(),
   power: () => { const s = baseStats(); p3KeenStats(s, p3Rule(save.ship)); return powerRating(s); }, keys: () => save.crateKeys | 0, coins: () => save.coins | 0, claims: () => claimableCount(),
   afford: () => META_DEFS.filter(d => save.coins >= metaCost(d)).length, state: () => G.state,
-  names: () => [].concat(...MAPS.map(m => [m.name].concat(m.sectors, m.bosses.map(b => b.name), m.ultras.map(b => b.name)))).concat(...[SHIPS, WEAPONS, P3_MUTATORS, PHASE2_FORKS].map(T => Object.keys(T).map(k => T[k].name || T[k].title)), Object.keys(WEAPONS).map(k => WEAPONS[k].evolve && WEAPONS[k].evolve.name), STAT_UPS.map(s => s.title || s.name)).filter(n => typeof n === 'string'),
+  names: () => ['NOVA SURVIVOR'].concat(...MAPS.map(m => [m.name].concat(m.sectors, m.bosses.map(b => b.name), m.ultras.map(b => b.name)))).concat(...[SHIPS, WEAPONS, P3_MUTATORS, PHASE2_FORKS].map(T => Object.keys(T).map(k => T[k].name || T[k].title)), Object.keys(WEAPONS).map(k => WEAPONS[k].evolve && WEAPONS[k].evolve.name), STAT_UPS.map(s => s.title || s.name)).filter(n => typeof n === 'string'),
 };
 function applyTheme() {                                // sprites, space, effects and screens follow TH.id
   Sprites.reset(); if (TH.canvasLook) TH.canvasLook(ctx); if (TH.undress) TH.undress(); hydrateIcons(); if (TH.dress) TH.dress(); heroState.dirty = true;
