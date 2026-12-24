@@ -1808,3 +1808,14 @@ it now checks that such a diver takes at least 1.2 s. One rare failure was real:
 many large hostiles were alive (without a graphics chip the painted area is the cost). It now takes 24 crowds from twelve waves and compares each
 with the Frontier's crowd of the same moment: ×0.74 to ×1.18 for the Veil in 3.0 and 3.1 alike, ×0.73 to ×0.95 for Last Line.
 
+### Checks for 3.1 (42ced88, 2026-12-24)
+
+| check | result |
+|---|---|
+| `tools/regress.js --lanes 3` | all 70 parts PASS in 17 minutes. New: the bonus map's field, squads, dives and loot, its 19 bosses and finales, and two soaks on it (52 waves; threat 10 in Horde mode); random input, pictures and the save, network and transfer checks cover it too |
+| `maps.js --only line` | 28 of 28 repeats PASS (before its two fixes about one in nine failed) |
+| `perf.js --maps frontier,veil,line` | PASS: a frame costs ×1.18 on the Veil and ×0.90 on Last Line (limit 1.35) |
+| `perf.js` | PASS: 12.8 ms a frame in Normal, 10.4 ms in Wide; at full range 9.1 and 4.8 ms (software rendering, no GPU) |
+| `flightlog.js --perf` | PASS: every ship look on changes the frame time by 0.4% |
+| `pacing.js --lib pc6,pc6r,pc6x --weekly 90` | PACING PASS |
+| the Frontier and the Veil against 3.0 | six full runs: equal in every recorded value (about 3,150 each), except for the Veil's finale. A run now draws one number out of 84 instead of 12, so the same seed can meet another of the three; each still comes in a third of the runs |
