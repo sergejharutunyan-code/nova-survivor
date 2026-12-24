@@ -45,7 +45,7 @@ function cls(e, c) { if (!e) return; for (const k of c.split(' ')) if (!e.classL
 // lettering with an ink edge: the edge is a second copy behind the text (paint-order works on page text only from Chrome 123 on)
 const inked = [];
 function ink(e) { if (!e) return; cls(e, 'th-ink'); if (inked.indexOf(e) < 0) inked.push(e); reink(e); }
-function reink(e) { const t = e.textContent.replace(/\s+/g, ' ').trim(); if (e.dataset.t !== t) { e.dataset.t = t; e.classList.toggle('th-long', t.length > 11); e.classList.toggle('th-xl', t.length > 18); } }
+function reink(e) { const t = e.textContent.replace(/\s+/g, ' ').trim(); if (e.dataset.t !== t) { e.dataset.t = t; e.classList.toggle('th-long', t.length > (cm() ? 11 : 10)); e.classList.toggle('th-xl', t.length > 18); } }
 
 // ================================================================ sentence case: the original shouts, the printed looks do not
 const KEEP = { HP: 1, XP: 1, EVO: 1, DPS: 1, AD: 1, OK: 1, II: 1, III: 1, IV: 1, VI: 1, VII: 1, VIII: 1, IX: 1, XI: 1, XII: 1, JSON: 1, ID: 1, CSV: 1, PC: 1 }, shown = new WeakMap();

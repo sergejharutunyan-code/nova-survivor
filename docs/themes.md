@@ -62,7 +62,7 @@ All of them do nothing in the original look.
 
 ## Checks
 
-`node tools/bot/themes.js` (parts save, flight, switch, taps, hand, sizes, bars, line, words, calm, memory, css), `node tools/shot.js . shots phone360 --theme tarot`
+`node tools/bot/themes.js` (parts save, flight, switch, taps, hand, sizes, bars, line, words, inks, calm, memory, css), `node tools/shot.js . shots phone360 --theme tarot`
 (every screen with its layout checks, four sizes), `node tools/bot/net.js --only tour --look comic` (every button once), all in `tools/regress.js`.
 
 The look is stored as `save.theme` (`''`, `'comic'`, `'tarot'`). It travels with a transfer code. A name of a later version stays in the save and

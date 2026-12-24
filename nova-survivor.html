@@ -1584,6 +1584,7 @@ html.tarot {
 .th #app .sic { stroke-width: 2.2; }
 .th #app .sic [opacity] { opacity: 1; }
 .th #app .sic [fill="currentColor"][opacity] { fill: var(--icf, var(--sun)); }
+.th #app .danger-btn .sic { color: inherit !important; }
 .th #app .ic-skull, .th #app .ic-boss, .th #app .ic-shield, .th #app .ic-ad, .th #app .ic-book, .th #app .ic-lock, .th #app .ic-cratekey, .th #app .ic-medal { --icf: var(--paper); }
 .th #app .ic-heart, .th #app .ic-heartplus, .th #app .ic-fire, .th #app .ic-flag, .th #app .ic-rocket, .th #app .ic-target, .th #app .ic-quests, .th #app .ic-ban { --icf: var(--hot); }
 .th #app .ic-snow, .th #app .ic-clock, .th #app .ic-hourglass, .th #app .ic-orbit, .th #app .ic-beam, .th #app .ic-gun, .th #app .ic-stats, .th #app .ic-gear, .th #app .ic-map { --icf: var(--sky); }
@@ -1690,7 +1691,7 @@ html.comic, .comic body { background: #0C0810; }
 .comic #app .shop-item .ic, .comic #app .goal-item .ic { width: 40px; height: 40px; }
 .comic #app .shop-item .ic .sic, .comic #app .goal-item .ic .sic { width: 36px; height: 36px; }
 .comic #app .lvltag, .comic #app .ship-role { padding: 2px 6px; background: var(--ink); color: #fff; font-family: var(--ft); font-size: 13px; line-height: 1.1; }
-.comic #app .lvltag .sic, .comic #app .badge .sic { --icf: transparent; }
+.comic #app .lvltag .sic, .comic #app .badge .sic { --icf: transparent; } .comic #app .co-keys .sic { --icf: var(--sun); }
 .comic #app .shop-list > .shop-item.locked-item:nth-child(n), .comic #app .goal-list > .goal-item.locked:nth-child(n), .comic #app .board-tier.locked .goal-item:nth-child(n) { opacity: 1; background: var(--off); }
 .comic #app .goal-list > .goal-item.done:nth-child(n), .comic #app .board-feats > .goal-item.done:nth-child(n) { opacity: 1; background: #C9F5DE; }
 .comic #app .pbar { height: 20px; border: 3px solid var(--ink); background: #fff; }
@@ -1700,9 +1701,10 @@ html.comic, .comic body { background: #0C0810; }
 /* tabs, switches, segments */
 .comic #app .tabs { gap: 5px; padding: 0; }
 .comic #app .tab, .comic #app #goals .tabs .tab { position: relative; min-height: 46px; padding: 2px; border: 4px solid var(--ink); background: #fff; font-size: 17px; font-weight: 400; }
+.th #app #goals .tabs .tab { letter-spacing: normal; } .comic #app #goals .tabs .tab { flex: 1 1 auto; }
 .comic #app .tab.active, .comic #app #goals .tabs .tab.active { background: var(--ink); color: var(--sun); }
 .comic #app #goals .tabs .tab-badge, .comic #app #goals .tabs .tab-badge.dot { position: absolute; top: -8px; right: -6px; min-width: 18px; width: auto; height: 20px; padding: 0 4px; font-size: 13px; color: var(--ink); overflow: visible; }
-.comic #app #goals .tabs .tab-badge.dot { width: 16px; min-width: 16px; height: 16px; }
+.comic #app #goals .tabs .tab-badge.dot { width: 16px; min-width: 16px; height: 16px; border-radius: 0; }
 .comic #app .qty-row { gap: 6px; }
 .comic #app .qty-btn { min-width: 44px; min-height: 40px; padding: 2px 6px; border: 4px solid var(--ink); background: #fff; font-family: var(--fd); font-size: 17px; font-weight: 400; }
 .comic #app .qty-btn.active { background: var(--ink); color: var(--sun); }
@@ -1842,6 +1844,8 @@ html.comic, .comic body { background: #0C0810; }
 .comic #app .store-notice li b, .comic #app .store-notice .sn-total b { font-family: var(--fd); font-size: 18px; font-weight: 400; } .comic #app .p35n-card h2 { font-size: 34px; }
 
 /* run setup, maps, build */
+/* threat rows: the lock stands beside the first line, so the line of numbers can run on below it and never breaks */
+.th #app .rs-st { align-self: flex-start; margin-top: 2px; } .th #app .rs-txt small { flex-wrap: nowrap; white-space: nowrap; }
 .comic #app .rs-row { min-height: 56px; border: 4px solid var(--ink); background: #fff; margin-bottom: 1px; } .comic #app .rs-row:nth-child(even) { background: var(--even); } .comic #app .rs-row.sel { background: var(--ink); color: #fff; } .comic #app .rs-row.locked { opacity: 1; background: var(--off); }
 .comic #app .rs-radio { width: 20px; height: 20px; border: 4px solid var(--ink); background: #fff; } .comic #app .rs-row.sel .rs-radio { border-color: #fff; background: var(--sun); }
 .comic #app .rs-n { font-family: var(--fd); font-size: 24px; font-weight: 400; } .comic #app .rs-txt b { font-size: 15.5px; } .comic #app .rs-txt small, .comic #app .rs-st, .comic #app .rs-lock { font-size: 14px; color: inherit; }
@@ -1941,7 +1945,7 @@ html.comic, .comic body { background: #0C0810; }
 .comic #app .th-wave b { padding: 5px 9px; border: 4px solid var(--ink); background: #fff; font-size: 18px; line-height: 1; } .comic #app .th-wave .th-w1 { background: var(--sun); font-size: 24px; } .comic #app .th-wave .th-w3 { background: var(--hot); }
 .comic #app .round-btn { right: calc(var(--sar) + 10px); width: 54px; height: 50px; border: 4px solid var(--ink); background: #fff; font-family: var(--fd); font-size: 21px; font-weight: 400; padding: 0; min-width: 0; }
 .comic #app #pauseBtn { top: calc(var(--sat) + 10px); background: var(--sun); } .comic #app #speedBtn { top: calc(var(--sat) + 68px); } .comic #app #viewBtn { top: calc(var(--sat) + 126px); }
-.comic #app #speedBtn.fast { background: var(--hot); } .comic #app #speedBtn.calm { background: var(--sky); } .comic #app #viewBtn.on { background: var(--ink); color: var(--sun); } .comic #app .round-btn:active { transform: translate(2px, 2px); }
+.comic #app #speedBtn.fast { background: var(--hot); } .comic #app #speedBtn.calm { background: var(--sky); } .comic #app #viewBtn.on { background: var(--ink); color: var(--sun); --icf: var(--ink); } .comic #app .round-btn:active { transform: translate(2px, 2px); }
 .comic #app .round-btn .sic { width: 28px; height: 28px; }
 .comic #app .abil-ic { width: 62px; height: 62px; border: 4px solid var(--ink); background: #fff; overflow: hidden; } .comic #app .abil-ic .sic { position: relative; z-index: 1; width: 42px; height: 42px; }
 .comic #app .abil-ic::after { background: var(--off); top: auto; height: var(--cd); z-index: 0; } .comic #app .abil-ic.ready { background: var(--sun); }
@@ -1995,8 +1999,9 @@ html.tarot, .tarot body { background: #0C3B3F; }
 .tarot #app .btn.big { min-height: 60px; font-size: 26px; } .tarot #app .btn.small, .tarot #app .shop-item button { font-size: 17px; }
 .tarot #app .btn.ghost, .tarot #app #pauseBuildBtn, .tarot #app #pauseStatsBtn, .tarot #app #pauseGoalsBtn, .tarot #app #pauseSettingsBtn, .tarot #app .btn.danger-btn, .tarot #app #vEndless { background: none !important; color: var(--ink) !important; box-shadow: inset 0 0 0 1.5px var(--ink); }
 .tarot #app .btn.danger-btn { color: var(--deep) !important; box-shadow: inset 0 0 0 1.5px var(--deep); }
+.tarot #app #adReviveBtn .sic, .tarot #app #runLogExport .sic { --icf: var(--hot); } .tarot #app .co-keys .sic { --icf: var(--sun); }
 .tarot #app .btn:active, .tarot #app .shop-item button:active:not(:disabled), .tarot #app .goal-item button:active:not(:disabled) { transform: scale(.97); }
-.tarot #app .btn:active:not(.ghost), .tarot #app .goal-item button.claimable { background: var(--deep); box-shadow: inset 0 0 0 3px var(--deep), inset 0 0 0 4px var(--card); }
+.tarot #app .btn:active:not(.ghost), .tarot #app .goal-item button.claimable { background: var(--deep); color: var(--card); box-shadow: inset 0 0 0 3px var(--deep), inset 0 0 0 4px var(--card); }
 .tarot #app .btn:disabled, .tarot #app .shop-item button:disabled, .tarot #app .goal-item button:disabled, .tarot #app .shop-item button.off { background: none; color: var(--mute); opacity: 1; box-shadow: inset 0 0 0 1.5px var(--mute); }
 .tarot #app #claimBtn, .tarot #app #vExtract, .tarot #app #dailyClaim, .tarot #app .gacha .btn { background: var(--sun); color: var(--ink); box-shadow: inset 0 0 0 3px var(--sun), inset 0 0 0 4.5px var(--ink); --icf: var(--paper); }
 .tarot #app .btn .cost, .tarot #app .shop-item .cost { padding: 0; font-family: var(--ft); font-size: .92em; font-weight: 600; }
@@ -2148,7 +2153,7 @@ html.tarot, .tarot body { background: #0C3B3F; }
 .tarot #app .round-btn { right: calc(var(--sar) + 8px); width: 50px; height: 49px; min-width: 0; padding: 0; border-radius: 8px; background: var(--card); box-shadow: inset 0 0 0 3px var(--card), inset 0 0 0 4.5px var(--ink); font-family: var(--ft); font-size: 19px; font-weight: 600; } .tarot #app #pauseBtn { top: calc(var(--sat) + 8px); } .tarot #app #speedBtn { top: calc(var(--sat) + 63px); } .tarot #app #viewBtn { top: calc(var(--sat) + 118px); } .tarot #app .round-btn .sic { width: 25px; height: 25px; }
 .tarot #app #speedBtn.fast { background: var(--sun); box-shadow: inset 0 0 0 3px var(--sun), inset 0 0 0 4.5px var(--ink); } .tarot #app #speedBtn.calm { background: var(--sky); box-shadow: inset 0 0 0 3px var(--sky), inset 0 0 0 4.5px var(--ink); } .tarot #app #viewBtn.on { background: var(--ink); color: var(--card); box-shadow: inset 0 0 0 3px var(--ink), inset 0 0 0 4.5px var(--card); }
 .tarot #app .abil-ic { width: 54px; height: 74px; border-radius: 6px; background: var(--card); overflow: hidden; } .tarot #app .abil-ic::before { content: ''; position: absolute; left: 3px; right: 3px; top: 3px; bottom: 3px; border: 1.5px solid var(--ink); border-radius: 4px; z-index: 2; } .tarot #app .abil-ic .sic { position: relative; z-index: 1; width: 36px; height: 36px; } .tarot #app .abil-ic::after { top: auto; height: var(--cd); background: #C9A5A2; z-index: 0; } .tarot #app .abil-ic.ready { background: var(--sun); }
-.tarot #app .th-tally { right: calc(var(--sar) + 14px); bottom: calc(var(--sab) + 12px); color: var(--card); font-size: 17.5px; line-height: 1.12; text-shadow: 0 0 3px var(--bg), 0 0 6px var(--bg); }
+.tarot #app .th-tally { right: calc(var(--sar) + 14px); bottom: calc(var(--sab) + 12px); color: var(--card); font-size: 17.5px; line-height: 1.12; } .tarot #app .th-tally b { text-shadow: 1.6px 0 0 var(--ink), -1.6px 0 0 var(--ink), 0 1.6px 0 var(--ink), 0 -1.6px 0 var(--ink), 1.2px 1.2px 0 var(--ink), -1.2px 1.2px 0 var(--ink), 1.2px -1.2px 0 var(--ink), -1.2px -1.2px 0 var(--ink), 0 0 5px var(--ink); }
 .tarot #app .wave-banner { padding: 13px 26px 14px; border-radius: 10px; background: var(--card); color: var(--ink); box-shadow: inset 0 0 0 4px var(--card), inset 0 0 0 5.5px var(--ink), 0 6px 18px rgba(4,20,22,.35); } .tarot #app .wave-banner .wb-main { font-family: var(--fd); font-size: clamp(34px, 11vw, 54px); font-weight: 700; margin: 0; } .tarot #app .wave-banner.boss .wb-main { color: var(--deep); font-size: clamp(28px, 8.6vw, 50px); } .tarot #app .wb-sub { margin-top: 4px; font-size: 17px; font-weight: 500; line-height: 1.05; }
 .tarot #app .toast { gap: 9px; padding: 11px 17px; border-radius: 8px; background: var(--card); box-shadow: inset 0 0 0 3px var(--card), inset 0 0 0 4.5px var(--ink), 0 4px 14px rgba(4,20,22,.35); font-size: 16.5px; font-weight: 500; line-height: 1.1; } .tarot #app .toast .sic { width: 24px; height: 24px; } .tarot #app .toast b { font-weight: 600; }
 .tarot #app .ctrl-hint { border-radius: 10px; background: var(--card); box-shadow: inset 0 0 0 4px var(--card), inset 0 0 0 5.5px var(--ink); animation: none; } .tarot #app .ctrl-hint b { font-family: var(--fd); font-size: 25px; font-weight: 600; line-height: 1; } .tarot #app .ctrl-hint small { font-size: 15.5px; line-height: 1.1; }
@@ -7287,7 +7292,7 @@ function cls(e, c) { if (!e) return; for (const k of c.split(' ')) if (!e.classL
 // lettering with an ink edge: the edge is a second copy behind the text (paint-order works on page text only from Chrome 123 on)
 const inked = [];
 function ink(e) { if (!e) return; cls(e, 'th-ink'); if (inked.indexOf(e) < 0) inked.push(e); reink(e); }
-function reink(e) { const t = e.textContent.replace(/\s+/g, ' ').trim(); if (e.dataset.t !== t) { e.dataset.t = t; e.classList.toggle('th-long', t.length > 11); e.classList.toggle('th-xl', t.length > 18); } }
+function reink(e) { const t = e.textContent.replace(/\s+/g, ' ').trim(); if (e.dataset.t !== t) { e.dataset.t = t; e.classList.toggle('th-long', t.length > (cm() ? 11 : 10)); e.classList.toggle('th-xl', t.length > 18); } }
 
 // ================================================================ sentence case: the original shouts, the printed looks do not
 const KEEP = { HP: 1, XP: 1, EVO: 1, DPS: 1, AD: 1, OK: 1, II: 1, III: 1, IV: 1, VI: 1, VII: 1, VIII: 1, IX: 1, XI: 1, XII: 1, JSON: 1, ID: 1, CSV: 1, PC: 1 }, shown = new WeakMap();
