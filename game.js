@@ -4681,6 +4681,7 @@ TH.game = {                                      // what themeui.js may ask the 
   ship: (k) => p3bShipSprite(k || save.ship), sel: () => save.ship, shipName: () => (SHIPS[save.ship] || SHIPS.vanguard).name, calm: () => !!SET.reducedFx || prefersReducedMotion(),
   power: () => { const s = baseStats(); p3KeenStats(s, p3Rule(save.ship)); return powerRating(s); }, keys: () => save.crateKeys | 0, coins: () => save.coins | 0, claims: () => claimableCount(),
   afford: () => META_DEFS.filter(d => save.coins >= metaCost(d)).length, state: () => G.state,
+  names: () => [].concat(...MAPS.map(m => [m.name].concat(m.sectors, m.bosses.map(b => b.name), m.ultras.map(b => b.name)))).concat(...[SHIPS, WEAPONS, P3_MUTATORS, PHASE2_FORKS].map(T => Object.keys(T).map(k => T[k].name || T[k].title)), Object.keys(WEAPONS).map(k => WEAPONS[k].evolve && WEAPONS[k].evolve.name), STAT_UPS.map(s => s.title || s.name)).filter(n => typeof n === 'string'),
 };
 function applyTheme() {                                // sprites, space, effects and screens follow TH.id
   Sprites.reset(); if (TH.canvasLook) TH.canvasLook(ctx); if (TH.undress) TH.undress(); hydrateIcons(); if (TH.dress) TH.dress(); heroState.dirty = true;
@@ -9893,7 +9894,8 @@ function mapsPaint() {                             // backdrops and hostiles, on
     const r = c.getBoundingClientRect(); if (r.width < 4) { c.dataset.wait = String((+c.dataset.wait || 0) + 1); q.unshift(c); mapsArtT = setTimeout(step, 40); return; }
     const w = Math.round(r.width), h = Math.round(r.height), x = c.getContext('2d'); c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
     if (c.dataset.art != null) { const M = MAPS[+c.dataset.art]; try { const im = Space.thumb(mapSky(M), M.mode ? 3 : 0, w, h, dpr); x.drawImage(im, 0, 0, c.width, c.height); if (M.mode) { x.setTransform(dpr, 0, 0, dpr, 0, 0); lineThumb(x, w, h); } } catch (_) {} }
-    else { x.setTransform(dpr, 0, 0, dpr, 0, 0); const met = c.dataset.met === '1', s = Math.min(w, h) * 1.06; if (met) Sprites.draw(x, c.dataset.k, w / 2, h / 2, s, 0); else Sprites.drawMask(x, c.dataset.k, w / 2, h / 2, s, 0, 0.13); }
+    else { x.setTransform(dpr, 0, 0, dpr, 0, 0); const met = c.dataset.met === '1', s = Math.min(w, h) * 1.06; if (met) Sprites.draw(x, c.dataset.k, w / 2, h / 2, s, 0); else Sprites.drawMask(x, c.dataset.k, w / 2, h / 2, s, 0, TH.id ? 1 : 0.13);
+      if (!met && TH.id) { x.globalCompositeOperation = 'source-in'; x.fillStyle = TH.ink.ink; x.fillRect(0, 0, w, h); } }
     mapsArtT = setTimeout(step, 10);
   })();
 }
@@ -9911,8 +9913,8 @@ function novaPhase5Exports() {
   if (!window.NOVA) return;
   NOVA.p5 = { MAPS, VL, ATK: VEIL_ATK, run: () => MP().id, sel: () => mapSel().id, set: mapSet, isOpen: mapIsOpen, unlock: mapUnlock, norm: mapNorm, rec: mapRec, foes: (id) => mapFoes(mapById(id)), show: mapsShow,
     force: (id) => { P5_FORCE.map = id || null; }, school: spawnSchool, brood: veilBrood, armour: veilArmour, lanes: veilLanes, LANE, hit: () => RL_HIT, LN, LNQ, SQUAD: LINE_SQUAD, LINE: LINE_ATK, squad: lineSquad, send: lineSend, on: lineOn };
+  NOVA.theme = { ids: TH.IDS || [], get: () => TH.id || '', set: (id) => setTheme(id, true), turning: () => !!(TH.turning && TH.turning()) };   // release 3.2
 }
-if (window.NOVA) NOVA.theme = { ids: TH.IDS || [], get: () => TH.id || '', set: (id) => setTheme(id, true), turning: () => !!(TH.turning && TH.turning()) };
 mapNorm(); persist();
 // ===== end MAPS =====
 

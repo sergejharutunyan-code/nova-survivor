@@ -111,7 +111,7 @@ const WAY = {
   tarot: { hangarBtn: ['card', 'Hangar'], goalsBtn: ['card', 'Missions'], statsBtn: ['card', 'Loadout'], metaBtn: ['card', 'Upgrades'], premiumBtn: ['card', 'Store'], playBtn: ['sun'], settingsBtn: ['flip'], back: ['back'], claimBtn: ['back'] },
 };
 const TILT = { hangarBtn: -15, statsBtn: -8, metaBtn: 0, goalsBtn: 8, premiumBtn: 15 };
-let busy = 0, pass = 0, wall = '';
+let busy = 0, pass = 0, wall = '', DN = null; const OPEN = ['hangar', 'goals', 'stats', 'metashop', 'premiumshop', 'settings'];   // the screens that open with a picture, and so close with one
 const still = () => !!(G().calm && G().calm()), box = (c, h) => '<div class="' + c + '">' + (h || '') + '</div>', cap = (t) => t ? box('tv-fit', box('tv-cap', t)) : '';
 function coins() {                                                // the wall of coins of the black market
   if (wall) return wall; let s = ''; for (let r = 0; r < 14; r++) for (let c = 0; c < 6; c++) { const x = c * 86 + (r % 2 ? 43 : 0), y = r * 86 + 20; s += '<use href="#tvC" x="' + x + '" y="' + y + '"/>'; }
@@ -135,9 +135,10 @@ function turn(kind, text, go, o) {
   setTimeout(() => { try { go(); } catch (x) { setTimeout(() => { throw x; }); } }, a); setTimeout(end, z);
 }
 document.addEventListener('click', (ev) => {                      // a real tap on a button of the menu, or on the way back to it: first the picture, then the button's own work
-  if (!T.id || pass || !ev.isTrusted) return; const b = ev.target && ev.target.closest ? ev.target.closest('button') : null; if (!b || b.disabled) return;
-  const hold = () => { ev.preventDefault(); ev.stopImmediatePropagation(); }; if (busy) { hold(); return; }
-  let id = ''; if (b.classList.contains('th-back') || b.dataset.close) { if (G().state() === 'menu' && document.querySelectorAll('#app .screen:not(.hidden):not(#menu):not(#hud)').length === 1) id = 'back'; } else if (WAY[T.id][b.id]) id = b.id;
+  if (!T.id || pass || !ev.isTrusted) return; let b = ev.target && ev.target.closest ? ev.target.closest('button') : null; const hold = () => { ev.preventDefault(); ev.stopImmediatePropagation(); };
+  const d = DN; DN = null; if (d && ev.detail && performance.now() - d.t < 900 && Math.abs(ev.clientX - d.x) + Math.abs(ev.clientY - d.y) < 24 && b !== d.b && (!b || b.classList.contains('mi'))) { b = d.b; if (still() && !busy) { hold(); pass = 1; try { b.click(); } finally { pass = 0; } return; } }   // a card that rose away from the finger is still the card that was meant
+  if (!b || b.disabled) return; if (busy) { hold(); return; }
+  let id = ''; if (b.classList.contains('th-back') || b.dataset.close) { const s = G().state() === 'menu' ? document.querySelectorAll('#app .screen:not(.hidden):not(#menu):not(#hud)') : []; if (s.length === 1 && OPEN.indexOf(s[0].id) >= 0) id = 'back'; } else if (WAY[T.id][b.id]) id = b.id;
   if (!id || still()) return; hold(); const w = WAY[T.id][id]; if (TILES.indexOf(id) >= 0 || id === 'playBtn') b.classList.add('go');
   turn(w[0], w[1], () => { b.classList.remove('go'); pass = 1; try { b.click(); } finally { pass = 0; } }, { at: b });
 }, true);
@@ -145,7 +146,7 @@ document.addEventListener('click', (ev) => {                      // a real tap 
 const on = (b, v) => { b.classList.toggle('go', v); const p = b.querySelector('.th-mp'); if (p) p.classList.toggle('live', v); }, tile = (e) => T.id && e.target && e.target.closest ? e.target.closest('.mi') : null;
 document.addEventListener('pointerover', (e) => { const b = tile(e); if (b && (e.pointerType === 'mouse' || e.buttons)) on(b, true); });
 document.addEventListener('pointerout', (e) => { const b = tile(e); if (b && !(e.relatedTarget && b.contains(e.relatedTarget)) && !busy) on(b, false); });
-document.addEventListener('pointerdown', (e) => { const b = tile(e); if (b) on(b, true); });
+document.addEventListener('pointerdown', (e) => { const b = tile(e); DN = b ? { b, x: e.clientX, y: e.clientY, t: performance.now() } : null; if (b) on(b, true); });
 document.addEventListener('focusin', (e) => { const b = tile(e); let f = false; try { f = b && b.matches(':focus-visible'); } catch (_) { f = false; } if (f) on(b, true); });
 document.addEventListener('focusout', (e) => { const b = tile(e); if (b && !busy) on(b, false); });
 

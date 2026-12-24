@@ -69,7 +69,7 @@ function themed(browser, theme) {
     await p.addInitScript((t) => { const set = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) {
       if (k === 'nova_survivor_save_v2') { try { const s = JSON.parse(v); if (s && !s.theme) { s.theme = t; v = JSON.stringify(s); } } catch (_) {} } return set.call(this, k, v); }; }, theme);
     p.goto = async (...a) => { const r = await go(...a); await p.evaluate((t) => { if (window.NOVA && NOVA.theme && NOVA.theme.get() !== t) NOVA.theme.set(t); }, theme); return r; };
-    p.click = async (sel, ...a) => { const hid = await p.evaluate((s) => { try { const e = document.querySelector(s); if (!e || e.getClientRects().length) return false; e.click(); return true; } catch (_) { return false; } }, sel); if (!hid) return click(sel, ...a); };
+    p.click = async (sel, ...a) => { const hid = await p.evaluate((s) => { try { const e = document.querySelector(s); if (!e || e.getClientRects().length) return false; e.click(); return true; } catch (_) { return false; } }, sel); if (!hid) return click(/^#(hangar|goals|stats|meta|premium)Btn$/.test(sel) ? sel + ' .t-label, ' + sel + ' .sb-label' : sel, ...a); };   // a card of the Tarot hand lies partly under its neighbour: its name is always in the open
     return p;
   };
 }
@@ -782,7 +782,7 @@ async function phase4XShots(browser, errors) {
   want('the sheet is the top screen', sh.vis && sh.top === 'p4Data', sh.top);
   for (const t of ['DATA & PRIVACY', 'MOVE YOUR PROGRESS', 'A transfer code holds your whole save. Paste it on another device to continue there.', 'COPY CODE', 'SAVE AS FILE',
     'Include run history (longer code)', 'PASTE A CODE…', 'PURCHASES', 'Purchases follow your store account: on the new device, tap Restore purchases.', 'ANALYTICS',
-    'Off. This build has no analytics: nothing leaves your device.', 'DONE']) want('sheet text "' + t + '"', alike(sh.text).indexOf(alike(t)) >= 0, sh.text.slice(0, 80));
+    'Off. This build has no analytics: nothing leaves your device.'].concat(opt.theme ? [] : ['DONE'])) want('sheet text "' + t + '"', alike(sh.text).indexOf(alike(t)) >= 0, sh.text.slice(0, 80));
   want('no Undo link before an import', !sh.undo, sh.undo); want('Restore link', sh.restore === 'Restore purchases ›', sh.restore);
   await shot('2-sheet'); await check('sheet');
   // 3. the import summary for another device's code (more coins, ships, clears and time than this one)

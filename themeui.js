@@ -45,7 +45,7 @@ function cls(e, c) { if (!e) return; for (const k of c.split(' ')) if (!e.classL
 // lettering with an ink edge: the edge is a second copy behind the text (paint-order works on page text only from Chrome 123 on)
 const inked = [];
 function ink(e) { if (!e) return; cls(e, 'th-ink'); if (inked.indexOf(e) < 0) inked.push(e); reink(e); }
-function reink(e) { const t = e.textContent.replace(/\s+/g, ' ').trim(); if (e.dataset.t !== t) { e.dataset.t = t; e.classList.toggle('th-long', t.length > 11); } }
+function reink(e) { const t = e.textContent.replace(/\s+/g, ' ').trim(); if (e.dataset.t !== t) { e.dataset.t = t; e.classList.toggle('th-long', t.length > 11); e.classList.toggle('th-xl', t.length > 18); } }
 
 // ================================================================ sentence case: the original shouts, the printed looks do not
 const KEEP = { HP: 1, XP: 1, EVO: 1, DPS: 1, AD: 1, OK: 1, II: 1, III: 1, IV: 1, VI: 1, VII: 1, VIII: 1, IX: 1, XI: 1, XII: 1, JSON: 1, ID: 1, CSV: 1, PC: 1 }, shown = new WeakMap();
@@ -58,6 +58,11 @@ function say(s, title) {
     const o = up || title ? w[0] + w.slice(1).toLowerCase() : w.toLowerCase(); up = false; return o;
   });
 }
+let NAMES = null;                                                  // names (maps, bosses, ships, weapons, rules) keep their capitals inside a sentence
+function names(s, all) {
+  if (!NAMES) { const m = {}, L = G().names ? G().names() : []; L.forEach(n => { m[n.toLowerCase()] = n; }); const k = Object.keys(m).sort((a, b) => b.length - a.length).map(x => x.replace(/[^a-z0-9 ]/g, '\\$&')); NAMES = [k.length ? new RegExp('\\b(?:' + k.join('|') + ')\\b', 'gi') : null, m]; }
+  return NAMES[0] ? s.replace(NAMES[0], (w) => all || w.length > 2 && w === w.toUpperCase() ? NAMES[1][w.toLowerCase()] : w) : s;
+}
 const LOUD = { 'YOU FELL': 'YOU FELL!', PLAY: 'PLAY!' }, SKIP = /^(TEXTAREA|INPUT|SCRIPT|STYLE|OUTPUT)$/;
 function fix(n) {
   const s = n.nodeValue, h = shown.get(n); if (h && h[1] === s) return;
@@ -65,7 +70,7 @@ function fix(n) {
   const p = n.parentElement; if (!p || SKIP.test(p.tagName) || p.closest('.cs,[data-raw]')) return;
   const o = p.closest('.th-own,.th-mv'); if (o && !o.classList.contains('th-mv')) return;
   if (cm() && p.closest('.wordmark')) return;
-  const t = cm() && LOUD[s] || say(s, !!p.closest('.wb-sub')); if (t !== s) { shown.set(n, [s, t]); n.nodeValue = t; }
+  const u = say(s, !!p.closest('.wb-sub')), t = cm() && LOUD[s] || names(u, u !== s); if (t !== s) { shown.set(n, [s, t]); n.nodeValue = t; }
 }
 function texts(e, fn) { const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); let n; const all = []; while ((n = w.nextNode())) all.push(n); all.forEach(fn); }
 const back = (n) => { const h = shown.get(n); if (h) { if (n.nodeValue === h[1]) n.nodeValue = h[0]; shown.delete(n); } };
@@ -86,7 +91,7 @@ const ARROW = '<svg viewBox="0 0 26 26" width="26" height="26" fill="none" strok
 const SIDE = (d) => '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="' + (d < 0 ? 'M15 4L7 12L15 20' : 'M9 4L17 12L9 20') + '"/></svg>';
 // page: a full sheet with a bar on top. pic: [comic drawing, its paper, tarot drawing]; bar: the title stands in the bar; box: the line in the corner of the picture
 const PAGES = {
-  hangar: { bar: 1 }, flightLog: { pic: ['c_flag', '#1FA8FF', 't_stars'] }, metashop: { pic: ['c_engine', '#0C0810', 't_wheel'], box: 'afford' }, stats: { pic: ['c_gun', '#FF2E63', 't_swords'], box: 'chip' },
+  hangar: { bar: 1 }, flightLog: { pic: ['c_flag', '#FFE21F', 't_stars'] }, metashop: { pic: ['c_engine', '#0C0810', 't_wheel'], box: 'afford' }, stats: { pic: ['c_gun', '#FF2E63', 't_swords'], box: 'chip' },
   abilPick: { pic: ['c_gun', '#FF2E63', 't_swords'] }, goals: { pic: ['c_flag', '#FFE21F', 't_stars'], box: 'claims' }, premiumshop: { pic: ['c_chest', '#12D67E', 't_chest'], box: 'chip' },
   buildView: { bar: 1, name: 'Build' }, settings: { bar: 1 }, p4Data: { bar: 1 }, runSetup: { bar: 1 }, mapsSheet: { bar: 1 },
 };
@@ -175,6 +180,7 @@ function bigOf(c, tag, desc) {
 }
 function card(e, c, tag, desc) {
   const b = document.createElement('b'); b.className = 'th-num'; b.textContent = bigOf(c, tag, desc) + (cm() && /^(New|Evolve|Fork|Max)$/.test(bigOf(c, tag, desc)) ? '!' : ''); e.insertBefore(b, e.children[1]);
+  const l = e.querySelector('.lvl'), q = l && !l.children.length ? l.textContent.split(' \u00b7 ') : []; if (q.length === 2) { l.textContent = ''; q.forEach((t, i) => { const s = document.createElement('span'); s.className = 'th-tg'; s.textContent = t + (i ? '' : ' \u00b7'); if (i) l.appendChild(document.createTextNode(' ')); l.appendChild(s); }); }   // "New passive /  Upgrade 1/10": breaks only at the dot
 }
 
 // ================================================================ the HUD
