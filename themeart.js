@@ -91,19 +91,40 @@ function tiled(ctx, tile, size, x0, y0, x1, y1, ox, oy) {   // covers the box wi
   sx += Math.floor((x0 - sx) / size) * size; sy += Math.floor((y0 - sy) / size) * size;
   for (let y = sy; y < y1; y += size) for (let x = sx; x < x1; x += size) ctx.drawImage(tile, x, y, size, size);
 }
-// big tiles: many small ones baked into one, so a field is a handful of blits
-function field(kind, col, w) {
-  const k = kind + col + w; if (TEX[k]) return TEX[k];
-  const D = 2, c = mk(w * D), g = c.getContext('2d'); g.scale(D, D); let s = 7 + kind.length * 31; const q = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
-  if (kind === 'dots') { const a = 13; tiled(g, dotTile(col, a, 3.05), a, 0, 0, w, w, 0, 0); }
-  else if (kind === 'stars') { g.fillStyle = col; for (let i = 0; i < 26; i++) { const r = q() < 0.2 ? 2.5 : 0.8 + q() * 1.2, x = 4 + q() * (w - 8), y = 4 + q() * (w - 8); g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); } }
-  else if (kind === 'gold') { for (let i = 0; i < 17; i++) { const r = q() < 0.3 ? 6 : 2.6 + q() * 2.4, x = 8 + q() * (w - 16), y = 8 + q() * (w - 16); shape(g, STAR4, x, y, r, 0, col, null, 0); } }
-  else if (kind === 'chart') {                        // far constellations
-    g.strokeStyle = col; g.lineWidth = 1; g.fillStyle = col;
-    for (let n = 0; n < 3; n++) { let x = 40 + q() * (w - 220), y = 60 + q() * (w - 220); const P = [[x, y]]; for (let i = 0; i < 4; i++) { x = clamp(x + 26 + q() * 46, 10, w - 10); y = clamp(y + (q() - 0.5) * 96, 10, w - 10); P.push([x, y]); }
-      g.globalAlpha = 0.45; g.beginPath(); P.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](p[0], p[1])); g.stroke(); g.globalAlpha = 0.8; for (const p of P) { g.beginPath(); g.arc(p[0], p[1], 1.9, 0, TAU); g.fill(); } }
-  }
-  return (TEX[k] = c);
+// ---- the far layers. Nothing here covers the whole page but the ground colour: stars, lines and signs are drawn one by one, and the dot screens
+// lie on whole device pixels. (Full-page layers of mostly nothing cost more than the rest of the frame.)
+function rngOf(kind) { let s = 7 + kind.length * 31; return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; }
+function screen(col, px) {                            // 20 x 20 cells of a dot screen, px device pixels wide
+  const k = 'scr' + col + px; if (TEX[k]) return TEX[k];
+  const c = mk(px), g = c.getContext('2d'); g.scale(px / 260, px / 260); tiled(g, dotTile(col, 13, 3.05), 13, 0, 0, 260, 260, 0, 0); return (TEX[k] = c);
+}
+function dots(ctx, col, x0, y0, x1, y1, ox, oy) {     // a dot screen over a box, its corner stone at ox, oy
+  const q = ctx.getTransform().a || 1, px = Math.max(1, Math.round(260 * q)), t = screen(col, px), R = Math.round, mod = (v) => ((v % px) + px) % px, u0 = R(ox * q), v0 = R(oy * q), X1 = R(x1 * q), Y1 = R(y1 * q);
+  for (let y = R(y0 * q); y < Y1;) { const v = mod(y - v0), h = Math.min(px - v, Y1 - y); for (let x = R(x0 * q); x < X1;) { const u = mod(x - u0), w = Math.min(px - u, X1 - x); ctx.drawImage(t, u, v, w, h, x / q, y / q, w / q, h / q); x += w; } y += h; }
+}
+const FAR = {};                                       // the places of the small signs on a sheet that repeats every w units
+function places(kind, w) {
+  const k = kind + w; if (FAR[k]) return FAR[k]; const q = rngOf(kind), L = [];
+  if (kind === 'stars') for (let i = 0; i < 26; i++) { const r = q() < 0.2 ? 2.5 : 0.8 + q() * 1.2, x = 4 + q() * (w - 8), y = 4 + q() * (w - 8); L.push([x, y, r]); }
+  else if (kind === 'gold') for (let i = 0; i < 17; i++) { const r = q() < 0.3 ? 6 : 2.6 + q() * 2.4, x = 8 + q() * (w - 16), y = 8 + q() * (w - 16); L.push([x, y, r]); }
+  else for (let n = 0; n < 3; n++) { let x = 40 + q() * (w - 220), y = 60 + q() * (w - 220); const P = [[x, y]]; for (let i = 0; i < 4; i++) { x = clamp(x + 26 + q() * 46, 10, w - 10); y = clamp(y + (q() - 0.5) * 96, 10, w - 10); P.push([x, y]); } L.push(P); }   // constellations
+  return (FAR[k] = L);
+}
+function sheets(w, ox, oy, W, H, f) { let sx = ox % w, sy = oy % w; if (sx > 0) sx -= w; if (sy > 0) sy -= w; for (let y = sy; y < H; y += w) for (let x = sx; x < W; x += w) f(x, y); }
+function stars(ctx, W, H, w, ox, oy) {
+  const L = places('stars', w); ctx.fillStyle = '#FFFFFF';
+  sheets(w, ox, oy, W, H, (sx, sy) => { for (const p of L) { const x = sx + p[0], y = sy + p[1], r = p[2]; if (x < -r || y < -r || x > W + r || y > H + r) continue; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); } });
+}
+function golds(ctx, col, W, H, w, ox, oy) {
+  const k = 'sign' + col, L = places('gold', w); let c = TEX[k]; if (!c) { c = TEX[k] = mk(40); shape(c.getContext('2d'), STAR4, 20, 20, 18, 0, col, null, 0); }
+  sheets(w, ox, oy, W, H, (sx, sy) => { for (const p of L) { const x = sx + p[0], y = sy + p[1], r = p[2] * 20 / 18; if (x < -r || y < -r || x > W + r || y > H + r) continue; ctx.drawImage(c, x - r, y - r, r * 2, r * 2); } });
+}
+function charts(ctx, col, W, H, ox, oy) {             // far constellations
+  const L = places('chart', 700); ctx.strokeStyle = ctx.fillStyle = col; ctx.lineWidth = 1;
+  sheets(700, ox, oy, W, H, (sx, sy) => { for (const P of L) {
+    if (sx + P[0][0] > W + 4 || sx + P[4][0] < -4) continue;   // left to right by birth
+    ctx.globalAlpha = 0.45; ctx.beginPath(); P.forEach((p, i) => ctx[i ? 'lineTo' : 'moveTo'](sx + p[0], sy + p[1])); ctx.stroke(); ctx.globalAlpha = 0.8; for (const p of P) { ctx.beginPath(); ctx.arc(sx + p[0], sy + p[1], 1.9, 0, TAU); ctx.fill(); } } });
+  ctx.globalAlpha = 1;
 }
 function planet(k, C) {                               // one far world per map cell, tone on tone so it never reads as a hostile
   const key = 'pl' + k + C.join(''); if (TEX[key]) return TEX[key];
@@ -131,12 +152,12 @@ function planets(ctx, W, H, cx, cy, C, key) {
   }
 }
 let speedP = null, speedK = '';
-function speedLines(W, H) {                           // wedges from the upper and lower edges toward the middle; still, like a printed panel
-  const k = W + 'x' + H; if (speedK === k) return speedP; speedK = k; speedP = new Path2D(); let s = 97; const q = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
-  const cx = W / 2, cy = H * 0.5, R = Math.hypot(W, H) * 0.62;
-  for (let i = 0; i < 34; i++) { const up = i & 1, a = (up ? -Math.PI / 2 : Math.PI / 2) + (q() - 0.5) * 2.0, w = 0.004 + q() * 0.010, r0 = H * (0.30 + 0.16 * q()); if (Math.abs(Math.cos(a)) * r0 > W * 0.62) continue;
-    speedP.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); speedP.lineTo(cx + Math.cos(a - w) * R, cy + Math.sin(a - w) * R); speedP.lineTo(cx + Math.cos(a + w) * R, cy + Math.sin(a + w) * R); speedP.closePath(); }
-  return speedP;
+function speedLines(ctx, W, H) {                      // wedges from the upper and lower edges toward the middle; still, like a printed panel
+  const k = W + 'x' + H; if (speedK !== k) {
+    speedK = k; speedP = []; let s = 97; const q = () => { s = (s * 16807) % 2147483647; return s / 2147483647; }, cx = W / 2, cy = H * 0.5, R = Math.hypot(W, H) * 0.62;
+    for (let i = 0; i < 34; i++) { const up = i & 1, a = (up ? -Math.PI / 2 : Math.PI / 2) + (q() - 0.5) * 2.0, w = 0.004 + q() * 0.010, r0 = H * (0.30 + 0.16 * q()); if (Math.abs(Math.cos(a)) * r0 > W * 0.62) continue;
+      speedP.push([cx + Math.cos(a) * r0, cy + Math.sin(a) * r0, cx + Math.cos(a - w) * R, cy + Math.sin(a - w) * R, cx + Math.cos(a + w) * R, cy + Math.sin(a + w) * R]); } }
+  ctx.globalAlpha = 0.34; ctx.fillStyle = '#FFFFFF'; for (const p of speedP) { ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(p[2], p[3]); ctx.lineTo(p[4], p[5]); ctx.closePath(); ctx.fill(); } ctx.globalAlpha = 1;
 }
 const lerpC = (a, b, k) => a.map((c, i) => T.hex(T.mix(T.rgb(c), T.rgb(b[i]), k)));
 function skyOf(s, m, t) {                             // the sector's inks; a new sector blends in over a second
@@ -147,26 +168,22 @@ function skyOf(s, m, t) {                             // the sector's inks; a ne
 function space(ctx, W, H, cx, cy, t, C, key) {
   ctx.fillStyle = C[0]; ctx.fillRect(0, 0, W, H);
   if (comic()) {
+    // two dot screens with a torn edge: the screen is laid down as whole rows, then the ground colour cuts the edge out of it
+    const wave = (y, x, s) => y + 24 * Math.sin((x + cx * 0.10) * 0.0125 + s) + 13 * Math.sin((x + cx * 0.10) * 0.029 + s * 2.3), up = H * 0.33, dn = H * 0.73, S = 16;
+    dots(ctx, C[1], 0, 0, W, up + 38, -cx * 0.10, -cy * 0.10); dots(ctx, C[2], 0, dn - 38, W, H, -cx * 0.10, -cy * 0.10); ctx.fillStyle = C[0];
+    for (const b of [[up, 0.6, up + 39], [dn, 3.1, dn - 39]]) for (let x = 0; x < W; x += S) { const r = x + S + 0.6; ctx.beginPath(); ctx.moveTo(x, wave(b[0], x, b[1])); ctx.lineTo(r, wave(b[0], r, b[1])); ctx.lineTo(r, b[2]); ctx.lineTo(x, b[2]); ctx.closePath(); ctx.fill(); }
     planets(ctx, W, H, cx, cy, C, key);
-    const wave = (y, x, s) => y + 24 * Math.sin((x + cx * 0.10) * 0.0125 + s) + 13 * Math.sin((x + cx * 0.10) * 0.029 + s * 2.3), size = 260;
-    ctx.save(); ctx.beginPath(); ctx.moveTo(0, 0); for (let x = 0; x <= W + 16; x += 16) ctx.lineTo(x, wave(H * 0.33, x, 0.6)); ctx.lineTo(W, 0); ctx.closePath(); ctx.clip();
-    tiled(ctx, field('dots', C[1], size), size, 0, 0, W, H * 0.33 + 40, -cx * 0.10, -cy * 0.10); ctx.restore();
-    ctx.save(); ctx.beginPath(); ctx.moveTo(0, H); for (let x = 0; x <= W + 16; x += 16) ctx.lineTo(x, wave(H * 0.73, x, 3.1)); ctx.lineTo(W, H); ctx.closePath(); ctx.clip();
-    tiled(ctx, field('dots', C[2], size), size, 0, H * 0.73 - 40, W, H, -cx * 0.10, -cy * 0.10); ctx.restore();
-    tiled(ctx, field('stars', '#FFFFFF', 420), 420, 0, 0, W, H, -cx * 0.34, -cy * 0.34);
-    tiled(ctx, field('stars', '#FFFFFF', 560), 560, 0, 0, W, H, -cx * 0.62 + 90, -cy * 0.62 + 40);
-    ctx.globalAlpha = 0.34; ctx.fillStyle = '#FFFFFF'; ctx.fill(speedLines(W, H)); ctx.globalAlpha = 1;
+    stars(ctx, W, H, 420, -cx * 0.34, -cy * 0.34); stars(ctx, W, H, 560, -cx * 0.62 + 90, -cy * 0.62 + 40);
+    speedLines(ctx, W, H);
   } else {
-    planets(ctx, W, H, cx, cy, C, key);
-    tiled(ctx, field('chart', C[1], 700), 700, 0, 0, W, H, -cx * 0.16, -cy * 0.16);
-    const mx = W / 2, my = H / 2, R = Math.min(W, H, 520) * 0.44, a = t * 0.012 + (cx + cy) * 0.0005;
-    ctx.strokeStyle = C[1]; ctx.lineWidth = 1.2; ctx.globalAlpha = 0.85; ctx.beginPath();
-    for (const r of [R, R * 1.13, R * 1.72]) { ctx.moveTo(mx + r, my); ctx.arc(mx, my, r, 0, TAU); }
-    for (let i = 0; i < 4; i++) { const g = i * Math.PI / 4, r = i % 2 ? Math.max(W, H) : R * 1.72, r0 = R * 0.0; ctx.moveTo(mx + Math.cos(g) * r, my + Math.sin(g) * r); ctx.lineTo(mx - Math.cos(g) * r, my - Math.sin(g) * r); }
-    for (let i = 0; i < 48; i++) { const g = a + i * TAU / 48, l = i % 4 ? 0.055 : 0.13; ctx.moveTo(mx + Math.cos(g) * R * 1.13, my + Math.sin(g) * R * 1.13); ctx.lineTo(mx + Math.cos(g) * R * (1.13 - l), my + Math.sin(g) * R * (1.13 - l)); }
-    ctx.stroke(); ctx.globalAlpha = 1;
-    tiled(ctx, field('gold', C[2], 380), 380, 0, 0, W, H, -cx * 0.36, -cy * 0.36);
-    tiled(ctx, field('gold', C[2], 610), 610, 0, 0, W, H, -cx * 0.64 + 70, -cy * 0.64 + 30);
+    planets(ctx, W, H, cx, cy, C, key); charts(ctx, C[1], W, H, -cx * 0.16, -cy * 0.16);
+    const mx = W / 2, my = H / 2, R = Math.min(W, H, 520) * 0.44, a = t * 0.012 + (cx + cy) * 0.0005, line = (x0, y0, x1, y1) => { ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); };
+    ctx.strokeStyle = C[1]; ctx.lineWidth = 1.2; ctx.globalAlpha = 0.85;
+    for (const r of [R, R * 1.13, R * 1.72]) { ctx.beginPath(); ctx.arc(mx, my, r, 0, TAU); ctx.stroke(); }
+    for (let i = 0; i < 4; i++) { const g = i * Math.PI / 4, r = i % 2 ? Math.max(W, H) : R * 1.72; line(mx + Math.cos(g) * r, my + Math.sin(g) * r, mx - Math.cos(g) * r, my - Math.sin(g) * r); }
+    for (let i = 0; i < 48; i++) { const g = a + i * TAU / 48, l = i % 4 ? 0.055 : 0.13, c = Math.cos(g) * R, s = Math.sin(g) * R; line(mx + c * 1.13, my + s * 1.13, mx + c * (1.13 - l), my + s * (1.13 - l)); }
+    ctx.globalAlpha = 1;
+    golds(ctx, C[2], W, H, 380, -cx * 0.36, -cy * 0.36); golds(ctx, C[2], W, H, 610, -cx * 0.64 + 70, -cy * 0.64 + 30);
   }
 }
 const SP = {
@@ -302,7 +319,7 @@ const FXT = {
   }),
   drawVignette: raw((ctx, W, H, hp, t) => {           // low hull: a red printed edge that beats faster as it empties
     if (!(hp < 0.35)) return; const k = clamp((0.35 - hp) / 0.35, 0, 1), b = 0.5 + 0.5 * Math.sin(t * (4 + 5 * k)), a = 0.35 + 0.5 * k * b; ctx.save();
-    if (comic()) { const d = 22 + 26 * k; ctx.globalAlpha = a; const tile = field('dots', '#FF2E63', 260), side = (x, y, w, h) => { ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip(); tiled(ctx, tile, 260, x, y, x + w, y + h, 0, 0); ctx.restore(); }; side(0, 0, W, d); side(0, H - d, W, d); side(0, d, d, H - 2 * d); side(W - d, d, d, H - 2 * d); ctx.strokeStyle = '#FF2E63'; ctx.lineWidth = 8 + 6 * k; ctx.strokeRect(0, 0, W, H); }
+    if (comic()) { const d = 22 + 26 * k; ctx.globalAlpha = a; const side = (x, y, w, h) => dots(ctx, '#FF2E63', x, y, x + w, y + h, 0, 0); side(0, 0, W, d); side(0, H - d, W, d); side(0, d, d, H - 2 * d); side(W - d, d, d, H - 2 * d); ctx.strokeStyle = '#FF2E63'; ctx.lineWidth = 8 + 6 * k; ctx.strokeRect(0, 0, W, H); }
     else { ctx.globalAlpha = a; ctx.strokeStyle = '#D8371F'; ctx.lineWidth = 7; ctx.strokeRect(5, 5, W - 10, H - 10); ctx.lineWidth = 1.6; ctx.strokeRect(13, 13, W - 26, H - 26); } ctx.restore();
   }),
 };

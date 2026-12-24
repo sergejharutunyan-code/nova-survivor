@@ -3144,10 +3144,10 @@ function drawAffixUnder(e, ex, ey, p, rt) {
   switch (e.affix) {
     case 'swift': {                                       // short speed streaks trailing away from the chase
       const a = Math.atan2(e.y - p.y, e.x - p.x), c = Math.cos(a), s = Math.sin(a), nx = -s, ny = c;
-      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = e.color; ctx.lineCap = 'round'; ctx.lineWidth = 2;
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = e.color; ctx.lineCap = 'round'; ctx.lineWidth = TH.id ? 3 : 2;
       for (let i = -1; i <= 1; i++) {
         const off = i * e.r * 0.5, L = e.r * (i ? 0.9 : 1.4), st = e.r * 0.95 + ((rt * 90 + i * 17) % 10);
-        ctx.globalAlpha = i ? 0.35 : 0.55;
+        ctx.globalAlpha = (i ? 0.35 : 0.55) * (TH.id ? 1.8 : 1);   // flat print: no light to add up
         ctx.beginPath(); ctx.moveTo(ex + c*st + nx*off, ey + s*st + ny*off); ctx.lineTo(ex + c*(st+L) + nx*off, ey + s*(st+L) + ny*off); ctx.stroke();
       }
       ctx.restore(); break;
