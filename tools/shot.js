@@ -186,7 +186,8 @@ async function phase5VShots(browser, errors) {
   // time passes without a level-up or a cache screen: both hide the HUD
   const run = (n) => page.evaluate((k) => { const G = NOVA.G; for (let i = 0; i < k; i++) { G.player.xp = 0; G.pendingLevels = 0; G.gems = []; G.caches = []; G.state = 'play'; NOVA.step(1 / 60, 1); }
     document.querySelectorAll('#levelup, #cache').forEach(e => e.classList.add('hidden')); document.getElementById('hud').classList.remove('hidden'); G.state = 'play'; }, n);
-  const look = () => page.evaluate(() => { const G = NOVA.G, r = (id) => { const b = document.getElementById(id).getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom].map(Math.round); };
+  const look = () => page.evaluate(() => { document.querySelectorAll('#levelup, #cache').forEach(e => e.classList.add('hidden')); document.getElementById('hud').classList.remove('hidden');   // one may have come up since run()
+    const G = NOVA.G, r = (id) => { const b = document.getElementById(id).getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom].map(Math.round); }; G.state = 'play';
     return { zoom: G.zoom, ring: NOVA.firingRange(G.player) * G.zoom, half: Math.min(innerWidth, innerHeight) / 2, on: document.getElementById('viewBtn').classList.contains('on'), v: r('viewBtn'), s: r('speedBtn'), p: r('pauseBtn'), W: innerWidth, H: innerHeight }; });
   await run(500); await page.waitForTimeout(120); const a = await look(); await page.screenshot({ path: path.join(outDir, `${mode}-p5v-1-normal.png`) }); await layoutCheck(page, fail, 'p5v normal'); await gemCheck(page, fail, 'p5v normal');
   if (mode === 'desktop') await page.click('#viewBtn'); else await page.tap('#viewBtn');

@@ -379,13 +379,13 @@ async function tour(browser) {
     const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 5000 }).catch(() => null), press(page, '#p4xFile')]); if (!dl) f('Save as file: no download');
     await press(page, '#p4xPaste'); await page.fill('#p4xCode', 'hello'); await press(page, '#p4xCheck');
     await closeOverlays(page); await drain('the code'); const err = await importCode(P, code); if (err) { f(err); return; }
+    if (args.look && await page.evaluate(() => NOVA.theme.get()) !== args.look) f('the look was lost on the way');   // here: importCode() repeats a reload that started without the storage
     await drain('the import'); await dataSheet(page); await press(page, '#p4xUndo'); await wait(100);
     if (await reloadBy(P, '#p4xUndoGo') && !await page.evaluate(() => NOVA.p4.anEvents().some(e => e.name === 'xfer' && e.props.op === 'undo' && e.props.result === 'ok'))) f('Undo: no undo after the reload');
   });
   const all = await page.evaluate(() => [...document.querySelectorAll('.screen')].map(e => e.id)), miss = all.filter(x => x !== 'p4Consent' && !P.screens.has(x));
   if (miss.length) f('never shown: ' + miss.join(', ') + ' (a new screen needs its step in this tour)');
   if (P.screens.has('p4Consent')) f('the consent prompt was shown without a provider');
-  if (args.look && await page.evaluate(() => NOVA.theme.get()) !== args.look) f('the look was lost on the way');
   const own = single ? 1 : 21;                     // index.html, style.css, themes.css, 11 scripts, 6 fonts (4 of them of the looks), the splash image: the log is not blind
   if (P.files.size < own) f('the request log saw only ' + P.files.size + ' of the game\'s own files (want ' + own + ')');
   const sinkId = await page.evaluate(() => window.P4AnSink && window.P4AnSink.id); if (sinkId !== null) f('the sink is "' + sinkId + '", not the no-op');

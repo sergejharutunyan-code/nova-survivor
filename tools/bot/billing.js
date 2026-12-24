@@ -491,7 +491,7 @@ function grepAds() {
   const adFn = (src.match(/function p4AdShow[\s\S]*?\n}\n/) || [''])[0] + (src.match(/function p4Revive[\s\S]*?\n}\n/) || [''])[0];
   if (/coins|runCoins|COIN/.test(adFn)) f('the ad code touches coins');
   for (const fl of files) {
-    const s = fs.readFileSync(path.join(root, fl), 'utf8');
+    const s = fs.readFileSync(path.join(root, fl), 'utf8').replace(/(xmlns\s*=\s*["'])http:\/\/www\.w3\.org\/2000\/svg/g, '$1svg');   // the name of a drawing's format, no address
     for (const re of [/\bfetch\s*\(/, /XMLHttpRequest/, /sendBeacon/, /https?:\/\//]) if (re.test(s)) f(fl + ' matches ' + re);
   }
   return fails;

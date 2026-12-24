@@ -32,6 +32,12 @@ async function press(p, sel, mouse) {                 // a real tap on the label
   const r = await p.evaluate((q) => { const e = document.querySelector(q), l = e && (e.querySelector('.t-label,.sb-label,.b-label') || e), b = l && l.getBoundingClientRect(); return b && b.width ? [(Math.max(0, b.left) + Math.min(innerWidth, b.right)) / 2, (b.top + b.bottom) / 2] : null; }, sel);
   if (!r) { fail(sel + ' is not there'); return; } if (mouse) { await p.mouse.move(r[0], r[1]); await p.waitForTimeout(60); await p.mouse.click(r[0], r[1]); } else await p.touchscreen.tap(r[0], r[1]);
 }
+// another screen size: goes on when the page's own listeners have seen it and two frames are drawn (a fixed wait is too short on a busy machine)
+async function size(p, s) {
+  await p.evaluate(() => { if (window.__at) return; const now = () => { window.__at = innerWidth + 'x' + innerHeight; }; now(); addEventListener('resize', now); });
+  await p.setViewportSize({ width: s[0], height: s[1] }); await p.waitForFunction((q) => window.__at === q, s.join('x'), { timeout: 9000 }).catch(() => fail('harness: the page never became ' + s.join('x')));
+  await p.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+}
 const T = {};
 
 T.save = async () => {                                // [stored, shown, stored after a load]: a look of a later version stays in the save and shows as the original
@@ -110,7 +116,7 @@ T.taps = async () => {
 T.sizes = async () => {
   const S = [[320, 480], [320, 568], [340, 700], [360, 640], [360, 800], [375, 667], [384, 854], [390, 844], [412, 915], [430, 880], [480, 1000], [568, 320], [600, 960], [640, 360], [667, 375], [740, 360], [768, 1024], [820, 1180], [844, 390], [915, 412], [1024, 768], [1180, 820], [1280, 720], [1280, 800], [1920, 1080], [2560, 1080]];
   await Promise.all(SKINS.map(async (th) => { for (const o of [{}, { exp: {}, rung: {}, lifeStats: { runs: 1 }, fs: { boss: 1, death: 1, hint: 1, dot: 0 } }]) { const p = await open(mk(Object.assign({ theme: th }, o)));
-    for (const s of S) { await p.setViewportSize({ width: s[0], height: s[1] }); await p.waitForTimeout(80);
+    for (const s of S) { await size(p, s); await p.waitForTimeout(40);
       const r = await p.evaluate(() => { const m = document.getElementById('menu'), o = [], tiny = innerHeight < 500 && innerWidth < 400;   // 320 x 480 may scroll
         const P = document.getElementById('playBtn').getBoundingClientRect(); if (!tiny && (P.bottom > innerHeight + 1 || P.top < 0)) o.push('Play is cut'); if (P.width < 60 || P.height < 60) o.push('Play is small');
         m.scrollTop = 50; m.scrollLeft = 50; m.dispatchEvent(new Event('scroll')); if (m.scrollLeft || (m.scrollTop && !tiny)) o.push('the menu slides'); m.scrollTop = m.scrollLeft = 0;
@@ -121,7 +127,7 @@ T.sizes = async () => {
 T.bars = async () => {
   const S = [[320, 568], [360, 640], [390, 844], [640, 360], [844, 390], [820, 1180], [1280, 800]];
   await Promise.all(SKINS.map(async (th) => { const p = await open(mk({ theme: th, unlockedWeapons: ['tempest'] }));
-    for (const s of S) { await p.setViewportSize({ width: s[0], height: s[1] }); await p.waitForTimeout(100);
+    for (const s of S) { await size(p, s); await p.waitForTimeout(60);
       const r = await p.evaluate(async () => { const o = [], $ = (i) => document.getElementById(i), nap = () => new Promise(q => setTimeout(q, 40)), hide = () => document.querySelectorAll('#app .screen').forEach(e => { if (e.id !== 'menu') e.classList.add('hidden'); }); NOVA.save.p35.hp = { w: 1, p: 1, a: 1 };
         const go = { hangar: ['hangarBtn'], goals: ['goalsBtn'], stats: ['statsBtn'], metashop: ['metaBtn'], premiumshop: ['premiumBtn'], settings: ['settingsBtn'], abilPick: ['statsBtn', '#abilSlots [data-abt]'], runSetup: ['rungSetupBtn'], mapsSheet: ['mapOpen'], flightLog: ['hangarBtn', '#p4LogBtn'] };
         for (const k in go) { hide(); $(go[k][0]).click(); const x = go[k][1] && document.querySelector(go[k][1]); if (x) x.click(); await nap(); const e = $(k); if (!e || e.classList.contains('hidden')) { o.push(k + ' did not open'); continue; }
