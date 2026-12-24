@@ -2928,6 +2928,7 @@ function updateHUD() {
   $('killText').textContent = G.kills;
   const wc = $('waveChip'); if (wc) wc.textContent = G.wave;
   expHudTick();                                  // expedition progress + controls hint (1.1/1.5)
+  if (TH.id && TH.hud) TH.hud(p, G);             // a printed look words the HUD itself
 }
 
 // ------------------------------------------------------------------ rendering
@@ -3550,6 +3551,7 @@ function renderCards() {
     el.className = 'card' + (G.luMode === 'banish' && p2Banishable(c) ? ' pick-banish' : '') + (G.luMode === 'lock' && p2Lockable(c) ? ' pick-lock' : '') + (lockedNext ? ' is-locked' : '');
     if (kind) el.dataset.kind = kind;
     el.innerHTML = `<div class="ic">${ico(icon,38)}</div><span class="lvl">${tag}</span><h3>${title}</h3><p>${desc}${chips ? '<span class="chips">' + chips + '</span>' : ''}</p>`;
+    if (TH.id && TH.card) TH.card(el, c, tag, desc);   // a printed look: the big number of the card
     el.onclick = () => p2CardTap(i);
     wrap.appendChild(el);
   });
@@ -4674,8 +4676,13 @@ function openSettings() { renderSettings(); show('settings'); }
 // ---- the look (release 3.2, docs/themes.md): the original, Comic or Tarot. Free, in Settings, also from the pause menu; it changes at once and a run goes on.
 function themeNorm() { if (typeof save.theme !== 'string' || !/^[a-z]{0,12}$/.test(save.theme)) save.theme = ''; }   // a look of a later version stays in the save and shows as the original
 themeNorm();
+TH.game = {                                      // what themeui.js may ask the game
+  ship: (k) => p3bShipSprite(k || save.ship), sel: () => save.ship, shipName: () => (SHIPS[save.ship] || SHIPS.vanguard).name, calm: () => !!SET.reducedFx || prefersReducedMotion(),
+  power: () => { const s = baseStats(); p3KeenStats(s, p3Rule(save.ship)); return powerRating(s); }, keys: () => save.crateKeys | 0, claims: () => claimableCount(),
+  afford: () => META_DEFS.filter(d => save.coins >= metaCost(d)).length, state: () => G.state,
+};
 function applyTheme() {                                // sprites, space, effects and screens follow TH.id
-  Sprites.reset(); if (TH.canvasLook) TH.canvasLook(ctx); if (TH.dress) TH.dress(); heroState.dirty = true;
+  Sprites.reset(); if (TH.canvasLook) TH.canvasLook(ctx); if (TH.undress) TH.undress(); hydrateIcons(); if (TH.dress) TH.dress(); heroState.dirty = true;
   if (typeof Space !== 'undefined' && Space.setMap) Space.setMap(mapSky(G.state === 'menu' ? mapSel() : MP()));
   p4CosApply(); refreshWallet(); updateBadges(); renderMapSelect(); renderRungSelect(); renderSettings();
 }
@@ -5057,7 +5064,7 @@ function p2UpdateLuUi() {
     if (tt) tt.textContent = 'FORK';
     if (sub) sub.textContent = (w ? w.name : 'Your weapon') + ' reached Lv 4. Choose how it fights.';
   } else {
-    if (tt) tt.textContent = 'LEVEL UP!';
+    if (tt) tt.textContent = TH.id && G.player ? 'Level ' + (G.player.level - Math.max(0, G.pendingLevels - 1)) + (TH.id === 'comic' ? '!' : '') : 'LEVEL UP!';
     if (sub) sub.textContent = G.pendingLevels > 1 ? 'Choose your power · ' + G.pendingLevels + ' upgrades queued' : 'Choose your power';
     if (sub && typeof p35bSlotLine === 'function') sub.innerHTML = p35bSlotLine(G.pendingLevels);   // Phase 3.5 · B5: the run's slots
   }
@@ -9988,6 +9995,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && G.s
 
 // boot
 hydrateIcons();
+if (TH.dress) TH.dress();                        // release 3.2: a printed look adds its own pieces to the screens
 ensureDaily();
 expBankPending();                                // 1.1 + Phase 3: a clear whose Collect never came (app killed on the victory screen)
 refreshWallet();

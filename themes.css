@@ -1,17 +1,605 @@
-/* NOVA SURVIVOR - themes.css: the Comic and Tarot looks (release 3.2, docs/themes.md). Loaded after style.css; every rule but the
-   fonts and the theme tiles in Settings starts at <html data-theme="...">, so the original look is untouched. */
-@font-face { font-family: 'Protest Strike'; font-weight: 400; font-display: swap; src: url(assets/fonts/protest-strike-400-latin.woff2) format('woff2'); }
-@font-face { font-family: 'Comic Neue'; font-weight: 700; font-display: swap; src: url(assets/fonts/comic-neue-700-latin.woff2) format('woff2'); }
-@font-face { font-family: 'Grenze'; font-weight: 500; font-display: swap; src: url(assets/fonts/grenze-500-latin.woff2) format('woff2'); }
-@font-face { font-family: 'Grenze'; font-weight: 600; font-display: swap; src: url(assets/fonts/grenze-600-latin.woff2) format('woff2'); }
-@font-face { font-family: 'Grenze Gotisch'; font-weight: 600; font-display: swap; src: url(assets/fonts/grenze-gotisch-600-latin.woff2) format('woff2'); }
-@font-face { font-family: 'Grenze Gotisch'; font-weight: 700; font-display: swap; src: url(assets/fonts/grenze-gotisch-700-latin.woff2) format('woff2'); }
+/* NOVA SURVIVOR - themes.css: the Comic and Tarot looks (release 3.2, docs/themes.md). Loaded after style.css. <html> has the class
+   .th in a printed look, and .comic or .tarot; without them only the fonts and the theme tiles in Settings below apply, so the original
+   look is untouched. style.css keeps the layout; here its paint is taken off (the reset) and every part is painted again.
+   Order: fonts, tiles, reset, tokens, both looks, Comic, Tarot, the menus, transitions. Pieces called .th-* are made by themeui.js. */
+@font-face { font-family: 'Protest Strike'; font-weight: 100 900; font-display: swap; src: url(assets/fonts/protest-strike-400-latin.woff2) format('woff2'); }
+@font-face { font-family: 'Comic Neue'; font-weight: 100 900; font-display: swap; src: url(assets/fonts/comic-neue-700-latin.woff2) format('woff2'); }
+@font-face { font-family: 'Grenze'; font-weight: 100 549; font-display: swap; src: url(assets/fonts/grenze-500-latin.woff2) format('woff2'); }
+@font-face { font-family: 'Grenze'; font-weight: 550 900; font-display: swap; src: url(assets/fonts/grenze-600-latin.woff2) format('woff2'); }
+@font-face { font-family: 'Grenze Gotisch'; font-weight: 100 649; font-display: swap; src: url(assets/fonts/grenze-gotisch-600-latin.woff2) format('woff2'); }
+@font-face { font-family: 'Grenze Gotisch'; font-weight: 650 900; font-display: swap; src: url(assets/fonts/grenze-gotisch-700-latin.woff2) format('woff2'); }
 
 /* ---- the theme tiles in Settings (the original look's version) */
-.set-theme { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 4px 0 12px; }
+.set-theme { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; margin: 4px 0 12px; }
 .thm { display: flex; flex-direction: column; align-items: stretch; gap: 7px; padding: 8px; border-radius: 12px; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.03); color: inherit; font: inherit; text-align: left; cursor: pointer; min-width: 0; }
-.thm.on { border-color: var(--accent, #5fe3ff); background: rgba(95,227,255,.10); }
+.thm.on { border-color: var(--ice); background: rgba(95,227,255,.10); }
 .thm-pic { display: block; border-radius: 6px; overflow: hidden; line-height: 0; }
 .thm-pic svg { display: block; width: 100%; height: auto; }
-.thm-txt b { display: block; font-size: 14px; }
-.thm-txt small { display: block; margin-top: 2px; font-size: 11px; line-height: 1.25; opacity: .72; }
+.thm-txt b { display: block; font-size: 14px; font-weight: 600; }
+.thm-txt small { display: block; margin-top: 2px; font-size: 11px; line-height: 1.25; color: var(--dim); }
+
+/* ================================================================ the reset: layout stays, paint goes */
+html.th #app *, html.th #app *::before, html.th #app *::after { color: inherit; background: none; border-color: transparent; border-radius: 0; box-shadow: none; text-shadow: none; letter-spacing: normal; text-transform: none; font-stretch: normal; filter: none; -webkit-backdrop-filter: none; backdrop-filter: none; -webkit-background-clip: border-box; background-clip: border-box; -webkit-text-fill-color: currentcolor; }
+
+/* ================================================================ tokens (the inline colours of the game's texts use the original names) */
+html.th { color-scheme: light; }
+html.comic {
+  --ink: #0C0810; --paper: #FFFFFF; --hot: #FF2E63; --sun: #FFE21F; --sky: #1FA8FF; --go: #12D67E; --mute: #4A4452; --off: #D9D5DE; --even: #FFF6B8;
+  --fd: 'Protest Strike', Impact, sans-serif; --ft: 'Comic Neue', 'Comic Sans MS', sans-serif; --font-display: var(--fd); --font-text: var(--ft);
+  --txt: #0C0810; --dim: #4A4452; --faint: #5F5968; --hair: #0C0810; --hair2: #0C0810; --amber: #A03E00; --amber2: #A03E00; --ice: #0B5CB0; --coin: #0C0810; --gem: #0B5CB0; --danger: #C40538; --ok: #07703A; --violet: #6A1FB8;
+  --r-common: #4A4452; --r-rare: #0B5CB0; --r-epic: #6A1FB8; --r-legend: #A03E00; --r-mythic: #C40538;
+}
+html.tarot {
+  --ink: #1C2636; --bg: #0C3B3F; --card: #F7D9D5; --paper: #FFF3DC; --hot: #D8371F; --deep: #A8220F; --sun: #E2B03A; --sky: #6FAFC4; --go: #5FAE86; --mute: #4A4F60; --off: #E3C6C3;
+  --fd: 'Grenze Gotisch', Georgia, serif; --ft: 'Grenze', Georgia, serif; --font-display: var(--fd); --font-text: var(--ft);
+  --txt: #1C2636; --dim: #4A4F60; --faint: #5B5F6E; --hair: #1C2636; --hair2: #1C2636; --amber: #8F4300; --amber2: #8F4300; --ice: #22566E; --coin: #1C2636; --gem: #22566E; --danger: #A8220F; --ok: #22603F; --violet: #573A78;
+  --r-common: #4A4F60; --r-rare: #22566E; --r-epic: #573A78; --r-legend: #8F4300; --r-mythic: #A8220F;
+}
+
+/* ================================================================ both looks */
+.th #app { color: var(--ink); font-family: var(--ft); }
+.th #app h2, .th #app h3, .th #app h4, .th #app .btn, .th #app .tab, .th #app .badge, .th #app .chip b { font-family: var(--fd); }
+/* icons: the pale fill of the line icons becomes a printed colour */
+.th #app .sic { stroke-width: 2.2; }
+.th #app .sic [opacity] { opacity: 1; }
+.th #app .sic [fill="currentColor"][opacity] { fill: var(--icf, var(--sun)); }
+.th #app .ic-skull, .th #app .ic-boss, .th #app .ic-shield, .th #app .ic-ad, .th #app .ic-book, .th #app .ic-lock, .th #app .ic-cratekey, .th #app .ic-medal { --icf: var(--paper); }
+.th #app .ic-heart, .th #app .ic-heartplus, .th #app .ic-fire, .th #app .ic-flag, .th #app .ic-rocket, .th #app .ic-target, .th #app .ic-quests, .th #app .ic-ban { --icf: var(--hot); }
+.th #app .ic-snow, .th #app .ic-clock, .th #app .ic-hourglass, .th #app .ic-orbit, .th #app .ic-beam, .th #app .ic-gun, .th #app .ic-stats, .th #app .ic-gear, .th #app .ic-map { --icf: var(--sky); }
+.th #app .ic-magnet, .th #app .ic-graph, .th #app .ic-nut, .th #app .ic-boot, .th #app .ic-range, .th #app .ic-swirl, .th #app .ic-shard { --icf: var(--go); }
+
+/* lettering with an ink edge (themeui.js, ink()) */
+.th #app .th-ink { position: relative; isolation: isolate; }
+.th #app .th-ink > .i, .th #app .th-ink > .sic { display: none; }
+.comic #app .th-ink::before { content: attr(data-t); position: absolute; left: 0; top: 0; right: 0; z-index: -1; color: var(--ink); -webkit-text-stroke: var(--sk, 11px) var(--ink); pointer-events: none; }
+
+/* sheets: a full page with a bar on top */
+.th #app .th-page { justify-content: flex-start; align-items: center; gap: 8px; text-align: left; padding: var(--sat) calc(var(--sar) + 10px) calc(var(--sab) + 18px) calc(var(--sal) + 10px); scroll-padding: 74px 0 18px; }
+.th #app .th-page > .btn.close, .th #app .bv-sheet > .btn.close, .th #app .th-page .modal-card > .btn[data-close], .th #app .rs-x { display: none; }
+.th #app .th-page .modal-card { width: var(--content); max-width: none; max-height: none; overflow: visible; padding: 0; gap: 10px; align-items: stretch; text-align: left; }
+.th #app .th-page .modal-card > .eyebrow, .th #app .th-page .bv-eyebrow, .th #app .th-page .rs-head, .th #app .shop-section::after { display: none; }
+.th #app .th-bar { position: sticky; top: var(--sat); z-index: 8; flex: none; display: flex; align-items: center; gap: 10px; width: var(--content); min-height: 64px; padding: 8px 0; }
+.th #app .modal-card > .th-bar, .th #app .bv-sheet > .th-bar { width: 100%; }
+.th #app .th-back { flex: none; width: 48px; height: 48px; display: grid; place-items: center; border: 0; padding: 0; cursor: pointer; }
+.th #app .th-name { flex: 1; min-width: 0; font-family: var(--fd); }
+.th #app .th-name h2, .th #app .th-name { display: block; margin: 0; text-align: left; line-height: 1; }
+.th #app .th-name h2 .i, .th #app .th-name h2 > .sic { display: none; }
+.th #app .th-bar .wallet { margin-left: auto; gap: 14px; }
+.th #app .th-bar > .chip { margin-left: auto; }
+.th #app .th-bar .chip, .th #app .menu-top .chip { padding: 0; gap: 5px; font-size: 18px; }
+.th #app .th-hero { position: relative; flex: none; display: block; width: var(--content); height: 168px; padding: 0; overflow: hidden; }
+.th #app .th-hero h2 { position: absolute; z-index: 2; }
+.th #app .th-hero .th-pic { position: absolute; z-index: 1; }
+.th #app .th-pic svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.th #app .th-box { position: absolute; z-index: 3; display: inline-flex; align-items: center; gap: 6px; line-height: 1.1; white-space: nowrap; }
+.th #app .th-box > .i { display: none; }
+
+/* popups: a dim and a box */
+.th #app .th-pop { padding: calc(var(--sat) + 16px) calc(var(--sar) + 16px) calc(var(--sab) + 16px) calc(var(--sal) + 16px); }
+.th #app .eyebrow::before, .th #app .eyebrow::after { display: none; }
+.th #app .eyebrow { font-size: 14px; white-space: normal; }
+
+/* the ships: a page per ship */
+.th #app .th-ships { position: relative; width: var(--content); flex: none; }
+.th #app .th-ships .shop-list { flex-direction: row; gap: 0; width: 100%; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; align-items: flex-start; }
+.th #app .th-ships .shop-list::-webkit-scrollbar { display: none; }
+.th #app #hangar > .th-ships { order: 1; } .th #app #hangar > .pane-sub { order: 2; } .th #app #hangar > .fl-panel { order: 3; }
+.th #app .th-side { position: absolute; z-index: 4; width: 48px; height: 56px; display: grid; place-items: center; border: 0; padding: 0; cursor: pointer; }
+.th #app .th-ships.first .th-prev, .th #app .th-ships.last .th-next { visibility: hidden; }
+
+/* ================================================================ COMIC: ink, flat colour, boxes */
+html.comic, .comic body { background: #0C0810; }
+.comic #app button { cursor: pointer; }
+.comic #app button:focus-visible, .comic #app input:focus-visible { outline: 4px solid var(--sky); outline-offset: 2px; }
+.comic #app .sic { stroke-width: 2.4; }
+.comic #app h2, .comic #app h3, .comic #app h4 { font-weight: 400; line-height: 1; }
+.comic #app .eyebrow { font-size: 15px; }
+
+/* boxes */
+.comic #app .th-page { background: #fff; box-shadow: 0 0 0 100vmax #FFE21F; }
+.comic #app .th-pop { background: rgba(12,8,16,.72); }
+.comic #app .th-pop .modal-card, .comic #app .ad-box { border: 5px solid var(--ink); background: #fff; padding: 22px 18px 20px; box-shadow: 8px 8px 0 var(--ink); }
+.comic #app .th-pop h2 { font-size: 44px; }
+.comic #app .th-bar { background: #fff; box-shadow: 0 -60px 0 0 #fff; }
+.comic #app .th-back { background: var(--sun); border: 4px solid var(--ink); }
+.comic #app .th-back:active { background: var(--hot); }
+.comic #app .th-name h2, .comic #app .th-name { font-size: 34px; }
+.comic #app .chip b { font-weight: 400; }
+.comic #app .th-bar .chip .sic, .comic #app .menu-top .chip .sic { width: 22px; height: 22px; }
+.comic #app .th-name h2.th-long, .comic #app .th-name .th-long { font-size: 26px; }
+.comic #app .th-hero { border: 5px solid var(--ink); background: var(--hb, var(--sun)); }
+.comic #app .th-hero h2 { left: 12px; top: 18px; font-size: 48px; transform: rotate(-4deg); transform-origin: 0 100%; color: #fff; white-space: nowrap; }
+.comic #app .th-hero h2.th-long { font-size: 34px; top: 26px; }
+.comic #app .th-hero .th-pic { right: -4px; top: -10px; width: 150px; height: 180px; }
+.comic #app .th-hero .th-pic svg { overflow: hidden; }
+.comic #app .th-box { left: 10px; bottom: 10px; padding: 6px 10px; border: 4px solid var(--ink); background: #fff; font-size: 17px; }
+.comic #app .th-box b { font-family: var(--ft); }
+.th #app .th-box.key b::after { content: ' crate keys'; }
+.th #app #hangar .shop-head { display: none; }
+
+/* lettering */
+.comic #app .shop-section { margin-top: 14px; font-size: 21px; font-family: var(--fd); line-height: 1.1; flex-wrap: wrap; }
+.comic #app .shop-section .i { display: none; }
+.comic #app .pane-sub, .comic #app .toggle-note, .comic #app .empty-hint { font-size: 14.5px; line-height: 1.25; text-align: left; justify-content: flex-start; padding-left: 2px; padding-right: 2px; }
+
+/* buttons */
+.comic #app .btn, .comic #app .shop-item button, .comic #app .goal-item button { min-height: 46px; padding: 4px 13px; border: 4px solid var(--ink); background: var(--sun); font-family: var(--fd); font-size: 20px; font-weight: 400; line-height: 1.05; box-shadow: 3px 3px 0 var(--ink); transition: transform .12s; }
+.comic #app .btn::before { content: none; }
+.comic #app .btn.big { min-height: 62px; font-size: 27px; }
+.comic #app .btn.small, .comic #app .shop-item button { font-size: 18px; }
+.comic #app .btn.ghost, .comic #app .btn.danger-btn, .comic #app #pauseBuildBtn, .comic #app #pauseStatsBtn, .comic #app #pauseGoalsBtn, .comic #app #pauseSettingsBtn { background: #fff; }
+.comic #app .btn.danger-btn, .comic #app #dailyClaim, .comic #app #adReviveBtn, .comic #app .goal-item button.claimable { background: var(--hot) !important; color: var(--ink) !important; border-color: var(--ink) !important; }
+.comic #app .btn:active, .comic #app .shop-item button:active:not(:disabled), .comic #app .goal-item button:active:not(:disabled) { transform: translate(3px, 3px); box-shadow: none; }
+.comic #app .btn:disabled, .comic #app .shop-item button:disabled, .comic #app .goal-item button:disabled, .comic #app .shop-item button.off { background: var(--off); box-shadow: none; opacity: 1; }
+.comic #app .btn .cost, .comic #app .shop-item .cost { padding: 0; font-size: .86em; font-weight: 400; }
+.comic #app .btn .i .sic, .comic #app .btn .sic { stroke-width: 2.6; }
+.comic #app .p35-link, .comic #app .shop-item button.p35-link { min-height: 32px; padding: 4px 0; border: 0; background: none; box-shadow: none; font-family: var(--ft); font-size: 15px; }
+.comic #app .shop-item button.armed { background: var(--hot); }
+.comic #app .badge { min-width: 24px; height: 24px; padding: 0 6px; background: var(--hot); border: 3px solid var(--ink); font-size: 14px; font-weight: 400; line-height: 1; }
+.comic #app .btn.danger-btn { --icf: #fff; } .comic #app .danger-btn .ic-flag { --icf: #fff; }
+.comic #app .badge.dot { min-width: 16px; width: 16px; height: 16px; padding: 0; }
+
+/* rows */
+.comic #app .shop-list, .comic #app .goal-list, .comic #app .board-feats { gap: 7px; }
+.comic #app .shop-item, .comic #app .goal-item { min-height: 70px; padding: 8px 9px 8px 10px; gap: 10px; border: 4px solid var(--ink); background: #fff; }
+.comic #app .shop-list > .shop-item:nth-child(even), .comic #app .goal-list > .goal-item:nth-child(even), .comic #app .board-feats > .goal-item:nth-child(even) { background: var(--even); }
+.comic #app .shop-item .info h4, .comic #app .goal-item .info h4 { font-size: 21px; font-weight: 400; line-height: 1; gap: 4px 8px; }
+.comic #app .shop-item .info p, .comic #app .goal-item .qsub { font-size: 14.5px; line-height: 1.18; margin-top: 3px; }
+.comic #app .shop-item .ic, .comic #app .goal-item .ic { width: 40px; height: 40px; }
+.comic #app .shop-item .ic .sic, .comic #app .goal-item .ic .sic { width: 36px; height: 36px; }
+.comic #app .lvltag, .comic #app .ship-role { padding: 2px 6px; background: var(--ink); color: #fff; font-family: var(--ft); font-size: 13px; line-height: 1.1; }
+.comic #app .lvltag .sic, .comic #app .badge .sic { --icf: transparent; }
+.comic #app .shop-list > .shop-item.locked-item:nth-child(n), .comic #app .goal-list > .goal-item.locked:nth-child(n), .comic #app .board-tier.locked .goal-item:nth-child(n) { opacity: 1; background: var(--off); }
+.comic #app .goal-list > .goal-item.done:nth-child(n), .comic #app .board-feats > .goal-item.done:nth-child(n) { opacity: 1; background: #C9F5DE; }
+.comic #app .pbar { height: 20px; border: 3px solid var(--ink); background: #fff; }
+.comic #app .pfill { background: var(--sky); }
+.comic #app .pbar span { font-size: 13px; font-weight: 400; }
+
+/* tabs, switches, segments */
+.comic #app .tabs { gap: 5px; padding: 0; }
+.comic #app .tab, .comic #app #goals .tabs .tab { position: relative; min-height: 46px; padding: 2px; border: 4px solid var(--ink); background: #fff; font-size: 17px; font-weight: 400; }
+.comic #app .tab.active, .comic #app #goals .tabs .tab.active { background: var(--ink); color: var(--sun); }
+.comic #app #goals .tabs .tab-badge, .comic #app #goals .tabs .tab-badge.dot { position: absolute; top: -8px; right: -6px; min-width: 18px; width: auto; height: 20px; padding: 0 4px; font-size: 13px; color: var(--ink); overflow: visible; }
+.comic #app #goals .tabs .tab-badge.dot { width: 16px; min-width: 16px; height: 16px; }
+.comic #app .qty-row { gap: 6px; }
+.comic #app .qty-btn { min-width: 44px; min-height: 40px; padding: 2px 6px; border: 4px solid var(--ink); background: #fff; font-family: var(--fd); font-size: 17px; font-weight: 400; }
+.comic #app .qty-btn.active { background: var(--ink); color: var(--sun); }
+.comic #app .qty-btn.respec-btn.armed { background: var(--hot); }
+.comic #app .set-row { gap: 12px; min-height: 60px; padding: 8px 2px; border: 0; border-top: 3px solid var(--ink); }
+.comic #app .set-txt b { font-family: var(--fd); font-size: 20px; font-weight: 400; line-height: 1.05; }
+.comic #app .set-txt small { font-size: 14px; line-height: 1.15; }
+.comic #app .set-switch { width: 58px; height: 30px; border: 4px solid var(--ink); background: var(--off); }
+.comic #app .set-switch::after { top: 1px; left: 1px; width: 20px; height: 20px; background: var(--ink); transition: transform .15s; }
+.comic #app .set-switch:checked { background: var(--go); }
+.comic #app .set-switch:checked::after { transform: translateX(28px); }
+.comic #app .set-range output { font-family: var(--fd); font-size: 19px; font-weight: 400; }
+.th #app input[type=range] { accent-color: var(--hot); }
+.comic #app .gfx-seg, .comic #app .var-tgl { gap: 0; padding: 0; }
+.comic #app .gfx-seg button, .comic #app .shop-item .var-tgl button { min-height: 42px; border: 3px solid var(--ink); margin-left: -3px; background: #fff; box-shadow: none; font-family: var(--fd); font-size: 17px; font-weight: 400; }
+.comic #app .gfx-seg button:first-child, .comic #app .var-tgl button:first-child { margin-left: 0; }
+.comic #app .gfx-seg button.on, .comic #app .shop-item .var-tgl button.on { background: var(--ink); color: var(--sun); }
+.comic #app .set-chev { font-family: var(--fd); font-size: 30px; }
+.comic #app .set-about { font-size: 14px; }
+.comic #app .thm { padding: 7px; border: 4px solid var(--ink); background: #fff; }
+.comic #app .thm.on { background: var(--sun); box-shadow: 0 0 0 4px var(--ink); }
+.comic #app .thm-pic { border: 3px solid var(--ink); }
+.comic #app .thm-txt b { font-family: var(--fd); font-size: 20px; font-weight: 400; line-height: 1; }
+.comic #app .thm-txt small { font-size: 13px; line-height: 1.1; color: inherit; }
+.comic #app .set-theme { gap: 12px; padding: 4px; }
+.comic #app .relic-toggle { gap: 12px; padding: 10px; border: 4px solid var(--ink); background: #fff; font-size: 15px; line-height: 1.2; }
+.th #app .relic-toggle input { width: 24px; height: 24px; accent-color: var(--ink); }
+
+/* the ships */
+.comic #app .th-ships .shop-item, .comic #app .th-ships .shop-list > .shop-item:nth-child(even) { flex: 0 0 100%; position: relative; display: flex; flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 10px; padding: 310px 0 4px; border: 0; background: none; scroll-snap-align: start; }
+.comic #app .th-ships .shop-item::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 300px; border: 5px solid var(--ink); background-color: var(--sky); background-size: cover; background-position: center; }
+.comic #app .th-ships .ship-cv { position: absolute; left: 50%; top: 16px; width: 276px; height: 276px; margin-left: -118px; transform: rotate(9deg); }
+.comic #app .th-ships .info h4 { position: static; display: block; font-size: 0; }
+.comic #app .th-ships .th-nm { position: absolute; z-index: 2; left: 14px; top: 14px; font-size: 54px; line-height: 1; color: #fff; transform: rotate(-4deg); transform-origin: 0 100%; }
+.comic #app .th-ships .ship-role { position: absolute; z-index: 2; left: 13px; top: 246px; padding: 6px 10px; border: 4px solid var(--ink); background: #fff; color: var(--ink); font-size: 17px; }
+.comic #app .th-no { position: absolute; z-index: 2; right: 13px; top: 252px; padding: 4px 8px; background: var(--ink); color: #fff; font-size: 15px; line-height: 1.1; }
+.comic #app .th-side { top: 122px; background: var(--sun); border: 4px solid var(--ink); }
+.comic #app .th-prev { left: -4px; } .comic #app .th-next { right: -4px; }
+.comic #app .th-ships .paint-row { order: 1; flex: none; padding: 4px 8px 0; gap: 8px 12px; }
+.comic #app .th-ships .info { order: 2; display: flex; flex-direction: column; gap: 8px; }
+.comic #app .th-ships .info p { margin: 0; font-size: 15.5px; }
+.comic #app .th-ships .info .ship-wpn { padding: 8px 11px; border: 4px solid var(--ink); background: var(--sun); font-family: var(--fd); font-size: 21px; font-weight: 400; line-height: 1.15; }
+.comic #app .ship-wpn .sic { width: 22px; height: 22px; vertical-align: -4px; }
+.comic #app .ship-wpn .p35-bl { font-family: var(--ft); font-size: 15px; }
+.comic #app .th-ships .info .ship-rule { padding: 8px 11px; border: 4px solid var(--ink); background: #fff; font-size: 15.5px; line-height: 1.2; }
+.comic #app .th-ships .shop-item > button { order: 3; min-height: 62px; margin: 0 3px 3px 0; font-size: 27px; }
+.comic #app .ship-tag { padding: 4px 8px; border: 3px solid var(--ink); background: #C9F5DE; font-size: 14px; line-height: 1.1; }
+.comic #app .ship-tag.neg { background: #FFC9D6; } .comic #app .ship-tag.neutral { background: #fff; }
+.comic #app .paint-row .pr-name { font-size: 15px; order: 2; flex: 1; justify-content: flex-start; }
+.th #app .paint-row .pr-name .sic { display: none; }
+.comic #app .sw-set { gap: 9px; }
+.comic #app .shop-item .paint-row button.sw { width: 40px; min-width: 40px; height: 40px; min-height: 0; border: 4px solid var(--ink); border-radius: 50%; background: var(--sw); box-shadow: none; }
+.comic #app .shop-item .paint-row button.sw.sel { transform: scale(.92); box-shadow: 0 0 0 3px #fff, 0 0 0 7px var(--ink); }
+.comic #app .shop-item .paint-row button.sw.locked { opacity: 1; background: repeating-linear-gradient(135deg, var(--sw) 0 5px, #fff 5px 10px); }
+.comic #app .shop-item .paint-row button.sw.armed { box-shadow: 0 0 0 4px var(--hot); }
+
+/* loadout: numbers, parts, abilities, ladder */
+.comic #app .stat-grid { gap: 0 14px; }
+.comic #app .stat-card { gap: 8px; min-height: 40px; padding: 5px 2px; border: 0; border-bottom: 3px solid var(--ink); }
+.comic #app .stat-card .ic { width: 26px; height: 26px; }
+.comic #app .stat-card .sc-meta { flex: 1; flex-direction: row; align-items: center; justify-content: space-between; gap: 6px; }
+.comic #app .stat-card .sc-meta span { font-size: 15px; line-height: 1.05; white-space: normal; }
+.comic #app .stat-card .sc-meta b { font-family: var(--fd); font-size: 20px; font-weight: 400; white-space: nowrap; }
+.comic #app .stat-card .sc-meta b .sc-sub { font-family: var(--ft); font-size: 13px; }
+.comic #app .comp-list { gap: 0; }
+.comic #app .comp-row { gap: 9px; min-height: 40px; padding: 5px 2px; border: 0; border-bottom: 3px solid var(--ink); }
+.comic #app .comp-row .nm { font-size: 15.5px; line-height: 1.1; }
+.comic #app .comp-row .tag { font-family: var(--fd); font-size: 18px; font-weight: 400; }
+.comic #app .comp-row .tag.bl-prem, .comic #app .comp-row .tag.bl-clean, .comic #app .comp-row .tag.bl-skip, .comic #app .v-tags .tag { padding: 3px 7px; border: 3px solid var(--ink) !important; background: var(--go) !important; color: var(--ink) !important; font-size: 14px; line-height: 1; }
+.comic #app .comp-row .tag.bl-prem { background: var(--sun) !important; } .comic #app .comp-row .tag.bl-skip { background: var(--off) !important; }
+.comic #app .ship-rule { font-size: 14.5px; }
+.comic #app .abil-slots { gap: 8px; }
+.comic #app .abil-tile { min-height: 104px; border: 4px solid var(--ink); background: #fff; }
+.comic #app .abil-tile.eq { background: var(--sun); }
+.comic #app .abil-tile.locked, .comic #app .abil-tile.empty { opacity: 1; background: var(--off); }
+.comic #app .abil-tile b { font-family: var(--fd); font-size: 17px; font-weight: 400; line-height: 1; }
+.comic #app .abil-tile small { font-size: 13px; line-height: 1.1; }
+.comic #app .abil-tile.empty .plus { font-family: var(--fd); font-size: 34px; }
+.comic #app .abil-slots.off .abil-tile { opacity: .5; }
+.comic #app .lg-ship, .comic #app .lg-n { font-family: var(--fd); font-size: 14px; font-weight: 400; }
+.comic #app .lg-cell, .comic #app button.lg-cell { border: 2px solid var(--ink); background: #fff; }
+.comic #app .lg-cell.locked { background: var(--off); } .comic #app .lg-cell.locked::before { background: var(--mute); }
+.comic #app .lg-cell.open::before, .comic #app .lg-dot { background: var(--sky); }
+.comic #app .lg-cell.clear { background: var(--go); } .comic #app .lg-cell.star { background: var(--sun); } .comic #app .lg-cell.star::after { color: var(--ink); }
+.comic #app .lg-cell.paint::after { background: var(--hot); } .comic #app .lg-cell.sel { box-shadow: 0 0 0 3px var(--hot); } .comic #app .lg-ship.cur { color: var(--danger); }
+.comic #app .lg-cap, .comic #app .lg-legend { font-size: 14px; }
+.comic #app .runlog-box, .comic #app .fl-panel, .comic #app .codex-count, .comic #app .p4d-box, .comic #app .wk-card { border: 4px solid var(--ink); background: #fff; }
+.comic #app .runlog-info, .comic #app .fl-panel p, .comic #app .codex-count { font-size: 14.5px; line-height: 1.2; }
+.comic #app .runlog-text, .comic #app .wk-in { border: 3px solid var(--ink); background: #fff; color: var(--ink); }
+.comic #app .hp-item .hp-after { font-size: 14px; }
+.comic #app .evo-ic, .comic #app .codex-mod { border: 3px solid var(--ink); background: #fff; }
+.comic #app .codex-mod.locked { background: var(--off); } .comic #app .evo-sil svg { opacity: .35; }
+.comic #app .fl-top h3 { font-size: 20px; } .comic #app .fl-top b { font-family: var(--fd); font-size: 18px; font-weight: 400; }
+.comic #app .fl-panel { background: var(--even); }
+.comic #app .fl-st { font-size: 15px; } .comic #app .fl-row.locked .fl-pv, .comic #app .fl-row.locked .info { opacity: .6; }
+.comic #app .fl-pv.trail i { background: linear-gradient(180deg, var(--a), var(--b)); border: 2px solid var(--ink); } .comic #app .fl-pv.tint i { background: var(--a); border: 2px solid var(--ink); height: 12px; }
+.comic #app .fl-pv.frame i { background: var(--fr); border: 2px solid var(--ink); } .comic #app .fl-pv.bg { background: linear-gradient(135deg, var(--a), var(--b)); border: 3px solid var(--ink); }
+
+/* missions */
+.comic #app .goal-pane { gap: 8px; }
+.comic #app .feat-rw { padding: 3px 7px; border: 2px solid var(--ink); background: #fff; font-size: 14px; line-height: 1.1; }
+.comic #app .feat-rw.got { background: #C9F5DE; } .comic #app .feat-rwd { font-size: 13px; }
+.comic #app .board-head { font-size: 15px; align-items: center; } .comic #app .board-head b { font-family: var(--fd); font-size: 21px; font-weight: 400; } .comic #app .board-head small { font-size: 14px; }
+.comic #app .wk-head { font-family: var(--fd); font-size: 19px; font-weight: 400; } .comic #app .wk-ship h4 { font-size: 26px; font-weight: 400; }
+.comic #app .wk-ship p, .comic #app .wk-set li, .comic #app .wk-best, .comic #app .wk-small, .comic #app .wk-riv-d { font-size: 14.5px; line-height: 1.2; }
+.comic #app .wk-best { border: 0; border-top: 3px solid var(--ink); } .comic #app .wk-best b, .comic #app .wk-riv-b b { font-family: var(--fd); font-weight: 400; font-size: 21px; }
+.comic #app .wk-medal { border: 3px solid var(--ink); background: #fff; } .comic #app .wk-medal.got { background: var(--sun); } .comic #app .wk-medal b { font-family: var(--fd); font-size: 15px; font-weight: 400; } .comic #app .wk-medal small, .comic #app .wk-medal span { font-size: 13px; }
+.comic #app .wk-bar { border: 0; border-top: 3px solid var(--ink); } .comic #app .wk-bar h3 { font-size: 18px; } .comic #app .wk-bar p { font-size: 15px; }
+.comic #app .wk-riv { border: 3px solid var(--ink); background: #fff; } .comic #app .wk-riv.you { background: var(--sun); } .comic #app .wk-riv-b .cs { font-size: 16px; } .comic #app .wk-riv-b .n { font-family: var(--fd); font-size: 16px; }
+.comic #app .wk-x { font-family: var(--fd); font-size: 22px; } .comic #app .wk-riv-d { border-top: 3px solid var(--ink); }
+
+/* store */
+.comic #app .gacha { padding: 14px 12px 16px; border: 5px solid var(--ink); background: var(--go); }
+.comic #app .gacha-art { display: none; }
+.comic #app .crate-keys { font-family: var(--fd); font-size: 24px; font-weight: 400; } .comic #app .crate-keys b { font-size: 34px; font-weight: 400; }
+.comic #app .gacha-desc, .comic #app .crate-note { font-size: 14.5px; line-height: 1.2; }
+.comic #app .crate-odds-t { font-size: 14px; border: 3px solid var(--ink); background: #fff; } .comic #app .crate-odds-t th { background: var(--ink); color: #fff; font-size: 13px; }
+.comic #app .crate-odds-t td { border-top: 2px solid var(--ink); line-height: 1.15; } .comic #app .crate-odds-t .co-r, .comic #app .crate-odds-t .co-p { font-family: var(--fd); font-size: 17px; font-weight: 400; } .comic #app .crate-odds-t .co-i, .comic #app .crate-odds-t tfoot td { font-size: 13.5px; }
+.comic #app .co-pity, .comic #app .co-eff { font-size: 14px; line-height: 1.2; }
+.comic #app .gacha-btns .btn { min-height: 62px; font-size: 24px; }
+.comic #app .co-chip { padding: 2px 6px; color: var(--ink); border: 2px solid var(--ink); background: #fff; }
+.comic #app .disclaimer { font-size: 13.5px; line-height: 1.25; text-align: left; padding: 6px 2px; }
+.comic #app .usd-eq { font-family: var(--ft); font-size: 12px; opacity: 1; }
+.comic #app .retired-note { font-size: 14px; line-height: 1.2; }
+
+/* popups */
+.comic #app .th-pop .modal-card { gap: 11px; } .comic #app .modal-card .sub { margin: 0; font-size: 16px; }
+.comic #app .th-pop h2.th-ink, .comic #app .th-pop h2 { color: var(--ink); } .comic #app .th-pop .th-ink::before { content: none; }
+.comic #app .day-tile { padding: 10px 3px; gap: 4px; border: 4px solid var(--ink); background: #fff; } .comic #app .day-tile .d { font-size: 14px; } .comic #app .day-tile b { font-family: var(--fd); font-size: 19px; font-weight: 400; }
+.comic #app .day-tile.past { opacity: 1; background: var(--off); } .comic #app .day-tile.today { background: var(--sun); box-shadow: 0 0 0 4px var(--ink); } .comic #app .day-tile .key-bonus { font-size: 14px; }
+.comic #app .p2-charges { font-family: var(--fd); font-size: 19px; } .comic #app .p2-charges span { font-weight: 400; }
+.comic #app .pb-chips, .comic #app .bv-chips, .comic #app .p2-none { font-size: 15px; } .comic #app .p2-mod { padding: 4px 8px; border: 2px solid var(--ink); font-size: 14px; }
+.comic #app .pb-w { width: 40px; height: 40px; border: 3px solid var(--ink); background: #fff; } .comic #app .pb-w .sic { width: 24px; height: 24px; } .comic #app .pb-w.evo { background: var(--sun); }
+.comic #app .pb-w i { min-width: 20px; height: 20px; background: var(--ink); color: #fff; font-family: var(--fd); font-size: 14px; font-weight: 400; line-height: 20px; }
+.comic #app .ad-box h3 { font-size: 28px; } .comic #app .ad-note { font-size: 15px; } .comic #app .ad-bar { height: 22px; border: 4px solid var(--ink); } .comic #app .ad-bar i { background: var(--sky); }
+.comic #app .store-notice { font-size: 15px; line-height: 1.25; } .comic #app .store-notice li { border: 0; border-bottom: 3px solid var(--ink); padding: 7px 2px; } .comic #app .store-notice .p35n-list li { border: 0; padding: 0; }
+.comic #app .store-notice li b, .comic #app .store-notice .sn-total b { font-family: var(--fd); font-size: 18px; font-weight: 400; } .comic #app .p35n-card h2 { font-size: 34px; }
+
+/* run setup, maps, build */
+.comic #app .rs-row { min-height: 56px; border: 4px solid var(--ink); background: #fff; margin-bottom: 1px; } .comic #app .rs-row:nth-child(even) { background: var(--even); } .comic #app .rs-row.sel { background: var(--ink); color: #fff; } .comic #app .rs-row.locked { opacity: 1; background: var(--off); }
+.comic #app .rs-radio { width: 20px; height: 20px; border: 4px solid var(--ink); background: #fff; } .comic #app .rs-row.sel .rs-radio { border-color: #fff; background: var(--sun); }
+.comic #app .rs-n { font-family: var(--fd); font-size: 24px; font-weight: 400; } .comic #app .rs-txt b { font-size: 15.5px; } .comic #app .rs-txt small, .comic #app .rs-st, .comic #app .rs-lock { font-size: 14px; color: inherit; }
+.comic #app .rs-row.sel .rs-txt b, .comic #app .rs-row.sel .rs-txt small, .comic #app .rs-row.sel .rs-st { color: #fff; }
+.comic #app .rs-chip { min-height: 42px; border: 4px solid var(--ink); background: #fff; font-family: var(--fd); font-size: 16px; font-weight: 400; } .comic #app .rs-chip.sel { background: var(--ink); color: var(--sun); } .comic #app .rs-chip.locked { opacity: 1; background: var(--off); border-style: solid; }
+.comic #app .rs-mutdesc { border: 4px solid var(--ink); background: var(--even); font-size: 15px; line-height: 1.2; } .comic #app .rs-note, .comic #app .rs-purenote { font-size: 14.5px; }
+.comic #app .rs-pure { padding: 1px 6px; background: var(--sun); border: 2px solid var(--ink); font-size: 13px; } .comic #app .rs-pure.off { background: var(--off); }
+.comic #app .map-card { border: 5px solid var(--ink); background: #fff; } .comic #app .map-card.sel { box-shadow: 0 0 0 5px var(--hot); } .comic #app .mc-art { height: 128px; border-bottom: 5px solid var(--ink); }
+.comic #app .mc-head { left: 10px; right: auto; bottom: 10px; max-width: calc(100% - 20px); padding: 6px 10px; border: 4px solid var(--ink); background: #fff; } .comic #app .mc-head small { font-size: 13px; } .comic #app .mc-head b { font-family: var(--fd); font-size: 25px; font-weight: 400; line-height: 1; } .comic #app .mc-head i { font-size: 14px; line-height: 1.1; }
+.comic #app .mc-tag { padding: 5px 9px; border: 4px solid var(--ink); background: var(--sun); font-family: var(--fd); font-size: 16px; font-weight: 400; line-height: 1; } .comic #app .mc-tag.go { background: var(--hot); } .comic #app .map-card.locked .mc-art canvas { opacity: .5; }
+.comic #app .mc-recs { gap: 0; } .comic #app .mc-rec + .mc-rec { border-left: 3px solid var(--ink); } .comic #app .mc-recs { border-bottom: 3px solid var(--ink); } .comic #app .mc-rec b { font-family: var(--fd); font-size: 20px; font-weight: 400; } .comic #app .mc-rec small, .comic #app .mc-foe small { font-size: 13px; line-height: 1; } .comic #app .mc-note { font-size: 14.5px; line-height: 1.2; }
+.comic #app .mc-foe canvas { width: 54px; height: 54px; } .comic #app .mc-foe.boss small { color: var(--danger); } .comic #app .mc-foe.unmet canvas { opacity: .35; }
+.comic #app .bv-sec, .comic #app .bv-colh { font-family: var(--fd); font-size: 20px; font-weight: 400; } .comic #app .bv-row, .comic #app .bv-combo { border: 4px solid var(--ink); background: #fff; } .comic #app .bv-ic { width: 38px; height: 38px; } .comic #app .bv-ic .sic { width: 32px; height: 32px; }
+.comic #app .bv-t > b { font-family: var(--fd); font-size: 18px; font-weight: 400; line-height: 1; } .comic #app .bv-t small { font-size: 14px; line-height: 1.15; } .comic #app .bv-v { font-family: var(--fd); font-size: 18px; font-weight: 400; } .comic #app .bv-none, .comic #app .bv-free, .comic #app .bv-also, .comic #app .bv-out summary { font-size: 14.5px; }
+.comic #app .bv-combo.s-ready { background: var(--go); } .comic #app .bv-combo.s-evolved { background: var(--sun); } .comic #app .bv-combo.dim { opacity: 1; background: var(--off); } .comic #app .bv-free { border: 3px dashed var(--ink); }
+.comic #app .p4d-txt, .comic #app .p4d-err, .comic #app .p4d-sum-l, .comic #app .p4d-sum-c, .comic #app .p4d-sum-o { font-size: 14.5px; line-height: 1.25; } .comic #app .p4d-sum-h { font-family: var(--fd); font-size: 20px; font-weight: 400; }
+
+/* the deal: level-up, cache, crate */
+.comic #app .th-deal { background: #0C0810; color: var(--ink); justify-content: flex-start; padding-left: calc(var(--sal) + 10px); padding-right: calc(var(--sar) + 10px); }
+.th #app .th-deal::before { content: ''; position: fixed; left: 0; top: 0; right: 0; bottom: 0; inset: 0; z-index: 0; background-size: cover; background-position: 50% 0; pointer-events: none; }
+.th #app .th-deal > * { position: relative; z-index: 1; }
+.comic #app .th-deal .eyebrow, .comic #app #cacheSrc { padding: 5px 10px; background: #fff; border: 4px solid var(--ink); font-size: 16px; }
+.comic #app #levelup .eyebrow { display: none; }
+.comic #app #levelup h2, .comic #app .cache-h, .comic #app #gachaTitle { --sk: 13px; margin: 26px 0 8px; font-size: 58px; line-height: 1; color: #fff; transform: rotate(-4deg); }
+.comic #app #levelup .th-burst { position: absolute; z-index: 0; left: 50%; top: 4px; width: min(358px, 96%); height: 132px; margin-left: calc(-1 * min(179px, 48%)); background-size: 100% 100%; }
+.comic #app #luSub, .comic #app #luHint, .comic #app .cache-floor, .comic #app .cache-bonus, .comic #app .crate-odds-line { margin: 0; padding: 5px 10px; background: var(--ink); color: #fff; font-size: 16px; line-height: 1.15; } .comic #app #luHint:empty { visibility: hidden; }
+.comic #app .cards, .comic #app #cards[data-n="4"] { flex: 1 0 auto; width: 100%; max-width: 600px; gap: 9px; }
+.comic #app .card, .comic #app #cards[data-n="4"] .card { position: relative; border: 5px solid var(--ink); background: #fff; overflow: visible; outline: 0; }
+.comic #app .cards .card:nth-child(4n+2), .comic #app #cards[data-n="4"] .card:nth-child(4n+2) { background: var(--sky); } .comic #app .cards .card:nth-child(4n+3), .comic #app #cards[data-n="4"] .card:nth-child(4n+3) { background: var(--sun); } .comic #app .cards .card:nth-child(4n+4), .comic #app #cards[data-n="4"] .card:nth-child(4n+4) { background: var(--go); }
+.comic #app .card::before, .comic #app .card::after { content: none; }
+.comic #app .card .ic .sic { width: 100%; height: 100%; stroke-width: 1.9; }
+@media (max-width: 640px) {
+  .comic #app .card { flex: 1 1 auto; max-height: 196px; grid-template-columns: 92px 1fr; grid-template-rows: 1fr auto auto auto 1fr; grid-template-areas: "ic ." "ic num" "ic h3" "ic p" "ic ."; gap: 4px 12px; padding: 10px 12px 10px 10px; }
+  .comic #app .card .ic { width: 88px; height: 88px; } .comic #app .card .th-num { grid-area: num; } .comic #app .card p { justify-self: stretch; }
+  .comic #app .card .lvl { position: absolute; right: 7px; top: 7px; max-width: 132px; text-align: right; }
+  .comic #app #cards[data-n="4"] .card { grid-template-columns: 70px 1fr; column-gap: 10px; row-gap: 2px; padding: 7px 10px 7px 8px; } .comic #app #cards[data-n="4"] .card .ic, .comic #app #cards[data-n="4"] .card .ic .sic { width: 66px; height: 66px; }
+  .comic #app #cards[data-n="4"] .card .th-num { font-size: 31px; } .comic #app #cards[data-n="4"] .card h3 { font-size: 21px; } .comic #app #cards[data-n="4"] .card p { font-size: 14.5px; line-height: 1.1; }
+}
+.comic #app .card .th-num { font-family: var(--fd); font-size: 38px; font-weight: 400; line-height: .95; white-space: nowrap; }
+.comic #app .card h3 { font-size: 24px; line-height: 1; } .comic #app .card p { font-size: 15.5px; line-height: 1.15; } .comic #app .card .lvl { padding: 3px 7px; background: var(--ink); color: #fff; font-family: var(--ft); font-size: 13px; line-height: 1.1; }
+.comic #app .tag-chip { padding: 2px 6px; border: 2px solid var(--ink); background: #fff; font-size: 12.5px; line-height: 1.1; text-transform: capitalize; } .comic #app .tag-chip.k-dn { background: #FFC9D6; } .comic #app .tag-chip.k-up { background: #C9F5DE; } .comic #app .tag-chip.lock-chip { background: var(--ink); color: var(--sun); }
+.comic #app .card.pick-banish, .comic #app .card.pick-lock { box-shadow: 0 0 0 4px #fff, 0 0 0 9px var(--hot); } .comic #app .card.is-locked { box-shadow: 0 0 0 4px #fff, 0 0 0 9px var(--sun); }
+.comic #app .card .trade { color: var(--danger); } .comic #app .card:nth-child(4n+2) .trade { color: var(--ink); text-decoration: underline; }
+.comic #app .lu-actions { width: 100%; max-width: 600px; gap: 7px; } .comic #app .lu-act { min-height: 62px; border: 4px solid var(--ink); background: #fff; } .comic #app .lu-act .i { display: none; }
+.comic #app .lu-act b, .comic #app .lu-act em { font-family: var(--fd); font-size: 20px; font-weight: 400; line-height: 1; } .comic #app .lu-act.on { background: var(--hot); } .comic #app .lu-act:disabled, .comic #app .lu-act.unaff { opacity: 1; background: var(--off); }
+.comic #app .lu-act em .luBal { font-family: var(--ft); font-size: 12px; opacity: 1; }
+.comic #app .gacha-items { position: relative; } .comic #app .gacha-card { border: 5px solid var(--ink); background: #fff; } .comic #app .gacha-card::before { content: none; } .comic #app .gacha-card.r-rare { background: #BFE4FF; } .comic #app .gacha-card.r-epic { background: #E3CCFF; } .comic #app .gacha-card.r-legend { background: var(--sun); } .comic #app .gacha-card.r-mythic { background: #FF8FAC; }
+.comic #app .gacha-card .nm { font-family: var(--fd); font-size: 17px; font-weight: 400; line-height: 1; } .comic #app .gacha-card .rr { background: var(--ink); color: #fff; font-size: 13px; } .comic #app .gacha-card .g-desc { font-size: 13.5px; line-height: 1.1; }
+.comic #app #gachaResult .gacha-again-row { padding-top: 10px; }
+
+/* the report and the victory */
+.th #app .th-end { justify-content: flex-start; padding: calc(var(--sat) + 10px) calc(var(--sar) + 10px) calc(var(--sab) + 12px) calc(var(--sal) + 10px); }
+.th #app .th-end .modal-card { width: var(--content); max-width: none; padding: 0; gap: 10px; }
+.comic #app .th-end { background: #fff; }
+.comic #app .th-end .eyebrow { display: none; }
+.comic #app .th-stage { position: relative; order: -2; width: 100%; height: 300px; border: 5px solid var(--ink); background-color: var(--ink); background-size: cover; background-position: 100% 50%; overflow: hidden; }
+.comic #app .th-stage canvas { position: absolute; right: 8px; top: 70px; width: 186px; height: 186px; transform: rotate(152deg); }
+.comic #app .th-stage.won { background-color: var(--go); } .comic #app .th-stage.won canvas { transform: rotate(24deg); }
+.comic #app #victory .th-stage { height: 200px; } .comic #app #victory .th-stage canvas { top: 18px; right: 6px; width: 160px; height: 160px; }
+.comic #app .th-stage .go-rung { position: absolute; left: 10px; bottom: 10px; z-index: 3; max-width: calc(100% - 20px); padding: 6px 10px; border: 4px solid var(--ink); background: #fff; text-align: left; }
+.comic #app #gameover h2 { --sk: 14px; position: absolute; z-index: 2; left: 18px; top: 26px; width: 62%; font-size: 80px; line-height: .86; color: #fff; text-align: left; transform: rotate(-6deg); transform-origin: 0 100%; }
+.comic #app #gameover h2.th-long { font-size: 42px; }
+.comic #app #victory h2 { --sk: 12px; position: absolute; z-index: 2; left: 16px; top: 44px; width: 62%; margin: 0; font-size: 42px; line-height: .95; color: #fff; text-align: left; align-items: flex-start; transform: rotate(-5deg); }
+.comic #app .go-rung, .comic #app .th-line { margin: 0; font-size: 17px; line-height: 1.15; }
+.comic #app .go-stats { gap: 9px; margin: 0; }
+.comic #app .go-stats div { padding: 9px 12px; gap: 0; border: 5px solid var(--ink); background: #fff; align-items: flex-start; flex-direction: column-reverse; }
+.comic #app .go-stats div:nth-child(2) { background: var(--sky); } .comic #app .go-stats div:nth-child(4) { background: var(--sun); }
+.comic #app .go-stats b { font-family: var(--fd); font-size: 40px; font-weight: 400; line-height: 1; } .comic #app .go-stats span { font-size: 16px; line-height: 1.1; } .comic #app .go-stats b .sic { width: 30px; height: 30px; }
+.comic #app #claimBtn, .comic #app #vExtract { min-height: 76px; font-size: 32px; } .comic #app #adReviveBtn { min-height: 66px; font-size: 27px; } .comic #app .revive-left { font-size: 15px; } .comic #app .revive-left:empty { display: none; }
+.comic #app #vExtract small { font-family: var(--ft); font-size: 15px; opacity: 1; } .comic #app #vEndless { background: #fff; font-size: 21px; }
+.comic #app .v-wpn { border: 3px solid var(--ink); background: #fff; } .comic #app .v-wpn.evo { background: var(--sun); } .comic #app .v-wpn .sic { width: 24px; height: 24px; } .comic #app .v-wpn i { font-size: 14px; }
+.comic #app .v-rewards li { padding: 9px 12px; border: 4px solid var(--ink); background: #fff; font-size: 16px; line-height: 1.1; } .comic #app .v-rewards li:nth-child(even) { background: var(--even); } .comic #app .v-rewards li small { font-size: 14px; } .comic #app .v-rewards li b { font-family: var(--fd); font-size: 20px; font-weight: 400; }
+.comic #app .v-actions { background: #fff; } .comic #app .v-note { font-size: 14px; line-height: 1.2; max-width: none; }
+.comic #app .wk-score b { font-family: var(--fd); font-size: 46px; font-weight: 400; } .comic #app .wk-score span, .comic #app .wk-score i, .comic #app .wk-score small, .comic #app .wk-won { font-size: 15px; }
+
+/* the run */
+.th #app .hud-stats { display: none; }
+.th #app .hud-top { left: calc(var(--sal) + 10px); right: calc(var(--sar) + 76px); gap: 0; }
+.th #app .hud-bars { gap: 0; }
+.th #app .bar > span { display: none; }
+.th #app .bar .th-own { position: absolute; z-index: 2; white-space: nowrap; }
+.th #app .th-tally { position: absolute; display: flex; flex-direction: column; text-align: right; pointer-events: none; }
+.th #app .th-tally b, .th #app .th-wave b { display: block; font-weight: inherit; }
+.th #app .th-wave b:empty { display: none; }
+.th #app .abil-tray { position: fixed; left: calc(var(--sal) + 10px); bottom: calc(var(--sab) + 10px); gap: 8px; }
+.th #app .round-btn { pointer-events: auto; }
+.th #app .fr-brass, .th #app .fr-circuit, .th #app .fr-holo { position: relative; }
+.comic #app .hud-bars { max-width: 460px; }
+.comic #app .bar.hp, .comic #app .hud-bars[class*="fr-"] .bar.hp { height: 36px; border: 4px solid var(--ink); background: #fff; }
+.comic #app .bar.xp, .comic #app .hud-bars[class*="fr-"] .bar.xp { height: 27px; margin-top: -4px; border: 4px solid var(--ink); background: #fff; }
+.comic #app .bar.hp .fill { background: var(--hot); } .comic #app .bar.xp .fill { background: var(--sky); }
+.comic #app .th-hp { left: 9px; top: 3px; font-family: var(--fd); font-size: 21px; font-weight: 400; line-height: 1; }
+.comic #app .th-lv { left: 9px; top: 1px; font-family: var(--fd); font-size: 17px; font-weight: 400; line-height: 1; }
+.comic #app .hud-bars[class*="fr-"] .bar .fill { top: 0; bottom: 0; left: 0; } .comic #app .hud-bars[class*="fr-"] .bar { box-shadow: inset 0 0 0 3px #fff; }
+.comic #app .th-wave { display: flex; align-items: flex-start; gap: 8px; margin-top: 7px; font-family: var(--fd); }
+.comic #app .th-wave b { padding: 5px 9px; border: 4px solid var(--ink); background: #fff; font-size: 18px; line-height: 1; } .comic #app .th-wave .th-w1 { background: var(--sun); font-size: 24px; } .comic #app .th-wave .th-w3 { background: var(--hot); }
+.comic #app .round-btn { right: calc(var(--sar) + 10px); width: 54px; height: 50px; border: 4px solid var(--ink); background: #fff; font-family: var(--fd); font-size: 21px; font-weight: 400; padding: 0; min-width: 0; }
+.comic #app #pauseBtn { top: calc(var(--sat) + 10px); background: var(--sun); } .comic #app #speedBtn { top: calc(var(--sat) + 68px); } .comic #app #viewBtn { top: calc(var(--sat) + 126px); }
+.comic #app #speedBtn.fast { background: var(--hot); } .comic #app #speedBtn.calm { background: var(--sky); } .comic #app #viewBtn.on { background: var(--ink); color: var(--sun); } .comic #app .round-btn:active { transform: translate(2px, 2px); }
+.comic #app .round-btn .sic { width: 28px; height: 28px; }
+.comic #app .abil-ic { width: 62px; height: 62px; border: 4px solid var(--ink); background: #fff; overflow: hidden; } .comic #app .abil-ic .sic { position: relative; z-index: 1; width: 42px; height: 42px; }
+.comic #app .abil-ic::after { background: var(--off); top: auto; height: var(--cd); z-index: 0; } .comic #app .abil-ic.ready { background: var(--sun); }
+.comic #app .th-tally { right: calc(var(--sar) + 10px); bottom: calc(var(--sab) + 10px); padding: 6px 11px; border: 4px solid var(--ink); background: #fff; font-size: 17px; line-height: 1.2; }
+.comic #app .wave-banner { color: #fff; font-family: var(--fd); } .comic #app .wave-banner .wb-main { position: relative; display: inline-block; padding: 8px 18px; border: 5px solid var(--ink); background: var(--sun); color: var(--ink); font-size: clamp(34px, 11vw, 58px); font-weight: 400; transform: rotate(-3deg); }
+.comic #app .wave-banner.boss .wb-main { background: var(--hot); font-size: clamp(28px, 8.4vw, 54px); margin: 0; } .comic #app .wb-sub { width: max-content; margin: -4px auto 0; padding: 5px 11px; border: 4px solid var(--ink); background: #fff; color: var(--ink); font-family: var(--ft); font-size: 16px; line-height: 1.1; position: relative; }
+.th #app .wb-sub::before, .th #app .wb-sub::after { display: none; }
+.comic #app .toast { gap: 9px; padding: 9px 13px; border: 4px solid var(--ink); background: #fff; font-size: 16.5px; line-height: 1.15; } .comic #app .toast .sic { width: 24px; height: 24px; } .comic #app .toast b { font-family: var(--fd); font-weight: 400; font-size: 1.06em; }
+.comic #app .ctrl-hint { border: 5px solid var(--ink); background: #fff; animation: none; } .comic #app .ctrl-hint b { font-family: var(--fd); font-size: 24px; font-weight: 400; line-height: 1; } .comic #app .ctrl-hint small { font-size: 15px; line-height: 1.15; }
+
+/* splash */
+.comic #app #splash { background: var(--sun); color: var(--ink); } .comic #app .splash-word { font-family: var(--fd); font-weight: 400; } .comic #app .splash-word b { font-size: .5em; font-weight: 400; margin: 2px 0 0; } .comic #app .splash-word { margin: 0; line-height: .9; }
+.comic #app .splash-load { height: 14px; border: 4px solid var(--ink); background: #fff; } .comic #app .splash-load i { background: var(--hot); } .comic #app .splash-note { font-size: 15px; }
+
+/* ================================================================ TAROT: printed cards on a teal table */
+html.tarot, .tarot body { background: #0C3B3F; }
+.tarot #app { font-weight: 500; }
+.tarot #app button { cursor: pointer; }
+.tarot #app button:focus-visible, .tarot #app input:focus-visible { outline: 3px solid var(--sky); outline-offset: 2px; }
+.tarot #app .sic { stroke-width: 1.7; }
+.tarot #app h2, .tarot #app h3, .tarot #app h4 { font-weight: 600; line-height: 1; }
+.tarot #app .eyebrow { font-size: 14.5px; font-weight: 500; }
+
+/* the sheet: a card with two printed frames; what scrolls stays inside them */
+.tarot #app .th-page { left: max(calc(var(--sal) + 8px), calc((100vw - 780px) / 2)); right: max(calc(var(--sar) + 8px), calc((100vw - 780px) / 2)); top: calc(var(--sat) + 8px); bottom: calc(var(--sab) + 8px); padding: 0 6px 14px; border: 16px solid transparent; border-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60' fill='none' stroke='%231C2636'%3E%3Crect x='8.25' y='8.25' width='43.5' height='43.5' rx='6.75' stroke-width='2.5'/%3E%3Crect x='12.5' y='12.5' width='35' height='35' rx='4.5'/%3E%3C/svg%3E") 16 / 16px stretch; background: var(--card); border-radius: 14px; box-shadow: 0 0 0 100vmax var(--bg); scroll-padding: 60px 0 12px; }
+.tarot #app .th-pop { background: rgba(8,34,38,.82); }
+.tarot #app .th-pop .modal-card, .tarot #app .ad-box { padding: 26px 24px 24px; border-radius: 12px; background: var(--card); box-shadow: inset 0 0 0 7px var(--card), inset 0 0 0 9px var(--ink), 0 8px 24px rgba(4,20,22,.45); }
+.tarot #app .th-pop h2 { font-size: 40px; font-weight: 700; }
+.tarot #app .th-bar { top: 0; min-height: 52px; padding: 2px 0 4px; background: var(--card); }
+.tarot #app .th-back { margin-left: -8px; }
+.tarot #app .th-back:active { color: var(--hot); }
+.tarot #app .th-name h2, .tarot #app .th-name { font-size: 30px; font-weight: 600; }
+.tarot #app .th-name h2.th-long { font-size: 24px; }
+.tarot #app .chip b { font-family: var(--ft); font-weight: 600; } .tarot #app .th-bar .chip, .tarot #app .menu-top .chip { font-size: 17px; }
+.tarot #app .th-bar .chip .sic, .tarot #app .menu-top .chip .sic { width: 20px; height: 20px; }
+.tarot #app .th-hero { height: 172px; }
+.tarot #app .th-hero h2 { left: 126px; right: 0; top: 40px; font-size: 43px; font-weight: 700; text-align: left; display: block; line-height: .95; }
+.tarot #app .th-hero h2.th-long { font-size: 32px; }
+.tarot #app .th-hero .th-pic { left: 3px; top: 6px; width: 106px; height: 158px; border: 2px solid var(--ink); border-radius: 6px; overflow: hidden; }
+.tarot #app .th-hero .th-pic svg { overflow: hidden; }
+.tarot #app .th-box { left: 126px; bottom: 34px; padding: 0; font-size: 16px; font-weight: 500; } .tarot #app .th-box b { font-weight: 500; }
+
+/* lettering */
+.tarot #app .shop-section { margin-top: 16px; padding-bottom: 2px; font-size: 23px; font-weight: 600; line-height: 1.05; }
+.tarot #app .shop-section .i { display: none; }
+.tarot #app .pane-sub, .tarot #app .toggle-note, .tarot #app .empty-hint { padding: 0 1px; font-size: 15px; line-height: 1.18; text-align: left; justify-content: flex-start; font-weight: 500; color: var(--mute); }
+
+/* buttons */
+.tarot #app .btn, .tarot #app .shop-item button, .tarot #app .goal-item button { min-height: 44px; padding: 5px 14px; border: 0; border-radius: 3px; background: var(--ink); color: var(--card); font-family: var(--fd); font-size: 18px; font-weight: 600; line-height: 1.02; box-shadow: inset 0 0 0 3px var(--ink), inset 0 0 0 4px var(--card); --icf: transparent; transition: transform .12s; }
+.tarot #app .btn::before { content: none; }
+.tarot #app .btn.big { min-height: 60px; font-size: 26px; } .tarot #app .btn.small, .tarot #app .shop-item button { font-size: 17px; }
+.tarot #app .btn.ghost, .tarot #app #pauseBuildBtn, .tarot #app #pauseStatsBtn, .tarot #app #pauseGoalsBtn, .tarot #app #pauseSettingsBtn, .tarot #app .btn.danger-btn, .tarot #app #vEndless { background: none !important; color: var(--ink) !important; box-shadow: inset 0 0 0 1.5px var(--ink); }
+.tarot #app .btn.danger-btn { color: var(--deep) !important; box-shadow: inset 0 0 0 1.5px var(--deep); }
+.tarot #app .btn:active, .tarot #app .shop-item button:active:not(:disabled), .tarot #app .goal-item button:active:not(:disabled) { transform: scale(.97); }
+.tarot #app .btn:active:not(.ghost), .tarot #app .goal-item button.claimable { background: var(--deep); box-shadow: inset 0 0 0 3px var(--deep), inset 0 0 0 4px var(--card); }
+.tarot #app .btn:disabled, .tarot #app .shop-item button:disabled, .tarot #app .goal-item button:disabled, .tarot #app .shop-item button.off { background: none; color: var(--mute); opacity: 1; box-shadow: inset 0 0 0 1.5px var(--mute); }
+.tarot #app #claimBtn, .tarot #app #vExtract, .tarot #app #dailyClaim, .tarot #app .gacha .btn { background: var(--sun); color: var(--ink); box-shadow: inset 0 0 0 3px var(--sun), inset 0 0 0 4.5px var(--ink); --icf: var(--paper); }
+.tarot #app .btn .cost, .tarot #app .shop-item .cost { padding: 0; font-family: var(--ft); font-size: .92em; font-weight: 600; }
+.tarot #app .p35-link, .tarot #app .shop-item button.p35-link { min-height: 32px; padding: 4px 0; background: none; color: var(--ink); box-shadow: none; font-family: var(--ft); font-size: 15px; font-weight: 500; }
+.tarot #app .shop-item button.armed { background: var(--deep); box-shadow: inset 0 0 0 3px var(--deep), inset 0 0 0 4px var(--card); }
+.tarot #app .badge { min-width: 22px; height: 22px; padding: 0 5px; border-radius: 11px; background: var(--hot); color: var(--paper); font-family: var(--ft); font-size: 14px; font-weight: 600; line-height: 1; } .tarot #app .badge.dot { width: 10px; min-width: 10px; height: 10px; padding: 0; }
+
+/* rows */
+.tarot #app .shop-list, .tarot #app .goal-list, .tarot #app .board-feats { gap: 0; }
+.tarot #app .shop-item, .tarot #app .goal-item { min-height: 66px; padding: 8px 1px; gap: 10px; border: 0; border-top: 1px solid var(--ink); }
+.tarot #app .shop-list > .shop-item:last-child, .tarot #app .goal-list > .goal-item:last-child, .tarot #app .board-feats > .goal-item:last-child { border-bottom: 1px solid var(--ink); }
+.tarot #app .shop-item .info h4, .tarot #app .goal-item .info h4 { font-size: 21px; font-weight: 600; line-height: 1; gap: 3px 8px; }
+.tarot #app .shop-item .info p, .tarot #app .goal-item .qsub { margin-top: 2px; font-size: 14.5px; line-height: 1.12; color: var(--mute); }
+.tarot #app .shop-item .ic, .tarot #app .goal-item .ic { width: 40px; height: 40px; } .tarot #app .shop-item .ic .sic, .tarot #app .goal-item .ic .sic { width: 36px; height: 36px; }
+.tarot #app .lvltag, .tarot #app .ship-role { padding: 0; font-family: var(--ft); font-size: 14.5px; font-weight: 600; line-height: 1.1; color: var(--deep); }
+.tarot #app .locked-item, .tarot #app .goal-item.locked, .tarot #app .goal-item.done { opacity: 1; } .tarot #app .locked-item .ic, .tarot #app .goal-item.locked .ic, .tarot #app .board-tier.locked .ic { opacity: .55; } .tarot #app .board-tier.locked .goal-item { opacity: 1; } .tarot #app .goal-item.done h4 { color: var(--ok); }
+.tarot #app .pbar { height: 17px; border: 1.5px solid var(--ink); background: var(--paper); } .tarot #app .pfill { background: var(--sun); } .tarot #app .pbar span { font-size: 13px; font-weight: 600; }
+
+/* tabs, switches, segments */
+.tarot #app .tabs { gap: 0; padding: 0; }
+.tarot #app .tab, .tarot #app #goals .tabs .tab { position: relative; min-height: 42px; padding: 2px; border: 0; border-bottom: 1px solid var(--ink); font-size: 19px; font-weight: 600; }
+.tarot #app .tab.active, .tarot #app #goals .tabs .tab.active { background: var(--ink); color: var(--card); }
+.tarot #app #goals .tabs .tab-badge, .tarot #app #goals .tabs .tab-badge.dot { position: absolute; top: -4px; right: 0; min-width: 17px; width: auto; height: 17px; padding: 0 4px; font-size: 12.5px; overflow: visible; } .tarot #app #goals .tabs .tab-badge.dot { width: 10px; min-width: 10px; height: 10px; padding: 0; top: 2px; right: 2px; }
+.tarot #app .qty-row { gap: 0; }
+.tarot #app .qty-btn { min-width: 46px; min-height: 38px; padding: 2px 8px; border: 0; border-bottom: 1.5px solid var(--ink); font-family: var(--ft); font-size: 17px; font-weight: 600; } .tarot #app .qty-btn.active { background: var(--ink); color: var(--card); } .tarot #app .qty-btn.respec-btn { border: 1.5px solid var(--ink); border-radius: 3px; } .tarot #app .qty-btn.respec-btn.armed { background: var(--deep); color: var(--card); }
+.tarot #app .set-row { gap: 12px; min-height: 58px; padding: 7px 1px; border: 0; border-top: 1px solid var(--ink); }
+.tarot #app .set-txt b { font-family: var(--fd); font-size: 20px; font-weight: 600; line-height: 1; } .tarot #app .set-txt small { font-size: 14px; line-height: 1.1; color: var(--mute); }
+.tarot #app .set-switch { width: 58px; height: 30px; border: 2px solid var(--ink); border-radius: 15px; } .tarot #app .set-switch::after { top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--ink); transition: transform .15s; } .tarot #app .set-switch:checked { background: var(--go); } .tarot #app .set-switch:checked::after { transform: translateX(28px); }
+.tarot #app .set-range output { font-size: 17px; font-weight: 600; }
+.tarot #app .gfx-seg, .tarot #app .var-tgl { gap: 0; padding: 0; }
+.tarot #app .gfx-seg button, .tarot #app .shop-item .var-tgl button { min-height: 40px; border: 0; border-bottom: 1.5px solid var(--ink); border-radius: 0; background: none; color: var(--ink); box-shadow: none; font-family: var(--fd); font-size: 18px; font-weight: 600; } .tarot #app .gfx-seg button.on, .tarot #app .shop-item .var-tgl button.on { background: var(--ink); color: var(--card); }
+.tarot #app .set-chev { font-size: 28px; } .tarot #app .set-about { font-size: 14px; color: var(--mute); }
+.tarot #app .set-theme { gap: 9px; } .tarot #app .thm { padding: 9px; border: 1.5px solid var(--ink); border-radius: 7px; background: var(--paper); } .tarot #app .thm.on { box-shadow: inset 0 0 0 3px var(--paper), inset 0 0 0 5px var(--hot); }
+.tarot #app .thm-txt b { font-family: var(--fd); font-size: 20px; font-weight: 600; line-height: 1; } .tarot #app .thm-txt small { font-size: 13.5px; line-height: 1.1; }
+.tarot #app .relic-toggle { gap: 12px; padding: 9px 1px; border: 0; border-top: 1px solid var(--ink); font-size: 15px; font-weight: 500; line-height: 1.15; }
+
+/* the ships */
+.tarot #app .th-ships .shop-item { flex: 0 0 100%; position: relative; display: flex; flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 10px; padding: 306px 0 4px; border: 0 !important; scroll-snap-align: start; }
+.tarot #app .th-ships .shop-item::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 296px; border: 2px solid var(--ink); border-radius: 6px; background-color: #F0A898; background-size: cover; background-position: center; }
+.tarot #app .th-ships .ship-cv { position: absolute; left: 50%; top: 20px; width: 256px; height: 256px; margin-left: -128px; }
+.tarot #app .th-ships .info h4 { display: block; font-size: 0; text-align: center; margin: 0; }
+.tarot #app .th-ships .th-nm { display: block; font-size: 48px; font-weight: 700; line-height: 1; } .tarot #app .th-ships .ship-role { display: block; margin-top: 2px; font-size: 17px; font-weight: 500; color: var(--ink); }
+.tarot #app .th-no { position: absolute; z-index: 2; left: 0; right: 0; top: 8px; text-align: center; font-size: 19px; font-weight: 600; line-height: 1; }
+.tarot #app .th-side { top: 118px; } .tarot #app .th-prev { left: 4px; } .tarot #app .th-next { right: 4px; }
+.tarot #app .th-ships .paint-row { order: 1; flex: none; padding: 4px 6px 0; gap: 6px 12px; justify-content: center; }
+.tarot #app .th-ships .info { order: 2; display: flex; flex-direction: column; gap: 7px; } .tarot #app .th-ships .info p { margin: 0; font-size: 16px; color: var(--ink); text-align: center; }
+.tarot #app .th-ships .info .ship-wpn { font-size: 18px; font-weight: 600; line-height: 1.2; } .tarot #app .ship-wpn .sic { width: 20px; height: 20px; vertical-align: -4px; } .tarot #app .ship-wpn .p35-bl { font-weight: 500; }
+.tarot #app .th-ships .info .ship-rule { padding: 9px 12px; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); font-size: 16px; line-height: 1.15; }
+.tarot #app .th-ships .shop-item > button { order: 3; min-height: 58px; font-size: 25px; }
+.tarot #app .ship-tags { justify-content: center; } .tarot #app .ship-tag { padding: 3px 9px; border: 1px solid var(--ink); border-radius: 10px; background: var(--paper); font-size: 14px; font-weight: 600; line-height: 1.1; } .tarot #app .ship-tag.neg { color: var(--deep); } .tarot #app .ship-tag.pos { color: var(--ok); }
+.tarot #app .paint-row .pr-name { order: 2; flex: 1 0 100%; justify-content: center; font-size: 15px; font-weight: 500; } .tarot #app .sw-set { gap: 9px; }
+.tarot #app .shop-item .paint-row button.sw { width: 38px; min-width: 38px; height: 38px; min-height: 0; border: 2px solid var(--ink); border-radius: 50%; background: var(--sw); color: var(--ink); box-shadow: inset 0 0 0 3px var(--paper); }
+.tarot #app .shop-item .paint-row button.sw.sel { box-shadow: inset 0 0 0 3px var(--paper), 0 0 0 2px var(--card), 0 0 0 4px var(--deep); } .tarot #app .shop-item .paint-row button.sw.locked { opacity: 1; background: repeating-linear-gradient(135deg, var(--sw) 0 4px, var(--card) 4px 8px); } .tarot #app .shop-item .paint-row button.sw.armed { box-shadow: 0 0 0 4px var(--hot); }
+
+/* loadout: numbers, parts, abilities, ladder */
+.tarot #app .stat-grid { gap: 0 16px; }
+.tarot #app .stat-card { gap: 8px; min-height: 36px; padding: 4px 1px; border: 0; border-bottom: 1px solid var(--ink); } .tarot #app .stat-card .ic { width: 24px; height: 24px; }
+.tarot #app .stat-card .sc-meta { flex: 1; flex-direction: row; align-items: center; justify-content: space-between; gap: 6px; } .tarot #app .stat-card .sc-meta span { font-size: 15.5px; font-weight: 500; line-height: 1; white-space: normal; } .tarot #app .stat-card .sc-meta b { font-family: var(--ft); font-size: 18px; font-weight: 600; white-space: nowrap; } .tarot #app .stat-card .sc-meta b .sc-sub { font-size: 13.5px; font-weight: 500; }
+.tarot #app .comp-list { gap: 0; } .tarot #app .comp-row { gap: 9px; min-height: 36px; padding: 4px 1px; border: 0; border-bottom: 1px solid var(--ink); } .tarot #app .comp-row .nm { font-size: 16px; font-weight: 500; line-height: 1.05; } .tarot #app .comp-row .tag { font-size: 16px; font-weight: 600; }
+.tarot #app .comp-row .tag.bl-prem, .tarot #app .comp-row .tag.bl-clean, .tarot #app .comp-row .tag.bl-skip, .tarot #app .v-tags .tag { padding: 3px 9px; border: 1px solid var(--ink) !important; border-radius: 10px; background: var(--paper) !important; color: var(--ink) !important; font-size: 14px; line-height: 1; } .tarot #app .comp-row .tag.bl-prem { background: var(--sun) !important; }
+.tarot #app .ship-rule { font-size: 15px; line-height: 1.15; }
+.tarot #app .abil-tile { min-height: 104px; border: 1.5px solid var(--ink); border-radius: 7px; background: var(--paper); } .tarot #app .abil-tile.eq { box-shadow: inset 0 0 0 3px var(--paper), inset 0 0 0 4px var(--ink); } .tarot #app .abil-tile.locked, .tarot #app .abil-tile.empty { opacity: 1; background: none; }
+.tarot #app .abil-tile b { font-family: var(--fd); font-size: 18px; font-weight: 600; line-height: 1; } .tarot #app .abil-tile small { font-size: 14px; font-weight: 500; line-height: 1.05; } .tarot #app .abil-tile.empty .plus { font-size: 32px; } .tarot #app .abil-slots.off .abil-tile { opacity: .5; }
+.tarot #app .lg-ship, .tarot #app .lg-n { font-size: 14px; font-weight: 600; } .tarot #app .lg-cell, .tarot #app button.lg-cell { border: 1px solid var(--ink); background: var(--paper); border-radius: 3px; } .tarot #app .lg-cell.locked { background: none; } .tarot #app .lg-cell.locked::before { background: var(--mute); border-radius: 50%; }
+.tarot #app .lg-cell.open::before, .tarot #app .lg-dot { background: var(--ice); border-radius: 50%; } .tarot #app .lg-cell.clear { background: var(--go); } .tarot #app .lg-cell.star { background: var(--sun); } .tarot #app .lg-cell.star::after { color: var(--ink); } .tarot #app .lg-cell.paint::after { background: var(--hot); } .tarot #app .lg-cell.sel { box-shadow: 0 0 0 2px var(--hot); } .tarot #app .lg-ship.cur { color: var(--deep); }
+.tarot #app .lg-cap, .tarot #app .lg-legend { font-size: 14.5px; line-height: 1.15; }
+.tarot #app .runlog-box, .tarot #app .fl-panel, .tarot #app .codex-count, .tarot #app .p4d-box, .tarot #app .wk-card { border: 1.5px solid var(--ink); border-radius: 7px; background: var(--paper); }
+.tarot #app .runlog-info, .tarot #app .fl-panel p, .tarot #app .codex-count { font-size: 15px; font-weight: 500; line-height: 1.15; } .tarot #app .runlog-text, .tarot #app .wk-in { border: 1.5px solid var(--ink); border-radius: 4px; background: #fff; color: var(--ink); }
+.tarot #app .hp-item .hp-after { font-size: 15px; font-weight: 600; } .tarot #app .evo-ic, .tarot #app .codex-mod { border: 1.5px solid var(--ink); border-radius: 5px; background: var(--paper); } .tarot #app .codex-mod.locked { background: none; } .tarot #app .evo-sil svg { opacity: .35; }
+.tarot #app .fl-top h3 { font-size: 22px; } .tarot #app .fl-top b { font-size: 16px; font-weight: 600; } .tarot #app .fl-st { font-size: 15px; font-weight: 600; } .tarot #app .fl-row.locked .fl-pv, .tarot #app .fl-row.locked .info { opacity: .62; }
+.tarot #app .fl-pv.trail i { background: linear-gradient(180deg, var(--a), var(--b)); border: 1.5px solid var(--ink); } .tarot #app .fl-pv.tint i { background: var(--a); border: 1.5px solid var(--ink); height: 11px; } .tarot #app .fl-pv.frame i { background: var(--fr); border: 1.5px solid var(--ink); } .tarot #app .fl-pv.bg { background: linear-gradient(135deg, var(--a), var(--b)); border: 1.5px solid var(--ink); border-radius: 5px; }
+
+/* missions */
+.tarot #app .goal-pane { gap: 8px; } .tarot #app .feat-rw { padding: 2px 8px; border: 1px solid var(--ink); border-radius: 9px; background: var(--paper); font-size: 14px; font-weight: 500; line-height: 1.1; } .tarot #app .feat-rw.got { background: #CFE5D3; } .tarot #app .feat-rwd { font-size: 13.5px; }
+.tarot #app .board-head { font-size: 15.5px; align-items: center; } .tarot #app .board-head b { font-family: var(--fd); font-size: 22px; font-weight: 600; } .tarot #app .board-head small { font-size: 14.5px; }
+.tarot #app .wk-head { font-family: var(--fd); font-size: 22px; font-weight: 600; } .tarot #app .wk-ship h4 { font-size: 27px; font-weight: 600; } .tarot #app .wk-ship p, .tarot #app .wk-set li, .tarot #app .wk-best, .tarot #app .wk-small, .tarot #app .wk-riv-d { font-size: 15px; font-weight: 500; line-height: 1.15; }
+.tarot #app .wk-best { border: 0; border-top: 1px solid var(--ink); } .tarot #app .wk-best b, .tarot #app .wk-riv-b b { font-size: 20px; font-weight: 600; } .tarot #app .wk-medal { border: 1.5px solid var(--ink); border-radius: 6px; background: var(--paper); } .tarot #app .wk-medal.got { background: var(--sun); } .tarot #app .wk-medal b { font-family: var(--fd); font-size: 17px; font-weight: 600; } .tarot #app .wk-medal small, .tarot #app .wk-medal span { font-size: 14px; }
+.tarot #app .wk-bar { border: 0; border-top: 1px solid var(--ink); } .tarot #app .wk-bar h3 { font-size: 20px; } .tarot #app .wk-bar p { font-size: 15.5px; } .tarot #app .wk-riv { border: 1px solid var(--ink); border-radius: 5px; background: var(--paper); } .tarot #app .wk-riv.you { background: var(--sun); } .tarot #app .wk-riv-b .cs, .tarot #app .wk-riv-b .n { font-size: 16.5px; font-weight: 600; } .tarot #app .wk-x { font-size: 22px; } .tarot #app .wk-riv-d { border-top: 1px solid var(--ink); }
+
+/* store */
+.tarot #app .gacha { padding: 18px 16px 18px; border-radius: 6px; background: var(--ink); color: var(--card); } .tarot #app .gacha-art { display: none; } .tarot #app .crate-keys { font-family: var(--fd); font-size: 25px; font-weight: 600; color: var(--sun); } .tarot #app .crate-keys b { font-size: 36px; font-weight: 700; }
+.tarot #app .gacha-desc, .tarot #app .crate-note { font-size: 15px; line-height: 1.15; } .tarot #app .crate-odds-t { font-size: 14.5px; } .tarot #app .crate-odds-t th { border-bottom: 1px solid var(--card); font-size: 14px; font-weight: 600; } .tarot #app .crate-odds-t td { line-height: 1.1; border-bottom: 1px solid rgba(247,217,213,.35); } .tarot #app .crate-odds-t .co-r { font-family: var(--fd); font-size: 18px; font-weight: 600; color: var(--card); } .tarot #app .crate-odds-t .co-p { font-size: 16px; font-weight: 600; color: var(--sun); } .tarot #app .crate-odds-t .co-i, .tarot #app .crate-odds-t tfoot td { font-size: 14px; font-weight: 500; }
+.tarot #app .co-pity, .tarot #app .co-eff { font-size: 14.5px; line-height: 1.15; } .tarot #app .gacha-btns .btn { min-height: 60px; font-size: 23px; } .tarot #app .co-chip { padding: 2px 8px; border: 1px solid var(--card); border-radius: 9px; } .tarot #app .disclaimer, .tarot #app .retired-note { padding: 6px 1px; font-size: 14.5px; line-height: 1.15; text-align: left; color: var(--mute); } .tarot #app .usd-eq { font-family: var(--ft); font-size: 13px; opacity: 1; }
+
+/* popups */
+.tarot #app .modal-card .sub { margin: 0; font-size: 16.5px; font-weight: 500; line-height: 1.1; } .tarot #app .day-tile { padding: 9px 3px; gap: 3px; border: 1.5px solid var(--ink); border-radius: 6px; background: var(--paper); } .tarot #app .day-tile .d { font-size: 14.5px; font-weight: 500; } .tarot #app .day-tile b { font-size: 18px; font-weight: 600; } .tarot #app .day-tile.past { opacity: .55; } .tarot #app .day-tile.today { background: var(--sun); box-shadow: inset 0 0 0 3px var(--sun), inset 0 0 0 4.5px var(--ink); } .tarot #app .day-tile .key-bonus { font-size: 14.5px; font-weight: 500; }
+.tarot #app .p2-charges { font-size: 18px; } .tarot #app .p2-charges span { font-weight: 600; } .tarot #app .pb-chips, .tarot #app .bv-chips, .tarot #app .p2-none { font-size: 15.5px; } .tarot #app .p2-mod { padding: 3px 9px; border: 1px solid var(--ink); border-radius: 10px; font-size: 14.5px; }
+.tarot #app .pb-w { width: 40px; height: 40px; border: 1.5px solid var(--ink); border-radius: 5px; background: var(--paper); } .tarot #app .pb-w .sic { width: 25px; height: 25px; } .tarot #app .pb-w.evo { background: var(--sun); } .tarot #app .pb-w i { min-width: 18px; height: 18px; border-radius: 9px; background: var(--ink); color: var(--card); font-size: 13px; font-weight: 600; line-height: 18px; }
+.tarot #app .ad-box h3 { font-size: 30px; } .tarot #app .ad-note { font-size: 15.5px; } .tarot #app .ad-bar { height: 14px; border: 1.5px solid var(--ink); background: var(--paper); } .tarot #app .ad-bar i { background: var(--sun); }
+.tarot #app .store-notice { font-size: 15.5px; line-height: 1.15; } .tarot #app .store-notice li { padding: 7px 1px; border: 0; border-bottom: 1px solid var(--ink); } .tarot #app .store-notice .p35n-list li { border: 0; padding: 0; } .tarot #app .store-notice li b, .tarot #app .store-notice .sn-total b { font-size: 17px; font-weight: 600; } .tarot #app .p35n-card h2 { font-size: 34px; }
+
+/* run setup, maps, build */
+.tarot #app .rs-rungs { gap: 0; } .tarot #app .rs-row { min-height: 54px; border: 0; border-top: 1px solid var(--ink); } .tarot #app .rs-row.sel { background: var(--ink); color: var(--card); --mute: var(--card); } .tarot #app .rs-row.locked { opacity: .62; } .tarot #app .rs-radio { width: 18px; height: 18px; border: 2px solid var(--ink); border-radius: 50%; background: var(--paper); } .tarot #app .rs-row.sel .rs-radio { background: var(--sun); border-color: var(--card); }
+.tarot #app .rs-n { flex-basis: 34px; font-size: 21px; font-weight: 600; } .tarot #app .rs-txt b { font-size: 16.5px; font-weight: 600; line-height: 1.05; } .tarot #app .rs-txt small, .tarot #app .rs-st, .tarot #app .rs-lock { font-size: 14.5px; font-weight: 500; color: inherit; } .tarot #app .rs-row.sel .rs-txt b, .tarot #app .rs-row.sel .rs-txt small, .tarot #app .rs-row.sel .rs-st { color: var(--card); }
+.tarot #app .rs-chip { min-height: 40px; border: 1.5px solid var(--ink); border-radius: 4px; font-family: var(--fd); font-size: 18px; font-weight: 600; } .tarot #app .rs-chip.sel { background: var(--ink); color: var(--card); } .tarot #app .rs-chip.locked { opacity: .6; } .tarot #app .rs-mutdesc { padding: 10px 12px; border: 1.5px solid var(--ink); border-radius: 6px; background: var(--paper); font-size: 15.5px; line-height: 1.12; } .tarot #app .rs-note, .tarot #app .rs-purenote { font-size: 15px; }
+.tarot #app .rs-pure { padding: 0 6px; border: 1px solid var(--ink); border-radius: 8px; background: var(--sun); color: var(--ink); font-size: 13.5px; } .tarot #app .rs-pure.off { background: none; color: inherit; }
+.tarot #app .map-card { border: 2px solid var(--ink); border-radius: 8px; background: var(--paper); } .tarot #app .map-card.sel { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--hot); } .tarot #app .mc-art { height: 128px; border-bottom: 2px solid var(--ink); } .tarot #app .mc-head { left: 0; right: 0; bottom: 0; padding: 7px 12px 8px; background: var(--card); border-top: 2px solid var(--ink); } .tarot #app .mc-art { height: 164px; }
+.tarot #app .mc-head small { font-size: 14px; font-weight: 500; } .tarot #app .mc-head b { font-family: var(--fd); font-size: 26px; font-weight: 700; line-height: .95; } .tarot #app .mc-head i { font-size: 15px; line-height: 1.05; } .tarot #app .mc-tag { padding: 5px 11px; border: 1.5px solid var(--ink); border-radius: 4px; background: var(--sun); font-family: var(--fd); font-size: 17px; font-weight: 600; line-height: 1; } .tarot #app .mc-tag.go { background: var(--card); } .tarot #app .map-card.locked .mc-art canvas { opacity: .5; }
+.tarot #app .mc-recs { gap: 0; border-bottom: 1px solid var(--ink); } .tarot #app .mc-rec + .mc-rec { border-left: 1px solid var(--ink); } .tarot #app .mc-rec b { font-size: 18px; font-weight: 600; } .tarot #app .mc-rec small, .tarot #app .mc-foe small { font-size: 13.5px; font-weight: 500; line-height: 1; } .tarot #app .mc-note { font-size: 15px; line-height: 1.15; } .tarot #app .mc-foe canvas { width: 54px; height: 54px; } .tarot #app .mc-foe.boss small { color: var(--deep); } .tarot #app .mc-foe.unmet canvas { opacity: .35; }
+.tarot #app .bv-sec, .tarot #app .bv-colh { font-family: var(--fd); font-size: 22px; font-weight: 600; } .tarot #app .bv-pane { gap: 0; } .tarot #app .bv-pane > * + .bv-sec { margin-top: 14px; } .tarot #app .bv-row, .tarot #app .bv-combo { padding: 8px 1px; border: 0; border-top: 1px solid var(--ink); } .tarot #app .bv-ic { width: 38px; height: 38px; } .tarot #app .bv-ic .sic { width: 32px; height: 32px; }
+.tarot #app .bv-t > b { font-family: var(--fd); font-size: 20px; font-weight: 600; line-height: 1; } .tarot #app .bv-t small { font-size: 14.5px; font-weight: 500; line-height: 1.1; color: var(--mute); } .tarot #app .bv-v { font-size: 16.5px; font-weight: 600; } .tarot #app .bv-none, .tarot #app .bv-free, .tarot #app .bv-also, .tarot #app .bv-out summary { font-size: 15px; font-weight: 500; } .tarot #app .bv-free { border-top: 1px dashed var(--ink); }
+.tarot #app .bv-combo.s-ready { background: #CFE5D3; } .tarot #app .bv-combo.s-evolved { background: var(--sun); } .tarot #app .bv-combo.dim { opacity: .62; } .tarot #app .p4d-txt, .tarot #app .p4d-err, .tarot #app .p4d-sum-l, .tarot #app .p4d-sum-c, .tarot #app .p4d-sum-o { font-size: 15px; font-weight: 500; line-height: 1.15; } .tarot #app .p4d-sum-h { font-family: var(--fd); font-size: 21px; font-weight: 600; }
+
+/* the deal: level-up, cache, crate */
+.tarot #app .th-deal { background: var(--bg); color: var(--card); justify-content: flex-start; padding-left: calc(var(--sal) + 11px); padding-right: calc(var(--sar) + 11px); --icf: transparent; }
+.tarot #app .th-deal .eyebrow { margin-top: 10px; font-size: 17px; } .tarot #app #levelup .eyebrow { display: none; }
+.tarot #app #levelup h2, .tarot #app .cache-h, .tarot #app #gachaTitle { margin: 22px 0 0; font-size: 60px; font-weight: 700; line-height: 1; }
+.tarot #app .cache-h, .tarot #app #gachaTitle { margin-top: 0; }
+.tarot #app #luSub, .tarot #app #luHint, .tarot #app .cache-floor, .tarot #app .cache-bonus, .tarot #app .crate-odds-line { margin: 0; padding: 0; font-size: 17.5px; font-weight: 500; line-height: 1.1; }
+.tarot #app .cards, .tarot #app #cards[data-n="4"] { display: flex; flex-direction: row; flex-wrap: nowrap; justify-content: center; align-items: stretch; width: 100%; max-width: 640px; gap: 8px; margin: 8px 0; }
+.tarot #app .card, .tarot #app #cards[data-n="4"] .card { flex: 1 1 0; min-width: 0; width: auto; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 0; min-height: 390px; padding: 10px 8px 12px; border: 0; border-radius: 9px; background: var(--card); color: var(--ink); text-align: center; outline: 0; box-shadow: inset 0 0 0 3px var(--card), inset 0 0 0 4.5px var(--ink), 0 4px 12px rgba(4,20,22,.3); --icf: var(--sun); overflow: visible; }
+.tarot #app .card::before, .tarot #app .card::after { content: none; }
+.tarot #app .card .lvl { order: -2; display: flex; align-items: center; justify-content: center; min-height: 32px; padding: 0 2px; font-size: 13.5px; font-weight: 500; line-height: 1; }
+.tarot #app .card .ic, .tarot #app #cards[data-n="4"] .card .ic { order: -1; align-self: stretch; width: auto; height: 152px; margin: 2px 0 11px; border: 1.5px solid var(--ink); background: #A9CFD8; } .tarot #app .cards .card:nth-child(3n+2) .ic { background: #F0A898; } .tarot #app .cards .card:nth-child(3n) .ic { background: #A8CDB4; }
+.tarot #app .card .ic .sic, .tarot #app #cards[data-n="4"] .card .ic .sic { width: 78px; height: 78px; stroke-width: 1.35; }
+.tarot #app .card h3, .tarot #app #cards[data-n="4"] .card h3 { order: 0; font-size: 20px; font-weight: 600; line-height: 1; } .tarot #app .card .th-num { order: 1; margin: 7px 0 8px; font-family: var(--fd); font-size: 27px; font-weight: 700; line-height: 1; color: var(--deep); white-space: nowrap; } .tarot #app .card p, .tarot #app #cards[data-n="4"] .card p { order: 2; display: block; font-size: 14.5px; font-weight: 500; line-height: 1.08; }
+.tarot #app .card .chips { justify-content: center; margin-top: 7px; } .tarot #app .tag-chip { padding: 2px 7px; border: 1px solid var(--ink); border-radius: 9px; font-size: 12.5px; font-weight: 500; line-height: 1.05; text-transform: capitalize; } .tarot #app .tag-chip.k-up { background: #CFE5D3; } .tarot #app .tag-chip.k-dn { background: #F3B9AE; } .tarot #app .tag-chip.lock-chip { background: var(--ink); color: var(--card); } .tarot #app .card .trade { color: var(--deep); white-space: normal; }
+.tarot #app .card.pick-banish, .tarot #app .card.pick-lock { box-shadow: inset 0 0 0 3px var(--card), inset 0 0 0 4.5px var(--ink), 0 0 0 4px var(--hot); } .tarot #app .card.is-locked { box-shadow: inset 0 0 0 3px var(--card), inset 0 0 0 4.5px var(--ink), 0 0 0 4px var(--sun); }
+.tarot #app .lu-actions { width: 100%; max-width: 640px; gap: 8px; } .tarot #app .lu-act { min-height: 58px; border: 1.5px solid var(--card); border-radius: 6px; } .tarot #app .lu-act .i { display: none; } .tarot #app .lu-act b { font-family: var(--fd); font-size: 20px; font-weight: 600; line-height: 1; } .tarot #app .lu-act em { font-size: 17px; font-weight: 600; line-height: 1; } .tarot #app .lu-act.on { background: var(--card); color: var(--ink); } .tarot #app .lu-act:disabled, .tarot #app .lu-act.unaff { opacity: .5; } .tarot #app .lu-act em .luBal { font-size: 13px; opacity: 1; }
+.tarot #app .gacha-card { min-height: 150px; border-radius: 8px; background: var(--card); color: var(--ink); box-shadow: inset 0 0 0 3px var(--card), inset 0 0 0 4.5px var(--ink); --icf: var(--sun); } .tarot #app .gacha-card::before { content: none; } .tarot #app .gacha-card.r-rare { background: #A9CFD8; } .tarot #app .gacha-card.r-epic { background: #C9B6DA; } .tarot #app .gacha-card.r-legend { background: var(--sun); } .tarot #app .gacha-card.r-mythic { background: #EE8C78; } .tarot #app .gacha-card.r-rare, .tarot #app .gacha-card.r-epic, .tarot #app .gacha-card.r-legend, .tarot #app .gacha-card.r-mythic { box-shadow: inset 0 0 0 1.5px var(--ink); }
+.tarot #app .gacha-card .nm { font-family: var(--fd); font-size: 19px; font-weight: 600; line-height: 1; } .tarot #app .gacha-card .rr, .tarot #app .gacha-card .g-desc { font-size: 14px; font-weight: 500; line-height: 1.05; } .tarot #app .th-deal .btn { background: var(--sun); color: var(--ink); box-shadow: inset 0 0 0 3px var(--sun), inset 0 0 0 4.5px var(--ink); } .tarot #app .th-deal .btn.ghost { background: none !important; color: var(--card) !important; box-shadow: inset 0 0 0 1.5px var(--card); }
+
+/* the report and the victory */
+.tarot #app .th-end { background: var(--bg); color: var(--card); } .tarot #app .th-end .modal-card > .eyebrow { display: none; }
+.tarot #app .th-stage { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 8px; } .tarot #app .th-end h2 { order: -1; margin: 8px 0 2px; font-size: 54px; font-weight: 700; line-height: 1; } .tarot #app .th-end h2.th-long { font-size: 38px; }
+.th #app .th-nova { position: relative; width: clamp(116px, 23.5vh, 198px); aspect-ratio: 250 / 430; border-radius: 11px; background: var(--card); color: var(--ink); transform: rotate(177deg); box-shadow: 0 -6px 18px rgba(4,20,22,.35); overflow: hidden; } .th #app .won .th-nova { transform: rotate(-2deg); box-shadow: 0 6px 18px rgba(4,20,22,.35); }
+.th #app .th-nova > svg { position: absolute; inset: 0; width: 100%; height: 100%; } .th #app .th-nova canvas { position: absolute; left: 58%; top: 53%; width: 32%; transform: rotate(-32deg); } .th #app .th-nova b { position: absolute; left: 0; right: 0; bottom: 6.5%; text-align: center; font-family: var(--fd); font-size: clamp(22px, 4.6vh, 38px); font-weight: 700; line-height: 1; }
+.tarot #app #victory .th-nova { width: 104px; } .tarot #app #victory .th-nova b { font-size: 20px; } .tarot #app #victory .th-stage { flex-direction: row; justify-content: center; gap: 18px; } .tarot #app #victory h2 { order: 1; width: 190px; font-size: 40px; text-align: left; align-items: flex-start; }
+.tarot #app .go-rung, .tarot #app .th-line { margin: 0; font-size: 17.5px; font-weight: 500; line-height: 1.1; }
+.tarot #app .go-stats { gap: 6px 10px; margin: 0; padding: 14px 14px 13px; border-radius: 10px; background: var(--card); color: var(--ink); box-shadow: inset 0 0 0 5px var(--card), inset 0 0 0 6.5px var(--ink); } .tarot #app .go-stats div { flex-direction: column-reverse; align-items: center; gap: 0; padding: 3px; } .tarot #app .go-stats b { font-family: var(--fd); font-size: 34px; font-weight: 700; line-height: 1; } .tarot #app .go-stats span { font-size: 15.5px; font-weight: 500; line-height: 1.05; } .tarot #app .go-stats b .sic { width: 26px; height: 26px; }
+.tarot #app #adReviveBtn { min-height: 60px; font-size: 24px; } .tarot #app .revive-left { font-size: 15.5px; } .tarot #app .revive-left:empty { display: none; } .tarot #app #claimBtn, .tarot #app #vExtract { min-height: 66px; font-size: 28px; } .tarot #app #vExtract small { font-family: var(--ft); font-size: 15px; font-weight: 500; opacity: 1; } .tarot #app #vEndless { color: var(--card) !important; box-shadow: inset 0 0 0 1.5px var(--card); font-size: 20px; }
+.tarot #app .v-wpn { border: 1px solid var(--card); border-radius: 5px; } .tarot #app .v-wpn .sic { width: 24px; height: 24px; } .tarot #app .v-wpn i { font-size: 14.5px; font-weight: 600; } .tarot #app .v-rewards { gap: 0; } .tarot #app .v-rewards li { padding: 8px 2px; border: 0; border-top: 1px solid rgba(247,217,213,.5); font-size: 16.5px; font-weight: 500; line-height: 1.05; } .tarot #app .v-rewards li small { font-size: 14.5px; } .tarot #app .v-rewards li b { font-size: 18px; font-weight: 600; } .tarot #app .v-actions { background: var(--bg); } .tarot #app .v-note { font-size: 14.5px; line-height: 1.12; max-width: none; } .tarot #app .wk-score b { font-family: var(--fd); font-size: 46px; font-weight: 700; } .tarot #app .wk-score span, .tarot #app .wk-score i, .tarot #app .wk-score small, .tarot #app .wk-won { font-size: 15.5px; font-weight: 500; }
+
+/* the run */
+.tarot #app .hud-top { left: calc(var(--sal) + 8px); right: calc(var(--sar) + 66px); top: calc(var(--sat) + 8px); max-width: 420px; flex-direction: row-reverse; align-items: stretch; gap: 0; padding: 12px 14px; border-radius: 9px; background: var(--card); box-shadow: inset 0 0 0 4px var(--card), inset 0 0 0 5.5px var(--ink); }
+.tarot #app .th-wave { flex: 0 0 72px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding-right: 10px; border-right: 1px solid var(--ink); text-align: center; font-size: 14.5px; line-height: 1; } .tarot #app .th-wave .th-roman { font-family: var(--ft); font-size: 28px; font-weight: 600; line-height: .95; white-space: nowrap; } .tarot #app .th-wave b { white-space: nowrap; } .tarot #app .th-wave .th-w3 { color: var(--deep); font-weight: 600; }
+.tarot #app .hud-bars { flex: 1; max-width: none; padding-left: 12px; justify-content: center; gap: 4px; }
+.tarot #app .bar, .tarot #app .bar.xp, .tarot #app .hud-bars[class*="fr-"] .bar, .tarot #app .hud-bars[class*="fr-"] .bar.xp { height: 34px; overflow: visible; } .tarot #app .bar::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 14px; border: 1.5px solid var(--ink); background: var(--paper); }
+.tarot #app .bar .fill, .tarot #app .hud-bars[class*="fr-"] .bar .fill { top: auto; bottom: 1.5px; left: 1.5px; height: 11px; max-width: calc(100% - 3px); } .tarot #app .bar.hp .fill { background: var(--hot); } .tarot #app .bar.xp .fill { background: var(--sky); }
+.tarot #app .bar .th-own { top: 0; font-size: 16.5px; font-weight: 500; line-height: 17px; } .tarot #app .th-hp, .tarot #app .th-lv { left: 0; } .tarot #app .bar .th-n { right: 0; }
+.tarot #app .hud-bars.fr-brass .bar::before { box-shadow: 0 0 0 1.5px #B8832C; } .tarot #app .hud-bars.fr-circuit .bar::before { box-shadow: 0 0 0 1.5px #2F8F72; } .tarot #app .hud-bars.fr-holo .bar::before { box-shadow: 0 0 0 1.5px #8F76B8; } .comic #app .hud-bars.fr-brass .bar { box-shadow: inset 0 0 0 3px #FFB300; } .comic #app .hud-bars.fr-circuit .bar { box-shadow: inset 0 0 0 3px #12D67E; } .comic #app .hud-bars.fr-holo .bar { box-shadow: inset 0 0 0 3px #F048E0; }
+.tarot #app .round-btn { right: calc(var(--sar) + 8px); width: 50px; height: 49px; min-width: 0; padding: 0; border-radius: 8px; background: var(--card); box-shadow: inset 0 0 0 3px var(--card), inset 0 0 0 4.5px var(--ink); font-family: var(--ft); font-size: 19px; font-weight: 600; } .tarot #app #pauseBtn { top: calc(var(--sat) + 8px); } .tarot #app #speedBtn { top: calc(var(--sat) + 63px); } .tarot #app #viewBtn { top: calc(var(--sat) + 118px); } .tarot #app .round-btn .sic { width: 25px; height: 25px; }
+.tarot #app #speedBtn.fast { background: var(--sun); box-shadow: inset 0 0 0 3px var(--sun), inset 0 0 0 4.5px var(--ink); } .tarot #app #speedBtn.calm { background: var(--sky); box-shadow: inset 0 0 0 3px var(--sky), inset 0 0 0 4.5px var(--ink); } .tarot #app #viewBtn.on { background: var(--ink); color: var(--card); box-shadow: inset 0 0 0 3px var(--ink), inset 0 0 0 4.5px var(--card); }
+.tarot #app .abil-ic { width: 54px; height: 74px; border-radius: 6px; background: var(--card); overflow: hidden; } .tarot #app .abil-ic::before { content: ''; position: absolute; inset: 3px; border: 1.5px solid var(--ink); border-radius: 4px; z-index: 2; } .tarot #app .abil-ic .sic { position: relative; z-index: 1; width: 36px; height: 36px; } .tarot #app .abil-ic::after { top: auto; height: var(--cd); background: #C9A5A2; z-index: 0; } .tarot #app .abil-ic.ready { background: var(--sun); }
+.tarot #app .th-tally { right: calc(var(--sar) + 14px); bottom: calc(var(--sab) + 12px); color: var(--card); font-size: 17.5px; line-height: 1.12; text-shadow: 0 0 3px var(--bg), 0 0 6px var(--bg); }
+.tarot #app .wave-banner { padding: 13px 26px 14px; border-radius: 10px; background: var(--card); color: var(--ink); box-shadow: inset 0 0 0 4px var(--card), inset 0 0 0 5.5px var(--ink), 0 6px 18px rgba(4,20,22,.35); } .tarot #app .wave-banner .wb-main { font-family: var(--fd); font-size: clamp(34px, 11vw, 54px); font-weight: 700; margin: 0; } .tarot #app .wave-banner.boss .wb-main { color: var(--deep); font-size: clamp(28px, 8.6vw, 50px); } .tarot #app .wb-sub { margin-top: 4px; font-size: 17px; font-weight: 500; line-height: 1.05; }
+.tarot #app .toast { gap: 9px; padding: 11px 17px; border-radius: 8px; background: var(--card); box-shadow: inset 0 0 0 3px var(--card), inset 0 0 0 4.5px var(--ink), 0 4px 14px rgba(4,20,22,.35); font-size: 16.5px; font-weight: 500; line-height: 1.1; } .tarot #app .toast .sic { width: 24px; height: 24px; } .tarot #app .toast b { font-weight: 600; }
+.tarot #app .ctrl-hint { border-radius: 10px; background: var(--card); box-shadow: inset 0 0 0 4px var(--card), inset 0 0 0 5.5px var(--ink); animation: none; } .tarot #app .ctrl-hint b { font-family: var(--fd); font-size: 25px; font-weight: 600; line-height: 1; } .tarot #app .ctrl-hint small { font-size: 15.5px; line-height: 1.1; }
+.tarot #app #splash { background: var(--bg); color: var(--card); } .tarot #app .splash-word { margin: 0; font-family: var(--fd); font-weight: 700; line-height: .95; } .tarot #app .splash-word b { margin: 0; font-size: .7em; font-weight: 700; } .tarot #app .splash-load { height: 10px; border: 1.5px solid var(--card); } .tarot #app .splash-load i { background: var(--sun); } .tarot #app .splash-note { font-size: 16px; font-weight: 500; }

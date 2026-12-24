@@ -78,6 +78,7 @@ const P = {
 };
 const known = (name) => Object.prototype.hasOwnProperty.call(P, name);
 function ico(name, size = 20) {                   // a name outside P draws the dot and never reaches the markup (a save may hold any string)
+  const TH = window.Theme, s = TH && TH.icon ? TH.icon(name, size) : ''; if (s) return s;   // a printed look draws its large icons (themeui.js)
   if (!known(name)) name = 'dot';
   const inner = P[name];
   return `<svg class="sic ic-${name}" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;

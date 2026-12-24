@@ -12,6 +12,7 @@ let id = '';
 try { const s = JSON.parse(localStorage.getItem(SAVE) || 'null'); id = norm(s && s.theme); } catch (_) {}
 function mark() {
   if (id) root.setAttribute('data-theme', id); else root.removeAttribute('data-theme');
+  root.classList.toggle('th', !!id); for (const k of IDS) root.classList.toggle(k, k === id);   // themes.css: .th = any printed look
   const m = document.querySelector('meta[name="theme-color"]');
   if (m) m.setAttribute('content', id === 'comic' ? '#0C0810' : id === 'tarot' ? '#0C3B3F' : m.dataset.base || (m.dataset.base = m.getAttribute('content')));
 }
