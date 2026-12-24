@@ -35,9 +35,10 @@ function menuDress() {
     M.st[id] = T.put(b, T.el('span', 'th-st')); if (!c) T.put(b, T.el('span', 'th-tip', TIP[id]));
   }
   M.threat = T.put($('rungSelect').querySelector('.rs-label'), T.el('b', 'th-tv')); M.map = T.put($('mapOpen'), T.el('b', 'th-tv'));
-  layout(); menuTexts(); window.addEventListener('resize', layout);
+  layout(); menuTexts(); window.addEventListener('resize', layout); m.addEventListener('scroll', stay);
 }
-function menuOff() { window.removeEventListener('resize', layout); const g = $('thGeo'); if (g) g.remove(); M = null; }
+function stay() { const m = $('menu'); if (M && !M.roll && (m.scrollTop || m.scrollLeft)) { m.scrollTop = 0; m.scrollLeft = 0; } }   // the hand hangs over the lower edge: a focused card must not pull the page up
+function menuOff() { window.removeEventListener('resize', layout); if ($('menu')) $('menu').removeEventListener('scroll', stay); const g = $('thGeo'); if (g) g.remove(); M = null; }
 const put = (e, t) => { if (e && e.textContent !== t) e.textContent = t; };
 function menuTexts() {                                            // the lines that follow the save
   if (!M) return; const g = G(), c = cm(), n = g.claims(), a = g.afford(), k = g.keys(), t = /\d+/.exec($('rungVal').textContent), rung = t ? +t[0] : 0;
@@ -85,11 +86,11 @@ function tarotPlaces(X, Y, W, H) {
   let s, hs, cx, hand, cardL, cardT, cardH, rowT, title;
   if (wide) {
     const w = Math.min(W, 1180, H * 2.1), x0 = X + (W - w) / 2; cardH = Math.min(H - 24, 640, w * 0.36 * 371 / 216); const cw = cardH * 216 / 371; cardL = x0 + 18; cardT = Y + (H - cardH) / 2;
-    const l = cardL + cw + 14, rw = x0 + w - l - 8; cx = l + rw / 2; hs = clamp(Math.min(rw / 400, H * 0.56 / 256), 0.7, 1.75); hand = Y + H - 256 * hs * (H < 420 ? 0.94 : 1); s = clamp(Math.min(rw / 400, H / 420), 0.72, 1.8);
+    const l = cardL + cw + 14, rw = x0 + w - l - 8; cx = l + rw / 2; hs = clamp(Math.min(rw / 402, H * 0.56 / 256), 0.7, 1.75); hand = Y + H - 256 * hs * (H < 420 ? 0.94 : 1); s = clamp(Math.min(rw / 400, H / 420), 0.72, 1.8);
     const top = Y + 48, room = hand - top - 44 * (rows ? 1 : 0); title = top + Math.max(0, (room - 62 * s) / 2); rowT = title + 60 * s + Math.max(0, (hand - title - 60 * s - 44) / 2);
     at('.menu-top', l, Y + 4, rw, 44); const rr = Math.min(rw, 460), u = rr / 2; at('#mapSelect', two ? cx - u - 12 : cx - 105, rowT, two ? u - 8 : 210); at('#rungSelect', two ? cx + 4 : cx - 105, rowT, two ? u - 46 : 210);
   } else {
-    cx = X + W / 2; hs = clamp(Math.min(W / 390, H / 760), 0.7, 1.7); s = clamp(Math.min(W / 390, H / 800), 0.72, 1.7); hand = Y + H - 256 * hs; title = Y + 48; const rh = 38, end = hand - rows * rh - 4;
+    cx = X + W / 2; hs = clamp(Math.min(W / 402, H / 760), 0.7, 1.7); s = clamp(Math.min(W / 390, H / 800), 0.72, 1.7); hand = Y + H - 256 * hs; title = Y + 48; const rh = 38, end = hand - rows * rh - 4;
     cardT = title + 60 * s + 8; cardH = Math.min(end - cardT - 6, 371 * s * 1.05); cardT += Math.max(0, (end - cardT - 6 - cardH) / 2); cardL = cx - cardH * 216 / 371 / 2; rowT = cardT + cardH + Math.max(4, (hand - cardT - cardH - rows * rh) / 2);
     at('.menu-top', X + 16, Y + 4, W - 28, 44); at('#mapSelect', cx - 112, rowT, 224); at('#rungSelect', cx - 112, rowT + (two ? rh : 0), 224);
   }
@@ -101,7 +102,7 @@ function layout() {
   if (!M) return; const m = $('menu'); M.solo = [$('mapSelect'), $('rungSelect')].map(e => +e.classList.contains('hidden')).join('');
   const b = M.box; if (!b.offsetWidth) { M.s = M.s || 1; return; } const X = b.offsetLeft, Y = b.offsetTop, W = b.offsetWidth, H = b.offsetHeight, R = (cm() ? comicPlaces : tarotPlaces)(X, Y, W, Math.max(H, cm() || W > H ? 0 : 470));
   let g = $('thGeo'); if (!g) { g = document.createElement('style'); g.id = 'thGeo'; document.head.appendChild(g); }
-  g.textContent = '.' + T.id + ' #app #menu{--ms:' + r1(R.s * 100) / 100 + ';overflow-y:' + (R.H > H + 1 ? 'auto' : 'hidden') + '}\n' + R.css.map(q => '.' + T.id + ' #app #menu ' + q).join('\n'); M.s = R.s; M.W = W;
+  g.textContent = '.' + T.id + ' #app #menu{--ms:' + r1(R.s * 100) / 100 + ';overflow-y:' + (R.H > H + 1 ? 'auto' : 'hidden') + '}\n' + R.css.map(q => '.' + T.id + ' #app #menu ' + q).join('\n'); M.s = R.s; M.W = W; M.roll = R.H > H + 1;
 }
 // ================================================================ from one screen to the next
 // A picture covers the page, the screen changes under it, the picture leaves. [ms until the change, ms in all]
@@ -153,7 +154,7 @@ document.addEventListener('focusout', (e) => { const b = tile(e); if (b && !busy
 // a change of the look itself (Settings): the new look brings its own picture
 function turnTo(id, go) { if (id === 'tarot') turn('flip', '', go); else if (id === 'comic') turn('pow', 'KRAK!', go); else turn(T.id === 'tarot' ? 'back' : 'page', '', go); }
 function shown(id) {                                             // the game has put a screen up
-  if (id === 'gameover' && cm()) turn('ink', 'And then\u2026', () => {}, { half: 1 }); else if (id === 'menu' && M) { layout(); menuTexts(); }
+  if (id === 'gameover' && cm()) turn('ink', 'And then\u2026', () => {}, { half: 1 }); else if (id === 'menu' && M) { document.querySelectorAll('.mi.go').forEach(b => on(b, false)); layout(); menuTexts(); }
 }
 Object.assign(T, { menuDress, menuOff, menuTexts, menuLayout: layout, shown, turn, turnTo, turning: () => busy });
 })();

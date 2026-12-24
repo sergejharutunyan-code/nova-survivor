@@ -193,7 +193,7 @@ function add(k, x, y, life, o) { if (L.length >= cap && !(o && o.pri)) return nu
 const ease = (k) => 1 - (1 - k) * (1 - k) * (1 - k);
 const pop = (k) => (k < 0.22 ? ease(k / 0.22) * 1.12 : k < 0.6 ? 1.12 - 0.12 * (k - 0.22) / 0.38 : Math.max(0, 1 - Math.pow((k - 0.6) / 0.4, 2)));   // out fast, a hold, gone
 function word(x, y, s) {
-  if (wordsOn >= 2) return; const t = oneOf(WORDS);
+  if (wordsOn >= 2 || (window.Theme.game && window.Theme.game.calm())) return; const t = oneOf(WORDS);
   add('W', clamp(x, x - 1, x + 1), y, 0.62, { txt: t, r: clamp(15 * s, 15, 40), rot: rr(-0.16, 0.06), pri: 1 }); wordsOn++;
 }
 function boom(x, y, col, s, noWord) {
