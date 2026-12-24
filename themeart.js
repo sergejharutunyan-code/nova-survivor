@@ -109,14 +109,15 @@ function planet(k, C) {                               // one far world per map c
   const key = 'pl' + k + C.join(''); if (TEX[key]) return TEX[key];
   const S = 260, c = mk(S), g = c.getContext('2d'), m = S / 2, r = S * 0.36, cm = comic(); g.lineJoin = 'round';
   const ring = k % 3 === 1;
-  if (ring) { g.save(); g.translate(m, m); g.rotate(-0.4); g.strokeStyle = C[1]; g.lineWidth = 9; g.beginPath(); g.ellipse(0, 0, r * 1.32, r * 0.36, 0, Math.PI, TAU); g.stroke(); g.restore(); }
+  if (ring) { g.save(); g.translate(m, m); g.rotate(-0.4); g.strokeStyle = cm ? T.hex(T.mix(T.rgb(C[0]), T.rgb(C[1]), 0.6)) : C[1]; g.lineWidth = 9; g.beginPath(); g.ellipse(0, 0, r * 1.32, r * 0.36, 0, Math.PI, TAU); g.stroke(); g.restore(); }
   if (cm) {
-    g.fillStyle = C[2]; g.beginPath(); g.arc(m, m, r, 0, TAU); g.fill(); g.save(); g.clip(); g.fillStyle = C[1]; g.beginPath(); g.arc(m - r * 0.34, m - r * 0.3, r * 0.98, 0, TAU); g.fill();
-    g.globalAlpha = 0.6; tiled(g, dotTile(C[0], 12, 3.2), 12, 0, m, S, S, 0, 0); g.globalAlpha = 1; g.restore(); g.strokeStyle = INK().ink; g.lineWidth = 5; g.beginPath(); g.arc(m, m, r, 0, TAU); g.stroke();
+    const lit = T.hex(T.mix(T.rgb(C[0]), T.rgb(C[1]), 0.72)), dim = T.hex(T.mix(T.rgb(C[0]), T.rgb(C[2]), 0.42)), rim = T.hex(T.mix(T.rgb(C[0]), [12, 8, 16], 0.5));
+    g.fillStyle = dim; g.beginPath(); g.arc(m, m, r, 0, TAU); g.fill(); g.save(); g.clip(); g.fillStyle = lit; g.beginPath(); g.arc(m - r * 0.34, m - r * 0.3, r * 0.98, 0, TAU); g.fill();
+    g.globalAlpha = 0.45; tiled(g, dotTile(C[0], 12, 3.2), 12, 0, m, S, S, 0, 0); g.globalAlpha = 1; g.restore(); g.strokeStyle = rim; g.lineWidth = 5; g.beginPath(); g.arc(m, m, r, 0, TAU); g.stroke();
   } else {
     g.strokeStyle = C[1]; g.lineWidth = 2; g.beginPath(); g.arc(m, m, r, 0, TAU); g.stroke(); g.save(); g.clip(); g.globalAlpha = 0.55; g.lineWidth = 1.5; for (let i = -9; i < 10; i++) { g.beginPath(); g.ellipse(m + r * 0.6, m, Math.abs(r * 1.25 - (i + 9) * 9), r * 1.15, 0, 0, TAU); g.stroke(); } g.restore();
   }
-  if (ring) { g.save(); g.translate(m, m); g.rotate(-0.4); g.strokeStyle = cm ? INK().ink : C[0]; g.lineWidth = 15; g.beginPath(); g.ellipse(0, 0, r * 1.32, r * 0.36, 0, 0, Math.PI); g.stroke(); g.strokeStyle = C[1]; g.lineWidth = cm ? 8 : 2; g.beginPath(); g.ellipse(0, 0, r * 1.32, r * 0.36, 0, 0, Math.PI); g.stroke(); g.restore(); }
+  if (ring) { g.save(); g.translate(m, m); g.rotate(-0.4); g.strokeStyle = cm ? T.hex(T.mix(T.rgb(C[0]), [12, 8, 16], 0.5)) : C[0]; g.lineWidth = 15; g.beginPath(); g.ellipse(0, 0, r * 1.32, r * 0.36, 0, 0, Math.PI); g.stroke(); g.strokeStyle = C[1]; g.lineWidth = cm ? 8 : 2; g.beginPath(); g.ellipse(0, 0, r * 1.32, r * 0.36, 0, 0, Math.PI); g.stroke(); g.restore(); }
   return (TEX[key] = c);
 }
 const hash = (x, y, k) => { let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(k, 974634777); h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
@@ -184,7 +185,7 @@ const SP = {
 };
 
 // ================================================================ EFFECTS
-const DEFAULT_BOLT = '#5fe3ff';
+const BOLT = { comic: { '#3df0ff': '#FFE21F', '#5fe3ff': '#FFE21F', '#ffcf3a': '#FF8A1E' }, tarot: { '#3df0ff': '#FFF3DC', '#5fe3ff': '#FFF3DC', '#ffcf3a': '#E9BE5C' } };
 const WORDS = ['POW!', 'BAM!', 'ZAP!', 'BOOM!', 'KRAK!', 'WHAM!', 'BIFF!'];
 let L = [], cap = 260, wordsOn = 0;
 const F0 = () => window.FX, detail = () => { const d = F0().detail; return d == null ? 1 : d; };
@@ -262,7 +263,7 @@ const FXT = {
     if (a <= 0.02 || r <= 1) return; const p = ctx.globalAlpha; ctx.globalAlpha = p * Math.min(1, a * 1.25); ctx.drawImage(halo(flat(c)), x - r, y - r, r * 2, r * 2); ctx.globalAlpha = p;
   }),
   drawBolt: raw((ctx, x, y, vx, vy, r, c, crit) => {
-    const a = Math.atan2(vy, vx), I = INK(), col = !c || c === DEFAULT_BOLT ? (comic() ? '#FFE21F' : '#FFF3DC') : flat(c), k = crit ? 1.3 : 1;
+    const a = Math.atan2(vy, vx), I = INK(), col = BOLT[T.id][c || '#3df0ff'] || flat(c), k = crit ? 1.3 : 1;
     if (comic()) { const l = clamp(r * 5.2, 16, 40) * k, dx = Math.cos(a) * l, dy = Math.sin(a) * l, w = clamp(r * 0.95, 3, 8) * k; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x - dx, y - dy); ctx.lineTo(x + dx * 0.15, y + dy * 0.15); ctx.strokeStyle = I.ink; ctx.lineWidth = w + 4; ctx.stroke(); ctx.strokeStyle = col; ctx.lineWidth = w; ctx.stroke(); if (crit) { ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = w * 0.4; ctx.stroke(); } ctx.lineCap = 'butt'; }
     else { shape(ctx, STAR4, x, y, clamp(r * 1.9, 6.5, 15) * k, a + Math.PI / 4 * 0, col, I.ink, 1.2, 1.45); if (crit) shape(ctx, STAR4, x, y, clamp(r * 0.9, 3, 7) * k, a, '#D8371F', null, 0, 1.4); }
   }),
@@ -342,6 +343,26 @@ const rangeRing = raw((ctx, x, y, r, t, Z, wide) => {  // where your shots stop
   ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke(); ctx.restore();
 });
 
+// ================================================================ the home world of Last Line: a strip w x h, its limb a circle of radius R around (w / 2, cy)
+const home = raw((g, w, h, cy, R, sec) => {
+  const I = INK(), cm = comic(), mx = w / 2, C = SKY[T.id][sec % 6]; g.save(); g.lineJoin = 'round';
+  if (cm) {
+    for (let i = 0; i < 4; i++) { g.save(); g.beginPath(); g.arc(mx, cy, R + h * (0.36 - i * 0.09), 0, TAU); g.clip(); g.globalAlpha = 0.28 + 0.2 * i; tiled(g, dotTile('#1FA8FF', 9, 1.2 + i * 0.75), 9, 0, 0, w, h, 0, 0); g.restore(); }
+    g.beginPath(); g.arc(mx, cy, R, 0, TAU); g.fillStyle = '#154C9E'; g.fill(); g.save(); g.clip();
+    for (let i = 0; i < 9; i++) { const x = hash(i, 1, 5) * w, y = h * (0.50 + 0.5 * hash(i, 2, 5)), a = 26 + 62 * hash(i, 3, 5), b = a * (0.16 + 0.12 * hash(i, 4, 5)); g.beginPath(); for (let j = 0; j < 11; j++) { const q = j * TAU / 11, r = 0.72 + 0.42 * hash(i, j, 8); g[j ? 'lineTo' : 'moveTo'](x + Math.cos(q) * a * r, y + Math.sin(q) * b * r); } g.closePath(); g.fillStyle = '#1D8F63'; g.fill(); g.strokeStyle = I.ink; g.lineWidth = 2.4; g.stroke(); }
+    g.globalAlpha = 0.5; tiled(g, dotTile('#0C1E4C', 9, 2.6), 9, 0, h * 0.74, w, h, 0, 0); g.globalAlpha = 1;
+    for (let i = 0; i < 26; i++) { g.fillStyle = '#FFE21F'; g.beginPath(); g.arc(hash(i >> 2, 6, 5) * w + (hash(i, 7, 5) - 0.5) * 60, h * (0.56 + 0.42 * hash(i, 8, 5)), 1.5, 0, TAU); g.fill(); }
+    g.restore(); g.strokeStyle = I.ink; g.lineWidth = 9; g.beginPath(); g.arc(mx, cy, R, 0, TAU); g.stroke(); g.strokeStyle = '#FFFFFF'; g.lineWidth = 3; g.beginPath(); g.arc(mx, cy, R, 0, TAU); g.stroke();
+  } else {
+    g.strokeStyle = C[2]; for (let i = -40; i <= 40; i++) { const q = -Math.PI / 2 + i * 0.0165 * (390 / w), l = i % 4 ? 0.12 : i % 8 ? 0.2 : 0.3; g.lineWidth = i % 4 ? 1 : 1.8; g.beginPath(); g.moveTo(mx + Math.cos(q) * (R + 7), cy + Math.sin(q) * (R + 7)); g.lineTo(mx + Math.cos(q) * (R + 7 + h * l), cy + Math.sin(q) * (R + 7 + h * l)); g.stroke(); }
+    g.beginPath(); g.arc(mx, cy, R, 0, TAU); g.fillStyle = '#12333C'; g.fill(); g.save(); g.clip(); g.strokeStyle = '#3F7D88'; g.lineWidth = 1;
+    for (let i = 1; i < 22; i++) { g.beginPath(); for (let x = 0; x <= w; x += 6) { const r = R - i * 6.4 + 1.7 * Math.sin(x * 0.055 + i * 1.3), y = cy - Math.sqrt(Math.max(0, r * r - (x - mx) * (x - mx))); g[x ? 'lineTo' : 'moveTo'](x, y); } g.stroke(); }
+    for (let i = 0; i < 7; i++) { const x = hash(i, 1, 6) * w, y = h * (0.54 + 0.44 * hash(i, 2, 6)), a = 24 + 52 * hash(i, 3, 6), b = a * 0.2; g.beginPath(); for (let j = 0; j < 10; j++) { const q = j * TAU / 10, r = 0.72 + 0.42 * hash(i, j, 9); g[j ? 'lineTo' : 'moveTo'](x + Math.cos(q) * a * r, y + Math.sin(q) * b * r); } g.closePath(); g.fillStyle = '#2B5A55'; g.fill(); g.strokeStyle = '#D9BE93'; g.lineWidth = 1.3; g.stroke(); }
+    g.restore(); for (const q of [[0, 2.2], [-5, 1]]) { g.strokeStyle = '#E2B03A'; g.lineWidth = q[1]; g.beginPath(); g.arc(mx, cy, R + q[0], 0, TAU); g.stroke(); }
+  }
+  g.restore();
+});
+
 // ================================================================ on and off
 const OFX = {}, OSP = {};                             // the original's functions
 let applied = '';
@@ -357,6 +378,6 @@ function canvasLook(ctx) {
 }
 if (window.Space) { for (const k in SP) OSP[k] = window.Space[k]; }
 if (window.FX) { for (const k in FXT) OFX[k] = window.FX[k]; }
-Object.assign(T, { canvasLook, flames, flat, bossBar, miniBar, rangeRing, raw, sent, shape, mk, _fx: { L: () => L, FXT, SP, SKY }, fonts: { CF, TF, GF } });
+Object.assign(T, { canvasLook, flames, flat, bossBar, miniBar, rangeRing, home, raw, sent, shape, mk, _fx: { L: () => L, FXT, SP, SKY }, fonts: { CF, TF, GF } });
 if (T.id) hands(true), applied = T.id;
 })();

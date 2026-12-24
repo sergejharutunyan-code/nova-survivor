@@ -1967,15 +1967,17 @@ function drawLineField(ox, oy) {                   // world layer, under everyth
   if (LN.V > LN.W + 30) for (const s of [-1, 1]) {   // a wide screen: the field's two edges
     const x = s * LN.W / 2 + ox, w = (LN.V - LN.W) / 2 + 40, y = -LN.H / 2 + oy, g = ctx.createLinearGradient(x, 0, x + s * w, 0); g.addColorStop(0, 'rgba(3,6,14,.30)'); g.addColorStop(1, 'rgba(3,6,14,.72)');
     ctx.fillStyle = g; ctx.fillRect(Math.min(x, x + s * w), y - 40, w, LN.H + 80); ctx.globalAlpha = 0.35; ctx.fillStyle = MP().accent; ctx.fillRect(x - 1, y - 40, 2, LN.H + 80); ctx.globalAlpha = 1; }
-  const p = G.player, sec = (G.sector || 0) % 6, w = Math.ceil(W), h = Math.ceil(Math.min(H * 0.17, 150)), id = w + 'x' + h + ':' + sec;
+  const p = G.player, sec = (G.sector || 0) % 6, w = Math.ceil(W), h = Math.ceil(Math.min(H * 0.17, 150)), id = w + 'x' + h + ':' + sec + TH.id;
   if (!linePlanetC || linePlanetC.id !== id) {
     const d = Math.min(2, window.devicePixelRatio || 1), c = document.createElement('canvas'), x = c.getContext('2d'), R = w * 1.35, cy = h * 0.42 + R; c.width = Math.ceil(w * d); c.height = Math.ceil(h * d); x.scale(d, d); c.id = id; linePlanetC = c;
+    if (TH.id) TH.home(x, w, h, cy, R, sec); else {
     const A = ['#5fb6ff', '#7ae0c0', '#ffb36b', '#c79bff', '#ff8f7a', '#8fd0ff'][sec], hx = (al) => A + ('0' + Math.round(al * 255).toString(16)).slice(-2), g = x.createRadialGradient(w / 2, cy, R - 4, w / 2, cy, R + h * 0.42);
     g.addColorStop(0, hx(0.62)); g.addColorStop(0.25, hx(0.22)); g.addColorStop(1, hx(0)); x.fillStyle = g; x.fillRect(0, 0, w, h);
     const b = x.createLinearGradient(0, h * 0.42, 0, h); b.addColorStop(0, '#27405f'); b.addColorStop(0.35, '#13233a'); b.addColorStop(1, '#060b15'); x.save(); x.beginPath(); x.arc(w / 2, cy, R, 0, TAU); x.clip(); x.fillStyle = b; x.fillRect(0, 0, w, h);
     for (let i = 0; i < 46; i++) { const a = hashNoise(i, 3), q = hashNoise(i, 7), y = h * (0.5 + 0.5 * q); x.globalAlpha = 0.10 + 0.14 * hashNoise(i, 11); x.fillStyle = i % 3 ? '#5f88b8' : A; x.beginPath(); x.ellipse(a * w, y, 16 + 70 * hashNoise(i, 13), 1.5 + 5 * q, 0, 0, TAU); x.fill(); }
     for (let i = 0; i < 60; i++) { x.globalAlpha = 0.25 + 0.55 * hashNoise(i, 17); x.fillStyle = '#ffd9a0'; const q = hashNoise(i, 19); x.fillRect(hashNoise(i >> 2, 23) * w + (hashNoise(i, 29) - 0.5) * 60, h * (0.55 + 0.45 * q), 1.3, 1.3); } x.restore();
     x.globalAlpha = 0.95; x.strokeStyle = '#e8f6ff'; x.lineWidth = 1.4; x.beginPath(); x.arc(w / 2, cy, R, -2.4, -0.75); x.stroke();
+    }
   }
   const Z = G.zoom || 1, k = 1 / Z; ctx.save(); ctx.translate(ox, LN.H / 2 + oy); ctx.scale(k, k); ctx.drawImage(linePlanetC, -w / 2, -h, w, h);
   if (LN.br > 0.02) { const y = -h * 1.25, g = ctx.createLinearGradient(0, 0, 0, y); g.addColorStop(0, 'rgba(255,64,58,.75)'); g.addColorStop(0.5, 'rgba(255,64,58,.32)'); g.addColorStop(1, 'rgba(255,64,58,0)'); ctx.globalAlpha = LN.br; ctx.fillStyle = g; ctx.fillRect(-w / 2, y, w, -y); }   // one got through
