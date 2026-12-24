@@ -480,7 +480,7 @@ async function revokeGrandfathered(browser) {     // gf-supporter, gf-adfree, gf
 // ---- 5. the revive ad (4.1.12 last row): the only placement; no ad pays coins; Ad-Free / Supporter skip it
 function grepAds() {
   const fails = [], f = (m) => fails.push('grep: ' + m);
-  const files = ['game.js', 'audio.js', 'fx.js', 'icons.js', 'space.js', 'sprites.js', 'index.html'];
+  const files = fs.readdirSync(root).filter(x => x.endsWith('.js')).concat('index.html');   // every script of the page
   const src = fs.readFileSync(path.join(root, 'game.js'), 'utf8');
   if (!/const P4_AD_PLACEMENTS = \['revive'\];/.test(src)) f("P4_AD_PLACEMENTS is not ['revive']");
   const calls = src.match(/p4AdShow\([^)]*\)/g) || [];

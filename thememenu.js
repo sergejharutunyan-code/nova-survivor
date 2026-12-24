@@ -38,7 +38,7 @@ function menuDress() {
   layout(); menuTexts(); window.addEventListener('resize', layout); m.addEventListener('scroll', stay);
 }
 function stay() { const m = $('menu'); if (M && !M.roll && (m.scrollTop || m.scrollLeft)) { m.scrollTop = 0; m.scrollLeft = 0; } }   // the hand hangs over the lower edge: a focused card must not pull the page up
-function menuOff() { window.removeEventListener('resize', layout); if ($('menu')) $('menu').removeEventListener('scroll', stay); const g = $('thGeo'); if (g) g.remove(); M = null; }
+function menuOff() { window.removeEventListener('resize', layout); if ($('menu')) $('menu').removeEventListener('scroll', stay); const g = $('thGeo'); if (g) g.remove(); if ($('mapSelect')) $('mapSelect').classList.remove('nu'); M = null; }
 const put = (e, t) => { if (e && e.textContent !== t) e.textContent = t; };
 function menuTexts() {                                            // the lines that follow the save
   if (!M) return; const g = G(), c = cm(), n = g.claims(), a = g.afford(), k = g.keys(), t = /\d+/.exec($('rungVal').textContent), rung = t ? +t[0] : 0;

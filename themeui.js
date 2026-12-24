@@ -226,8 +226,8 @@ function undress() {
   if (MO) MO.disconnect(); const st = $('thPics'); if (st) st.remove(); if (T.menuOff) T.menuOff();
   while (moved.length) { const q = moved.pop(); if (q[1].parentNode) { q[1].parentNode.insertBefore(q[0], q[1]); q[1].remove(); } }
   own.forEach(e => e.remove()); own.length = 0; document.querySelectorAll('.th-own').forEach(e => e.remove());
-  marked.forEach(q => q[0].classList.remove(q[1])); marked.length = 0; inked.forEach(e => { e.removeAttribute('data-t'); e.classList.remove('th-long'); }); inked.length = 0;
-  document.querySelectorAll('.shop-head').forEach(e => e.style.removeProperty('--hb')); for (const k in H) delete H[k];
+  const bare = (e) => { if (e.getAttribute('class') === '') e.removeAttribute('class'); }; marked.forEach(q => { q[0].classList.remove(q[1]); bare(q[0]); }); marked.length = 0; inked.forEach(e => { e.removeAttribute('data-t'); e.classList.remove('th-long', 'th-xl'); bare(e); }); inked.length = 0;
+  document.querySelectorAll('.shop-head').forEach(e => { e.style.removeProperty('--hb'); if (!e.getAttribute('style')) e.removeAttribute('style'); }); for (const k in H) delete H[k];
   const L = $('shipList'); if (L) { L.onscroll = null; L.style.height = ''; } T._ship = T._shipNear = null; if (app()) texts(app(), back);
 }
 // the two printed tiles in Settings (also in the original look)

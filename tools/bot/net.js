@@ -21,7 +21,7 @@
 //   sink    the consent gate and the queue: without a provider a sink that is there gets nothing, not even with a stored "granted";
 //           with one (P4_AN_PROVIDER patched in flight, no file is touched) it gets events only after the player's yes, at a run's
 //           end and when the app is hidden, 200 at most wait in memory, a failed batch is kept, and switching it off ends it at once
-//   node tools/bot/net.js [--root DIR] [--file index.html] [--only static,self,tour,runs,sink] [--seeds 1,2,3,4,5,6,7,8,9,10,11,12] [--kinds FILE]
+//   node tools/bot/net.js [--root DIR] [--file index.html] [--only static,self,tour,runs,sink] [--seeds 1,2,3,4,5,6,7,8,9,10,11,12] [--kinds FILE] [--look comic|tarot]
 // --file nova-survivor.html checks the single-file build.
 'use strict';
 const { chromium } = require('playwright');
@@ -199,7 +199,7 @@ function staticScan() {
   const fails = [], todo = [file], done = []; let refs = 0, all = '';
   while (todo.length) {
     const name = todo.shift(); if (done.includes(name)) continue; done.push(name);
-    const src = read(name).replace(/data:[a-z]+\/[a-z0-9.+-]+(?:;[a-z0-9=-]+)*,[^"')\s<]*/gi, 'data:'), at = (i) => name + ':' + src.slice(0, i).split('\n').length;   // inlined images and fonts out
+    const src = read(name).replace(/data:[a-z]+\/[a-z0-9.+-]+(?:;[a-z0-9=-]+)*,[^"')\s<]*/gi, 'data:').replace(/(xmlns\s*=\s*\\?["'])http:\/\/www\.w3\.org\/2000\/svg/g, '$1svg'), at = (i) => name + ':' + src.slice(0, i).split('\n').length;   // inlined images and fonts out
     all += src;
     for (const re of EXT) { const m = re.exec(src); if (m) fails.push('an external URL at ' + at(m.index) + ': ' + clip(src.slice(m.index, m.index + 60).split('\n')[0])); }
     for (const re of API) { const m = re.exec(src); if (m) fails.push('a network call at ' + at(m.index) + ': ' + m[0]); }
@@ -263,11 +263,11 @@ async function self(browser, wire) {
 }
 
 // ---- 3. tour: every screen, in real time
-const SWEEP = async ([id, skip]) => {              // press each visible button, tab and switch of a screen once; close what opens over it
+const SWEEP = async ([id, skip]) => {              // press each visible button, tab and switch of a screen once (not the way out, not the looks); close what opens over it
   const el = document.getElementById(id), done = {}, wait = (ms) => new Promise(r => setTimeout(r, ms)); let n = 0;
   const key = (b) => [b.id, b.className, b.textContent.replace(/[\d.,]+/g, '#').trim().slice(0, 40), Object.entries(b.dataset).join()].join('|');
   for (let i = 0; i < 300; i++) {
-    const b = [...el.querySelectorAll('button, [role=tab], input[type=checkbox]')].find(x => !x.disabled && x.offsetParent && !x.matches('[data-close]' + (skip ? ',' + skip : '')) && !done[key(x)]);
+    const b = [...el.querySelectorAll('button, [role=tab], input[type=checkbox]')].find(x => !x.disabled && x.offsetParent && !x.matches('[data-close], .th-back, #setTheme button' + (skip ? ',' + skip : '')) && !done[key(x)]);
     if (!b) break;
     done[key(b)] = 1; b.click(); n++; await wait(20);
     document.querySelectorAll('.screen.overlay:not(.hidden)').forEach(o => { if (o === el || o.id === 'pause') return; const c = o.querySelector('[data-close="' + o.id + '"], #gachaClose'); if (c) c.click(); });
@@ -298,7 +298,9 @@ async function importCode(P, code) {               // paste, check, replace, the
   return 'harness: 8 reloads in a row started without the storage';
 }
 async function tour(browser) {
-  const fails = [], f = (m) => fails.push(m), P = await open(browser, SV.FIXTURES.find(x => x.name === 'veteran').store, { raw: true }), page = P.page, wait = (ms) => page.waitForTimeout(ms);
+  const fails = [], f = (m) => fails.push(m), vet = Object.assign({}, SV.FIXTURES.find(x => x.name === 'veteran').store), K2 = 'nova_survivor_save_v2';
+  if (args.look) vet[K2] = Object.assign({}, typeof vet[K2] === 'string' ? JSON.parse(vet[K2]) : vet[K2], { theme: args.look });   // the whole tour in Comic or Tarot
+  const P = await open(browser, vet, { raw: true }), page = P.page, wait = (ms) => page.waitForTimeout(ms);
   let n = 0; const ev = [];
   const drain = async (what) => {                  // the events and counters so far: a reload clears both
     ev.push(...saw(await page.evaluate(DRAIN))); const s = await page.evaluate(() => NOVA.p4.anStats());
@@ -362,6 +364,13 @@ async function tour(browser) {
     for (const b of ['#mapPrev', '#mapNext', '#mapPrev']) { await press(page, b); await wait(80); }
     if (await page.evaluate(() => NOVA.p5.sel()) !== 'frontier') f('the map row did not come back to the Frontier');
   });
+  await step('the looks', async () => {            // 3.2: every page once in Comic and once in Tarot, with their pictures and fonts, and back
+    for (const th of ['comic', 'tarot', ''].concat(args.look || [])) {
+      await page.evaluate(() => document.getElementById('settingsBtn').click()); await page.evaluate((t) => document.querySelector('#setTheme [data-thm="' + t + '"]').click(), th);
+      await page.waitForFunction((t) => NOVA.theme.get() === t && !NOVA.theme.turning(), th, { timeout: 5000 }); await closeOverlays(page);
+      if (th) for (const b of ['hangarBtn', 'metaBtn', 'goalsBtn', 'statsBtn', 'rungSetupBtn', 'premiumBtn', 'mapOpen']) { await page.evaluate((i) => document.getElementById(i).click(), b); await wait(250); await closeOverlays(page); }
+    }
+  });
   await step('the ability picker', async () => { await press(page, '#statsBtn'); await wait(150); await press(page, '#abilSlots button'); await wait(200); n += await page.evaluate(SWEEP, ['abilPick', '']); await closeOverlays(page); });
   // Data & privacy: copy, a file, a broken code, the import, Undo (both reload)
   await step('the transfer', async () => {
@@ -376,12 +385,13 @@ async function tour(browser) {
   const all = await page.evaluate(() => [...document.querySelectorAll('.screen')].map(e => e.id)), miss = all.filter(x => x !== 'p4Consent' && !P.screens.has(x));
   if (miss.length) f('never shown: ' + miss.join(', ') + ' (a new screen needs its step in this tour)');
   if (P.screens.has('p4Consent')) f('the consent prompt was shown without a provider');
-  const own = single ? 1 : 11;                     // index.html, style.css, 6 scripts, 2 fonts, the splash image: the log is not blind
+  if (args.look && await page.evaluate(() => NOVA.theme.get()) !== args.look) f('the look was lost on the way');
+  const own = single ? 1 : 21;                     // index.html, style.css, themes.css, 11 scripts, 6 fonts (4 of them of the looks), the splash image: the log is not blind
   if (P.files.size < own) f('the request log saw only ' + P.files.size + ' of the game\'s own files (want ' + own + ')');
   const sinkId = await page.evaluate(() => window.P4AnSink && window.P4AnSink.id); if (sinkId !== null) f('the sink is "' + sinkId + '", not the no-op');
   for (const x of new Set(badEvents(ev))) f(x);
   await finish(P, fails);
-  return report('tour: every screen, 0 requests', fails, (all.length - 1) + ' screens, ' + n + ' buttons, ' + ev.length + ' events, ' + P.files.size + ' own files');
+  return report('tour' + (args.look ? ' in ' + args.look : '') + ': every screen, 0 requests', fails, (all.length - 1) + ' screens, ' + n + ' buttons, ' + ev.length + ' events, ' + P.files.size + ' own files');
 }
 
 // ---- 4. runs: 12 full runs (bot.js's mid35 profile), each with everything 4.2.5 names

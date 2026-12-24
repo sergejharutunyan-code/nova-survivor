@@ -1,0 +1,162 @@
+// Release 3.2: the looks (Original, Comic, Tarot).  node tools/bot/themes.js [--root DIR] [--file nova-survivor.html] [--only save,flight,switch,taps,sizes,bars,line,words,calm,css]
+// save     the field "theme": old, odd and hostile values, a reload, a transfer code
+// flight   the same seeded flight on every map gives the same ship, hostiles, coins and cards in every look: a look never changes the rules
+// switch   the tiles in Settings with real taps, in the menu and in a paused run; after the way back the page is exactly the original again
+// taps     every button of both menus with real taps and all motion on: the right screen opens, the arrow leads back, no picture stays
+// sizes    both menus on 26 screens, with a new and an old save: nothing wider than the page, every button free
+// bars     on every page of a look the back arrow and the title do not touch, on seven screens
+// line     the bonus map's field has the same rows and columns in every look, on ten screens
+// words    no shouted text is left, and names keep their capitals
+// calm     with Reduced effects nothing moves and no picture covers a change
+// css      every rule of themes.css belongs to a look; nothing newer than Chrome 87 and Safari 14
+// Exit code 1 on any failure.
+'use strict';
+const { chromium } = require('playwright'), path = require('path'), fs = require('fs');
+const args = {}; for (let i = 2; i < process.argv.length; i++) if (process.argv[i].startsWith('--')) args[process.argv[i].slice(2)] = process.argv[++i];
+const root = path.resolve(args.root || path.join(__dirname, '..', '..')), url = 'file://' + path.join(root, args.file || 'index.html'), LOOKS = ['', 'comic', 'tarot'], SKINS = ['comic', 'tarot'];
+const D = new Date(), TODAY = D.getFullYear() + '-' + String(D.getMonth() + 1).padStart(2, '0') + '-' + String(D.getDate()).padStart(2, '0');
+const SAVE = { login: { last: TODAY, streak: 2 }, saveVer: 2, coins: 36000, muted: 1, ships: ['vanguard'], ship: 'vanguard', p3v: 1, p3bv: 1, p35v: 1, p4v: 1, skipV: 3, viewHint: 1, exp: { clears: 4 }, rung: { max: 3 }, lifeStats: { runs: 4 }, fs: { boss: 1, death: 1, hint: 1, dot: 0 } };
+const mk = (o) => Object.assign(JSON.parse(JSON.stringify(SAVE)), o), bad = [], fail = (m) => bad.push(m), only = args.only ? String(args.only).split(',') : null;
+let browser;
+async function open(save, o) {                       // a tab on this save (a string is stored as it is)
+  o = o || {}; const cx = await browser.newContext({ viewport: { width: o.w || 390, height: o.h || 844 }, hasTouch: !o.mouse, reducedMotion: o.move ? 'no-preference' : 'reduce' }), page = await cx.newPage();
+  page.on('pageerror', e => fail('page error: ' + e.message)); page.on('console', m => { if (m.type() === 'error') fail('console: ' + m.text()); });
+  await page.addInitScript((s) => { try { if (!sessionStorage.kept) { localStorage.clear(); if (s) localStorage.setItem('nova_survivor_save_v2', s); sessionStorage.kept = 1; } } catch (_) {} }, typeof save === 'string' ? save : JSON.stringify(save));
+  await page.goto(url); await ready(page); page.done = () => cx.close(); return page;
+}
+const ready = (page) => page.waitForFunction(() => window.NOVA && NOVA.p5 && !document.getElementById('splash'), null, { timeout: 20000 });
+const look = (page) => page.evaluate(() => ({ cls: ['th', 'comic', 'tarot'].filter(c => document.documentElement.classList.contains(c)).join(' '), id: NOVA.theme.get(), save: NOVA.save.theme, own: document.querySelectorAll('.th-own').length }));
+const want = (id) => (id ? 'th ' + id : '');
+async function press(p, sel, mouse) {                 // a real tap on the label: the cards of a hand lie over each other
+  const r = await p.evaluate((q) => { const e = document.querySelector(q), l = e && (e.querySelector('.t-label,.sb-label,.b-label') || e), b = l && l.getBoundingClientRect(); return b && b.width ? [(Math.max(0, b.left) + Math.min(innerWidth, b.right)) / 2, (b.top + b.bottom) / 2] : null; }, sel);
+  if (!r) { fail(sel + ' is not there'); return; } if (mouse) { await p.mouse.move(r[0], r[1]); await p.waitForTimeout(60); await p.mouse.click(r[0], r[1]); } else await p.touchscreen.tap(r[0], r[1]);
+}
+const T = {};
+
+T.save = async () => {                                // [stored, shown, stored after a load]: a look of a later version stays in the save and shows as the original
+  const odd = [[undefined, '', ''], ['', '', ''], ['comic', 'comic', 'comic'], ['tarot', 'tarot', 'tarot'], ['neon', '', 'neon'], ['constructor', '', 'constructor'], ['__proto__', '', ''], [7, '', ''], [null, '', ''], [{ a: 1 }, '', ''], [['comic'], '', ''], ['<b>', '', ''], ['COMIC', '', '']];
+  await Promise.all([0, 1, 2].map(async () => { while (odd.length) {
+    const [v, id, kept] = odd.shift(), s = mk({}); if (v !== undefined) s.theme = v; const p = await open(s), a = await look(p);
+    if (a.cls !== want(id) || a.id !== id || a.save !== kept) fail('theme ' + JSON.stringify(v) + ' became ' + JSON.stringify(a));
+    if (!!a.own !== !!id) fail('theme ' + JSON.stringify(v) + ': ' + a.own + ' nodes of a look on the page');
+    await p.reload(); await ready(p); const z = await look(p); if (JSON.stringify(z) !== JSON.stringify(a)) fail('theme ' + JSON.stringify(v) + ' changed on a reload: ' + JSON.stringify(z));
+    const c = await p.evaluate(() => NOVA.save.coins); if (c !== 36000) fail('theme ' + JSON.stringify(v) + ' changed the coins: ' + c); await p.done(); } }));
+  const q = await open(''), e = await look(q); if (e.cls || e.id) fail('a new player does not start in the original look: ' + JSON.stringify(e)); await q.done();
+};
+
+T.flight = async () => {                              // effects draw from a chance of their own, so the rest of the flight must be the same to the last digit
+  const R = {}; await Promise.all(LOOKS.map(async (th) => {
+    for (const map of ['frontier', 'veil', 'line']) {
+      const p = await open(mk({ theme: th, map }));
+      R[map] = R[map] || {}; R[map][th || 'original'] = await p.evaluate((map) => {
+        const N = NOVA, G = N.G, rng = (s) => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }, main = rng(77), side = rng(5);
+        window.requestAnimationFrame = () => 0; Math.random = main; const F = window.FX; for (const k in F) if (typeof F[k] === 'function') { const f = F[k]; F[k] = function () { const m = Math.random; Math.random = side; try { return f.apply(this, arguments); } finally { Math.random = m; } }; }
+        N.p5.force(map); document.getElementById('playBtn').click(); const P = G.player; P.weapons = [['blaster', 4], ['missile', 3], ['nova', 2]].map(([key, level]) => ({ key, level })); P.damageMult = 2.4; P.maxHp = P.hp = 400; G.wave = 8; N.advanceWave();
+        const K = ['d', 's', 'a', 'w'], key = (k, d) => window.dispatchEvent(new KeyboardEvent(d ? 'keydown' : 'keyup', { key: k, bubbles: true })), out = []; let held = '', t = 0, cards = 0;
+        for (let i = 0; i < 4200; i++) { t += 1 / 60; const k = K[Math.floor(t / 1.7) % 4]; if (k !== held) { if (held) key(held, 0); key(k, 1); held = k; }
+          for (let j = 0; j < 12 && (G.state === 'levelup' || G.state === 'cache'); j++) { const L = document.querySelectorAll((G.state === 'cache' ? '#cacheCards' : '#cards') + ' .card'); if (!L.length) break; cards++; L[cards % L.length].click(); }
+          if (G.state !== 'play') { out.push(G.state); break; } P.hp = Math.max(P.hp, 150); N.step(1 / 60, 1);
+          if (i % 300 === 299) { let q = 0; for (const e of G.enemies) q += e.x * 1.3 + e.y * 0.7 + e.hp; out.push([P.x, P.y, P.hp, G.kills, G.runCoins, G.wave, G.level || P.level, G.enemies.length, q, G.bullets.length, cards, main()].map(v => typeof v === 'number' ? +v.toFixed(5) : v).join(' ')); } }
+        out.push(P.weapons.map(w => w.key + w.level).join(',') + ' ' + JSON.stringify(P.statLvl || {})); return out; }, map); await p.done();
+    } }));
+  for (const map in R) { const o = R[map].original; if (o.length < 8) fail(map + ': the flight ended early: ' + o.slice(-2).join(' / '));
+    for (const th of SKINS) { const i = o.findIndex((l, n) => l !== R[map][th][n]); if (i >= 0 || o.length !== R[map][th].length) fail(map + ' in ' + th + ' differs at mark ' + i + ':\n    ' + o[i] + '\n    ' + R[map][th][i]); }
+    if (SKINS.every(th => R[map][th].join() === o.join())) console.log('  ' + map + ': ' + o.length + ' marks equal, ends with ' + o[o.length - 1].slice(0, 90)); }
+};
+
+// the page as text; what only says "a dialog was painted once more" is left out
+const PAGE = () => document.getElementById('app').innerHTML.replace(/ disabled=""/g, '').replace(/\s+/g, ' ').split('<').map(s => '<' + s);
+const tile = (id) => '#setTheme [data-thm="' + id + '"]';
+async function pick(p, id) { await p.locator(tile(id)).scrollIntoViewIfNeeded(); await press(p, tile(id)); await p.waitForFunction((id) => NOVA.theme.get() === id && !NOVA.theme.turning() && !document.querySelector('.th-ov'), id, { timeout: 4000 }).catch(() => fail('Settings: the look "' + id + '" did not come')); }
+T.switch = async () => {
+  await Promise.all([true, false].map(async (move) => {
+    const p = await open(mk({}), { move }), tag = move ? 'with motion: ' : 'calm: '; await press(p, '#settingsBtn'); await p.waitForTimeout(400); const before = await p.evaluate(PAGE);
+    for (const id of ['comic', 'tarot', 'comic', '']) {
+      await pick(p, id); const a = await look(p), on = await p.evaluate(() => [...document.querySelectorAll('#setTheme [data-thm]')].filter(b => b.getAttribute('aria-checked') === 'true').map(b => b.dataset.thm)), s = await p.evaluate(() => JSON.parse(localStorage.nova_survivor_save_v2).theme);
+      if (a.cls !== want(id) || s !== id || on.length !== 1 || on[0] !== id) fail(tag + 'after a tap on "' + id + '": ' + JSON.stringify(a) + ', stored ' + JSON.stringify(s) + ', marked ' + JSON.stringify(on));
+      if (!(await p.evaluate(() => !document.getElementById('settings').classList.contains('hidden')))) fail(tag + 'Settings closed itself');
+    }
+    await p.waitForTimeout(200); const after = await p.evaluate(PAGE), d = before.findIndex((l, i) => l !== after[i]); if (d >= 0 || before.length !== after.length) fail(tag + 'the way back leaves a trace: ' + before.slice(d, d + 2).join('').slice(0, 200) + ' | ' + after.slice(d, d + 2).join('').slice(0, 200));
+    await p.done();
+    // in a paused run
+    const r = await open(mk({}), { move }); await press(r, '#playBtn'); await r.waitForFunction(() => NOVA.G.state === 'play'); await r.evaluate(() => { NOVA.G.wave = 6; NOVA.advanceWave(); NOVA.step(1 / 60, 90); }); await r.waitForTimeout(300);
+    await press(r, '#pauseBtn'); await r.waitForTimeout(150); await press(r, '#pauseSettingsBtn'); await r.waitForTimeout(150); const S = () => { const G = NOVA.G, P = G.player; return JSON.stringify([G.state, G.wave, G.kills, P.x, P.y, P.hp, G.enemies.length, G.runCoins]); }, was = await r.evaluate(S);
+    for (const id of ['comic', 'tarot', '']) { await pick(r, id); if ((await r.evaluate(S)) !== was) fail(tag + 'a paused run changed with the look "' + id + '"'); }
+    await pick(r, 'tarot'); await r.evaluate(() => { document.querySelector('#settings [data-close]').click(); document.getElementById('resumeBtn').click(); }); await r.waitForTimeout(500);
+    const h = await r.evaluate(() => ({ st: NOVA.G.state, wave: NOVA.G.wave, hud: document.getElementById('hud').innerText.replace(/\s+/g, ' ') })); if (h.st !== 'play' || h.hud.toLowerCase().indexOf('wave ' + h.wave) < 0) fail(tag + 'the run does not go on in the new look: ' + JSON.stringify(h)); await r.done();
+  }));
+};
+
+T.taps = async () => {
+  const WHERE = [['hangarBtn', 'hangar'], ['goalsBtn', 'goals'], ['statsBtn', 'stats'], ['metaBtn', 'metashop'], ['premiumBtn', 'premiumshop'], ['settingsBtn', 'settings']], jobs = [];
+  for (const th of SKINS) for (const s of [[390, 844], [360, 640], [640, 360], [1280, 800, 'mouse']]) jobs.push([th, s]);
+  await Promise.all([0, 1, 2].map(async () => { while (jobs.length) { const [th, s] = jobs.shift(), tag = th + ' ' + s.join('x') + ': ', p = await open(mk({ theme: th }), { w: s[0], h: s[1], mouse: !!s[2], move: true });
+    const calm = () => p.waitForFunction(() => !NOVA.theme.turning() && !document.querySelector('.th-ov'), null, { timeout: 4000 }).catch(() => fail(tag + 'a picture stayed on the page')), open1 = () => p.evaluate(() => [...document.querySelectorAll('#app .screen:not(.hidden)')].map(e => e.id).filter(i => i !== 'hud'));
+    for (const [b, id] of WHERE) { const t0 = Date.now(); await press(p, '#' + b, s[2]); await p.waitForFunction((id) => !document.getElementById(id).classList.contains('hidden'), id, { timeout: 4000 }).catch(() => fail(tag + b + ' does not open ' + id)); const ms = Date.now() - t0; await calm(); if (ms > 2500) fail(tag + id + ' took ' + ms + ' ms');
+      await p.evaluate((id) => { document.getElementById(id).scrollTop = 0; }, id); await press(p, '#' + id + ' .th-back', s[2]); await p.waitForFunction((id) => document.getElementById(id).classList.contains('hidden'), id, { timeout: 4000 }).catch(() => fail(tag + 'the arrow does not close ' + id)); await calm(); const L = await open1(); if (L.join() !== 'menu') fail(tag + 'after ' + id + ' these are open: ' + L); }
+    await press(p, '#playBtn', s[2]); await p.waitForFunction(() => NOVA.G.state === 'play', null, { timeout: 4000 }).catch(() => fail(tag + 'Play does not start')); await calm(); await p.done(); } }));
+};
+
+T.sizes = async () => {
+  const S = [[320, 480], [320, 568], [340, 700], [360, 640], [360, 800], [375, 667], [384, 854], [390, 844], [412, 915], [430, 880], [480, 1000], [568, 320], [600, 960], [640, 360], [667, 375], [740, 360], [768, 1024], [820, 1180], [844, 390], [915, 412], [1024, 768], [1180, 820], [1280, 720], [1280, 800], [1920, 1080], [2560, 1080]];
+  await Promise.all(SKINS.map(async (th) => { for (const o of [{}, { exp: {}, rung: {}, lifeStats: { runs: 1 }, fs: { boss: 1, death: 1, hint: 1, dot: 0 } }]) { const p = await open(mk(Object.assign({ theme: th }, o)));
+    for (const s of S) { await p.setViewportSize({ width: s[0], height: s[1] }); await p.waitForTimeout(80);
+      const r = await p.evaluate(() => { const m = document.getElementById('menu'), o = [], tiny = innerHeight < 500 && innerWidth < 400;   // 320 x 480 may scroll
+        const P = document.getElementById('playBtn').getBoundingClientRect(); if (!tiny && (P.bottom > innerHeight + 1 || P.top < 0)) o.push('Play is cut'); if (P.width < 60 || P.height < 60) o.push('Play is small');
+        m.scrollTop = 50; m.scrollLeft = 50; m.dispatchEvent(new Event('scroll')); if (m.scrollLeft || (m.scrollTop && !tiny)) o.push('the menu slides'); m.scrollTop = m.scrollLeft = 0;
+        for (const id of ['hangarBtn', 'goalsBtn', 'statsBtn', 'metaBtn', 'premiumBtn', 'playBtn', 'settingsBtn', 'mapOpen', 'rungSetupBtn', 'rungDown', 'rungUp']) { const e = document.getElementById(id); if (!e || !e.offsetWidth) continue; const l = e.querySelector('.t-label,.sb-label,.b-label') || e, q = l.getBoundingClientRect(), x = Math.max(1, Math.min(innerWidth - 2, (q.left + q.right) / 2)), y = (q.top + q.bottom) / 2; if (tiny && y > innerHeight) continue; const h = document.elementFromPoint(x, y); if (!h || !(h === e || e.contains(h))) o.push(id + ' is covered by ' + (h ? h.id || h.className.baseVal || h.className : 'nothing')); if (id !== 'playBtn' && (q.left < -1 || q.right > innerWidth + 1)) o.push(id + ' leaves the page'); }
+        return o; }); for (const m of r) fail(th + ' ' + s.join('x') + (o.exp ? ' (new save): ' : ': ') + m); } await p.done(); } }));
+};
+
+T.bars = async () => {
+  const S = [[320, 568], [360, 640], [390, 844], [640, 360], [844, 390], [820, 1180], [1280, 800]];
+  await Promise.all(SKINS.map(async (th) => { const p = await open(mk({ theme: th, unlockedWeapons: ['tempest'] }));
+    for (const s of S) { await p.setViewportSize({ width: s[0], height: s[1] }); await p.waitForTimeout(100);
+      const r = await p.evaluate(async () => { const o = [], $ = (i) => document.getElementById(i), nap = () => new Promise(q => setTimeout(q, 40)), hide = () => document.querySelectorAll('#app .screen').forEach(e => { if (e.id !== 'menu') e.classList.add('hidden'); }); NOVA.save.p35.hp = { w: 1, p: 1, a: 1 };
+        const go = { hangar: ['hangarBtn'], goals: ['goalsBtn'], stats: ['statsBtn'], metashop: ['metaBtn'], premiumshop: ['premiumBtn'], settings: ['settingsBtn'], abilPick: ['statsBtn', '#abilSlots [data-abt]'], runSetup: ['rungSetupBtn'], mapsSheet: ['mapOpen'], flightLog: ['hangarBtn', '#p4LogBtn'] };
+        for (const k in go) { hide(); $(go[k][0]).click(); const x = go[k][1] && document.querySelector(go[k][1]); if (x) x.click(); await nap(); const e = $(k); if (!e || e.classList.contains('hidden')) { o.push(k + ' did not open'); continue; }
+          e.scrollTop = 0; e.querySelectorAll('.modal-card').forEach(c => { c.scrollTop = 0; }); await nap(); const a = e.querySelector('.th-back'), t = [...e.querySelectorAll('.th-name h2, .th-hero h2, .th-name')].filter(n => n.offsetWidth && n.textContent.trim())[0]; if (!a || !t) { o.push(k + ' has no ' + (a ? 'title' : 'arrow')); continue; }
+          const g = document.createRange(); g.selectNodeContents(t); const A = a.getBoundingClientRect(), B = g.getBoundingClientRect(), row = B.top < A.bottom && B.bottom > A.top, out = B.right - innerWidth; if ((row && B.left - A.right < 6) || out > 0 || A.width < 40 || A.height < 40) o.push(k + ': arrow ' + [A.left, A.right].map(Math.round) + ', title ' + [B.left, B.right].map(Math.round)); }
+        hide(); return o; }); for (const m of r) fail(th + ' ' + s.join('x') + ': ' + m); } await p.done(); }));
+};
+
+T.line = async () => {
+  const S = [[320, 568], [360, 640], [390, 844], [430, 880], [640, 360], [844, 390], [820, 1180], [1180, 820], [1280, 800], [1920, 1080]], R = {};
+  await Promise.all(LOOKS.map(async (th) => { const p = await open(mk({ theme: th, map: 'line' })); for (const s of S) { await p.setViewportSize({ width: s[0], height: s[1] }); await p.reload(); await ready(p);
+    (R[s.join('x')] = R[s.join('x')] || {})[th || 'original'] = await p.evaluate(() => { NOVA.p5.force('line'); document.getElementById('playBtn').click(); NOVA.G.player.invuln = 1e9; NOVA.step(1 / 60, 30); const L = NOVA.p5.LN; return [L.rows, L.cols, L.low, L.y1, L.W].map(v => +(+v).toFixed(1)).join(' '); }); } await p.done(); }));
+  for (const k in R) for (const th of SKINS) if (R[k][th] !== R[k].original) fail(k + ': the field in ' + th + ' is ' + R[k][th] + ', in the original ' + R[k].original);
+};
+
+T.words = async () => {
+  await Promise.all(SKINS.map(async (th) => { const p = await open(mk({ theme: th, map: 'veil', maps: { frontier: { w: 40, c: 3 }, veil: { w: 25 } } }));
+    const r = await p.evaluate(async () => { const N = NOVA, $ = (i) => document.getElementById(i), nap = (ms) => new Promise(q => setTimeout(q, ms || 60)), out = [], all = [];
+      const read = (where) => { const w = document.createTreeWalker($('app'), NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { const e = n.parentElement; if (!e || !e.getClientRects().length || /SCRIPT|STYLE|TITLE/i.test(e.tagName) || e.closest('.cs,[data-raw],#playBtn,.logo,.th-logo')) continue; const s = n.nodeValue.trim(); if (!s) continue; all.push(s); if (/undefined|NaN|\[object/.test(s)) out.push(where + ': "' + s.slice(0, 60) + '"');
+        const m = s.replace(/\bNOVA SURVIVOR\b/g, '').match(/\b[A-Z]{4,}\b/g); if (m && m.some(q => !/^(NOVA|PLAY|[IVXLC]+)$/.test(q)) && !/^YOU FELL!$/.test(s) && !/PILOT-/.test(s)) out.push(where + ' shouts: "' + s.slice(0, 60) + '"'); } };
+      read('menu'); for (const b of ['hangarBtn', 'goalsBtn', 'statsBtn', 'metaBtn', 'premiumBtn', 'settingsBtn', 'mapOpen', 'rungSetupBtn']) { $(b).click(); await nap(); if (b === 'goalsBtn') for (const t of document.querySelectorAll('#goals [data-tab]')) { t.click(); await nap(); read(b + ' ' + t.dataset.tab); } read(b); document.querySelectorAll('#app .screen').forEach(e => { if (e.id !== 'menu') e.classList.add('hidden'); }); }
+      window.requestAnimationFrame = () => 0; $('playBtn').click(); const G = N.G; G.player.maxHp = G.player.hp = 1e6; N.step(1 / 60, 30); await nap(); read('run'); G.wave = 9; N.advanceWave(); N.step(1 / 60, 60); await nap(); read('boss'); const ban = $('waveBanner') ? $('waveBanner').innerText.replace(/\s+/g, ' ') : ''; G.enemies.length = 0; G.wave = 39; N.advanceWave(); N.step(1 / 60, 60); await nap(); read('finale');
+      G.enemies.length = 0; $('pauseBtn').click(); await nap(); read('pause'); return { out: [...new Set(out)], all: all.length, ban, names: ['The Veil', 'Vanguard', 'Plasma Blaster'].filter(n => !all.some(s => s.indexOf(n) >= 0)) }; });
+    if (r.all < 200) fail(th + ': only ' + r.all + ' texts read'); if (r.names.length) fail(th + ': names without their capitals: ' + r.names); if (!/Glow Shallows/.test(r.ban)) fail(th + ': the banner says "' + r.ban + '"'); for (const m of r.out) fail(th + ' ' + m); console.log('  ' + th + ': ' + r.all + ' texts read'); await p.done(); }));
+};
+
+T.calm = async () => {
+  await Promise.all(SKINS.map(async (th) => { for (const how of ['system', 'setting']) { const p = await open(mk({ theme: th, settings: how === 'setting' ? { reducedFx: 1 } : { reducedFx: 0 } }), { move: how === 'setting' }), tag = th + ' (' + how + '): ', live = () => p.evaluate(() => document.getAnimations().filter(a => a.playState === 'running' && a.effect && a.effect.target && a.effect.target.closest('#app') && (a.effect.getComputedTiming().iterations === Infinity || a.effect.getComputedTiming().duration > 400)).map(a => (a.animationName || 'transition') + ' on ' + (a.effect.target.id || a.effect.target.className.baseVal || a.effect.target.className)));
+    for (const b of ['hangarBtn', 'goalsBtn', 'settingsBtn']) { await press(p, '#' + b); if (await p.evaluate(() => !!document.querySelector('.th-ov'))) fail(tag + b + ' brings a picture'); await p.waitForTimeout(60); const L = await live(); if (L.length) fail(tag + 'after ' + b + ' these move: ' + [...new Set(L)].slice(0, 4).join(', ')); await p.evaluate(() => document.querySelector('#app .screen:not(.hidden):not(#menu):not(#hud) .th-back').click()); }
+    await p.done(); } }));
+};
+
+T.css = async () => {
+  const file = path.join(root, 'themes.css'), css = fs.readFileSync(file, 'utf8'), bare = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/url\("data:[^"]*"\)/g, 'url()'), p = await open(mk({}));
+  for (const [k, re] of Object.entries({ 'inset:': /\binset\s*:/, 'aspect-ratio': /aspect-ratio/, ':is()': /:is\(/, ':where()': /:where\(/, ':has()': /:has\(/, 'color-mix': /color-mix/, 'dvh/svh': /\d(dvh|svh|lvh)\b/, 'single transforms': /[;{]\s*(scale|rotate|translate)\s*:/, '@layer/@container': /@layer|@container/, 'overflow: clip': /overflow\s*:\s*clip/ })) if (re.test(bare)) fail('themes.css uses ' + k);
+  for (const m of bare.match(/[^{}]+(?=\{)/g) || []) if (/:focus-visible/.test(m) && m.split(',').some(s => !/:focus-visible/.test(s))) fail('a list mixes :focus-visible with others (Safari 14 drops the rule): ' + m.trim().slice(0, 80));
+  for (const m of bare.match(/:not\([^)]*\)/g) || []) if (/[\s,>]/.test(m.slice(5, -1).trim())) fail('a :not() with a complex list: ' + m);
+  const r = await p.evaluate((css) => { const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st); const out = new Set(); let n = 0; const split = (t) => { const o = []; let d = 0, s = ''; for (const c of t) { if (c === '(') d++; if (c === ')') d--; if (c === ',' && !d) { o.push(s.trim()); s = ''; } else s += c; } o.push(s.trim()); return o; };
+    const walk = (L) => { for (const r of L) { if (r.type === 7) continue; if (r.cssRules && !r.selectorText) { walk(r.cssRules); continue; } if (r.selectorText) for (const s of split(r.selectorText)) { n++; if (!/(^|\s|html|:root)\.(th|comic|tarot)(?![\w-])/.test(s) && !/\.(th-ov|tv-|thm|set-theme)/.test(s)) out.add(s); } } }; walk(st.sheet.cssRules); st.remove(); return { n, out: [...out] }; }, css);
+  if (r.n < 1000) fail('only ' + r.n + ' selectors read'); for (const s of r.out) fail('a rule outside the looks: ' + s);
+  for (const f of ['Protest Strike', 'Comic Neue', 'Grenze Gotisch', 'Grenze']) if (!(await p.evaluate(async (f) => { const L = await document.fonts.load('20px "' + f + '"', 'Nova 40'); return L.length > 0 && L.every(x => x.status === 'loaded'); }, f))) fail('the font ' + f + ' does not load'); await p.done();
+};
+
+(async () => {
+  browser = await chromium.launch(); let red = 0;
+  for (const k of only || Object.keys(T)) { if (!T[k]) { console.log('no part ' + k); red++; continue; } bad.length = 0; const t0 = Date.now(); try { await T[k](); } catch (e) { fail('stopped: ' + e.message.split('\n')[0]); } console.log((bad.length ? 'FAIL ' : 'PASS ') + k + ' (' + Math.round((Date.now() - t0) / 1000) + ' s)'); for (const m of [...new Set(bad)].slice(0, 30)) console.log('  ' + m); red += bad.length ? 1 : 0; }
+  await browser.close(); console.log(red ? red + ' part(s) failed' : 'themes: all parts passed'); process.exit(red ? 1 : 0);
+})();

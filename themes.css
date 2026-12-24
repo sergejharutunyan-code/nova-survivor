@@ -720,7 +720,7 @@ html.tarot, .tarot body { background: #0C3B3F; }
 .comic #app #levelup:not(.hidden) .th-burst { animation: th-land .3s cubic-bezier(.2,1.6,.4,1) backwards; } @keyframes th-land { from { transform: scale(.4) rotate(-8deg); } }
 .tarot #app #gameover:not(.hidden) .th-stage:not(.won) .th-nova { animation: th-fell 1s cubic-bezier(.4,0,.3,1) backwards; } @keyframes th-fell { 0% { transform: translateY(-30px) rotate(-2deg); } 25% { transform: none; } 100% { transform: rotate(177deg); } }
 /* no motion wanted (Reduced effects, or the setting of the device) */
-html.calm .live *, html.calm .live, html.calm #app .card, html.calm #app .th-burst, html.calm #app .th-nova, html.calm #app .mi, html.calm #app .b-label, html.calm #app .lift { animation: none !important; transition: none !important; }
+html.th.calm .live *, html.th.calm .live, html.th.calm #app .card, html.th.calm #app .th-burst, html.th.calm #app .th-nova, html.th.calm #app .mi, html.th.calm #app .b-label, html.th.calm #app .lift { animation: none !important; transition: none !important; }
 
 /* ================================================================ sizes: wide windows, and phones held sideways */
 @media (min-width: 641px) {

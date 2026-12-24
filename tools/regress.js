@@ -12,11 +12,12 @@ const root = path.join(__dirname, '..'), bot = path.join(__dirname, 'bot'), out 
 const args = {}; for (let i = 2; i < process.argv.length; i++) if (process.argv[i].startsWith('--')) { const n = process.argv[i + 1]; args[process.argv[i].slice(2)] = n === undefined || n.startsWith('--') ? true : (i++, n); }
 const F = 'nova-survivor.html', J = [];
 const add = (name, sec, script, ...a) => J.push({ name, sec, script, a: a.map(String) });
-for (const m of ['phone', 'phone360', 'landscape', 'desktop']) add('shot-' + m, 100, 'shot.js', root, path.join(out, 'shots'), m);
+for (const m of ['phone', 'phone360', 'landscape', 'desktop']) { add('shot-' + m, 100, 'shot.js', root, path.join(out, 'shots'), m); for (const t of ['comic', 'tarot']) add('shot-' + t + '-' + m, 100, 'shot.js', root, path.join(out, 'shots-' + t), m, '--theme', t); }
 for (const [s, w] of [['11', 100], ['12', 100], ['13', 100], ['14', 100]]) add('monkey-' + s, w, 'bot/monkey.js', '--seeds', s, '--actions', 2500);
 add('net-static-self-tour', 60, 'bot/net.js', '--only', 'static,self,tour', '--kinds', path.join(out, 'kinds-1.json'));
 for (const [i, s] of [[2, '1,2,3,4'], [3, '5,6,7,8'], [4, '9,10,11,12']]) add('net-runs-' + s.replace(/,/g, '-'), 90, 'bot/net.js', '--only', 'runs', '--seeds', s, '--kinds', path.join(out, `kinds-${i}.json`));
 add('net-sink', 60, 'bot/net.js', '--only', 'sink', '--kinds', path.join(out, 'kinds-5.json'));
+for (const [i, t] of [[6, 'comic'], [7, 'tarot']]) add('net-tour-' + t, 75, 'bot/net.js', '--only', 'tour', '--look', t, '--kinds', path.join(out, `kinds-${i}.json`));
 for (const [g, w] of [['round', 40], ['mutate', 90], ['hostile,cross', 40], ['self,boot,undo', 60], ['keep,ent,consent', 60], ['ui', 60]]) { add('xfer-' + g.replace(/,/g, '-'), w, 'bot/xfer.js', '--only', g); if (/round|ui|self/.test(g)) add('xfer-file-' + g.replace(/,/g, '-'), w, 'bot/xfer.js', '--file', F, '--only', g); }
 for (const [g, w] of [['outcomes', 50], ['flows', 60], ['restore,revoke,ads', 60]]) add('billing-' + g.replace(/,/g, '-'), w, 'bot/billing.js', '--only', g);
 for (const [g, w] of [['fresh,p2mid,p1a,v1', 40], ['sovereign,veteran,sup', 40], ['actionsB,fail', 40], ['downgrade,rollback,shapes', 50], ['skip,fail4,consent,log', 50]]) add('saves-' + g.split(',')[0], w, 'bot/saves.js', '--only', g);
@@ -29,11 +30,12 @@ add('soak-veil', 20, 'bot/soak.js', '--map', 'veil', '--ship', 'bastion', '--wav
 add('soak-line', 20, 'bot/soak.js', '--map', 'line', '--ship', 'reaper', '--waves', 52, '--abil', 'all', '--wpool', 'all', '--hp', '2,2,2');
 add('soak-line-r10', 20, 'bot/soak.js', '--map', 'line', '--ship', 'specter', '--waves', 41, '--rung', 10, '--mutator', 'horde', '--seed', 9);
 for (const [g, w] of [['rules', 10], ['line', 15], ['linebosses', 30], ['foes', 40], ['bosses', 25], ['records', 50], ['menu', 20]]) for (const f of [null, F]) add('maps-' + (f ? 'file-' : '') + g, w, 'bot/maps.js', '--only', g, ...(f ? ['--file', f] : []));
+for (const [g, w] of [['save', 20], ['flight', 10], ['switch', 15], ['taps', 40], ['sizes', 12], ['bars', 10], ['line', 25], ['words', 5], ['calm', 6], ['css', 3]]) for (const f of [null, F]) if (!f || /save|flight|switch|words/.test(g)) add('themes-' + (f ? 'file-' : '') + g, w, 'bot/themes.js', '--only', g, ...(f ? ['--file', f] : []));
 add('dailies', 80, 'bot/dailies.js');
 add('dpsbench', 30, 'bot/dpsbench.js');
 for (const f of [null, F]) { add('shipstats' + (f ? '-file' : ''), 10, 'bot/shipstats.js', ...(f ? ['--file', f] : [])); add('view' + (f ? '-file' : ''), 15, 'bot/view.js', ...(f ? ['--file', f] : [])); }
 
-const game = ['index.html', 'style.css', F].concat(fs.readdirSync(root).filter(f => f.endsWith('.js'))).sort(), cache = {};
+const game = ['index.html', 'style.css', 'themes.css', F].concat(fs.readdirSync(root).filter(f => f.endsWith('.js'))).sort(), cache = {};
 const read = (f) => cache[f] || (cache[f] = fs.readFileSync(f));
 function print(j) {                                // what the result depends on: the game, the script and everything it loads from tools/
   const h = crypto.createHash('sha1'), seen = new Set(), todo = [path.join(__dirname, j.script)];
