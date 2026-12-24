@@ -151,5 +151,8 @@ document.addEventListener('focusout', (e) => { const b = tile(e); if (b && !busy
 
 // a change of the look itself (Settings): the new look brings its own picture
 function turnTo(id, go) { if (id === 'tarot') turn('flip', '', go); else if (id === 'comic') turn('pow', 'KRAK!', go); else turn(T.id === 'tarot' ? 'back' : 'page', '', go); }
-Object.assign(T, { menuDress, menuOff, menuTexts, menuLayout: layout, turn, turnTo, turning: () => busy });
+function shown(id) {                                             // the game has put a screen up
+  if (id === 'gameover' && cm()) turn('ink', 'And then\u2026', () => {}, { half: 1 }); else if (id === 'menu' && M) { layout(); menuTexts(); }
+}
+Object.assign(T, { menuDress, menuOff, menuTexts, menuLayout: layout, shown, turn, turnTo, turning: () => busy });
 })();

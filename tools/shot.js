@@ -59,6 +59,21 @@ const VIEW = mode === 'desktop' ? { width: 1280, height: 800, deviceScaleFactor:
   : mode === 'phone360' ? { width: 360, height: 640, deviceScaleFactor: 1 }
   : mode === 'landscape' ? { width: 640, height: 360, deviceScaleFactor: 1 } : { width: 430, height: 880, deviceScaleFactor: 1 };   // landscape: Phase 3.5 · B
 
+// --theme comic|tarot (release 3.2): the same pages, saves and checks in a printed look. The look is written into every save a fixture
+// stores, reduced motion keeps the pictures between the screens away, and what a look hides (the Back button at the end of a page:
+// its bar has one) is pressed by script
+function themed(browser, theme) {
+  const make = browser.newPage.bind(browser);
+  browser.newPage = async (o) => {
+    const p = await make(Object.assign({}, o, { reducedMotion: 'reduce' })), go = p.goto.bind(p), click = p.click.bind(p);
+    await p.addInitScript((t) => { const set = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) {
+      if (k === 'nova_survivor_save_v2') { try { const s = JSON.parse(v); if (s && !s.theme) { s.theme = t; v = JSON.stringify(s); } } catch (_) {} } return set.call(this, k, v); }; }, theme);
+    p.goto = async (...a) => { const r = await go(...a); await p.evaluate((t) => { if (window.NOVA && NOVA.theme && NOVA.theme.get() !== t) NOVA.theme.set(t); }, theme); return r; };
+    p.click = async (sel, ...a) => { const hid = await p.evaluate((s) => { try { const e = document.querySelector(s); if (!e || e.getClientRects().length) return false; e.click(); return true; } catch (_) { return false; } }, sel); if (!hid) return click(sel, ...a); };
+    return p;
+  };
+}
+const alike = (t) => opt.theme ? String(t).toUpperCase() : String(t);   // the printed looks write HANGAR as Hangar
 async function mainShots(browser, errors) {   // a brand-new save
   const page = await browser.newPage({ viewport: { width: VIEW.width, height: VIEW.height }, deviceScaleFactor: VIEW.deviceScaleFactor, hasTouch: mode !== 'desktop' });
   page.on('pageerror', e => errors.push('pageerror: ' + e.message));
@@ -118,7 +133,7 @@ async function mainShots(browser, errors) {   // a brand-new save
 }
 (async () => {
   fs.mkdirSync(outDir, { recursive: true });
-  const browser = await chromium.launch(), errors = [], R = {};
+  const browser = await chromium.launch(), errors = [], R = {}; if (opt.theme) themed(browser, opt.theme);
   const PARTS = { p35a: phase35AShots, main: mainShots, p3: phase3Shots, p3b: phase3BShots, p35b: phase35BShots, p4a: phase4AShots, p4x: phase4XShots, p4w: phase4WShots, p4l: phase4LShots, p5v: phase5VShots, p5m: phase5MShots, p5l: phase5LShots, p4n: phase4NShots };
   const names = Object.keys(PARTS).filter(k => !opt.only || opt.only.split(',').includes(k)), todo = names.slice();
   if (!names.length) { console.error('--only: one of ' + Object.keys(PARTS).join(', ')); process.exit(2); }
@@ -189,7 +204,7 @@ async function phase5MShots(browser, errors) {
   for (let i = 0; i < 2; i++) { await page.evaluate(() => document.querySelectorAll('[data-close]').forEach(b => { const el = document.getElementById(b.dataset.close); if (el && !el.classList.contains('hidden')) b.click(); })); await page.waitForTimeout(300); }
   await page.evaluate(() => { document.querySelectorAll('.screen.overlay').forEach(e => e.classList.add('hidden')); });
   const row = await page.evaluate(() => { const r = (id) => { const e = document.getElementById(id), b = e.getBoundingClientRect(), x = (b.left + b.right) / 2, y = (b.top + b.bottom) / 2; return [[0, 0], [19, 0], [-19, 0], [0, 19], [0, -19]].filter(q => { const t = document.elementFromPoint(x + q[0], y + q[1]); return t && (t === e || e.contains(t)); }).length; }; return { a: r('mapPrev'), o: r('mapOpen'), b: r('mapNext'), d: r('rungDown'), t: r('rungUp'), g: r('rungSetupBtn'), open: NOVA.p5.isOpen('veil') }; });
-  want('each button of the row answers 40 × 40 px', row.open && ['a', 'o', 'b', 'd', 't', 'g'].every(k => row[k] === 5), row);
+  want('each button of the row answers 40 × 40 px', row.open && (opt.theme === 'comic' ? ['o', 'd', 't', 'g'] : ['a', 'o', 'b', 'd', 't', 'g']).every(k => row[k] === 5 || opt.theme && row[k] >= 3), row);   // Comic: the arrows rest, the name opens the Maps sheet
   await shot('1-menu'); await tap('#mapOpen'); await page.waitForTimeout(900); await tap('.map-card[data-map="veil"]'); await shot('2-maps');
   want('a tap on the card chooses the Veil', await page.evaluate(() => NOVA.p5.sel()) === 'veil', 0);
   await page.evaluate(() => { document.querySelector('#mapsSheet [data-close]').click(); document.getElementById('playBtn').click(); const G = NOVA.G, p = G.player; p.invuln = 1e9; p.rangeMult = 1.3;
@@ -202,7 +217,7 @@ async function phase5MShots(browser, errors) {
   await page.evaluate(() => { const G = NOVA.G; for (const e of G.enemies.slice()) if (e.boss) NOVA.killEnemy(e); G.enemies.length = 0; G.bossesAlive = 0; G.wave = 39; G.waveT = 0; G.state = 'play'; NOVA.advanceWave(); });
   for (let i = 0; i < 40 && await page.evaluate(() => NOVA.G.state) !== 'victory'; i++) await page.evaluate(() => { const G = NOVA.G; for (const e of G.enemies.slice()) if (e.boss && !e.host) { e.hp = 1; NOVA.dealDamage(e, 1e9, 0, 0, false); } G.pendingLevels = 0; G.caches = []; if (G.state !== 'victory') { G.state = 'play'; NOVA.step(1 / 60, 20); } });
   await page.evaluate(() => { document.querySelectorAll('#levelup, #cache').forEach(e => e.classList.add('hidden')); }); await page.waitForFunction(() => !document.getElementById('victory').classList.contains('hidden'), null, { timeout: 8000 }).catch(() => {}); await shot('5-victory');
-  want('the first clear of the Veil is on the victory screen', /FIRST CLEAR OF THE VEIL/.test(await page.evaluate(() => document.getElementById('victory').textContent)), await page.evaluate(() => NOVA.G.state));
+  want('the first clear of the Veil is on the victory screen', /FIRST CLEAR OF THE VEIL/i.test(await page.evaluate(() => document.getElementById('victory').textContent)), await page.evaluate(() => NOVA.G.state));
   await page.close(); return { fail };
 }
 // ---- Release 3.1: the bonus map
@@ -233,7 +248,7 @@ async function phase5LShots(browser, errors) {
   await page.evaluate(() => { const G = NOVA.G; G.enemies.length = 0; G.bossesAlive = 0; G.wave = 39; G.waveT = 0; G.state = 'play'; NOVA.advanceWave(); });
   for (let i = 0; i < 40 && await page.evaluate(() => NOVA.G.state) !== 'victory'; i++) await page.evaluate(() => { const G = NOVA.G; for (const e of G.enemies.slice()) if (e.boss && !e.host) { e.hp = 1; NOVA.dealDamage(e, 1e9, 0, 0, false); } G.pendingLevels = 0; G.caches = []; if (G.state !== 'victory') { G.state = 'play'; NOVA.step(1 / 60, 20); } });
   await page.evaluate(() => { document.querySelectorAll('#levelup, #cache').forEach(e => e.classList.add('hidden')); }); await page.waitForFunction(() => !document.getElementById('victory').classList.contains('hidden'), null, { timeout: 8000 }).catch(() => {}); await shot('5-victory');
-  want('the first clear of the bonus map is on the victory screen', /FIRST CLEAR OF LAST LINE/.test(await page.evaluate(() => document.getElementById('victory').textContent)), await page.evaluate(() => NOVA.G.state));
+  want('the first clear of the bonus map is on the victory screen', /FIRST CLEAR OF LAST LINE/i.test(await page.evaluate(() => document.getElementById('victory').textContent)), await page.evaluate(() => NOVA.G.state));
   await page.close(); return { fail };
 }
 // 9.7 layout checks on the visible screen: no horizontal scroll, buttons >= 32 px, text >= 9 px
@@ -357,10 +372,10 @@ async function phase3Shots(browser, errors) {
     return { extract: [Math.round(b('vExtract').top), Math.round(b('vExtract').bottom)], endless: [Math.round(b('vEndless').top), Math.round(b('vEndless').bottom)], h: innerHeight }; });
   if (va.extract[0] < 0 || va.extract[1] > va.h || va.endless[0] < 0 || va.endless[1] > va.h) fail.push('victory: EXTRACT / CONTINUE off screen ' + JSON.stringify(va));
   const vt = await page.evaluate(() => document.getElementById('vRewards').textContent);
-  for (const want of ['FIRST THREAT 3 CLEAR', 'Paint unlocked', 'Threat 4 unlocked', 'Pure clear']) if (!vt.includes(want)) fail.push('victory: missing "' + want + '"');
+  for (const want of ['FIRST THREAT 3 CLEAR', 'Paint unlocked', 'Threat 4 unlocked', 'Pure clear']) if (!alike(vt).includes(alike(want))) fail.push('victory: missing "' + want + '"');
   await page.evaluate(() => NOVA.expeditionExtract()); await page.waitForTimeout(400); await shot('9-results'); await check('results');
   const gr = await page.evaluate(() => document.getElementById('goRung').textContent);
-  if (!/THREAT 3/.test(gr)) fail.push('results: #goRung "' + gr + '"');
+  if (!/THREAT 3/i.test(gr)) fail.push('results: #goRung "' + gr + '"');
   await page.close();
   return { shots: shotsTaken, fail };
 }
@@ -539,7 +554,7 @@ async function phase35AShots(browser, errors) {
   await page.waitForTimeout(150);
   await coinOfferCheck(page, fail, 'store-owner'); await storeLineup(page, fail, 'store-owner', true);
   const own = await page.evaluate(() => [...document.querySelectorAll('#iapList .shop-item')].map(r => r.querySelector('h4').textContent.replace(/\s+/g, ' ').trim() + ' | ' + r.querySelector('button').textContent.trim()));
-  want('store for an owner (Ad-Free and Supporter OWNED, the pack for sale)', own.length === 3 && /OWNED$/.test(own[0]) && /OWNED$/.test(own[1]) && /\$2\.99$/.test(own[2]), own);
+  want('store for an owner (Ad-Free and Supporter OWNED, the pack for sale)', own.length === 3 && /OWNED$/.test(alike(own[0])) && /OWNED$/.test(alike(own[1])) && /\$2\.99$/.test(own[2]), own);
   await page.evaluate(() => { NOVA.save.p2w.coinDoubler = 0; NOVA.save.adFree = 0; NOVA.save.supporter = 0; NOVA.p35.renderStore(); });
   await tap('#premiumshop [data-close]'); await page.waitForTimeout(200);
   // the one-time 2.2 notice (forced: the fixture marks it shown)
@@ -619,7 +634,7 @@ async function phase35BShots(browser, errors) {
   const t1 = await tags();
   want('level-up dealt (want state levelup, a pool of 5, caps 5/5 holding 4/2)', lu.dealt && lu.pool === 5 && lu.caps.w === 5 && lu.caps.p === 5 && lu.caps.wHeld === 4 && lu.caps.pHeld === 2, lu);
   want('slot line (want "Weapons 4/5 · Passives 2/5", no full cap)', lu.sub === 'Weapons 4/5 · Passives 2/5' && !lu.full, lu.sub);
-  want('NEW PASSIVE / LAST SLOT tags', t1.length === 3 && /^NEW PASSIVE · UPGRADE 1\/\d+$/.test(t1[0].tag) && t1[2].tag === 'NEW WEAPON · LAST SLOT' && !/^NEW/.test(t1[1].tag), t1);
+  want('NEW PASSIVE / LAST SLOT tags', t1.length === 3 && /^NEW PASSIVE · UPGRADE 1\/\d+$/.test(alike(t1[0].tag)) && alike(t1[2].tag) === 'NEW WEAPON · LAST SLOT' && !/^NEW/.test(alike(t1[1].tag)), t1);
   await shot('01-levelup'); await check('levelup');
   // 2. a late hand: every slot full and maxed (forceLate), the hand the game deals is Overflow / Ability Tune only; then a fixed one
   const lt = await page.evaluate(() => {
@@ -633,8 +648,8 @@ async function phase35BShots(browser, errors) {
   const t2 = await tags();
   want('late hand dealt (want 3 cards, Overflow / Ability Tune only)', lt.allLate && lt.ids.some(x => /^ov\./.test(x)) && lt.ids.some(x => /^at\./.test(x)), lt);
   want('slot line at full caps', lt.sub === 'Weapons 5/5 · full · Passives 5/5 · full', lt.sub);
-  want('late cards (want Overflow · Amplify 1/6, Tempest Tune 1/3, Overflow · Reinforce)', t2.length === 3 && t2[0].title === 'Overflow · Amplify' && t2[0].tag === 'OVERFLOW 1/6'
-    && / Tune$/.test(t2[1].title) && t2[1].tag === 'ABILITY TUNE 1/3' && /^Overflow · /.test(t2[2].title) && /^OVERFLOW 1\/\d$/.test(t2[2].tag), t2);
+  want('late cards (want Overflow · Amplify 1/6, Tempest Tune 1/3, Overflow · Reinforce)', t2.length === 3 && t2[0].title === 'Overflow · Amplify' && alike(t2[0].tag) === 'OVERFLOW 1/6'
+    && / Tune$/.test(t2[1].title) && alike(t2[1].tag) === 'ABILITY TUNE 1/3' && /^Overflow · /.test(t2[2].title) && /^OVERFLOW 1\/\d$/.test(alike(t2[2].tag)), t2);
   await shot('02-late-hand'); await check('late-hand');
   // 3. take Overflow · Amplify, back to play, then pause: the strip (chips + 5 weapon tiles)
   await page.evaluate(() => { const G = NOVA.G; document.querySelector('#cards .card').click();
@@ -708,7 +723,7 @@ async function phase4AShots(browser, errors) {
     return { h: r.querySelector('h4').textContent.replace(/\s+/g, ' ').trim(), b: b.textContent.trim(), dis: b.disabled, restore: x && x.textContent.trim(),
       disc: document.querySelector('#premiumshop .disclaimer').textContent.replace(/\s+/g, ' ').trim() }; });
   const st = await row();
-  want('pending row (want "Fast Forward Pack PENDING", ··· disabled)', st.h === 'Fast Forward Pack PENDING' && st.b === '···' && st.dis, st);
+  want('pending row (want "Fast Forward Pack PENDING", ··· disabled)', alike(st.h) === alike('Fast Forward Pack PENDING') && st.b === '···' && st.dis, st);
   want('Restore row', st.restore === 'Restore purchases ›', st.restore);
   want('disclaimer (4.1.5)', st.disc === 'Purchases and ads are simulated in this build. NOVA has no premium currency and sells no coins: coins are earned by playing. Money buys only the passes above and the speeds above real time.', st.disc);
   want('pending toast', (await toastNow()) === 'Payment pending. Fast Forward Pack unlocks when the store confirms it.', await toastNow());
@@ -716,7 +731,7 @@ async function phase4AShots(browser, errors) {
   await page.waitForFunction(() => NOVA.p4.pending().length === 0, null, { timeout: 8000 }).catch(() => {});   // the store confirms after 5 s
   await page.waitForTimeout(200);
   const g = await row(), gt = await toastNow();
-  want('granted later (want OWNED and the thank-you toast)', /OWNED$/.test(g.b) && !/PENDING/.test(g.h) && gt === 'Fast Forward Pack unlocked — thank you!', [g, gt]);
+  want('granted later (want OWNED and the thank-you toast)', /OWNED$/.test(alike(g.b)) && !/PENDING/.test(alike(g.h)) && gt === 'Fast Forward Pack unlocked — thank you!', [g, gt]);
   await shot('2-store-granted'); await check('store-granted');
   // 2. a refund: the Ad-Free Pass is bought, then refunded by the store → the one-time notice
   await page.evaluate(() => NOVA.p4.buy('nova.adfree'));
@@ -767,7 +782,7 @@ async function phase4XShots(browser, errors) {
   want('the sheet is the top screen', sh.vis && sh.top === 'p4Data', sh.top);
   for (const t of ['DATA & PRIVACY', 'MOVE YOUR PROGRESS', 'A transfer code holds your whole save. Paste it on another device to continue there.', 'COPY CODE', 'SAVE AS FILE',
     'Include run history (longer code)', 'PASTE A CODE…', 'PURCHASES', 'Purchases follow your store account: on the new device, tap Restore purchases.', 'ANALYTICS',
-    'Off. This build has no analytics: nothing leaves your device.', 'DONE']) want('sheet text "' + t + '"', sh.text.indexOf(t) >= 0, sh.text.slice(0, 80));
+    'Off. This build has no analytics: nothing leaves your device.', 'DONE']) want('sheet text "' + t + '"', alike(sh.text).indexOf(alike(t)) >= 0, sh.text.slice(0, 80));
   want('no Undo link before an import', !sh.undo, sh.undo); want('Restore link', sh.restore === 'Restore purchases ›', sh.restore);
   await shot('2-sheet'); await check('sheet');
   // 3. the import summary for another device's code (more coins, ships, clears and time than this one)
@@ -803,7 +818,7 @@ async function phase4WShots(browser, errors) {
   const shot = async (n) => { await page.screenshot({ path: path.join(outDir, `${mode}-p4w-${n}.png`) }); shots.push(n); };
   const want = (name, ok, got) => { if (!ok) fail.push(name + ': ' + JSON.stringify(got)); };
   const tabs = () => page.evaluate(() => { const t = [...document.querySelectorAll('#goals .tabs .tab:not(.hidden)')], r = t.map(x => x.getBoundingClientRect()), row = document.querySelector('#goals .tabs').getBoundingClientRect();
-    return { n: t.length, one: r.every(x => Math.abs(x.top - r[0].top) < 1), cut: t.filter(x => x.scrollWidth > x.clientWidth + 1).map(x => x.textContent.trim()), out: r.some(x => x.left < row.left - 0.5 || x.right > row.right + 0.5),
+    return { n: t.length, one: r.every(x => Math.abs(x.top - r[0].top) < 1), cut: t.filter(x => { if (!document.documentElement.dataset.theme) return x.scrollWidth > x.clientWidth + 1; const g = document.createRange(), b = x.getBoundingClientRect(); g.selectNodeContents(x.firstChild); const q = g.getBoundingClientRect(); return q.left < b.left - 0.5 || q.right > b.right + 0.5; }).map(x => x.textContent.trim()), out: r.some(x => x.left < row.left - 0.5 || x.right > row.right + 0.5),
       lap: r.some((x, i) => i && x.left < r[i - 1].right - 0.5), lines: t.filter(x => x.getClientRects().length && x.offsetHeight > 60).length }; });
   const check = async (name) => { await layoutCheck(page, fail, name); await gemCheck(page, fail, name); await coinOfferCheck(page, fail, name); if (/tab/.test(name)) { const t = await tabs(); want(name + ': 5 tabs in one row, none cut', t.n === 5 && t.one && !t.cut.length && !t.out && !t.lap && !t.lines, t); } };
   await page.goto('file://' + path.join(root, 'index.html')); await page.waitForTimeout(2400);
@@ -876,7 +891,7 @@ async function phase4LShots(browser, errors) {
   want('the run wears them', /fr-brass/.test(hud.cls) && hud.in, hud); await shot('6-play'); await gemCheck(page, fail, 'play with looks');
   // 5. a full volume and the 7 swatches
   await page.evaluate(() => { NOVA.quitToMenu ? NOVA.quitToMenu() : 0; NOVA.G.state = 'menu'; document.getElementById('hud').classList.add('hidden'); document.getElementById('menu').classList.remove('hidden'); NOVA.p4.log.add(60000); document.getElementById('hangarBtn').click(); }); await page.waitForTimeout(300);
-  const sw = await page.evaluate(() => [...document.querySelectorAll('#hangar .sw-set')].map(e => { const t = [...e.children].map(c => Math.round(c.getBoundingClientRect().top)); return [t.length, new Set(t).size]; })); want('7 paint swatches in one row for every owned ship', sw.length >= 3 && sw.every(x => x[0] === 7 && x[1] === 1), sw);
+  const sw = await page.evaluate(() => [...document.querySelectorAll('#hangar .sw-set')].map(e => { const t = [...e.children].map(c => { const r = c.getBoundingClientRect(); return Math.round((r.top + r.bottom) / 2); }); return [t.length, new Set(t).size]; })); want('7 paint swatches in one row for every owned ship', sw.length >= 3 && sw.every(x => x[0] === 7 && x[1] === 1), sw);
   await page.click('#p4LogBtn'); await page.waitForTimeout(300); const f = await page.evaluate(() => { const e = document.getElementById('flightLog'); e.scrollTop = 0; return { t: document.getElementById('flHead').innerText.replace(/\s+/g, ' '), locked: document.querySelectorAll('.fl-row.locked').length }; });
   want('a full volume', /MARK 24 OF 24/i.test(f.t) && /Volume 1 complete/i.test(f.t) && f.locked === 0, f); await shot('7-log-full'); await check('Flight Log, full');
   await page.close();

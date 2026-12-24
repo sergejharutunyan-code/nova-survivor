@@ -3322,7 +3322,7 @@ function frame(now) {
 requestAnimationFrame(frame);
 
 // ================================================================== UI / FLOW
-function show(id){ $(id).classList.remove('hidden'); if (id === 'menu') heroState.dirty = true; }
+function show(id){ $(id).classList.remove('hidden'); if (id === 'menu') heroState.dirty = true; if (TH.id && TH.shown) TH.shown(id); }
 function hide(id){ $(id).classList.add('hidden'); if (id === 'menu') heroState.dirty = true; }
 let toastT = null, toastPrioUntil = 0;
 function hideToast() { const el = $('toast'); clearTimeout(toastT); toastT = null; toastPrioUntil = 0; if (el) el.classList.add('hidden'); }
