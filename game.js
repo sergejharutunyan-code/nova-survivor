@@ -29,6 +29,7 @@ const DEFAULT_SAVE = {
   // speedPlus = owned premium Fast-Forward tiers above real time (1 = 1.33x, 2 = 1.67x)
   p2w:    { coinDoubler:0, megaDmg:0, guardian:0, vip:0, arsenal:0, gameSpeed:0, speedPlus:0 },
   // v2 store pivot: chosen speed index (SPEEDS, 2 = 1x real time), earn-only crate keys, passes, pending store notice
+  theme: '',   // release 3.2: the look ('' = the original, 'comic', 'tarot'); theme.js reads it before the page is painted
   saveVer: 2, speedSel: 2, crateKeys: 0, adFree: 0, supporter: 0, storeNotice: null,
   relics: { dmg:0, hp:0, speed:0, firerate:0, magnet:0, xp:0, crit:0 },
   best:   { time:0, kills:0 },
@@ -172,6 +173,8 @@ function resize() {
 }
 window.addEventListener('resize', resize);
 resize();
+const TH = window.Theme || { id: '' };                       // the look (theme.js, themeart.js); id '' = the original
+if (TH.canvasLook) TH.canvasLook(ctx);
 // canvas text uses the UI display face (Saira); ask the browser to load it early. Text drawn before it
 // lands simply uses the system fallback (FX caches font strings, so the swap happens automatically).
 const UI_FONT = "Saira, 'Segoe UI', Arial, sans-serif";
@@ -2961,7 +2964,7 @@ function render() {
   ctx.clearRect(0,0,W,H);
   const rt = performance.now() * 0.001;              // real time: visual flicker only
   // living backdrop + hero ship behind the menu and any menu-opened overlay (shops/stats/goals)
-  if (G.state === 'menu') { Space.draw(ctx, W, H, rt); drawMenuHero(rt); return; }
+  if (G.state === 'menu') { Space.draw(ctx, W, H, rt); if (!TH.id) drawMenuHero(rt); return; }
 
   let sx = 0, sy = 0;
   if (G.shake > 0 && !SET.reducedFx) { sx = rand(-G.shake,G.shake); sy = rand(-G.shake,G.shake); }
@@ -2979,6 +2982,7 @@ function render() {
 
   // firing-range indicator: hairline + slowly drifting tick ring (where your shots stop)
   const rr = firingRange(p), pxr = p.x+ox, pyr = p.y+oy;
+  if (TH.id) TH.rangeRing(ctx, pxr, pyr, rr, rt, Z, wide); else {
   ctx.save();
   ctx.lineWidth = 1/Z; ctx.strokeStyle = wide ? 'rgba(150,205,255,0.13)' : 'rgba(150,205,255,0.07)';
   ctx.beginPath(); ctx.arc(pxr, pyr, rr, 0, TAU); ctx.stroke();
@@ -2987,6 +2991,7 @@ function render() {
   ctx.lineWidth = 2/Z; ctx.strokeStyle = wide ? 'rgba(150,215,255,0.34)' : 'rgba(150,215,255,0.16)';
   ctx.beginPath(); ctx.arc(pxr, pyr, rr, 0, TAU); ctx.stroke();
   ctx.setLineDash([]); ctx.restore();
+  }
 
   if (line) drawLineField(ox, oy);
   FX.draw(ctx, ox, oy, 'under');                        // scorch decals + floor light
@@ -3213,6 +3218,7 @@ function drawBossBar(e, ex, ey, vx0, vx1, vy0, vy1, tk) {   // tk: the wide view
   if (vx0 != null && vx1 - vx0 > w + 12) ex = clamp(ex, vx0 + w/2 + 6, vx1 - w/2 - 6);   // keep plate + label on screen
   if (vy0 != null && vy1 - vy0 > 60) y = clamp(y, vy0 + 26, vy1 - 12);
   const x = ex - w/2;
+  if (TH.id) { TH.bossBar(ctx, e, ex, y, w, h, k, ult, ult ? String(e.name || 'Ultimate') : (e.bossName || 'Sector Boss')); return; }
   ctx.save();
   ctx.fillStyle = 'rgba(5,7,13,.78)'; rrectPath(ctx, x-3, y-3, w+6, h+6, (h+6)/2); ctx.fill();
   ctx.strokeStyle = 'rgba(255,255,255,.12)'; ctx.lineWidth = 1; ctx.stroke();
@@ -3237,6 +3243,7 @@ function drawBossBar(e, ex, ey, vx0, vx1, vy0, vy1, tk) {   // tk: the wide view
 }
 function drawMiniBar(e, ex, ey, tk) {
   const s = tk || 1, w = 40*s, h = 4*s, x = ex-w/2, y = ey - e.r - 7 - h, k = clamp(e.hp/e.maxHp,0,1);
+  if (TH.id) { TH.miniBar(ctx, x, y, w, h, k, e.affix === 'shielded' && e.shield > 0); return; }
   ctx.fillStyle = 'rgba(5,7,13,.7)'; rrectPath(ctx, x-1.5, y-1.5, w+3, h+3, 3.5); ctx.fill();
   ctx.fillStyle = e.affix === 'shielded' && e.shield > 0 ? '#7fe8ff' : '#ff9a3c';
   if (k > 0) { rrectPath(ctx, x, y, Math.max(h, w*k), h, 2); ctx.fill(); }
@@ -4657,14 +4664,30 @@ function renderSettings() {
   const setR = (id, v) => { const el = $(id); if (el) el.value = String(Math.round(v * 100)); const o = $(id + 'Out'); if (o) o.textContent = Math.round(v * 100) + '%'; };
   setC('setSfx', !save.muted); setR('setSfxVol', s.sfxVol); setR('setMusicVol', s.musicVol);
   setC('setReduced', s.reducedFx); setC('setDmg', s.dmgNumbers);
+  document.querySelectorAll('#setTheme [data-thm]').forEach(b => { const on = b.dataset.thm === TH.id; b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); });
   const sv = $('setSfxVol'); if (sv) sv.disabled = !!save.muted;
   const ab = $('setAbout'); if (ab) ab.textContent = 'NOVA SURVIVOR v' + GAME_VERSION + ' · plays fully offline · progress is saved on this device';
 }
 function openSettings() { renderSettings(); show('settings'); }
+// ---- the look (release 3.2, docs/themes.md): the original, Comic or Tarot. Free, in Settings, also from the pause menu; it changes at once and a run goes on.
+function themeNorm() { if (typeof save.theme !== 'string' || !/^[a-z]{0,12}$/.test(save.theme)) save.theme = ''; }   // a look of a later version stays in the save and shows as the original
+themeNorm();
+function applyTheme() {                                // sprites, space, effects and screens follow TH.id
+  Sprites.reset(); if (TH.canvasLook) TH.canvasLook(ctx); if (TH.dress) TH.dress(); heroState.dirty = true;
+  if (typeof Space !== 'undefined' && Space.setMap) Space.setMap(mapSky(G.state === 'menu' ? mapSel() : MP()));
+  p4CosApply(); refreshWallet(); updateBadges(); renderMapSelect(); renderRungSelect(); renderSettings();
+}
+function setTheme(id) {
+  if (!TH.norm) return false; id = TH.norm(id); if (id === TH.id) return false;
+  const go = () => { save.theme = id; persist(); TH._set(id); applyTheme(); };
+  if (TH.turnTo) TH.turnTo(id, go); else go();
+  return true;
+}
 (function wireSettings() {
   const on = (id, ev, fn) => { const el = $(id); if (el) el.addEventListener(ev, fn); };
   const commit = () => { applySettings(); persist(); renderSettings(); };
   on('settingsBtn', 'click', openSettings);
+  document.querySelectorAll('#setTheme [data-thm]').forEach(b => b.addEventListener('click', () => { if (setTheme(b.dataset.thm)) SFX.buy(); }));
   on('pauseSettingsBtn', 'click', openSettings);
   on('setSfx', 'change', e => { save.muted = e.target.checked ? 0 : 1; commit(); if (!save.muted) SFX.coin(); });
   on('setSfxVol', 'input', e => { save.settings.sfxVol = clamp((+e.target.value || 0) / 100, 0, 1); const o = $('setSfxVolOut'); if (o) o.textContent = Math.round(save.settings.sfxVol * 100) + '%'; applySettings(); });

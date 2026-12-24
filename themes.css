@@ -1,0 +1,17 @@
+/* NOVA SURVIVOR - themes.css: the Comic and Tarot looks (release 3.2, docs/themes.md). Loaded after style.css; every rule but the
+   fonts and the theme tiles in Settings starts at <html data-theme="...">, so the original look is untouched. */
+@font-face { font-family: 'Protest Strike'; font-weight: 400; font-display: swap; src: url(assets/fonts/protest-strike-400-latin.woff2) format('woff2'); }
+@font-face { font-family: 'Comic Neue'; font-weight: 700; font-display: swap; src: url(assets/fonts/comic-neue-700-latin.woff2) format('woff2'); }
+@font-face { font-family: 'Grenze'; font-weight: 500; font-display: swap; src: url(assets/fonts/grenze-500-latin.woff2) format('woff2'); }
+@font-face { font-family: 'Grenze'; font-weight: 600; font-display: swap; src: url(assets/fonts/grenze-600-latin.woff2) format('woff2'); }
+@font-face { font-family: 'Grenze Gotisch'; font-weight: 600; font-display: swap; src: url(assets/fonts/grenze-gotisch-600-latin.woff2) format('woff2'); }
+@font-face { font-family: 'Grenze Gotisch'; font-weight: 700; font-display: swap; src: url(assets/fonts/grenze-gotisch-700-latin.woff2) format('woff2'); }
+
+/* ---- the theme tiles in Settings (the original look's version) */
+.set-theme { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 4px 0 12px; }
+.thm { display: flex; flex-direction: column; align-items: stretch; gap: 7px; padding: 8px; border-radius: 12px; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.03); color: inherit; font: inherit; text-align: left; cursor: pointer; min-width: 0; }
+.thm.on { border-color: var(--accent, #5fe3ff); background: rgba(95,227,255,.10); }
+.thm-pic { display: block; border-radius: 6px; overflow: hidden; line-height: 0; }
+.thm-pic svg { display: block; width: 100%; height: auto; }
+.thm-txt b { display: block; font-size: 14px; }
+.thm-txt small { display: block; margin-top: 2px; font-size: 11px; line-height: 1.25; opacity: .72; }

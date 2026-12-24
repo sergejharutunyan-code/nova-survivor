@@ -69,9 +69,16 @@ def main():
         '<link rel="stylesheet" href="style.css" />',
         "<style>\n" + css + "\n</style>",
     )
+    # The Comic and Tarot looks (their fonts too).
+    css = re.sub(r"""url\(\s*['"]?(assets/fonts/[^'")]+\.woff2)['"]?\s*\)""", font_uri, read("themes.css"))
+    html = replace_once(
+        html,
+        '<link rel="stylesheet" href="themes.css" />',
+        "<style>\n" + css + "\n</style>",
+    )
 
     # Inline scripts, in load order. None contain "</script>" (verified).
-    for js in ("icons.js", "sprites.js", "space.js", "fx.js", "audio.js", "game.js"):
+    for js in ("theme.js", "icons.js", "sprites.js", "space.js", "fx.js", "themepics.js", "themeart.js", "audio.js", "game.js"):
         content = read(js)
         if "</script" in content.lower():
             sys.exit(f"ERROR: {js} contains </script> and can't be naively inlined")

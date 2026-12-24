@@ -18,6 +18,7 @@
 const TAU = Math.PI * 2;
 const now = () => (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
 const T_BOOT = now();
+const PRN = () => (window.Theme && window.Theme.id ? window.Theme : null);   // a printed look (theme.js, release 3.2): sprites go through its print step
 
 // ================================================================ canvases
 function newCanvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h || w; return c; }
@@ -1601,8 +1602,26 @@ let initPx = 0, mapBytes = 0, deferMs = 0;
 const mapSize = M => M.a.length * (1 + 3 + 6 + 6 + 1 + 1 + 4 + 6);
 const BAKE_LOG = {};
 for (const key in DEFS) { const d = bakeDims(DEFS[key], DEFS[key].S); if (d.S > POOL_S && !isLazy(key)) POOL_S = d.S; }
+// a printed look: the bake lit at angle 0 goes through the theme's print step and is the one picture for every rotation (it turns like a cut-out).
+// A painted ship prints from the plain hull: the paint only changes the inks. The biggest ones bake larger: print has no soft pixels to hide behind.
+const baseDef = (key) => DEFS[String(key).split('@')[0]] || DEFS[key];
+function bakePrinted(rec, P) {
+  const tk = now(), key = rec.key, def = baseDef(key), Sn = def.S >= 208 ? Math.round(def.S * 1.5 / 16) * 16 : def.S, dims = bakeDims(def, Sn);
+  const c = outCanvas(dims.S), g = c.getContext('2d'); rec.S = dims.S; rec.pad = dims.S / dims.Sn; rec.frames = null; rec.M = null;
+  if (P.art && P.art(key, g, dims.S, dims.Sn)) rec.mask = whiteOf(c);                   // coin, gem: drawn by the theme
+  else {
+    const M = buildMaps(def, dims, {}), img = frameImage(M.S);
+    shadeInto(M, lightSet(0, 0), img); P.printAll(M, img, key); g.putImageData(img, 0, 0);
+    rec.mask = M.mask; M.mask = null;
+  }
+  rec.base = c; BAKE_LOG[key] = [Math.round((now() - tk) * 10) / 10, 0];
+  if (DEFER[key]) { deferMs += now() - tk; Object.defineProperty(cache, key, { value: c, enumerable: true, configurable: true, writable: true }); } else cache[key] = c;
+  return rec;
+}
+function whiteOf(c) { const o = outCanvas(c.width), g = o.getContext('2d'); g.drawImage(c, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.width); return o; }
 function bakeKey(key) {
   const rec = REC[key]; if (rec.base) return rec;
+  const P = PRN(); if (P) return bakePrinted(rec, P);
   const tk = now(), def = rec.def, dims = bakeDims(def, def.S), keep = !!def.rot && !DEFER[key];
   const M = buildMaps(def, dims, { retain: keep });
   const tm = now();
@@ -1656,10 +1675,21 @@ function bakeFrame(rec, lvl, j) {
 // release(keys): free rotation frames + shading maps of keys not needed now (e.g. unselected ships); they rebuild lazily
 function release(keys) {
   (Array.isArray(keys) ? keys : [keys]).forEach(k => {
-    const rec = REC[k]; if (!rec || !rec.base) return;
+    const rec = REC[k]; if (!rec || !rec.base || PRN()) return;
     if (rec.frames) { rec.frames.forEach(l => l.forEach(c => { if (c && c !== rec.base) canvasBytes -= c.width * c.height * 4; })); rec.frames = [[rec.base], [], []]; }
     if (rec.M) { mapBytes -= mapSize(rec.M); rec.M = null; }
   });
+}
+// reset(): the look has changed. Every picture made so far is dropped; the first ones come back at once, the rest in idle time or on first use.
+function reset() {
+  for (const k in REC) {
+    const r = REC[k], def = r.def; r.base = r.mask = r.shadowC = r.M = null; r.frames = null; r.S = 0; r.pad = 1;
+    if (DEFER[k]) Object.defineProperty(cache, k, { get: () => bakeKey(k).base, enumerable: true, configurable: true }); else delete cache[k];
+  }
+  for (const k in HERO) { if (HERO[k].timer) clearTimeout(HERO[k].timer); delete HERO[k]; }
+  PLUME = null; canvasBytes = 96 * 96 * 4; mapBytes = 0;
+  for (const k in EAGER) cache[k] = bakeKey(k).base;
+  if (deferDone) { deferDone = false; idle(deferStep); }
 }
 let budT = 0, budUsed = 0;
 // frame lit for rotation `rot` (nearest of n per symmetry period); bakes lazily within ~8ms per animation
@@ -1713,13 +1743,13 @@ function drawShip(ctx, key, x, y, size, rot, bank) {
   const rec = REC[key];
   if (!rec) return fallback(ctx, x, y, size * 0.4);
   if (!rec.base) bakeKey(key);
-  if (!rec.frames || !rec.def.rot.bank) return draw(ctx, key, x, y, size, rot);
+  if (!rec.def.rot || !rec.def.rot.bank) return draw(ctx, key, x, y, size, rot);
   bank = bank > 1 ? 1 : bank < -1 ? -1 : (bank || 0);
-  const r = rot || 0, ab = Math.abs(bank), base = frameOf(rec, r, 0), s = size * rec.pad, h = s / 2;
+  const r = rot || 0, ab = Math.abs(bank), base = rec.frames ? frameOf(rec, r, 0) : rec.base, s = size * rec.pad, h = s / 2;
   ctx.save(); ctx.translate(x, y); if (r) ctx.rotate(r);
   if (ab > 0.001) ctx.scale(1 - 0.18 * ab, 1);
   ctx.drawImage(base, -h, -h, s, s);
-  if (ab > 0.04) {
+  if (ab > 0.04 && rec.frames) {
     const bf = frameOf(rec, r, bank > 0 ? 1 : -1);
     if (bf !== base) { ctx.globalAlpha *= Math.min(1, ab * 1.15); ctx.drawImage(bf, -h, -h, s, s); }
   }
@@ -1736,6 +1766,7 @@ const SHADOW = (() => {
   return sc;
 })();
 function shadow(ctx, x, y, w, h, alpha) {
+  if (PRN()) return;                          // a printed look has no soft shadows
   if (alpha == null) alpha = 1;
   if (alpha !== 1) { ctx.save(); ctx.globalAlpha = alpha; }
   ctx.drawImage(SHADOW, x - w / 2 + w * 0.05, y - h / 2 + h * 0.06, w, h);
@@ -1756,7 +1787,7 @@ function makeCastShadow(rec) {
   return c;
 }
 function castShadow(ctx, key, x, y, size, rot, alpha) {
-  const rec = REC[key]; if (!rec) return;
+  const rec = REC[key]; if (!rec || PRN()) return;
   if (!rec.base) bakeKey(key);
   if (!rec.shadowC) rec.shadowC = makeCastShadow(rec);
   let r = rot || 0; if (r && rec.frames) r = reducedRot(rec, r);
@@ -1790,6 +1821,7 @@ function plumeCanvas() {
 function drawThrust(ctx, key, x, y, size, rot, power, t) {
   const def = DEFS[key]; if (!def || !def.eng) return;
   power = power == null ? 1 : power; if (power <= 0.02) return;
+  const P = PRN(); if (P && P.flames) return P.flames(ctx, def.eng, def.k / 2 * size, x, y, rot || 0, power, t || 0, TRAIL);
   if (!PLUME) PLUME = plumeCanvas();
   const k = def.k / 2 * size; t = t || 0;
   ctx.save(); ctx.translate(x, y); if (rot) ctx.rotate(rot);
@@ -1814,7 +1846,7 @@ function heroRes(ctx, size) {
   return heroResFor(size * sc);
 }
 function heroJob(key, Sn) {
-  const def = DEFS[key], dims = bakeDims(def, Sn), B = makeBuffers(dims.S);
+  const def = PRN() ? baseDef(key) : DEFS[key], dims = bakeDims(def, Sn), B = makeBuffers(dims.S);
   return { key, Sn, S: dims.S, pad: dims.S / Sn, stages: bakeStages(def, dims, { B, retain: true, mask: false }), si: 0, row: -1, M: null, img: null, ready: false };
 }
 function heroStep(J, budget) {
@@ -1822,6 +1854,13 @@ function heroStep(J, budget) {
   while (!J.ready && now() - t0 < budget) {
     if (J.stages) { const r = J.stages[J.si++](); if (J.si === J.stages.length) { J.M = r; J.stages = null; J.L = lightSet(0, 0); J.img = new ImageData(J.S, J.S); J.row = r.bb[1]; } continue; }
     if (J.row <= J.M.bb[3]) { const y1 = J.row + 23; shadeInto(J.M, J.L, J.img, J.row, y1); J.row = y1 + 1; continue; }
+    const P = PRN();
+    if (P) {                                                 // the print step, a band at a time, then the outline
+      if (!J.pr) { J.pr = P.print(J.M, J.img, J.key); J.prow = 0; continue; }
+      if (J.prow < J.S) { J.pr.rows(J.prow, J.prow + 15); J.prow += 16; continue; }
+      J.pr.end(); J.base = newCanvas(J.S); canvasBytes += J.S * J.S * 4; J.base.getContext('2d').putImageData(J.img, 0, 0);
+      J.M = J.img = J.pr = null; J.ready = true; J.bytes = J.S * J.S * 4; J.used = now(); heroEvict(J.key); continue;
+    }
     heroFinish(J);
   }
   return J.ready;
@@ -1896,6 +1935,7 @@ function drawHero(ctx, key, cx, cy, size, t) {
   const s = size * J.pad, h = -s / 2;
   J.used = now();
   ctx.drawImage(J.base, h, h, s, s);
+  if (!J.glow) { ctx.restore(); return; }
   ctx.globalCompositeOperation = 'lighter';
   ctx.globalAlpha = Math.max(0, 0.20 + 0.10 * Math.sin(t * 7.1) + 0.05 * Math.sin(t * 16.3));
   ctx.drawImage(J.glow, h, h, s, s);
@@ -1921,12 +1961,12 @@ function prewarm(keys, done) {
   const q = [];
   (keys || Object.keys(REC)).forEach(k => {
     const rec = REC[k]; if (!rec || !rec.def.rot) return;
-    q.push([rec, null, 0]);
+    q.push([rec, null, 0]); if (PRN()) return;
     (rec.def.rot.bank ? [0, 1, -1] : [0]).forEach(l => { const n = nFrames(rec, l); for (let j = 0; j < n; j++) q.push([rec, l, j]); });
   });
   const step = () => {
     const t0 = now();
-    while (q.length && now() - t0 < 6) { const [rec, l, j] = q.shift(); if (l === null) { if (!rec.base) bakeKey(rec.key); else ensureMaps(rec); } else bakeFrame(rec, l, j); }
+    while (q.length && now() - t0 < 6) { const [rec, l, j] = q.shift(); if (l === null) { if (!rec.base) bakeKey(rec.key); else if (rec.frames) ensureMaps(rec); } else if (!rec.frames) continue; else bakeFrame(rec, l, j); }
     if (q.length) setTimeout(step, 24); else if (done) done();
   };
   setTimeout(step, 0);
@@ -1940,7 +1980,7 @@ function stats() {
 }
 const keys = () => Object.keys(cache);
 const isRotating = key => !!(REC[key] && REC[key].def.rot);
-window.Sprites = { draw, drawMask, drawShip, drawHero, shadow, castShadow, drawThrust, setTrail, engines, prewarm, prewarmHero, release, wake, group: (g) => (LAZY[g] || []).slice(), paintKey, accOr, withAcc,
+window.Sprites = { reset, draw, drawMask, drawShip, drawHero, shadow, castShadow, drawThrust, setTrail, engines, prewarm, prewarmHero, release, wake, group: (g) => (LAZY[g] || []).slice(), paintKey, accOr, withAcc,
                    keys, isRotating, stats, _cache: cache, _log: BAKE_LOG, _bakeStages: bakeStages, _REC: REC, _DEFS: DEFS, _HERO: HERO,
                    _buildMaps: buildMaps, _renderFrame: renderFrame, _bakeDims: bakeDims };
 })();
