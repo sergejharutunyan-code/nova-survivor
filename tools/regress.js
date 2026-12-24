@@ -13,8 +13,8 @@ const args = {}; for (let i = 2; i < process.argv.length; i++) if (process.argv[
 const F = 'nova-survivor.html', J = [];
 const add = (name, sec, script, ...a) => J.push({ name, sec, script, a: a.map(String) });
 for (const m of ['phone', 'phone360', 'landscape', 'desktop']) { add('shot-' + m, 100, 'shot.js', root, path.join(out, 'shots'), m); for (const t of ['comic', 'tarot']) add('shot-' + t + '-' + m, 100, 'shot.js', root, path.join(out, 'shots-' + t), m, '--theme', t); }
-for (const [s, w] of [['11', 100], ['12', 100], ['13', 100], ['14', 100]]) add('monkey-' + s, w, 'bot/monkey.js', '--seeds', s, '--actions', 2500);
-for (const [s, t, ...o] of [[15, 'comic', '--real', 1, '--actions', 800, '--size', '360x640'], [16, 'tarot', '--real', 1, '--actions', 700, '--size', '1280x720'], [17, 'tarot', '--actions', 1500, '--size', '360x640'], [18, 'comic', '--actions', 1500, '--size', '640x360']]) add('monkey-' + t + '-' + s, 45, 'bot/monkey.js', '--theme', t, '--seeds', s, ...o);
+for (const [s, w, ...o] of [['11', 100], ['12', 100], ['13', 100], ['14', 100, '--jumpy', 1]]) add('monkey-' + s, w, 'bot/monkey.js', '--seeds', s, '--actions', 2500, ...o);
+for (const [s, t, ...o] of [[15, 'comic', '--real', 1, '--actions', 800, '--size', '360x640'], [16, 'tarot', '--real', 1, '--actions', 700, '--size', '1280x720'], [17, 'tarot', '--jumpy', 1, '--actions', 1500, '--size', '360x640'], [18, 'comic', '--jumpy', 1, '--actions', 1500, '--size', '640x360']]) add('monkey-' + t + '-' + s, 45, 'bot/monkey.js', '--theme', t, '--seeds', s, ...o);
 add('net-static-self-tour', 60, 'bot/net.js', '--only', 'static,self,tour', '--kinds', path.join(out, 'kinds-1.json'));
 for (const [i, s] of [[2, '1,2,3,4'], [3, '5,6,7,8'], [4, '9,10,11,12']]) add('net-runs-' + s.replace(/,/g, '-'), 90, 'bot/net.js', '--only', 'runs', '--seeds', s, '--kinds', path.join(out, `kinds-${i}.json`));
 add('net-sink', 60, 'bot/net.js', '--only', 'sink', '--kinds', path.join(out, 'kinds-5.json'));
@@ -31,7 +31,7 @@ add('soak-veil', 20, 'bot/soak.js', '--map', 'veil', '--ship', 'bastion', '--wav
 add('soak-line', 20, 'bot/soak.js', '--map', 'line', '--ship', 'reaper', '--waves', 52, '--abil', 'all', '--wpool', 'all', '--hp', '2,2,2');
 add('soak-line-r10', 20, 'bot/soak.js', '--map', 'line', '--ship', 'specter', '--waves', 41, '--rung', 10, '--mutator', 'horde', '--seed', 9);
 for (const [g, w] of [['rules', 10], ['line', 15], ['linebosses', 30], ['foes', 40], ['bosses', 25], ['records', 50], ['menu', 20]]) for (const f of [null, F]) add('maps-' + (f ? 'file-' : '') + g, w, 'bot/maps.js', '--only', g, ...(f ? ['--file', f] : []));
-for (const [g, w] of [['save', 20], ['flight', 10], ['switch', 15], ['taps', 40], ['hand', 10], ['sizes', 12], ['bars', 10], ['line', 25], ['words', 5], ['inks', 12], ['calm', 6], ['memory', 5], ['css', 3]]) for (const f of [null, F]) if (!f || /save|flight|switch|words/.test(g)) add('themes-' + (f ? 'file-' : '') + g, w, 'bot/themes.js', '--only', g, ...(f ? ['--file', f] : []));
+for (const [g, w] of [['save', 20], ['flight', 10], ['switch', 15], ['taps', 40], ['hand', 10], ['sizes', 12], ['bars', 10], ['line', 25], ['words', 5], ['inks', 12], ['calm', 6], ['frames', 6], ['memory', 5], ['css', 3]]) for (const f of [null, F]) if (!f || /save|flight|switch|words|frames/.test(g)) add('themes-' + (f ? 'file-' : '') + g, w, 'bot/themes.js', '--only', g, ...(f ? ['--file', f] : []));
 add('dailies', 80, 'bot/dailies.js');
 add('dpsbench', 30, 'bot/dpsbench.js');
 for (const f of [null, F]) { add('shipstats' + (f ? '-file' : ''), 10, 'bot/shipstats.js', ...(f ? ['--file', f] : [])); add('view' + (f ? '-file' : ''), 15, 'bot/view.js', ...(f ? ['--file', f] : [])); }

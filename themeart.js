@@ -262,7 +262,7 @@ const FXT = {
     const I = INK(), cm = comic(), under = layer === 'under';
     for (const p of L) {
       if ((p.k === 'D') !== under || p.d > 0) continue;
-      const x = p.x + ox, y = p.y + oy, k = p.age / p.life;
+      const x = p.x + ox, y = p.y + oy, k = clamp(p.age / p.life, 0, 1);
       switch (p.k) {
         case 'D': ctx.globalAlpha = 0.5 * (1 - k); ctx.drawImage(halo(cm ? '#0B080F' : '#1C2635'), x - p.r, y - p.r, p.r * 2, p.r * 2); ctx.globalAlpha = 1; break;
         case 'B': { const q = pop(k) * p.r; if (q < 1) break; if (cm) { shape(ctx, BURST[p.v], x, y, q, p.rot, p.c, I.ink, 4.6); shape(ctx, BURST[(p.v + 1) % 3], x, y, q * 0.56, p.rot + 0.3, p.c2, null, 0); } else { shape(ctx, SUN12, x, y, q, p.rot, p.c, I.ink, 2); shape(ctx, SUN8, x, y, q * 0.62, p.rot, p.c2, I.ink, 1.5); } break; }

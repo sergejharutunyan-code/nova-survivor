@@ -81,11 +81,12 @@ async function open(opt) {                         // → a page with the game b
   opt = opt || {};
   const ctx = await browser.newContext({ viewport: opt.vp || { width: 390, height: 844 }, timezoneId: opt.tz || 'UTC', locale: 'en-US' });
   const page = await ctx.newPage();
-  page.on('pageerror', e => errors.push('pageerror: ' + e.message));
+  page.on('pageerror', e => { const m = /([a-z]+\.js|nova-survivor\.html):(\d+)/.exec(String(e.stack || '')); errors.push('pageerror: ' + e.message + (m ? ' (' + m[1] + ':' + m[2] + ')' : '')); });
   page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
   if (opt.store) await page.addInitScript((o) => { if (window.name !== 'seeded') { window.name = 'seeded'; localStorage.clear(); for (const k in o) localStorage.setItem(k, o[k]); } }, opt.store);
   if (opt.save) await page.addInitScript(([k, s]) => { if (window.name !== 'seeded') { window.name = 'seeded'; localStorage.clear(); localStorage.setItem(k, s); } }, [KEY, JSON.stringify(opt.save)]);
   if (opt.noRaf !== false) await page.addInitScript(() => { window.requestAnimationFrame = () => 0; });   // the game stands still unless a test steps it
+  if (opt.init) await page.addInitScript(opt.init, opt.arg);
   if (opt.now) await page.addInitScript((t) => { const RD = Date; window.__now = (x) => { t = x; };
     window.Date = class extends RD { constructor(...a) { if (a.length) super(...a); else super(t); } static now() { return t; } }; }, opt.now);
   await page.goto(URL); await page.waitForFunction(() => window.NOVA && NOVA.p4 && NOVA.p4.weekly, null, { timeout: 20000 });

@@ -3311,13 +3311,13 @@ function cycleGameSpeed() {
 }
 let last = performance.now();
 function frame(now) {
-  let dt = (now - last) / 1000; last = now;
+  requestAnimationFrame(frame);                      // first of all: an error further down costs one picture, never the run
+  let dt = Math.max(0, (now - last) / 1000); last = now;   // a tap (start, resume) sets `last` too, on a busy phone later than this frame's own time: never a step back
   const rawMs = dt * 1000, t0 = performance.now();
   dt = Math.min(dt, 0.05);
   if (G.state === 'play') update(dt * gameSpeedMult());
   render();
   novaFrameHooks(rawMs, performance.now() - t0);     // auto quality (1.7) + music director (1.6)
-  requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 

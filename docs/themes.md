@@ -58,11 +58,13 @@ All of them do nothing in the original look.
 5. No `:has()`, `:is()`, `inset:`, `aspect-ratio`, no list that mixes `:focus-visible` with others (Android WebView 87, Safari 14).
 6. A button that moves when touched must still answer where it stood, at every moment of the move, or the tap is lost under the finger: the menu cards of
    Tarot carry a copy of their own area (`::after`) that goes the opposite way at the same pace. The part `hand` steps through it.
-7. A new look needs: an id in `IDS` and its inks in `theme.js`, a tile in Settings, its rules in `themes.css`, a backdrop table `SKY`.
+7. An effect must bear any age: keep `age / life` between 0 and 1. A circle of negative radius is an error, not an empty picture. The main loop
+   asks for the next frame first and never steps back (`frame()` in `game.js`), so one error costs one picture; the part `frames` tries it.
+8. A new look needs: an id in `IDS` and its inks in `theme.js`, a tile in Settings, its rules in `themes.css`, a backdrop table `SKY`.
 
 ## Checks
 
-`node tools/bot/themes.js` (parts save, flight, switch, taps, hand, sizes, bars, line, words, inks, calm, memory, css), `node tools/shot.js . shots phone360 --theme tarot`
+`node tools/bot/themes.js` (parts save, flight, switch, taps, hand, sizes, bars, line, words, inks, calm, frames, memory, css), `node tools/shot.js . shots phone360 --theme tarot`
 (every screen with its layout checks, four sizes), `node tools/bot/net.js --only tour --look comic` (every button once), all in `tools/regress.js`.
 
 The look is stored as `save.theme` (`''`, `'comic'`, `'tarot'`). It travels with a transfer code. A name of a later version stays in the save and

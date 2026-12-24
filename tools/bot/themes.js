@@ -1,4 +1,4 @@
-// Release 3.2: the looks (Original, Comic, Tarot).  node tools/bot/themes.js [--root DIR] [--file nova-survivor.html] [--only save,flight,switch,taps,hand,sizes,bars,line,words,inks,calm,memory,css]
+// Release 3.2: the looks (Original, Comic, Tarot).  node tools/bot/themes.js [--root DIR] [--file nova-survivor.html] [--only save,flight,switch,taps,hand,sizes,bars,line,words,inks,calm,frames,memory,css]
 // save     the field "theme": old, odd and hostile values, a reload, a transfer code
 // flight   the same seeded flight on every map gives the same ship, hostiles, coins and cards in every look: a look never changes the rules
 // switch   the tiles in Settings with real taps, in the menu and in a paused run; after the way back the page is exactly the original again
@@ -10,6 +10,7 @@
 // words    no shouted text is left, and names keep their capitals
 // inks     on every screen, no colour, font or letter spacing of the original is left, texts stand out from their ground, and icons from their own fill and their ground
 // calm     with Reduced effects nothing moves and no picture covers a change
+// frames   nothing that can happen to one picture stops a run or turns its clock back: a frame older than the last tap, one drawing error, a window of almost no size
 // memory   two rounds through all twelve sectors: the second makes no new large picture, and what stays is small
 // css      every rule of themes.css belongs to a look; nothing newer than Chrome 87 and Safari 14
 // Exit code 1 on any failure.
@@ -20,10 +21,12 @@ const root = path.resolve(args.root || path.join(__dirname, '..', '..')), url = 
 const D = new Date(), TODAY = D.getFullYear() + '-' + String(D.getMonth() + 1).padStart(2, '0') + '-' + String(D.getDate()).padStart(2, '0');
 const SAVE = { login: { last: TODAY, streak: 2 }, saveVer: 2, coins: 36000, muted: 1, ships: ['vanguard'], ship: 'vanguard', p3v: 1, p3bv: 1, p35v: 1, p4v: 1, skipV: 3, viewHint: 1, exp: { clears: 4 }, rung: { max: 3 }, lifeStats: { runs: 4 }, fs: { boss: 1, death: 1, hint: 1, dot: 0 } };
 const mk = (o) => Object.assign(JSON.parse(JSON.stringify(SAVE)), o), bad = [], fail = (m) => bad.push(m), only = args.only ? String(args.only).split(',') : null;
+const at = (e) => { const m = /([a-z]+\.js|nova-survivor\.html):(\d+)/.exec(String(e.stack || '')); return m ? ' (' + m[1] + ':' + m[2] + ')' : ''; };
 let browser;
 async function open(save, o) {                       // a tab on this save (a string is stored as it is)
   o = o || {}; const cx = await browser.newContext({ viewport: { width: o.w || 390, height: o.h || 844 }, hasTouch: !o.mouse, reducedMotion: o.move ? 'no-preference' : 'reduce' }), page = await cx.newPage();
-  page.on('pageerror', e => fail('page error: ' + e.message)); page.on('console', m => { if (m.type() === 'error') fail('console: ' + m.text()); });
+  page.on('pageerror', e => fail('page error: ' + e.message + at(e))); page.on('console', m => { if (m.type() === 'error') fail('console: ' + m.text()); });
+  if (o.init) await page.addInitScript(o.init);
   await page.addInitScript((s) => { try { if (!sessionStorage.kept) { localStorage.clear(); if (s) localStorage.setItem('nova_survivor_save_v2', s); sessionStorage.kept = 1; } } catch (_) {} }, typeof save === 'string' ? save : JSON.stringify(save));
   await page.goto(url); await ready(page); page.done = () => cx.close(); return page;
 }
@@ -195,6 +198,20 @@ T.calm = async () => {
   await Promise.all(SKINS.map(async (th) => { for (const how of ['system', 'setting']) { const p = await open(mk({ theme: th, settings: how === 'setting' ? { reducedFx: 1 } : { reducedFx: 0 } }), { move: how === 'setting' }), tag = th + ' (' + how + '): ', live = () => p.evaluate(() => document.getAnimations().filter(a => a.playState === 'running' && a.effect && a.effect.target && a.effect.target.closest('#app') && (a.effect.getComputedTiming().iterations === Infinity || a.effect.getComputedTiming().duration > 400)).map(a => (a.animationName || 'transition') + ' on ' + (a.effect.target.id || a.effect.target.className.baseVal || a.effect.target.className)));
     for (const b of ['hangarBtn', 'goalsBtn', 'settingsBtn']) { await press(p, '#' + b); if (await p.evaluate(() => !!document.querySelector('.th-ov'))) fail(tag + b + ' brings a picture'); await p.waitForTimeout(60); const L = await live(); if (L.length) fail(tag + 'after ' + b + ' these move: ' + [...new Set(L)].slice(0, 4).join(', ')); await p.evaluate(() => document.querySelector('#app .screen:not(.hidden):not(#menu):not(#hud) .th-back').click()); }
     await p.done(); } }));
+};
+
+T.frames = async () => {                              // on a busy phone the frame after a tap can carry a time from before it (3.2: a ring of negative size froze the picture for good)
+  const init = () => { const raf = window.requestAnimationFrame.bind(window); window.__back = 0; window.requestAnimationFrame = (f) => (f.name === 'frame' ? raf((t) => { const s = window.__back, G = window.NOVA && NOVA.G, a = G ? G.time : 0; window.__back = 0; try { f(t - s); } finally { if (s && G) window.__step = G.time - a; } }) : raf(f)); };
+  await Promise.all(LOOKS.map(async (th) => { const name = th || 'original', p = await open(mk({ theme: th }), { move: 1, init }), run = () => p.evaluate(async () => { const G = NOVA.G; if (G.state !== 'play') return 'play stopped: ' + G.state; const a = G.time; for (let i = 0; i < 100 && !(G.time > a + 0.05); i++) await new Promise(f => setTimeout(f, 20)); return G.time > a + 0.05 ? '' : 'the picture is frozen'; });
+    const r = await p.evaluate(async () => { const G = NOVA.G, nap = (ms) => new Promise(f => setTimeout(f, ms)), out = []; document.getElementById('playBtn').click(); await nap(300); let n = 0;
+      for (const back of [40, 90, 250, 4000]) { const F = window.FX, P = G.player, x = P.x, y = P.y; P.hp = P.maxHp = 1e9; if (G.state !== 'play') { out.push('harness: the state is ' + G.state); break; }
+        F.levelUp(x, y); F.shockwave(x, y, 160, '#8fe9ff'); F.implode(x, y - 80, 150, '#b56bff'); F.heal(x, y); F.sparkle(x + 30, y, '#ffffff'); F.hit(x + 40, y, '#ffffff', 0); F.muzzle(x, y - 20, 0); F.coinPop(x - 30, y); F.gemPop(x - 40, y); for (const s of [0.6, 1, 2, 4]) F.explosion(x + 50 * s, y + 60, '#ff8a5b', s); for (const k of ['sparks', 'rings', 'shards', 'halo']) if (F.killFx) F.killFx(k, x, y - 120, 1.4);
+        window.__step = null; window.__back = back; for (let i = 0; i < 100 && window.__step === null; i++) await nap(15); if (window.__step === null) { out.push('harness: no frame came'); break; } if (window.__step < 0) out.push('a frame ' + back + ' ms too old turned the run back by ' + (-window.__step).toFixed(3) + ' s'); n++; await nap(60); }
+      return { n, out }; });
+    r.out.forEach(m => fail(name + ': ' + m)); if (r.n < 4) fail(name + ': only ' + r.n + ' of 4 old frames'); let e = await run(); if (e) fail(name + ', after old frames: ' + e);
+    await p.evaluate(() => { const F = window.FX, d = F.draw; F.draw = function () { F.draw = d; throw new Error('planted ' + NOVA.theme.get()); }; }); await p.waitForTimeout(150); const i = bad.findIndex(m => m.startsWith('page error: planted ' + th + '') && (th || !/planted (comic|tarot)/.test(m))); if (i < 0) fail(name + ': harness: the planted error did not happen'); else bad.splice(i, 1);
+    e = await run(); if (e) fail(name + ', after one drawing error: ' + e);
+    for (const s of [[1, 1], [40, 40], [900, 30], [30, 900]]) { await size(p, s); await p.waitForTimeout(80); } await size(p, [390, 844]); e = await run(); if (e) fail(name + ', after tiny windows: ' + e); await p.done(); }));
 };
 
 T.memory = async () => {                              // a blend from one sector to the next has inks of its own; its pictures must not pile up (3.2: 190 MB on a phone)

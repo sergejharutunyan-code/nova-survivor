@@ -1,7 +1,8 @@
 // Random taps, keys and scrolls over the whole game, menus and runs: finds errors, broken values and dead screens that no script looks for.
-//   node tools/bot/monkey.js [--seeds 1,2,3] [--actions 1500] [--size 360x640|640x360|1280x720] (default: a different size per seed) [--theme comic|tarot] [--real 1] [--root DIR]
+//   node tools/bot/monkey.js [--seeds 1,2,3] [--actions 1500] [--size 360x640|640x360|1280x720] (default: a different size per seed) [--theme comic|tarot] [--real 1] [--jumpy 1] [--root DIR]
 // --theme starts in a printed look (3.2; the monkey also finds the tiles in Settings). --real 1 clicks with the mouse, so the pictures between the
 // screens run too, and keys, clicks and scrolls fall into them; slower: some 8 actions a second.
+// --jumpy 1 gives every fifth frame a wrong time, too old or too late, as a busy phone does after a tap.
 // Seeds: odd = a save that owns everything, even = a new player, every third with a part-filled Flight Log, every fourth on the Veil, every fourth on the bonus map. Every 400 actions the game restarts
 // with what it stored. FAIL on a page or console error, a save that NOVA.p4.check() rejects, negative or broken coins or keys, "undefined",
 // "NaN" or "[object" on a visible screen, or a screen without a button that works. The save reset and the file buttons are left alone.
@@ -38,6 +39,8 @@ async function act([r, r2, r3, real]) {            // one action, in the page â†
 const look = () => { const s = NOVA.save, k = NOVA.p4.check(); return { ok: k.ok, why: k.ok ? '' : JSON.stringify(k).slice(0, 200), coins: s.coins, keys: s.crateKeys,
   broken: [...document.querySelectorAll('.screen:not(.hidden), #hud:not(.hidden)')].filter(e => /undefined|NaN|\[object/.test(e.innerText)).map(e => e.id + ': ' + (e.innerText.match(/.{0,30}(undefined|NaN|\[object).{0,20}/) || [''])[0]) }; };
 
+const JUMPY = (seed) => { let a = seed * 7919 + 5 | 0; const R = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = (f) => raf(f.name !== 'frame' ? f : (t) => { const r = R(); f(r < 0.1 ? t - 900 * R() * R() : r < 0.2 ? t + 500 * R() : t); }); };
 const GROUPS = {};
 SEEDS.forEach((seed, n) => { GROUPS['seed ' + seed] = async () => {
   const [w, h] = String(arg('size', SIZES[n % 3])).split('x').map(Number), vp = { width: w, height: h };
@@ -46,7 +49,7 @@ SEEDS.forEach((seed, n) => { GROUPS['seed ' + seed] = async () => {
   if (seed % 4 === 1) { base.map = 'veil'; base.maps = { veil: { open: 1 } }; }   // 3.0: starts on the second map
   if (seed % 4 === 2) { base.map = 'line'; base.maps = { veil: { open: 1, w: 12 }, line: { open: 1 } }; }   // 3.1: on the bonus map
   const wire = async (p) => { p.on('dialog', d => d.dismiss().catch(() => {})); await p.waitForTimeout(2400); return p; };   // the splash is gone
-  let page = await wire(await H.open({ save: base, vp, noRaf: false })), stuck = 0; const seen = {}, states = {}, bad = [];
+  let page = await wire(await H.open({ save: base, vp, noRaf: false, init: arg('jumpy') ? JUMPY : 0, arg: seed })), stuck = 0; const seen = {}, states = {}, bad = [];
   for (let i = 0; i < N && bad.length < 6; i++) {
     const x = await page.evaluate(act, [R(), R(), R(), !!arg('real')]).catch(e => ({ did: 'ERR', st: '?', err: String(e.message).slice(0, 160) }));
     if (x.at) await page.mouse.click(x.at[0], x.at[1]);
@@ -55,7 +58,7 @@ SEEDS.forEach((seed, n) => { GROUPS['seed ' + seed] = async () => {
     if (stuck > 15) { bad.push(`${i} no button works in state ${x.st}: ` + await page.evaluate(() => [...document.querySelectorAll('.screen:not(.hidden)')].map(e => e.id).join(' '))); break; }
     if (i % 7 === 0) await page.waitForTimeout(25);
     if (i % 60 === 59) { const c = await page.evaluate(look); if (!c.ok || !isFinite(c.coins) || c.coins < 0 || !isFinite(c.keys) || c.keys < 0 || c.broken.length) bad.push(i + ' ' + JSON.stringify(c)); }
-    if (i % 400 === 399) page = await wire(await H.restart(page, { vp, noRaf: false }));
+    if (i % 400 === 399) page = await wire(await H.restart(page, { vp, noRaf: false, init: arg('jumpy') ? JUMPY : 0, arg: seed }));
   }
   H.line(!bad.length, `seed ${seed} ${w}Ã—${h}: ${N} random actions, ${Object.keys(seen).length} different ones`, bad.length ? bad.join(' | ') : JSON.stringify(states)); await H.done(page);
 }; });
