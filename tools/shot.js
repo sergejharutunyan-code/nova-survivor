@@ -422,8 +422,8 @@ async function phase3BShots(browser, errors) {
   // Upgrades: respec + Charge Rack + variants
   await tap('#metaBtn'); await page.waitForTimeout(350); await shot('3-upgrades'); await check('upgrades');
   // every coin purchase here arms on the first tap and confirms on a second one 0.35-2.5 s later (a faster tap is ignored)
-  const t0 = Date.now(); await tap('#respecBtn'); await page.waitForTimeout(450); await shot('4-respec-armed'); await check('respec');
-  const rs = await page.evaluate(() => ({ txt: document.getElementById('respecBtn').textContent, coins: NOVA.save.coins }));
+  const t0 = Date.now(); await tap('#respecBtn'); await page.waitForTimeout(450);
+  const rs = await page.evaluate(() => ({ txt: document.getElementById('respecBtn').textContent, coins: NOVA.save.coins })); await shot('4-respec-armed'); await check('respec');
   if (!/Tap again: refund 16,226/.test(rs.txt)) fail.push('respec armed text: ' + rs.txt);
   if (Date.now() - t0 > 2000) { await page.waitForTimeout(Math.max(0, t0 + 2800 - Date.now())); await tap('#respecBtn'); await page.waitForTimeout(450); }   // beside other browsers the picture takes longer than the arm lasts: arm once more
   await tap('#respecBtn'); await page.waitForTimeout(250);
@@ -431,9 +431,9 @@ async function phase3BShots(browser, errors) {
   if (rs2.coins !== rs.coins + 16226 || rs2.respecs !== 1 || rs2.meta !== 0) fail.push('respec: ' + JSON.stringify([rs, rs2]));
   await page.evaluate(() => { const h = document.getElementById('rackHead'); if (h) h.scrollIntoView({ block: 'start' }); }); await page.waitForTimeout(200);
   await shot('5-rack'); await check('rack');
-  await tap('#rackList [data-rack="reroll"]'); await page.waitForTimeout(60); await tap('#rackList [data-rack="reroll"]');   // a double tap
-  await page.waitForTimeout(120);
-  const rk0 = await page.evaluate(() => ({ rack: NOVA.save.rack.reroll, armed: document.querySelector('#rackList [data-rack="reroll"]').classList.contains('armed') }));
+  // a double tap, made inside the page: on a busy machine two calls from here can lie further apart than the 0.35 s that count as one
+  const rk0 = await page.evaluate(async () => { const b = () => document.querySelector('#rackList [data-rack="reroll"]'), t = performance.now(); b().click(); await new Promise(f => setTimeout(f, 60)); if (performance.now() - t < 300) b().click();
+    await new Promise(f => setTimeout(f, 60)); return { rack: NOVA.save.rack.reroll, armed: !!b() && b().classList.contains('armed') }; });
   if (rk0.rack || !rk0.armed) fail.push('rack double tap must only arm: ' + JSON.stringify(rk0));
   await page.waitForTimeout(300); await tap('#rackList [data-rack="reroll"]'); await page.waitForTimeout(200);
   const rk = await page.evaluate(() => ({ rack: NOVA.save.rack, next: NOVA.p3b.rackNextPrice(), want: NOVA.p3b.tables().RACK_PRICES[2] }));
@@ -520,10 +520,10 @@ async function phase35AShots(browser, errors) {
   // Upgrades → Hardpoints: P1 / W1 / A1 owned, P2 (12,000) armed by one tap, nothing bought
   await tap('#metaBtn'); await page.waitForTimeout(400); await top('#hpHead'); await page.waitForTimeout(150);
   await tap('#hpList [data-hp="p2"]'); await page.waitForTimeout(450);
-  await shot('06-hardpoints-armed'); await check('hardpoints');
   const hp = await page.evaluate(() => { const b = document.querySelector('#hpList [data-hp="p2"]');
     return { armed: !!b && b.classList.contains('armed'), txt: b ? b.textContent.replace(/\s+/g, ' ').trim() : '', owned: document.querySelectorAll('#hpList .hp-item.owned').length,
-      rows: document.querySelectorAll('#hpList .hp-item').length, coins: NOVA.save.coins, hpP: NOVA.p35.hp().p }; });
+      rows: document.querySelectorAll('#hpList .hp-item').length, coins: NOVA.save.coins, hpP: NOVA.p35.hp().p }; });   // read before the picture: an armed button lasts 2.5 s
+  await shot('06-hardpoints-armed'); await check('hardpoints');
   want('hardpoints arm (want P2 armed "Tap again · 12,000", 3 owned of 6, no purchase)', hp.armed && /Tap again/.test(hp.txt) && /12,000/.test(hp.txt)
     && hp.owned === 3 && hp.rows === 6 && hp.coins === 36000 && hp.hpP === 1, hp);
   // Upgrades → Abilities (levels with coins, slots, variants)
@@ -545,9 +545,9 @@ async function phase35AShots(browser, errors) {
   await page.waitForTimeout(450);
   await page.evaluate(() => document.querySelector('#shipList canvas[data-ship="specter"]').closest('.shop-item').scrollIntoView({ block: 'center' }));
   await page.waitForTimeout(150);
-  await shot('09-hangar-armed'); await check('hangar-armed');
   const sp = await page.evaluate(() => { const b = document.querySelector('#shipList canvas[data-ship="specter"]').closest('.shop-item').querySelector('button');
     return { armed: b.classList.contains('armed'), txt: b.textContent.replace(/\s+/g, ' ').trim(), own: NOVA.save.ships.includes('specter'), coins: NOVA.save.coins }; });
+  await shot('09-hangar-armed'); await check('hangar-armed');
   want('hangar arm (want the Specter armed "Tap again · 35,000", not bought)', sp.armed && /Tap again/.test(sp.txt) && /35,000/.test(sp.txt) && !sp.own && sp.coins === 36000, sp);
   await tap('#hangar [data-close]'); await page.waitForTimeout(200);
   // the Store (top, then the passes at the bottom): no coins for ads or money (2026-12-18), the line-up, the retired note
