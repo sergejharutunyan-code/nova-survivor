@@ -1,4 +1,4 @@
-// Release 3.2: the looks (Original, Comic, Tarot).  node tools/bot/themes.js [--root DIR] [--file nova-survivor.html] [--only save,flight,switch,taps,sizes,bars,line,words,calm,css]
+// Release 3.2: the looks (Original, Comic, Tarot).  node tools/bot/themes.js [--root DIR] [--file nova-survivor.html] [--only save,flight,switch,taps,sizes,bars,line,words,calm,memory,css]
 // save     the field "theme": old, odd and hostile values, a reload, a transfer code
 // flight   the same seeded flight on every map gives the same ship, hostiles, coins and cards in every look: a look never changes the rules
 // switch   the tiles in Settings with real taps, in the menu and in a paused run; after the way back the page is exactly the original again
@@ -8,6 +8,7 @@
 // line     the bonus map's field has the same rows and columns in every look, on ten screens
 // words    no shouted text is left, and names keep their capitals
 // calm     with Reduced effects nothing moves and no picture covers a change
+// memory   two rounds through all twelve sectors: the second makes no new large picture, and what stays is small
 // css      every rule of themes.css belongs to a look; nothing newer than Chrome 87 and Safari 14
 // Exit code 1 on any failure.
 'use strict';
@@ -151,6 +152,18 @@ T.calm = async () => {
   await Promise.all(SKINS.map(async (th) => { for (const how of ['system', 'setting']) { const p = await open(mk({ theme: th, settings: how === 'setting' ? { reducedFx: 1 } : { reducedFx: 0 } }), { move: how === 'setting' }), tag = th + ' (' + how + '): ', live = () => p.evaluate(() => document.getAnimations().filter(a => a.playState === 'running' && a.effect && a.effect.target && a.effect.target.closest('#app') && (a.effect.getComputedTiming().iterations === Infinity || a.effect.getComputedTiming().duration > 400)).map(a => (a.animationName || 'transition') + ' on ' + (a.effect.target.id || a.effect.target.className.baseVal || a.effect.target.className)));
     for (const b of ['hangarBtn', 'goalsBtn', 'settingsBtn']) { await press(p, '#' + b); if (await p.evaluate(() => !!document.querySelector('.th-ov'))) fail(tag + b + ' brings a picture'); await p.waitForTimeout(60); const L = await live(); if (L.length) fail(tag + 'after ' + b + ' these move: ' + [...new Set(L)].slice(0, 4).join(', ')); await p.evaluate(() => document.querySelector('#app .screen:not(.hidden):not(#menu):not(#hud) .th-back').click()); }
     await p.done(); } }));
+};
+
+T.memory = async () => {                              // a blend from one sector to the next has inks of its own; its pictures must not pile up (3.2: 190 MB on a phone)
+  await Promise.all(SKINS.map(async (th) => { const p = await open(mk({ theme: th })), r = await p.evaluate(() => {
+    const make = document.createElement.bind(document), all = [], out = []; document.createElement = (t) => { const e = make(t); if (/^canvas$/i.test(t)) all.push(e); return e; };
+    const c = make('canvas'), g = c.getContext('2d'); c.width = 824; c.height = 1830; g.scale(2, 2); let t = 0;
+    for (let lap = 0; lap < 2; lap++) {
+      for (const m of [0, 1]) { Space.setMap(m); for (let s = 0; s < 6; s++) for (let i = 0; i < 24; i++) { t += 0.05; Space.drawPlay(g, 412, 915, 1000 + t * 40, 500 + t * 30, t, s); } }
+      const big = all.filter(e => e.width > 128); out.push([big.length, Math.round(big.reduce((a, e) => a + e.width * e.height * 4, 0) / 1048576)]);
+    } return out; });
+    if (!r[0][0]) fail(th + ': no large picture was counted'); if (r[1][0] !== r[0][0]) fail(th + ': the second round made ' + (r[1][0] - r[0][0]) + ' new large pictures'); if (r[1][1] > 20) fail(th + ': the backdrops keep ' + r[1][1] + ' MB');
+    await p.done(); }));
 };
 
 T.css = async () => {

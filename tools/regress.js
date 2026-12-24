@@ -30,7 +30,7 @@ add('soak-veil', 20, 'bot/soak.js', '--map', 'veil', '--ship', 'bastion', '--wav
 add('soak-line', 20, 'bot/soak.js', '--map', 'line', '--ship', 'reaper', '--waves', 52, '--abil', 'all', '--wpool', 'all', '--hp', '2,2,2');
 add('soak-line-r10', 20, 'bot/soak.js', '--map', 'line', '--ship', 'specter', '--waves', 41, '--rung', 10, '--mutator', 'horde', '--seed', 9);
 for (const [g, w] of [['rules', 10], ['line', 15], ['linebosses', 30], ['foes', 40], ['bosses', 25], ['records', 50], ['menu', 20]]) for (const f of [null, F]) add('maps-' + (f ? 'file-' : '') + g, w, 'bot/maps.js', '--only', g, ...(f ? ['--file', f] : []));
-for (const [g, w] of [['save', 20], ['flight', 10], ['switch', 15], ['taps', 40], ['sizes', 12], ['bars', 10], ['line', 25], ['words', 5], ['calm', 6], ['css', 3]]) for (const f of [null, F]) if (!f || /save|flight|switch|words/.test(g)) add('themes-' + (f ? 'file-' : '') + g, w, 'bot/themes.js', '--only', g, ...(f ? ['--file', f] : []));
+for (const [g, w] of [['save', 20], ['flight', 10], ['switch', 15], ['taps', 40], ['sizes', 12], ['bars', 10], ['line', 25], ['words', 5], ['calm', 6], ['memory', 5], ['css', 3]]) for (const f of [null, F]) if (!f || /save|flight|switch|words/.test(g)) add('themes-' + (f ? 'file-' : '') + g, w, 'bot/themes.js', '--only', g, ...(f ? ['--file', f] : []));
 add('dailies', 80, 'bot/dailies.js');
 add('dpsbench', 30, 'bot/dpsbench.js');
 for (const f of [null, F]) { add('shipstats' + (f ? '-file' : ''), 10, 'bot/shipstats.js', ...(f ? ['--file', f] : [])); add('view' + (f ? '-file' : ''), 15, 'bot/view.js', ...(f ? ['--file', f] : [])); }

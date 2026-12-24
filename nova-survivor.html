@@ -6912,7 +6912,12 @@ const SKY = {
 };
 let skySet = 0, skyFrom = null, skyTo = null, skyT = 0, skyId = '';
 const skyKey = (s, m) => (m == null ? skySet : m) * 6 + (((s | 0) % 6) + 6) % 6;
-const TEX = {};                                       // cached tiles of the current look
+const TEX = {}, RING = {};                            // cached tiles of the current look
+function slot(kind, n, k, s) {                        // a clean s x s canvas for the picture k: one of n that are painted over in turn. (A blend from one sector to
+  const q = RING[kind] || (RING[kind] = []); let c;   // the next makes inks of its own; a new canvas for each would fill a phone's memory.)
+  if (q.length < n) c = mk(s); else { const o = q.shift(); c = TEX[o]; delete TEX[o]; c.width = c.height = s; }
+  q.push(k); return (TEX[k] = c);
+}
 function dotTile(col, a, r) {                         // a 45-degree dot grid as a repeating tile
   const k = 'dot' + col + a + r; if (TEX[k]) return TEX[k];
   const D = 2, c = mk(a * D), g = c.getContext('2d'); g.scale(D, D); g.fillStyle = col;
@@ -6929,7 +6934,7 @@ function tiled(ctx, tile, size, x0, y0, x1, y1, ox, oy) {   // covers the box wi
 function rngOf(kind) { let s = 7 + kind.length * 31; return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; }
 function screen(col, px) {                            // 20 x 20 cells of a dot screen, px device pixels wide
   const k = 'scr' + col + px; if (TEX[k]) return TEX[k];
-  const c = mk(px), g = c.getContext('2d'); g.scale(px / 260, px / 260); tiled(g, dotTile(col, 13, 3.05), 13, 0, 0, 260, 260, 0, 0); return (TEX[k] = c);
+  const c = slot('scr', 6, k, px), g = c.getContext('2d'); g.scale(px / 260, px / 260); tiled(g, dotTile(col, 13, 3.05), 13, 0, 0, 260, 260, 0, 0); return c;
 }
 function dots(ctx, col, x0, y0, x1, y1, ox, oy) {     // a dot screen over a box, its corner stone at ox, oy
   const q = ctx.getTransform().a || 1, px = Math.max(1, Math.round(260 * q)), t = screen(col, px), R = Math.round, mod = (v) => ((v % px) + px) % px, u0 = R(ox * q), v0 = R(oy * q), X1 = R(x1 * q), Y1 = R(y1 * q);
@@ -6961,7 +6966,7 @@ function charts(ctx, col, W, H, ox, oy) {             // far constellations
 }
 function planet(k, C) {                               // one far world per map cell, tone on tone so it never reads as a hostile
   const key = 'pl' + k + C.join(''); if (TEX[key]) return TEX[key];
-  const S = 260, c = mk(S), g = c.getContext('2d'), m = S / 2, r = S * 0.36, cm = comic(); g.lineJoin = 'round';
+  const S = 260, c = slot('pl', 12, key, S), g = c.getContext('2d'), m = S / 2, r = S * 0.36, cm = comic(); g.lineJoin = 'round';
   const ring = k % 3 === 1;
   if (ring) { g.save(); g.translate(m, m); g.rotate(-0.4); g.strokeStyle = cm ? T.hex(T.mix(T.rgb(C[0]), T.rgb(C[1]), 0.6)) : C[1]; g.lineWidth = 9; g.beginPath(); g.ellipse(0, 0, r * 1.32, r * 0.36, 0, Math.PI, TAU); g.stroke(); g.restore(); }
   if (cm) {
@@ -6972,7 +6977,7 @@ function planet(k, C) {                               // one far world per map c
     g.strokeStyle = C[1]; g.lineWidth = 2; g.beginPath(); g.arc(m, m, r, 0, TAU); g.stroke(); g.save(); g.clip(); g.globalAlpha = 0.55; g.lineWidth = 1.5; for (let i = -9; i < 10; i++) { g.beginPath(); g.ellipse(m + r * 0.6, m, Math.abs(r * 1.25 - (i + 9) * 9), r * 1.15, 0, 0, TAU); g.stroke(); } g.restore();
   }
   if (ring) { g.save(); g.translate(m, m); g.rotate(-0.4); g.strokeStyle = cm ? T.hex(T.mix(T.rgb(C[0]), [12, 8, 16], 0.5)) : C[0]; g.lineWidth = 15; g.beginPath(); g.ellipse(0, 0, r * 1.32, r * 0.36, 0, 0, Math.PI); g.stroke(); g.strokeStyle = C[1]; g.lineWidth = cm ? 8 : 2; g.beginPath(); g.ellipse(0, 0, r * 1.32, r * 0.36, 0, 0, Math.PI); g.stroke(); g.restore(); }
-  return (TEX[key] = c);
+  return c;
 }
 const hash = (x, y, k) => { let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(k, 974634777); h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
 function planets(ctx, W, H, cx, cy, C, key) {
@@ -7223,7 +7228,7 @@ function hands(on) {
 }
 // canvasLook(ctx): the run's side of a look follows Theme.id
 function canvasLook(ctx) {
-  if (applied !== T.id) { for (const k in TEX) delete TEX[k]; MAPC = {}; mapN = 0; L.length = 0; speedK = ''; skyId = ''; skyTo = null; hands(!!T.id); applied = T.id; }
+  if (applied !== T.id) { for (const k in TEX) delete TEX[k]; for (const k in RING) delete RING[k]; MAPC = {}; mapN = 0; L.length = 0; speedK = ''; skyId = ''; skyTo = null; hands(!!T.id); applied = T.id; }
   pen(ctx, !!T.id);
 }
 if (window.Space) { for (const k in SP) OSP[k] = window.Space[k]; }

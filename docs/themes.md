@@ -41,7 +41,8 @@ All of them do nothing in the original look.
 - **Colours on the canvas.** `themeart.js` puts a pen on the game's canvas: every colour the game sets is mapped to the look's inks, additive
   light becomes flat print, and a coloured stroke gets an ink line under it. Warnings keep their shape, place and time.
 - **Backdrops** draw only small signs one by one and lay the dot screens on whole device pixels. Nothing but the ground colour covers the
-  whole page. A frame costs ×0.70-0.85 of the original's on all maps (`perf.js --looks comic,tarot --maps frontier,veil,line`).
+  whole page. The large tiles are painted over in turn (`slot()`): new inks never mean a new canvas. A frame costs ×0.70-0.85 of the
+  original's on all maps (`perf.js --looks comic,tarot --maps frontier,veil,line`), and both looks need less memory.
 - **Words.** The game's shouted labels become sentences ("WAVE 20 · BOSS" → "Wave 20 · Boss"). Names of maps, sectors, bosses, ships and
   weapons keep their capitals (`names()`). A `MutationObserver` rewords what the game writes before it is painted.
 - **Pictures between screens** start with a real tap on a menu button; the game's own click follows at half time, under the picture. None of
@@ -59,7 +60,7 @@ All of them do nothing in the original look.
 
 ## Checks
 
-`node tools/bot/themes.js` (parts save, flight, switch, taps, sizes, bars, line, words, calm, css), `node tools/shot.js . shots phone360 --theme tarot`
+`node tools/bot/themes.js` (parts save, flight, switch, taps, sizes, bars, line, words, calm, memory, css), `node tools/shot.js . shots phone360 --theme tarot`
 (every screen with its layout checks, four sizes), `node tools/bot/net.js --only tour --look comic` (every button once), all in `tools/regress.js`.
 
 The look is stored as `save.theme` (`''`, `'comic'`, `'tarot'`). It travels with a transfer code. A name of a later version stays in the save and
