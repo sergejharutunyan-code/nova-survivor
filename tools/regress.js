@@ -26,7 +26,9 @@ add('soak-vanguard', 15, 'bot/soak.js', '--ship', 'vanguard', '--waves', 60, '--
 add('soak-sovereign', 15, 'bot/soak.js', '--ship', 'sovereign', '--waves', 45, '--rung', 6, '--seed', 3, '--looks');
 add('soak-weekly', 15, 'bot/soak.js', '--weekly', '2027-W03', '--seed', 2, '--looks');
 add('soak-veil', 20, 'bot/soak.js', '--map', 'veil', '--ship', 'bastion', '--waves', 60, '--rung', 5, '--seed', 4, '--looks');
-for (const [g, w] of [['rules', 10], ['foes', 40], ['bosses', 25], ['records', 50], ['menu', 20]]) for (const f of [null, F]) add('maps-' + (f ? 'file-' : '') + g, w, 'bot/maps.js', '--only', g, ...(f ? ['--file', f] : []));
+add('soak-line', 20, 'bot/soak.js', '--map', 'line', '--ship', 'reaper', '--waves', 52, '--abil', 'all', '--wpool', 'all', '--hp', '2,2,2');
+add('soak-line-r10', 20, 'bot/soak.js', '--map', 'line', '--ship', 'specter', '--waves', 41, '--rung', 10, '--mutator', 'horde', '--seed', 9);
+for (const [g, w] of [['rules', 10], ['line', 15], ['linebosses', 30], ['foes', 40], ['bosses', 25], ['records', 50], ['menu', 20]]) for (const f of [null, F]) add('maps-' + (f ? 'file-' : '') + g, w, 'bot/maps.js', '--only', g, ...(f ? ['--file', f] : []));
 add('dailies', 80, 'bot/dailies.js');
 add('dpsbench', 30, 'bot/dpsbench.js');
 for (const f of [null, F]) { add('shipstats' + (f ? '-file' : ''), 10, 'bot/shipstats.js', ...(f ? ['--file', f] : [])); add('view' + (f ? '-file' : ''), 15, 'bot/view.js', ...(f ? ['--file', f] : [])); }

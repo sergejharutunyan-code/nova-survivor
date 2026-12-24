@@ -38,31 +38,43 @@
   const adiff = (x) => Math.atan2(Math.sin(x), Math.cos(x));
   function veilMarks(G, p) {
     const M = [], P5 = NOVA.p5; if (!P5 || !P5.run || P5.run() === 'frontier') return M;
-    const V = P5.VL, soon = (t) => t <= 0.35 ? 1 : Math.max(0.3, 1.25 - t * 0.6);
+    const line = P5.on && P5.on(), V = P5.VL, soon = (t) => t <= 0.35 ? 1 : Math.max(0.3, 1.25 - t * 0.6);
     const circle = (x, y, r, u) => M.push({ u, c: (qx, qy) => Math.hypot(qx - x, qy - y) - r });
     const poly = (P, hw, u) => M.push({ u, c: (qx, qy) => { let m = 1e9; for (let i = 0; i + 3 < P.length; i += 2) { const d = segD(qx, qy, P[i], P[i + 1], P[i + 2], P[i + 3]); if (d < m) m = d; } return m - hw; } });
     for (const h of G.hazards) {
       if (h.type === 'acid') { if (Math.hypot(h.x - p.x, h.y - p.y) < h.radius + 140) circle(h.x, h.y, h.radius + p.r * 0.4 + 6, soon(h.life)); }
       else if (h.type === 'tide' && !h.hit) {
         const r = h.r || h.r0, t = (Math.hypot(p.x - h.x, p.y - h.y) - r) / h.sp;
-        if (t > -0.12 && t < 1.9 && t < h.life) M.push({ u: soon(t), c: (qx, qy) => (h.gw - 0.14 - Math.abs(adiff(Math.atan2(qy - h.y, qx - h.x) - h.gap))) * Math.max(40, Math.hypot(qx - h.x, qy - h.y)) });
+        if (t > -0.12 && t < 1.9 && t < h.life) M.push({ u: soon(t), c: (qx, qy) => (h.gw - (line ? 0.05 : 0.14) - Math.abs(adiff(Math.atan2(qy - h.y, qx - h.x) - h.gap))) * Math.max(40, Math.hypot(qx - h.x, qy - h.y)) });
       }
     }
     const wake = [];
     for (const e of G.enemies) {
       if (e.dead || e.host) continue;
       if (e.tr) for (let i = 0; i < e.tr.length - 6; i += 3) if (Math.abs(e.tr[i] - p.x) < 130 && Math.abs(e.tr[i + 1] - p.y) < 130) wake.push(e.tr[i], e.tr[i + 1]);
-      if (e.ai === 'manta' && e.ms >= 2 && Math.hypot(e.x - p.x, e.y - p.y) < 560) {
+      if (line && e.ln) {                                    // the bonus map: dives that run along a line or a curve
+        const D = e.ln;
+        if (D.m === 'dive' && (D.k === 'dash' || D.k === 'lunge') && e.y < p.y + 40) { const g = D.hd == null ? Math.atan2(p.y - e.y, p.x - e.x) : D.hd, go = e.dashState === 'dash'; poly([e.x, e.y, e.x + Math.cos(g) * 900, e.y + Math.sin(g) * 900], e.r + p.r + 9, go ? 1 : 0.35); }
+        else if (D.m === 'dive' && D.k === 'sweep' && D.ph) { const P = [e.x, e.y]; let h = D.ph === 2 ? D.hd : Math.atan2(p.y - e.y, p.x - e.x) - D.sd * 0.5, x = e.x, y = e.y; for (let i = 0; i < 9; i++) { h += D.sd * 1.15 * 0.1; x += Math.cos(h) * V.manta.sp * 0.1; y += Math.sin(h) * V.manta.sp * 0.1; P.push(x, y); } poly(P, e.r + p.r + 9, D.ph === 2 ? 1 : 0.5); }
+      } else if (e.ai === 'manta' && e.ms >= 2 && Math.hypot(e.x - p.x, e.y - p.y) < 560) {
         const q = V.manta, P = [e.x, e.y], left = e.ms === 3 ? e.mT : q.sweep; let h = e.hd, x = e.x, y = e.y;
         for (let i = 0; i < 6; i++) { const dt = left / 6; h -= e.dir * q.bend * dt; x += Math.cos(h) * q.sp * dt; y += Math.sin(h) * q.sp * dt; P.push(x, y); }
         poly(P, e.r + p.r + 10, e.ms === 3 ? 1 : soon(e.mT));
       } else if (e.ai === 'lure' && e.ms) { const L = V.lure.sp * (e.ms === 2 ? e.mT : V.lure.dash); poly([e.x, e.y, e.x + Math.cos(e.hd) * L, e.y + Math.sin(e.hd) * L], e.r + p.r + 8, 1); }
-      const b = e.bp; if (!b || !b.def || !b.def.veil || (b.phase !== 'tele' && b.phase !== 'act')) continue;
+      const b = e.bp; if (!b || !b.def || !(b.def.veil || b.def.line) || (b.phase !== 'tele' && b.phase !== 'act')) { if (b && line) S.gap = null; continue; }
       const tele = b.phase === 'tele', left = tele ? b.teleT - b.t : 0, K = b.key;
-      if (K === 'star' || K === 'slam') {
+      if (line && K === 'charge') { const g = tele ? b.ang : b.ang, D = P5.LN.H * 1.2; poly([e.x, e.y, e.x + Math.cos(g) * D, e.y + Math.sin(g) * D], e.r + p.r + 12, soon(left)); }
+      else if (line && K === 'beam') { const a1 = b.ang + b.dir * b.sw, lo = Math.min(b.ang, a1), hi = Math.max(b.ang, a1); M.push({ u: soon(left), c: (qx, qy) => { const g = Math.atan2(qy - e.y, qx - e.x); return Math.max(lo - g, g - hi) * Math.hypot(qx - e.x, qy - e.y) - 14 - p.r - 8; } }); }
+      else if (line && K === 'pull') M.push({ u: 1, c: (qx) => Math.abs(qx - e.x) - b.hw - p.r - 40 });
+      else if (line && (K === 'radial' || K === 'rings')) {        // walls with a gap: the next one is announced, those on their way are remembered
+        if (K === 'radial' && !tele) { if (S.gapI !== b.i && b.i > 0 && S.gap != null) (S.walls = S.walls || []).push({ x:e.x, y:e.y, t:G.time - (b.t - (b.i - 1) * 0.8), g:S.gap }); }
+        if (tele || b.i < b.n) { const g0 = b.ang; M.push({ u: 0.4, c: (qx, qy) => (0.12 - Math.abs(adiff(Math.atan2(qy - e.y, qx - e.x) - g0))) * Math.hypot(qx - e.x, qy - e.y) }); }
+        S.gapI = b.i; S.gap = b.ang;
+      }
+      else if (K === 'star' || K === 'slam') {
         const q = P5.LANE[K]; let i = 0, t = left;
         if (!tele) { i = Math.floor(b.t / q.P); const u = b.t - i * q.P; t = 0; if (u >= 0.25) { i++; t = q.P - u; } if (i >= b.n) continue; }
-        for (const g of P5.lanes(b, i)) poly([e.x, e.y, e.x + Math.cos(g) * q.L, e.y + Math.sin(g) * q.L], q.hw + p.r * 0.7 + 8, soon(t));
+        for (const g of P5.lanes(b, i)) poly([e.x, e.y, e.x + Math.cos(g) * (b.L || q.L), e.y + Math.sin(g) * (b.L || q.L)], q.hw + p.r * 0.7 + 8, soon(t));
       } else if (K === 'coil') {                       // out through the open side: between the head (forward) and the tail
         const s = e.segs, tl = s[s.length - 1], rim = b.R1 + b.def.segR * 1.5 + p.r + 12, d = Math.hypot(p.x - b.cx, p.y - b.cy);
         if (tele || b.t < b.T1 * 0.6) circle(b.cx, b.cy, rim, 0.45);
@@ -75,9 +87,12 @@
       else if (K === 'ram') { const L = tele ? b.len + 60 : Math.max(40, b.len - 780 * b.t); poly([e.x, e.y, e.x + Math.cos(b.ang) * L, e.y + Math.sin(b.ang) * L], e.r + p.r + 12, soon(left)); }
       else if (K === 'sweep') { const P = [], k0 = tele ? 0 : Math.min(1, b.t / b.T); for (let i = 0; i <= 7; i++) { const k = k0 + (1 - k0) * i / 7, u = 1 - k, B = b.P; P.push(u * u * B[0] + 2 * u * k * B[2] + k * k * B[4], u * u * B[1] + 2 * u * k * B[3] + k * k * B[5]); } poly(P, e.r * 0.85 + p.r + 10, soon(left)); }
       else if (K === 'pull') circle(e.x, e.y, 190 + p.r * 0.5 + 12, 1);
-      else if (K === 'spiral' && !tele && b.i > 0) S.arms = { x:e.x, y:e.y, q:e.r * 0.8, n:b.n, dir:b.dir, a0:b.ang - b.dir * 0.22 * (b.i - 1), t0:G.time - b.t };
+      else if (K === 'spiral' && !line && !tele && b.i > 0) S.arms = { x:e.x, y:e.y, q:e.r * 0.8, n:b.n, dir:b.dir, a0:b.ang - b.dir * 0.22 * (b.i - 1), t0:G.time - b.t };
       else if (K === 'dark') b.spots.forEach((s, i) => { if (i >= b.i) circle(s.x, s.y, 92, soon(tele ? left + (i + 1) * 0.5 : (i + 1) * 0.5 - b.t)); });
     }
+    if (line && S.walls) { S.walls = S.walls.filter(q => G.time >= q.t && 195 * (G.time - q.t) < Math.hypot(p.x - q.x, p.y - q.y) + 30);
+      for (const q of S.walls) { const left = (Math.hypot(p.x - q.x, p.y - q.y) - 195 * (G.time - q.t)) / 195; if (left < 1.6) M.push({ u: soon(Math.max(0, left)), c: (qx, qy) => (0.12 - Math.abs(adiff(Math.atan2(qy - q.y, qx - q.x) - q.g))) * Math.hypot(qx - q.x, qy - q.y) }); } }
+    if (line) for (const h of G.hazards) if ((h.type === 'bmine' || h.type === 'fuse') && Math.hypot(h.x - p.x, h.y - p.y) < h.radius + 150) circle(h.x, h.y, h.radius + p.r + 6, soon(h.life));
     if (S.arms && (G.time < S.arms.t0 || G.time - S.arms.t0 > 7.2)) S.arms = null;
     if (S.arms) { const A = S.arms, t = G.time - A.t0 + 0.3;                  // turning arms of shots: walls that go round, also after the last ring has left
       M.push({ u: 0.7, c: (qx, qy) => { const r = Math.hypot(qx - A.x, qy - A.y), j = (t - (r - A.q) / 145) / 0.42; if (j < -0.6 || j > 6.6) return 99;
@@ -209,7 +224,31 @@
   // predicted clearance from enemies after ~0.3s (enemies advance toward us), incoming-bullet
   // intercepts (relative motion), crowding, pickups outside the magnet radius, and a closing bonus
   // when nothing is in range. Produces the weave-and-shoot motion of a decent human pilot.
+  // Release 3.1: the bonus map. The ship faces up; one-step lookahead over {hold, 8 directions} inside the pilot's strip.
+  const seenAt = new WeakMap();
+  function decideLine() {
+    const G = NOVA.G, p = G.player, P5 = NOVA.p5, L = P5.LN, R = firingRange(p) * P5.LNQ.reach, H = 0.35, sp = p.moveSpeed, marks = veilMarks(G, p), hpPct = p.hp / p.maxHp;
+    const foes = []; for (const e of G.enemies) { if (e.dead) continue; const o = seenAt.get(e), dt = o ? G.time - o[2] : 0; let vx = 0, vy = 0; if (dt > 0.01 && dt < 0.5) { vx = (e.x - o[0]) / dt; vy = (e.y - o[1]) / dt; if (vx * vx + vy * vy > 9e5) vx = vy = 0; } seenAt.set(e, [e.x, e.y, G.time]); foes.push({ e, vx, vy }); }
+    const near = foes.filter(f => Math.abs(f.e.x - p.x) < 420 && f.e.y > p.y - 460), shots = G.ebullets.filter(b => Math.abs(b.x - p.x) < 300 && b.y > p.y - 330 && b.y < p.y + 60), loot = [];
+    for (const g of G.gems) if (g.y > L.y0 - 160) loot.push([g.x, g.y, 1]); for (const c of G.coins) if (c.y > L.y0 - 160) loot.push([c.x, c.y, 1.2]); if (G.caches) for (const c of G.caches) if (c.y > L.y0 - 260) loot.push([c.x, c.y, 14]);
+    let best = [0, 0], bs = -Infinity, bt = 0;
+    for (let oi = 0; oi < 9; oi++) {
+      const o = oi === 0 ? [0, 0] : DIRS[oi - 1], n = Math.hypot(o[0], o[1]) || 1, ux = o[0] / n * sp, uy = o[1] / n * sp, cx = (x) => Math.max(-L.W / 2 + 20, Math.min(L.W / 2 - 20, x)), cy = (y) => Math.max(L.y0, Math.min(L.y1, y)), qx = cx(p.x + ux * H), qy = cy(p.y + uy * H), rvx = (qx - p.x) / H, rvy = (qy - p.y) / H;
+      let s = 0, clear = 200, tg = 0;
+      for (const f of near) { const e = f.e, pad = e.boss && !e.host ? 26 : 8; for (const T of [0.12, 0.3, 0.5, 0.75]) { const k = Math.min(T, H), d = Math.hypot(e.x + f.vx * T - cx(p.x + ux * k), e.y + f.vy * T - cy(p.y + uy * k)) - e.r - p.r - pad, w = d < 0 ? 1.25 - T : 1; if (d < 0) s -= (40 + Math.min(-d, 40) * 4) * w; else if (d < clear) clear = d; } }
+      s += Math.min(clear, 60) * (0.35 + 0.5 * (1 - hpPct));
+      for (const b of shots) { const rx = b.x - p.x, ry = b.y - p.y, vx = b.vx - rvx, vy = b.vy - rvy, v2 = vx * vx + vy * vy || 1; let t = -(rx * vx + ry * vy) / v2; t = t < 0 ? 0 : t > 0.8 ? 0.8 : t; const dx = rx + vx * t, dy = ry + vy * t; if (dx * dx + dy * dy < (b.r + p.r + 7) ** 2) s -= 150 * (1.1 - t); }
+      for (const f of foes) { const e = f.e, ex = e.x + f.vx * 0.35, ey = e.y + f.vy * 0.35, dy = qy - ey; if (dy < 25) continue; const d = Math.hypot(ex - qx, dy); if (d > R || ey < -L.H / 2) continue; const a = Math.abs(Math.atan2(ex - qx, dy)); if (a < 0.42) tg += (e.host ? 0.6 : e.boss ? 6 : e.elite ? 2 : 1) * (1.15 - a / 0.42) * (d < R * 0.6 ? 1.25 : 1) * (f.vy > 20 ? 1 + 1.6 * Math.max(0, Math.min(1, (ey - L.y0 + 300) / 240)) : 1); }   // what is about to get through first
+      s += Math.min(tg, 7) * 13;
+      let pick = 0; for (const g of loot) pick += g[2] / (1 + Math.hypot(g[0] - qx, Math.max(0, g[1] - qy - 40)) / 90); s += Math.min(pick, 24) * 3.2 * (0.4 + 0.6 * hpPct);
+      if (marks.length) { let way = 0, least = Infinity; for (const f of [0.34, 0.67, 1]) { let at = 0; for (const m of marks) { const c = m.c(p.x + (qx - p.x) * f, p.y + (qy - p.y) * f); if (c < 0) at += m.u * (36 + Math.min(-c, 160) * 5); else if (c < 14) at += m.u * (14 - c) * 1.6; } least = Math.min(least, way + at * 0.95); way += at * 0.3; } s -= least; }   // it may stop on the way: a gap can be narrower than one step
+      const wall = L.W / 2 - 20 - Math.abs(qx); if (wall < 60) s -= (60 - wall) * 0.25; s -= (L.y1 - qy) / (L.y1 - L.y0) * 7;
+      if (o[0] === S.moveX && o[1] === S.moveY) s += 4; if (s > bs) { bs = s; best = o; bt = tg; }
+    }
+    S.mode = best[0] || best[1] ? (bt ? 'weave' : 'move') : (bt ? 'aim' : 'idle'); setMove(best[0], best[1]);
+  }
   function decide2() {
+    if (NOVA.p5 && NOVA.p5.on && NOVA.p5.on()) return decideLine();
     const G = NOVA.G, p = G.player, R = firingRange(p);
     const hpPct = p.hp / p.maxHp, k = S.aggrBase + S.aggrK * (1 - hpPct);
     const attract = Math.sqrt(2.4) * p.pickupRange;
@@ -611,7 +650,7 @@
       spawned: rec.spawned, spawnsPerSec: rec.spawned / dur, spawnedHp: rec.spawnedHp, incomingHpPerSec: rec.spawnedHp / dur,
       effDps: rec.dmg / dur, healPerSec: rec.heal / dur, bossHp: rec.bossHp,
       takenPerSec: rec.taken / dur, takenPctMaxHp: rec.taken / p.maxHp, minHpPct: rec.minHpPct, endHpPct: p.hp / p.maxHp, maxHp: p.maxHp,
-      aliveAvg: rec.aliveSum / Math.max(1, rec.samples), aliveMax: rec.aliveMax, shotsMax: rec.shotsMax,
+      got: NOVA.p5 && NOVA.p5.LN ? NOVA.p5.LN.got | 0 : 0, aliveAvg: rec.aliveSum / Math.max(1, rec.samples), aliveMax: rec.aliveMax, shotsMax: rec.shotsMax,
       coins: G.runCoins - coins0, coinsPerMin: (G.runCoins - coins0) / dur * 60, coinDrops: rec.coinDrops,
       xp: (G.runXp || 0) - xp0, level: p.level, levelsGained: p.level - lvl0,
       gruntHp: rec.gruntHp, gruntTtk: avg(rec.gruntTtk), gruntKills: rec.gruntTtk.length, avgLifetime: avg(rec.lifetimes),

@@ -19,7 +19,7 @@
 //   dealt before wave W holds a filler. The Reaper check: node tools/bot/soak.js --ship reaper --waves 40 --nofiller 35
 //   Phase 4 · B (spec 4.3.9): [--weekly 2026-W52] flies that week's challenge (its fixed ship, ability, mutator and twist; the other
 //   loadout flags do nothing) through the finale to EXTRACT; the record must hold the week, a Platinum score and a readable result code.
-//   Release 3.0: [--map veil] flies on the second map; the record must name it.
+//   Release 3.0: [--map veil|line] flies on the second map or the bonus map; the record must name it.
 //   [--looks] flies with a full Flight Log and one look of every kind on (their cost per frame: flightlog.js --perf).
 'use strict';
 const { chromium } = require('playwright');
@@ -78,7 +78,7 @@ if (ults) console.log('note: --ults only unlocks abilities in 2.2 (never dealt a
   for (;;) {   // chunks keep each evaluate short
     res = await page.evaluate(({ waves, dt, purity, assist, nofiller, weekly }) => {
       window.requestAnimationFrame = (cb) => { window.__frameCb = cb; return 0; };
-      const G = NOVA.G; let n = 0, nan = 0, maxAlive = 0, cleared = window.__cleared || 0; const pur = [];
+      const G = NOVA.G; let n = 0, nan = 0, maxAlive = window.__mx || 0, cleared = window.__cleared || 0; const pur = [];
       window.__purW = window.__purW || {};
       const NF = nofiller != null && NOVA.p35b && NOVA.p35b.handInfo ? (window.__nf = window.__nf || { pre: { n: 0, real: 0, late: 0, other: 0, fill: 0 },
         post: { n: 0, real: 0, late: 0, other: 0, fill: 0 }, forks: 0, fills: [], others: [], firstLate: null, firstFill: null, last: null }) : null;
@@ -105,7 +105,7 @@ if (ults) console.log('note: --ults only unlocks abilities in 2.2 (never dealt a
           else window.__bwT = 0;
         }
         NOVA.step(dt, 1);
-        if (G.enemies.length > maxAlive) maxAlive = G.enemies.length;
+        if (G.enemies.length > maxAlive) maxAlive = window.__mx = G.enemies.length;
         for (const e of G.enemies) if (!isFinite(e.x) || !isFinite(e.y) || !isFinite(e.knock.x) || !isFinite(e.hp)) { nan++; break; }
         if (purity && NOVA.p3 && (G.wave === 15 || G.wave === 25 || G.wave === 35) && !window.__purW[G.wave] && G.state === 'play') {
           window.__purW[G.wave] = 1;                                                  // Phase 3 · A purity probe

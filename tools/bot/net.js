@@ -45,7 +45,7 @@ const raw = (o) => { const r = {}; for (const k in o) r[k] = typeof o[k] === 'st
 // ---- the 4.2.2 table, written again here: event → its fields, each with what the game may put in it (whoever adds an event adds its row)
 const one = (...a) => (v) => a.includes(v), int = (lo, hi) => (v) => Number.isInteger(v) && v >= lo && (hi == null || v <= hi);
 const num = (v) => typeof v === 'number' && isFinite(v) && v >= 0, id = (v) => typeof v === 'string' && /^[a-z0-9_.:\-]{1,40}$/i.test(v);
-const bit = one(0, 1), mapId = one('frontier', 'veil'), ship = one('vanguard', 'reaper', 'bastion', 'specter', 'sovereign');
+const bit = one(0, 1), mapId = one('frontier', 'veil', 'line'), ship = one('vanguard', 'reaper', 'bastion', 'specter', 'sovereign');
 const SCHEMA = {
   app_open: { gv: (v) => /^\d+\.\d+$/.test(v), ships: int(1, 6), clears: int(0), days: int(0) },
   run_start: { ship, rung: int(0, 10), mut: id, wk: bit, meta: bit, clean: bit, pure: bit, speed: num, map: mapId },
@@ -407,7 +407,7 @@ async function botRun(browser, seed, tot) {
   const code = await page.evaluate(() => NOVA.p4.xferEncode(false)), pre = await drain();
   for (const [name, k, want] of [['store_view', 'from', 'menu'], ['store_buy', 'result', 'ok'], ['store_restore', 'result', null], ['xfer', 'op', 'export']]) if (!pre.some(e => e.name === name && (want === null || e.props[k] === want))) f('no ' + name + ' ' + (want || '') + ' event');
   // the run: one real frame per wave, a death on wave 3 + seed % 5 → the revive ad, then on to its end
-  const map = seed % 4 ? 'frontier' : 'veil'; await page.evaluate((m) => { NOVA.p5.force(m); }, map);   // 3.0: every fourth run flies the Veil
+  const map = ['veil', 'frontier', 'line', 'frontier'][seed % 4]; await page.evaluate((m) => { NOVA.p5.force(m); }, map);   // 3.0, 3.1: every fourth run flies the Veil, every fourth the bonus map
   await page.evaluate(RESEED, seed); await page.click('#playBtn'); await wait(60);
   const dieAt = 3 + seed % 5; let revived = false, last = null, waves = 0;
   for (; waves < 60; waves++) {

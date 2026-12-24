@@ -2,7 +2,7 @@
 // Screenshot smoke test for NOVA SURVIVOR (dev tool, not shipped to players).
 //
 //   node tools/shot.js [gameRoot] [outDir] [phone|phone360|landscape|desktop] [--only main,p3,p5v] [--conc 3]
-// The parts (main p3 p3b p35a p35b p4a p4x p4w p4l p5v p5m p4n) each use their own page and run --conc at a time.
+// The parts (main p3 p3b p35a p35b p4a p4x p4w p4l p5v p5m p5l p4n) each use their own page and run --conc at a time.
 //
 // Loads <gameRoot>/index.html over file:// in headless Chromium (Playwright) and saves:
 //   <mode>-1-menu.png  <mode>-2-hangar.png  <mode>-3-upgrades.png  <mode>-4-play-early.png
@@ -41,6 +41,7 @@
 // Phase 4 · B3 screens (spec 4.5.3, <mode>-p4l-1-menu … p4l-7-log-full) on the fixture with 5 marks: the dot on the Hangar tile, the
 // Flight Log panel over the ships, the log sheet (24 rows, nothing cut), equipped looks in a run (HUD frame, bolts, trail), the
 // menu on another backdrop, a full volume and the 7 paint swatches of a ship in one row. The colours: tools/bot/flightlog.js.
+// Release 3.1 screens (<mode>-p5l-1-maps … -5-victory): the bonus map on the Maps sheet, an early and a late wave, a boss, its first clear.
 // Release 3.0 screens (<mode>-p5m-1-menu … -5-victory): the map row and the Maps sheet, a run and a boss on the Veil, its first clear.
 // Release 2.5 screens (<mode>-p5v-1-normal, -2-wide): the same moment of a run in both views; the button is 40 px or more, on the screen,
 // free of the other HUD controls and shows its state; the attack ring fits the screen in Wide. The numbers: tools/bot/view.js.
@@ -118,7 +119,7 @@ async function mainShots(browser, errors) {   // a brand-new save
 (async () => {
   fs.mkdirSync(outDir, { recursive: true });
   const browser = await chromium.launch(), errors = [], R = {};
-  const PARTS = { p35a: phase35AShots, main: mainShots, p3: phase3Shots, p3b: phase3BShots, p35b: phase35BShots, p4a: phase4AShots, p4x: phase4XShots, p4w: phase4WShots, p4l: phase4LShots, p5v: phase5VShots, p5m: phase5MShots, p4n: phase4NShots };
+  const PARTS = { p35a: phase35AShots, main: mainShots, p3: phase3Shots, p3b: phase3BShots, p35b: phase35BShots, p4a: phase4AShots, p4x: phase4XShots, p4w: phase4WShots, p4l: phase4LShots, p5v: phase5VShots, p5m: phase5MShots, p5l: phase5LShots, p4n: phase4NShots };
   const names = Object.keys(PARTS).filter(k => !opt.only || opt.only.split(',').includes(k)), todo = names.slice();
   if (!names.length) { console.error('--only: one of ' + Object.keys(PARTS).join(', ')); process.exit(2); }
   await Promise.all(Array.from({ length: Math.min(+opt.conc || 3, names.length) }, async () => {
@@ -202,6 +203,37 @@ async function phase5MShots(browser, errors) {
   for (let i = 0; i < 40 && await page.evaluate(() => NOVA.G.state) !== 'victory'; i++) await page.evaluate(() => { const G = NOVA.G; for (const e of G.enemies.slice()) if (e.boss && !e.host) { e.hp = 1; NOVA.dealDamage(e, 1e9, 0, 0, false); } G.pendingLevels = 0; G.caches = []; if (G.state !== 'victory') { G.state = 'play'; NOVA.step(1 / 60, 20); } });
   await page.evaluate(() => { document.querySelectorAll('#levelup, #cache').forEach(e => e.classList.add('hidden')); }); await page.waitForFunction(() => !document.getElementById('victory').classList.contains('hidden'), null, { timeout: 8000 }).catch(() => {}); await shot('5-victory');
   want('the first clear of the Veil is on the victory screen', /FIRST CLEAR OF THE VEIL/.test(await page.evaluate(() => document.getElementById('victory').textContent)), await page.evaluate(() => NOVA.G.state));
+  await page.close(); return { fail };
+}
+// ---- Release 3.1: the bonus map
+async function phase5LShots(browser, errors) {
+  const page = await browser.newPage({ viewport: { width: VIEW.width, height: VIEW.height }, deviceScaleFactor: 1, hasTouch: mode !== 'desktop' });
+  page.on('pageerror', e => errors.push('pageerror (p5l): ' + e.message));
+  page.on('console', m => { if (m.type() === 'error') errors.push('console (p5l): ' + m.text()); });
+  const fx = Object.assign(p3Fixture(), { maps: { veil: { w: 31, c: 1, t: 840, e: 0, open: 5, nu: 0 } } });
+  await page.addInitScript((sv) => { try { if (location.protocol === 'file:' && window.name !== 'p5lfix') { localStorage.clear(); localStorage.setItem('nova_survivor_save_v2', sv); window.name = 'p5lfix'; } } catch (_) {} }, JSON.stringify(fx));
+  const fail = [], want = (name, ok, got) => { if (!ok) fail.push('p5l ' + name + ': ' + JSON.stringify(got)); }, tap = (s) => (mode === 'desktop' ? page.click(s) : page.tap(s));
+  const shot = async (name) => { await page.waitForTimeout(350); await page.screenshot({ path: path.join(outDir, `${mode}-p5l-${name}.png`) }); await layoutCheck(page, fail, 'p5l ' + name); await gemCheck(page, fail, 'p5l ' + name); };
+  await page.goto('file://' + path.join(root, 'index.html')); await page.waitForTimeout(2600);
+  for (let i = 0; i < 2; i++) { await page.evaluate(() => document.querySelectorAll('[data-close]').forEach(b => { const el = document.getElementById(b.dataset.close); if (el && !el.classList.contains('hidden')) b.click(); })); await page.waitForTimeout(300); }
+  await page.evaluate(() => { document.querySelectorAll('.screen.overlay').forEach(e => e.classList.add('hidden')); });
+  await tap('#mapOpen'); await page.waitForTimeout(700); const card = page.locator('.map-card[data-map="line"] .mc-art'); await card.scrollIntoViewIfNeeded(); await (mode === 'desktop' ? card.click() : card.tap()); await page.waitForTimeout(500);
+  await page.locator('.map-card[data-map="line"] .mc-note').scrollIntoViewIfNeeded(); await shot('1-maps'); want('a tap on the card chooses the bonus map', await page.evaluate(() => NOVA.p5.sel()) === 'line', 0);
+  await page.evaluate(() => { document.querySelector('#mapsSheet [data-close]').click(); document.getElementById('playBtn').click(); });
+  const run = (n) => page.evaluate((k) => { const G = NOVA.G; for (let i = 0; i < k; i++) { G.player.xp = 0; G.pendingLevels = 0; G.gems = []; G.caches = []; G.state = 'play'; G.player.invuln = 1; G.player.hp = G.player.maxHp; G.waveT = Math.min(G.waveT, 12); NOVA.step(1 / 60, 1); }   // what gets home costs hull whatever invuln says
+    document.querySelectorAll('#levelup, #cache').forEach(e => e.classList.add('hidden')); document.getElementById('hud').classList.remove('hidden'); G.state = 'play'; }, n);
+  const to = (w) => page.evaluate((k) => { const G = NOVA.G; while (G.wave < k - 1) { G.wave++; } G.enemies.length = 0; G.waveT = 0; NOVA.advanceWave(); G.player.damageMult = 0.4; }, w);
+  await run(60); await to(5); await run(460); await shot('2-early'); want('the run is on the bonus map', await page.evaluate(() => NOVA.p5.run()) === 'line', 0);
+  const f = await page.evaluate(() => { const L = NOVA.p5.LN, P = NOVA.G.player, bar = document.querySelector('#hud .hud-top').getBoundingClientRect().bottom, y = (v) => (v + L.H / 2) * L.Z; return { ship: y(P.y), low: y(L.y1), H: innerHeight, top: y(L.low - (L.rows - 1) * NOVA.p5.LNQ.cell) - bar }; });
+  want('the ship is on the screen and the last rank under the bar', f.low < f.H - 20 && f.top > -16, f);
+  await page.evaluate(() => { document.getElementById('toast').classList.add('hidden'); });
+  await to(26); await run(520); await shot('3-late');
+  const m = await page.evaluate(() => { const e = document.getElementById('toast'), off = e.classList.contains('hidden'); e.classList.remove('hidden'); e.style.transition = e.style.animation = 'none'; const t = e.getBoundingClientRect(), L = NOVA.p5.LN; e.style.transition = e.style.animation = ''; if (off) e.classList.add('hidden'); return { shown: t.width > 0, top: t.top, bottom: innerHeight - t.bottom, ship: (NOVA.G.player.y + NOVA.G.player.r + L.H / 2) * L.Z }; });
+  want('a call-out leaves the ship free', m.shown && m.bottom >= 0 && m.top > m.ship - 14, m); want('the ship is still flying', await page.evaluate(() => document.getElementById('gameover').classList.contains('hidden')), 0); await to(30); await page.evaluate(() => { NOVA.G.player.damageMult = 1e-4; }); await run(330); await shot('4-boss'); want('a boss is up', await page.evaluate(() => NOVA.G.bossesAlive) >= 1, 0);
+  await page.evaluate(() => { const G = NOVA.G; G.enemies.length = 0; G.bossesAlive = 0; G.wave = 39; G.waveT = 0; G.state = 'play'; NOVA.advanceWave(); });
+  for (let i = 0; i < 40 && await page.evaluate(() => NOVA.G.state) !== 'victory'; i++) await page.evaluate(() => { const G = NOVA.G; for (const e of G.enemies.slice()) if (e.boss && !e.host) { e.hp = 1; NOVA.dealDamage(e, 1e9, 0, 0, false); } G.pendingLevels = 0; G.caches = []; if (G.state !== 'victory') { G.state = 'play'; NOVA.step(1 / 60, 20); } });
+  await page.evaluate(() => { document.querySelectorAll('#levelup, #cache').forEach(e => e.classList.add('hidden')); }); await page.waitForFunction(() => !document.getElementById('victory').classList.contains('hidden'), null, { timeout: 8000 }).catch(() => {}); await shot('5-victory');
+  want('the first clear of the bonus map is on the victory screen', /FIRST CLEAR OF LAST LINE/.test(await page.evaluate(() => document.getElementById('victory').textContent)), await page.evaluate(() => NOVA.G.state));
   await page.close(); return { fail };
 }
 // 9.7 layout checks on the visible screen: no horizontal scroll, buttons >= 32 px, text >= 9 px

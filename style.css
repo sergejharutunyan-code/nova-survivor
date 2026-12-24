@@ -1521,3 +1521,7 @@ button.set-row{font:inherit;color:inherit;}
 .tag.bl-map{background:rgba(79,240,192,.12);border-color:rgba(79,240,192,.45);color:#7df5d4;}
 @media (max-height:480px) and (orientation:landscape){ .mc-art{height:92px;} .maps-list{gap:8px;} }
 @media (min-width:900px) and (min-height:560px){ #mapsSheet{justify-content:center;} .mc-art{height:132px;} }
+.go-rung span { white-space: nowrap; }
+.toast.low { bottom: calc(var(--sab) + 10px); }
+@media (max-height: 480px) and (orientation: landscape) { .toast.low { bottom: calc(var(--sab) + 3px); padding: 5px 12px; font-size: 12px; } }
+.mc-note { margin: 0; padding: 11px 14px 13px; font-size: 12.5px; line-height: 1.45; color: var(--dim); }

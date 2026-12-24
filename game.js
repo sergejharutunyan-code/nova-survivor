@@ -493,7 +493,7 @@ function fitBanner(el) {
 }
 function announceWave(w, boss, intro) {
   const s = sectorOf(w), k = waveInSector(w);
-  const name = (typeof Space !== 'undefined' && Space.sectorName) ? Space.sectorName(s, MP().ix) : sectorName(s);
+  const name = (typeof Space !== 'undefined' && Space.sectorName && !MP().mode) ? Space.sectorName(s, MP().ix) : sectorName(s);
   G.sector = s;
   const el = $('waveBanner');
   if (el) {
@@ -509,7 +509,7 @@ function announceWave(w, boss, intro) {
   const sn = $('sectorName'); if (sn) sn.textContent = name;
   const chip = $('sectorChip');
   if (typeof Space !== 'undefined' && Space.sectorAccent) {      // shared contract: accent for chip + banner
-    const acc = Space.sectorAccent(s, MP().ix);
+    const acc = Space.sectorAccent(s, mapSky(MP()));
     if (chip) chip.style.setProperty('--sector-accent', acc);
     if (el) el.style.setProperty('--sector-accent', acc);
     const hud = $('hud'); if (hud) hud.style.setProperty('--sector-accent', acc);
@@ -517,15 +517,16 @@ function announceWave(w, boss, intro) {
   // debut call-outs: a new enemy type or a new elite affix
   let debut = null;
   const M = MP(), b0 = THREAT_INFO[M.basics[0]], b1 = THREAT_INFO[M.basics[1]];
-  for (const t in M.intro) if (p3IntroWave(t) === w) debut = 'NEW THREAT: <b>' + THREAT_INFO[t][0] + '</b> — ' + THREAT_INFO[t][1];
-  if (w === 1 && b0) debut = 'NEW THREAT: <b>' + b0[0] + '</b> — ' + b0[1];         // a later map's first hostile is new too
-  if (w === 2) debut = 'NEW THREAT: <b>' + b1[0] + '</b> — ' + b1[1];
+  const say = (t) => (M.info && M.info[t]) || THREAT_INFO[t][1];
+  for (const t in M.intro) if (p3IntroWave(t) === w) debut = 'NEW THREAT: <b>' + THREAT_INFO[t][0] + '</b> — ' + say(t);
+  if (w === 1 && M.hello) debut = M.hello; else if (w === 1 && b0) debut = 'NEW THREAT: <b>' + b0[0] + '</b> — ' + b0[1];         // a later map's first hostile is new too
+  if (w === 2) debut = 'NEW THREAT: <b>' + b1[0] + '</b> — ' + say(M.basics[1]);
   mapPrewarm(w);
   for (const a of AFFIXES) if (p3AffixDebut(a) === w) debut = 'ELITE AFFIX: <b>' + a.title + '</b> — ' + a.desc;
   if (p3IsSurge(w) && !boss) debut = (debut ? debut + '<br>' : '') + 'ELITE SURGE: <b>' + p3SurgePool(w).map(a => a.title).join(', ') + '</b> elites inbound';   // Phase 3 rung 6
   p3WaveStart(w);                       // Phase 3 run log: sector HP floor, surge count
   if (debut && !boss) setTimeout(() => { if (G.state === 'play' || G.state === 'levelup') toast(ico('skull', 15) + ' ' + debut, 2600, true); }, 1100);
-  else if (!boss && w > 1 && !save.viewHint) {       // once, on the first wave without a call-out of its own
+  else if (!boss && w > 1 && !save.viewHint && !lineOn()) {       // once, on the first wave without a call-out of its own
     save.viewHint = 1;
     setTimeout(() => { if (G.state === 'play' && save.view !== 1) toast('Tip: ' + ico('zoomout', 15) + ' zooms out to your whole attack range', 3000); }, 1100);
   }
@@ -755,7 +756,7 @@ function spawnBoss() {
   b.hp = b.maxHp = E_DEF.boss.hp * difficultyScale(G.wave) * bossHpK(G.wave) * LPk().bossHpK;   // Phase 3 rung 8: ×1.25
   G.bossesAlive++;
   const bdef = initBossPattern(b, G.wave);                         // 1.2: telegraphed pattern per sector theme
-  if (bdef.veil) veilBossUp(b, bdef);                              // release 3.0: its own sprite, body and way of moving
+  if (bdef.veil) veilBossUp(b, bdef); if (bdef.line) { b.color = bdef.color; lineBossUp(b, bdef); }                              // release 3.0: its own sprite, body and way of moving
   const esc = p3BossEscorts(b); p3BossStart(b);                    // Phase 3: rung 3 Brute escorts, run-log boss record
   G.shake = 14; SFX.boss();
   toast(ico('boss',16)+' '+b.bossName+(esc ? ' + '+esc+' '+THREAT_INFO[MP().escort][0]+' escorts' : '')+' &nbsp;<small>'+bdef.hint+'</small>', 2400);
@@ -801,13 +802,14 @@ function spawnUltra(def, hs, angle) {
     atkCD: rand(2,4), spin:0, chargeT:0, spdMul:1, inb: inbound(range),
   };
   G.enemies.push(e); G.bossesAlive++;
-  if (def.veil) veilUltraUp(e, def);
+  if (def.veil || def.line) veilUltraUp(e, def); if (def.line) lineBossUp(e, def);
   return e;
 }
 // every (NORMAL_PER_ULTIMATE+1)th boss wave is an ULTIMATE: waves 40, 80, 120 … — indexed by the wave
 // number (not by bosses met this run): every run meets the same boss at the same wave.
 function isUltraWave(w) { return isBossWave(w) && (w / BOSS_EVERY) % (NORMAL_PER_ULTIMATE + 1) === 0; }
 function clearForBoss() {
+  if (lineOn()) { lineBossClear(); return 0; }                    // the formation makes way
   const p = G.player, lim = spawnRange() * viewK() * 1.2, lim2 = lim * lim;
   let n = 0;
   for (const e of G.enemies) if (!e.dead && !e.boss && !e.elite && dist2(e.x, e.y, p.x, p.y) > lim2) {
@@ -892,10 +894,11 @@ const SECTOR_BOSSES = [
 // mines: the boss's 0.4 s cast is followed by each mine's own 1.1 s fuse ring, so the warning is 1.1 s
 const BP_FIRST_CD = 2.2, BP_MINE_FUSE = 1.1, BP_MINE_R = 58, BP_PULL_R = 480, BP_BEAM_LEN = 600, BP_CHARGE_SPD = 600, BP_CHARGE_T = 0.45;
 function mapBossN(M, w) { const s = sectorOf(w); return M.ix ? s - Math.floor((s + 1) / (NORMAL_PER_ULTIMATE + 1)) : s; }   // which sector boss: the Frontier by sector theme (as always), later maps without the finales' places
-function sectorBossFor(w) { const M = MP(); return M.bosses[mapBossN(M, w) % M.bosses.length]; }
+function sectorBossFor(w) { const M = MP(); if (M.mode === 'line') return M.bosses[(mapBossN(M, w) + 3 * ((G.runSeed || 0) % 4)) % M.bosses.length];   // another trio each run
+  return M.bosses[mapBossN(M, w) % M.bosses.length]; }
 function bossAtkDmg(w, k, capFrac) {
   const p = G.player, cap = (p ? p.maxHp : 100) * Math.min(TUNE.blastCap, capFrac == null ? TUNE.blastCap : capFrac);
-  return Math.min(E_DEF.boss.dmg * dmgScale(w) * k, cap);
+  return Math.min(E_DEF.boss.dmg * dmgScale(w) * k, cap) * (lineOn() ? LNQ.bossD : 1);
 }
 function initBossPattern(e, w) {
   const def = sectorBossFor(w), tier = Math.floor(mapBossN(MP(), w) / MP().bosses.length);
@@ -906,7 +909,7 @@ function initBossPattern(e, w) {
 }
 function bossPatternBeep(f, d, type, v) { try { beep(f, d, type, v); } catch (_) {} }
 function updateBossPattern(e, p, dt, a) {
-  if (e.bp.def.veil) { updateVeilBoss(e, p, dt, a); return; }
+  if (e.bp.def.veil || e.bp.def.line) { updateVeilBoss(e, p, dt, a); return; }
   const b = e.bp, w = e.w || G.wave;
   b.t += dt;
   if (b.phase === 'idle') {
@@ -1022,6 +1025,7 @@ function drawBossTelegraphs(ox, oy) {
   for (const e of G.enemies) {
     const b = e.bp; if (!b || e.dead) continue;
     const ex = e.x + ox, ey = e.y + oy, col = b.def.color;
+    if (b.def.line) { drawLineTelegraph(e, b, ex, ey, ox, oy); continue; }
     if (b.def.veil) { drawVeilTelegraph(e, b, ex, ey, ox, oy); continue; }
     FX.glow(ctx, ex, ey, e.r * 2.1, col, 0.16 + (b.phase === 'tele' ? 0.22 * (0.5 + 0.5 * Math.sin(G.time * 18)) : 0));
     if (b.phase === 'idle') continue;
@@ -1253,12 +1257,7 @@ function veilMove(e, p, dt, a, go, mt) {
       const q = VL.eel, k = clamp((d - 40) / 120, 0.15, 1), lat = q.amp * q.w * Math.cos(e.vt * q.w) * k * mt, ox = e.x, oy = e.y;
       swim(e, a, sp); e.x -= Math.sin(a) * lat; e.y += Math.cos(a) * lat;
       if (mt > 0) e.hd = angTo(e.hd, Math.atan2(e.y - oy, e.x - ox), 9 * mt);
-      const T = e.tr || (e.tr = []); e.trT = (e.trT || 0) - mt;
-      if (e.trT <= 0) { e.trT = q.every; T.push(e.x, e.y, G.time); }
-      while (T.length && G.time - T[2] > q.life) T.splice(0, 3);
-      const rr = q.r + p.r * 0.6;
-      for (let i = 0; i < T.length - 6; i += 3) if (dist2(T[i], T[i + 1], p.x, p.y) < rr * rr) { rlHit('contact', e); hurtPlayer(e.dmg * q.k * 1.4 * dt, Math.atan2(T[i + 1] - p.y, T[i] - p.x), true); break; }
-      break; }
+      veilWake(e, p, dt, mt); break; }
     case 'shell': e.hd = angTo(e.hd, a, VL.shell.turn * mt); swim(e, e.hd, sp); if (e.blk > 0) e.blk -= dt; break;
     case 'brood': {
       const q = VL.brood;
@@ -1283,6 +1282,12 @@ function veilMove(e, p, dt, a, go, mt) {
     case 'serp': veilSerp(e, p, sp, a, d, mt); break;
   }
   e.x += e.knock.x * KD.knockS; e.y += e.knock.y * KD.knockS;
+}
+function veilWake(e, p, dt, mt) {                  // an eel's charged wake: a trail that hurts while it glows
+  const q = VL.eel, T = e.tr || (e.tr = []), rr = q.r + p.r * 0.6; e.trT = (e.trT || 0) - mt;
+  if (e.trT <= 0) { e.trT = q.every; T.push(e.x, e.y, G.time); }
+  while (T.length && G.time - T[2] > q.life) T.splice(0, 3);
+  for (let i = 0; i < T.length - 6; i += 3) if (dist2(T[i], T[i + 1], p.x, p.y) < rr * rr) { rlHit('contact', e); hurtPlayer(e.dmg * q.k * 1.4 * dt, Math.atan2(T[i + 1] - p.y, T[i] - p.x), true); break; }
 }
 function veilReset(e) { e.hd = null; e.tr = null; e.ms = 0; e.gs = 0; e.anch = 0; if (e.dashState) e.dashState = 'approach'; }   // moved to another place: its states start over
 function veilBrood(e, n, max) {                    // young: no loot, so a mother is no farm
@@ -1361,6 +1366,7 @@ const veilHurt = (e, b, k, cap, kind, ang) => { rlHit(kind, e); hurtPlayer(bossA
 // lanes from the boss outward (Coral Tyrant's spines, the Kraken's arms): round i has its angles in veilLanes, a round every P s, out for 0.25 s
 const LANE = { star:{ P:1.2, L:620, hw:12 }, slam:{ P:1.25, L:540, hw:32 } };
 function veilLanes(b, i) {
+  if (b.def.line && b.key === 'star') { const o = []; for (let k = -3; k <= 3; k++) o.push(b.ang + (k + (i % 2) * 0.5) * 0.24); return o; }
   if (b.key === 'star') { const n = 8, o = []; for (let k = 0; k < n; k++) o.push(b.ang + (k + (i % 2) * 0.5) / n * TAU); return o; }
   return i % 2 ? [-0.93, -0.31, 0.31, 0.93].map(x => b.ang + x) : [-0.62, 0, 0.62].map(x => b.ang + x);
 }
@@ -1370,8 +1376,8 @@ function veilLaneAct(e, b, p, w) {
   if (b.i !== i) { b.i = i; b.hitDone = false; }
   if (u < 0.25) {
     if (!b.snd || b.snd !== i + 1) { b.snd = i + 1; G.shake = Math.max(G.shake, b.key === 'slam' ? 9 : 5); bossPatternBeep(b.key === 'slam' ? 75 : 240, 0.2, 'sawtooth', 0.05); }
-    const L = q.L * Math.min(1, u / 0.12), dx = p.x - e.x, dy = p.y - e.y;
-    if (!b.hitDone) for (const g of veilLanes(b, i)) { const c = Math.cos(g), s = Math.sin(g), al = dx * c + dy * s; if (al > 0 && al < L && Math.abs(-dx * s + dy * c) < q.hw + p.r * 0.7) { b.hitDone = true; veilHurt(e, b, b.key === 'slam' ? 0.5 : 0.3, 0.17, 'blast', g + Math.PI); break; } }
+    const L = (b.L || q.L) * Math.min(1, u / 0.12), dx = p.x - e.x, dy = p.y - e.y;
+    if (!b.hitDone) for (const g of veilLanes(b, i)) { const c = Math.cos(g), s = Math.sin(g), al = dx * c + dy * s; if (al > 0 && al < L && Math.abs(-dx * s + dy * c) < q.hw + p.r * 0.7) { b.hitDone = true; veilHurt(e, b, b.key === 'slam' ? 0.5 : 0.3, b.cap || 0.17, 'blast', g + Math.PI); break; } }
   }
   return i === b.n - 1 && u >= 0.25;
 }
@@ -1461,12 +1467,12 @@ function veilCurve(e, b, p) {                      // the next sweep: through th
 }
 function bez(b, k) { const P = b.P, u = 1 - k; return [u * u * P[0] + 2 * u * k * P[2] + k * k * P[4], u * u * P[1] + 2 * u * k * P[3] + k * k * P[5]]; }
 function updateVeilBoss(e, p, dt, a) {
-  const b = e.bp, w = e.w || G.wave, A = VEIL_ATK[b.key];
+  const b = e.bp, w = e.w || G.wave, L = b.def.line, A = (L ? LINE_ATK : VEIL_ATK)[b.key];
   b.t += dt;
-  if (e.face && !e.ai && !(b.phase === 'act' && (b.key === 'sweep' || b.key === 'dark'))) e.hd = e.hd == null ? a : angTo(e.hd, a, 1.8 * dt);
+  if (e.face && !e.ai && !L && !(b.phase === 'act' && (b.key === 'sweep' || b.key === 'dark'))) e.hd = e.hd == null ? a : angTo(e.hd, a, 1.8 * dt);
   if (b.phase === 'idle') {
     e.spdMul = 1; b.cd -= dt;                      // it attacks from where its warning can be seen; a pilot who only runs is not left alone
-    if (b.cd <= 0 && dist2(e.x, e.y, p.x, p.y) < 620 * 620 && (inView(e, 0) || b.cd < -3.5)) { b.phase = 'tele'; b.t = 0; b.teleT = b.def.tele || 1; b.hitDone = false; A.begin(e, b, p, a, w); bossPatternBeep(300, 0.18, 'triangle', 0.035); }
+    if (b.cd <= 0 && (L ? e.ln && e.ln.here : dist2(e.x, e.y, p.x, p.y) < 620 * 620 && (inView(e, 0) || b.cd < -3.5))) { b.phase = 'tele'; b.t = 0; b.teleT = b.def.tele || 1; b.hitDone = false; A.begin(e, b, p, a, w); bossPatternBeep(300, 0.18, 'triangle', 0.035); }
     return;
   }
   if (b.phase === 'tele') { e.spdMul = A.hold == null ? 0.35 : A.hold; if (A.tele) A.tele(e, b, p, dt); if (b.t >= b.teleT) { b.phase = 'act'; b.t = 0; } return; }
@@ -1548,7 +1554,7 @@ function drawVeilTelegraph(e, b, ex, ey, ox, oy) {
       for (let j = 0; j < 2; j++) { const q = r + j * 13; ctx.beginPath(); ctx.moveTo(ex + c * q - s * 9 - c * 8, ey + s * q + c * 9 - s * 8); ctx.lineTo(ex + c * q, ey + s * q); ctx.lineTo(ex + c * q + s * 9 - c * 8, ey + s * q - c * 9 - s * 8); ctx.stroke(); }
     } break;
     case 'star': case 'slam': {
-      const q = LANE[b.key], i = tele ? 0 : Math.floor(b.t / q.P), u = tele ? 9 : b.t - i * q.P, arm = b.key === 'slam';
+      const q0 = LANE[b.key], q = { P:q0.P, L:b.L || q0.L, hw:q0.hw }, i = tele ? 0 : Math.floor(b.t / q.P), u = tele ? 9 : b.t - i * q.P, arm = b.key === 'slam';
       const show = (list, kk) => { for (const g of list) { ctx.save(); ctx.translate(ex, ey); ctx.rotate(g);
         if (arm) { ctx.globalAlpha = 0.10 + 0.12 * kk; ctx.fillRect(0, -q.hw, q.L, q.hw * 2); ctx.globalAlpha = 0.22; ctx.fillRect(0, -q.hw, q.L * kk, q.hw * 2); ctx.globalAlpha = 0.8; ctx.lineWidth = 2; ctx.setLineDash([12, 8]); ctx.lineDashOffset = -G.time * 70; ctx.strokeRect(0, -q.hw, q.L, q.hw * 2); ctx.setLineDash([]); }
         else { ctx.globalAlpha = 0.10 + 0.10 * kk; ctx.lineWidth = q.hw * 2; ctx.beginPath(); ctx.moveTo(e.r, 0); ctx.lineTo(q.L, 0); ctx.stroke(); ctx.globalAlpha = 0.45 + 0.5 * kk; ctx.lineWidth = 1.6 + 1.6 * kk; ctx.beginPath(); ctx.moveTo(e.r, 0); ctx.lineTo(q.L, 0); ctx.stroke(); }
@@ -1606,6 +1612,396 @@ function veilTick(dt) {                            // update(), on the Veil only
 function drawVeilDark(ox, oy) {                    // Deep Lantern: the screen falls dark but for the pilot's own light (screen space, under the HUD)
   const p = G.player, Z = G.zoom || 1, x = W / 2 + (p.x + ox - W / 2) * Z, y = H / 2 + (p.y + oy - H / 2) * Z, R = Math.max(W, H) * 0.62, g = ctx.createRadialGradient(x, y, 70 * Z, x, y, R);
   g.addColorStop(0, 'rgba(1,3,6,0)'); g.addColorStop(0.45, 'rgba(1,3,6,' + (0.52 * G.dark).toFixed(3) + ')'); g.addColorStop(1, 'rgba(1,3,6,' + (0.80 * G.dark).toFixed(3) + ')'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+}
+
+// ================================================================== THE BONUS MAP: LAST LINE (release 3.1, docs/phase5-maps.md 5.5)
+// A fixed field, like an old arcade game: the ship below, facing up. Squads of every hostile of both maps fly in, take their places in a
+// formation that marches from side to side and steps down, and dive. Weapons, loot, waves, bosses and records are the one game's.
+// World: (0, 0) is the middle of the field. LN = the field, measured from the screen; e.ln = what a hostile is doing.
+const LNQ = {
+  W:480, H:620, cell:49, sway:52, step:12, depth:72, march:[22, 50],        // least field, a place in the formation, its march (px, px/s)
+  band:0.2, reach:2.2, aim:0.32, fall:165, drift:46,                        // the pilot's strip, all ranges ×, aim assist (rad), loot (px/s)
+  enter:300, seek:260, back:150, boss:210,                                  // px/s: entry path, to its place, back to it after a push, a boss
+  rate:[1.7, 1.4], hp:[[1, 1], [10, 1], [12, 1.8], [16, 2], [20, 1.6], [25, 1.45], [29, 1.3], [32, 1.2]],   // against the other maps: threat a second at wave 1 / 40; hull of a hostile at these waves, a line between them (1 in a boss wave)
+  loot:1.12,                                                                // XP and coins of a hostile: this ÷ rate, so a run pays what it should
+  burst:0.55, gap:[0.34, 0.15], crowd:[20, 0.8, 1.4],                       // share of a wave that flies in at its start, s between two squads; so many in the formation shoot and dive at the rates below (fewer, more: ×0.8-1.4)
+  bolt:{ every:[1.2, 0.32], sp:[200, 320], k:0.42, aimed:0.4, from:6 },      // falling bolts of the front rank: s between two; from wave 6 this share is aimed
+  dive:{ every:[2.2, 0.6], sp:250, turn:2.3 }, touch:0.95, cap:0.2,          // a dive's hit: × the hostile's damage, at most this share of the hull
+  breach:{ hull:2, fly:0.5, cap:0.08 },                                     // one that reaches home is gone and costs this much hull × the wave's damage factor (half for those that fly through), at most this share of the hull (an elite: twice)
+  bossK:1.45, serpK:2.2, bossD:0.75,                                        // hull of a boss, of a serpent (every shot of the ship goes its way here); damage of their attacks (a strip leaves less room)
+};
+// type → [least, most of a squad, its rank (0 front, 1 middle, 2 back, -1 = flies through), how it dives]
+const LINE_SQUAD = {
+  grunt:[5, 8, 0, 'peel'], swarm:[7, 10, -1, 'stream'], tank:[2, 4, 0, 'drop'], dasher:[3, 4, 1, 'dash'], shooter:[3, 4, 2, ''], splitter:[2, 3, 1, 'peel'],
+  bomber:[2, 4, 1, 'bomb'], healer:[1, 2, 1, ''], brute:[1, 1, 2, 'drop'], drifter:[5, 7, -1, 'pulse'], needle:[5, 7, -1, 'school'], urchin:[2, 3, 0, 'drop'],
+  manta:[2, 3, 1, 'sweep'], spitter:[2, 3, 2, ''], eel:[2, 3, -1, 'snake'], shellback:[2, 4, 0, 'drop'], nautilus:[1, 2, 2, ''], grasper:[1, 1, 2, ''], angler:[2, 3, 1, 'lunge'],
+};
+const LN = { W:480, V:480, H:900, Z:1, y0:200, y1:400, low:0, dep:72, cols:8, rows:5, slots:[], ox:0, oy:0, dir:1, dn:1, scroll:0, diveT:0, boltT:0, mx:0, br:0, got:0, told:0, wv:0, sqT:0, thud:0, safe:0 };
+function lineOn() { return MP().mode === 'line'; }
+const lineK = () => clamp((G.wave - 1) / 39, 0, 1.25), lineAt = (r) => r[0] + (r[1] - r[0]) * Math.min(1, lineK());
+function lineHull(w) { if (G.bossWave) return 1; const P = LNQ.hp; let i = 1; while (i < P.length - 1 && w > P[i][0]) i++; const a = P[i - 1], b = P[i]; return a[1] + (b[1] - a[1]) * clamp((w - a[0]) / (b[0] - a[0]), 0, 1); }
+function lineFit() {                               // the field for this screen; whoever held a place gets one in the new grid
+  const q = LNQ, Z = Math.min(1.3, W / q.W, H / q.H), FH = H / Z, V = W / Z, FW = Math.min(V, FH * 1.25), tall = H > W;   // V = what the screen shows: on a wide one the field has edges
+  if (LN.slots.length && Math.abs(LN.V - V) < 1 && Math.abs(LN.H - FH) < 1) return;
+  const bar = document.querySelector('#hud .hud-top'), hud = (bar ? Math.min(H * 0.24, bar.getBoundingClientRect().bottom) : 90) / Z;
+  LN.Z = Z; LN.V = V; LN.W = FW; LN.H = FH; LN.y1 = FH / 2 - (tall ? clamp(FH * 0.145, 80, 170) : clamp(FH * 0.09, 46, 90)); LN.y0 = LN.y1 - clamp(FH * q.band, 120, 190);   // on a phone the ship flies above the thumb
+  LN.dep = clamp(FH * 0.085, 46, q.depth); LN.low = LN.y0 - clamp(FH * 0.2, 118, 225) - LN.dep;      // a low screen marches less deep: the back rank stays clear of the bar
+  LN.rows = clamp(Math.floor((LN.low + FH / 2 - hud - 24) / q.cell) + 1, 3, 6); LN.cols = clamp(Math.floor((FW - 2 * q.sway - 20) / q.cell), 7, 14);
+  const old = LN.slots.filter((e, i, A) => e && !e.dead && A.indexOf(e) === i); LN.slots = new Array(LN.cols * LN.rows).fill(null);
+  for (const e of old) linePlace(e);
+}
+function lineReset() {                             // a run on this map starts
+  Object.assign(LN, { slots:[], ox:0, oy:0, dir:1, dn:1, scroll:0, diveT:4, boltT:3, mx:0, br:0, got:0, told:0, wv:0, sqT:0, thud:0, safe:0, to:null }); lineFit(); G.threat = 0;
+}
+// ---- places
+function lineX(i) { return (i % LN.cols - (LN.cols - 1) / 2) * LNQ.cell + LN.ox; }
+function lineY(i) { return LN.low - Math.floor(i / LN.cols) * LNQ.cell + LN.oy; }
+function linePlace(e) {                            // the free place nearest to the middle of the rank it belongs to; a big one takes two
+  const q = LINE_SQUAD[e.type], C = LN.cols, R = LN.rows, big = e.r > 28, r0 = !q || q[2] <= 0 ? 0 : q[2] === 1 ? (R - 1) / 2 : R - 1; let best = -1, bd = 1e9;
+  for (let i = 0; i < C * R; i++) {
+    const c = i % C; if (LN.slots[i] || (big && (c === C - 1 || LN.slots[i + 1]))) continue;
+    const d = Math.abs(Math.floor(i / C) - r0) * 3 + Math.abs(c + (big ? 0.5 : 0) - (C - 1) / 2) * 0.8; if (d < bd) { bd = d; best = i; }
+  }
+  if (e.ln) e.ln.s = best; if (best < 0) return false;
+  LN.slots[best] = e; if (big) LN.slots[best + 1] = e; return true;
+}
+function lineSpot(e) { const i = e.ln.s, b = e.r > 28 ? LNQ.cell / 2 : 0; return [lineX(i) + b, lineY(i) + Math.sin(G.time * 2.1 + i) * 2.5]; }
+function lineLeave(e) { for (let i = 0; i < LN.slots.length; i++) if (LN.slots[i] === e) LN.slots[i] = null; }
+// ---- entry paths in shares of the field: x -1…1 from side to side, y 0 = the top … 1 = just above the pilot's strip
+const LINE_PATHS = [
+  [[-1.2, 0.10], [-0.55, 0.52], [0.15, 0.86], [0.72, 0.62], [0.55, 0.28], [0.1, 0.22]],                          // down across, up on the far side
+  [[-0.22, -0.12], [-0.25, 0.42], [-0.6, 0.86], [-0.86, 0.5], [-0.45, 0.25]],                                    // down the middle, out and round
+  [[-1.2, 0.82], [-0.4, 0.74], [0.3, 0.55], [0.5, 0.25], [0.05, 0.12], [-0.25, 0.3]],                           // in from the side, low
+  [[-0.7, -0.12], [-0.72, 0.5], [-0.2, 0.84], [0.2, 0.55], [-0.1, 0.3]],                                         // down one side, a loop in the middle
+];
+function linePath(k, m) { const t = -LN.H / 2, h = LN.y0 - t; return LINE_PATHS[k].map(q => [Math.abs(q[0]) > 1 ? Math.sign(q[0]) * m * (LN.V / 2 + 50) : q[0] * m * LN.W / 2, t + q[1] * h]); }
+function lineOnPath(P, u) {                        // Catmull-Rom through the points
+  const n = P.length - 1, i = clamp(Math.floor(u), 0, n - 1), f = clamp(u - i, 0, 1), a = P[Math.max(0, i - 1)], b = P[i], c = P[i + 1], d = P[Math.min(n, i + 2)], o = [];
+  for (let k = 0; k < 2; k++) o.push(0.5 * (2 * b[k] + (c[k] - a[k]) * f + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * f * f + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * f * f * f));
+  return o;
+}
+// ---- the director: the same threat budget as everywhere, spent on whole squads
+function lineSpawn(dt) {
+  const w = G.wave, q = LNQ, LP = LPk(), cap = Math.min(aliveCap(w), LN.slots.length + 24), t = G.bossWave ? 0.5 : G.waveT / waveDuration(w);
+  if (G.bossWave && G.enemies.length >= cap * LP.addsFill * 0.6) return;
+  const full = threatRate(w) * sectorRamp(w) * LP.rateK * lineAt(q.rate), first = G.bossWave ? 0 : full * waveDuration(w) * q.burst;
+  if (LN.wv !== w) { LN.wv = w; G.threat = Math.min(G.threat || 0, 26) + first; }                   // a wave begins with its formation flying in …
+  const rate = full * (G.bossWave ? LP.addsRamp : waveIntensity(w, t) * (1 - q.burst));
+  G.threat = Math.min((G.threat || 0) + rate * dt, first + 26 + rate);                              // … the rest follows through the wave
+  if ((LN.sqT -= dt) > 0 || G.enemies.length >= cap) return;
+  if (!G.nextType) { G.nextType = enemyTypeFor(w); const s = LINE_SQUAD[G.nextType]; G.nextN = s[0] + ((Math.random() * (s[1] - s[0] + 1)) | 0); }
+  const cost = (THREAT[G.nextType] || 1) * G.nextN; if (G.threat < cost) return;
+  G.threat -= cost; lineSquad(w, G.nextType, G.nextN); G.nextType = null; G.nextN = 0; LN.sqT = lineAt(q.gap);
+}
+function lineSquad(w, type, n) {
+  if (G.bossWave && !LINE_SQUAD[type][3]) type = 'grunt';                       // a boss has the stage: only divers and fly-throughs come
+  const q = LINE_SQUAD[type], m = Math.random() < 0.5 ? -1 : 1, P = linePath((Math.random() * LINE_PATHS.length) | 0, m), pace = rand(0.95, 1.06), p = G.player;
+  const x0 = clamp(p.x + rand(-70, 70), -LN.W / 2 + 110, LN.W / 2 - 110), side = rand(-0.2, 0.75) * LN.H * 0.35, hk = lineHull(w), lk = LNQ.loot / lineAt(LNQ.rate), S = { x0, m, sx: m * (LN.V / 2 + 40), sy: -LN.H / 2 + Math.max(0, side) };
+  for (let i = 0; i < n; i++) {
+    const e = spawnEnemy(w, type, true), row = (i + 1) >> 1, off = row * (i % 2 ? -1 : 1);
+    e.hp = e.maxHp = e.maxHp * hk; e.xp *= lk; e.coinV *= lk; e.inb = 0; e.spd *= pace / e.spdR; e.spdR = pace; e.ln = { m:'in', s:-1, u:0, wait:i * (e.r * 2 + 14) / LNQ.enter, P, t:0, i, off, row, S };
+    if (q[2] < 0 || G.bossWave || !linePlace(e)) lineSend(e, q[3] || 'peel', i * (type === 'swarm' ? 0.15 : 0.32));
+    const at = e.ln.m === 'in' ? P[0] : [e.x, e.y]; e.x = at[0]; e.y = at[1];
+  }
+}
+// ---- dives. k = how. Whoever gets below the field is home (lineBreach); one that leaves at a side comes again from the top
+function lineSend(e, k, wait) {
+  const L = e.ln || (e.ln = { s:-1, i:0, off:0, row:0 }), p = G.player, S = L.S, top = -LN.H / 2 - e.r - 20;
+  L.m = 'dive'; L.k = k; L.t = 0; L.wait = wait || 0; L.hit = 0; L.ph = 0; L.hd = null; e.dashState = e.dash || e.ai === 'lure' ? 'approach' : e.dashState; e.ms = 0; e.tr = null;
+  if (L.s >= 0 || L.loose) return;                 // from its place in the formation, or from where it was born
+  if (k === 'school') {                            // an arrowhead from a corner or a side, straight at where the pilot is now
+    const sx = S.sx, sy = S.sy, g = Math.atan2(p.y - sy, p.x - sx), c = Math.cos(g), s = Math.sin(g), gap = VL.school.gap;
+    e.x = sx - c * L.row * gap - s * L.off * gap * 0.8; e.y = sy - s * L.row * gap + c * L.off * gap * 0.8; L.hd = g; L.wait = 0;
+  } else if (k === 'stream' || k === 'snake') { e.x = S.x0; e.y = top; L.cx = S.x0; L.pa = S.m * Math.PI / 2; if (k === 'snake') L.cx = clamp(S.x0 + L.off * 96, -LN.W / 2 + 90, LN.W / 2 - 90); }
+  else { e.x = clamp(S ? S.x0 + L.off * 62 : p.x + rand(-160, 160), -LN.W / 2 + 40, LN.W / 2 - 40); e.y = top - L.row * 26; }
+}
+function lineAgain(e, L) {                         // it left at a side: back to its place, or one more pass
+  if (L.s >= 0) { L.m = 'seek'; e.x = lineX(L.s); e.y = -LN.H / 2 - e.r - 30; e.tr = null; e.ms = 0; if (e.dashState) e.dashState = 'approach'; return; }
+  if (L.S) { L.S.sy = -LN.H / 2 - 30; L.S.x0 = clamp(G.player.x + rand(-70, 70), -LN.W / 2 + 110, LN.W / 2 - 110); if (L.i === 0) { L.S.m *= -1; L.S.sx *= -1; } }
+  L.loose = 0; lineSend(e, L.k, 1.1 + L.i * (L.k === 'stream' ? 0.15 : 0.3));
+}
+function lineDive(e, L, p, dt, mt) {
+  const a = Math.atan2(p.y - e.y, p.x - e.x), sm = e.spd / Math.max(1, E_DEF[e.type] ? E_DEF[e.type].spd : e.spd), q = LNQ.dive; let v = q.sp * sm;
+  switch (L.k) {
+    case 'drop': v = 92 * sm; e.hd = Math.PI / 2; e.y += v * mt; e.x += clamp(p.x - e.x, -26, 26) * mt; return;      // a wall that comes down
+    case 'stream': L.y = (L.y == null || L.t === 0 ? 0 : L.y) + 215 * sm * mt; e.y = -LN.H / 2 - 30 + L.y; { const ox = e.x; e.x = L.cx + Math.sin(L.y / 105 + L.pa) * Math.min(105, LN.W * 0.2); e.hd = Math.atan2(215 * sm * mt, e.x - ox); } return;
+    case 'snake': e.y += 128 * sm * mt; L.cx += clamp(p.x - L.cx, -22, 22) * mt; { const ox = e.x; e.x = L.cx + Math.sin(L.t * 2.5 + L.i) * 84; if (mt > 0) e.hd = Math.atan2(128 * sm * mt, e.x - ox); } veilWake(e, p, dt, mt); return;
+    case 'pulse': { const P = VL.pulse, u = (L.t + L.i * 0.21) % P.T; if (L.hd == null || u < mt) L.hd = clamp(a, 0.7, Math.PI - 0.7) + rand(-0.12, 0.12); e.hd = L.hd; swim(e, L.hd, 124 * sm * (u < P.on ? P.hi : P.lo) * mt); return; }
+    case 'school': e.hd = L.hd; swim(e, L.hd, 265 * sm * mt); return;
+    case 'dash': case 'lunge': {                   // it stops, lights up, and shoots through where the pilot was
+      const T = L.k === 'dash' ? 0.6 : 0.55;
+      if (L.t < T) { e.hd = a; if (L.k === 'dash') e.dashState = 'telegraph'; else { e.ms = 1; e.vis = 1; } L.hd = a; return; }
+      e.dashState = 'dash'; if (L.k === 'lunge') { e.ms = 2; e.vis = 1; } e.hd = L.hd; swim(e, L.hd, 590 * Math.min(1.15, sm) * mt); return; }
+    case 'bomb': {                                 // down to the pilot's height, a short fuse, a blast: it is gone without loot
+      if (L.fuse > 0) { L.fuse -= mt; if (L.fuse <= 0) { e.dead = true; lineLeave(e); } return; }
+      L.hd = L.hd == null ? Math.PI / 2 : angTo(L.hd, a, 1.7 * mt); swim(e, L.hd, 185 * sm * mt);
+      if (e.y > LN.y0 && (dist2(e.x, e.y, p.x, p.y) < 80 * 80 || e.y > p.y - 12)) { L.fuse = 0.7; G.hazards.push({ type:'fuse', x:e.x, y:e.y, t:0, life:0.7, fuse:0.7, radius:92, color:e.color, dmg:Math.min(e.dmg * 1.4, p.maxHp * 0.24), src:e }); }
+      return; }
+    case 'sweep': {                                // manta: to one side above the pilot, wings light up, then through in a curve
+      const M = VL.manta;
+      if (!L.ph) { const x = clamp(p.x + (L.sd = L.sd || (e.x < p.x ? -1 : 1)) * 190, -LN.W / 2 + 30, LN.W / 2 - 30), y = LN.y0 - 120, g = Math.atan2(y - e.y, x - e.x); L.hd = angTo(L.hd == null ? Math.PI / 2 : L.hd, g, 4 * mt); e.hd = L.hd; swim(e, L.hd, 240 * sm * mt); if (dist2(e.x, e.y, x, y) < 46 * 46 || L.t > 4) { L.ph = 1; L.pt = M.wind; e.ms = 2; } return; }
+      L.pt -= mt;
+      if (L.ph === 1) { e.hd = angTo(e.hd, a - L.sd * 0.5, 8 * mt); if (L.pt <= 0) { L.ph = 2; e.ms = 3; e.dashState = 'dash'; L.hd = a - L.sd * 0.5; } return; }
+      L.hd += L.sd * 1.15 * mt; e.hd = L.hd; swim(e, L.hd, M.sp * mt); return; }
+    case 'home': v = Math.min(300, e.spd * 1.5); L.hd = L.hd == null ? a : angTo(L.hd, clamp(a, 0.35, Math.PI - 0.35), 1.5 * mt); break;
+    default:                                       // peel: a loop out of the formation, as wide at any speed, then down at the pilot
+      if (L.hd == null) { const o = e.x < p.x ? -1 : 1; L.hd = -Math.PI / 2 + (Math.abs(e.x + o * 190) > LN.W / 2 + 40 ? -o : o) * 0.75; }   // away from the ship where there is room for the loop
+      if (!L.ph && Math.cos(L.hd - a) > 0.88) L.ph = 1;
+      if (e.y < LN.y0 - 30 || L.t < 0.9) L.hd = angTo(L.hd, a, q.turn * (L.ph ? 1 : Math.max(1, sm)) * mt);
+  }
+  e.hd = L.hd; swim(e, L.hd, v * mt);
+}
+// ---- one hostile's step (update(): in place of the other maps' movement)
+function lineMove(e, p, dt, a, mt) {
+  const L = e.ln || (lineSend(Object.assign(e, { ln:{ s:-1, i:0, off:0, row:0, loose:1 } }), 'home', 0), e.ln);     // split-offs, hatchlings, escorts
+  if (e.vt == null) e.vt = Math.random() * 10; e.vt += mt;
+  if (e.ai === 'lure') { if (e.hitFlash > 0) e.lit = 1.1; else if (e.lit > 0) e.lit -= dt; const show = L.m !== 'hold' || e.lit > 0 || e.frozen > 0; e.vis = clamp((e.vis || 0) + (show ? 4 : -1.6) * dt, 0, 1); }
+  if (e.blk > 0) e.blk -= dt;
+  if (L.wait > 0) { L.wait -= mt; if (L.m === 'in') { e.x = L.P[0][0]; e.y = L.P[0][1]; } else if (L.s < 0) return; }
+  else if (L.m === 'in') {
+    const c = lineOnPath(L.P, L.u), d = lineOnPath(L.P, L.u + 0.03), len = Math.hypot(d[0] - c[0], d[1] - c[1]) / 0.03 || 1;
+    L.u += LNQ.enter * mt / len; const n = lineOnPath(L.P, L.u); if (mt > 0) e.hd = Math.atan2(n[1] - e.y, n[0] - e.x); e.x = n[0]; e.y = n[1];
+    if (L.u >= L.P.length - 1) L.m = 'seek';
+  } else if (L.m === 'seek' || L.m === 'hold') {
+    const q = lineSpot(e), dx = q[0] - e.x, dy = q[1] - e.y, d = Math.hypot(dx, dy), v = Math.min(d, (L.m === 'seek' ? LNQ.seek : LNQ.back) * mt); if (d > 0.01) { e.x += dx / d * v; e.y += dy / d * v; }
+    if (L.m === 'seek') { e.hd = d > 30 ? Math.atan2(dy, dx) : Math.PI / 2; if (d < 9) { L.m = 'hold'; e.ms = 0; } } else if (e.ai !== 'shell') e.hd = Math.PI / 2;
+    if (L.m === 'hold') lineTrait(e, L, p, dt, mt);
+  } else if (L.m === 'off') { e.y -= 430 * mt; e.hd = -Math.PI / 2; if (e.y < -LN.H / 2 - 60) { e.dead = true; lineLeave(e); } }      // it makes way for a boss
+  else {
+    const t0 = L.t; lineDive(e, L, p, dt, mt); L.t += mt; if (t0 === 0 && L.t === 0) return;
+    if (e.y > LN.H / 2 + e.r + 24) { e.dead = true; lineLeave(e); lineBreach(e); return; }
+    if ((Math.abs(e.x) > LN.V / 2 + 70 && e.x * Math.cos(e.hd) > 0) || (e.y < -LN.H / 2 - 260 && L.k !== 'school')) lineAgain(e, L);      // outward only: the rear of a school starts beyond the side
+  }
+  e.x += e.knock.x * KD.knockS * 0.6; e.y += e.knock.y * KD.knockS * 0.6;
+}
+function lineTrait(e, L, p, dt, mt) {              // what it does from its place
+  if (e.type === 'spitter') { if ((e.aCD = (e.aCD == null ? rand(1, 3) : e.aCD) - mt) <= 0) { const q = VL.spit; e.aCD = q.cd * rand(0.95, 1.3); const x = p.x + LN.mx * p.moveSpeed * q.lead + rand(-18, 18), y = clamp(p.y + rand(-20, 20), LN.y0 - 10, LN.y1 + 10);
+    G.hazards.push({ type:'acid', vl:1, x, y, sx:e.x, sy:e.y, t:0, life:q.fuse, fuse:q.fuse, radius:q.r, color:e.color, dmg:e.dmg * q.k, src:e }); } }
+  else if (e.ai === 'shell') e.hd = Math.PI / 2 + Math.sin(e.vt * 0.9) * 1.5;                                     // its shell turns: wait for the open side
+  else if (e.ai === 'brood') { if ((e.aCD = (e.aCD == null ? 2 : e.aCD) - mt) <= 0) { e.aCD = VL.brood.cd; veilBrood(e, VL.brood.n, VL.brood.max); } }
+  else if (e.ai === 'grasp') {                     // its tendril reaches down and drags the ship under it
+    const q = VL.grasp, d = Math.hypot(p.x - e.x, p.y - e.y); e.gT = (e.gT == null ? 1.5 : e.gT) - mt;
+    if (!e.gs) { if (e.gT <= 0 && mt > 0) { let n = 0; for (const o of G.enemies) if (o.gs && !o.dead) n++; if (n < 1) { e.gs = 1; e.gT = q.wind * 1.4; } } }
+    else if (mt <= 0 || Math.abs(p.x - e.x) > 330) { e.gs = 0; e.gT = rand(q.cd[0], q.cd[1]); }
+    else if (e.gs === 1) { if (e.gT <= 0) { e.gs = 2; e.gT = q.T; } }
+    else { p.x += clamp(e.x - p.x, -1, 1) * 78 * dt; p.y -= 34 * dt; if (e.gT <= 0 || d < e.r) { e.gs = 0; e.gT = rand(q.cd[0], q.cd[1]); } }
+  }
+}
+function lineBreach(e) {                           // it got through to the home world: that costs hull, whatever shield or grace after a hit the ship has
+  if (G.time < LN.safe) return;                    // … but not right after the ship was saved
+  const p = G.player, q = LNQ.breach, s = LINE_SQUAD[e.type], inv = p.invuln, sh = p.shield, k = e.elite ? 2 : 1, n = Math.min(q.hull * e.dmg / (E_DEF[e.type] || E_DEF.grunt).dmg * (s && s[2] < 0 ? q.fly : 1), p.maxHp * q.cap) * k, y = LN.H / 2;
+  LN.br = 1; LN.got++; spawnText(clamp(e.x, -LN.V / 2 + 24, LN.V / 2 - 24), Math.max(LN.y1 + 22, y - 100), '−' + Math.max(1, Math.round(n)), '#ff8a7a'); FX.shockwave(e.x, y - 24, 38, '#ff5a4a');
+  if (inv > 0) p.invuln = 0; if (sh > 0) p.shield = 0;
+  rlHit('breach', e); p.dotFx = 0; hurtPlayer(n, null, true);
+  if (p.dotFx > 0 && G.state === 'play') { p.dotFx = 0; if (!(LN.thud > 0)) { LN.thud = 0.16; G.shake = Math.max(G.shake, 4); SFX.hurt(); } }       // heard and felt: the eyes are on the upper field
+  if (inv > 0) p.invuln = Math.max(p.invuln || 0, inv); if (sh > 0) p.shield = Math.max(p.shield || 0, sh);
+  if (!LN.told && G.state === 'play' && mapRec('line').w < 10) { LN.told = 1; toast(ico('skull', 15) + ' <b>IT GOT THROUGH</b> — each one that reaches home costs hull', 2800, true); }
+}
+function lineTouch(e, p, a) {                      // a hostile that runs into the ship: one hit a pass
+  const L = e.ln; if (!L || L.hit || L.m === 'in') return; L.hit = 1;
+  rlHit('contact', e); hurtPlayer(Math.min(e.dmg * LNQ.touch * (e.dashState === 'dash' ? 1.5 : 1), p.maxHp * LNQ.cap), a + Math.PI);
+}
+// ---- the field's step (update(), before the hostiles): the march, dives and falling bolts, the pilot's strip, loot
+function lineTick(p, mv, dt) {
+  lineFit(); const q = LNQ, slow = G.slowT > 0 ? 0.4 : 1, S = LN.slots; LN.scroll += 70 * dt; LN.mx = mv.x; LN.br = Math.max(0, LN.br - 2.2 * dt); LN.thud -= dt;
+  p.face = -Math.PI / 2; p._lastFace = p.face; p.bank = (p.bank || 0) + (clamp(mv.x, -1, 1) * 0.9 - (p.bank || 0)) * Math.min(1, dt * 9);
+  let n = 0; for (let i = 0; i < S.length; i++) { if (S[i] && S[i].dead) S[i] = null; if (S[i]) n++; }
+  LN.ox += LN.dir * lineAt(q.march) * (1.7 - 0.9 * Math.min(1, n / (S.length * 0.6))) * dt * slow;                  // the fewer, the faster
+  if (Math.abs(LN.ox) > q.sway && LN.ox * LN.dir > 0) { LN.dir *= -1; if (LN.oy + q.step * LN.dn > LN.dep || LN.oy + q.step * LN.dn < 0) LN.dn *= -1; LN.to = LN.oy + q.step * LN.dn; }
+  if (LN.to != null) { LN.oy += clamp(LN.to - LN.oy, -40 * dt, 40 * dt); if (Math.abs(LN.to - LN.oy) < 0.5) LN.to = null; }
+  if (G.bossWave && G.bossesAlive > 0) return;                                                                      // a boss has the stage
+  const crowd = clamp(n / q.crowd[0], q.crowd[1], q.crowd[2]) * slow;
+  if ((LN.diveT -= dt * crowd) <= 0) {
+    LN.diveT = lineAt(q.dive.every) * rand(0.75, 1.25);
+    const can = G.enemies.filter(e => e.ln && e.ln.m === 'hold' && !e.dead && !(e.frozen > 0) && LINE_SQUAD[e.type] && LINE_SQUAD[e.type][3]); if (can.length) {
+      const e = can[(Math.random() * can.length) | 0], k = LINE_SQUAD[e.type][3], more = 1 + ((Math.random() * (1 + G.wave / 14)) | 0);
+      const mates = can.filter(o => o.type === e.type).sort((x, y) => dist2(x.x, x.y, e.x, e.y) - dist2(y.x, y.y, e.x, e.y)).slice(0, Math.min(3, more)); mates.forEach((o, i) => lineSend(o, k, i * 0.28));
+    }
+  }
+  if ((LN.boltT -= dt * crowd) <= 0) {
+    LN.boltT = lineAt(q.bolt.every) * rand(0.6, 1.4);
+    const c0 = (Math.random() * LN.cols) | 0; for (let j = 0; j < LN.cols; j++) { const c = (c0 + j) % LN.cols; let e = null; for (let r = 0; r < LN.rows && !e; r++) { const o = S[r * LN.cols + c]; if (o && o.ln.m === 'hold' && !(o.frozen > 0) && o.type !== 'healer') e = o; }
+      if (e) { const v = lineAt(q.bolt.sp), g = G.wave >= q.bolt.from && Math.random() < q.bolt.aimed ? clamp(Math.atan2(p.y - e.y, p.x - e.x), LDOWN - 0.55, LDOWN + 0.55) : LDOWN;
+        G.ebullets.push({ x:e.x, y:e.y + e.r * 0.7, vx:Math.cos(g) * v, vy:Math.sin(g) * v, r:6, dmg:e.dmg * q.bolt.k, life:7, src:e }); break; } }
+  }
+}
+function linePilot(p) { p.x = clamp(p.x, -LN.W / 2 + p.r + 6, LN.W / 2 - p.r - 6); p.y = clamp(p.y, LN.y0, LN.y1); }
+function lineLoot(dt) {                            // loot falls to the pilot's strip and drifts to the ship: nothing is lost
+  const p = G.player, y = LN.y1 - 8, f = (g) => { if (g.y < y) g.y = Math.min(y, g.y + LNQ.fall * dt); else g.x += clamp(p.x - g.x, -1, 1) * LNQ.drift * dt; g.x = clamp(g.x, -LN.W / 2 + 12, LN.W / 2 - 12); };
+  for (const g of G.gems) f(g); for (const c of G.coins) f(c); if (G.caches) for (const c of G.caches) f(c);
+}
+function lineBossClear() { for (const e of G.enemies) if (!e.dead && !e.boss && !e.elite && e.ln) { e.ln.m = 'off'; e.ln.wait = 0; } }
+
+// ------------------------------------------------------------------ LAST LINE: bosses
+// Every boss of both maps, on a stage at the top of the field. The attacks are the ones the pilot knows, laid out for a ship that moves in
+// a strip: { begin, tele, act → true when over, hold / speed (its own pace while it warns / strikes), moves: the attack moves the boss }.
+const lineRow = (T, key, o) => Object.assign({}, T.filter(d => d.key === key || d.sprite === key)[0], { line:1 }, o);
+const LINE_BOSSES = [                              // three a run (waves 10, 20, 30), four different trios
+  lineRow(SECTOR_BOSSES, 'radial', { hint:'walls of shots - fly to the gap', cd:3.6 }), lineRow(VEIL_BOSSES, 'rings', { hint:'rings roll down - fly to the gap', cd:4.2 }), lineRow(SECTOR_BOSSES, 'charge', { hint:'it comes down the red lane - sidestep' }),
+  lineRow(VEIL_BOSSES, 'star'), lineRow(SECTOR_BOSSES, 'beam', { hint:'a beam sweeps the red wedge - get out of it', cd:4 }), lineRow(VEIL_BOSSES, 'spiral', { cd:4.4 }),
+  lineRow(SECTOR_BOSSES, 'mines', { hint:'mines in a row - up, down or between them', cd:4.2, tele:0.5 }), lineRow(VEIL_BOSSES, 'dark'), lineRow(SECTOR_BOSSES, 'pull', { hint:'it drags you under it, then strikes straight down', cd:4 }),
+  lineRow(VEIL_BOSSES, 'sweep', { hint:'three sweeps down and up again' }), lineRow(SECTOR_BOSSES, 'summon', { hint:'calls divers - thin them out', cd:5 }), lineRow(VEIL_BOSSES, 'coil', { key:'volley', hint:'it winds down to you and fires from its body', cd:3.2, tele:0.9 }),
+];
+const LINE_ULTRAS = [
+  lineRow(ULTRA_BOSSES, 'u_overlord', { seq:['summon', 'radial'], cd:2.4 }), lineRow(ULTRA_BOSSES, 'u_warden', { seq:['radial', 'beam'], cd:2.8 }), lineRow(ULTRA_BOSSES, 'u_colossus', { seq:['charge', 'mines'], cd:2.1 }),
+  lineRow(ULTRA_BOSSES, 'u_leech', { seq:['drain', 'spiral'], cd:3.6 }), lineRow(VEIL_ULTRAS, 'v_leviathan', { seq:['volley', 'volley', 'summon'], cd:1.9 }), lineRow(VEIL_ULTRAS, 'v_kraken', { seq:['slam', 'pull'] }), lineRow(VEIL_ULTRAS, 'v_queen', { seq:['rings', 'star', 'brood'], cd:3.6 }),
+];
+const LDOWN = Math.PI / 2, LGAP = 0.17;            // straight down; half a gap (rad)
+const lineGap = (g, d) => clamp(g + (Math.random() < 0.5 ? -1 : 1) * rand(d, d * 1.9), LDOWN - 0.3, LDOWN + 0.3);   // the next gap is never far from the last
+function lineShot(e, g, sp, r, dmg, q) { const c = Math.cos(g), s = Math.sin(g); G.ebullets.push({ x:e.x + c * q, y:e.y + s * q, vx:c * sp, vy:s * sp, r, dmg, life:LN.H * 1.3 / sp, src:e }); }
+const lineLean = (e, s, p) => LDOWN - clamp((p.x - s.x) / (e.ultra ? 640 : 1400), e.ultra ? -0.42 : -0.12, e.ultra ? 0.42 : 0.12);      // a serpent's body fires down, leaning to the ship
+function lineStage(e) { return Math.max(-LN.H / 2 + e.r + 74, LN.low - 125); }
+const LINE_ATK = {
+  radial: { hold:0.2, speed:0.3, begin(e, b) { b.n = Math.min(4, 2 + b.tier + (e.ultra ? 1 : 0)); b.i = 0; b.gw = e.ultra ? 0.135 : LGAP; b.ang = lineGap(LDOWN, 0.1); },
+    act(e, b, p, dt, w) {
+      if (b.i < b.n && b.t >= b.i * 0.8) { const dmg = bossAtkDmg(w, 0.25, 0.17); for (let i = 0; i < 28; i++) { const g = 0.55 + (Math.PI - 1.1) * i / 27; if (Math.abs(g - b.ang) > b.gw) lineShot(e, g, 195, 7, dmg, e.r * 0.6); }
+        G.shake = Math.max(G.shake, 4); bossPatternBeep(200 + 25 * b.i, 0.16, 'sawtooth', 0.04); b.i++; b.ang = lineGap(b.ang, 0.13); }
+      return b.i >= b.n && b.t > b.n * 0.8;
+    } },
+  rings: { hold:0.2, speed:0.3, begin(e, b) { b.n = Math.min(4, 3 + b.tier); b.i = 0; b.gw = LGAP; b.ang = lineGap(LDOWN, 0.1); },
+    act(e, b) {
+      if (b.i < b.n && b.t >= b.i * 0.85) { G.hazards.push({ type:'tide', vl:1, x:e.x, y:e.y, t:0, life:LN.H / 190, r0:e.r * 0.7, sp:190, gap:b.ang, gw:LGAP, color:b.def.color, src:e, k:0.42, hit:false }); ring(e.x, e.y, e.r + 24, b.def.color); bossPatternBeep(180 + 40 * b.i, 0.25, 'sine', 0.06); b.i++; b.ang = lineGap(b.ang, 0.12); }
+      return b.i >= b.n && b.t > b.n * 0.85;
+    } },
+  charge: { hold:0, moves:1, begin(e, b, p, a) { b.ang = a; b.hitDone = false; }, tele(e, b, p, dt) { if (b.t < 0.4) b.ang = angTo(b.ang, Math.atan2(p.y - e.y, p.x - e.x), 1.2 * dt); },
+    act(e, b, p, dt) {
+      swim(e, b.ang, 880 * dt); const rr = e.r + p.r; if (!b.hitDone && dist2(e.x, e.y, p.x, p.y) < rr * rr) { b.hitDone = true; veilHurt(e, b, 0.62, 0.24, 'charge', b.ang + Math.PI); }
+      if (e.y < LN.H / 2 + e.r + 20) return false; e.y = -LN.H / 2 - e.r - 40; e.x = clamp(e.x, -LN.W / 3, LN.W / 3); if (e.ln) e.ln.here = 0; return true;
+    } },
+  beam: { hold:0, speed:0, begin(e, b, p, a) { b.dir = Math.random() < 0.5 ? -1 : 1; b.sw = 0.36; b.T = 1.5; b.ang = a - b.dir * b.sw * 0.5; b.hitDone = false; },
+    act(e, b, p) {
+      const g = b.ang + b.dir * b.sw * b.t / b.T, c = Math.cos(g), s = Math.sin(g), dx = p.x - e.x, dy = p.y - e.y;
+      if (!b.hitDone && dx * c + dy * s > 0 && Math.abs(-dx * s + dy * c) < 14 + p.r) { b.hitDone = true; veilHurt(e, b, 0.42, 0.2, 'beam', g + Math.PI); }
+      return b.t >= b.T;
+    } },
+  mines: { hold:0.4, speed:0.6, begin(e, b) { b.n = Math.min(3, 2 + b.tier); b.i = 0; },
+    act(e, b, p, dt, w) {
+      if (b.i < b.n && b.t >= b.i * 1.15) { b.i++; const dmg = bossAtkDmg(w, 0.55, 0.2); for (let i = -2; i <= 2; i++) G.hazards.push({ type:'bmine', x:p.x + i * 150, y:clamp(p.y, LN.y0 + 10, LN.y1 - 10), t:0, life:BP_MINE_FUSE, fuse:BP_MINE_FUSE, radius:BP_MINE_R, color:b.def.color, dmg, src:e, snd:!i }); bossPatternBeep(380, 0.1, 'square', 0.03); }
+      return b.i >= b.n;
+    } },
+  pull: { hold:0, speed:0, begin(e, b) { b.T = 2; b.hw = 58; },
+    act(e, b, p, dt) {
+      if (b.t < b.T) { p.x += clamp(e.x - p.x, -1, 1) * 130 * dt; return false; }
+      FX.explosion(e.x, LN.y1, b.def.color, 1.8); G.beams.push({ x1:e.x, y1:e.y + e.r * 0.6, x2:e.x, y2:LN.H / 2 + 20, life:0.3, color:b.def.color, w:22 }); G.shake = Math.max(G.shake, 10); bossPatternBeep(60, 0.4, 'sawtooth', 0.07);
+      if (Math.abs(p.x - e.x) < b.hw + p.r * 0.5) veilHurt(e, b, 0.65, 0.24, 'blast', -LDOWN); return true;
+    } },
+  sweep: { hold:0.05, speed:0, moves:1, again:0.9, begin(e, b, p) { b.i = 0; lineCurve(e, b, p); },
+    act(e, b, p) {
+      const k = Math.min(1, b.t / b.T), q = bez(b, k), q2 = bez(b, Math.min(1, k + 0.02)); e.x = q[0]; e.y = q[1]; if (k < 0.98) e.hd = Math.atan2(q2[1] - q[1], q2[0] - q[0]);
+      const rr = e.r * 0.8 + p.r; if (!b.hitDone && dist2(e.x, e.y, p.x, p.y) < rr * rr) { b.hitDone = true; veilHurt(e, b, 0.55, 0.2, 'charge', e.hd + Math.PI); }
+      if (k < 1) return false; if (++b.i >= 3) return true; lineCurve(e, b, p); return 'again';
+    } },
+  summon: { hold:0.3, speed:0.5, begin(e, b, p, a, w) { const n = Math.min(7, 4 + b.tier + (e.ultra ? 2 : 0)); b.spots = []; for (let i = 0; i < n; i++) b.spots.push({ dx:(i - (n - 1) / 2) * 50, dy:e.r + 34 }); },
+    act(e, b, p, dt, w) {
+      const T = [['grunt', 'peel'], ['dasher', 'dash'], ['drifter', 'pulse'], ['needle', 'peel'], ['manta', 'sweep']][(Math.random() * 5) | 0];
+      b.spots.forEach((s, i) => { if (G.enemies.length >= aliveCap(w)) return; const c = spawnEnemy(w, T[0]); c.inb = 0; c.x = clamp(e.x + s.dx, -LN.W / 2 + 20, LN.W / 2 - 20); c.y = e.y + s.dy; c.ln = { s:-1, i, off:0, row:0, loose:1 }; lineSend(c, T[1], i * 0.22); ring(c.x, c.y, 34, b.def.color); });
+      bossPatternBeep(520, 0.12, 'triangle', 0.035); return true;
+    } },
+  drain: { hold:0.3, speed:0.4, begin() {},
+    act(e, b, p, dt, w) {                          // heals at most half of what it lost since the last time, and less each time
+      e.drainN = (e.drainN || 0) + 1; const lost = Math.max(0, (e.drainHp != null ? e.drainHp : e.hp) - e.hp); e.hp = Math.min(e.maxHp, e.hp + Math.min(e.maxHp * 0.03 * Math.max(0.25, 1 - e.drainN / 20), lost * 0.3)); e.drainHp = e.hp; ring(e.x, e.y, e.r + 20, '#34e07a'); FX.heal(e.x, e.y);
+      const a = Math.atan2(p.y - e.y, p.x - e.x), dmg = bossAtkDmg(w, 0.24, 0.13); for (let i = -1; i <= 1; i++) lineShot(e, a + i * 0.2, 230, 8, dmg, e.r * 0.5); bossPatternBeep(260, 0.16, 'sawtooth', 0.04); return true;
+    } },
+  star: { hold:0, speed:0, begin(e, b) { b.n = Math.min(4, 2 + b.tier); b.cap = 0.13; b.i = -1; b.snd = 0; b.L = LN.H * 1.1; b.ang = LDOWN + rand(-0.05, 0.05); }, act: veilLaneActOf },
+  slam: { hold:0, speed:0, begin(e, b, p, a) { b.ang = a; b.n = 3; b.cap = 0; b.i = -1; b.snd = 0; b.L = LN.H * 1.1; }, act: veilLaneActOf },
+  spiral: { hold:0.2, speed:0.15, begin(e, b) { b.dir = Math.random() < 0.5 ? -1 : 1; b.ang = rand(0, 0.24); b.i = 0; b.n = e.ultra ? 7 : 9; },
+    act(e, b, p, dt, w) {
+      while (b.i < b.n && b.t >= b.i * 0.42) { const dmg = bossAtkDmg(w, 0.26, 0.13); b.i++; b.ang += b.dir * 0.055; for (let j = 0; j < 11; j++) { const g = 0.36 + (b.ang + j * 0.24 + 24) % 2.64; if (g > 0.5 && g < Math.PI - 0.5) lineShot(e, g, 165, 7, dmg, e.r * 0.7); } if (b.i % 2) bossPatternBeep(330 + 30 * b.i, 0.09, 'triangle', 0.03); }
+      if (b.i < b.n) return false; if (!e.ultra) veilBrood(e, 4, 8); return true;
+    } },
+  brood: VEIL_ATK.brood,
+  dark: { hold:0.1, speed:0, moves:1, begin(e, b, p) { VEIL_ATK.dark.begin(e, b, p); for (const s of b.spots) { s.x = clamp(p.x + (s.x - p.x) * 1.15, -LN.W / 2 + 40, LN.W / 2 - 40); s.y = clamp(p.y + (s.y - p.y) * 0.35, LN.y0, LN.y1); } }, act: VEIL_ATK.dark.act },
+  volley: { speed:1, hold:1, begin(e, b) { const n = e.ultra ? 7 : 5, S = e.segs || []; b.spots = []; for (let i = 0; i < n; i++) { const s = S[Math.floor((i + 0.5) / n * S.length)]; if (s) b.spots.push(s); } },
+    act(e, b, p, dt, w) { const dmg = bossAtkDmg(w, 0.3, 0.17); for (const s of b.spots) lineShot({ x:s.x, y:s.y, w:e.w, type:e.type, ultra:e.ultra, boss:true, sk:e.sk }, lineLean(e, s, p), 215, 7, dmg, s.r * 0.6); bossPatternBeep(240, 0.18, 'sawtooth', 0.04); return true; } },
+};
+const lineMoves = (e) => !!(e.bp && e.bp.phase === 'act' && LINE_ATK[e.bp.key] && LINE_ATK[e.bp.key].moves);      // an attack that moves the boss hits by its own strike, not by its body as well
+function lineCurve(e, b, p) {                      // down through the pilot's place and up again to the other side
+  const x4 = (e.x > 0 ? -1 : 1) * rand(60, LN.W / 2 - 70), y4 = lineStage(e), x0 = e.x, y0 = e.y; b.P = [x0, y0, 2 * p.x - (x0 + x4) / 2, 2 * p.y - (y0 + y4) / 2, x4, y4]; b.T = clamp((p.y - y0) * 2 / 760, 0.9, 1.9); b.hitDone = false;
+}
+function lineBossUp(e, d) { e.maxHp = Math.round(e.maxHp * (d.seg ? LNQ.serpK : LNQ.bossK)); e.hp = e.maxHp; }
+function lineBossMove(e, p, dt, mt) {              // the stage: from side to side at the top; a twin finale shares it
+  const b = e.bp; let L = e.ln;
+  if (!L) { let n = 0; for (const o of G.enemies) if (o.boss && !o.host && o !== e && !o.dead) n++; L = e.ln = { m:'stage', s:-1, t:rand(0, 6), here:0, k:n }; e.x = n ? 90 : 0; e.y = -LN.H / 2 - e.r - 50; e.inb = 0; if (e.segs) { L.sd = Math.random() < 0.5 ? -1 : 1; e.x = -L.sd * (LN.W / 2 + 70); e.y = lineStage(e) - 30; e.hd = L.sd > 0 ? 0 : Math.PI; for (const s of e.segs) { s.x = e.x; s.y = e.y; } } }
+  if (e.segs) { lineCrawl(e, L, mt); return; }
+  L.t += mt; if (lineMoves(e)) return;
+  const twin = G.bossesAlive > 1, hx = Math.sin(L.t * 0.55) * (LN.W / 2 - e.r - 44) * (twin ? 0.42 : 0.8) + (twin ? (L.k ? 1 : -1) * LN.W * 0.24 : 0), hy = lineStage(e) + Math.sin(L.t * 1.3) * 9;
+  const dx = hx - e.x, dy = hy - e.y, d = Math.hypot(dx, dy), v = Math.min(d, LNQ.boss * (e.spdMul == null ? 1 : e.spdMul) * mt); if (d > 0.01) { e.x += dx / d * v; e.y += dy / d * v; }
+  if (Math.abs(dy) < 40) L.here = 1; if (e.face && !(b && b.phase === 'act' && b.key === 'dark')) e.hd = angTo(e.hd == null ? LDOWN : e.hd, Math.atan2(p.y - e.y, p.x - e.x), 3 * mt);
+}
+function lineCrawl(e, L, mt) {                     // a serpent winds down the field row by row, looks into the pilot's strip and swims up again
+  const X = LN.W / 2 - e.r - 14, y0 = lineStage(e) - 30, y1 = LN.y0 + (LN.y1 - LN.y0) * 0.22, R = Math.max(3, Math.round((y1 - y0) / 92)), up = L.r > R; if (L.r == null) L.r = 0;
+  const tx = L.sd * X, ty = up ? y0 : y0 + (y1 - y0) * L.r / R; L.here = 1;
+  if (dist2(e.x, e.y, tx, ty) < 44 * 44) { if (up) { L.r = 0; L.sd *= -1; } else if (++L.r <= R) L.sd *= -1; }
+  e.hd = angTo(e.hd == null ? 0 : e.hd, Math.atan2(ty - e.y, tx - e.x), 4.4 * mt); swim(e, e.hd, (e.ultra ? 225 : 195) * (up ? 1.4 : 1) * mt);
+}
+// ------------------------------------------------------------------ LAST LINE: drawing
+function drawLineTelegraph(e, b, ex, ey, ox, oy) {
+  const col = b.def.color, tele = b.phase === 'tele', k = tele ? clamp(b.t / b.teleT, 0, 1) : 1;
+  if (b.phase === 'idle' || b.key === 'star' || b.key === 'slam' || b.key === 'sweep' || b.key === 'dark' || b.key === 'brood') { drawVeilTelegraph(e, b, ex, ey, ox, oy); return; }
+  FX.glow(ctx, ex, ey, e.r * 2.1, col, 0.16 + (tele ? 0.22 * (0.5 + 0.5 * Math.sin(G.time * 18)) : 0));
+  ctx.save(); ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineCap = 'round';
+  const lane = (x, w2, y0, y1, f) => { ctx.globalAlpha = 0.12; ctx.fillRect(x - w2, y0, w2 * 2, y1 - y0); ctx.globalAlpha = 0.26; ctx.fillRect(x - w2, y0, w2 * 2, (y1 - y0) * f); ctx.globalAlpha = 0.85; ctx.lineWidth = 2; ctx.setLineDash([12, 8]); ctx.lineDashOffset = -G.time * 80; ctx.strokeRect(x - w2, y0, w2 * 2, y1 - y0); ctx.setLineDash([]); };
+  switch (b.key) {
+    case 'radial': case 'rings': if (tele || b.i < b.n) {                   // where the next gap is: arrows run down through it
+      const c = Math.cos(b.ang), s = Math.sin(b.ang), f = tele ? k : 1, L = LN.H; ctx.globalAlpha = 0.10 + 0.10 * f; ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.moveTo(ex, ey); ctx.arc(ex, ey, L, b.ang - b.gw, b.ang + b.gw); ctx.closePath(); ctx.fill();
+      ctx.globalAlpha = 0.35 + 0.45 * f; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(ex, ey, e.r * 1.35, b.ang + b.gw * 2.4, b.ang - b.gw * 2.4 + TAU); ctx.stroke(); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3;
+      for (let j = 0; j < 4; j++) { const q = e.r * 1.5 + ((G.time * 170 + j * 60) % 240), al = Math.sin(Math.PI * clamp((q - e.r * 1.5) / 240, 0, 1)); ctx.globalAlpha = 0.85 * al * f; ctx.beginPath(); ctx.moveTo(ex + c * q - s * 11 - c * 9, ey + s * q + c * 11 - s * 9); ctx.lineTo(ex + c * q, ey + s * q); ctx.lineTo(ex + c * q + s * 11 - c * 9, ey + s * q - c * 11 - s * 9); ctx.stroke(); }
+    } break;
+    case 'charge': if (tele) { const L = (LN.H / 2 + 40 - e.y) / Math.max(0.3, Math.sin(b.ang)), hw = e.r * 0.85; ctx.translate(ex, ey); ctx.rotate(b.ang - LDOWN); lane(0, hw, 0, L, k); ctx.lineWidth = 3; ctx.globalAlpha = 0.5 + 0.5 * k; for (let i = 1; i <= 4; i++) { const y = L * 0.2 * i; ctx.beginPath(); ctx.moveTo(-hw * 0.5, y - 14); ctx.lineTo(0, y); ctx.lineTo(hw * 0.5, y - 14); ctx.stroke(); } } else FX.glow(ctx, ex, ey, e.r * 2, col, 0.5); break;
+    case 'beam': { const a0 = b.ang, a1 = b.ang + b.dir * b.sw, L = LN.H * 1.2, lo = Math.min(a0, a1), hi = Math.max(a0, a1); ctx.globalAlpha = tele ? 0.10 + 0.14 * k : 0.10; ctx.beginPath(); ctx.moveTo(ex, ey); ctx.arc(ex, ey, L, lo, hi); ctx.closePath(); ctx.fill();
+      ctx.globalAlpha = 0.5 + 0.4 * k; ctx.lineWidth = 2; ctx.setLineDash([10, 8]); for (const g of [lo, hi]) { ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(ex + Math.cos(g) * L, ey + Math.sin(g) * L); ctx.stroke(); } ctx.setLineDash([]);
+      if (!tele) { const g = a0 + b.dir * b.sw * clamp(b.t / b.T, 0, 1), c = Math.cos(g), s = Math.sin(g); ctx.globalAlpha = 1; FX.drawBeam(ctx, ex + c * e.r * 0.7, ey + s * e.r * 0.7, ex + c * L, ey + s * L, col, 0.95, 8); } break; }
+    case 'pull': { const y1 = LN.H / 2 + oy, f = tele ? k * 0.3 : 0.3 + 0.7 * clamp(b.t / b.T, 0, 1), P = G.player, px = P.x + ox, py = P.y + oy, d = P.x < e.x ? 1 : -1; lane(ex, b.hw, ey + e.r * 0.5, y1, f); ctx.lineWidth = 3;
+      for (let j = 1; j <= 3; j++) { const x = px + d * (22 + j * 20 + ((G.time * 60) % 20)); ctx.globalAlpha = 0.4 + 0.5 * k; ctx.beginPath(); ctx.moveTo(x - d * 9, py - 9); ctx.lineTo(x, py); ctx.lineTo(x - d * 9, py + 9); ctx.stroke(); } break; }
+    case 'summon': if (tele) for (const s of b.spots) { const x = clamp(e.x + s.dx, -LN.W / 2 + 20, LN.W / 2 - 20) + ox, y = ey + s.dy; ctx.globalAlpha = 0.25 + 0.5 * k; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x, y, 26 * (1.4 - 0.6 * k), 0, TAU); ctx.stroke(); FX.glow(ctx, x, y, 20 + 12 * k, col, 0.5 * k); } break;
+    case 'volley': if (tele) for (const s of b.spots) { FX.glow(ctx, s.x + ox, s.y + oy, s.r * (1.3 + k), '#ffffff', 0.7 * k); ctx.globalAlpha = 0.25 * k; ctx.lineWidth = 1.5; const g = lineLean(e, s, G.player), d = (LN.H / 2 - s.y) / Math.sin(g); ctx.beginPath(); ctx.moveTo(s.x + ox, s.y + oy); ctx.lineTo(s.x + Math.cos(g) * d + ox, LN.H / 2 + oy); ctx.stroke(); } break;
+    default: if (tele) FX.glow(ctx, ex, ey, e.r * (1.5 + k), col, 0.5 * k);              // mines, drain, spiral
+  }
+  ctx.restore();
+}
+let linePlanetC = null;                            // the home world's edge at the bottom of the screen, painted once per size and sector
+function drawLineField(ox, oy) {                   // world layer, under everything
+  if (LN.V > LN.W + 30) for (const s of [-1, 1]) {   // a wide screen: the field's two edges
+    const x = s * LN.W / 2 + ox, w = (LN.V - LN.W) / 2 + 40, y = -LN.H / 2 + oy, g = ctx.createLinearGradient(x, 0, x + s * w, 0); g.addColorStop(0, 'rgba(3,6,14,.30)'); g.addColorStop(1, 'rgba(3,6,14,.72)');
+    ctx.fillStyle = g; ctx.fillRect(Math.min(x, x + s * w), y - 40, w, LN.H + 80); ctx.globalAlpha = 0.35; ctx.fillStyle = MP().accent; ctx.fillRect(x - 1, y - 40, 2, LN.H + 80); ctx.globalAlpha = 1; }
+  const p = G.player, sec = (G.sector || 0) % 6, w = Math.ceil(W), h = Math.ceil(Math.min(H * 0.17, 150)), id = w + 'x' + h + ':' + sec;
+  if (!linePlanetC || linePlanetC.id !== id) {
+    const d = Math.min(2, window.devicePixelRatio || 1), c = document.createElement('canvas'), x = c.getContext('2d'), R = w * 1.35, cy = h * 0.42 + R; c.width = Math.ceil(w * d); c.height = Math.ceil(h * d); x.scale(d, d); c.id = id; linePlanetC = c;
+    const A = ['#5fb6ff', '#7ae0c0', '#ffb36b', '#c79bff', '#ff8f7a', '#8fd0ff'][sec], hx = (al) => A + ('0' + Math.round(al * 255).toString(16)).slice(-2), g = x.createRadialGradient(w / 2, cy, R - 4, w / 2, cy, R + h * 0.42);
+    g.addColorStop(0, hx(0.62)); g.addColorStop(0.25, hx(0.22)); g.addColorStop(1, hx(0)); x.fillStyle = g; x.fillRect(0, 0, w, h);
+    const b = x.createLinearGradient(0, h * 0.42, 0, h); b.addColorStop(0, '#27405f'); b.addColorStop(0.35, '#13233a'); b.addColorStop(1, '#060b15'); x.save(); x.beginPath(); x.arc(w / 2, cy, R, 0, TAU); x.clip(); x.fillStyle = b; x.fillRect(0, 0, w, h);
+    for (let i = 0; i < 46; i++) { const a = hashNoise(i, 3), q = hashNoise(i, 7), y = h * (0.5 + 0.5 * q); x.globalAlpha = 0.10 + 0.14 * hashNoise(i, 11); x.fillStyle = i % 3 ? '#5f88b8' : A; x.beginPath(); x.ellipse(a * w, y, 16 + 70 * hashNoise(i, 13), 1.5 + 5 * q, 0, 0, TAU); x.fill(); }
+    for (let i = 0; i < 60; i++) { x.globalAlpha = 0.25 + 0.55 * hashNoise(i, 17); x.fillStyle = '#ffd9a0'; const q = hashNoise(i, 19); x.fillRect(hashNoise(i >> 2, 23) * w + (hashNoise(i, 29) - 0.5) * 60, h * (0.55 + 0.45 * q), 1.3, 1.3); } x.restore();
+    x.globalAlpha = 0.95; x.strokeStyle = '#e8f6ff'; x.lineWidth = 1.4; x.beginPath(); x.arc(w / 2, cy, R, -2.4, -0.75); x.stroke();
+  }
+  const Z = G.zoom || 1, k = 1 / Z; ctx.save(); ctx.translate(ox, LN.H / 2 + oy); ctx.scale(k, k); ctx.drawImage(linePlanetC, -w / 2, -h, w, h);
+  if (LN.br > 0.02) { const y = -h * 1.25, g = ctx.createLinearGradient(0, 0, 0, y); g.addColorStop(0, 'rgba(255,64,58,.75)'); g.addColorStop(0.5, 'rgba(255,64,58,.32)'); g.addColorStop(1, 'rgba(255,64,58,0)'); ctx.globalAlpha = LN.br; ctx.fillStyle = g; ctx.fillRect(-w / 2, y, w, -y); }   // one got through
+  ctx.restore();
+  const near = clamp(1 - Math.abs(p.y - LN.y0) / 60, 0, 1); if (near > 0.02) { ctx.save(); ctx.strokeStyle = MP().accent; ctx.globalAlpha = 0.45 * near; ctx.lineWidth = 2; ctx.setLineDash([16, 12]); ctx.lineDashOffset = -G.time * 26; ctx.beginPath(); ctx.moveTo(-LN.W / 2 + ox, LN.y0 - p.r + oy); ctx.lineTo(LN.W / 2 + ox, LN.y0 - p.r + oy); ctx.stroke(); ctx.restore(); }
+}
+
+// ------------------------------------------------------------------ LAST LINE: its row in the map table
+const LINE_OPEN_WAVE = 10;                         // the bonus map opens with the Veil's first sector boss
+const LINE_NAMES = ['High Orbit', 'Picket Line', 'The Gauntlet', 'Last Line', 'Rearguard', 'No Retreat'];
+const LINE_INTRO = {                               // every special of both maps, one debut at a time
+  drifter:[3, 2.0, 0.22, 7], tank:[4, 1.8, 0.22, 7], needle:[5, 2.0, 0.24, 8], dasher:[6, 1.8, 0.24, 8], shooter:[7, 1.6, 0.18, 6], urchin:[8, 1.8, 0.18, 6], manta:[9, 1.8, 0.24, 8], splitter:[12, 1.8, 0.20, 6], spitter:[13, 1.5, 0.16, 5],
+  bomber:[14, 1.8, 0.24, 7], eel:[15, 1.8, 0.22, 7], shellback:[16, 1.7, 0.20, 6], healer:[17, 1.2, 0.14, 4], nautilus:[18, 1.0, 0.14, 4], brute:[22, 1.0, 0.14, 4], angler:[24, 1.6, 0.22, 7], grasper:[26, 0.9, 0.12, 3],
+};
+const LINE_INFO = {                                // the call-outs: here every hostile comes from above
+  grunt:'peel off and home in on you', swarm:'stream past in a snake line', drifter:'sinks in pulses — sidestep the surge', tank:'sinks like a wall — break it early', needle:'a school shoots straight through — leave its line',
+  dasher:'lights up, then dives straight at you', shooter:'aims at you from the back rank', urchin:'bursts into spines — finish it high up', manta:'swoops down beside you, then sweeps across', splitter:'breaks into small ones that hunt you',
+  spitter:'lobs acid on your place — keep moving', bomber:'dives to your height and blows up — get away', eel:'snakes down and leaves a charged wake', shellback:'its shell swings — shoot when it turns away', healer:'mends the others — shoot it first',
+  nautilus:'releases its young — shoot it first', brute:'elite heavy — comes down slowly, hits hard', angler:'only its lure glows — then it lunges', grasper:'drags you under it with a tendril',
+};
+MAPS.push({ id:'line', ix:2, mode:'line', sky:0, name:'Last Line', line:'Arcade rules. Hold the line above home.', accent:'#ffb648', coinK:1.15, sectors:LINE_NAMES,
+  hello:'LAST LINE: <b>your guns fire up</b> — let nothing through, it costs hull', news:'a bonus map with arcade rules', note:'You fly from side to side, your guns fire up. Every hostile and every boss of both maps comes in formation, marches, steps down and dives. What gets past you hits home and costs hull.',
+  basics:['grunt', 'swarm'], basicK:1, intro:LINE_INTRO, introR5:{ drifter:3, tank:4, needle:5, dasher:6, shooter:7, urchin:8, manta:9, splitter:12, spitter:13, bomber:14, eel:15, shellback:16, healer:17, nautilus:18, brute:19, angler:22, grasper:23 },
+  info:LINE_INFO, bosses:LINE_BOSSES, ultras:LINE_ULTRAS, combos:buildCombos(LINE_ULTRAS.length), escort:'brute' });
+function mapSky(M) { return M.sky == null ? M.ix : M.sky; }                    // which backdrops and tracks a map uses
+function lineThumb(x, w, h) {                      // the Maps sheet: two ranks of the formation, clear of the card's text
+  const T = ['shooter', 'manta', 'splitter', 'spitter', 'dasher', 'urchin', 'grunt', 'drifter', 'bomber', 'angler'], s = Math.min(21, h * 0.18), n = Math.max(5, Math.floor((w * 0.62) / (s * 1.28)));
+  for (let r = 0; r < (h > 100 ? 2 : 1); r++) for (let i = 0; i < n - r; i++) { const k = T[(r * 5 + (i >> 1)) % T.length]; x.globalAlpha = r ? 0.55 : 0.95; Sprites.draw(x, k, 14 + s * 0.6 + (i + r * 0.5) * s * 1.28, h * 0.14 + r * s * 1.04, s, E_DEF[k].face ? Math.PI : 0); }
+  x.globalAlpha = 1;
 }
 
 // ------------------------------------------------------------------ combat helpers
@@ -1783,7 +2179,7 @@ function fireWeapon(w, def, p) {
   switch (w.key) {
     case 'blaster': {                               // fan of bolts ahead, with semi-autoaim
       // snaps onto the nearest enemy inside a cone in front of you; otherwise fires straight
-      const target = aimAssist(p, 0.6, firingRange(p));
+      const target = aimAssist(p, lineOn() ? LNQ.aim : 0.6, firingRange(p));
       const aim = target ? Math.atan2(target.y - p.y, target.x - p.x) : p.face;
       const count = projCount(w, p);
       const step = count > 1 ? Math.min(0.11, 0.9/(count-1)) : 0;
@@ -2255,8 +2651,9 @@ function update(dt) {
   const hasteK = G.hasteT > 0 ? 1.20 : 1;          // Phase 3 · B Haste Field
   p.x += mv.x * p.moveSpeed * hasteK * dt;
   p.y += mv.y * p.moveSpeed * hasteK * dt;
+  const line = lineOn(); if (line) { lineTick(p, mv, dt); linePilot(p); }   // release 3.1: the bonus map's fixed field
   // visual roll into turns (smoothed turn rate of the facing angle) + eased engine power
-  { let dA = p.face - (p._lastFace == null ? p.face : p._lastFace); dA = Math.atan2(Math.sin(dA), Math.cos(dA)); p._lastFace = p.face;
+  if (!line) { let dA = p.face - (p._lastFace == null ? p.face : p._lastFace); dA = Math.atan2(Math.sin(dA), Math.cos(dA)); p._lastFace = p.face;
     const tgt = clamp(dA / Math.max(dt, 1e-4) / (TURN_RATE * 0.55), -1, 1);
     p.bank = (p.bank || 0) + (tgt - (p.bank || 0)) * Math.min(1, dt * 10);
     p.thr = (p.thr == null ? 0.35 : p.thr) + ((p.moving ? 1 : 0.35) - (p.thr == null ? 0.35 : p.thr)) * Math.min(1, dt * 6);
@@ -2276,14 +2673,15 @@ function update(dt) {
   G.zoom += (zoomFor(p) - G.zoom) * Math.min(1, dt*4);   // the chosen view (Normal / Wide)
 
   // camera follows
-  G.camX += (p.x - W/2 - G.camX) * Math.min(1, dt*12);
-  G.camY += (p.y - H/2 - G.camY) * Math.min(1, dt*12);
+  if (line) { G.camX = -W/2; G.camY = -H/2; } else {
+    G.camX += (p.x - W/2 - G.camX) * Math.min(1, dt*12);
+    G.camY += (p.y - H/2 - G.camY) * Math.min(1, dt*12);
+  }
 
   // wave progression — advances on a timer; boss waves hold until cleared
   updateWaves(dt);
 
-  spawnWave(dt);
-  relocateStragglers(dt);
+  if (line) lineSpawn(dt); else { spawnWave(dt); relocateStragglers(dt); }
   updateWeapons(dt);
   updateHazards(dt);
 
@@ -2314,7 +2712,8 @@ function update(dt) {
       if (d > 1.02 && rushV) go *= 1 + rushV / Math.max(20, e.spd) * Math.min(1, (d - 1) * 4); else e.inb = 0;
     }
 
-    if (e.ai) {                                              // the Veil: they swim
+    if (line) { if (e.boss) lineBossMove(e, p, dt, move * dt); else lineMove(e, p, dt, a, move * dt); if (e.dead) continue; }
+    else if (e.ai) {                                         // the Veil: they swim
       veilMove(e, p, dt, a, go, move * dt);
     } else if (e.dash) {
       // charger: approach -> wind-up (telegraph) -> high-speed dash
@@ -2359,13 +2758,14 @@ function update(dt) {
     // shooter behavior (frozen enemies can't shoot)
     if (e.shoots && e.frozen <= 0) {
       e.shootCD -= dt;
-      if (e.shootCD <= 0 && dist2(e.x,e.y,p.x,p.y) < 520*520) {
+      if (e.shootCD <= 0 && (line ? e.y > -LN.H/2 : dist2(e.x,e.y,p.x,p.y) < 520*520)) {
         e.shootCD = rand(1.8,3);
-        G.ebullets.push({ x:e.x, y:e.y, vx:Math.cos(a)*220, vy:Math.sin(a)*220, r:7, dmg:e.dmg*0.6, life:4, src:e });
+        G.ebullets.push({ x:e.x, y:e.y, vx:Math.cos(a)*220, vy:Math.sin(a)*220, r:7, dmg:e.dmg*0.6, life:line ? 7 : 4, src:e });
       }
     }
     // contact damage (dashing/charging enemies hit much harder)
     if (dist2(e.x,e.y,p.x,p.y) < (e.r+p.r)*(e.r+p.r)) {
+      if (line && (!e.boss || lineMoves(e))) { if (!e.boss) lineTouch(e, p, a); continue; }
       const cm = (e.dashState==='dash' ? 2.4 : 1) * ((e.spdMul||1) > 1 ? 1.8 : 1);
       rlHit('contact', e); hurtPlayer(e.dmg*dt*1.4 * cm, Math.atan2(e.y - p.y, e.x - p.x), true);   // contact = damage stream
     }
@@ -2452,6 +2852,7 @@ function update(dt) {
     if (d2 < (p.r+8)*(p.r+8)) { c.dead = true; FX.coinPop(c.x, c.y); G.runCoins += c.v * p.coinMult; SFX.coin(); }
   }
 
+  if (line) { lineLoot(dt); linePilot(p); }
   p2UpdateCaches(dt);                     // Phase 2: cache pickups + Chain Reactor queue
   p3bUpdate(dt);                          // Phase 3 · B: Haste Field timer, Nanite Leech bank, Gravity Well
 
@@ -2565,7 +2966,8 @@ function render() {
   let sx = 0, sy = 0;
   if (G.shake > 0 && !SET.reducedFx) { sx = rand(-G.shake,G.shake); sy = rand(-G.shake,G.shake); }
   const ox = -G.camX + sx, oy = -G.camY + sy;
-  Space.drawPlay(ctx, W, H, G.camX, G.camY, rt, G.sector || 0);   // parallax sector backdrop (screen-space)
+  const line = lineOn();
+  Space.drawPlay(ctx, W, H, G.camX, G.camY - (line ? LN.scroll : 0), rt, G.sector || 0);   // parallax sector backdrop (screen-space)
 
   const p = G.player, Z = G.zoom;
   const vx0 = W/2 - W/2/Z, vx1 = W/2 + W/2/Z, vy0 = H/2 - H/2/Z, vy1 = H/2 + H/2/Z;   // visible world rect (screen units)
@@ -2586,6 +2988,7 @@ function render() {
   ctx.beginPath(); ctx.arc(pxr, pyr, rr, 0, TAU); ctx.stroke();
   ctx.setLineDash([]); ctx.restore();
 
+  if (line) drawLineField(ox, oy);
   FX.draw(ctx, ox, oy, 'under');                        // scorch decals + floor light
 
   // pickups (culled)
@@ -2839,7 +3242,7 @@ function drawMiniBar(e, ex, ey, tk) {
   if (k > 0) { rrectPath(ctx, x, y, Math.max(h, w*k), h, 2); ctx.fill(); }
 }
 // world radius your shots reach (blaster is the reference gun)
-function firingRange(p) { return WEAPONS.blaster.speed * 0.5 * p.rangeMult; }   // short to start; range upgrades visibly widen it
+function firingRange(p) { return WEAPONS.blaster.speed * 0.5 * p.rangeMult * (lineOn() ? LNQ.reach : 1); }   // short to start; range upgrades visibly widen it
 
 // ---- VIEW (release 2.5, owner request 2026-12-23): Normal (the camera as before) or Wide, zoomed out until the whole attack range fits the
 // screen. The HUD button and the Z key switch it; the choice is kept (save.view). The view changes what you see, not the fight: hostiles
@@ -2848,20 +3251,21 @@ function firingRange(p) { return WEAPONS.blaster.speed * 0.5 * p.rangeMult; }   
 const VIEW_STEP = 0.75, VIEW_MIN = 0.3, VIEW_RUSH_T = 0.8;   // Wide is at least this much farther out; 0.3 still fits the ring at full range (×2.2) on a 360 px phone
 function zoomNormal(p) { return clamp(1 - (p.rangeMult - 1) * 0.12, 0.80, 1); }   // eases out slightly as the firing range grows
 function zoomWide(p) { return clamp(Math.min((Math.min(W, H) / 2 - 8) / firingRange(p), zoomNormal(p) * VIEW_STEP), VIEW_MIN, 1); }   // the ring fits the shorter side
-function zoomFor(p) { return save.view === 1 ? zoomWide(p) : zoomNormal(p); }
+function zoomFor(p) { return lineOn() ? LN.Z : save.view === 1 ? zoomWide(p) : zoomNormal(p); }
 function inbound(range) { const k = viewK(); return k < 0.97 ? range * k : 0; }   // where a newcomer's rush ends (0: none, the normal view)
 function viewK() { return G.player ? clamp((G.zoom || 1) / zoomNormal(G.player), 0.1, 1) : 1; }   // 1 in the normal view, less in Wide
 function inView(e, m) {                          // is e on the screen (m px of margin)? The Annihilation ability hits what you see
   const z = G.zoom || 1; return Math.abs(e.x - G.camX - W / 2) < W / 2 / z + m && Math.abs(e.y - G.camY - H / 2) < H / 2 / z + m;
 }
 function updateViewBtn() {
-  const b = $('viewBtn'); if (!b) return;
+  const b = $('viewBtn'); if (!b) return; b.classList.toggle('hidden', lineOn());
   const wide = save.view === 1;
   b.innerHTML = '<span class="i">' + ico(wide ? 'zoomin' : 'zoomout', 22) + '</span>';
   b.classList.toggle('on', wide); b.setAttribute('aria-pressed', wide ? 'true' : 'false');
   b.setAttribute('aria-label', wide ? 'Normal view' : 'Wide view'); b.title = (wide ? 'Normal view' : 'Wide view: your whole attack range') + ' (Z)';
 }
 function toggleView() {
+  if (lineOn()) return;                                           // the bonus map shows its whole field
   save.view = save.view === 1 ? 0 : 1; save.viewHint = 1; persist(); updateViewBtn();
   toast(ico(save.view ? 'zoomout' : 'zoomin', 15) + (save.view ? ' Wide view · the ring is your attack range' : ' Normal view'), 1100);
 }
@@ -2926,6 +3330,7 @@ function toast(msg, ms=1200, prio=false) {
   el.classList.toggle('top', onMenu && modal);                      // above a popup's card
   el.classList.toggle('top-menu', onMenu && !modal);                // over the logo, below the wallet bar
   el.classList.toggle('above-hint', vis('hud') && vis('ctrlHint'));
+  el.classList.toggle('low', !onMenu && lineOn() && vis('hud') && !vis('ctrlHint'));   // the bonus map: under the ship's strip, never on it
   el.classList.remove('hidden');
   clearTimeout(toastT); toastT = setTimeout(()=>el.classList.add('hidden'), ms);
 }
@@ -2962,8 +3367,10 @@ function startRun() {
   G.cleanRun     = !G.premiumUsed;
   G.goldRush     = 0;
   p2RunStart();                                    // Phase 2: charges, banish list, caches
-  G.camX = G.player.x - W/2; G.camY = G.player.y - H/2; G.zoom = zoomFor(G.player);
-  hide('menu'); hide('gameover'); show('hud'); updateSpeedBtn(); updateViewBtn();
+  hide('menu'); hide('gameover'); show('hud');
+  if (lineOn()) { lineReset(); G.player.y = (LN.y0 + LN.y1 * 2) / 3; G.player.face = -Math.PI / 2; }
+  G.camX = lineOn() ? -W/2 : G.player.x - W/2; G.camY = lineOn() ? -H/2 : G.player.y - H/2; G.zoom = zoomFor(G.player);
+  updateSpeedBtn(); updateViewBtn();
   announceWave(1, false, true);
   prewarmBossFor(1);
   if (audioNeedsResume(actx)) actx.resume();
@@ -3010,7 +3417,7 @@ function rewardsToastText() {                    // after a run: Board feats fir
   return ready > 0 ? ico('quests',16)+' '+(bt || ready+' reward'+(ready>1?'s':'')+' ready to claim!') : '';
 }
 function doRevive() {                            // the ad revive (Phase 3.5: the paid gem revive is removed, 9.2)
-  const p = G.player; p.hp = p.maxHp; p.invuln = 2.5;
+  const p = G.player; p.hp = p.maxHp; p.invuln = 2.5; LN.safe = G.time + 2.5;
   // clear nearby threats
   for (const e of G.enemies) {
     if (dist2(e.x,e.y,p.x,p.y) < 320*320 && !e.boss) { e.dead = true; FX.explosion(e.x, e.y, e.color, 0.6); }
@@ -4020,7 +4427,7 @@ function switchGoalTab(tab) {
 // Settings, record-scaled daily targets + local-clock migration, qualifying runs, time-based drag
 // and the local run log. Hooks elsewhere: update() → dragUpdate/rlTick, startRun → rlStart,
 // gameOver → rlDeath, finalizeRun → rlFinish, applyCard → rlCard, hurtPlayer call sites → rlHit.
-const GAME_VERSION = '3.0';
+const GAME_VERSION = '3.1';
 const RUNLOG_KEY = 'nova_runlog_v1', RUNLOG_MAX = 100, RL_MAX_LEVELUPS = 150;   // 0.6 run log (below)
 // 0.3 — a run counts for the Veteran quest (and per-ship run mastery) only after 4 waves were actually
 // PLAYED: that is "reach wave 5" from a normal start. Wave-based (not minutes) so it means the same
@@ -4198,7 +4605,7 @@ function audioTick() {
   if (!inRun) return;
   let boss = false, ultra = false;
   if (G.bossesAlive > 0) for (const e of G.enemies) if (e.boss && !e.dead) { boss = true; if (e.ultra) { ultra = true; break; } }
-  const sec = G.sector || 0, theme = sec % 6 + 6 * MP().ix;      // six tracks per map
+  const sec = G.sector || 0, theme = sec % 6 + 6 * mapSky(MP());      // six tracks per map
   if (G.wave === EXPEDITION_WAVES && !G.endless) ultra = true;   // the whole wave-40 finale gets the finale theme (1.1 x 1.6)
   if (ultra)     { if (!d.ultra) M.sting('ultimate'); M.play('finale', theme); }
   else if (boss) { if (!d.boss) M.sting('boss'); M.play('boss', theme); }
@@ -4733,7 +5140,7 @@ function p2ApplyModule(k) {
 }
 function p2Phoenix(p) {                  // hurtPlayer hook, before gameOver()
   if (!p || p.phoenixUsed || !p.mods || !p.mods.includes('phoenix')) return false;
-  p.phoenixUsed = true; p.hp = p.maxHp * 0.3; p.invuln = 2;
+  p.phoenixUsed = true; p.hp = p.maxHp * 0.3; p.invuln = 2; LN.safe = G.time + 2.5;
   FX.shockwave(p.x, p.y, 260, '#ff7a3d'); FX.levelUp(p.x, p.y); G.shake = Math.max(G.shake, 10); SFX.legend();
   toast(ico('fire', 15) + ' <b>Phoenix Matrix</b> · back from the brink!', 1800, true);
   return true;
@@ -5144,6 +5551,7 @@ function expBossWaveCleared() {
       toast(ico('cratekey', 16) + ' FIRST BOSS DOWN! Bonus <b>+' + k + ' Crate Key</b> — each key opens a Supply Crate', 2800, true); }, 1500);
   }
   if (G.wave >= MAP_OPEN_WAVE && !G.wk && MP().ix === 0) mapUnlock('veil');   // release 3.0
+  if (G.wave >= LINE_OPEN_WAVE && MP().ix === 1) mapUnlock('line');           // release 3.1
   if (G.wave === EXPEDITION_WAVES && !G.endless && !G.cleared) expVictory();
 }
 function expRecordClear() {
@@ -5230,6 +5638,7 @@ function expShowVictory() {
   else if (rec.first) { /* its row is above */ }
   else if (rec.best) rw.push(`<li><span>New best clear time</span><b>${mmss(G.time)}</b></li>`);
   else if (rec.shipBest) rw.push(`<li><span>Fastest clear in the ${shipName}</span><b>${mmss(G.time)}</b></li>`);
+  if (lineOn()) rw.push(`<li class="dim"><span>${LN.got ? 'Got through' : 'Nothing got through'}</span><b>${fmt(LN.got)}</b></li>`);
   p3VictoryRows(rw);                                       // Phase 3: rung bonus, first-clear key, paint, unlock, ★
   if (!G.wk) rw.push(`<li class="dim"><span>Expeditions cleared</span><b>${fmt(X.clears)}</b></li>`);
   set('vRewards', rw.join(''));
@@ -5528,8 +5937,8 @@ function p3PureWhy(ps) { return 'PURE needs ' + ps.why.join(' · '); }
 function p3MutAvailable(id) { return !!id && typeof isUnlocked === 'function' && !!isUnlocked('mutator', id); }
 function p3RunStart() {
   G.mp = G.wk ? MAPS[0] : mapForRun();             // release 3.0: the map; a weekly run always flies the Frontier
-  if (G.mp.ix) G.runSeed = (Math.random() * 12) | 0;   // its three finales and the twin, evenly (the Frontier draws as it always did)
-  if (Space.setMap) Space.setMap(G.mp.ix);
+  if (G.mp.ix) G.runSeed = (Math.random() * 84) | 0;   // its three finales and the twin, evenly (the Frontier draws as it always did)
+  if (Space.setMap) Space.setMap(mapSky(G.mp));
   const wk = G.wk, ship = p4RunShip();             // Phase 4 · B: a weekly run is Threat 0 with the week's ship, mutator and twist
   G.rung = wk ? 0 : P3_FORCE.rung != null ? clamp(P3_FORCE.rung | 0, 0, LADDER.MAX) : p3SelRung(ship);
   G.mut = wk ? wk.mut : P3_FORCE.mut ? P3_FORCE.mut : (p3MutAvailable(save.mutSel) ? save.mutSel : null);
@@ -5629,10 +6038,11 @@ function p3ResultsLine() {                         // #goRung under the results 
   const el = $('goRung'); if (!el) return;
   const parts = G.wk ? ['WEEKLY', 'WEEK ' + G.wk.w, SHIPS[G.wk.ship].name.toUpperCase()] : [];
   if (MP().ix && !G.wk) parts.push(MP().name.toUpperCase());
+  if (lineOn()) parts.push((LN.got ? fmt(LN.got) : 'NOTHING') + ' GOT THROUGH');
   if (G.rung > 0) parts.push('THREAT ' + G.rung);
   if (G.mut && !G.wk) parts.push(p3MutName(G.mut).toUpperCase());
   if (G.pure) parts.push('★ PURE');
-  el.textContent = parts.join(' · ');
+  el.innerHTML = parts.map(s => '<span>' + p3Esc(s) + '</span>').join(' · ');      // a line may break between two parts only
   el.classList.toggle('hidden', !parts.length);
 }
 function p3LogTag(r) {                             // battle-log tags through expLogTag
@@ -9379,13 +9789,14 @@ function mapNorm() {
   if (n(X.bestTime) && MAPS.every(m => !out[m.id].t || X.bestTime < out[m.id].t)) F.t = X.bestTime;
   F.open = 1; F.nu = 0;
   const V = out.veil; if (!V.open && (F.c > 0 || F.w > MAP_OPEN_WAVE)) { V.open = 1; V.nu = 1; }
+  const B = out.line; if (!B.open && (V.c > 0 || V.w > LINE_OPEN_WAVE)) { B.open = 1; B.nu = 1; }
   save.maps = out;
   if (typeof save.map !== 'string' || !MAPS.some(m => m.id === save.map) || !mapIsOpen(save.map)) save.map = MAPS[0].id;
 }
 function mapUnlock(id) {                           // the wave-20 boss of the Frontier is down → true when it was still closed
   const R = save.maps && save.maps[id]; if (!R || R.open) return false;
   R.open = Date.now(); R.nu = 1; persist(); mapWake();
-  const M = mapById(id), say = (k) => { if (G.state === 'play') toast(ico('map', 16) + ' NEW MAP: <b>' + M.name + '</b> — new hostiles, new bosses, +' + Math.round((M.coinK - 1) * 100) + '% coins. Choose it above PLAY', 4200, true); else if (k > 0) setTimeout(() => say(k - 1), 700); };
+  const M = mapById(id), say = (k) => { if (G.state === 'play') toast(ico('map', 16) + ' NEW MAP: <b>' + M.name + '</b> — ' + (M.news || 'new hostiles, new bosses') + ', +' + Math.round((M.coinK - 1) * 100) + '% coins. Choose it above PLAY', 4200, true); else if (k > 0) setTimeout(() => say(k - 1), 700); };
   setTimeout(() => say(40), 1700);
   return true;
 }
@@ -9393,7 +9804,7 @@ function mapWake() { if (Sprites.wake && MAPS.some(m => m.ix > 0 && mapIsOpen(m.
 function mapSet(id) {
   if (!mapIsOpen(id) || G.state !== 'menu') return false;
   const M = mapById(id); save.map = M.id; if (save.maps[M.id].nu) save.maps[M.id].nu = 0;
-  persist(); if (Space.setMap) Space.setMap(M.ix);
+  persist(); if (Space.setMap) Space.setMap(mapSky(M));
   renderMapSelect(); if (p3Vis('mapsSheet')) renderMaps();
   return true;
 }
@@ -9401,7 +9812,7 @@ function mapStep(d) {
   const i = MAPS.indexOf(mapSel()), M = MAPS[i + d]; if (!M) return;
   if (mapIsOpen(M.id)) { mapSet(M.id); SFX.buy(); } else mapsShow();
 }
-function mapHow(id) { return 'Beat the wave ' + MAP_OPEN_WAVE + ' boss of ' + MAPS[0].name; }
+function mapHow(id) { return id === 'line' ? 'Beat the wave ' + LINE_OPEN_WAVE + ' boss of ' + MAPS[1].name : 'Beat the wave ' + MAP_OPEN_WAVE + ' boss of ' + MAPS[0].name; }
 function mapLine(M) {                              // the row's second line: the map's record
   const R = mapRec(M.id), pay = M.coinK > 1 ? ' · +' + Math.round((M.coinK - 1) * 100) + '% ' + ico('coin', 11) : '';
   return (R.c ? 'Cleared ' + fmt(R.c) + '× · best ' + mmss(R.t) : R.w > 1 ? 'Best wave ' + R.w : 'Not flown yet') + pay;
@@ -9421,6 +9832,7 @@ function renderMapSelect() {                       // menu row #mapSelect, once 
 let mapsArtT = null;
 function mapsShow() { renderMaps(); show('mapsSheet'); }
 function mapFoes(M) {                              // [sprite, name, first wave, boss?]
+  if (M.mode) return [];                           // every hostile of the other maps: a line says so
   const w0 = (t) => (M.basics[0] === t ? 1 : 2), o = M.basics.map(t => [t, THREAT_INFO[t] ? THREAT_INFO[t][0] : 'Grunt', w0(t), 0]);
   for (const t in M.intro) o.push([t, THREAT_INFO[t][0], M.intro[t][0], 0]);
   for (const w of [10, 20, 30]) { const d = M.bosses[mapBossN(M, w) % M.bosses.length]; o.push([d.sprite || 'boss', d.name, w, 1]); }
@@ -9433,9 +9845,9 @@ function renderMaps() {
   list.innerHTML = MAPS.map(M => {
     const R = mapRec(M.id), open = mapIsOpen(M.id), sel = M === cur, chip = (a, b) => '<span class="mc-rec"><small>' + a + '</small><b>' + b + '</b></span>';
     const recs = !sel ? '' : '<div class="mc-recs">' + chip('Best wave', R.w > 1 ? R.w : '—') + chip('Clears', fmt(R.c)) + chip('Best clear', R.t ? mmss(R.t) : '—') + chip('Endless', R.e ? 'W' + R.e : '—') + '</div>';
-    const foes = !sel ? '' : '<div class="mc-foes">' + mapFoes(M).map(f => { const met = R.w >= f[2]; return '<span class="mc-foe' + (f[3] ? ' boss' : '') + (met ? '' : ' unmet') + '"><canvas data-k="' + f[0] + '" data-met="' + (met ? 1 : 0) + '"></canvas><small>' + (met ? f[1] : 'Wave ' + f[2]) + '</small></span>'; }).join('') + '</div>';
+    const foes = !sel ? '' : M.mode ? '<p class="mc-note">' + M.note + '</p>' : '<div class="mc-foes">' + mapFoes(M).map(f => { const met = R.w >= f[2]; return '<span class="mc-foe' + (f[3] ? ' boss' : '') + (met ? '' : ' unmet') + '"><canvas data-k="' + f[0] + '" data-met="' + (met ? 1 : 0) + '"></canvas><small>' + (met ? f[1] : 'Wave ' + f[2]) + '</small></span>'; }).join('') + '</div>';
     return '<div class="map-card' + (sel ? ' sel' : '') + (open ? '' : ' locked') + '" data-map="' + M.id + '" style="--map:' + M.accent + '"><button type="button" class="mc-art" aria-label="' + M.name + (open ? '' : ' (locked)') + '"><canvas data-art="' + M.ix + '"></canvas>'
-      + '<span class="mc-head"><small>MAP ' + (M.ix + 1) + (M.coinK > 1 ? ' · COINS +' + Math.round((M.coinK - 1) * 100) + '%' : '') + '</small><b>' + M.name + '</b><i>' + (open ? M.line : ico('lock', 12) + ' ' + mapHow(M.id)) + '</i></span>'
+      + '<span class="mc-head"><small>' + (M.mode ? 'BONUS MAP' : 'MAP ' + (M.ix + 1)) + (M.coinK > 1 ? ' · COINS +' + Math.round((M.coinK - 1) * 100) + '%' : '') + '</small><b>' + M.name + '</b><i>' + (open ? M.line : ico('lock', 12) + ' ' + mapHow(M.id)) + '</i></span>'
       + (sel ? '<span class="mc-tag">SELECTED</span>' : open ? '<span class="mc-tag go">FLY HERE</span>' : '') + '</button>' + recs + foes + '</div>';
   }).join('');
   mapsPaint();
@@ -9447,7 +9859,7 @@ function mapsPaint() {                             // backdrops and hostiles, on
     const c = q.shift(); if (!c || (!p3Vis('mapsSheet') && +c.dataset.wait > 8)) return;
     const r = c.getBoundingClientRect(); if (r.width < 4) { c.dataset.wait = String((+c.dataset.wait || 0) + 1); q.unshift(c); mapsArtT = setTimeout(step, 40); return; }
     const w = Math.round(r.width), h = Math.round(r.height), x = c.getContext('2d'); c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
-    if (c.dataset.art != null) { try { const im = Space.thumb(+c.dataset.art, 0, w, h, dpr); x.drawImage(im, 0, 0, c.width, c.height); } catch (_) {} }
+    if (c.dataset.art != null) { const M = MAPS[+c.dataset.art]; try { const im = Space.thumb(mapSky(M), M.mode ? 3 : 0, w, h, dpr); x.drawImage(im, 0, 0, c.width, c.height); if (M.mode) { x.setTransform(dpr, 0, 0, dpr, 0, 0); lineThumb(x, w, h); } } catch (_) {} }
     else { x.setTransform(dpr, 0, 0, dpr, 0, 0); const met = c.dataset.met === '1', s = Math.min(w, h) * 1.06; if (met) Sprites.draw(x, c.dataset.k, w / 2, h / 2, s, 0); else Sprites.drawMask(x, c.dataset.k, w / 2, h / 2, s, 0, 0.13); }
     mapsArtT = setTimeout(step, 10);
   })();
@@ -9465,7 +9877,7 @@ function mapsPaint() {                             // backdrops and hostiles, on
 function novaPhase5Exports() {
   if (!window.NOVA) return;
   NOVA.p5 = { MAPS, VL, ATK: VEIL_ATK, run: () => MP().id, sel: () => mapSel().id, set: mapSet, isOpen: mapIsOpen, unlock: mapUnlock, norm: mapNorm, rec: mapRec, foes: (id) => mapFoes(mapById(id)), show: mapsShow,
-    force: (id) => { P5_FORCE.map = id || null; }, school: spawnSchool, brood: veilBrood, armour: veilArmour, lanes: veilLanes, LANE, hit: () => RL_HIT };
+    force: (id) => { P5_FORCE.map = id || null; }, school: spawnSchool, brood: veilBrood, armour: veilArmour, lanes: veilLanes, LANE, hit: () => RL_HIT, LN, LNQ, SQUAD: LINE_SQUAD, LINE: LINE_ATK, squad: lineSquad, send: lineSend, on: lineOn };
 }
 mapNorm(); persist();
 // ===== end MAPS =====
@@ -9498,7 +9910,7 @@ $('quitBtn').onclick    = () => { gameOver(); };
 // level-up action row + cache screen: wired in PHASE 2 · A (p2Wire)
 $('claimBtn').onclick   = () => {
   const wk = !!G.wk, msg = finalizeRun(); G.state='menu'; p4WkDone(); hideToast();   // Phase 4 · B: a weekly run's loan ends here
-  hide('gameover'); refreshWallet(); show('menu'); expMenuRefresh(); renderMapSelect(); if (Space.setMap) Space.setMap(mapSel().ix);
+  hide('gameover'); refreshWallet(); show('menu'); expMenuRefresh(); renderMapSelect(); if (Space.setMap) Space.setMap(mapSky(mapSel()));
   p4LogToast(msg && !wk ? 2500 : 0);             // a new Flight Log mark, after the rewards toast
   if (wk) { p4WkBack(); return; }                // Phase 4 · B: back to the Weekly tab (the new best, Share, one more flight); its tab badges say what else is ready
   if (msg) toast(msg, 2400);                     // after show('menu'): the toast sits on the menu, not under the closing results card
@@ -9556,7 +9968,7 @@ expBankPending();                                // 1.1 + Phase 3: a clear whose
 refreshWallet();
 updateBadges();
 updateShipTag();
-renderMapSelect(); if (Space.setMap) Space.setMap(mapSel().ix); setTimeout(mapWake, 2500);   // release 3.0
+renderMapSelect(); if (Space.setMap) Space.setMap(mapSky(mapSel())); setTimeout(mapWake, 2500);   // release 3.0
 renderRungSelect();
 expMenuRefresh();
 show('menu');

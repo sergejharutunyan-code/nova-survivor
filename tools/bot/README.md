@@ -44,7 +44,7 @@ conditions of earlier sweeps (all 7 weapons, 6 weapon and 6 passive slots once B
 | `shipstats.js` | release 2.5: every stat, module, trade-off and Overflow card changes each ship by the Vanguard's amount × the ship's factor, the card shows that number, and the weekly keeps the plain ones | 5 s |
 | `view.js` | release 2.5: Normal and Wide at four screen sizes: zoom, ring, arrival time of newcomers, stragglers, button and key, the saved choice | 15 s |
 | `perf.js` | release 2.5: what a frame of a late wave costs in both views (run it alone); fails above 1.35 × (same range) or 1.6 × (full range) | 30 s |
-| `../regress.js` | every release check side by side, split into 64 independent parts; a rerun skips what already passed for exactly this build. `--lanes 3 --only net,shot-phone --list --minutes 9` | 15-20 min |
+| `../regress.js` | every release check side by side, split into 70 independent parts; a rerun skips what already passed for exactly this build. `--lanes 3 --only net,shot-phone --list --minutes 9` | 15-20 min |
 
 ### One run
 
@@ -1668,7 +1668,7 @@ Three owner requests: a ship's bonuses and penalties are base stats, a Normal an
 `docs/phase5-maps.md` 5.1-5.3.
 
 ```sh
-node tools/regress.js                                                          # every release check, split into 64 independent parts
+node tools/regress.js                                                          # every release check, split into 70 independent parts
 node tools/bot/shipstats.js                                                    # what each card gives each ship
 node tools/bot/view.js                                                         # both views at four screen sizes
 node tools/bot/perf.js                                                         # what a frame costs in both views (alone)
@@ -1763,3 +1763,48 @@ Two tests had to be made reliable. The refund check waited for fixed times and f
 most 8 seconds. The look test counted draw calls in too few fights: +1.3% for 2.5 and +6.7% for 3.0, although both draw exactly
 the same in the same fight. `draws` now compares 112 pairs in eight fights, off, on, on, off (2.5: +3.2%, 3.0: +3.6% and +3.8%), and
 needs no quiet machine any more.
+
+## Release 3.1 (2026-12-24): the bonus map "Last Line"
+
+Rules and numbers: `docs/phase5-maps.md` 5.5.
+
+```sh
+node tools/bot/maps.js --only line,linebosses                                  # field, squads, dives, traits, loot, a turned phone; all 19 bosses and finales
+node tools/bot/batch.js l9 mid35 $(seq -s, 157 180) 40 --ships vanguard,reaper,bastion,specter,sovereign --map line
+node tools/bot/bot.js --profile mid35 --seed 157 --map line --line '{"hp":[[1,1],[40,1.6]]}'   # one flight with other numbers of LNQ (batch.js passes it on)
+node tools/bot/soak.js --map line --waves 52 --abil all --wpool all --hp 2,2,2
+node tools/bot/perf.js --maps frontier,veil,line                               # alone
+```
+
+On this map the pilot is `decideLine()` in `bot-inpage.js`: it strafes in its strip, lines up targets (first of all what is about to get past it),
+dodges shots, dives and marked attacks and collects what falls. It judges the whole way of a move and may stop half-way: a gap between two
+marked lanes can be narrower than one step.
+
+### Last Line against the other maps (`mid35`, five ships, 0 page errors)
+
+| Batch | Seeds | Runs | Cleared | What changed before it |
+|---|---|---|---|---|
+| k1 (Frontier) | 149-196 | 240 | 91% | |
+| v9 (the Veil) | 205-228 | 120 | 86% | |
+| b1 | 149-156 | 40 | 78% | |
+| b3 | 165-172 | 40 | 90% | bosses eased |
+| b4 | 173-180 | 40 | 70% | hull up in waves 12-29 |
+| b5 | 173-180 | 40 | 90% | hull ×2 in waves 12-16, ×1.35 at wave 25 |
+| p1 | 181-204 | 120 | 85% | nothing: fresh seeds. All six losses in the finale were the Abyss Queen's |
+| b6 | 181-188 | 40 | 88% | a breakthrough costs points of hull instead of a share |
+| b7 | 189-196 | 40 | 93% | the Queen's star lighter; hull ×1.55 at wave 25 |
+| b8 | 189-196 | 40 | 75% | hull ×1.7 at wave 25 |
+| p2 | 205-228 | 120 | 76% | hull ×1.62; the loop out of the formation has one size |
+| p3 (as released) | 229-252 | 120 | 85% | hull ×1.45 |
+
+Two kinds of weaker accounts flew the candidates as well: `early35` (seeds 1-20 and 21-40, Vanguard and Reaper) and `fresh35` (30 seeds). The gates and
+all results are in `docs/phase5-maps.md` 5.5.5 and 5.5.6.
+
+Two checks were wrong, not the game. "The rest of a full formation dives" looked once after nine seconds, when nearly all of them were already
+home; it now watches the whole flight. The boss test counted a called diver that got home as a hit of the boss, although its pilot has no weapons;
+it now checks that such a diver takes at least 1.2 s. One rare failure was real: dives that ended beyond the side of a phone's screen.
+
+`perf.js --maps` measured one crowd, and that was luck: the same build gave the Veil ×0.99 to ×1.69 of the Frontier's frame time, depending on how
+many large hostiles were alive (without a graphics chip the painted area is the cost). It now takes 24 crowds from twelve waves and compares each
+with the Frontier's crowd of the same moment: ×0.74 to ×1.18 for the Veil in 3.0 and 3.1 alike, ×0.73 to ×0.95 for Last Line.
+

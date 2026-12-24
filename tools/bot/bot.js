@@ -1,6 +1,6 @@
 // Headless balance run of the REAL game: node tools/bot/bot.js [--root DIR] --profile fresh|mid|strong --seed N
 //   [--dt 0.0166667] [--maxWave 50] [--maxGameTime 1500] [--out file.json] [--vp phone|desktop]
-//   [--map frontier|veil] (release 3.0; default: the Frontier) [--policy 4] [--ship vanguard] [--wide] [--shots 10,20 --shotDir DIR] [--tune JSON] [--onVictory extract|continue] [--maxWaveTime 360]
+//   [--map frontier|veil|line] (release 3.0; default: the Frontier) [--policy 4] [--ship vanguard] [--wide] [--shots 10,20 --shotDir DIR] [--tune JSON] [--onVictory extract|continue] [--maxWaveTime 360]
 //   Phase 3 · A: [--rung R] (Threat rung 0-10, forced through NOVA.p3.setRung(R, true)) [--pure] (coin meta + relics off)
 //   --profile lvN sets every coin meta track to N (fresh = lv0, mid = lv15, strong = lv40)
 //   Phase 3 · B: [--pool starter|p2|all] (default p2 = the 16 Phase 2 modules, starter cards, no mutators: the Phase 2 baseline)
@@ -79,7 +79,7 @@ p35.hp = hpFlag ? [hpFlag[0] | 0, hpFlag[1] | 0, hpFlag[2] | 0] : preset ? prese
 if (!hpFlag && p35.abil.length > 1 + p35.hp[2]) p35.hp[2] = Math.min(2, p35.abil.length - 1);   // slots rise to fit --abil
 if (ults) console.log('note: --ults only unlocks abilities in 2.2 (they are equipped, never dealt as cards); use --abil k:L to equip them');
 const maxWaveTime = +(args.maxWaveTime || (rung != null && rung >= 8 ? 480 : 360));   // Phase 3: twin finales (r10) are not cut short
-const ship = args.ship || 'vanguard', map = typeof args.map === 'string' ? args.map : null;
+const ship = args.ship || 'vanguard', map = typeof args.map === 'string' ? args.map : null, lineNums = args.line ? JSON.parse(args.line) : null;
 const weekly = typeof args.weekly === 'string' ? args.weekly : null;   // Phase 4 · B: a week id
 if ((profile === 'weekly') !== !!weekly) { console.error('--profile weekly and --weekly <week id> go together'); process.exit(2); }
 const onVictory = args.onVictory === 'continue' ? 'continue' : 'extract';   // what the bot picks on the wave-40 victory screen
@@ -97,7 +97,7 @@ const onVictory = args.onVictory === 'continue' ? 'continue' : 'extract';   // w
   await page.waitForTimeout(2200);
   const daily = page.locator('#daily [data-close="daily"]').first();
   if (await daily.isVisible().catch(() => false)) await daily.click().catch(() => {});
-  const p35got = await page.evaluate(({ LV, ship, map, wide, rung, pure, pool, mutator, rackN, variants, ults, p35, overflowOff }) => {
+  const p35got = await page.evaluate(({ LV, ship, map, lineNums, wide, rung, pure, pool, mutator, rackN, variants, ults, p35, overflowOff }) => {
     window.requestAnimationFrame = (cb) => { window.__frameCb = cb; return 0; };   // stop the real-time loop (keep the callback for debug renders)
     const s = NOVA.save;
     for (const k of ['might', 'vitality', 'swift', 'haste', 'magnet', 'greed']) s.meta[k] = LV;
@@ -107,6 +107,7 @@ const onVictory = args.onVictory === 'continue' ? 'continue' : 'extract';   // w
     if (ults) s.unlockedWeapons = ults.slice();
     s.view = wide ? 1 : 0;
     if (map) NOVA.p5.force(map);
+    if (lineNums) for (const k in lineNums) { const v = lineNums[k], Q = NOVA.p5.LNQ; if (v && typeof v === 'object' && !Array.isArray(v)) Object.assign(Q[k], v); else Q[k] = v; }
     if (NOVA.p3) { if (rung != null) NOVA.p3.setRung(rung, true); if (pure) NOVA.p3.setMeta(false); }   // Phase 3 · A
     if (NOVA.p3b) {                                                                                       // Phase 3 · B
       NOVA.p3b.setPool(pool);
@@ -121,7 +122,7 @@ const onVictory = args.onVictory === 'continue' ? 'continue' : 'extract';   // w
     const h = NOVA.p35.hp(); ['w', 'p', 'a'].forEach((t, i) => { for (let n = h[t] | 0; n < p35.hp[i]; n++) NOVA.p35.give('hp', t); });
     p35.abil.forEach(([k, L], i) => { NOVA.p35.give('ability', k); NOVA.p35.level(k, L); NOVA.p35.equip(i, k); });
     return { pool: NOVA.p35.pool(), hp: NOVA.p35.hp(), abil: NOVA.p35.abil().map(a => a.key + ':' + a.abil) };
-  }, { LV, ship, map, wide, rung, pure, pool, mutator, rackN, variants, ults, p35, overflowOff });
+  }, { LV, ship, map, lineNums, wide, rung, pure, pool, mutator, rackN, variants, ults, p35, overflowOff });
   if (weekly) { if (!await page.evaluate((id) => NOVA.p4.weekly.start(id), weekly)) throw new Error('no such week: ' + weekly); } else await page.click('#playBtn');
   await page.waitForTimeout(50);
   const waves = [];

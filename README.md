@@ -185,7 +185,7 @@ Tuning knobs: `TUNE`, `WAVE_TIME`, `BREATHER_TIME`, `BOSS_EVERY`, `hpMult`, `dmg
 Enemies are introduced **one type at a time on a complexity ramp** (basics dominate early and thin
 out to a floor; specials enter rare and grow more common), tuned in `enemyTypeFor()`.
 
-### 🗺 Maps (3.0)
+### 🗺 Maps (3.0, 3.1)
 
 The row above PLAY chooses the map; a tap on its name opens the **Maps** sheet with every map's hostiles, bosses and records.
 
@@ -201,6 +201,11 @@ The row above PLAY chooses the map; a tap on its name opens the **Maps** sheet w
 - Every map is a 40-wave expedition on the same difficulty curve. Best wave, clears, best clear time and best Endless wave are kept per map
   (`save.maps`); missions, mastery, the Board and the Threat ladder count on all of them. The first clear of the Veil pays 3 Crate Keys and coins.
 - The Frontier is the game as it was: its row in the table points at the old tables. The weekly challenge always flies the Frontier.
+- **Bonus map: Last Line (3.1).** Arcade rules: the screen stands still, the ship slides left and right (and a little up and down) above the
+  edge of the home world, its guns fire up. All 19 hostiles of both maps fly in as squads, march in formation, step down and dive, each in its
+  own way; what gets past the ship reaches home and costs hull. All 12 sector bosses and all 7 finales come here too. Loot falls to the ship.
+  Everything else works as on the other maps: weapons, level-ups, caches, abilities, 40 waves, Endless. It opens with the Veil's wave-10 boss
+  and pays +15% coins.
 - A map is one row in `MAPS` (`game.js`): sectors, hostiles with their first waves, bosses, finales. Design and numbers: `docs/phase5-maps.md`.
 
 ### ⏩ Game speed
@@ -660,6 +665,7 @@ device: it is never in a transfer code, and Undo last import keeps the latest on
 | Ship stats as base stats (2.5) | `shipGrow()`, `runGrow()`, `gk()`, `STAT_UPS` `k` / `txt` |
 | Maps (3.0) | `MAPS`, `MP()`, `mapSet()`, `mapUnlock()`, `MAP_OPEN_WAVE`, `save.map`, `save.maps`, `renderMaps()` |
 | The Veil's hostiles and bosses (3.0) | `VL` (all numbers), `VEIL_INTRO`, `veilMove()`, `VEIL_BOSSES`, `VEIL_ULTRAS`, `VEIL_ATK` |
+| Last Line, the bonus map (3.1) | `LNQ` (all numbers), `LINE_SQUAD`, `LINE_INTRO`, `lineSpawn()`, `lineDive()`, `LINE_BOSSES`, `LINE_ULTRAS`, `LINE_ATK`, `LINE_OPEN_WAVE` |
 | Normal / Wide view (2.5) | `VIEW_STEP`, `VIEW_MIN`, `VIEW_RUSH_T`, `zoomNormal()`, `zoomWide()`, `toggleView()`, `save.view` |
 | Difficulty (Sector Director) | `TUNE`, `hpMult()`, `dmgMult()`, `threatRate()`, `aliveCap()`, `spawnWave()`, `sectorOf()`, `SECTOR_NAMES`, `BREATHER_TIME` |
 | Elite affixes | `AFFIXES`, `eliteChance()`, `rollAffix()`, `dealDamage()` |
