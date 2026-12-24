@@ -211,6 +211,8 @@ The row above PLAY chooses the map; a tap on its name opens the **Maps** sheet w
 
 ### 🎭 Looks: Original, Comic, Tarot (3.2)
 
+![The menu and the same fight in the three looks](docs/looks.jpg)
+
 **Settings** starts with the look of the game, in the menu and in a paused run. The original stays the default; the two others are free.
 
 - **Comic:** a page of slanted panels, ink outlines, halftone dots, bursts and sound words. Screens change behind hangar doors, a flag, a
