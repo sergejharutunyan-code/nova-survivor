@@ -422,9 +422,10 @@ async function phase3BShots(browser, errors) {
   // Upgrades: respec + Charge Rack + variants
   await tap('#metaBtn'); await page.waitForTimeout(350); await shot('3-upgrades'); await check('upgrades');
   // every coin purchase here arms on the first tap and confirms on a second one 0.35-2.5 s later (a faster tap is ignored)
-  await tap('#respecBtn'); await page.waitForTimeout(450); await shot('4-respec-armed'); await check('respec');
+  const t0 = Date.now(); await tap('#respecBtn'); await page.waitForTimeout(450); await shot('4-respec-armed'); await check('respec');
   const rs = await page.evaluate(() => ({ txt: document.getElementById('respecBtn').textContent, coins: NOVA.save.coins }));
   if (!/Tap again: refund 16,226/.test(rs.txt)) fail.push('respec armed text: ' + rs.txt);
+  if (Date.now() - t0 > 2000) { await page.waitForTimeout(Math.max(0, t0 + 2800 - Date.now())); await tap('#respecBtn'); await page.waitForTimeout(450); }   // beside other browsers the picture takes longer than the arm lasts: arm once more
   await tap('#respecBtn'); await page.waitForTimeout(250);
   const rs2 = await page.evaluate(() => ({ coins: NOVA.save.coins, respecs: NOVA.save.respecs, meta: NOVA.save.meta.might, txt: document.getElementById('respecBtn').textContent }));
   if (rs2.coins !== rs.coins + 16226 || rs2.respecs !== 1 || rs2.meta !== 0) fail.push('respec: ' + JSON.stringify([rs, rs2]));
