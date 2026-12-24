@@ -69,7 +69,8 @@ function themed(browser, theme) {
     await p.addInitScript((t) => { const set = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) {
       if (k === 'nova_survivor_save_v2') { try { const s = JSON.parse(v); if (s && !s.theme) { s.theme = t; v = JSON.stringify(s); } } catch (_) {} } return set.call(this, k, v); }; }, theme);
     p.goto = async (...a) => { const r = await go(...a); await p.evaluate((t) => { if (window.NOVA && NOVA.theme && NOVA.theme.get() !== t) NOVA.theme.set(t); }, theme); return r; };
-    p.click = async (sel, ...a) => { const hid = await p.evaluate((s) => { try { const e = document.querySelector(s); if (!e || e.getClientRects().length) return false; e.click(); return true; } catch (_) { return false; } }, sel); if (!hid) return click(/^#(hangar|goals|stats|meta|premium)Btn$/.test(sel) ? sel + ' .t-label, ' + sel + ' .sb-label' : sel, ...a); };   // a card of the Tarot hand lies partly under its neighbour: its name is always in the open
+    p.click = async (sel, ...a) => { const hid = await p.evaluate((s) => { try { const e = document.querySelector(s); if (!e || e.getClientRects().length) return false; e.click(); return true; } catch (_) { return false; } }, sel); if (hid) return; const tile = /^#(hangar|goals|stats|meta|premium)Btn$/.test(sel); if (tile) await p.mouse.move(2, 2);
+      return click(tile ? sel + ' .t-label, ' + sel + ' .sb-label' : sel, ...a); };   // a card of the Tarot hand lies partly under its neighbour: its name is in the open, once the mouse has left the card it raised
     return p;
   };
 }
@@ -93,17 +94,19 @@ async function mainShots(browser, errors) {   // a brand-new save
   const mainFail = [];   // the gem text check on a brand-new save's screens (Phase 3.5, 13.4)
   await gemCheck(page, mainFail, 'new-menu');
 
-  for (const [btn, name] of [['#hangarBtn', '2-hangar'], ['#metaBtn', '3-upgrades'], ['#premiumBtn', '6-premium']]) {
-    await page.click(btn).catch(() => {});
+  for (const [btn, name, id] of [['#hangarBtn', '2-hangar', 'hangar'], ['#metaBtn', '3-upgrades', 'metashop'], ['#premiumBtn', '6-premium', 'premiumshop']]) {
+    await page.click(btn, { timeout: 8000 }).catch(() => {});
     await page.waitForTimeout(600);
+    if (await page.evaluate((i) => document.getElementById(i).classList.contains('hidden'), id)) mainFail.push('new-' + name.slice(2) + ': a tap on ' + btn + ' did not open the screen');
     await shot(name);
     await gemCheck(page, mainFail, 'new-' + name.slice(2));
     if (btn === '#premiumBtn') { await coinOfferCheck(page, mainFail, 'new-store'); await storeLineup(page, mainFail, 'new-store', false); }
     await closeOverlays(); await page.waitForTimeout(300);
   }
 
-  await page.click('#playBtn').catch(() => {});
+  await page.click('#playBtn', { timeout: 8000 }).catch(() => {});
   await page.waitForTimeout(800);
+  if (await page.evaluate(() => NOVA.G.state === 'menu')) mainFail.push('new-play: a tap on PLAY did not start a run');
   await page.evaluate(() => { if (window.NOVA && NOVA.G.player) { NOVA.G.player.invuln = 1e9; NOVA.step(0.016, 120); } });
   await page.waitForTimeout(400);
   await shot('4-play-early');
