@@ -2967,7 +2967,7 @@ function render() {
   ctx.clearRect(0,0,W,H);
   const rt = performance.now() * 0.001;              // real time: visual flicker only
   // living backdrop + hero ship behind the menu and any menu-opened overlay (shops/stats/goals)
-  if (G.state === 'menu') { Space.draw(ctx, W, H, rt); if (!TH.id) drawMenuHero(rt); return; }
+  if (G.state === 'menu') { if (!TH.id) { Space.draw(ctx, W, H, rt); drawMenuHero(rt); } return; }   // a printed menu covers the canvas
 
   let sx = 0, sy = 0;
   if (G.shake > 0 && !SET.reducedFx) { sx = rand(-G.shake,G.shake); sy = rand(-G.shake,G.shake); }
@@ -4658,6 +4658,7 @@ function applySettings() {
   SET = save.settings || normSettings();
   if (typeof FX !== 'undefined') FX.detail = (SET.reducedFx ? 0.45 : 1) * qualityFxMul();   // fewer, lighter particles (x auto quality)
   if (SET.reducedFx) G.shake = 0;
+  if (TH.calm) TH.calm();                       // the printed looks stand still too
 }
 function sfxVolume() { return SET ? SET.sfxVol : 1; }
 applySettings();
@@ -4678,7 +4679,7 @@ function themeNorm() { if (typeof save.theme !== 'string' || !/^[a-z]{0,12}$/.te
 themeNorm();
 TH.game = {                                      // what themeui.js may ask the game
   ship: (k) => p3bShipSprite(k || save.ship), sel: () => save.ship, shipName: () => (SHIPS[save.ship] || SHIPS.vanguard).name, calm: () => !!SET.reducedFx || prefersReducedMotion(),
-  power: () => { const s = baseStats(); p3KeenStats(s, p3Rule(save.ship)); return powerRating(s); }, keys: () => save.crateKeys | 0, claims: () => claimableCount(),
+  power: () => { const s = baseStats(); p3KeenStats(s, p3Rule(save.ship)); return powerRating(s); }, keys: () => save.crateKeys | 0, coins: () => save.coins | 0, claims: () => claimableCount(),
   afford: () => META_DEFS.filter(d => save.coins >= metaCost(d)).length, state: () => G.state,
 };
 function applyTheme() {                                // sprites, space, effects and screens follow TH.id
@@ -4686,10 +4687,10 @@ function applyTheme() {                                // sprites, space, effect
   if (typeof Space !== 'undefined' && Space.setMap) Space.setMap(mapSky(G.state === 'menu' ? mapSel() : MP()));
   p4CosApply(); refreshWallet(); updateBadges(); renderMapSelect(); renderRungSelect(); renderSettings();
 }
-function setTheme(id) {
+function setTheme(id, quick) {                         // quick: without the picture that covers the change (tests)
   if (!TH.norm) return false; id = TH.norm(id); if (id === TH.id) return false;
   const go = () => { save.theme = id; persist(); TH._set(id); applyTheme(); };
-  if (TH.turnTo) TH.turnTo(id, go); else go();
+  if (TH.turnTo && !quick) TH.turnTo(id, go); else go();
   return true;
 }
 (function wireSettings() {
@@ -9911,12 +9912,13 @@ function novaPhase5Exports() {
   NOVA.p5 = { MAPS, VL, ATK: VEIL_ATK, run: () => MP().id, sel: () => mapSel().id, set: mapSet, isOpen: mapIsOpen, unlock: mapUnlock, norm: mapNorm, rec: mapRec, foes: (id) => mapFoes(mapById(id)), show: mapsShow,
     force: (id) => { P5_FORCE.map = id || null; }, school: spawnSchool, brood: veilBrood, armour: veilArmour, lanes: veilLanes, LANE, hit: () => RL_HIT, LN, LNQ, SQUAD: LINE_SQUAD, LINE: LINE_ATK, squad: lineSquad, send: lineSend, on: lineOn };
 }
+if (window.NOVA) NOVA.theme = { ids: TH.IDS || [], get: () => TH.id || '', set: (id) => setTheme(id, true), turning: () => !!(TH.turning && TH.turning()) };
 mapNorm(); persist();
 // ===== end MAPS =====
 
 // ================================================================== wire up
 $('playBtn').onclick    = () => { startRun(); };
-$('hangarBtn').onclick  = () => { renderHangar(); show('hangar'); };
+$('hangarBtn').onclick  = () => { if (TH.shipOpen) TH.shipOpen(); renderHangar(); show('hangar'); };
 $('statsBtn').onclick   = () => { renderStats('base'); show('stats'); };
 $('dailyClaim').onclick = () => claimDaily();
 $('adReviveBtn').onclick = () => {

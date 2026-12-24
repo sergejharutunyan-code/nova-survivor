@@ -39,7 +39,7 @@ function icon(name, size) {
 const own = [], moved = [], marked = [];
 function el(tag, cls, html) { const e = document.createElement(tag); e.className = 'th-own ' + cls; if (html) e.innerHTML = html; return e; }
 function put(parent, e, before) { parent.insertBefore(e, before || null); own.push(e); return e; }
-function move(e, to, before) { const m = document.createComment('th'); e.parentNode.insertBefore(m, e); to.insertBefore(e, before || null); moved.push([e, m]); }
+function move(e, to, before) { const m = document.createComment('th'); e.parentNode.insertBefore(m, e); to.insertBefore(e, before || null); moved.push([e, m]); cls(e, 'th-mv'); }
 function cls(e, c) { if (!e) return; for (const k of c.split(' ')) if (!e.classList.contains(k)) { e.classList.add(k); marked.push([e, k]); } }
 
 // lettering with an ink edge: the edge is a second copy behind the text (paint-order works on page text only from Chrome 123 on)
@@ -58,12 +58,14 @@ function say(s, title) {
     const o = up || title ? w[0] + w.slice(1).toLowerCase() : w.toLowerCase(); up = false; return o;
   });
 }
-const SKIP = /^(TEXTAREA|INPUT|SCRIPT|STYLE|OUTPUT)$/;
+const LOUD = { 'YOU FELL': 'YOU FELL!', PLAY: 'PLAY!' }, SKIP = /^(TEXTAREA|INPUT|SCRIPT|STYLE|OUTPUT)$/;
 function fix(n) {
   const s = n.nodeValue, h = shown.get(n); if (h && h[1] === s) return;
   if (!/[A-Z]{2}/.test(s)) return;
-  const p = n.parentElement; if (!p || SKIP.test(p.tagName) || p.closest('.cs,.th-own,[data-raw]')) return;
-  const t = say(s, !!p.closest('.wb-sub')); if (t !== s) { shown.set(n, [s, t]); n.nodeValue = t; }
+  const p = n.parentElement; if (!p || SKIP.test(p.tagName) || p.closest('.cs,[data-raw]')) return;
+  const o = p.closest('.th-own,.th-mv'); if (o && !o.classList.contains('th-mv')) return;
+  if (cm() && p.closest('.wordmark')) return;
+  const t = cm() && LOUD[s] || say(s, !!p.closest('.wb-sub')); if (t !== s) { shown.set(n, [s, t]); n.nodeValue = t; }
 }
 function texts(e, fn) { const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); let n; const all = []; while ((n = w.nextNode())) all.push(n); all.forEach(fn); }
 const back = (n) => { const h = shown.get(n); if (h) { if (n.nodeValue === h[1]) n.nodeValue = h[0]; shown.delete(n); } };
@@ -144,7 +146,7 @@ function portrait(cv, ship, px) {
 }
 let at = 0;
 function ships() {
-  const L = $('shipList'); if (!L) return; const items = [].slice.call(L.children), dpr = Math.min(3, window.devicePixelRatio || 1);
+  const L = $('shipList'); if (!L || $('hangar').classList.contains('hidden')) return; const items = [].slice.call(L.children), dpr = Math.min(3, window.devicePixelRatio || 1);
   items.forEach((it, i) => {
     const cv = it.querySelector('canvas.ship-cv'); if (!cv || cv.dataset.key) return;
     const n = el('span', 'th-no'); n.textContent = cm() ? (i + 1) + ' of ' + items.length : ROMAN(i + 1); it.insertBefore(n, it.firstChild);
@@ -152,9 +154,9 @@ function ships() {
     const b = it.querySelector(':scope > button'); if (b && b.disabled) b.textContent = 'Ready to fly';
   });
   const go = (k, smooth) => { at = Math.max(0, Math.min(items.length - 1, k)); L.scrollTo({ left: at * L.clientWidth, behavior: smooth ? 'smooth' : 'auto' }); near(); };
-  const near = () => { [at, at - 1, at + 1].forEach(k => { const it = items[k], cv = it && it.querySelector('canvas.ship-cv'); if (cv && !cv.dataset.key) portrait(cv, cv.dataset.ship, Math.round(300 * dpr)); }); const w = L.parentNode; w.classList.toggle('first', at <= 0); w.classList.toggle('last', at >= items.length - 1); };
+  const near = () => { [at, at - 1, at + 1].forEach(k => { const it = items[k], cv = it && it.querySelector('canvas.ship-cv'); if (cv && !cv.dataset.key) portrait(cv, cv.dataset.ship, Math.round(300 * dpr)); }); const w = L.parentNode; w.classList.toggle('first', at <= 0); w.classList.toggle('last', at >= items.length - 1); L.style.height = items[at] ? items[at].offsetHeight + 'px' : ''; };
   T._ship = go; T._shipNear = () => { const k = Math.round(L.scrollLeft / Math.max(1, L.clientWidth)); if (k !== at) { at = k; near(); } };
-  go(at);
+  if (T._shipNew) { T._shipNew = 0; shipPage(); } else go(at);
 }
 function hangar() {
   const L = $('shipList'), s = $('hangar'); if (!L || !s) return;
@@ -163,6 +165,7 @@ function hangar() {
   L.onscroll = () => T._shipNear && T._shipNear();
 }
 const shipPage = () => { const L = $('shipList'); if (!L) return; let k = 0; [].forEach.call(L.children, (it, i) => { const c = it.querySelector('canvas'); if (c && c.dataset.ship === G().sel()) k = i; }); at = k; if (T._ship) T._ship(k); };
+const shipOpen = () => { T._shipNew = 1; };                // the hangar was asked for: it opens on the ship in use
 
 // ---------------------------------------------------------------- the level-up cards: the number first
 function bigOf(c, tag, desc) {
@@ -215,12 +218,12 @@ function undress() {
   own.forEach(e => e.remove()); own.length = 0; document.querySelectorAll('.th-own').forEach(e => e.remove());
   marked.forEach(q => q[0].classList.remove(q[1])); marked.length = 0; inked.forEach(e => { e.removeAttribute('data-t'); e.classList.remove('th-long'); }); inked.length = 0;
   document.querySelectorAll('.shop-head').forEach(e => e.style.removeProperty('--hb')); for (const k in H) delete H[k];
-  const L = $('shipList'); if (L) L.onscroll = null; T._ship = T._shipNear = null; if (app()) texts(app(), back);
+  const L = $('shipList'); if (L) { L.onscroll = null; L.style.height = ''; } T._ship = T._shipNear = null; if (app()) texts(app(), back);
 }
 // the two printed tiles in Settings (also in the original look)
 function fillTiles() { document.querySelectorAll('[data-pic]').forEach(e => { if (!e.firstChild) e.innerHTML = pic(e.dataset.pic); }); }
 
-Object.assign(T, { pic, uri, icon, card, hud, dress, undress, say, roman: ROMAN, portrait, shipPage,
+Object.assign(T, { pic, uri, icon, card, hud, dress, undress, say, roman: ROMAN, portrait, shipPage, shipOpen,
   put, el, move, cls, inkText: ink, vars: () => VARS[T.id], hot: () => HOT[T.id], SIDE,
   calm() { root.classList.toggle('calm', !!(T.id && G().calm && G().calm())); } });
 })();
