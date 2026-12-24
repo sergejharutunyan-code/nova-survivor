@@ -62,7 +62,6 @@ function starPath(n, r2, jag, sd) {                   // a star of unit radius; 
 }
 const BURST = [starPath(11, 0.62, 0.16, 11), starPath(12, 0.60, 0.20, 29), starPath(10, 0.64, 0.18, 53)];
 const SUN12 = starPath(12, 0.52, 0, 1), SUN8 = starPath(8, 0.45, 0, 1), STAR4 = starPath(4, 0.26, 0, 1), STAR5 = starPath(5, 0.45, 0, 1), SHARD = (() => { const p = new Path2D(); p.moveTo(-1, -0.5); p.lineTo(1, 0); p.lineTo(-0.7, 0.7); p.closePath(); return p; })();
-const DOT = (() => { const p = new Path2D(); p.arc(0, 0, 1, 0, TAU); return p; })();
 // a unit path at x, y, radius r, with an ink line of w pixels
 function shape(g, p, x, y, r, rot, fill, ink, w, sx) {
   g.save(); g.translate(x, y); if (rot) g.rotate(rot); g.scale(r * (sx || 1), r); if (fill) { g.fillStyle = fill; g.fill(p); }
@@ -77,7 +76,7 @@ const SKY = {
   tarot: [['#152737', '#4C8794', '#E2B03A'], ['#0F2F3A', '#4C9AA2', '#E2B03A'], ['#351A20', '#A25E66', '#E9BE5C'], ['#241D3C', '#7A6DAC', '#E2B03A'], ['#352211', '#AE7A42', '#F0D08A'], ['#1E2026', '#8A8470', '#E6D3A0'],
     ['#0C3334', '#4EA391', '#E2B03A'], ['#36212F', '#AE6E8A', '#EBC468'], ['#1B2D1B', '#7A9A56', '#E2C050'], ['#17223F', '#627EBA', '#E2B03A'], ['#302314', '#B08A48', '#F0D08A'], ['#291939', '#986AB2', '#E2B03A']],
 };
-let skySet = 0, skyFrom = null, skyTo = null, skyK = 1, skyT = 0, skyId = '';
+let skySet = 0, skyFrom = null, skyTo = null, skyT = 0, skyId = '';
 const skyKey = (s, m) => (m == null ? skySet : m) * 6 + (((s | 0) % 6) + 6) % 6;
 const TEX = {};                                       // cached tiles of the current look
 function dotTile(col, a, r) {                         // a 45-degree dot grid as a repeating tile

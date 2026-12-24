@@ -34,6 +34,7 @@ analytics.
 | 2026-12-22 | **Phase 4 spec, 2.4 defaults** | The recommended answers of spec section 10 (rows 5, 7-10, 19) apply to 2.4, as announced to the owner before the build; no objection so far. The weekly lends one fair loadout (coin tracks at level 8 after tuning, the 7 classic weapons, 5 + 5 slots, one ability at Lv 5) and pays 25 / 25 / 40 / 60 ge medals once a week. The Flight Log fills a 42,520-point volume in about 20 hours and never expires. No cosmetic is sold. |
 | 2026-12-23 | **Owner: five changes** | (1) Ship bonuses and penalties are base stats: every upgrade in a run grows or shrinks with them. (2) A second, zoomed-out view that shows the whole attack range. (3) The wave skip goes. (4) The game gets maps: today's game is the first, a second one brings new enemies. (5) A bonus map plays like Galaxy Invaders, with every enemy. Items 1-3 are release 2.5, item 4 is 3.0, item 5 is 3.1. "Salvage Rights" (4.4) moves behind them. Negative stats stay, so the Sovereign keeps its −5% speed (D28). |
 | 2026-12-23 | **Wave skip refunded** | Existing saves never lose anything: every sector start or older 5-wave tier a save had bought is paid back once in coins, at the highest price it ever cost. |
+| 2026-12-24 | **Owner: two themes** | The Comic and Tarot designs from the owner's canvas become selectable looks **in addition to** the original. Release 3.2, before "Salvage Rights" (4.4). The original stays the default for every save, both looks are free, and a look never changes a rule, a number or a hit box. |
 | — | Kept unchanged | #1 boss every 10th wave · #3 gradual specials · #6 minimal mega-boss gems · #10 short opening range · #11 near-zero base knockback · #14 relic toggle · #16 gold rush / Midas · #18 tiered red dots · #20 v2.0 visuals and Sector Director |
 
 > **How #15 is implemented.** ×2 Coins is no longer sold, but owners keep it, so it keeps an on/off switch in
@@ -314,6 +315,9 @@ store).
       maps. (3.1)
       Last Line is cleared by 85% of the mid bot runs (the Frontier 91%, the Veil 86%) and pays 13% more a minute than the Frontier; an
       early account clears it in 50% of its runs (35% and 38% on the other maps).
+- [x] 5.6 Looks: Comic and Tarot beside the original, chosen in Settings at any time, with their own menu, sprites, backdrops, effects,
+      fonts and pictures between screens. Design, files and rules: `docs/themes.md`. (3.2)
+      The same seeded flight is identical in all three looks on all three maps; a frame costs ×0.70-0.85 of the original's.
 
 **Exit tests (bot):** the second map's clear rate within ±8 pp of the first for the same profile; every new enemy named and
 shown alone before it mixes in; no run harder to read than wave 36 of the first map (enemies alive, shots on screen); 60 fps

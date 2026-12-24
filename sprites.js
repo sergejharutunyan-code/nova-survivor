@@ -1683,7 +1683,7 @@ function release(keys) {
 // reset(): the look has changed. Every picture made so far is dropped; the first ones come back at once, the rest in idle time or on first use.
 function reset() {
   for (const k in REC) {
-    const r = REC[k], def = r.def; r.base = r.mask = r.shadowC = r.M = null; r.frames = null; r.S = 0; r.pad = 1;
+    const r = REC[k]; r.base = r.mask = r.shadowC = r.M = null; r.frames = null; r.S = 0; r.pad = 1;
     if (DEFER[k]) Object.defineProperty(cache, k, { get: () => bakeKey(k).base, enumerable: true, configurable: true }); else delete cache[k];
   }
   for (const k in HERO) { if (HERO[k].timer) clearTimeout(HERO[k].timer); delete HERO[k]; }

@@ -4438,7 +4438,7 @@ function switchGoalTab(tab) {
 // Settings, record-scaled daily targets + local-clock migration, qualifying runs, time-based drag
 // and the local run log. Hooks elsewhere: update() → dragUpdate/rlTick, startRun → rlStart,
 // gameOver → rlDeath, finalizeRun → rlFinish, applyCard → rlCard, hurtPlayer call sites → rlHit.
-const GAME_VERSION = '3.1';
+const GAME_VERSION = '3.2';
 const RUNLOG_KEY = 'nova_runlog_v1', RUNLOG_MAX = 100, RL_MAX_LEVELUPS = 150;   // 0.6 run log (below)
 // 0.3 — a run counts for the Veteran quest (and per-ship run mastery) only after 4 waves were actually
 // PLAYED: that is "reach wave 5" from a normal start. Wave-based (not minutes) so it means the same

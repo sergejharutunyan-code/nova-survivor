@@ -6,7 +6,7 @@ with roguelite level-ups, meta progression, and a **fair, breadth-first store wi
 
 - **Zero art downloads** — every sprite is **generated procedurally** at startup and *pre-lit*
   like a 3D render (see [sprites.js](sprites.js)), so the game ships with **no image files** (only
-  two small self-hosted fonts) and runs **fully offline**. Perfect for wrapping into an Android APK.
+  self-hosted fonts) and runs **fully offline**. Perfect for wrapping into an Android APK.
 
 ![NOVA SURVIVOR v2.0: main menu, a sector boss fight, and a Crimson Expanse wave](showcase.jpg)
 
@@ -26,13 +26,14 @@ platform/
 ├── space.js              # cinematic menu backdrop + twelve sector backgrounds (six per map)
 ├── fx.js                 # pooled VFX library (explosions, bolts, beams, damage numbers)
 ├── audio.js              # procedural WebAudio soundtrack + reward SFX (no audio files)
+├── theme.js, themes.css, themepics.js, themeart.js, themeui.js, thememenu.js   # the Comic and Tarot looks (docs/themes.md)
 ├── tools/bot/            # headless real-game bot: balance runs, dailies, soak, saves, purchases, network check
 ├── game.js               # the entire engine + game + economy + Sector Director
 ├── build-standalone.py   # bundles everything into one offline nova-survivor.html
 ├── nova-survivor.html    # generated single-file build (open anywhere, no server)
 ├── .github/workflows/    # GitHub Pages auto-deploy on push to main
 ├── manifest.json         # PWA manifest
-├── assets/               # app icon, splash, favicon; fonts/ (Saira + Manrope woff2, OFL)
+├── assets/               # app icon, splash, favicon; fonts/ (Saira + Manrope, and five for the looks: woff2, OFL)
 ├── package.json          # dev server + capacitor scripts
 ├── capacitor.config.json # Android wrapper config
 ├── *-preview.png         # rendered art references (+ showcase.jpg)
@@ -207,6 +208,18 @@ The row above PLAY chooses the map; a tap on its name opens the **Maps** sheet w
   Everything else works as on the other maps: weapons, level-ups, caches, abilities, 40 waves, Endless. It opens with the Veil's wave-10 boss
   and pays +15% coins.
 - A map is one row in `MAPS` (`game.js`): sectors, hostiles with their first waves, bosses, finales. Design and numbers: `docs/phase5-maps.md`.
+
+### 🎭 Looks: Original, Comic, Tarot (3.2)
+
+**Settings** starts with the look of the game, in the menu and in a paused run. The original stays the default; the two others are free.
+
+- **Comic:** a page of slanted panels, ink outlines, halftone dots, bursts and sound words. Screens change behind hangar doors, a flag, a
+  blast or a turning page.
+- **Tarot:** a fanned hand of printed cards, woodcut lines, brass and blood red. The card you tap rises and turns over; upgrades are dealt.
+- A look changes the drawing only: sprites, backdrops, effects, fonts and every screen. The same flight plays out the same in all three,
+  down to the last digit, and a frame costs less than in the original.
+- Reduced effects (or the system's reduced motion) switches the moving pictures between screens off.
+- Files, hooks and rules for changes: `docs/themes.md`.
 
 ### ⏩ Game speed
 
@@ -666,6 +679,7 @@ device: it is never in a transfer code, and Undo last import keeps the latest on
 | Maps (3.0) | `MAPS`, `MP()`, `mapSet()`, `mapUnlock()`, `MAP_OPEN_WAVE`, `save.map`, `save.maps`, `renderMaps()` |
 | The Veil's hostiles and bosses (3.0) | `VL` (all numbers), `VEIL_INTRO`, `veilMove()`, `VEIL_BOSSES`, `VEIL_ULTRAS`, `VEIL_ATK` |
 | Last Line, the bonus map (3.1) | `LNQ` (all numbers), `LINE_SQUAD`, `LINE_INTRO`, `lineSpawn()`, `lineDive()`, `LINE_BOSSES`, `LINE_ULTRAS`, `LINE_ATK`, `LINE_OPEN_WAVE` |
+| Looks: Original, Comic, Tarot (3.2) | `theme.js` (`IDS`, ink tables, print), `themes.css`, `themeart.js` (`SKY`, `FX`), `themeui.js` (`PAGES`, `POPS`), `thememenu.js`, `themepics.js`; `setTheme()`, `save.theme` |
 | Normal / Wide view (2.5) | `VIEW_STEP`, `VIEW_MIN`, `VIEW_RUSH_T`, `zoomNormal()`, `zoomWide()`, `toggleView()`, `save.view` |
 | Difficulty (Sector Director) | `TUNE`, `hpMult()`, `dmgMult()`, `threatRate()`, `aliveCap()`, `spawnWave()`, `sectorOf()`, `SECTOR_NAMES`, `BREATHER_TIME` |
 | Elite affixes | `AFFIXES`, `eliteChance()`, `rollAffix()`, `dealDamage()` |

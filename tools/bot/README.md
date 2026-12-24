@@ -43,8 +43,9 @@ conditions of earlier sweeps (all 7 weapons, 6 weapon and 6 passive slots once B
 | `dpsbench.js` | Phase 2 spec 3.3 DPS bench: weapons/forks vs frozen grunts (crowd + single) at dt 1/60 and 1/120; fails on a >8% frame-rate gap. The ±25% fork band is informational: a frozen dense crowd overstates area weapons, so in-run kill share (`analyze.js --p2`) is the binding balance test | 10 s |
 | `shipstats.js` | release 2.5: every stat, module, trade-off and Overflow card changes each ship by the Vanguard's amount × the ship's factor, the card shows that number, and the weekly keeps the plain ones | 5 s |
 | `view.js` | release 2.5: Normal and Wide at four screen sizes: zoom, ring, arrival time of newcomers, stragglers, button and key, the saved choice | 15 s |
-| `perf.js` | release 2.5: what a frame of a late wave costs in both views (run it alone); fails above 1.35 × (same range) or 1.6 × (full range) | 30 s |
-| `../regress.js` | every release check side by side, split into 70 independent parts; a rerun skips what already passed for exactly this build. `--lanes 3 --only net,shot-phone --list --minutes 9` | 15-20 min |
+| `perf.js` | release 2.5: what a frame of a late wave costs in both views (run it alone); fails above 1.35 × (same range) or 1.6 × (full range). `--look comic` does the same in a look; `--looks comic,tarot --maps frontier,veil,line` sets each look against the original | 30 s |
+| `themes.js` | release 3.2, the Comic and Tarot looks (docs/themes.md): the choice in the save and in a transfer code, the same seeded flight in every look, the live switch and the exact way back, taps under the pictures between screens, sprite sizes, wording, reduced effects, the style sheet. `--only save,flight,switch,taps,sizes,bars,line,words,calm,css --file nova-survivor.html` | 5-60 s a part |
+| `../regress.js` | every release check side by side, split into independent parts (`--list`); a rerun skips what already passed for exactly this build. `--lanes 3 --only net,shot-phone --list --minutes 9` | 25-30 min |
 
 ### One run
 
@@ -116,7 +117,7 @@ node tools/bot/batch.js p3r strong 1,2,3,4 40 --ships vanguard,bastion --rungs 2
 node tools/bot/analyze.js p3r mid,strong --summary --p3                     # per ship x rung tables + the 9.1 / 9.2 / 9.3 verdicts
 node tools/bot/soak.js --waves 60 --rung 10 --purity                       # also --ship S, --pure, --assist 0
 node tools/bot/saves.js                                                    # save fixtures (spec 9.6)
-node tools/shot.js . shots phone360                                        # 360x640 + the Phase 3 screens and layout checks (also phone, landscape, desktop)
+node tools/shot.js . shots phone360                                        # 360x640 + the Phase 3 screens and layout checks (also phone, landscape, desktop; --theme comic or --theme tarot: the same in a look)
 ```
 
 - `bot.js --rung R` forces the rung (the unlock check is bypassed); `--pure` switches coin meta and relics off. Rung 8

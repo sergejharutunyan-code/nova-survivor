@@ -17,21 +17,21 @@ assets/fonts/protest-strike-400-latin.woff2   (Comic theme: titles, buttons)
   Source:    @fontsource/protest-strike 5.3.1
 
 assets/fonts/comic-neue-700-latin.woff2   (Comic theme: text)
-  Font:      Comic Neue Bold, latin subset
+  Font:      Comic Neue Bold, latin subset, glyphs scaled by 1.06
   Copyright 2014 The Comic Neue Project Authors (https://github.com/crozynski/comicneue)
   Source:    @fontsource/comic-neue 5.3.1
 
 assets/fonts/grenze-gotisch-600-latin.woff2, grenze-gotisch-700-latin.woff2   (Tarot theme: titles, buttons)
-  Font:      Grenze Gotisch SemiBold and Bold, latin subset
+  Font:      Grenze Gotisch SemiBold and Bold, latin subset, glyphs scaled by 1.2
   Copyright 2020 The Grenze Gotisch Project Authors (https://github.com/Omnibus-Type/Grenze-Gotisch)
   Source:    @fontsource/grenze-gotisch 5.3.1
 
 assets/fonts/grenze-500-latin.woff2, grenze-600-latin.woff2   (Tarot theme: text)
-  Font:      Grenze Medium and SemiBold, latin subset
+  Font:      Grenze Medium and SemiBold, latin subset, glyphs scaled by 1.2
   Copyright 2019 The Grenze Project Authors (https://github.com/Omnibus-Type/Grenze)
   Source:    @fontsource/grenze 5.3.1
 
-Both fonts are licensed under the SIL Open Font License, Version 1.1 (no Reserved
+All fonts are licensed under the SIL Open Font License, Version 1.1 (no Reserved
 Font Names are declared). The full license text follows.
 
 -----------------------------------------------------------------------------

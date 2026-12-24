@@ -2623,7 +2623,7 @@ window.Theme = {
         </div>
         <p class="hint"><span class="hint-touch">Touch &amp; drag anywhere to steer</span><span class="hint-keys">WASD / arrow keys to steer</span> · weapons fire automatically</p>
       </div>
-      <p class="version">v3.1</p>
+      <p class="version">v3.2</p>
     </div>
 
     <!-- ===== Level-up card picker ===== -->
@@ -2952,7 +2952,7 @@ window.Theme = {
         <div class="set-row set-gfx" id="setGfxRow"><span class="set-txt"><b>Graphics quality</b><small id="setGfxNote">Adapts to your device</small></span><div class="gfx-seg" role="radiogroup" aria-label="Graphics quality"><button type="button" role="radio" data-gfx="auto">Auto</button><button type="button" role="radio" data-gfx="high">High</button><button type="button" role="radio" data-gfx="medium">Medium</button><button type="button" role="radio" data-gfx="low">Low</button></div></div>
         <button type="button" class="set-row set-link" id="setData"><span class="set-txt"><b>Data &amp; privacy</b><small>Transfer code, purchases, analytics</small></span><span class="set-chev" aria-hidden="true">&#x203A;</span></button>
       </div>
-      <p id="setAbout" class="set-about">NOVA SURVIVOR v3.1</p>
+      <p id="setAbout" class="set-about">NOVA SURVIVOR v3.2</p>
       <button class="btn primary" data-close="settings">Done</button>
       </div>
     </div>
@@ -4810,7 +4810,7 @@ function release(keys) {
 // reset(): the look has changed. Every picture made so far is dropped; the first ones come back at once, the rest in idle time or on first use.
 function reset() {
   for (const k in REC) {
-    const r = REC[k], def = r.def; r.base = r.mask = r.shadowC = r.M = null; r.frames = null; r.S = 0; r.pad = 1;
+    const r = REC[k]; r.base = r.mask = r.shadowC = r.M = null; r.frames = null; r.S = 0; r.pad = 1;
     if (DEFER[k]) Object.defineProperty(cache, k, { get: () => bakeKey(k).base, enumerable: true, configurable: true }); else delete cache[k];
   }
   for (const k in HERO) { if (HERO[k].timer) clearTimeout(HERO[k].timer); delete HERO[k]; }
@@ -6896,7 +6896,6 @@ function starPath(n, r2, jag, sd) {                   // a star of unit radius; 
 }
 const BURST = [starPath(11, 0.62, 0.16, 11), starPath(12, 0.60, 0.20, 29), starPath(10, 0.64, 0.18, 53)];
 const SUN12 = starPath(12, 0.52, 0, 1), SUN8 = starPath(8, 0.45, 0, 1), STAR4 = starPath(4, 0.26, 0, 1), STAR5 = starPath(5, 0.45, 0, 1), SHARD = (() => { const p = new Path2D(); p.moveTo(-1, -0.5); p.lineTo(1, 0); p.lineTo(-0.7, 0.7); p.closePath(); return p; })();
-const DOT = (() => { const p = new Path2D(); p.arc(0, 0, 1, 0, TAU); return p; })();
 // a unit path at x, y, radius r, with an ink line of w pixels
 function shape(g, p, x, y, r, rot, fill, ink, w, sx) {
   g.save(); g.translate(x, y); if (rot) g.rotate(rot); g.scale(r * (sx || 1), r); if (fill) { g.fillStyle = fill; g.fill(p); }
@@ -6911,7 +6910,7 @@ const SKY = {
   tarot: [['#152737', '#4C8794', '#E2B03A'], ['#0F2F3A', '#4C9AA2', '#E2B03A'], ['#351A20', '#A25E66', '#E9BE5C'], ['#241D3C', '#7A6DAC', '#E2B03A'], ['#352211', '#AE7A42', '#F0D08A'], ['#1E2026', '#8A8470', '#E6D3A0'],
     ['#0C3334', '#4EA391', '#E2B03A'], ['#36212F', '#AE6E8A', '#EBC468'], ['#1B2D1B', '#7A9A56', '#E2C050'], ['#17223F', '#627EBA', '#E2B03A'], ['#302314', '#B08A48', '#F0D08A'], ['#291939', '#986AB2', '#E2B03A']],
 };
-let skySet = 0, skyFrom = null, skyTo = null, skyK = 1, skyT = 0, skyId = '';
+let skySet = 0, skyFrom = null, skyTo = null, skyT = 0, skyId = '';
 const skyKey = (s, m) => (m == null ? skySet : m) * 6 + (((s | 0) % 6) + 6) % 6;
 const TEX = {};                                       // cached tiles of the current look
 function dotTile(col, a, r) {                         // a 45-degree dot grid as a repeating tile
@@ -7482,7 +7481,7 @@ Object.assign(T, { hudEnd, pic, uri, icon, card, hud, dress, undress, say, roman
 (function () {
 'use strict';
 const T = window.Theme; if (!T || !T.put) return;
-const $ = (id) => document.getElementById(id), root = document.documentElement, G = () => T.game || {}, cm = () => T.id === 'comic';
+const $ = (id) => document.getElementById(id), G = () => T.game || {}, cm = () => T.id === 'comic';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), r1 = (v) => Math.round(v * 10) / 10;
 const TILES = ['hangarBtn', 'goalsBtn', 'statsBtn', 'metaBtn', 'premiumBtn'];
 let M = null;                                                     // the pieces of the menu now on the page
@@ -7578,7 +7577,7 @@ function tarotPlaces(X, Y, W, H) {
   return { css, s: Math.max(hs, 1), H };
 }
 function layout() {
-  if (!M) return; const m = $('menu'); M.solo = [$('mapSelect'), $('rungSelect')].map(e => +e.classList.contains('hidden')).join('');
+  if (!M) return; M.solo = [$('mapSelect'), $('rungSelect')].map(e => +e.classList.contains('hidden')).join('');
   const b = M.box; if (!b.offsetWidth) { M.s = M.s || 1; return; } const X = b.offsetLeft, Y = b.offsetTop, W = b.offsetWidth, H = b.offsetHeight, R = (cm() ? comicPlaces : tarotPlaces)(X, Y, W, Math.max(H, cm() || W > H ? 0 : 470));
   let g = $('thGeo'); if (!g) { g = document.createElement('style'); g.id = 'thGeo'; document.head.appendChild(g); }
   g.textContent = '.' + T.id + ' #app #menu{--ms:' + r1(R.s * 100) / 100 + ';overflow-y:' + (R.H > H + 1 ? 'auto' : 'hidden') + '}\n' + R.css.map(q => '.' + T.id + ' #app #menu ' + q).join('\n'); M.s = R.s; M.W = W; M.roll = R.H > H + 1;
@@ -12519,7 +12518,7 @@ function switchGoalTab(tab) {
 // Settings, record-scaled daily targets + local-clock migration, qualifying runs, time-based drag
 // and the local run log. Hooks elsewhere: update() → dragUpdate/rlTick, startRun → rlStart,
 // gameOver → rlDeath, finalizeRun → rlFinish, applyCard → rlCard, hurtPlayer call sites → rlHit.
-const GAME_VERSION = '3.1';
+const GAME_VERSION = '3.2';
 const RUNLOG_KEY = 'nova_runlog_v1', RUNLOG_MAX = 100, RL_MAX_LEVELUPS = 150;   // 0.6 run log (below)
 // 0.3 — a run counts for the Veteran quest (and per-ship run mastery) only after 4 waves were actually
 // PLAYED: that is "reach wave 5" from a normal start. Wave-based (not minutes) so it means the same

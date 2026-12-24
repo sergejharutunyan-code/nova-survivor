@@ -42,6 +42,15 @@ T.save = async () => {                                // [stored, shown, stored 
     await p.reload(); await ready(p); const z = await look(p); if (JSON.stringify(z) !== JSON.stringify(a)) fail('theme ' + JSON.stringify(v) + ' changed on a reload: ' + JSON.stringify(z));
     const c = await p.evaluate(() => NOVA.save.coins); if (c !== 36000) fail('theme ' + JSON.stringify(v) + ' changed the coins: ' + c); await p.done(); } }));
   const q = await open(''), e = await look(q); if (e.cls || e.id) fail('a new player does not start in the original look: ' + JSON.stringify(e)); await q.done();
+  // a transfer code takes the look along; Undo brings the device's own back
+  const A = await open(mk({ theme: 'tarot', coins: 12345 })), code = await A.evaluate(() => NOVA.p4.xferEncode(false)); await A.done(); let done = 0;
+  for (let i = 0; i < 6 && !done; i++) {            // headless Chromium sometimes starts a file:// reload without the storage: once more
+    const p = await open(mk({ theme: 'comic' })), hit = (id) => p.evaluate((q) => document.querySelector(q).click(), id), over = async (id) => { await Promise.all([p.waitForEvent('load', { timeout: 15000 }), hit(id)]); await ready(p); return p.evaluate(() => NOVA.save.coins); };
+    await hit('#settingsBtn'); await hit('#setData'); await hit('#p4xPaste'); await p.fill('#p4xCode', code); await hit('#p4xCheck'); await p.waitForTimeout(150);
+    if (await over('#p4xGo') === 12345) { const a = await look(p); if (a.id !== 'tarot' || a.cls !== 'th tarot') fail('after the import the look is ' + JSON.stringify(a)); await hit('#settingsBtn'); await hit('#setData'); await hit('#p4xUndo'); await p.waitForTimeout(150);
+      if (await over('#p4xUndoGo') === 36000) { const z = await look(p); if (z.id !== 'comic') fail('after Undo the look is ' + JSON.stringify(z)); done = 1; } }
+    await p.done(); }
+  if (!done) fail('harness: no import went through');
 };
 
 T.flight = async () => {                              // effects draw from a chance of their own, so the rest of the flight must be the same to the last digit

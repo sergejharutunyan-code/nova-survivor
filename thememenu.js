@@ -3,7 +3,7 @@
 (function () {
 'use strict';
 const T = window.Theme; if (!T || !T.put) return;
-const $ = (id) => document.getElementById(id), root = document.documentElement, G = () => T.game || {}, cm = () => T.id === 'comic';
+const $ = (id) => document.getElementById(id), G = () => T.game || {}, cm = () => T.id === 'comic';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), r1 = (v) => Math.round(v * 10) / 10;
 const TILES = ['hangarBtn', 'goalsBtn', 'statsBtn', 'metaBtn', 'premiumBtn'];
 let M = null;                                                     // the pieces of the menu now on the page
@@ -99,7 +99,7 @@ function tarotPlaces(X, Y, W, H) {
   return { css, s: Math.max(hs, 1), H };
 }
 function layout() {
-  if (!M) return; const m = $('menu'); M.solo = [$('mapSelect'), $('rungSelect')].map(e => +e.classList.contains('hidden')).join('');
+  if (!M) return; M.solo = [$('mapSelect'), $('rungSelect')].map(e => +e.classList.contains('hidden')).join('');
   const b = M.box; if (!b.offsetWidth) { M.s = M.s || 1; return; } const X = b.offsetLeft, Y = b.offsetTop, W = b.offsetWidth, H = b.offsetHeight, R = (cm() ? comicPlaces : tarotPlaces)(X, Y, W, Math.max(H, cm() || W > H ? 0 : 470));
   let g = $('thGeo'); if (!g) { g = document.createElement('style'); g.id = 'thGeo'; document.head.appendChild(g); }
   g.textContent = '.' + T.id + ' #app #menu{--ms:' + r1(R.s * 100) / 100 + ';overflow-y:' + (R.H > H + 1 ? 'auto' : 'hidden') + '}\n' + R.css.map(q => '.' + T.id + ' #app #menu ' + q).join('\n'); M.s = R.s; M.W = W; M.roll = R.H > H + 1;
