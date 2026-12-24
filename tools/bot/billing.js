@@ -109,6 +109,9 @@ const ST = () => {
     reviveBtn: (() => { const b = document.getElementById('adReviveBtn'); return b ? getComputedStyle(b).display !== 'none' : false; })() };
 };
 const st = (P) => P.page.evaluate(ST);
+async function until(P, fn) {                      // the state as soon as fn holds, after 8 s at the latest: a busy machine is slower, not wrong
+  for (const t0 = Date.now(); ;) { const s = await st(P); if (fn(s) || Date.now() - t0 > 8000) return s; await P.page.waitForTimeout(100); }
+}
 const count = (T, t) => T.filter(x => x === t).length;
 const txOf = (E, sku) => Object.keys(E.tx).filter(id => E.tx[id].sku === sku);
 const mirrorsOk = (a) => a.m.adFree === a.own.adFree && a.m.supporter === a.own.supporter && a.m.x2 === (a.own.x2 ? 1 : 0)
@@ -208,8 +211,8 @@ async function flowUpgrade(browser) {              // Ad-Free, then the $0.99 up
   if (!eq(a.T, [TXT.ok('Supporter Pack')])) f('upgrade toast ' + JSON.stringify(a.T));
   if (SHIPS.some(k => !a.paints.includes(k + '.sup'))) f('Starlight paints after the upgrade');
   await P.page.evaluate(() => { NOVA.save.paintSel.reaper = 'reaper.sup'; });
-  await P.page.evaluate(() => NOVA.p4.simRevoke('nova.adfree')); await P.page.waitForTimeout(1300);
-  a = await st(P);
+  await P.page.evaluate(() => NOVA.p4.simRevoke('nova.adfree'));
+  a = await until(P, (s) => s.notice.vis);
   const af = a.E.tx[txOf(a.E, 'nova.adfree')[0]];
   if (!af || af.st !== 'revoked' || !(af.rts > 0)) f('Ad-Free entry after the refund ' + JSON.stringify(af));
   if (a.E.tx[up[0]].st !== 'ok') f('the upgrade entry itself was revoked');
@@ -356,8 +359,7 @@ async function flowStub(browser) {               // a provider loaded before gam
   a = await st(P);
   if (r1.why !== 'error' || !r2.ok || !eq(a.T, [TXT.error, TXT.ok('Supporter Pack').replace(' (simulated)', ' — thank you!')])) f('a throwing buy / the upgrade ' + JSON.stringify([r1, r2, a.T]));
   await P.page.evaluate(() => window.__stubCb({ type: 'revoked', sku: 'nova.adfree', tx: { id: 'stub-nova.adfree' } }));
-  await P.page.waitForTimeout(1300);
-  a = await st(P);
+  a = await until(P, (s) => s.notice.vis);
   if (a.E.tx['stub-nova.adfree'].st !== 'revoked' || !eq(a.own, { adFree: 0, supporter: 0, ff: 0, x2: 0 }) || a.notice.body !== TXT.rvkBody('Ad-Free Pass')) f('revoke ' + JSON.stringify([a.own, a.notice]));
   await finish(P, fails, 'stub');
   return fails;
@@ -414,8 +416,8 @@ async function revoke(browser, which) {
     s.speedSel = 2 + s.p2w.speedPlus; NOVA.persist(); });   // earned in play: coins and a ladder paint; the top speed selected
   const b = await st(P);
   await clearT(P);
-  await P.page.evaluate((s) => NOVA.p4.simRevoke(s), which); await P.page.waitForTimeout(1300);
-  const a = await st(P), id = txOf(a.E, which)[0], t = a.E.tx[id];
+  await P.page.evaluate((s) => NOVA.p4.simRevoke(s), which);
+  const a = await until(P, (s) => s.notice.vis), id = txOf(a.E, which)[0], t = a.E.tx[id];
   if (!t || t.st !== 'revoked' || !(t.rts > 0) || a.storedEnt.tx[id].st !== 'revoked') f('entry ' + JSON.stringify(t));
   const want = Object.assign({}, b.own, which === 'nova.adfree' ? { adFree: 0 } : which === 'nova.supporter' ? { adFree: 0, supporter: 0 }
     : which === 'nova.supporter.upgrade' ? { supporter: 0 } : { ff: 0 });
@@ -442,20 +444,19 @@ async function revokeQueue(browser) {             // two refunds: two notices, o
   const fails = [], f = (m) => fails.push('two refunds: ' + m);
   const P = await open(browser, {});
   await P.page.evaluate(() => NOVA.p4.buy('nova.adfree').then(() => NOVA.p4.buy('nova.ffpack')));
-  await P.page.evaluate(() => { NOVA.p4.simRevoke('nova.ffpack'); NOVA.p4.simRevoke('nova.adfree'); }); await P.page.waitForTimeout(1300);
-  const a = await st(P);
+  await P.page.evaluate(() => { NOVA.p4.simRevoke('nova.ffpack'); NOVA.p4.simRevoke('nova.adfree'); });
+  const a = await until(P, (s) => s.notice.vis && s.rvk.length === 2);
   if (a.notice.body !== TXT.rvkBody('Fast Forward Pack') || !eq(a.rvk, ['nova.ffpack', 'nova.adfree'])) f('first ' + JSON.stringify([a.notice, a.rvk]));
-  await P.page.click('#p35NoticeOk'); await P.page.waitForTimeout(1000);
-  const b = await st(P);
+  await P.page.click('#p35NoticeOk');
+  const b = await until(P, (s) => s.notice.vis && s.notice.body === TXT.rvkBody('Ad-Free Pass'));
   if (!b.notice.vis || b.notice.body !== TXT.rvkBody('Ad-Free Pass') || b.notice.ok !== 'OK') f('second ' + JSON.stringify(b.notice));
   const d = await dump(P.page);                    // unseen notices survive a restart
   await finish(P, fails, 'two refunds');
   const Q = await open(browser, d, { wait: 2000 });
-  await Q.page.waitForTimeout(2500);
-  const q = await st(Q);
+  const q = await until(Q, (s) => s.notice.vis);
   if (!q.notice.vis || q.notice.body !== TXT.rvkBody('Ad-Free Pass')) f('after a restart ' + JSON.stringify([q.notice, q.rvk]));
-  await Q.page.click('#p35NoticeOk'); await Q.page.waitForTimeout(800);
-  const z = await st(Q);
+  await Q.page.click('#p35NoticeOk');
+  const z = await until(Q, (s) => !s.notice.vis && !s.rvk.length);
   if (z.notice.vis || z.rvk.length) f('the queue did not empty ' + JSON.stringify(z.rvk));
   await finish(Q, fails, 'two refunds (boot 2)');
   return fails;

@@ -37,14 +37,14 @@ conditions of earlier sweeps (all 7 weapons, 6 weapon and 6 passive slots once B
 | `xfer.js` | Phase 4 spec 4.1.11 / 4.1.12 (Part A2): the transfer code: round trips (7 fixtures stored and booted, a 20-hour save), 1,000 mutations + 200 truncations (none imports), crafted E1-E6, hostile codes (markup, prototype keys) and stored markup, the 7 × 7 cross-import against booting in place, E7, the boot-failure path (E8), Undo (and what it keeps), the entitlement union under the simulated store and a stub provider, the consent record that never travels, the sheet with real reloads; no network requests | 4-5 min |
 | `net.js` | Phase 4 spec 4.2.5 (Part A3): fails on any request that is not a file of the game or a `data:` URI, images and fonts included, in every screen, in a weekly and in 12 full runs; the consent prompt never shows, no event is dropped, queued, sent or stored; the consent gate and the event queue with a provider patched in | 3-4 min |
 | `weekly.js` | Phase 4 spec 4.3.9: the weekly challenge against a second implementation of the generator, the ISO weeks and the result code: the frozen golden file `weekly-gen1.json`, seeded deals, the fair start, isolation, medal pay, 10,000 codes and 2,000 damaged ones, the tab. `--only gen,week,deals,fair,iso,pay,boot,codes,ui`, `--file nova-survivor.html` | 1 min |
-| `flightlog.js` | Phase 4 spec 4.5.6: mark costs and rewards, exact points of real runs, every look, colour and contrast rules, the Hangar panel and the log sheet. `--only marks,points,looks,colours,ui`; `--perf` (run it alone) compares what a frame draws with all looks on and off | 1 min |
+| `flightlog.js` | Phase 4 spec 4.5.6: mark costs and rewards, exact points of real runs, every look, colour and contrast rules, the Hangar panel and the log sheet. `--only marks,points,looks,colours,ui,draws` (draws: what a frame draws with all looks on and off, counted in eight fights); `--perf` (run it alone): the same as time | 1 min |
 | `monkey.js` | random taps, keys and scrolls over menus and runs: fails on a page error, a broken value on screen, a damaged save or a screen without a button that works. `--seeds 1,2,3 --actions 1500 --size 360x640` | 1-2 min a seed |
 | `pacing.js` | Phase 3 spec 8.3 / 9.4, Phase 3.5 spec 12.4 / 13.3: simulated new players over 20 h on a library of real bot runs; unlock timeline, gaps, ship / Hardpoint / ability-level times, the R check and the verdicts | 10 s (+ the library) |
 | `dpsbench.js` | Phase 2 spec 3.3 DPS bench: weapons/forks vs frozen grunts (crowd + single) at dt 1/60 and 1/120; fails on a >8% frame-rate gap. The ±25% fork band is informational: a frozen dense crowd overstates area weapons, so in-run kill share (`analyze.js --p2`) is the binding balance test | 10 s |
 | `shipstats.js` | release 2.5: every stat, module, trade-off and Overflow card changes each ship by the Vanguard's amount × the ship's factor, the card shows that number, and the weekly keeps the plain ones | 5 s |
 | `view.js` | release 2.5: Normal and Wide at four screen sizes: zoom, ring, arrival time of newcomers, stragglers, button and key, the saved choice | 15 s |
 | `perf.js` | release 2.5: what a frame of a late wave costs in both views (run it alone); fails above 1.35 × (same range) or 1.6 × (full range) | 30 s |
-| `../regress.js` | every release check side by side, split into 53 independent parts; a rerun skips what already passed for exactly this build. `--lanes 3 --only net,shot-phone --list --minutes 9` | 15-20 min |
+| `../regress.js` | every release check side by side, split into 64 independent parts; a rerun skips what already passed for exactly this build. `--lanes 3 --only net,shot-phone --list --minutes 9` | 15-20 min |
 
 ### One run
 
@@ -1620,7 +1620,7 @@ node tools/bot/analyze.js wkfin weekly --summary --wk                      # med
 node tools/bot/soak.js --weekly 2026-W52 --looks                           # a weekly through its finale, one look of every kind on
 node tools/bot/soak.js --ship vanguard --waves 60 --looks                  # any soak with looks
 node tools/bot/pacing.js --lib pc6,pc6r,pc6x --weekly 90                   # unlocks and Flight Log marks over 20 h; 90 = bronze + silver + gold
-node tools/bot/flightlog.js --perf                                         # what the looks cost per frame (alone, no other job running)
+node tools/bot/flightlog.js --perf                                         # what the looks cost in time per frame (alone, no other job running)
 node tools/bot/monkey.js --seeds 1,2,3                                     # random taps
 ```
 
@@ -1668,7 +1668,7 @@ Three owner requests: a ship's bonuses and penalties are base stats, a Normal an
 `docs/phase5-maps.md` 5.1-5.3.
 
 ```sh
-node tools/regress.js                                                          # every release check, split into 53 independent parts
+node tools/regress.js                                                          # every release check, split into 64 independent parts
 node tools/bot/shipstats.js                                                    # what each card gives each ship
 node tools/bot/view.js                                                         # both views at four screen sizes
 node tools/bot/perf.js                                                         # what a frame costs in both views (alone)
@@ -1747,3 +1747,19 @@ avoids what a person can see coming. `NOVA.p5.hit()` names the last hit, so a ru
 
 Tune on some seeds, prove on others: the eight tuning seeds flattered the map by ten points. The gates and all results are in
 `docs/phase5-maps.md` 5.4.5 and 5.4.6.
+
+### Checks for 3.0 (d2fd140, 2026-12-23 and 24)
+
+| check | result |
+|---|---|
+| `tools/regress.js --lanes 3` | all 64 parts PASS in 16 minutes. New: the Veil's rules, hostiles, bosses, records and menu, and a soak on it to wave 60; pictures in four sizes, 10,000 random actions, 12 full runs without a request, transfer code, purchases, save fixtures, weekly, Flight Log, dailies, ship stats, views; the standalone file as well |
+| `perf.js` | PASS: 15.2 ms a frame in Normal, 12.0 ms in Wide; at full range 11.2 and 5.9 ms (software rendering, no GPU) |
+| `perf.js --maps frontier,veil` | PASS: a frame on the Veil takes 1.06 times one on the Frontier (limit 1.35) |
+| `flightlog.js --only draws`, `--perf` | PASS: every ship look on adds 3.6% draw calls and 3.4% frame time at wave 36 with 150 enemies |
+| `pacing.js --lib pc6,pc6r,pc6x --weekly 90` | PACING PASS |
+| the Frontier against 2.5 | five full runs, one per ship, are equal in every recorded value (about 3,100 each) |
+
+Two tests had to be made reliable. The refund check waited for fixed times and failed once on a busy machine; it now waits for the notice, at
+most 8 seconds. The look test counted draw calls in too few fights: +1.3% for 2.5 and +6.7% for 3.0, although both draw exactly
+the same in the same fight. `draws` now compares 112 pairs in eight fights, off, on, on, off (2.5: +3.2%, 3.0: +3.6% and +3.8%), and
+needs no quiet machine any more.

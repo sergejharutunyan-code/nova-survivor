@@ -21,7 +21,7 @@ for (const [g, w] of [['round', 40], ['mutate', 90], ['hostile,cross', 40], ['se
 for (const [g, w] of [['outcomes', 50], ['flows', 60], ['restore,revoke,ads', 60]]) add('billing-' + g.replace(/,/g, '-'), w, 'bot/billing.js', '--only', g);
 for (const [g, w] of [['fresh,p2mid,p1a,v1', 40], ['sovereign,veteran,sup', 40], ['actionsB,fail', 40], ['downgrade,rollback,shapes', 50], ['skip,fail4,consent,log', 50]]) add('saves-' + g.split(',')[0], w, 'bot/saves.js', '--only', g);
 for (const [g, w] of [['gen,week', 20], ['deals,fair', 25], ['iso,pay,boot', 25], ['codes,ui', 30]]) for (const f of [null, F]) add('weekly-' + (f ? 'file-' : '') + g.replace(/,/g, '-'), w, 'bot/weekly.js', '--only', g, ...(f ? ['--file', f] : []));
-for (const [g, w] of [['marks,points', 25], ['looks,colours', 25], ['ui', 20]]) for (const f of [null, F]) add('flightlog-' + (f ? 'file-' : '') + g.replace(/,/g, '-'), w, 'bot/flightlog.js', '--only', g, ...(f ? ['--file', f] : []));
+for (const [g, w] of [['marks,points', 25], ['looks,colours', 25], ['ui,draws', 45]]) for (const f of [null, F]) add('flightlog-' + (f ? 'file-' : '') + g.replace(/,/g, '-'), w, 'bot/flightlog.js', '--only', g, ...(f ? ['--file', f] : []));
 add('soak-vanguard', 15, 'bot/soak.js', '--ship', 'vanguard', '--waves', 60, '--seed', 5, '--looks');
 add('soak-sovereign', 15, 'bot/soak.js', '--ship', 'sovereign', '--waves', 45, '--rung', 6, '--seed', 3, '--looks');
 add('soak-weekly', 15, 'bot/soak.js', '--weekly', '2027-W03', '--seed', 2, '--looks');

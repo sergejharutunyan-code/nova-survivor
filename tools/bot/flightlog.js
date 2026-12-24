@@ -1,12 +1,12 @@
 // Checks for the Flight Log and its cosmetics (docs/phase4-breadth-and-cadence.md 4.5; the save block: saves.js --only log).
-//   node tools/bot/flightlog.js [--root DIR] [--file nova-survivor.html] [--only marks,points,looks,colours,ui] [--perf]
+//   node tools/bot/flightlog.js [--root DIR] [--file nova-survivor.html] [--only marks,points,looks,colours,ui,draws] [--perf]
 //   marks   24 marks cost 400 … 3,000 points, 42,520 a volume; every boundary; the rewards are the spec's, in its order
 //   points  real runs: a defeat, a clear with Board feats, Endless, a give-up, weekly medals (each once), a clear recovered at boot
 //   looks   only earned looks can be equipped, one per kind; each does what it says; none changes a ship's numbers; Reduced effects stops kill effects
 //   colours bolts are never red or dark, frames 3:1 against the bar, callsigns and menu text readable on every backdrop, bursts at most 6 particles
 //   ui      the dot, the toast after Collect, the Hangar panel, the log sheet (equip, take off, back), a full volume
-//   --perf  only this: three wave-36 fights with every look on against none, in turn within the same fight: what a frame draws grows by
-//           less than 5% (an exact count), and the frame time (each frame drawn to the end) by less than 10%. Run it alone.
+//   draws   eight wave-36 fights with every look on against none, in turn within the same fight: what a frame draws grows by less than 5% (counted)
+//   --perf  only this: the same in three fights, but the time: each frame, drawn to the end, takes less than 10% longer. Run it alone.
 'use strict';
 const { open, restart, done, line, runGroups, newbie, clone, eq } = require('./weekly.js');
 const COST = Array.from({ length: 24 }, (_, i) => Math.min(3000, 400 + 120 * i)), SUM = COST.map((_, i) => COST.slice(0, i + 1).reduce((a, b) => a + b, 0));
@@ -126,28 +126,42 @@ const GROUPS = {
     const w = await page.evaluate(() => { document.getElementById('hangarBtn').click(); document.getElementById('p4LogBtn').click(); const s = document.getElementById('flightLog'); return [s.scrollWidth <= s.clientWidth + 1, NOVA.p4.log.state().mark, document.querySelectorAll('.fl-row.new').length]; }); line(eq(w, [true, 24, 0]), 'ui   landscape: nothing wider than the screen; nothing is new twice', JSON.stringify(w)); await done(page);
   },
 };
+// ---- a wave-36 fight with 150 hostiles for the two measurements: every look on (wear 1) and off (wear 0), one step and one picture a frame
+const FIGHT = (seed) => {
+  Math.random = T.rng(seed); document.getElementById('playBtn').click(); const G = NOVA.G, L = NOVA.p4.log, M = window.__m = { kf: 0 }; let now = performance.now() + 1e4, fr = 0;
+  const looks = { trail: 'aurora', tint: 'gold', frame: 'holo', kfx: 'shards', bg: 'horizon', csc: 'rose' }, kx = FX.killFx; FX.killFx = function () { M.kf++; return kx.apply(this, arguments); };
+  T.toWave(36); for (let i = 0; i < 50; i++) { G.player.xp = 1e9; NOVA.step(1 / 60, 1); T.settle(); G.player.xp = 0; }
+  const kill = () => { const p = G.player; let e = null, m = 1e9; for (const q of G.enemies) { const d = Math.hypot(q.x - p.x, q.y - p.y); if (!q.dead && !q.boss && d < m && d > 60) { m = d; e = q; } } if (e) NOVA.dealDamage(e, 1e12); };   // the nearest one, in view
+  M.frame = () => { if (G.state !== 'play') T.settle(); if (++fr % 4 === 0) kill(); while (G.enemies.length < 150) NOVA.spawnEnemy(G.wave, ['grunt', 'swarm', 'brute'][G.enemies.length % 3]);
+    G.player.invuln = 5; G.player.hp = G.player.maxHp; G.waveT = 0; window.__f(now += 1000 / 60); };
+  M.wear = (v) => { for (const k in looks) L.equip(k, v ? looks[k] : null); for (let i = 0; i < 6; i++) M.frame(); };
+};
+const fight = async (seed) => {
+  const page = await open({ save: pilot(50000, { settings: { gfx: 'high', reducedFx: 0 } }), vp: { width: 412, height: 915 }, noRaf: false });
+  await page.evaluate(() => { window.requestAnimationFrame = (cb) => { window.__f = cb; return 0; }; }); await page.waitForTimeout(400); await page.evaluate(FIGHT, seed); return page;
+};
+const middle = (R, u) => R[Math.floor(R.length * u)], pct = (x) => (100 * (x - 1)).toFixed(1) + '%';
+GROUPS.draws = async () => {                       // counted, not timed: a busy machine changes nothing. Off, on, on, off: a fight that grows favours neither
+  const Q = [], n = [0, 0], seeds = [1, 2, 3, 4, 5, 6, 7, 8]; let KF = 0;
+  await Promise.all([0, 1, 2].map(async () => { while (seeds.length) {
+    const page = await fight(seeds.shift()), r = await page.evaluate(() => {
+      const M = window.__m, P = CanvasRenderingContext2D.prototype; let n = 0; for (const m of ['drawImage', 'fill', 'stroke', 'fillRect', 'strokeRect', 'fillText', 'strokeText']) { const o = P[m]; P[m] = function () { n++; return o.apply(this, arguments); }; }
+      for (let i = 0; i < 60; i++) M.frame(); const out = []; for (let q = 0; q < 14; q++) out.push([0, 1, 1, 0].map((v) => { M.wear(v); n = 0; for (let i = 0; i < 24; i++) M.frame(); return n / 24; })); return { out, kf: M.kf }; });
+    for (const [a, b, c, d] of r.out) { Q.push((b + c) / (a + d)); n[0] += a + d; n[1] += b + c; } KF += r.kf; await done(page); } }));
+  const more = Q.reduce((x, y) => x + y, 0) / Q.length, s = Q.slice().sort((x, y) => x - y);
+  line(more < 1.05 && KF > 1000, `draws every look on adds ${pct(more)} to what a frame draws`, `${(n[0] / Q.length / 2).toFixed(0)} → ${(n[1] / Q.length / 2).toFixed(0)} draw calls, wave 36, 150 enemies, 8 fights, ${Q.length} comparisons (middle half ${pct(middle(s, 0.25))} to ${pct(middle(s, 0.75))}), ${KF} kill effects`);
+};
 const PERF = {
   async perf() {
-    const R = [], ops = [0, 0]; let KF = 0;
-    for (const seed of [1, 2, 3]) {
-      const page = await open({ save: pilot(50000, { settings: { gfx: 'high', reducedFx: 0 } }), vp: { width: 412, height: 915 }, noRaf: false });
-      await page.evaluate(() => { window.requestAnimationFrame = (cb) => { window.__f = cb; return 0; }; }); await page.waitForTimeout(400);
-      const r = await page.evaluate((seed) => {
-        Math.random = T.rng(seed); document.getElementById('playBtn').click(); const G = NOVA.G, cx = document.querySelector('canvas').getContext('2d'), L = NOVA.p4.log; let now = performance.now() + 1e4, kf = 0, fr = 0, n = 0;
-        const looks = { trail: 'aurora', tint: 'gold', frame: 'holo', kfx: 'shards', bg: 'horizon', csc: 'rose' }, kx = FX.killFx; FX.killFx = function () { kf++; return kx.apply(this, arguments); };
-        T.toWave(36); for (let i = 0; i < 50; i++) { G.player.xp = 1e9; NOVA.step(1 / 60, 1); T.settle(); G.player.xp = 0; }
-        const kill = () => { const p = G.player; let e = null, m = 1e9; for (const q of G.enemies) { const d = Math.hypot(q.x - p.x, q.y - p.y); if (!q.dead && !q.boss && d < m && d > 60) { m = d; e = q; } } if (e) NOVA.dealDamage(e, 1e12); };   // the nearest one, in view
-        const frame = () => { if (G.state !== 'play') T.settle(); if (++fr % 4 === 0) kill(); while (G.enemies.length < 150) NOVA.spawnEnemy(G.wave, ['grunt', 'swarm', 'brute'][G.enemies.length % 3]);
-          G.player.invuln = 5; G.player.hp = G.player.maxHp; G.waveT = 0; const t = performance.now(); window.__f(now += 1000 / 60); cx.getImageData(0, 0, 1, 1); return performance.now() - t; };
-        const wear = (v) => { for (const k in looks) L.equip(k, v ? looks[k] : null); for (let i = 0; i < 6; i++) frame(); }, block = (v) => { wear(v); const a = []; for (let i = 0; i < 20; i++) a.push(frame()); a.sort((x, y) => x - y); return a.slice(2, 18).reduce((x, y) => x + y, 0); };
-        for (let i = 0; i < 400; i++) frame(); const out = []; for (let q = 0; q < 10; q++) { const a = block(0), b = block(1), c = block(1), d = block(0); out.push((b + c) / (a + d)); }
-        const P = CanvasRenderingContext2D.prototype, ops = [0, 0]; for (const m of ['drawImage', 'fill', 'stroke', 'fillRect', 'strokeRect', 'fillText', 'strokeText']) { const o = P[m]; P[m] = function () { n++; return o.apply(this, arguments); }; }   // what a frame draws
-        for (let q = 0; q < 24; q++) { const v = ((q + 1) >> 1) % 2; wear(v); n = 0; for (let i = 0; i < 40; i++) frame(); ops[v] += n / (12 * 40); }
-        return { out, ops, kf }; }, seed);
-      R.push(...r.out); KF += r.kf; ops[0] += r.ops[0] / 3; ops[1] += r.ops[1] / 3; await done(page);
+    const R = []; for (const seed of [1, 2, 3]) {
+      const page = await fight(seed), r = await page.evaluate(() => {
+        const M = window.__m, cx = document.querySelector('canvas').getContext('2d'), frame = () => { const t = performance.now(); M.frame(); cx.getImageData(0, 0, 1, 1); return performance.now() - t; };
+        const block = (v) => { M.wear(v); const a = []; for (let i = 0; i < 20; i++) a.push(frame()); a.sort((x, y) => x - y); return a.slice(2, 18).reduce((x, y) => x + y, 0); };
+        for (let i = 0; i < 150; i++) frame(); const out = []; for (let q = 0; q < 10; q++) { const a = block(0), b = block(1), c = block(1), d = block(0); out.push((b + c) / (a + d)); } return out; });
+      R.push(...r); await done(page);
     }
-    const s = R.slice().sort((x, y) => x - y), pc = (x) => (100 * (x - 1)).toFixed(1) + '%', more = ops[1] / ops[0]; line(more < 1.05 && KF > 500, `perf every look on adds ${pc(more)} to what a frame draws`, `${ops[0].toFixed(0)} → ${ops[1].toFixed(0)} draw calls, wave 36, 150 enemies, ${KF} kill effects`);
-    line(s[s.length >> 1] < 1.10, `perf frame time with every look on: ${pc(s[s.length >> 1])} (middle half ${pc(s[s.length >> 2])} to ${pc(s[(3 * s.length) >> 2])}; none against none swings by about 5% on a shared machine)`);
+    const s = R.slice().sort((x, y) => x - y);
+    line(middle(s, 0.5) < 1.10, `perf frame time with every look on: ${pct(middle(s, 0.5))} (middle half ${pct(middle(s, 0.25))} to ${pct(middle(s, 0.75))}; none against none swings by about 5% on a shared machine)`);
   },
 };
 runGroups(process.argv.includes('--perf') ? PERF : GROUPS, 'FLIGHT LOG');

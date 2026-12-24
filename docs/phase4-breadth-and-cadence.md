@@ -1312,7 +1312,7 @@ Where this list differs from the text above, this list is what ships.
 | Log sheet | opens at the first new reward, else at the next one; an equipped look has a "Take off" button instead of an `Off` entry; Back stays on screen | |
 | Trails | also colour the nozzles of the ship (`Sprites.paintKey` with a nozzle colour) | an amber nozzle under a blue flame looks broken |
 | Callsign colour | in result code version 1 | see 4.3.12 |
-| Frame-time gate (4.5.6) | counts what a frame draws (`flightlog.js --perf`, limit +5%): +2.5% at wave 36 with 150 enemies (1,553 → 1,592 draw calls). The frame time is reported beside it (+3.0%, middle half −4.8 to +18.8%) | two identical halves already differ by about 5% in time on the test machine, so a 5% time gate would be noise |
+| Frame-time gate (4.5.6) | counts what a frame draws (`flightlog.js --only draws` since 3.0, limit +5%): +2.5% at wave 36 with 150 enemies (1,553 → 1,592 draw calls). The frame time is reported beside it (+3.0%, middle half −4.8 to +18.8%) | two identical halves already differ by about 5% in time on the test machine, so a 5% time gate would be noise |
 
 Pacing (`pacing.js --lib pc6,pc6r,pc6x --weekly 90`, 10 players): mark 1 after 17 min (≤ 30), 10 marks at 5 h (8-12), mark 6 at 2.1 h,
 12 at 6.3 h, 18 at 12 h, 24 at 19.8 h [19.6-20.1] (16-24). The weekly runs themselves are not flown in the model, only their medals count.
