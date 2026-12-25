@@ -14,16 +14,16 @@ function dice() { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>
 const rr = (a, b) => a + dice() * (b - a);
 const raw = T && T.raw ? T.raw : (f) => f;           // printed looks: our colours are final, the pen of themeart.js stays off
 
-// ================================================================ inks. kind: [original, comic, tarot], each 'body second [third]'
+// ================================================================ inks. kind: [original, comic, tarot], each 'body second [third]'. None is red: red is the hostile fire
 const PAL = {
   blaster:  ['#3df0ff #2f8dff', '#FFE21F #FF8A1E', '#FFF3DC #E2B03A'],            blasterE: ['#3df0ff #a58bff', '#FFE21F #1FA8FF', '#FFF3DC #6CB0C8'],
   spread:   ['#ffcf3a #ffab2e', '#FF9A1E #FFE21F', '#E9BE5C #DF8A33'],            spreadE:  ['#ffcf3a #fff0b0', '#FFE21F #FF8A1E', '#E5BC45 #DF8A33'],
-  missile:  ['#ffa24a #8fa2cc', '#FF8A1E #F4F1FA', '#DF8A33 #EFE3CE'],            missileE: ['#ff6a1f #ffd23f', '#FF3B4F #FFD21F', '#D8432B #E5BC45'],
+  missile:  ['#ffa24a #8fa2cc', '#FF8A1E #F4F1FA', '#DF8A33 #EFE3CE'],            missileE: ['#ff8420 #ffe05a', '#FF6A1E #FFE21F', '#DF7A2B #F0C75A'],
   orbit:    ['#8a5bff #d9c8ff', '#A84FFF #FFFFFF', '#8F76B8 #FFF3DC'],            orbitE:   ['#ffcf3a #fff1a8', '#FFD21F #FFFFFF', '#E5BC45 #FFF3DC'],
   'orbit.bulwark': ['#7fe8ff #ffffff', '#1FA8FF #FFFFFF', '#6CB0C8 #FFF3DC'],     'orbitE.bulwark': ['#ffe08a #ffffff', '#FFA814 #FFFFFF', '#E29F33 #FFF3DC'],
   'orbit.twin': ['#ff5bd8 #ffc4f0', '#F048E0 #FFFFFF', '#B76CAE #FFF3DC'],        'orbitE.twin': ['#ff8a2b #ffcf3a', '#FF8A1E #FFD21F', '#DF8A33 #E5BC45'],
   nova:     ['#ff4d6d #ffd0d8', '#FF5CB8 #FFFFFF', '#DB8AA6 #FFF3DC'],            novaE:    ['#ff8a2b #ffe27a', '#FF8A1E #FFE21F', '#DF8A33 #FFE29A'],
-  'nova.overpressure': ['#ff7a3d #ffcf3a', '#FF6A1E #FFE21F', '#D8432B #E5BC45'], 'novaE.overpressure': ['#ff6a1f #ffd23f', '#FF6A1E #FFE21F', '#D8432B #FFE29A'],
+  'nova.overpressure': ['#ff8030 #ffcf3a', '#FF6A1E #FFE21F', '#DF7A2B #E5BC45'], 'novaE.overpressure': ['#ff7a24 #ffd23f', '#FF6A1E #FFE21F', '#DF7A2B #FFE29A'],
   'nova.sunder': ['#b06bff #e0b8ff', '#A84FFF #FFFFFF', '#8F76B8 #FFF3DC'],       'novaE.sunder': ['#d46bff #ffb35c', '#F048E0 #FFD21F', '#B76CAE #E5BC45'],
   laser:    ['#34e07a #c8ffdf', '#12D67E #FFFFFF', '#5AAE86 #FFF3DC'],            laserE:   ['#ff5f8f #ffe14d #5fd0ff', '#FF5CB8 #FFE21F #18C8F8', '#DB8AA6 #E5BC45 #6CB0C8'],
   'laser.lance': ['#c6ff4a #f6ffd8', '#7CE638 #FFFFFF', '#A6B64C #FFF3DC'],       'laser.chain': ['#2ee6c8 #d8fff7', '#10D0A0 #FFFFFF', '#4FA39A #FFF3DC'],
@@ -38,7 +38,7 @@ const PAL = {
   gravwell: ['#7b6bff #d5ceff', '#6A6BFF #FFFFFF', '#7C86C4 #FFF3DC'],            chain:    ['#ffb347 #fff1d6', '#FFA814 #FFFFFF', '#E29F33 #FFF3DC'],
 };
 PAL['laserE.lance'] = PAL['laserE.chain'] = PAL.laserE;
-const KINDS = Object.keys(PAL), CRIT = ['#ffd75a #ff9a3c', '#FFFFFF #FF8A1E', '#FFE29A #D8432B'];
+const KINDS = Object.keys(PAL), CRIT = ['#ffd75a #ff9a3c', '#FFFFFF #FF8A1E', '#FFE29A #DF7A2B'];
 let LK = null, prn = false, cm = false, INK = '#000000', PAPER = '#ffffff', OL = 0, KC = {}, STAMP = 0;      // the look; its ink, its paper, the width of its outline; STAMP grows with every change
 const PICS = new Map(); let WANT = [];
 function look() {
