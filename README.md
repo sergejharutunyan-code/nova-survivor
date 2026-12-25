@@ -437,7 +437,7 @@ After the first expedition clear, progress widens instead of inflating stats
   penalties are −5% and −15%).
 - **Threat ladder.** Each ship has 10 Threat rungs; clearing a rung opens the next. A rung changes
   the fight, not just the numbers: earlier elite affixes, boss escorts, one fewer starting charge,
-  Elite Surge waves, two-card hands, tougher sector bosses and, at Threat 10, two ultimates at once
+  Elite Surge waves, two-card hands, tougher sector bosses and, at Threat 10, two bosses at once
   in the finale. Each rung pays +15% coins. The first clear of a rung gives a Crate Key, and
   Threats 3 and 10 give a paint. Pick the rung on the menu row or in **Run Setup**. The Loadout
   shows the 5 × 10 grid (tap a cell for its rules).

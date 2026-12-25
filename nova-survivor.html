@@ -2743,7 +2743,7 @@ window.Theme = {
         <button id="vExtract" class="btn primary big"><span class="i" data-ico="flag" data-size="18"></span> EXTRACT <small>bank everything</small></button>
         <button id="vEndless" class="btn v-endless"><span class="i" data-ico="fastforward" data-size="18"></span> CONTINUE INTO ENDLESS</button>
       </div>
-      <p class="v-note">Endless keeps today's scaling, with an ultimate boss every 40 waves. Your coins are banked when the run ends.</p>
+      <p class="v-note">Endless: enemies keep getting tougher, with a finale boss every 40 waves. Your coins are banked when the run ends.</p>
       </div>
     </div>
 
@@ -2906,7 +2906,7 @@ window.Theme = {
       <div class="gacha">
         <div class="gacha-art"><span class="i" data-ico="chest" data-size="40"></span></div>
         <p class="crate-keys"><span class="i" data-ico="cratekey" data-size="18"></span> <b id="crateKeyBal">0</b> Crate Keys</p>
-        <p class="gacha-desc">Each key opens one crate holding <b>one permanent stat relic</b> (damage, hull, move speed, fire rate, magnet, XP gain or crit). No weapons. Keys are <b>earned in play only</b>: 1 per sector boss, 3 per ultimate boss, 1 on login day 7 and 1 for every 2nd step of each quest track. They are never sold.</p>
+        <p class="gacha-desc">Each key opens one crate holding <b>one permanent stat relic</b> (damage, hull, move speed, fire rate, magnet, XP gain or crit). No weapons. Keys are <b>earned in play only</b>: 1 per sector boss, 3 per finale boss, 3 for the first clear of each map, 1 for each new Threat level a ship clears, 1 on login day 7 and 1 for every 2nd step of a mission track. They are never sold.</p>
         <div id="crateOdds" class="crate-odds"></div>
         <div class="gacha-btns">
           <button id="pull1" class="btn gold">Open ×1 <span class="cost"><span class="i" data-ico="cratekey" data-size="13"></span> 1</span></button>
@@ -8200,7 +8200,7 @@ function reink(e) { const t = e.textContent.replace(/\s+/g, ' ').trim(); if (e.d
 
 // ================================================================ sentence case: the original shouts, the printed looks do not
 const KEEP = { HP: 1, XP: 1, EVO: 1, DPS: 1, AD: 1, OK: 1, II: 1, III: 1, IV: 1, VI: 1, VII: 1, VIII: 1, IX: 1, XI: 1, XII: 1, JSON: 1, ID: 1, CSV: 1, PC: 1 }, shown = new WeakMap();
-const LOUDLY = /\b[A-Z]{2,}(?: [A-Z]{2,})+\b|\b(?:CLEAN|PLAY)\b/g, ASIS = /\b(?:NOVA|HP|XP|DPS|[IVXLC]+)\b/;   // "ULTIMATE BOSS: The Kraken": the shouted part of a sentence
+const LOUDLY = /\b[A-Z]{2,}(?: [A-Z]{2,})+\b|\b(?:CLEAN|PLAY|FINALE)\b/g, ASIS = /\b(?:NOVA|HP|XP|DPS|[IVXLC]+)\b/;   // "FINALE BOSS: The Kraken": the shouted part of a sentence
 function say(s, title) {
   if (!/[A-Z]{2}/.test(s)) return s;
   if (/[a-z]/.test(s)) return s.replace(LOUDLY, (w) => (ASIS.test(w) ? w : w[0] + w.slice(1).toLowerCase()));
@@ -10568,7 +10568,7 @@ function spawnBossEvent() {
     const tk = p3TwinKeys(w, keys); if (tk !== keys) { keys = tk; hs *= LADDER.twinHpK; }   // Phase 3 rung 10: twin finale, each ×0.6
     keys.forEach((idx, k) => spawnUltra(U[idx], hs, (k/keys.length)*TAU + rand(-0.3,0.3)));
     const names = keys.map(i => U[i].name);
-    const title = ico('boss',16) + (keys.length > 1 ? ' ULTIMATE: ' + names.join(' + ') : ' ULTIMATE BOSS: ' + names[0]);
+    const title = ico('boss',16) + (keys.length > 1 ? ' FINALE: ' + names.join(' + ') : ' FINALE BOSS: ' + names[0]);
     G.shake = 18; SFX.boss();
     toast(title + (asc > 0 ? '  ✦' + (asc+1) : ''), 2400);
   } else {
@@ -14094,7 +14094,7 @@ function renderQuests() {
   const total = totalQuestsClaimed();
   $('questList').innerHTML = QUEST_FIELDS.map(f => {
     const done = save.quests[f.id], wd = f.weapon ? WEAPONS[f.weapon] : null, kd = P35_KIND[f.weapon];
-    const own = wd && save.unlockedWeapons.includes(f.weapon), end = wd ? `<p class="q-end ab-${kd}">${ico(wd.icon,14)} <span>${own ? 'Yours' : 'Ends with'}: <b>${wd.name}</b> · ${P35_KIND_NAME[kd].toLowerCase()}</span></p>` : '';
+    const own = wd && save.unlockedWeapons.includes(f.weapon), end = wd ? `<p class="q-end ab-${kd}">${ico(wd.icon,14)} <span>${own ? 'Yours:' : 'Ends with'} <b>${wd.name}</b>, a&nbsp;${P35_KIND_NAME[kd].toLowerCase()}</span></p>` : '';
     if (total < f.unlockAt)
       return `<div class="goal-item locked"><div class="ic">${ico('lock',24)}</div>
         <div class="info"><h4>${f.name}</h4><p class="qsub">Opens after ${f.unlockAt} finished missions (${total} so far)</p>${end}</div></div>`;
@@ -15308,7 +15308,7 @@ function expHudTick() {
 }
 function expBannerSuffix(w, boss, ultra) {
   if (ultra && w === EXPEDITION_WAVES && !G.endless) return LPk().twinFinale ? ' · TWIN FINALE' : ' · FINALE';   // Phase 3 rung 10
-  if (ultra) return ' · ULTIMATE';
+  if (ultra) return ' · FINALE BOSS';
   if (boss) return ' · BOSS';
   if (p3IsSurge(w)) return ' · ELITE SURGE';                                                                   // Phase 3 rung 6
   return G.endless ? ' · ENDLESS' : '';
@@ -15606,7 +15606,7 @@ const RUNG_TEXT = [
   'Level-ups show one card fewer',
   'Sector bosses: +25% HP, attack 25% more often',
   'Elite affixes arrive 16 waves early',
-  'Twin finale: two ultimates at once at wave 40',
+  'Twin finale: two bosses at once at wave 40',
 ];
 const P3_PAINT_NAME = { 3: 'Ember', 10: 'Apex' };   // ladder paints <ship>.r3 / <ship>.r10 (B owns P3_PAINTS, the swatches and the bake)
 const P3_PAINT_ICON = 'brush';                      // B adds the icon; until then ico() draws a dot (a swatch)

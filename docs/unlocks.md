@@ -147,7 +147,7 @@ Aurora trail, Halo, Event Horizon backdrop, Logbook paint.
 
 ## Crate Keys
 
-1 for a sector boss, 3 for a finale boss, 3 for the first clear of each map, 1 for the first clear of each Threat level in each ship, 1 on login
+1 for a sector boss (and 1 more for the very first), 3 for a finale boss, 3 for the first clear of each map, 1 for the first clear of each Threat level in each ship, 1 on login
 day 7, 1 for every second step of a mission track, 1 for a feat whose reward is owned already. A crate holds one stat relic. Relics are off in a
 clean run.
 

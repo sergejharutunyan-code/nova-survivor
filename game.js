@@ -840,7 +840,7 @@ function spawnBossEvent() {
     const tk = p3TwinKeys(w, keys); if (tk !== keys) { keys = tk; hs *= LADDER.twinHpK; }   // Phase 3 rung 10: twin finale, each ×0.6
     keys.forEach((idx, k) => spawnUltra(U[idx], hs, (k/keys.length)*TAU + rand(-0.3,0.3)));
     const names = keys.map(i => U[i].name);
-    const title = ico('boss',16) + (keys.length > 1 ? ' ULTIMATE: ' + names.join(' + ') : ' ULTIMATE BOSS: ' + names[0]);
+    const title = ico('boss',16) + (keys.length > 1 ? ' FINALE: ' + names.join(' + ') : ' FINALE BOSS: ' + names[0]);
     G.shake = 18; SFX.boss();
     toast(title + (asc > 0 ? '  ✦' + (asc+1) : ''), 2400);
   } else {
@@ -4366,7 +4366,7 @@ function renderQuests() {
   const total = totalQuestsClaimed();
   $('questList').innerHTML = QUEST_FIELDS.map(f => {
     const done = save.quests[f.id], wd = f.weapon ? WEAPONS[f.weapon] : null, kd = P35_KIND[f.weapon];
-    const own = wd && save.unlockedWeapons.includes(f.weapon), end = wd ? `<p class="q-end ab-${kd}">${ico(wd.icon,14)} <span>${own ? 'Yours' : 'Ends with'}: <b>${wd.name}</b> · ${P35_KIND_NAME[kd].toLowerCase()}</span></p>` : '';
+    const own = wd && save.unlockedWeapons.includes(f.weapon), end = wd ? `<p class="q-end ab-${kd}">${ico(wd.icon,14)} <span>${own ? 'Yours:' : 'Ends with'} <b>${wd.name}</b>, a&nbsp;${P35_KIND_NAME[kd].toLowerCase()}</span></p>` : '';
     if (total < f.unlockAt)
       return `<div class="goal-item locked"><div class="ic">${ico('lock',24)}</div>
         <div class="info"><h4>${f.name}</h4><p class="qsub">Opens after ${f.unlockAt} finished missions (${total} so far)</p>${end}</div></div>`;
@@ -5580,7 +5580,7 @@ function expHudTick() {
 }
 function expBannerSuffix(w, boss, ultra) {
   if (ultra && w === EXPEDITION_WAVES && !G.endless) return LPk().twinFinale ? ' · TWIN FINALE' : ' · FINALE';   // Phase 3 rung 10
-  if (ultra) return ' · ULTIMATE';
+  if (ultra) return ' · FINALE BOSS';
   if (boss) return ' · BOSS';
   if (p3IsSurge(w)) return ' · ELITE SURGE';                                                                   // Phase 3 rung 6
   return G.endless ? ' · ENDLESS' : '';
@@ -5878,7 +5878,7 @@ const RUNG_TEXT = [
   'Level-ups show one card fewer',
   'Sector bosses: +25% HP, attack 25% more often',
   'Elite affixes arrive 16 waves early',
-  'Twin finale: two ultimates at once at wave 40',
+  'Twin finale: two bosses at once at wave 40',
 ];
 const P3_PAINT_NAME = { 3: 'Ember', 10: 'Apex' };   // ladder paints <ship>.r3 / <ship>.r10 (B owns P3_PAINTS, the swatches and the bake)
 const P3_PAINT_ICON = 'brush';                      // B adds the icon; until then ico() draws a dot (a swatch)
