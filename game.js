@@ -3319,7 +3319,7 @@ function startRun() {
   });
   p3RunStart();                                    // Phase 3: rung, mutator, meta toggle, ship rule (G.lp frozen for the run)
   G.player = newPlayer();
-  FX.clear(); Arms.clear(); Anim.clear(); Anim.only(mapHostiles(MP()), QA.anim);     // the moving parts of this map's hostiles, in the order they appear
+  FX.clear(); Arms.clear(); Anim.clear(); Anim.only(mapHostiles(MP()), QA.anim); armsWant();     // the moving parts of this map's hostiles, in the order they appear; before them the sprites of what is on board
   if (Sprites.prewarm) {
     const sk = G.player.sprite || 'player';
     Sprites.prewarm([sk, 'missile'].concat(MP().ix ? MP().basics : ['dasher']));
@@ -3515,12 +3515,18 @@ function renderCards() {
   });
   p2UpdateLuUi();
 }
+// the sprites of the weapons and abilities on board, for arms.js: those of a run, or what the menu's loadout would bring
+function armsWant() {
+  const p = G.state === 'menu' ? null : G.player, s = SHIPS[save.ship] || SHIPS.vanguard, kinds = p ? p.weapons.map(w => w.key) : [s.weapon || 'blaster'], v = p ? G.var || {} : save.varSel || {};
+  for (const a of p ? p.abil || [] : P35().abil.eq.slice(0, p35Slots()).filter(p35AbilUnlocked)) { const k = a.key || a; kinds.push(k + (v[k] ? 'V' : '')); }
+  Arms.want(kinds);
+}
 // pure mutation — no UI/SFX
 function applyCardEffect(c) {
   if (typeof p35bApply === 'function' && p35bApply(c)) return;   // Phase 3.5 · B3: Overflow, Ability Tune (late cards)
   const p = G.player;
   if (c.kind === 'wnew') {
-    p.weapons.push({ key:c.key, level:1 });
+    p.weapons.push({ key:c.key, level:1 }); armsWant();
     if (p.mods && p.mods.includes('resonance')) p.damageMult += 0.08 * gk(p, 'dmg');   // Resonance Core: +8% per later weapon
   }
   else if (c.kind === 'evolve') {
@@ -4647,7 +4653,7 @@ TH.game = {                                      // what themeui.js may ask the 
   names: () => ['NOVA SURVIVOR'].concat(...MAPS.map(m => [m.name].concat(m.sectors, m.bosses.map(b => b.name), m.ultras.map(b => b.name)))).concat(...[SHIPS, WEAPONS, P3_MUTATORS, PHASE2_FORKS].map(T => Object.keys(T).map(k => T[k].name || T[k].title)), Object.keys(WEAPONS).map(k => WEAPONS[k].evolve && WEAPONS[k].evolve.name), STAT_UPS.map(s => s.title || s.name)).filter(n => typeof n === 'string'),
 };
 function applyTheme() {                                // sprites, space, effects and screens follow TH.id
-  Sprites.reset(); if (TH.canvasLook) TH.canvasLook(ctx); if (TH.undress) TH.undress(); hydrateIcons(); if (TH.dress) TH.dress(); heroState.dirty = true;
+  Sprites.reset(); if (TH.canvasLook) TH.canvasLook(ctx); if (TH.undress) TH.undress(); hydrateIcons(); if (TH.dress) TH.dress(); heroState.dirty = true; if (G.state === 'menu') mapRigs(900);
   if (typeof Space !== 'undefined' && Space.setMap) Space.setMap(mapSky(G.state === 'menu' ? mapSel() : MP()));
   p4CosApply(); refreshWallet(); updateBadges(); renderMapSelect(); renderRungSelect(); renderSettings();
 }
@@ -9799,7 +9805,7 @@ function mapUnlock(id) {                           // the wave-20 boss of the Fr
 }
 function mapWake() { if (Sprites.wake && MAPS.some(m => m.ix > 0 && mapIsOpen(m.id))) Sprites.wake('veil'); }   // its hostiles bake in idle time, only for who can fly there
 let mapRigT = null;
-function mapRigs(ms) { clearTimeout(mapRigT); mapRigT = setTimeout(() => { if (G.state === 'menu') Anim.only(mapHostiles(mapSel()), QA.anim); }, ms); }     // the moving parts of the chosen map's hostiles bake while the menu is up
+function mapRigs(ms) { clearTimeout(mapRigT); mapRigT = setTimeout(() => { if (G.state === 'menu') { Anim.only(mapHostiles(mapSel()), QA.anim); armsWant(); } }, ms); }     // the moving parts of the chosen map's hostiles bake while the menu is up, and what the loadout will need
 function mapSet(id) {
   if (!mapIsOpen(id) || G.state !== 'menu') return false;
   const M = mapById(id); save.map = M.id; if (save.maps[M.id].nu) save.maps[M.id].nu = 0; mapRigs(900);

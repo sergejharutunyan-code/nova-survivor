@@ -1927,7 +1927,7 @@ function release(keys) {
 }
 // reset(): the look has changed. Every picture made so far is dropped; the first ones come back at once, the rest in idle time or on first use.
 function reset() {
-  const rigs = Object.keys(RIGS).filter(k => RIGS[k].want); rigDrop(rigs); RB = RIM = null;
+  const rigs = Object.keys(RIGS).filter(k => RIGS[k].want); rigDrop(rigs); RB = RIM = null; if (rigT) rigT.b = null;        // a still that was being baked starts again in the new look
   for (const k in REC) {
     const r = REC[k]; r.base = r.mask = r.shadowC = r.M = null; r.frames = null; r.S = 0; r.pad = 1;
     if (DEFER[k]) Object.defineProperty(cache, k, { get: () => bakeKey(k).base, enumerable: true, configurable: true }); else delete cache[k];
@@ -2251,6 +2251,12 @@ function rigWant(keys, first) {                // queue the bakes of these rigs 
   if (!q.length) return;
   rigQ = first ? q.concat(rigQ) : rigQ.concat(q); rigKick();
 }
+// the still pictures of these keys, cut into slices and before everything else: what the pilot's arms may need in the next seconds (arms.js)
+function stills(keys) {
+  const L = keys.filter(k => REC[k] && !REC[k].base && !(rigT && rigT.still === k) && !rigQ.some(t => t.still === k)).map(k => ({ still: k }));
+  if (L.length) { rigQ = L.concat(rigQ); rigKick(); }
+  return L.length;
+}
 function rigDrop(keys) {                       // free them; they come back with rigWant
   for (const k of keys) {
     const R = RIGS[k]; if (!R || !R.want) continue;
@@ -2280,6 +2286,7 @@ function sliceKey(key) {
 function rigStep() {
   let T = rigT;
   if (!T) { T = rigT = rigQ.shift() || null; if (!T) { RB = RIM = null; return false; } }
+  if (T.still) { if (!T.b) T.b = sliceKey(T.still); if (T.b()) rigT = null; return true; }
   const R = T.R, L = T.L, k = T.k;
   if (k === 0) { T.P = PRN(); T.k = 1; if (!REC[R.key].base) T.b = sliceKey(R.key); }             // the whole sprite first: a layer is printed in its tones
   if (T.b) { if (T.b()) T.b = null; return true; }
@@ -2373,6 +2380,6 @@ function stats() {
 const keys = () => Object.keys(cache);
 const isRotating = key => !!(REC[key] && REC[key].def.rot);
 window.Sprites = { reset, draw, drawMask, drawShip, drawHero, shadow, castShadow, drawThrust, setTrail, engines, prewarm, prewarmHero, release, wake, group: (g) => (LAZY[g] || []).slice(), paintKey, accOr, withAcc,
-                   keys, isRotating, stats, rig, rigReady, rigWant, rigDrop, rigWork, rigPick, rigDraw, _RIGS: RIGS, _cache: cache, _log: BAKE_LOG, _bakeStages: bakeStages, _REC: REC, _DEFS: DEFS, _HERO: HERO,
+                   keys, isRotating, stats, rig, rigReady, rigWant, rigDrop, rigWork, stills, rigPick, rigDraw, _RIGS: RIGS, _cache: cache, _log: BAKE_LOG, _bakeStages: bakeStages, _REC: REC, _DEFS: DEFS, _HERO: HERO,
                    _buildMaps: buildMaps, _renderFrame: renderFrame, _bakeDims: bakeDims };
 })();
