@@ -87,7 +87,8 @@ function inks(key) {
 // job.rows(y0, y1) prints a band, job.end() adds the outline: a big hero bake is spread over frames like its shading.
 const lum = (d, o) => 0.3 * d[o] + 0.59 * d[o + 1] + 0.11 * d[o + 2];
 const cl = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
-function print(M, img, key) {
+const TONES = {};                                  // look + sprite -> the tone range of the whole sprite: its layers (rigs, release 3.3) are printed in the same range
+function print(M, img, key, part) {
   const S = M.S, Sn = M.Sn || S, d = img.data, a = M.a, G = M.glow, comic = id === 'comic', big = Sn >= 460;
   const q = inks(key), B = rgb(q.base), A = rgb(q.acc), K = rgb(INK[id].ink), W = rgb(INK[id].paper);
   const SH = comic ? mix([0, 0, 0], B, 0.42) : mix(B, K, 0.5), HI = mix(B, W, comic ? 0.80 : 0.66), HOT = q.lamp ? mix(A, W, 0.55) : HI, sat = q.sat, TINT = mix(B, SH, comic ? 0.20 : 0.10);
@@ -103,9 +104,10 @@ function print(M, img, key) {
     if (sat && mx > 95 && (mx - mn) / mx > 0.45) continue;
     hist[lum(d, o) | 0]++; n++;
   }
-  let lo = 0, hi = 255, s = 0; for (let v = 0; v < 256; v++) { s += hist[v]; if (s >= n * 0.05) { lo = v; break; } }
+  const known = part && TONES[id + key]; let lo = 0, hi = 255, s = 0; for (let v = 0; v < 256; v++) { s += hist[v]; if (s >= n * 0.05) { lo = v; break; } }
   s = 0; for (let v = 255; v >= 0; v--) { s += hist[v]; if (s >= n * 0.05) { hi = v; break; } }
   if (hi - lo < 14) { hi = lo + 14; }
+  if (known) { lo = known[0]; hi = known[1]; } else if (!part && !big) TONES[id + key] = [lo, hi];
   const rng = 1 / (hi - lo), solid = new Uint8Array(S * S);
   function rows(ya, yb) {
     for (let y = ya; y <= yb && y < S; y++) for (let x = x0; x <= x1; x++) {

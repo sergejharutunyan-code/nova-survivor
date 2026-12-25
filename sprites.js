@@ -209,9 +209,11 @@ function scratch(S) {
   return (SCRATCH[S] = { A, H, Q: H, M: mk(), E: mk() });      // seams live in the height canvas' G channel
 }
 
-function Painter(S, u) {
+// L (rigs, release 3.3) = { g: { <group>: 1 … }, ph }: paint only these groups of a creature, at phase ph (0 … 1) of its own movement
+function Painter(S, u, L) {
   const sc = scratch(S);
   this.S = S; this.u = u; this.fops = [];
+  this.only = L ? L.g : null; this.ph = L ? L.ph || 0 : 0; this.off = !!L && !L.g._;
   this.A = sc.A; this.H = sc.H; this.Q = sc.Q; this.M = sc.M; this.E = sc.E;
   const all = [this.A, this.H, this.M, this.E];
   for (const g of all) {
@@ -224,12 +226,15 @@ function Painter(S, u) {
   for (const g of all) g.setTransform(u, 0, 0, u, S / 2, S / 2);
 }
 const PP = Painter.prototype;
+// on('legs'): what follows belongs to the group 'legs'. The whole picture (no L) takes every group; a layer of a rig only its own ones.
+PP.on = function (id) { this.off = !!this.only && !this.only[id]; return this; };
 // style may be a CSS colour or fn(ctx) -> gradient/pattern
 PP._st = function (g, st) { return typeof st === 'function' ? st(g) : st; };
 // generic part. o = { c: albedo, m: material, h: height, e: emissive, a: albedo alpha }
 //   h: number (set level 0..1) | {max:v} | {add:v} | {lin:[x0,y0,x1,y1,h0,h1]} | {rad:[x,y,r,hc,he,'dome'|'cone']}
 //      | {tube:[x0,y0,x1,y1,hEdge,hTop]}   (cross-section profile between the two edge points)
 PP.part = function (path, o) {
+  if (this.off) return this;
   if (o.c != null) { const g = this.A; g.globalAlpha = o.a == null ? 1 : o.a; g.fillStyle = this._st(g, o.c); g.fill(path); g.globalAlpha = 1; }
   if (o.m) { this.M.fillStyle = MATC(o.m); this.M.fill(path); }
   if (o.h != null) this._height(path, o.h);
@@ -259,26 +264,27 @@ PP._height = function (path, h) {
   g.fill(path); g.globalCompositeOperation = 'source-over';
 };
 // engraved seam / groove (stroke into the seam map: lowers height, darkens, kills reflections)
-PP.seam = function (path, w, d) { const g = this.Q; g.globalCompositeOperation = 'lighter'; g.strokeStyle = SEAMC(d == null ? 1 : d); g.lineWidth = w || 0.022; g.stroke(path); g.globalCompositeOperation = 'source-over'; return this; };
+PP.seam = function (path, w, d) { if (this.off) return this; const g = this.Q; g.globalCompositeOperation = 'lighter'; g.strokeStyle = SEAMC(d == null ? 1 : d); g.lineWidth = w || 0.022; g.stroke(path); g.globalCompositeOperation = 'source-over'; return this; };
 PP.groove = function (pts, w, d) { return this.seam(lineP(pts), w, d); };
 // recessed area (seam map fill)
-PP.recess = function (path, d) { const g = this.Q; g.globalCompositeOperation = 'lighter'; g.fillStyle = SEAMC(d == null ? 1 : d); g.fill(path); g.globalCompositeOperation = 'source-over'; return this; };
+PP.recess = function (path, d) { if (this.off) return this; const g = this.Q; g.globalCompositeOperation = 'lighter'; g.fillStyle = SEAMC(d == null ? 1 : d); g.fill(path); g.globalCompositeOperation = 'source-over'; return this; };
 // emissive-only light (adds, no surface)
-PP.glow = function (path, st, alpha) { const g = this.E; g.globalCompositeOperation = 'lighter'; g.globalAlpha = alpha == null ? 1 : alpha; g.fillStyle = this._st(g, st); g.fill(path); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; return this; };
-PP.glowStroke = function (path, st, w, alpha) { const g = this.E; g.globalCompositeOperation = 'lighter'; g.globalAlpha = alpha == null ? 1 : alpha; g.strokeStyle = this._st(g, st); g.lineWidth = w; g.stroke(path); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; return this; };
+PP.glow = function (path, st, alpha) { if (this.off) return this; const g = this.E; g.globalCompositeOperation = 'lighter'; g.globalAlpha = alpha == null ? 1 : alpha; g.fillStyle = this._st(g, st); g.fill(path); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; return this; };
+PP.glowStroke = function (path, st, w, alpha) { if (this.off) return this; const g = this.E; g.globalCompositeOperation = 'lighter'; g.globalAlpha = alpha == null ? 1 : alpha; g.strokeStyle = this._st(g, st); g.lineWidth = w; g.stroke(path); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; return this; };
 // stroke decal into albedo (+ optional material)
-PP.stroke = function (path, st, w, m, alpha) { const g = this.A; g.globalAlpha = alpha == null ? 1 : alpha; g.strokeStyle = this._st(g, st); g.lineWidth = w; g.stroke(path); g.globalAlpha = 1;
+PP.stroke = function (path, st, w, m, alpha) { if (this.off) return this; const g = this.A; g.globalAlpha = alpha == null ? 1 : alpha; g.strokeStyle = this._st(g, st); g.lineWidth = w; g.stroke(path); g.globalAlpha = 1;
   if (m) { this.M.strokeStyle = MATC(m); this.M.lineWidth = w; this.M.stroke(path); } return this; };
 // radial glow blob helper (emissive): hot core -> colour -> transparent
 PP.hot = function (x, y, r, col, core, alpha) {
+  if (this.off) return this;
   const g = this.E, gr = g.createRadialGradient(x, y, 0, x, y, r);
   gr.addColorStop(0, core || '#fff4e0'); gr.addColorStop(0.35, col); gr.addColorStop(1, 'rgba(0,0,0,0)');
   g.globalCompositeOperation = 'lighter'; g.globalAlpha = alpha == null ? 1 : alpha; g.fillStyle = gr;
   g.fillRect(x - r, y - r, r * 2, r * 2); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; return this;
 };
 // analytic float-precision height primitives (added after the painted maps; units)
-PP.dome = function (x, y, rx, ry, h, rot, pw) { this.fops.push({ t: 0, x, y, rx, ry: ry || rx, h, rot: rot || 0, pw: pw || 0.5 }); return this; };
-PP.tube = function (x0, y0, x1, y1, r, h, pw) { this.fops.push({ t: 1, x0, y0, x1, y1, r, h, pw: pw || 0.5 }); return this; };
+PP.dome = function (x, y, rx, ry, h, rot, pw) { if (this.off) return this; this.fops.push({ t: 0, x, y, rx, ry: ry || rx, h, rot: rot || 0, pw: pw || 0.5 }); return this; };
+PP.tube = function (x0, y0, x1, y1, r, h, pw) { if (this.off) return this; this.fops.push({ t: 1, x0, y0, x1, y1, r, h, pw: pw || 0.5 }); return this; };
 PP.rivet = function (x, y, r, h) { return this.dome(x, y, r, r, h == null ? r * 0.8 : h, 0, 0.7); };
 PP.rivets = function (pts, r, h) { pts.forEach(q => this.rivet(q[0], q[1], r, h)); return this; };
 
@@ -326,12 +332,13 @@ PP.facet = function (pts, hts, o) {
 };
 // run fn with every map clipped to `path`
 PP.clip = function (path, fn) {
+  if (this.off) return this;
   const all = [this.A, this.H, this.M, this.E];
   all.forEach(g => { g.save(); g.clip(path); }); fn(this); all.forEach(g => g.restore()); return this;
 };
 // knock emissive out along a stroke (dark bars / blades over a glowing core)
-PP.occlude = function (path, w) { const g = this.E; g.strokeStyle = '#000'; g.lineWidth = w; g.stroke(path); return this; };
-PP.occludeFill = function (path) { const g = this.E; g.fillStyle = '#000'; g.fill(path); return this; };
+PP.occlude = function (path, w) { if (this.off) return this; const g = this.E; g.strokeStyle = '#000'; g.lineWidth = w; g.stroke(path); return this; };
+PP.occludeFill = function (path) { if (this.off) return this; const g = this.E; g.fillStyle = '#000'; g.fill(path); return this; };
 // gradient factories (units)
 const lg = (x0, y0, x1, y1, stops) => g => { const gr = g.createLinearGradient(x0, y0, x1, y1); stops.forEach(s => gr.addColorStop(s[0], s[1])); return gr; };
 const rg = (x, y, r1, stops, r0, x1, y1) => g => { const gr = g.createRadialGradient(x, y, r0 || 0, x1 == null ? x : x1, y1 == null ? y : y1, r1); stops.forEach(s => gr.addColorStop(s[0], s[1])); return gr; };
@@ -368,7 +375,7 @@ function bakeStages(def, dims, opt) {
 function buildMaps(def, dims, opt) { const st = bakeStages(def, dims, opt); let r; for (const f of st) r = f(); return r; }
 
 function stagePaint(C) {
-  const S = C.S, P = new Painter(S, C.u);
+  const S = C.S, P = new Painter(S, C.u, C.def.L);
   C.def.draw(P, S);
   C.fops = P.fops;
   if (S > POOL_S) C.dropScratch = true;
@@ -521,7 +528,7 @@ function stageBloom(C) {
     bg.putImageData(bi, 0, 0);
     bloomC = bc; canvasBytes += hS * hS * 4;
   }
-  C.M = { S, Sn: C.Sn, u, a: cm.a, n: cm.n, kd: cm.kd, f0: cm.f0, ro: cm.ro, cc: cm.cc, H: cm.H, hmax: C.hmax, glow, bloomC, mask: C.mask,
+  C.M = { S, Sn: C.Sn, u, ab: C.ab, a: cm.a, n: cm.n, kd: cm.kd, f0: cm.f0, ro: cm.ro, cc: cm.cc, H: cm.H, hmax: C.hmax, glow, bloomC, mask: C.mask,
           bb: [gx0, gy0, gx1, gy1], shK: def.shK == null ? 1 : def.shK };
   C.A8 = C.H8 = C.M8 = C.E8 = null;
 }
@@ -853,22 +860,22 @@ function drawSovereign(P) {
 function drawGrunt(P) {
   const hue = '#b56bff', core = '#f5ebff';
   for (const sx of [-1, 1]) for (let j = 0; j < 3; j++) {
-    const y = -0.30 + j * 0.36, bend = (j - 1) * 0.24;
+    const y = -0.30 + j * 0.36, bend = (j - 1) * 0.24; P.on((sx > 0) === (j !== 1) ? 'lA' : 'lB');
     const pts = [[sx * 0.40, y - 0.07], [sx * 0.72, y - 0.12 + bend * 0.5], [sx * 0.98, y + bend], [sx * 0.74, y + 0.04 + bend * 0.5], [sx * 0.40, y + 0.08]];
     P.part(smoothP(pts), { c: '#1c1424', m: MAT.chitin, h: { lin: [sx * 0.4, 0, sx * 0.98, 0, 0.26, 0.05] } });
     P.seam(lineP([[sx * 0.66, y - 0.10 + bend * 0.45], [sx * 0.68, y + 0.06 + bend * 0.45]]), 0.02, 0.8);
   }
-  P.part(ellP(0, 0.16, 0.58, 0.66), { c: rg(-0.25, -0.1, 0.9, [[0, '#3b2a4d'], [1, '#160f1e']]), m: MAT.chitin, h: 0.34, seam: 0.02 });
+  P.on('ab'); P.part(ellP(0, 0.16, 0.58, 0.66), { c: rg(-0.25, -0.1, 0.9, [[0, '#3b2a4d'], [1, '#160f1e']]), m: MAT.chitin, h: 0.34, seam: 0.02 });
   vein(P, [[0, -0.22], [0, 0.80]], hue, 0.035);
   for (const sx of [-1, 1]) {
     vein(P, [[sx * 0.14, -0.12], [sx * 0.33, 0.10], [sx * 0.36, 0.42], [sx * 0.20, 0.70]], hue, 0.018, true, 0.85);
     P.seam(smoothP([[sx * 0.46, -0.10], [sx * 0.52, 0.22], [sx * 0.44, 0.54]], false), 0.018, 0.7);
   }
   const head = smoothP([[0, -0.82], [0.30, -0.74], [0.46, -0.48], [0.34, -0.24], [0, -0.18], [-0.34, -0.24], [-0.46, -0.48], [-0.30, -0.74]]);
-  P.part(head, { c: rg(-0.15, -0.6, 0.6, [[0, '#33263f'], [1, '#150e1c']]), m: MAT.chitin, h: 0.46, seam: 0.022 });
+  P.on('hd'); P.part(head, { c: rg(-0.15, -0.6, 0.6, [[0, '#33263f'], [1, '#150e1c']]), m: MAT.chitin, h: 0.46, seam: 0.022 });
   P.part(bothP([[0.05, -0.80], [0.20, -0.98], [0.15, -0.78]]), { c: '#2e2236', m: MAT.bone, h: 0.30 });
   for (const sx of [-1, 1]) eye(P, sx * 0.19, -0.50, 0.11, 0.05, hue, core, sx * 0.38, 0.55);
-  P.hot(0, 0.82, 0.10, hue, core, 0.5);
+  P.on('ab').hot(0, 0.82, 0.10, hue, core, 0.5);
 }
 
 // ---- swarm — small fast wasp, green
@@ -876,36 +883,36 @@ function drawSwarm(P) {
   const hue = '#34e07a', core = '#e4fff0';
   for (const sx of [-1, 1]) {
     const w1 = ellP(sx * 0.50, -0.16, 0.48, 0.15, sx * -0.42), w2 = ellP(sx * 0.40, 0.22, 0.36, 0.12, sx * 0.30);
-    P.part(w2, { c: '#1f3428', a: 0.92, m: [0.1, 0.25, 1], h: 0.08, seam: 0.016 });
-    P.part(w1, { c: '#243c2e', a: 0.94, m: [0.1, 0.25, 1], h: 0.10, seam: 0.016 });
-    P.glowStroke(w1, hue, 0.022, 0.42); P.glowStroke(w2, hue, 0.02, 0.32);         // lit wing membranes read at 35px
-    P.glowStroke(lineP([[sx * 0.12, -0.06], [sx * 0.86, -0.45]]), hue, 0.03, 1);
-    P.glowStroke(lineP([[sx * 0.10, 0.14], [sx * 0.70, 0.36]]), hue, 0.024, 0.85);
+    P.on('w2').part(w2, { c: '#1f3428', a: 0.92, m: [0.1, 0.25, 1], h: 0.08, seam: 0.016 });
+    P.on('w1').part(w1, { c: '#243c2e', a: 0.94, m: [0.1, 0.25, 1], h: 0.10, seam: 0.016 });
+    P.glowStroke(w1, hue, 0.022, 0.42); P.on('w2').glowStroke(w2, hue, 0.02, 0.32);         // lit wing membranes read at 35px
+    P.on('w1').glowStroke(lineP([[sx * 0.12, -0.06], [sx * 0.86, -0.45]]), hue, 0.03, 1);
+    P.on('w2').glowStroke(lineP([[sx * 0.10, 0.14], [sx * 0.70, 0.36]]), hue, 0.024, 0.85);
   }
-  P.part(ellP(0, 0.36, 0.20, 0.42), { c: '#15211a', m: MAT.chitin, h: 0.36, seam: 0.02 });
+  P.on('ab').part(ellP(0, 0.36, 0.20, 0.42), { c: '#15211a', m: MAT.chitin, h: 0.36, seam: 0.02 });
   for (let i = 0; i < 3; i++) { const y = 0.20 + i * 0.16; vein(P, [[-0.17, y], [0, y + 0.04], [0.17, y]], hue, 0.042, true, 1); }
-  P.part(ellP(0, -0.16, 0.17, 0.22), { c: '#1c2a22', m: MAT.chitin, h: 0.46, seam: 0.02 });
+  P.on('bd').part(ellP(0, -0.16, 0.17, 0.22), { c: '#1c2a22', m: MAT.chitin, h: 0.46, seam: 0.02 });
   P.part(circP(0, -0.52, 0.15), { c: '#18241d', m: MAT.chitin, h: 0.44, seam: 0.02 });
   P.part(bothP([[0.05, -0.62], [0.16, -0.80], [0.10, -0.62]]), { c: '#2a3a30', m: MAT.bone, h: 0.26 });
   for (const sx of [-1, 1]) eye(P, sx * 0.08, -0.57, 0.062, 0.055, hue, core, 0, 1);
-  P.hot(0, 0.80, 0.13, hue, core, 1);
+  P.on('ab').hot(0, 0.80, 0.13, hue, core, 1);
 }
 
 // ---- tank — armoured crawler, orange furnace
 function drawTank(P) {
   const hue = '#ff8a5b', core = '#fff2e4';
-  for (let i = 0; i < 4; i++) { const a = Math.PI / 4 + i * Math.PI / 2, cx = Math.cos(a) * 0.78, cy = Math.sin(a) * 0.78;
+  P.on('ch'); for (let i = 0; i < 4; i++) { const a = Math.PI / 4 + i * Math.PI / 2, cx = Math.cos(a) * 0.78, cy = Math.sin(a) * 0.78;
     P.part(ellP(cx, cy, 0.22, 0.14, a), { c: '#211714', m: MAT.chitin, h: 0.20, seam: 0.02 }); }
   P.part(rrectP(-0.76, -0.76, 1.52, 1.52, 0.36), { c: '#211611', m: MAT.obsid, h: 0.24, seam: 0.02 });
   const tones = ['#3a2a22', '#33241d', '#2e2019', '#36271f'];
   let q = 0;
   for (const sy of [-1, 1]) for (const sx of [-1, 1]) {
-    const x = sx > 0 ? 0.07 : -0.69, y = sy > 0 ? 0.07 : -0.69;
+    const x = sx > 0 ? 0.07 : -0.69, y = sy > 0 ? 0.07 : -0.69; P.on(sx === sy ? 'pA' : 'pB');
     P.part(rrectP(x, y, 0.62, 0.62, 0.24), { c: tones[q++], m: MAT.obsid, h: { rad: [sx * 0.36, sy * 0.36, 0.52, 0.56, 0.36] }, seam: 0.022 });
     P.rivets([[sx * 0.62, sy * 0.20], [sx * 0.20, sy * 0.62], [sx * 0.56, sy * 0.56]], 0.022, 0.02);
     for (let j = 0; j < 3; j++) { const t = 0.28 + j * 0.08; vein(P, [[sx * t, sy * 0.46], [sx * (t + 0.05), sy * 0.40]], hue, 0.016, false, 0.7); }
   }
-  vein(P, [[0, -0.72], [0, 0.72]], hue, 0.04); vein(P, [[-0.72, 0], [0.72, 0]], hue, 0.04);
+  P.on('co'); vein(P, [[0, -0.72], [0, 0.72]], hue, 0.04); vein(P, [[-0.72, 0], [0.72, 0]], hue, 0.04);
   P.part(circP(0, 0, 0.29), { c: '#3a2a22', m: MAT.dark, h: 0.40, seam: 0.02 });
   P.part(circP(0, 0, 0.23), { c: '#160b06', m: MAT.lens, h: 0.32, e: hue });
   P.hot(0, 0, 0.30, hue, core, 1);
@@ -915,7 +922,7 @@ function drawTank(P) {
 // ---- shooter — trefoil gun-pod with a cyan lens
 function drawShooter(P) {
   const hue = '#3df0ff', core = '#ecfeff';
-  for (let i = 0; i < 3; i++) {
+  P.on('pr'); for (let i = 0; i < 3; i++) {
     const a = i * TAU / 3;
     const pts = rotPts([[-0.15, -0.30], [-0.07, -0.80], [0, -0.98], [0.07, -0.80], [0.15, -0.30]], a);
     const b0 = rot2([0, -0.34], a), b1 = rot2([0, -0.96], a);
@@ -923,10 +930,10 @@ function drawShooter(P) {
     const sp = rotPts([[0, -0.40], [0, -0.86]], a); vein(P, sp, hue, 0.018, false, 0.8);
     const t = rot2([0, -0.88], a); P.part(circP(t[0], t[1], 0.05), { c: '#06161b', m: MAT.lens, e: hue }); P.hot(t[0], t[1], 0.13, hue, core, 0.9);
   }
-  P.part(circP(0, 0, 0.58), { c: rg(-0.2, -0.2, 0.7, [[0, '#24343c'], [1, '#0e171c']]), m: MAT.chitin, h: 0.34, seam: 0.02 });
+  P.on('hu').part(circP(0, 0, 0.58), { c: rg(-0.2, -0.2, 0.7, [[0, '#24343c'], [1, '#0e171c']]), m: MAT.chitin, h: 0.34, seam: 0.02 });
   for (let i = 0; i < 3; i++) { const a = i * TAU / 3 + Math.PI / 3; P.seam(lineP(rotPts([[0, -0.36], [0, -0.58]], a)), 0.02); }
   P.part(ringP(0, 0, 0.27, 0.38), { c: '#1c2a31', m: MAT.obsid, h: 0.46, seam: 0.016 });
-  P.part(circP(0, 0, 0.27), { c: '#03161c', m: MAT.lens, h: 0.40, e: rg(0, 0, 0.27, [[0, '#04232b'], [0.3, '#0c5866'], [0.62, hue], [0.85, '#b8fbff'], [1, '#0a3a44']]) });
+  P.on('le').part(circP(0, 0, 0.27), { c: '#03161c', m: MAT.lens, h: 0.40, e: rg(0, 0, 0.27, [[0, '#04232b'], [0.3, '#0c5866'], [0.62, hue], [0.85, '#b8fbff'], [1, '#0a3a44']]) });
   P.part(circP(0, 0, 0.085), { c: '#010708', e: 0 });
   P.dome(0, 0, 0.27, 0.27, 0.15);
 }
@@ -934,11 +941,15 @@ function drawShooter(P) {
 // ---- dasher — lancer arrowhead (faces the player), red
 function drawDasher(P) {
   const hue = '#ff4d6d', core = '#ffe8ec';
-  P.part(bothP([[0.16, -0.24], [0.84, 0.68], [0.72, 0.80], [0.42, 0.52], [0.16, 0.42]]), { c: lg(0.16, 0, 0.84, 0.7, [[0, '#3c1c24'], [1, '#64343f']]), m: MAT.chitin, h: { lin: [0.16, 0, 0.84, 0.6, 0.34, 0.05] }, seam: 0.02 });
+  if (P.only) for (const sx of [-1, 1]) {                    // rig: each wing alone
+    P.on(sx < 0 ? 'wL' : 'wR').part(polyP([[sx * 0.10, -0.26], [sx * 0.84, 0.68], [sx * 0.72, 0.80], [sx * 0.42, 0.52], [sx * 0.10, 0.44]]), { c: lg(sx * 0.16, 0, sx * 0.84, 0.7, [[0, '#3c1c24'], [1, '#64343f']]), m: MAT.chitin, h: { lin: [sx * 0.16, 0, sx * 0.84, 0.6, 0.34, 0.05] }, seam: 0.02 });
+    vein(P, [[sx * 0.22, -0.10], [sx * 0.76, 0.66]], hue, 0.024, false, 0.95); P.glowStroke(lineP([[sx * 0.17, -0.22], [sx * 0.83, 0.67]]), hue, 0.014, 0.22);
+  }
+  P.on('_').part(bothP([[0.16, -0.24], [0.84, 0.68], [0.72, 0.80], [0.42, 0.52], [0.16, 0.42]]), { c: lg(0.16, 0, 0.84, 0.7, [[0, '#3c1c24'], [1, '#64343f']]), m: MAT.chitin, h: { lin: [0.16, 0, 0.84, 0.6, 0.34, 0.05] }, seam: 0.02 });
   vein(P, [[0.22, -0.10], [0.76, 0.66]], hue, 0.024, false, 0.95); vein(P, [[-0.22, -0.10], [-0.76, 0.66]], hue, 0.024, false, 0.95);
   P.glowStroke(bothLine([[0.17, -0.22], [0.83, 0.67]]), hue, 0.014, 0.22);          // faint lit leading edges
   const body = [[0, -1.0], [0.10, -0.70], [0.20, -0.28], [0.22, 0.20], [0.17, 0.52], [0.09, 0.74], [0, 0.80]];
-  P.part(symP(body), { c: rg(-0.08, -0.3, 0.9, [[0, '#552a35'], [1, '#26121a']]), m: MAT.chitin, h: { tube: [-0.22, 0, 0.22, 0, 0.28, 0.60] }, seam: 0.02 });
+  P.on('bo').part(symP(body), { c: rg(-0.08, -0.3, 0.9, [[0, '#552a35'], [1, '#26121a']]), m: MAT.chitin, h: { tube: [-0.22, 0, 0.22, 0, 0.28, 0.60] }, seam: 0.02 });
   for (const y of [-0.30, 0.04, 0.36]) P.seam(lineP([[-0.20, y], [0.20, y]]), 0.022);
   vein(P, [[0, -0.30], [0, 0.56]], hue, 0.042);
   eye(P, 0, -0.52, 0.055, 0.13, hue, core, 0, 1);
@@ -949,16 +960,19 @@ function drawDasher(P) {
 function drawSplitter(P) {
   const hue = '#34e07a', core = '#e8fff2';
   for (const sx of [-1, 1]) for (let i = 0; i < 9; i++) {
+    P.on(sx < 0 ? 'cL' : 'cR');
     const a = (sx > 0 ? -1.1 : Math.PI - 1.1) + i * 0.275, r = 0.56;
     const cx = sx * 0.40 + Math.cos(a) * r, cy = Math.sin(a) * r;
     P.part(circP(cx, cy, 0.05), { c: '#1f3328', m: MAT.flesh, h: 0.14 });
   }
   const lobes = circP(-0.40, 0, 0.56); circP(0.40, 0, 0.56, lobes);
-  P.part(lobes, { c: rg(-0.3, -0.3, 1.0, [[0, '#22382b'], [1, '#0d1811']]), m: MAT.flesh, h: 0.26 });
-  P.seam(lineP([[0, -0.46], [0, 0.46]]), 0.06, 1);
+  if (P.only) for (const sx of [-1, 1]) P.on(sx < 0 ? 'cL' : 'cR').part(circP(sx * 0.40, 0, 0.56), { c: rg(sx * 0.40 - 0.2, -0.3, 0.9, [[0, '#22382b'], [1, '#0d1811']]), m: MAT.flesh, h: 0.26 });   // rig: each cell alone
+  P.on('_').part(lobes, { c: rg(-0.3, -0.3, 1.0, [[0, '#22382b'], [1, '#0d1811']]), m: MAT.flesh, h: 0.26 });
+  P.on('me').seam(lineP([[0, -0.46], [0, 0.46]]), 0.06, 1);
+  if (P.only) P.part(rrectP(-0.045, -0.42, 0.09, 0.84, 0.04), { c: '#0b140e', m: MAT.dark, h: 0.10 });
   P.glowStroke(lineP([[0, -0.40], [0, 0.40]]), hue, 0.03, 0.9);
   for (const sx of [-1, 1]) {
-    vein(P, [[sx * 0.14, -0.30], [sx * 0.30, -0.42], [sx * 0.56, -0.40], [sx * 0.76, -0.22]], hue, 0.014, true, 0.6);
+    P.on(sx < 0 ? 'cL' : 'cR'); vein(P, [[sx * 0.14, -0.30], [sx * 0.30, -0.42], [sx * 0.56, -0.40], [sx * 0.76, -0.22]], hue, 0.014, true, 0.6);
     vein(P, [[sx * 0.16, 0.32], [sx * 0.36, 0.44], [sx * 0.62, 0.38]], hue, 0.014, true, 0.6);
     const cx = sx * 0.40;
     P.part(circP(cx, -0.02, 0.27), { c: '#04120a', m: MAT.lens, h: 0.40, e: rg(cx + sx * 0.04, 0.02, 0.27, [[0, core], [0.22, hue], [0.55, '#0f5a2e'], [1, '#03140a']]) });
@@ -970,12 +984,12 @@ function drawSplitter(P) {
 // ---- bomber — spiked mine, hazard band, orange
 function drawBomber(P) {
   const hue = '#ff8a5b', core = '#fff1df';
-  for (let i = 0; i < 8; i++) {
+  P.on('sp'); for (let i = 0; i < 8; i++) {
     const a = i * TAU / 8 + Math.PI / 8, pts = rotPts([[-0.10, -0.50], [0, -0.99], [0.10, -0.50]], a);
     const b0 = rot2([0, -0.5], a), b1 = rot2([0, -0.99], a);
     P.part(polyP(pts), { c: lg(b0[0], b0[1], b1[0], b1[1], [[0, '#2a221e'], [1, '#6a5a50']]), m: [0.5, 0.35, 0.3], h: { lin: [b0[0], b0[1], b1[0], b1[1], 0.44, 0.05] } });
   }
-  P.part(circP(0, 0, 0.58), { c: '#261d19', m: MAT.obsid, h: { rad: [0, 0, 0.58, 0.66, 0.24] } });
+  P.on('bo').part(circP(0, 0, 0.58), { c: '#261d19', m: MAT.obsid, h: { rad: [0, 0, 0.58, 0.66, 0.24] } });
   const band = ringP(0, 0, 0.40, 0.53);
   P.part(band, { c: '#17110d', m: MAT.paint, h: { add: 0.03 } });
   P.clip(band, Q => { for (let i = 0; i < 16; i++) { const a = i * TAU / 16; Q.part(polyP(rotPts([[-0.05, -0.36], [0.03, -0.36], [0.09, -0.58], [0.01, -0.58]], a)), { c: '#ff9a3c', m: MAT.paint }); } });
@@ -991,7 +1005,9 @@ function drawBomber(P) {
 // ---- healer — plus-shaped support pod, cross glyph + halo, green
 function drawHealer(P) {
   const hue = '#34e07a', core = '#effff6';
-  P.glowStroke(circP(0, 0, 0.94), hue, 0.03, 0.75);
+  P.on('ri').glowStroke(circP(0, 0, 0.94), hue, 0.03, 0.75);
+  if (P.only) for (let i = 0; i < 4; i++) { const q = rot2([0, -0.94], i * TAU / 4 + TAU / 8); P.hot(q[0], q[1], 0.10, hue, core, 0.9); }   // rig: beads that show the ring's turn
+  P.on('ar');
   for (let i = 0; i < 4; i++) {
     const a = i * Math.PI / 2, arm = rotPts(rrectPts(-0.19, -0.84, 0.38, 0.84, 0.17), a);
     const p0 = rot2([-0.19, -0.5], a), p1 = rot2([0.19, -0.5], a);
@@ -999,7 +1015,7 @@ function drawHealer(P) {
     const t = rot2([0, -0.70], a); P.part(circP(t[0], t[1], 0.06), { c: '#06140c', m: MAT.lens, e: hue }); P.hot(t[0], t[1], 0.12, hue, core, 0.8);
     P.seam(lineP(rotPts([[-0.17, -0.48], [0.17, -0.48]], a)), 0.018);
   }
-  P.part(circP(0, 0, 0.36), { c: '#1e3026', m: MAT.chitin, h: { rad: [0, 0, 0.36, 0.62, 0.40] }, seam: 0.02 });
+  P.on('co').part(circP(0, 0, 0.36), { c: '#1e3026', m: MAT.chitin, h: { rad: [0, 0, 0.36, 0.62, 0.40] }, seam: 0.02 });
   const cross = new Path2D(); rrectP(-0.075, -0.24, 0.15, 0.48, 0.04, cross); rrectP(-0.24, -0.075, 0.48, 0.15, 0.04, cross);
   P.part(cross, { c: '#0a1a10', m: MAT.lens, e: hue });
   P.hot(0, 0, 0.22, hue, core, 0.9);
@@ -1009,12 +1025,13 @@ function drawHealer(P) {
 function drawBrute(P) {
   const hue = '#ff4d6d', core = '#ffe9ed';
   for (const sx of [-1, 1]) {
+    P.on(sx < 0 ? 'hL' : 'hR');
     const horn = smoothP([[sx * 0.22, -0.40], [sx * 0.40, -0.66], [sx * 0.66, -0.88], [sx * 0.96, -0.98], [sx * 0.76, -0.74], [sx * 0.56, -0.48], [sx * 0.42, -0.26]]);
     P.part(horn, { c: lg(sx * 0.3, -0.4, sx * 0.96, -0.98, [[0, '#2a1c1e'], [0.6, '#5a4644'], [1, '#a89286']]), m: MAT.bone, h: { lin: [sx * 0.3, -0.4, sx * 0.96, -0.98, 0.56, 0.10] } });
     for (let j = 0; j < 4; j++) { const t = 0.2 + j * 0.17; P.seam(lineP([[sx * (0.30 + t * 0.55), -0.42 - t * 0.48], [sx * (0.42 + t * 0.52), -0.30 - t * 0.48]]), 0.018, 0.7); }
     P.part(polyP([[sx * 0.62, -0.18], [sx * 0.94, -0.30], [sx * 0.70, 0.02]]), { c: '#4a3434', m: MAT.bone, h: { lin: [sx * 0.6, -0.1, sx * 0.94, -0.3, 0.36, 0.05] } });
   }
-  P.part(ellP(0, 0.14, 0.76, 0.74), { c: '#1f0c12', m: MAT.obsid, h: 0.26 });
+  P.on('bo').part(ellP(0, 0.14, 0.76, 0.74), { c: '#1f0c12', m: MAT.obsid, h: 0.26 });
   const bands = [[-0.10, 0.20, '#3a1820'], [0.18, 0.46, '#34151c'], [0.44, 0.74, '#2c1218']];
   P.clip(ellP(0, 0.14, 0.72, 0.70), Q => {
     for (const [y0, y1, c] of bands) Q.part(smoothP([[-0.80, y0 + 0.10], [0, y0 - 0.06], [0.80, y0 + 0.10], [0.80, y1 + 0.08], [0, y1 - 0.06], [-0.80, y1 + 0.08]]), { c, m: MAT.obsid, h: 0.44 - y0 * 0.12, seam: 0.024 });
@@ -1022,7 +1039,7 @@ function drawBrute(P) {
   for (const y of [0.17, 0.43]) vein(P, [[-0.62, y + 0.10], [0, y - 0.05], [0.62, y + 0.10]], hue, 0.024, true, 0.9);
   P.rivets([[-0.40, 0.02], [0.40, 0.02], [-0.30, 0.30], [0.30, 0.30], [-0.22, 0.58], [0.22, 0.58]], 0.03, 0.03);
   const head = smoothP([[0, -0.68], [0.30, -0.60], [0.42, -0.38], [0.28, -0.14], [0, -0.10], [-0.28, -0.14], [-0.42, -0.38], [-0.30, -0.60]]);
-  P.part(head, { c: rg(-0.1, -0.5, 0.6, [[0, '#46222a'], [1, '#1c0a0f']]), m: MAT.obsid, h: 0.62, seam: 0.024 });
+  P.on('hd').part(head, { c: rg(-0.1, -0.5, 0.6, [[0, '#46222a'], [1, '#1c0a0f']]), m: MAT.obsid, h: 0.62, seam: 0.024 });
   P.seam(lineP([[0, -0.66], [0, -0.48]]), 0.02);
   for (const sx of [-1, 1]) eye(P, sx * 0.16, -0.40, 0.085, 0.045, hue, core, sx * 0.30, 0.65);
   P.part(ellP(0, -0.22, 0.13, 0.03), { c: '#10050a', m: MAT.dark, e: hue }); P.hot(0, -0.22, 0.10, hue, core, 0.6);
@@ -1055,13 +1072,13 @@ function drawBoss(P) {
 // u_overlord — summoner: crowned eye, spire crown, floating halo. violet, 8-fold
 function drawOverlord(P) {
   const hue = '#b56bff', core = '#f8f0ff';
-  P.glowStroke(circP(0, 0, 0.955), hue, 0.022, 0.8);
+  P.on('ha').glowStroke(circP(0, 0, 0.955), hue, 0.022, 0.8);
   for (let i = 0; i < 16; i++) { const q = rot2([0, -0.955], i * TAU / 16); P.hot(q[0], q[1], 0.04, hue, core, 0.8); }
-  for (let i = 0; i < 8; i++) {
+  P.on('sp'); for (let i = 0; i < 8; i++) {
     const a = i * TAU / 8 + TAU / 16, pts = rotPts([[-0.06, -0.50], [0, -0.72], [0.06, -0.50]], a);
     P.part(polyP(pts), { c: '#241a2e', m: MAT.obsid, h: { lin: [...rot2([0, -0.5], a), ...rot2([0, -0.72], a), 0.36, 0.08] } });
   }
-  for (let i = 0; i < 8; i++) {
+  P.on('bl'); for (let i = 0; i < 8; i++) {
     const a = i * TAU / 8, pts = rotPts([[-0.12, -0.48], [-0.05, -0.80], [0, -0.93], [0.05, -0.80], [0.12, -0.48]], a);
     const p0 = rot2([-0.12, -0.62], a), p1 = rot2([0.12, -0.62], a);
     P.part(polyP(pts), { c: lg(...rot2([0, -0.5], a), ...rot2([0, -0.93], a), [[0, '#221a2c'], [1, '#4a3a5c']]), m: MAT.obsid, h: { tube: [p0[0], p0[1], p1[0], p1[1], 0.20, 0.50] }, seam: 0.016 });
@@ -1069,11 +1086,11 @@ function drawOverlord(P) {
     P.part(polyP(r), { c: '#120a18', m: MAT.lens, e: hue }); const rc = rot2([0, -0.66], a); P.hot(rc[0], rc[1], 0.07, hue, core, 0.7);
     const t = rot2([0, -0.90], a); P.hot(t[0], t[1], 0.06, hue, core, 0.8);
   }
-  P.part(circP(0, 0, 0.56), { c: rg(-0.2, -0.2, 0.8, [[0, '#2e2238'], [1, '#120c18']]), m: MAT.obsid, h: 0.36, seam: 0.02 });
+  P.on('hu').part(circP(0, 0, 0.56), { c: rg(-0.2, -0.2, 0.8, [[0, '#2e2238'], [1, '#120c18']]), m: MAT.obsid, h: 0.36, seam: 0.02 });
   for (let i = 0; i < 8; i++) { const a = i * TAU / 8 + TAU / 16; P.seam(lineP(rotPts([[0, -0.40], [0, -0.56]], a)), 0.018); const l = rot2([0, -0.49], a); P.hot(l[0], l[1], 0.05, hue, core, 0.7); }
   P.part(ringP(0, 0, 0.30, 0.40), { c: '#3a2c4c', m: [0.65, 0.28, 0.5], h: 0.50, seam: 0.016 });
   P.rivets(ngonPts(16, 0.35, 0), 0.016, 0.014);
-  P.part(circP(0, 0, 0.30), { c: '#0d0614', m: MAT.lens, h: 0.44, e: rg(0, 0, 0.30, [[0, '#1a0b26'], [0.30, '#5a2a8a'], [0.60, hue], [0.82, '#e6ccff'], [1, '#2a1240']]) });
+  P.on('ir').part(circP(0, 0, 0.30), { c: '#0d0614', m: MAT.lens, h: 0.44, e: rg(0, 0, 0.30, [[0, '#1a0b26'], [0.30, '#5a2a8a'], [0.60, hue], [0.82, '#e6ccff'], [1, '#2a1240']]) });
   for (let i = 0; i < 24; i++) P.occlude(lineP(rotPts([[0, -0.11], [0, -0.27]], i * TAU / 24)), 0.008);
   P.part(circP(0, 0, 0.09), { c: '#05020a', e: 0 });
   P.dome(0, 0, 0.30, 0.30, 0.17);
@@ -1081,24 +1098,24 @@ function drawOverlord(P) {
 // u_warden — turret-ring fortress, cyan, 8-fold
 function drawWarden(P) {
   const hue = '#3df0ff', core = '#eafeff';
-  P.part(polyP(ngonPts(8, 0.94, TAU / 16)), { c: '#141e25', m: MAT.obsid, h: 0.22, seam: 0.02 });
+  P.on('dk').part(polyP(ngonPts(8, 0.94, TAU / 16)), { c: '#141e25', m: MAT.obsid, h: 0.22, seam: 0.02 });
   P.part(polyP(ngonPts(8, 0.82, TAU / 16)), { c: '#1d2a33', m: [0.45, 0.35, 0.6], h: 0.32, seam: 0.02 });
   for (let i = 0; i < 8; i++) {
     const a = i * TAU / 8;
-    for (const dx of [-0.045, 0.045]) {
+    P.on('ba'); for (const dx of [-0.045, 0.045]) {
       const br = rotPts([[dx - 0.024, -0.66], [dx - 0.024, -0.99], [dx + 0.024, -0.99], [dx + 0.024, -0.66]], a);
       const p0 = rot2([dx - 0.024, -0.8], a), p1 = rot2([dx + 0.024, -0.8], a);
       P.part(polyP(br), { c: HULL.e, m: MAT.gun, h: { tube: [p0[0], p0[1], p1[0], p1[1], 0.42, 0.56] } });
       const m = rot2([dx, -0.98], a); P.hot(m[0], m[1], 0.06, hue, core, 0.9);
     }
     const tc = rot2([0, -0.70], a);
-    P.part(circP(tc[0], tc[1], 0.13), { c: '#2a3a46', m: [0.55, 0.32, 0.5], h: { max: 0.46 }, seam: 0.014 });
+    P.on('tu').part(circP(tc[0], tc[1], 0.13), { c: '#2a3a46', m: [0.55, 0.32, 0.5], h: { max: 0.46 }, seam: 0.014 });
     P.dome(tc[0], tc[1], 0.13, 0.13, 0.09);
     const sl = rotPts([[-0.05, -0.76], [0.05, -0.76], [0.05, -0.74], [-0.05, -0.74]], a);
     P.part(polyP(sl), { c: '#04141a', e: hue }); P.hot(...rot2([0, -0.75], a), 0.06, hue, core, 0.6);
-    vein(P, rotPts([[0, -0.42], [0, -0.62]], a + TAU / 16), hue, 0.02, false, 0.9);
+    P.on('dk'); vein(P, rotPts([[0, -0.42], [0, -0.62]], a + TAU / 16), hue, 0.02, false, 0.9);
   }
-  P.part(ringP(0, 0, 0.30, 0.44), { c: '#1a2830', m: MAT.obsid, h: 0.48, seam: 0.018 });
+  P.on('co').part(ringP(0, 0, 0.30, 0.44), { c: '#1a2830', m: MAT.obsid, h: 0.48, seam: 0.018 });
   for (let i = 0; i < 8; i++) P.seam(lineP(rotPts([[0, -0.31], [0, -0.43]], i * TAU / 8 + TAU / 16)), 0.016);
   P.part(circP(0, 0, 0.30), { c: '#03141a', m: MAT.lens, h: 0.42, e: rg(0, 0, 0.30, [[0, core], [0.2, '#9af6ff'], [0.55, hue], [1, '#063a46']]) });
   P.occlude(circP(0, 0, 0.13), 0.012); P.occlude(circP(0, 0, 0.21), 0.012);
@@ -1108,21 +1125,21 @@ function drawWarden(P) {
 // u_colossus — armoured juggernaut with four ram horns (pinwheel), orange, 4-fold
 function drawColossus(P) {
   const hue = '#ff8a5b', core = '#fff2e3';
-  for (let i = 0; i < 4; i++) {
+  P.on('ho'); for (let i = 0; i < 4; i++) {
     const a = i * TAU / 4;
     const horn = rotPts([[-0.36, -0.46], [-0.34, -0.72], [-0.14, -0.90], [0.20, -0.97], [0.56, -0.88], [0.80, -0.70], [0.52, -0.66], [0.26, -0.60], [0.06, -0.50]], a);
     const b0 = rot2([-0.1, -0.55], a), b1 = rot2([0.62, -0.82], a);
     P.part(smoothP(horn), { c: lg(b0[0], b0[1], b1[0], b1[1], [[0, '#2e2019'], [0.7, '#5c4434'], [1, '#9a826c']]), m: [0.5, 0.36, 0.3], h: { lin: [b0[0], b0[1], b1[0], b1[1], 0.52, 0.10] }, seam: 0.018 });
     for (let j = 0; j < 3; j++) { const t = 0.25 + j * 0.22; P.seam(lineP(rotPts([[-0.1 + t * 0.55, -0.50 - t * 0.38], [-0.24 + t * 0.62, -0.78 - t * 0.12]], a)), 0.018, 0.8); }
   }
-  P.part(polyP(ngonPts(8, 0.66, TAU / 16)), { c: '#1c130f', m: MAT.obsid, h: 0.30, seam: 0.02 });
+  P.on('hu').part(polyP(ngonPts(8, 0.66, TAU / 16)), { c: '#1c130f', m: MAT.obsid, h: 0.30, seam: 0.02 });
   for (let i = 0; i < 4; i++) {
     const a = i * TAU / 4, pl = rotPts([[-0.24, -0.30], [-0.22, -0.60], [0.22, -0.60], [0.24, -0.30], [0, -0.20]], a + TAU / 8);
     P.part(polyP(pl), { c: '#33241c', m: [0.45, 0.4, 0.6], h: 0.48, seam: 0.022 });
     P.rivets(rotPts([[-0.17, -0.54], [0.17, -0.54], [-0.18, -0.34], [0.18, -0.34]], a + TAU / 8), 0.022, 0.02);
     vein(P, rotPts([[0, -0.24], [0, -0.64]], a), hue, 0.03);
   }
-  P.part(circP(0, 0, 0.27), { c: '#3a2a22', m: MAT.dark, h: 0.52, seam: 0.018 });
+  P.on('co').part(circP(0, 0, 0.27), { c: '#3a2a22', m: MAT.dark, h: 0.52, seam: 0.018 });
   P.part(circP(0, 0, 0.21), { c: '#140a05', m: MAT.lens, h: 0.44, e: hue });
   P.hot(0, 0, 0.26, hue, core, 1);
   for (const r of [0, Math.PI / 2]) { const bar = polyP(rotPts([[-0.21, -0.03], [0.21, -0.03], [0.21, 0.03], [-0.21, 0.03]], r)); P.clip(circP(0, 0, 0.22), Q => Q.part(bar, { c: '#4a3a30', m: MAT.dark, h: 0.56, e: 0 })); }
@@ -1130,12 +1147,13 @@ function drawColossus(P) {
 // u_leech — organic parasite: toothed maw + five curling tentacles, green, 5-fold
 function drawLeech(P) {
   const hue = '#34e07a', core = '#eafff3';
-  for (let i = 0; i < 5; i++) {
-    const a0 = i * TAU / 5, L = [], R = [], cl = [];
+  const cu = 0.95 + 0.42 * Math.sin(P.ph * TAU), sw = 0.10 * Math.sin(P.ph * TAU);      // the arms curl in and out
+  P.on('te'); for (let i = 0; i < 5; i++) {
+    const a0 = i * TAU / 5 - sw, L = [], R = [], cl = [];
     for (let j = 0; j <= 8; j++) {
-      const t = j / 8, r = 0.46 + t * 0.52, ang = a0 + t * 0.95, w = 0.14 * (1 - t * 0.78);
+      const t = j / 8, r = 0.46 + t * 0.52, ang = a0 + t * cu, w = 0.14 * (1 - t * 0.78);
       const c = [Math.sin(ang) * r, -Math.cos(ang) * r];
-      const tx = Math.cos(ang) * 0.52 + Math.sin(ang) * 0.95 * r, ty = Math.sin(ang) * 0.52 - Math.cos(ang) * 0.95 * r;   // tangent-ish
+      const tx = Math.cos(ang) * 0.52 + Math.sin(ang) * cu * r, ty = Math.sin(ang) * 0.52 - Math.cos(ang) * cu * r;   // tangent-ish
       const tl = Math.hypot(tx, ty) || 1, nx = -ty / tl, ny = tx / tl;
       L.push([c[0] + nx * w, c[1] + ny * w]); R.push([c[0] - nx * w, c[1] - ny * w]); cl.push([c, w]);
     }
@@ -1145,10 +1163,10 @@ function drawLeech(P) {
     vein(P, cl.map(q => q[0]), hue, 0.016, true, 0.75);
     for (let j = 1; j < 8; j += 2) { const [c, w] = cl[j]; P.part(ringP(c[0], c[1], w * 0.25, w * 0.42), { c: '#0b130e', m: MAT.flesh }); }
   }
-  P.part(circP(0, 0, 0.58), { c: rg(-0.2, -0.2, 0.8, [[0, '#22362a'], [1, '#0c1610']]), m: MAT.flesh, h: 0.30, seam: 0.02 });
+  P.on('bo').part(circP(0, 0, 0.58), { c: rg(-0.2, -0.2, 0.8, [[0, '#22362a'], [1, '#0c1610']]), m: MAT.flesh, h: 0.30, seam: 0.02 });
   for (let i = 0; i < 15; i++) P.seam(smoothP(rotPts([[0, -0.40], [0.03, -0.48], [0, -0.56]], i * TAU / 15), false), 0.016, 0.7);
   P.part(circP(0, 0, 0.36), { c: '#2c4434', m: MAT.flesh, h: 0.42, seam: 0.018 });
-  P.part(circP(0, 0, 0.30), { c: '#050a07', m: MAT.lens, h: 0.20, e: rg(0, 0, 0.30, [[0, '#000000'], [0.28, '#04140a'], [0.6, hue], [0.85, '#0c4a24'], [1, '#03100a']]) });
+  P.on('mw').part(circP(0, 0, 0.30), { c: '#050a07', m: MAT.lens, h: 0.20, e: rg(0, 0, 0.30, [[0, '#000000'], [0.28, '#04140a'], [0.6, hue], [0.85, '#0c4a24'], [1, '#03100a']]) });
   for (const [r0, r1, n, off] of [[0.30, 0.20, 15, 0], [0.22, 0.13, 15, TAU / 30]]) for (let i = 0; i < n; i++) {
     const t = polyP(rotPts([[-0.03, -r0], [0.03, -r0], [0, -r1]], i * TAU / n + off));
     P.part(t, { c: '#d9d0b8', m: MAT.bone, h: { lin: [...rot2([0, -r0], i * TAU / n + off), ...rot2([0, -r1], i * TAU / n + off), 0.46, 0.30] }, e: 0 });
@@ -1682,14 +1700,16 @@ function release(keys) {
 }
 // reset(): the look has changed. Every picture made so far is dropped; the first ones come back at once, the rest in idle time or on first use.
 function reset() {
+  const rigs = Object.keys(RIGS).filter(k => RIGS[k].want); rigDrop(rigs); RB = RIM = null;
   for (const k in REC) {
     const r = REC[k]; r.base = r.mask = r.shadowC = r.M = null; r.frames = null; r.S = 0; r.pad = 1;
     if (DEFER[k]) Object.defineProperty(cache, k, { get: () => bakeKey(k).base, enumerable: true, configurable: true }); else delete cache[k];
   }
   for (const k in HERO) { if (HERO[k].timer) clearTimeout(HERO[k].timer); delete HERO[k]; }
-  PLUME = null; canvasBytes = 96 * 96 * 4; mapBytes = 0;
+  PLUME = null; canvasBytes = 96 * 96 * 4; mapBytes = 0; rigBytes = 0;
   for (const k in EAGER) cache[k] = bakeKey(k).base;
   if (deferDone) { deferDone = false; idle(deferStep); }
+  rigWant(rigs);
 }
 let budT = 0, budUsed = 0;
 // frame lit for rotation `rot` (nearest of n per symmetry period); bakes lazily within ~8ms per animation
@@ -1972,15 +1992,124 @@ function prewarm(keys, done) {
   setTimeout(step, 0);
 }
 
+// ================================================================ rigs (release 3.3): a creature in moving layers
+// rig(key, layers) names the layers of a sprite. A layer is one group (or several) of its painting, baked alone at the same scale and cropped:
+//   { id, g: 'a b' (groups; default: the id), n: phases of a part that bends (P.ph 0 … 1), rot: light steps for a part that turns (original look), sym: its symmetry,
+//     p: [x, y] pivot, mk: 0 = not in the hit flash }
+// anim.js moves them (rigDraw). The bakes are queued and cut into slices (rigWork); until every layer has its first picture the still sprite is shown.
+const RIGS = {};
+let rigQ = [], rigT = null, RB = null, RIM = null, rigIdle = false, rigBytes = 0;
+function rig(key, specs) {
+  if (!DEFS[key]) return null;
+  return (RIGS[key] = { key, want: 0, left: specs.length, bytes: 0, L: specs.map(q => {
+    const g = {}; (q.g || q.id).split(' ').forEach(k => { g[k] = 1; });
+    return { id: q.id, g, n: q.n || 1, rot: q.rot || 1, sym: q.sym || 1, px: q.p ? q.p[0] : 0, py: q.p ? q.p[1] : 0, mk: q.mk == null ? 1 : q.mk, pic: [], msk: [], cx: 0, cy: 0 };
+  }) });
+}
+const rigReady = (key) => { const R = RIGS[key]; return R && R.want && !R.left ? R : null; };
+function rigWant(keys, first) {                // queue the bakes of these rigs (first: before everything else)
+  let q = [];
+  for (const k of keys) {
+    const R = RIGS[k]; if (!R) continue;
+    if (R.want) { if (first && R.left) { q = q.concat(rigQ.filter(t => t.R === R)); rigQ = rigQ.filter(t => t.R !== R); } continue; }
+    R.want = 1; R.L.forEach(L => q.push({ R, L, i: 0, k: 0 }));                              // a picture of each layer, then the other phases, widest steps first
+    R.L.forEach(L => { for (let st = L.n; st > 1; st = st >> 1) for (let i = st >> 1; i < L.n; i += st) q.push({ R, L, i, k: 0 }); });
+  }
+  if (!q.length) return;
+  rigQ = first ? q.concat(rigQ) : rigQ.concat(q); rigKick();
+}
+function rigDrop(keys) {                       // free them; they come back with rigWant
+  for (const k of keys) {
+    const R = RIGS[k]; if (!R || !R.want) continue;
+    R.want = 0; R.left = R.L.length; canvasBytes -= R.bytes; rigBytes -= R.bytes; R.bytes = 0; R.L.forEach(L => { L.pic = []; L.msk = []; });
+    rigQ = rigQ.filter(t => t.R !== R); if (rigT && rigT.R === R) rigT = null;
+  }
+}
+function rigKick() { if (rigIdle || !(rigT || rigQ.length)) return; rigIdle = true; idle(d => { rigIdle = false; rigWork(d && d.timeRemaining ? Math.max(3, Math.min(9, d.timeRemaining())) : 5); rigKick(); }); }
+function rigWork(ms) { const t = now(); let n = 0; while (rigStep()) { n++; if (now() - t >= ms) break; } return n; }
+// one slice of the queue: maps, stage by stage, then per light step the shading and the print in bands, then the cropped pictures
+function rigStep() {
+  let T = rigT;
+  if (!T) { T = rigT = rigQ.shift() || null; if (!T) { RB = RIM = null; return false; } }
+  const R = T.R, L = T.L, k = T.k;
+  if (k === 0) { T.P = PRN(); T.k = 1; if (!REC[R.key].base) bakeKey(R.key); return true; }   // the whole sprite first: a layer is printed in its tones
+  if (k === 1) {
+    const def = Object.assign({}, DEFS[R.key], { L: { g: L.g, ph: T.i / L.n } }), dims = bakeDims(def, T.P && def.S >= 208 ? Math.round(def.S * 1.5 / 16) * 16 : def.S);
+    if (!RB || RB.S < dims.S) RB = makeBuffers(dims.S); if (!RIM || RIM.width !== dims.S) RIM = new ImageData(dims.S, dims.S);
+    T.def = def; T.st = bakeStages(def, dims, { B: RB, mask: !!L.mk }); T.si = 0; T.j = 0; T.k = 2;
+  }
+  if (T.k === 2) {
+    const r = T.st[T.si++](); if (T.si < T.st.length) return true;
+    T.M = r; T.st = null; T.k = 3; T.row = -1; return true;
+  }
+  const M = T.M, S = M.S, P = T.P;
+  if (T.k === 3) {                             // light step j
+    if (T.row < 0) { RIM.data.fill(0); T.lit = lightSet(T.j * TAU / L.sym / L.rot, 0); T.row = M.bb[1]; }
+    const y1 = T.row + 63; shadeInto(M, T.lit, RIM, T.row, y1); T.row = y1 + 1; if (T.row <= M.bb[3]) return true;
+    T.k = P ? 4 : 6; T.row = 0; if (P) T.pr = P.print(M, RIM, R.key, 1); return true;
+  }
+  if (T.k === 4) { T.pr.rows(T.row, T.row + 63); T.row += 64; if (T.row >= S) T.k = 5; return true; }
+  if (T.k === 5) { T.pr.end(); T.pr = null; T.k = 6; return true; }
+  rigPut(T);
+  if (!P && ++T.j < L.rot) { T.k = 3; T.row = -1; return true; }
+  T.M = null; rigT = null; return true;
+}
+function rigPut(T) {
+  const R = T.R, L = T.L, M = T.M, S = M.S, u = M.u, i = T.i; let [x0, y0, x1, y1] = M.bb, p = L.pic[i];
+  if (!p) {                                    // the box: everything printed, or the hull and its light with the reach of the bloom
+    if (T.P) {
+      const d = RIM.data, a0 = Math.max(0, x0 - 12), b0 = Math.max(0, y0 - 12), a1 = Math.min(S - 1, x1 + 12), b1 = Math.min(S - 1, y1 + 12); x0 = S; y0 = S; x1 = -1; y1 = -1;
+      for (let y = b0; y <= b1; y++) for (let x = a0; x <= a1; x++) if (d[(y * S + x) * 4 + 3]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; y1 = y; }
+      if (x1 < 0) x0 = y0 = x1 = y1 = 0;
+    } else if (M.bloomC) { const q = bloomRadii(T.def, u), m = Math.ceil(2 * Math.min(3 * (q[0] + q[1]), 2.6 * Math.hypot(q[0], q[1]))) + 2; x0 -= m; y0 -= m; x1 += m; y1 += m; }
+    x0 = Math.max(0, x0 - 1); y0 = Math.max(0, y0 - 1); x1 = Math.min(S - 1, x1 + 1); y1 = Math.min(S - 1, y1 + 1);
+    p = L.pic[i] = { c: [], x: (x0 - S / 2) / u, y: (y0 - S / 2) / u, w: (x1 - x0 + 1) / u, h: (y1 - y0 + 1) / u, X: x0, Y: y0, W: x1 - x0 + 1, H: y1 - y0 + 1 };
+    if (!i) { L.cx = ((M.ab[0] + M.ab[2]) / 2 - S / 2) / u; L.cy = ((M.ab[1] + M.ab[3]) / 2 - S / 2) / u; R.left--; }
+    if (M.mask) { const m = L.msk[i] = Object.assign({}, p, { c: [rigCanvas(R, p)] }); m.c[0].getContext('2d').drawImage(M.mask, -p.X, -p.Y); canvasBytes -= S * S * 4; M.mask = null; }
+  }
+  const c = rigCanvas(R, p), g = c.getContext('2d'); g.putImageData(RIM, -p.X, -p.Y);
+  if (!T.P && M.bloomC) { g.globalCompositeOperation = 'lighter'; g.drawImage(M.bloomC, -p.X, -p.Y, S, S); }
+  p.c[T.j] = c;
+}
+function rigCanvas(R, p) { const c = newCanvas(p.W, p.H), b = p.W * p.H * 4; R.bytes += b; rigBytes += b; canvasBytes += b; return c; }
+// the picture of a layer at phase f (0 … 1, wraps) lit for the angle th -> { p: its box in units, c: the canvas, w: the angle within one period of its symmetry }
+const PICK = { p: null, c: null, w: 0 };
+function rigPick(L, f, th, mask) {
+  const A = mask ? L.msk : L.pic; let i = L.n > 1 ? Math.floor((f - Math.floor(f)) * L.n) % L.n : 0, s = 0;
+  while (!A[i] && s < L.n) { s++; i = (i + (s & 1 ? s : L.n * 2 - s)) % L.n; }              // a phase that is not baked yet: the nearest one
+  const p = A[i]; PICK.p = p || null; if (!p) return PICK;
+  if (L.rot < 2 && L.sym < 2) { PICK.c = p.c[0]; PICK.w = th; return PICK; }
+  const per = TAU / L.sym; let w = th % per; if (w < 0) w += per; PICK.w = w;
+  if (mask || p.c.length < 2) { PICK.c = p.c[0]; return PICK; }
+  const n = L.rot, j = Math.round(w / per * n) % n; let c = p.c[j];
+  for (let q = 1; !c && q < n; q++) c = p.c[(j + q) % n] || p.c[(j - q + n) % n];
+  PICK.c = c; return PICK;
+}
+// rigDraw(ctx, R, Q, m, th, al, mask): the layers of R in the pose Q (per layer: r turn, x y shift, sx sy scale, f phase, a alpha).
+// m = the creature's own matrix (sprite units -> device pixels, th = its turn in it); the caller sets the context's transform back.
+function rigDraw(ctx, R, Q, m, th, al, mask) {
+  const a = m[0], b = m[1], c = m[2], d = m[3], e = m[4], g = m[5]; let ga = -1;
+  for (let i = 0; i < R.L.length; i++) {
+    const L = R.L[i], q = Q[i], A = q.a * al; if (A < 0.01 || (mask && !L.mk)) continue;
+    const k = rigPick(L, q.f, th + q.r, mask), p = k.p; if (!p) continue;
+    const r = L.sym > 1 ? k.w - th : q.r, cs = r ? Math.cos(r) : 1, sn = r ? Math.sin(r) : 0;
+    const A0 = cs * q.sx, B0 = sn * q.sx, C0 = -sn * q.sy, D0 = cs * q.sy, E0 = L.px + q.x - (A0 * L.px + C0 * L.py), F0 = L.py + q.y - (B0 * L.px + D0 * L.py);
+    ctx.setTransform(a * A0 + c * B0, b * A0 + d * B0, a * C0 + c * D0, b * C0 + d * D0, a * E0 + c * F0 + e, b * E0 + d * F0 + g);
+    if (A !== ga) { ga = A; ctx.globalAlpha = A > 1 ? 1 : A; }
+    ctx.drawImage(k.c, p.x, p.y, p.w, p.h);
+  }
+  if (ga !== -1) ctx.globalAlpha = 1;
+}
+
 function stats() {
   let frames = 0, baked = 0; for (const k in REC) { if (REC[k].base) baked++; if (REC[k].frames) REC[k].frames.forEach(l => l.forEach(c => { if (c) frames++; })); }
   return { bakeMs: Math.round(BAKE_MS * 10) / 10, deferredMs: Math.round(deferMs * 10) / 10, initPx, keys: Object.keys(cache).length, baked, frames,
            heroes: Object.keys(HERO).filter(k => HERO[k].ready).map(k => k + '@' + HERO[k].Sn),
-           canvasMB: Math.round(canvasBytes / 1048576 * 10) / 10, mapsMB: Math.round(mapBytes / 1048576 * 10) / 10 };
+           canvasMB: Math.round(canvasBytes / 1048576 * 10) / 10, rigMB: Math.round(rigBytes / 1048576 * 10) / 10, rigs: Object.keys(RIGS).filter(k => rigReady(k)).length, rigQueue: rigQ.length + (rigT ? 1 : 0), mapsMB: Math.round(mapBytes / 1048576 * 10) / 10 };
 }
 const keys = () => Object.keys(cache);
 const isRotating = key => !!(REC[key] && REC[key].def.rot);
 window.Sprites = { reset, draw, drawMask, drawShip, drawHero, shadow, castShadow, drawThrust, setTrail, engines, prewarm, prewarmHero, release, wake, group: (g) => (LAZY[g] || []).slice(), paintKey, accOr, withAcc,
-                   keys, isRotating, stats, _cache: cache, _log: BAKE_LOG, _bakeStages: bakeStages, _REC: REC, _DEFS: DEFS, _HERO: HERO,
+                   keys, isRotating, stats, rig, rigReady, rigWant, rigDrop, rigWork, rigPick, rigDraw, _RIGS: RIGS, _cache: cache, _log: BAKE_LOG, _bakeStages: bakeStages, _REC: REC, _DEFS: DEFS, _HERO: HERO,
                    _buildMaps: buildMaps, _renderFrame: renderFrame, _bakeDims: bakeDims };
 })();
