@@ -228,6 +228,7 @@ function Painter(S, u, L) {
 const PP = Painter.prototype;
 // on('legs'): what follows belongs to the group 'legs'. The whole picture (no L) takes every group; a layer of a rig only its own ones.
 PP.on = function (id) { this.off = !!this.only && !this.only[id]; return this; };
+PP.few = function (n) { return this.only ? 1 : n; };          // a part that repeats round the centre: a rig bakes the first one and places it n times
 // style may be a CSS colour or fn(ctx) -> gradient/pattern
 PP._st = function (g, st) { return typeof st === 'function' ? st(g) : st; };
 // generic part. o = { c: albedo, m: material, h: height, e: emissive, a: albedo alpha }
@@ -356,7 +357,7 @@ function rrectPts(x, y, w, h, r, seg) {
 // The baked canvas is PADDED around the nominal box so the bloom fades to exactly 0 well inside the canvas
 // edge (no square halo when drawn / rotated). draw() scales by rec.pad so the on-screen size is unchanged.
 // The bake is split into stages so big (hero) bakes can be spread over several frames.
-// opt: { B: float buffers, retain: keep maps (rotating keys), mask: build hit-flash mask }
+// opt: { B: float buffers, retain: keep maps (rotating keys), mask: build hit-flash mask, flat: no bloom (a printed look does not use it) }
 const BLOOM_DEF = [0.035, 0.60, 0.11, 0.42];
 function bloomRadii(def, u) { const bl = def.bloom || BLOOM_DEF; return [Math.max(1, Math.round(bl[0] * u / 2)), Math.max(1, Math.round(bl[2] * u / 2))]; }
 // canvas size for a nominal content box Sn: margin covers the visible bloom reach (+ a clean 4px ring), multiple of 4
@@ -369,7 +370,7 @@ function bakeDims(def, Sn) {
 function bakeStages(def, dims, opt) {
   opt = opt || {};
   const S = dims.S;
-  const C = { def, S, Sn: dims.Sn, u: dims.u, B: opt.B || pool(S), retain: !!opt.retain, wantMask: opt.mask !== false };
+  const C = { def, S, Sn: dims.Sn, u: dims.u, B: opt.B || pool(S), retain: !!opt.retain, wantMask: opt.mask !== false, flat: !!opt.flat };
   return [() => stagePaint(C), () => stageHeight(C), () => stageNormals(C), () => stageMaterials(C), () => stageBloom(C), () => C.M];
 }
 function buildMaps(def, dims, opt) { const st = bakeStages(def, dims, opt); let r; for (const f of st) r = f(); return r; }
@@ -506,12 +507,13 @@ function stageBloom(C) {
       }
     }
     if (ex0 < gx0) gx0 = ex0; if (ey0 < gy0) gy0 = ey0; if (ex1 > gx1) gx1 = ex1; if (ey1 > gy1) gy1 = ey1;
+    if (!C.flat) {
     boxBlur3(q1, W2, X0, Y0, X1, Y1, r1, 3, qt);
     for (let y = Y0; y <= Y1; y++) { const j0 = (y * W2 + X0) * 3, j1 = (y * W2 + X1) * 3 + 3; for (let j = j0; j < j1; j++) q2[j] = q1[j]; }
     boxBlur3(q2, W2, X0, Y0, X1, Y1, r2, 3, qt);
     const w1 = bl[1], w2 = bl[3], bw = def.bw == null ? 0.85 : def.bw;
     const FL = 0.035, FK = 1 / (1 - FL), EDGE = 2, RAMP = Math.max(3, hS * 0.06);
-    const bc = newCanvas(hS), bg = bc.getContext('2d'), bi = bg.createImageData(hS, hS), bd = bi.data;
+    const bc = newCanvas(hS), bg = bc.getContext('2d'), bi = bg.createImageData(hS, hS), bd = bi.data; let lx0 = hS, ly0 = hS, lx1 = -1, ly1 = -1;
     for (let y = Y0; y <= Y1; y++) for (let x = X0; x <= X1; x++) {
       const j = (y * W2 + x) * 3;
       const v0 = Math.sqrt(q1[j] * w1 + q2[j] * w2) * bw, v1 = Math.sqrt(q1[j + 1] * w1 + q2[j + 1] * w2) * bw, v2 = Math.sqrt(q1[j + 2] * w1 + q2[j + 2] * w2) * bw;
@@ -524,11 +526,13 @@ function stageBloom(C) {
       const mk = m * k; if (mk < 0.004) continue;
       const al = mk > 1 ? 1 : mk, inv = 255 * k / al, o = (y * hS + x) * 4;
       bd[o] = v0 * inv; bd[o + 1] = v1 * inv; bd[o + 2] = v2 * inv; bd[o + 3] = al * 255;
+      if (x < lx0) lx0 = x; if (x > lx1) lx1 = x; if (y < ly0) ly0 = y; if (y > ly1) ly1 = y;
     }
     bg.putImageData(bi, 0, 0);
-    bloomC = bc; canvasBytes += hS * hS * 4;
+    bloomC = bc; canvasBytes += hS * hS * 4; if (lx1 >= 0) C.lb = [lx0 * 2, ly0 * 2, lx1 * 2 + 1, ly1 * 2 + 1];      // lb: the reach of the light
+    }
   }
-  C.M = { S, Sn: C.Sn, u, ab: C.ab, a: cm.a, n: cm.n, kd: cm.kd, f0: cm.f0, ro: cm.ro, cc: cm.cc, H: cm.H, hmax: C.hmax, glow, bloomC, mask: C.mask,
+  C.M = { S, Sn: C.Sn, u, ab: C.ab, a: cm.a, n: cm.n, kd: cm.kd, f0: cm.f0, ro: cm.ro, cc: cm.cc, H: cm.H, hmax: C.hmax, glow, bloomC, lb: C.lb, mask: C.mask,
           bb: [gx0, gy0, gx1, gy1], shK: def.shK == null ? 1 : def.shK };
   C.A8 = C.H8 = C.M8 = C.E8 = null;
 }
@@ -1068,17 +1072,154 @@ function drawBoss(P) {
   P.dome(0, 0, 0.24, 0.24, 0.12);
 }
 
+// ---- THE FRONTIER: sector bosses (release 3.3). Each has its own body, and the part that attacks is the part that moves.
+// a tapering horn along a centre line: bone tube with ridges
+function hornTube(P, pts, w0, w1, stops, ridges) {
+  const L = [], R = [], n = pts.length, W = (i) => w0 + (w1 - w0) * Math.pow(i / (n - 1), 1.15);
+  for (let i = 0; i < n; i++) { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, w = W(i); L.push([pts[i][0] - dy / l * w, pts[i][1] + dx / l * w]); R.push([pts[i][0] + dy / l * w, pts[i][1] - dx / l * w]); }
+  P.part(smoothP(L.concat(R.reverse())), { c: lg(pts[0][0], pts[0][1], pts[n - 1][0], pts[n - 1][1], stops), m: MAT.bone, h: 0.26, seam: 0.018 });
+  for (let i = 0; i < n - 1; i++) P.tube(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], W(i) * 0.96, W(i) * 0.75);
+  R.reverse(); if (ridges) for (let i = 1; i < n - 1; i++) for (const t of [0, 0.5]) { const q = (A) => [A[i][0] + (A[i + 1][0] - A[i][0]) * t, A[i][1] + (A[i + 1][1] - A[i][1]) * t]; P.seam(lineP([q(L), q(R)]), 0.016, 0.75); }
+}
+// f_marauder — Rim Marauder: a crescent carrier with pincers ahead and four launch bays (violet)
+function drawMarauder(P) {
+  const hue = '#b56bff', core = '#f6ecff';
+  for (const sx of [-1, 1]) {
+    P.on(sx < 0 ? 'pL' : 'pR').part(smoothP([[sx * 0.62, -0.02], [sx * 0.90, -0.18], [sx * 0.995, -0.50], [sx * 0.86, -0.82], [sx * 0.52, -0.985], [sx * 0.17, -0.91], [sx * 0.46, -0.84], [sx * 0.64, -0.66], [sx * 0.68, -0.42], [sx * 0.52, -0.20]]),
+      { c: lg(sx * 0.8, 0, sx * 0.25, -0.98, [[0, '#2c2138'], [0.55, '#5b4478'], [1, '#c9b0e2']]), m: MAT.bone, h: { lin: [sx * 0.8, -0.05, sx * 0.3, -0.98, 0.52, 0.12] }, seam: 0.018 });
+    for (const [x, y] of [[0.665, -0.54], [0.60, -0.70], [0.47, -0.81]]) P.part(polyP([[sx * (x + 0.02), y - 0.06], [sx * (x - 0.12), y + 0.05], [sx * (x + 0.04), y + 0.07]]), { c: '#e4d6f2', m: MAT.bone, h: 0.34, seam: 0.010 });
+    vein(P, [[sx * 0.76, -0.14], [sx * 0.87, -0.46], [sx * 0.74, -0.76], [sx * 0.46, -0.905]], hue, 0.024, true, 0.95);
+  }
+  const hull = smoothP([[0, 0.92], [0.36, 0.84], [0.68, 0.60], [0.88, 0.24], [0.90, -0.10], [0.76, -0.32], [0.62, -0.10], [0.48, 0.06], [0.26, 0.14], [0, 0.16], [-0.26, 0.14], [-0.48, 0.06], [-0.62, -0.10], [-0.76, -0.32], [-0.90, -0.10], [-0.88, 0.24], [-0.68, 0.60], [-0.36, 0.84]]);
+  P.on('bo'); for (const x of [-0.30, 0, 0.30]) { P.part(rrectP(x - 0.075, 0.76, 0.15, 0.18, 0.05), { c: '#1a1422', m: MAT.nozzle, h: 0.24, seam: 0.014 }); P.hot(x, 0.93, 0.12, hue, core, 1); }
+  P.part(hull, { c: rg(-0.2, 0.2, 1.1, [[0, '#4a3a62'], [0.6, '#241a32'], [1, '#120c1a']]), m: MAT.obsid, h: { rad: [0, 0.34, 0.92, 0.50, 0.16] }, seam: 0.022 });
+  P.clip(hull, Q => { for (const t of [0, 0.72, -0.72, 1.32, -1.32]) Q.seam(lineP(rotPts([[0, 0.10], [0, 1.0]], t)), 0.022, 0.9); Q.glowStroke(smoothP([[-0.72, -0.18], [-0.52, 0.10], [-0.26, 0.20], [0, 0.22], [0.26, 0.20], [0.52, 0.10], [0.72, -0.18]], false), hue, 0.030, 0.75); });
+  P.rivets([1.12, 1.52].concat([-1.12, -1.52], [0.16, -0.16, 0.56, -0.56, 0.90, -0.90]).map(t => rot2([0, 0.80], t)), 0.022, 0.02);
+  for (const t of [-0.98, -0.36, 0.36, 0.98]) {                                    // the bays: a lit well with an escort waiting in it, under two sliding doors
+    const at = (pts) => rotPts(pts, t); P.on('bo').part(polyP(at(rrectPts(-0.135, 0.42, 0.27, 0.30, 0.05))), { c: '#160c22', m: MAT.dark, h: 0.20, seam: 0.022 });
+    const c = rot2([0, 0.57], t); P.part(polyP(at(rrectPts(-0.105, 0.45, 0.21, 0.24, 0.035))), { c: '#1a0c2a', m: MAT.lens, h: 0.12, e: rg(c[0], c[1], 0.19, [[0, '#f0dcff'], [0.45, hue], [1, '#4a1f7a']]) });
+    P.part(polyP(at([[0, 0.66], [0.075, 0.50], [0, 0.54], [-0.075, 0.50]])), { c: '#0c0714', m: MAT.dark, h: 0.20, e: 0 });
+  }
+  for (const [id, s] of [['dA', -1], ['dB', 1]]) for (const t of P.only ? [0] : [-0.98, -0.36, 0.36, 0.98]) {
+    const w = P.only ? 0.105 : 0.040, x0 = s < 0 ? -0.105 : 0.105 - w;
+    P.on(id).part(polyP(rotPts(rrectPts(x0, 0.45, w, 0.24, 0.02), t)), { c: '#6a5488', m: [0.55, 0.34, 0.4], h: 0.40, seam: 0.014 });
+    if (P.only) for (const y of [0.51, 0.57, 0.63]) P.seam(lineP([[x0 + 0.02, y], [x0 + w - 0.02, y]]), 0.012, 0.8);
+  }
+  P.on('br'); for (const sx of [-1, 1]) P.part(smoothP([[sx * 0.05, -0.30], [sx * 0.10, -0.50], [sx * 0.24, -0.66], [sx * 0.20, -0.44], [sx * 0.20, -0.24]]), { c: '#b59ad0', m: MAT.bone, h: 0.40, seam: 0.014 });
+  P.part(smoothP([[0, -0.40], [0.19, -0.31], [0.30, -0.06], [0.27, 0.20], [0.13, 0.36], [0, 0.40], [-0.13, 0.36], [-0.27, 0.20], [-0.30, -0.06], [-0.19, -0.31]]), { c: rg(-0.1, -0.12, 0.6, [[0, '#7c62a2'], [0.55, '#3a2a50'], [1, '#1a1226']]), m: MAT.chitin, h: { rad: [0, 0, 0.42, 0.84, 0.44] }, seam: 0.022 });
+  P.seam(smoothP([[-0.24, 0.06], [0, 0.14], [0.24, 0.06]], false), 0.018); vein(P, [[0, 0.02], [0, 0.34]], hue, 0.032, false, 1);
+  for (const sx of [-1, 1]) { eye(P, sx * 0.125, -0.13, 0.085, 0.045, hue, core, sx * 0.55, 1); eye(P, sx * 0.20, 0.02, 0.045, 0.026, hue, core, sx * 0.6, 0.8); }
+}
+// f_ion — Ion Warden: a burning core in three gimbal rings with emitters (cyan). In the rig each ring is two flat halves (far, near) that are tilted by scaling.
+function drawIon(P) {
+  const hue = '#3df0ff', core = '#f2feff';
+  const band = (r0, r1, k, a, t0, t1) => { const p = new Path2D(), full = t1 - t0 > 6; p.ellipse(0, 0, r1, r1 * k, a, t0, t1); if (full) p.closePath(); const e = rot2([Math.cos(t1) * r0, Math.sin(t1) * r0 * k], a); full ? p.moveTo(e[0], e[1]) : p.lineTo(e[0], e[1]); p.ellipse(0, 0, r0, r0 * k, a, t1, t0, true); p.closePath(); return p; };
+  const arc = (r, k, a, t0, t1) => { const p = new Path2D(); p.ellipse(0, 0, r, r * k, a, t0, t1); return p; };
+  const ring = (k, a, t0, t1, nodes) => {
+    P.part(band(0.74, 0.95, k, a, t0, t1), { c: '#33505e', m: [0.62, 0.30, 0.5], h: 0.42, seam: 0.018 });
+    P.part(band(0.80, 0.89, k, a, t0, t1), { c: '#0c2029', m: MAT.dark, h: 0.34, seam: 0.012 }); P.glowStroke(arc(0.845, k, a, t0, t1), hue, 0.030, 0.9);
+    for (const t of nodes) { const q = rot2([Math.cos(t) * 0.845, Math.sin(t) * 0.845 * k], a); P.part(circP(q[0], q[1], 0.082), { c: '#5b7f90', m: [0.6, 0.3, 0.4], h: 0.60, seam: 0.014 }); P.part(circP(q[0], q[1], 0.050), { c: '#062029', m: MAT.lens, h: 0.60, e: hue }); P.hot(q[0], q[1], 0.105, hue, core, 1); }
+  };
+  const PI = Math.PI;
+  if (P.only) { P.on('rF'); ring(1, 0, PI, TAU, [PI * 1.17, PI * 1.5, PI * 1.83]); P.on('rN'); ring(1, 0, 0, PI, [PI * 0.17, PI * 0.5, PI * 0.83]); }
+  else for (let i = 0; i < 3; i++) ring(0.34, i * TAU / 6 + TAU / 12, 0, TAU, [PI * 0.25, PI * 0.75, PI * 1.25, PI * 1.75]);
+  P.on('ar'); for (let i = 0; i < 5; i++) { const a = i * TAU / 5, z = rotPts([[0, -0.30], [0.07, -0.42], [-0.05, -0.50], [0.05, -0.62], [-0.02, -0.71]], a); P.glowStroke(lineP(z), hue, 0.030, 0.9); P.glowStroke(lineP(z), core, 0.012, 0.9); }
+  P.on('co').part(circP(0, 0, 0.40), { c: '#22404c', m: [0.6, 0.3, 0.5], h: { rad: [0, 0, 0.40, 0.70, 0.40] }, seam: 0.020 });
+  for (let i = 0; i < 12; i++) P.seam(lineP(rotPts([[0, -0.31], [0, -0.39]], i * TAU / 12)), 0.016, 0.9);
+  P.part(circP(0, 0, 0.30), { c: '#04222b', m: MAT.lens, h: 0.62, e: rg(0, 0, 0.30, [[0, '#ffffff'], [0.30, '#c8fbff'], [0.62, hue], [1, '#0a4a58']]) }); P.hot(0, 0, 0.40, hue, core, 0.8);
+  for (let i = 0; i < 3; i++) { P.occlude(ellP(0, 0, 0.29, 0.10, i * TAU / 6), 0.016); }
+  P.dome(0, 0, 0.30, 0.30, 0.20);
+}
+// f_ram — Crimson Ram: a battering beast with coiled horns and two engines, always nose first (red)
+function drawRam(P) {
+  const hue = '#ff4d5e', core = '#fff0ee', fire = '#ff9a3c';
+  for (const sx of [-1, 1]) {
+    P.on(sx < 0 ? 'eL' : 'eR').part(smoothP([[sx * 0.44, 0.26], [sx * 0.70, 0.42], [sx * 0.90, 0.80], [sx * 0.70, 0.72], [sx * 0.48, 0.74]]), { c: lg(sx * 0.4, 0.3, sx * 0.9, 0.8, [[0, '#4a1a20'], [1, '#a34a4a']]), m: MAT.obsid, h: { lin: [sx * 0.4, 0.4, sx * 0.9, 0.8, 0.34, 0.06] }, seam: 0.016 });
+    P.part(rrectP(sx * 0.34 - 0.155, 0.36, 0.31, 0.50, 0.09), { c: '#4a3a3e', m: MAT.gun, h: { tube: [sx * 0.34 - 0.155, 0, sx * 0.34 + 0.155, 0, 0.18, 0.50] }, seam: 0.018 });
+    for (const y of [0.54, 0.64, 0.74]) P.seam(lineP([[sx * 0.34 - 0.15, y], [sx * 0.34 + 0.15, y]]), 0.018); P.part(ellP(sx * 0.34, 0.87, 0.135, 0.050), { c: '#1c0d0a', m: MAT.nozzle, h: 0.24 }); P.hot(sx * 0.34, 0.885, 0.20, fire, core, 1);
+  }
+  const body = smoothP([[0, -0.52], [0.34, -0.46], [0.56, -0.20], [0.60, 0.16], [0.46, 0.50], [0.22, 0.72], [0, 0.78], [-0.22, 0.72], [-0.46, 0.50], [-0.60, 0.16], [-0.56, -0.20], [-0.34, -0.46]]);
+  P.on('bo').part(body, { c: '#2a0c10', m: MAT.obsid, h: { rad: [0, 0.10, 0.74, 0.62, 0.20] }, seam: 0.022 });
+  P.clip(body, Q => { for (const [y, c] of [[0.42, '#5a1a22'], [0.14, '#6e2029'], [-0.14, '#832833']]) Q.part(polyP([[0, y - 0.24], [0.70, y + 0.10], [0.70, y + 0.36], [0, y + 0.06], [-0.70, y + 0.36], [-0.70, y + 0.10]]), { c, m: [0.35, 0.30, 0.8], h: 0.66 - y * 0.24, seam: 0.026 }); });
+  for (const y of [0.42, 0.14]) for (const sx of [-1, 1]) vein(P, [[sx * 0.06, y + 0.085], [sx * 0.50, y + 0.30]], hue, 0.020, false, 0.9);
+  P.rivets([[0.28, -0.12], [-0.28, -0.12], [0.36, 0.20], [-0.36, 0.20], [0.26, 0.46], [-0.26, 0.46]], 0.030, 0.03); vein(P, [[0, 0.52], [0, 0.74]], hue, 0.050, false, 1);
+  for (const sx of [-1, 1]) { P.on(sx < 0 ? 'hL' : 'hR'); hornTube(P, [[0.16, -0.54], [0.40, -0.72], [0.68, -0.70], [0.88, -0.46], [0.90, -0.14], [0.72, 0.06], [0.52, -0.04], [0.54, -0.22]].map(q => [sx * q[0], q[1]]), 0.150, 0.022, [[0, '#6e4a40'], [0.5, '#b88f78'], [1, '#f4e2c8']], true); }
+  P.on('hd').part(smoothP([[0, -0.995], [0.22, -0.95], [0.38, -0.76], [0.36, -0.52], [0.20, -0.34], [0, -0.28], [-0.20, -0.34], [-0.36, -0.52], [-0.38, -0.76], [-0.22, -0.95]]), { c: rg(-0.1, -0.74, 0.6, [[0, '#c04850'], [0.55, '#6a1c26'], [1, '#2c0a10']]), m: MAT.obsid, h: { rad: [0, -0.68, 0.46, 0.98, 0.52] }, seam: 0.024 });
+  P.part(smoothP([[0, -0.97], [0.17, -0.92], [0.24, -0.78], [0.12, -0.68], [0, -0.64], [-0.12, -0.68], [-0.24, -0.78], [-0.17, -0.92]]), { c: '#d9c4b8', m: MAT.ti, h: 0.98, seam: 0.022 });      // the battering plate
+  P.seam(lineP([[0, -0.95], [0, -0.66]]), 0.022); P.rivets([[0.13, -0.86], [-0.13, -0.86], [0.13, -0.76], [-0.13, -0.76]], 0.024, 0.022);
+  for (const sx of [-1, 1]) eye(P, sx * 0.20, -0.56, 0.085, 0.045, hue, core, sx * 0.55, 1); vein(P, [[0, -0.52], [0, -0.32]], hue, 0.030, false, 1);
+}
+// f_maw — Void Maw: a round mouth in a turning disc: jaw petals, two rings of teeth, a black throat with a ring of light (violet)
+function drawMaw(P) {
+  const hue = '#a77bff', core = '#f6f0ff', rose = '#ff8ad8';
+  P.on('di'); for (let i = 0; i < 3; i++) for (const [o, w, al, c] of [[0, 0.060, 0.55, hue], [0.34, 0.030, 0.55, rose], [0.70, 0.022, 0.45, hue]]) { const sp = []; for (let j = 0; j <= 10; j++) { const t = j / 10, g = i * TAU / 3 + o + t * 1.75, r = 0.72 + t * 0.26; sp.push([Math.cos(g) * r, Math.sin(g) * r]); } P.glowStroke(smoothP(sp, false), c, w, al); }
+  for (let i = 0; i < 9; i++) { const q = rot2([0, -(0.86 + (i % 3) * 0.05)], i * TAU / 9 + (i % 3) * 0.13); P.hot(q[0], q[1], 0.040, i % 2 ? rose : hue, core, 0.9); }
+  const rim = []; for (let i = 0; i < 48; i++) { const a = i * TAU / 48, r = 0.775 + 0.030 * Math.cos(a * 12); rim.push([Math.sin(a) * r, -Math.cos(a) * r]); }
+  P.on('bo').part(smoothP(rim), { c: rg(-0.26, -0.28, 1.2, [[0, '#6a4c98'], [0.5, '#33214e'], [1, '#150c22']]), m: MAT.flesh, h: { rad: [0, 0, 0.80, 0.60, 0.22] }, seam: 0.022 });
+  for (let i = 0; i < 24; i++) P.seam(smoothP(rotPts([[0, -0.58], [0.025, -0.67], [0, -0.77]], i * TAU / 24), false), 0.018, 0.75); lights(P, ngonPts(12, 0.700, TAU / 24), 0.024, hue, core, 0.65);
+  P.part(ringP(0, 0, 0.50, 0.60), { c: '#7a5aa8', m: MAT.flesh, h: 0.76, seam: 0.018 });
+  P.on('co').part(circP(0, 0, 0.525), { c: '#040108', m: MAT.lens, h: 0.10, e: rg(0, 0, 0.525, [[0, '#000000'], [0.30, '#05010c'], [0.40, '#ffe6ff'], [0.50, rose], [0.66, '#5a2a9a'], [1, '#160830']]) });
+  for (const [id, n, r0, r1, w, c] of [['t2', 12, 0.38, 0.215, 0.050, '#cfc0de'], ['t1', 18, 0.535, 0.370, 0.056, '#efe6f6']]) { P.on(id); for (let i = 0; i < n; i++) { const a = i * TAU / n; P.part(polyP(rotPts([[-w, -r0], [w, -r0], [0.010, -r1]], a)), { c, m: MAT.bone, h: { lin: [...rot2([0, -r0], a), ...rot2([0, -r1], a), 0.62, 0.30] }, seam: 0.010, e: 0 }); } }
+  P.on('ja'); const k = P.only ? 1 : 0.40, y = (v) => -0.67 + (v + 0.67) * k;           // the petals: shut in the rig (scaled about the hinge they open), ajar in the still picture
+  for (let i = 0; i < P.few(6); i++) { const a = i * TAU / 6, b0 = rot2([0, -0.70], a), b1 = rot2([0, y(-0.10)], a);
+    P.part(smoothP(rotPts([[-0.30, y(-0.62)], [-0.16, y(-0.72)], [0, y(-0.75)], [0.16, y(-0.72)], [0.30, y(-0.62)], [0.17, y(-0.34)], [0, y(-0.09)], [-0.17, y(-0.34)]], a)), { c: lg(...b0, ...b1, [[0, '#2e1c48'], [0.6, '#7c58ba'], [1, '#c6a6f0']]), m: MAT.chitin, h: { lin: [...b0, ...b1, 0.70, 0.96] }, seam: 0.020 });
+    vein(P, rotPts([[0, y(-0.66)], [0.02, y(-0.44)], [0, y(-0.24)]], a), hue, 0.026, true, 1); const t = rot2([0, y(-0.12)], a); P.hot(t[0], t[1], 0.050, hue, core, 0.8); }
+}
+// f_forge — Forge Tyrant: a rolling foundry: two tracks, a furnace mouth ahead, four mortars on a turntable (orange)
+function drawForge(P) {
+  const hue = '#ff9a3c', core = '#fff4dc';
+  for (const sx of [-1, 1]) {
+    const x = sx * 0.755, tr = rrectP(x - 0.205, -0.88, 0.41, 1.76, 0.17);
+    P.on(sx < 0 ? 'tL' : 'tR').part(tr, { c: '#17110d', m: MAT.dark, h: { tube: [x - 0.205, 0, x + 0.205, 0, 0.08, 0.30] }, seam: 0.022 });
+    P.clip(tr, Q => { for (let j = -1; j < 11; j++) { const y = -0.88 + (j + P.ph) * 0.176; Q.part(rrectP(x - 0.185, y + 0.022, 0.37, 0.118, 0.035), { c: '#54443a', m: [0.55, 0.42, 0.2], h: { tube: [x - 0.185, 0, x + 0.185, 0, 0.26, 0.42] }, seam: 0.014 }); } });
+  }
+  P.on('hu').part(polyP([[-0.32, -0.94], [0.32, -0.94], [0.60, -0.70], [0.60, 0.66], [0.40, 0.92], [-0.40, 0.92], [-0.60, 0.66], [-0.60, -0.70]]), { c: rg(-0.2, -0.3, 1.2, [[0, '#4e3a2c'], [0.6, '#2c2019'], [1, '#17100c']]), m: MAT.obsid, h: 0.40, seam: 0.024 });
+  for (const sx of [-1, 1]) {
+    P.part(polyP([[sx * 0.40, -0.60], [sx * 0.56, -0.62], [sx * 0.56, 0.58], [sx * 0.46, 0.50], [sx * 0.52, 0]]), { c: '#6a5140', m: [0.5, 0.36, 0.5], h: 0.52, seam: 0.018 }); P.rivets([[sx * 0.53, -0.46], [sx * 0.55, -0.22], [sx * 0.55, 0.22], [sx * 0.53, 0.46]], 0.022, 0.02);
+    P.part(circP(sx * 0.33, 0.68, 0.145), { c: '#3a2c23', m: MAT.gun, h: 0.66, seam: 0.018 }); P.part(circP(sx * 0.33, 0.68, 0.092), { c: '#1a0a04', m: MAT.lens, h: 0.30, e: rg(sx * 0.33, 0.68, 0.092, [[0, core], [0.5, hue], [1, '#7a2c08']]) }); P.hot(sx * 0.33, 0.68, 0.13, hue, core, 0.6);
+  }
+  P.part(rrectP(-0.12, 0.56, 0.24, 0.27, 0.04), { c: '#1c130e', m: MAT.dark, h: 0.36, seam: 0.016 }); for (const y of [0.62, 0.69, 0.76]) P.part(rrectP(-0.09, y - 0.018, 0.18, 0.036, 0.016), { c: '#2a1408', m: MAT.lens, h: 0.34, e: hue });
+  P.on('fu').part(rrectP(-0.36, -0.90, 0.72, 0.36, 0.10), { c: '#5e4636', m: [0.55, 0.36, 0.4], h: 0.62, seam: 0.022 }); P.part(rrectP(-0.29, -0.85, 0.58, 0.26, 0.07), { c: '#1c0803', m: MAT.lens, h: 0.24, e: lg(0, -0.86, 0, -0.58, [[0, '#ffd890'], [0.4, hue], [1, '#c23a08']]) });
+  P.hot(0, -0.72, 0.26, hue, core, 0.7); for (let i = -2; i <= 2; i++) { const p = polyP([[i * 0.112 - 0.034, -0.87], [i * 0.112 + 0.034, -0.87], [i * 0.112 + 0.012, -0.66], [i * 0.112 - 0.012, -0.66]]); P.part(p, { c: '#33251c', m: MAT.dark, h: 0.70, e: 0, seam: 0.010 }); }
+  P.on('tt').part(circP(0, 0, 0.47), { c: rg(-0.14, -0.16, 0.7, [[0, '#6a5240'], [0.6, '#3a2b21'], [1, '#1d1510']]), m: [0.5, 0.36, 0.6], h: 0.60, seam: 0.024 });
+  const band = ringP(0, 0, 0.375, 0.445); P.part(band, { c: '#17110d', m: MAT.paint, h: 0.62 }); P.clip(band, Q => { for (let i = 0; i < 20; i++) Q.part(polyP(rotPts([[-0.045, -0.35], [0.020, -0.35], [0.072, -0.47], [0.007, -0.47]], i * TAU / 20)), { c: hue, m: MAT.paint }); }); P.seam(circP(0, 0, 0.375), 0.016); P.seam(circP(0, 0, 0.445), 0.014);
+  P.on('ba'); for (let i = 0; i < P.few(4); i++) { const a = P.only ? 0 : i * TAU / 4 + TAU / 8, q0 = rot2([-0.115, -0.4], a), q1 = rot2([0.115, -0.4], a);
+    P.part(polyP(rotPts(rrectPts(-0.105, -0.62, 0.21, 0.50, 0.05), a)), { c: '#5c4a3e', m: MAT.gun, h: { tube: [q0[0], q0[1], q1[0], q1[1], 0.62, 0.90] }, seam: 0.018 }); P.part(polyP(rotPts(rrectPts(-0.130, -0.685, 0.26, 0.15, 0.04), a)), { c: '#7d6656', m: [0.6, 0.32, 0.3], h: { tube: [q0[0], q0[1], q1[0], q1[1], 0.70, 0.98] }, seam: 0.018 });
+    for (const v of [-0.46, -0.38, -0.30]) P.seam(lineP(rotPts([[-0.10, v], [0.10, v]], a)), 0.016); const m = rot2([0, -0.665], a); P.part(ellP(m[0], m[1], 0.080, 0.040, a), { c: '#1a0a04', m: MAT.lens, h: 0.60, e: hue }); P.hot(m[0], m[1], 0.10, hue, core, 0.9); }
+  P.on('ho').part(circP(0, 0, 0.20), { c: '#7d6656', m: [0.6, 0.32, 0.4], h: 0.96, seam: 0.022 }); P.part(circP(0, 0, 0.135), { c: '#1c0a04', m: MAT.lens, h: 0.88, e: rg(0, 0, 0.135, [[0, core], [0.45, hue], [1, '#8a300a']]) }); P.hot(0, 0, 0.17, hue, core, 0.6); P.occlude(lineP([[-0.13, 0], [0.13, 0]]), 0.022); P.occlude(lineP([[0, -0.13], [0, 0.13]]), 0.022); P.dome(0, 0, 0.135, 0.135, 0.06);
+}
+// f_eye — Horizon Eye: one lidded eye on a blade of light, lashes above and below (pink). The lids are baked from wide open (P.ph 0) to shut (1).
+function drawEye(P) {
+  const hue = '#ff4d8d', core = '#fff2f7', X = [0, 0.16, 0.32, 0.48, 0.62, 0.74, 0.84], C = (h, w) => X.map(x => [x, h * Math.pow(Math.max(0, 1 - Math.pow(x / w, 2)), 0.78)]);
+  const almond = (w, h) => { const t = X.map(x => [x / 0.84 * w, 0]).map(q => [q[0], -h * Math.pow(Math.max(0, 1 - Math.pow(q[0] / w, 2)), 0.78)]), r = t.slice().reverse().slice(1).map(q => [-q[0], q[1]]).reverse(); const top = mirX(t).reverse().concat(t.slice(1)), bot = top.slice(1, -1).reverse().map(q => [q[0], -q[1]]); return smoothP(top.concat(bot)); };
+  for (const sy of [-1, 1]) { P.on(sy < 0 ? 'sU' : 'sD'); for (let i = -3; i <= 3; i++) { const a = i * 0.34, L = 0.985 - Math.abs(i) * 0.035, f = (pts) => rotPts(pts, a).map(q => [q[0], q[1] * -sy]), b0 = f([[0, -0.40]])[0], b1 = f([[0, -L]])[0];
+    P.part(smoothP(f([[-0.075, -0.36], [-0.050, -0.62], [0, -L], [0.050, -0.62], [0.075, -0.36]])), { c: lg(...b0, ...b1, [[0, '#3a1626'], [0.7, '#a0486c'], [1, '#ffd0e0']]), m: MAT.bone, h: { lin: [...b0, ...b1, 0.40, 0.08] }, seam: 0.014 }); P.hot(b1[0] * 0.965, b1[1] * 0.965, 0.050, hue, core, 0.8); } }
+  for (const sx of [-1, 1]) { P.on(sx < 0 ? 'bL' : 'bR').part(smoothP([[sx * 0.52, -0.13], [sx * 0.80, -0.085], [sx * 0.995, 0], [sx * 0.80, 0.085], [sx * 0.52, 0.13]]), { c: lg(sx * 0.5, 0, sx, 0, [[0, '#4a1c30'], [1, '#f0a0c0']]), m: MAT.bone, h: { lin: [sx * 0.5, 0, sx, 0, 0.50, 0.10] }, seam: 0.016 }); P.glowStroke(lineP([[sx * 0.56, 0], [sx * 0.97, 0]]), hue, 0.034, 1); }
+  P.on('so').part(almond(0.84, 0.56), { c: rg(-0.2, -0.24, 1.1, [[0, '#6a2a46'], [0.6, '#341422'], [1, '#170810']]), m: MAT.obsid, h: { rad: [0, 0, 0.84, 0.60, 0.26] }, seam: 0.024 });
+  P.rivets([-1, 1].reduce((o, sy) => o.concat([-0.42, -0.21, 0, 0.21, 0.42].map(x => [x, sy * 0.51 * Math.pow(1 - Math.pow(x / 0.84, 2), 0.78)])), []), 0.020, 0.02);
+  const ball = almond(0.74, 0.445);
+  P.on('wh').part(ball, { c: rg(-0.1, -0.12, 0.80, [[0, '#fff4f7'], [0.40, '#f2b9cc'], [0.75, '#a04668'], [1, '#4a1428']]), m: MAT.lens, h: { rad: [0, 0, 0.76, 0.76, 0.24] }, seam: 0.022, e: rg(0, 0, 0.74, [[0, '#6a2440'], [1, '#1a0610']]) });
+  P.clip(ball, Q => { for (const sx of [-1, 1]) for (const [y0, y1, y2] of [[-0.03, -0.10, -0.06], [0.02, 0.06, 0.13], [0.0, -0.02, 0.03]]) Q.glowStroke(smoothP([[sx * 0.72, y0], [sx * 0.52, y1], [sx * 0.34, y2]], false), hue, 0.014, 0.8); });
+  P.on('ir').part(circP(0, 0, 0.315), { c: '#3a0a1c', m: MAT.lens, h: 0.78, seam: 0.018, e: rg(0, 0, 0.315, [[0, '#40081c'], [0.30, '#a01848'], [0.62, hue], [0.86, '#ffc4d8'], [1, '#5a1230']]) });
+  for (let i = 0; i < 28; i++) P.occlude(lineP(rotPts([[0, -0.13], [0, -0.285]], i * TAU / 28)), 0.008);
+  P.dome(0, 0, 0.315, 0.315, 0.16);
+  P.on('pu').part(ellP(0, 0, 0.075, 0.225), { c: '#08020a', m: MAT.lens, h: 0.80, e: 0 }); P.glowStroke(ellP(0, 0, 0.078, 0.228), core, 0.014, 0.9);
+  const lid = (sy, k) => { const n = 12, o = [], q = []; for (let i = 0; i <= n; i++) { const x = -0.80 + 1.60 * i / n, f = Math.pow(Math.max(0, 1 - Math.pow(x / 0.80, 2)), 0.78); o.push([x, sy * 0.505 * f]); q.push([x * 0.985, sy * f * (0.43 - k * 0.45)]); } return o.concat(q.reverse()); };
+  for (const [idk, sy] of [['lD', 1], ['lU', -1]]) { const k = P.only ? P.ph : 0.30, pts = lid(sy, k); P.on(idk).part(polyP(pts), { c: lg(0, sy * 0.52, 0, sy * (0.43 - k * 0.45), [[0, '#8a3a5c'], [1, '#4a1a2e']]), m: MAT.chitin, h: { lin: [0, sy * 0.52, 0, sy * (0.40 - k * 0.45), 0.70, 0.98] }, seam: 0.020 }); P.glowStroke(lineP(pts.slice(13)), hue, 0.022, 0.9);
+    if (k > 0.2) for (const x of [-0.36, 0, 0.36]) P.seam(lineP([[x * 1.05, sy * 0.47 * Math.pow(1 - Math.pow(x / 0.80, 2), 0.78)], [x, sy * (0.46 - k * 0.42) * Math.pow(1 - Math.pow(x / 0.80, 2), 0.78)]]), 0.016, 0.8); }
+}
+
 // ---- ULTIMATES ----------------------------------------------------------
 // u_overlord — summoner: crowned eye, spire crown, floating halo. violet, 8-fold
 function drawOverlord(P) {
   const hue = '#b56bff', core = '#f8f0ff';
   P.on('ha').glowStroke(circP(0, 0, 0.955), hue, 0.022, 0.8);
   for (let i = 0; i < 16; i++) { const q = rot2([0, -0.955], i * TAU / 16); P.hot(q[0], q[1], 0.04, hue, core, 0.8); }
-  P.on('sp'); for (let i = 0; i < 8; i++) {
-    const a = i * TAU / 8 + TAU / 16, pts = rotPts([[-0.06, -0.50], [0, -0.72], [0.06, -0.50]], a);
+  P.on('sp'); for (let i = 0; i < P.few(8); i++) {
+    const a = P.only ? 0 : i * TAU / 8 + TAU / 16, pts = rotPts([[-0.06, -0.50], [0, -0.72], [0.06, -0.50]], a);
     P.part(polyP(pts), { c: '#241a2e', m: MAT.obsid, h: { lin: [...rot2([0, -0.5], a), ...rot2([0, -0.72], a), 0.36, 0.08] } });
   }
-  P.on('bl'); for (let i = 0; i < 8; i++) {
+  P.on('bl'); for (let i = 0; i < P.few(8); i++) {
     const a = i * TAU / 8, pts = rotPts([[-0.12, -0.48], [-0.05, -0.80], [0, -0.93], [0.05, -0.80], [0.12, -0.48]], a);
     const p0 = rot2([-0.12, -0.62], a), p1 = rot2([0.12, -0.62], a);
     P.part(polyP(pts), { c: lg(...rot2([0, -0.5], a), ...rot2([0, -0.93], a), [[0, '#221a2c'], [1, '#4a3a5c']]), m: MAT.obsid, h: { tube: [p0[0], p0[1], p1[0], p1[1], 0.20, 0.50] }, seam: 0.016 });
@@ -1102,14 +1243,14 @@ function drawWarden(P) {
   P.part(polyP(ngonPts(8, 0.82, TAU / 16)), { c: '#1d2a33', m: [0.45, 0.35, 0.6], h: 0.32, seam: 0.02 });
   for (let i = 0; i < 8; i++) {
     const a = i * TAU / 8;
-    P.on('ba'); for (const dx of [-0.045, 0.045]) {
+    P.on('ba'); if (i < P.few(8)) for (const dx of [-0.045, 0.045]) {
       const br = rotPts([[dx - 0.024, -0.66], [dx - 0.024, -0.99], [dx + 0.024, -0.99], [dx + 0.024, -0.66]], a);
       const p0 = rot2([dx - 0.024, -0.8], a), p1 = rot2([dx + 0.024, -0.8], a);
       P.part(polyP(br), { c: HULL.e, m: MAT.gun, h: { tube: [p0[0], p0[1], p1[0], p1[1], 0.42, 0.56] } });
       const m = rot2([dx, -0.98], a); P.hot(m[0], m[1], 0.06, hue, core, 0.9);
     }
     const tc = rot2([0, -0.70], a);
-    P.on('tu').part(circP(tc[0], tc[1], 0.13), { c: '#2a3a46', m: [0.55, 0.32, 0.5], h: { max: 0.46 }, seam: 0.014 });
+    P.on(i < P.few(8) ? 'tu' : 'no').part(circP(tc[0], tc[1], 0.13), { c: '#2a3a46', m: [0.55, 0.32, 0.5], h: { max: 0.46 }, seam: 0.014 });
     P.dome(tc[0], tc[1], 0.13, 0.13, 0.09);
     const sl = rotPts([[-0.05, -0.76], [0.05, -0.76], [0.05, -0.74], [-0.05, -0.74]], a);
     P.part(polyP(sl), { c: '#04141a', e: hue }); P.hot(...rot2([0, -0.75], a), 0.06, hue, core, 0.6);
@@ -1125,7 +1266,7 @@ function drawWarden(P) {
 // u_colossus — armoured juggernaut with four ram horns (pinwheel), orange, 4-fold
 function drawColossus(P) {
   const hue = '#ff8a5b', core = '#fff2e3';
-  P.on('ho'); for (let i = 0; i < 4; i++) {
+  P.on('ho'); for (let i = 0; i < P.few(4); i++) {
     const a = i * TAU / 4;
     const horn = rotPts([[-0.36, -0.46], [-0.34, -0.72], [-0.14, -0.90], [0.20, -0.97], [0.56, -0.88], [0.80, -0.70], [0.52, -0.66], [0.26, -0.60], [0.06, -0.50]], a);
     const b0 = rot2([-0.1, -0.55], a), b1 = rot2([0.62, -0.82], a);
@@ -1147,9 +1288,9 @@ function drawColossus(P) {
 // u_leech — organic parasite: toothed maw + five curling tentacles, green, 5-fold
 function drawLeech(P) {
   const hue = '#34e07a', core = '#eafff3';
-  const cu = 0.95 + 0.42 * Math.sin(P.ph * TAU), sw = 0.10 * Math.sin(P.ph * TAU);      // the arms curl in and out
-  P.on('te'); for (let i = 0; i < 5; i++) {
-    const a0 = i * TAU / 5 - sw, L = [], R = [], cl = [];
+  const cu = P.only ? 0.30 + P.ph * 1.3 : 0.95;      // the curl of an arm: P.ph 0 stretched … 1 curled
+  P.on('te'); for (let i = 0; i < P.few(5); i++) {
+    const a0 = i * TAU / 5, L = [], R = [], cl = [];
     for (let j = 0; j <= 8; j++) {
       const t = j / 8, r = 0.46 + t * 0.52, ang = a0 + t * cu, w = 0.14 * (1 - t * 0.78);
       const c = [Math.sin(ang) * r, -Math.cos(ang) * r];
@@ -1191,10 +1332,10 @@ function lights(P, pts, r, hue, core, a) { for (const q of pts) { P.part(circP(q
 // ---- drifter — jellyfish: a ribbed glass bell ahead, frilled arms behind (rose)
 function drawDrifter(P) {
   const hue = '#ff7fd0', core = '#ffeaf8';
-  for (const [x, ph, l] of [[-0.34, 0.4, 0.92], [-0.12, 2.2, 1.04], [0.12, 0.9, 1.0], [0.34, 2.9, 0.88]]) tentacle(P, wave(x, -0.02, l, 0.13, 0.9, ph, 7, x * 0.35), 0.055, 0.012, '#3a1630', hue, 0.75);
-  for (const sx of [-1, 1]) tentacle(P, wave(sx * 0.52, -0.08, 0.62, 0.10, 0.8, sx > 0 ? 0 : 3.1, 6, sx * 0.20), 0.038, 0.010, '#30122a', hue, 0.5);
+  const pw = P.ph * TAU; P.on('ar'); for (const [x, ph, l] of [[-0.34, 0.4, 0.92], [-0.12, 2.2, 1.04], [0.12, 0.9, 1.0], [0.34, 2.9, 0.88]]) tentacle(P, wave(x, -0.02, l, 0.13, 0.9, ph - pw, 7, x * 0.35), 0.055, 0.012, '#3a1630', hue, 0.75);
+  for (const sx of [-1, 1]) tentacle(P, wave(sx * 0.52, -0.08, 0.62, 0.10, 0.8, (sx > 0 ? 0 : 3.1) - pw, 6, sx * 0.20), 0.038, 0.010, '#30122a', hue, 0.5);
   const bell = smoothP([[0, -0.94], [0.42, -0.82], [0.68, -0.46], [0.72, -0.10], [0.52, 0.06], [0.26, -0.02], [0, 0.08], [-0.26, -0.02], [-0.52, 0.06], [-0.72, -0.10], [-0.68, -0.46], [-0.42, -0.82]]);
-  P.part(bell, { c: rg(-0.2, -0.6, 1.0, [[0, '#8a3a74'], [0.6, '#4a1c44'], [1, '#26102a']]), m: MAT.lens, h: { rad: [0, -0.34, 0.80, 0.70, 0.12] }, seam: 0.014 });
+  P.on('be').part(bell, { c: rg(-0.2, -0.6, 1.0, [[0, '#8a3a74'], [0.6, '#4a1c44'], [1, '#26102a']]), m: MAT.lens, h: { rad: [0, -0.34, 0.80, 0.70, 0.12] }, seam: 0.014 });
   P.clip(bell, Q => {
     for (let i = -3; i <= 3; i++) Q.glowStroke(smoothP([[i * 0.03, -0.90], [i * 0.15, -0.50], [i * 0.20, 0.10]], false), hue, 0.020, 0.55);
     Q.glow(ellP(0, 0.02, 0.76, 0.24), lg(0, -0.20, 0, 0.12, [[0, 'rgba(0,0,0,0)'], [1, hue]]), 0.75);
@@ -1207,8 +1348,8 @@ function drawDrifter(P) {
 // ---- needle — a slim silver fish, always seen in schools (ice blue)
 function drawNeedle(P) {
   const hue = '#8fe4ff', core = '#f2fcff';
-  P.part(polyP([[0, 0.42], [0.34, 0.96], [0.10, 0.80], [0, 0.90], [-0.10, 0.80], [-0.34, 0.96]]), { c: '#27414e', m: MAT.chitin, h: 0.16, seam: 0.02 });
-  for (const sx of [-1, 1]) { const fin = polyP([[sx * 0.12, -0.12], [sx * 0.52, 0.22], [sx * 0.44, 0.34], [sx * 0.12, 0.20]]);
+  P.on('ta').part(polyP([[0, 0.42], [0.34, 0.96], [0.10, 0.80], [0, 0.90], [-0.10, 0.80], [-0.34, 0.96]]), { c: '#27414e', m: MAT.chitin, h: 0.16, seam: 0.02 });
+  P.on('bo'); for (const sx of [-1, 1]) { const fin = polyP([[sx * 0.12, -0.12], [sx * 0.52, 0.22], [sx * 0.44, 0.34], [sx * 0.12, 0.20]]);
     P.part(fin, { c: '#203844', m: MAT.chitin, h: { lin: [sx * 0.12, 0, sx * 0.5, 0, 0.26, 0.06] }, seam: 0.018 }); P.glowStroke(lineP([[sx * 0.14, -0.06], [sx * 0.48, 0.26]]), hue, 0.026, 0.8); }
   const body = smoothP([[0, -0.98], [0.10, -0.66], [0.20, -0.20], [0.17, 0.24], [0.07, 0.62], [-0.07, 0.62], [-0.17, 0.24], [-0.20, -0.20], [-0.10, -0.66]]);
   P.part(body, { c: lg(0, -0.98, 0, 0.62, [[0, '#d5ecf5'], [0.35, '#6d93a5'], [1, '#26404c']]), m: MAT.ti, h: { tube: [-0.20, 0, 0.20, 0, 0.18, 0.62] }, seam: 0.018 });
@@ -1222,11 +1363,11 @@ function drawNeedle(P) {
 function drawUrchin(P) {
   const hue = '#a97bff', core = '#f4ecff';
   for (const [n, r0, r1, w, off, c0, c1] of [[16, 0.40, 0.98, 0.052, 0, '#1a1228', '#5c4a86'], [16, 0.36, 0.80, 0.060, TAU / 32, '#221836', '#7a63ac']]) for (let i = 0; i < n; i++) {
-    const a = off + i * TAU / n, t = rotPts([[-w, -r0], [0, -r1], [w, -r0]], a), b0 = rot2([0, -r0], a), b1 = rot2([0, -r1], a);
+    P.on(r1 > 0.9 ? 's1' : 's2'); const a = off + i * TAU / n, t = rotPts([[-w, -r0], [0, -r1], [w, -r0]], a), b0 = rot2([0, -r0], a), b1 = rot2([0, -r1], a);
     P.part(polyP(t), { c: lg(b0[0], b0[1], b1[0], b1[1], [[0, c0], [1, c1]]), m: MAT.bone, h: { lin: [b0[0], b0[1], b1[0], b1[1], 0.40, 0.08] }, seam: 0.012 });
     if (r1 > 0.9) P.hot(b1[0] * 0.97, b1[1] * 0.97, 0.075, hue, core, 0.75);
   }
-  P.part(circP(0, 0, 0.52), { c: rg(-0.2, -0.22, 0.85, [[0, '#4a3670'], [0.55, '#241838'], [1, '#100a1c']]), m: MAT.chitin, h: { rad: [0, 0, 0.52, 0.86, 0.36] }, seam: 0.02 });
+  P.on('co').part(circP(0, 0, 0.52), { c: rg(-0.2, -0.22, 0.85, [[0, '#4a3670'], [0.55, '#241838'], [1, '#100a1c']]), m: MAT.chitin, h: { rad: [0, 0, 0.52, 0.86, 0.36] }, seam: 0.02 });
   for (let i = 0; i < 5; i++) { const a = i * TAU / 5; vein(P, rotPts([[0, -0.12], [0.03, -0.28], [0, -0.46]], a), hue, 0.026, true, 0.9); lights(P, rotPts([[0.15, -0.30], [-0.15, -0.30]], a), 0.030, hue, core, 0.6); }
   P.part(circP(0, 0, 0.15), { c: '#0c0716', m: MAT.lens, h: { max: 0.90 }, e: hue }); P.hot(0, 0, 0.22, hue, core, 0.45);
 }
@@ -1234,14 +1375,14 @@ function drawUrchin(P) {
 // ---- manta — broad blue wings with a lit leading edge, whip tail
 function drawManta(P) {
   const hue = '#4f9dff', core = '#e6f2ff';
-  tentacle(P, [[0, 0.30], [0.03, 0.52], [-0.03, 0.74], [0.02, 0.98]], 0.045, 0.010, '#13233e', hue, 0.8);
+  P.on('ta'); tentacle(P, [[0, 0.30], [0.03, 0.52], [-0.03, 0.74], [0.02, 0.98]], 0.045, 0.010, '#13233e', hue, 0.8);
   for (const sx of [-1, 1]) {
-    const wing = smoothP([[sx * 0.06, -0.52], [sx * 0.40, -0.44], [sx * 0.78, -0.10], [sx * 0.99, 0.32], [sx * 0.72, 0.18], [sx * 0.46, 0.30], [sx * 0.20, 0.42], [sx * 0.04, 0.36]]);
+    P.on(sx < 0 ? 'wL' : 'wR'); const wing = smoothP([[sx * 0.06, -0.52], [sx * 0.40, -0.44], [sx * 0.78, -0.10], [sx * 0.99, 0.32], [sx * 0.72, 0.18], [sx * 0.46, 0.30], [sx * 0.20, 0.42], [sx * 0.04, 0.36]]);
     P.part(wing, { c: lg(sx * 0.05, 0, sx * 0.98, 0.2, [[0, '#2d4a78'], [0.6, '#182b4c'], [1, '#0c1830']]), m: MAT.chitin, h: { lin: [sx * 0.04, 0, sx * 0.95, 0.2, 0.50, 0.05] }, seam: 0.018 });
     for (const t of [0.34, 0.56, 0.76]) P.seam(smoothP([[sx * 0.14, -0.34 + t * 0.3], [sx * (0.2 + t * 0.6), -0.10 + t * 0.24], [sx * (0.18 + t * 0.9), 0.10 + t * 0.18]], false), 0.016, 0.7);
     P.glowStroke(smoothP([[sx * 0.10, -0.50], [sx * 0.40, -0.42], [sx * 0.76, -0.09], [sx * 0.96, 0.28]], false), hue, 0.040, 1);
     lights(P, [[sx * 0.36, -0.10], [sx * 0.54, 0.04], [sx * 0.70, 0.17]], 0.034, hue, core, 0.75);
-    P.part(smoothP([[sx * 0.05, -0.50], [sx * 0.17, -0.58], [sx * 0.20, -0.86], [sx * 0.12, -0.74], [sx * 0.04, -0.60]]), { c: '#22395f', m: MAT.chitin, h: 0.30, seam: 0.016 });
+    P.on('bo').part(smoothP([[sx * 0.05, -0.50], [sx * 0.17, -0.58], [sx * 0.20, -0.86], [sx * 0.12, -0.74], [sx * 0.04, -0.60]]), { c: '#22395f', m: MAT.chitin, h: 0.30, seam: 0.016 });
   }
   P.part(smoothP([[0, -0.60], [0.20, -0.46], [0.22, -0.06], [0.12, 0.34], [0, 0.44], [-0.12, 0.34], [-0.22, -0.06], [-0.20, -0.46]]), { c: lg(0, -0.6, 0, 0.44, [[0, '#3f629a'], [1, '#14243f']]), m: MAT.chitin, h: { rad: [0, -0.10, 0.52, 0.76, 0.40] }, seam: 0.018 });
   vein(P, [[0, -0.34], [0, 0.34]], hue, 0.030, false, 0.9);
@@ -1251,24 +1392,24 @@ function drawManta(P) {
 // ---- spitter — a rooted polyp seen from above: a ring of arms round an acid mouth (lime)
 function drawSpitter(P) {
   const hue = '#b8f23a', core = '#fbffe0';
-  for (let i = 0; i < 9; i++) { const a = i * TAU / 9; tentacle(P, rotPts([[0, -0.40], [0.06, -0.58], [0.02, -0.76], [-0.08, -0.95]], a), 0.085, 0.030, '#2c3a14', hue, 0.55); const t = rot2([-0.08, -0.93], a); lights(P, [t], 0.050, hue, core, 0.9); }
-  P.part(circP(0, 0, 0.54), { c: rg(-0.2, -0.2, 0.8, [[0, '#4a5e22'], [0.6, '#26330f'], [1, '#131b08']]), m: MAT.flesh, h: { rad: [0, 0, 0.54, 0.44, 0.26] }, seam: 0.02 });
+  P.on('ar'); for (let i = 0; i < 9; i++) { const a = i * TAU / 9, q = P.only ? Math.sin(P.ph * TAU - i * TAU * 2 / 9) : 0; tentacle(P, rotPts([[0, -0.40], [0.06 + q * 0.03, -0.58], [0.02 + q * 0.09, -0.76], [-0.08 + q * 0.17, -0.95]], a), 0.085, 0.030, '#2c3a14', hue, 0.55); const t = rot2([-0.08 + q * 0.17, -0.93], a); lights(P, [t], 0.050, hue, core, 0.9); }
+  P.on('bo').part(circP(0, 0, 0.54), { c: rg(-0.2, -0.2, 0.8, [[0, '#4a5e22'], [0.6, '#26330f'], [1, '#131b08']]), m: MAT.flesh, h: { rad: [0, 0, 0.54, 0.44, 0.26] }, seam: 0.02 });
   for (let i = 0; i < 18; i++) P.seam(lineP(rotPts([[0, -0.36], [0, -0.52]], i * TAU / 18)), 0.018, 0.7);
-  P.part(ringP(0, 0, 0.25, 0.38), { c: '#566e26', m: MAT.flesh, h: 0.62, seam: 0.018 });
+  P.on('mo').part(ringP(0, 0, 0.25, 0.38), { c: '#566e26', m: MAT.flesh, h: 0.62, seam: 0.018 });
   P.part(circP(0, 0, 0.26), { c: '#0c1204', m: MAT.lens, h: 0.22, e: rg(0, 0, 0.26, [[0, '#e4ff9a'], [0.30, '#8fc41c'], [0.75, '#3c5408'], [1, '#141c04']]) });
   P.hot(0, 0, 0.26, '#8fc41c', core, 0.35);
-  lights(P, [0, 1, 2, 3, 4, 5].map(i => rot2([0, -0.45], i * TAU / 6 + 0.26)), 0.026, hue, core, 0.55);
+  P.on('bo'); lights(P, [0, 1, 2, 3, 4, 5].map(i => rot2([0, -0.45], i * TAU / 6 + 0.26)), 0.026, hue, core, 0.55);
 }
 
 // ---- eel — a charged serpent's head and neck (its wake is drawn by the game), yellow
 function drawEel(P) {
   const hue = '#ffd84a', core = '#fffbe0';
-  const spine = []; for (let i = 0; i <= 9; i++) { const t = i / 9; spine.push([Math.sin(t * 5.4) * 0.17 * t, -0.46 + t * 1.42]); }
+  P.on('bo'); const spine = []; for (let i = 0; i <= 9; i++) { const t = i / 9; spine.push([Math.sin(t * 5.4 - P.ph * TAU) * (P.only ? 0.21 : 0.17) * t, -0.46 + t * 1.42]); }
   for (const sx of [-1, 1]) P.part(smoothP(spine.map((q, i) => [q[0] + sx * (0.30 - i * 0.020), q[1]]).concat(spine.slice().reverse().map((q) => [q[0], q[1]]))), { c: '#3a3010', m: MAT.flesh, h: 0.10, a: 0.95 });
   tentacle(P, spine, 0.20, 0.045, '#2c2712', hue, 0);
   for (const sx of [-1, 1]) P.glowStroke(smoothP(spine.map((q, i) => [q[0] + sx * (0.29 - i * 0.020), q[1]]), false), hue, 0.026, 0.9);
   for (let i = 1; i < 9; i++) { const q = spine[i]; vein(P, [[q[0] - 0.10, q[1] - 0.03], [q[0], q[1] + 0.05], [q[0] + 0.10, q[1] - 0.03]], hue, 0.030, true, 1); }
-  P.part(smoothP([[0, -0.99], [0.17, -0.88], [0.27, -0.62], [0.22, -0.36], [0, -0.24], [-0.22, -0.36], [-0.27, -0.62], [-0.17, -0.88]]), { c: rg(-0.1, -0.7, 0.5, [[0, '#6e5e22'], [1, '#231e0c']]), m: MAT.chitin, h: { rad: [0, -0.62, 0.38, 0.80, 0.36] }, seam: 0.018 });
+  P.on('hd').part(smoothP([[0, -0.99], [0.17, -0.88], [0.27, -0.62], [0.22, -0.36], [0, -0.24], [-0.22, -0.36], [-0.27, -0.62], [-0.17, -0.88]]), { c: rg(-0.1, -0.7, 0.5, [[0, '#6e5e22'], [1, '#231e0c']]), m: MAT.chitin, h: { rad: [0, -0.62, 0.38, 0.80, 0.36] }, seam: 0.018 });
   P.seam(smoothP([[-0.15, -0.86], [0, -0.80], [0.15, -0.86]], false), 0.022);
   vein(P, [[0, -0.74], [0, -0.34]], hue, 0.032, false, 1);
   for (const sx of [-1, 1]) { eye(P, sx * 0.14, -0.66, 0.062, 0.045, hue, core, sx * 0.5, 1); tentacle(P, [[sx * 0.12, -0.92], [sx * 0.24, -0.98], [sx * 0.36, -0.90]], 0.026, 0.008, '#3a3010', hue, 0.8); }
@@ -1278,15 +1419,15 @@ function drawEel(P) {
 function drawShellback(P) {
   const hue = '#ff9a5a', core = '#fff0de';
   for (const sx of [-1, 1]) {
-    for (let j = 0; j < 4; j++) { const y = 0.06 + j * 0.20, k = 1 - j * 0.10; const leg = smoothP([[sx * 0.40, y], [sx * 0.72 * k, y - 0.05], [sx * 0.94 * k, y + 0.16], [sx * 0.84 * k, y + 0.12], [sx * 0.66 * k, y + 0.05], [sx * 0.40, y + 0.10]]);
+    for (let j = 0; j < 4; j++) { P.on((j + (sx > 0 ? 1 : 0)) % 2 ? 'lA' : 'lB'); const y = 0.06 + j * 0.20, k = 1 - j * 0.10; const leg = smoothP([[sx * 0.40, y], [sx * 0.72 * k, y - 0.05], [sx * 0.94 * k, y + 0.16], [sx * 0.84 * k, y + 0.12], [sx * 0.66 * k, y + 0.05], [sx * 0.40, y + 0.10]]);
       P.part(leg, { c: '#4a2418', m: MAT.chitin, h: { lin: [sx * 0.4, 0, sx * 0.95, 0, 0.28, 0.06] }, seam: 0.014 }); }
-    const claw = smoothP([[sx * 0.44, -0.30], [sx * 0.76, -0.40], [sx * 0.96, -0.68], [sx * 0.88, -0.94], [sx * 0.78, -0.76], [sx * 0.68, -0.90], [sx * 0.62, -0.62], [sx * 0.42, -0.46]]);
+    P.on(sx < 0 ? 'cL' : 'cR'); const claw = smoothP([[sx * 0.44, -0.30], [sx * 0.76, -0.40], [sx * 0.96, -0.68], [sx * 0.88, -0.94], [sx * 0.78, -0.76], [sx * 0.68, -0.90], [sx * 0.62, -0.62], [sx * 0.42, -0.46]]);
     P.part(claw, { c: rg(sx * 0.7, -0.7, 0.4, [[0, '#a4543a'], [1, '#4a2016']]), m: MAT.chitin, h: { rad: [sx * 0.76, -0.62, 0.36, 0.52, 0.16] }, seam: 0.018 }); P.glowStroke(lineP([[sx * 0.76, -0.74], [sx * 0.72, -0.56]]), hue, 0.026, 0.9);
   }
-  P.part(ellP(0, 0.36, 0.44, 0.44), { c: rg(-0.1, 0.2, 0.6, [[0, '#7a3a28'], [1, '#2a120c']]), m: MAT.flesh, h: { rad: [0, 0.36, 0.44, 0.46, 0.18] }, seam: 0.018 });
+  P.on('bo').part(ellP(0, 0.36, 0.44, 0.44), { c: rg(-0.1, 0.2, 0.6, [[0, '#7a3a28'], [1, '#2a120c']]), m: MAT.flesh, h: { rad: [0, 0.36, 0.44, 0.46, 0.18] }, seam: 0.018 });
   lights(P, [[-0.18, 0.56], [0, 0.66], [0.18, 0.56], [0, 0.44]], 0.050, hue, core, 1);
   const shell = smoothP([[0, -0.86], [0.44, -0.74], [0.72, -0.34], [0.66, 0.08], [0.34, 0.24], [0, 0.20], [-0.34, 0.24], [-0.66, 0.08], [-0.72, -0.34], [-0.44, -0.74]]);
-  P.part(shell, { c: rg(-0.22, -0.5, 1.0, [[0, '#f0b48c'], [0.45, '#b0603f'], [1, '#4a2016']]), m: MAT.ivory, h: { rad: [0, -0.24, 0.86, 0.96, 0.30] }, seam: 0.028 });
+  P.on('sh').part(shell, { c: rg(-0.22, -0.5, 1.0, [[0, '#f0b48c'], [0.45, '#b0603f'], [1, '#4a2016']]), m: MAT.ivory, h: { rad: [0, -0.24, 0.86, 0.96, 0.30] }, seam: 0.028 });
   P.clip(shell, Q => { for (let i = -4; i <= 4; i++) Q.seam(smoothP([[i * 0.02, 0.22], [i * 0.11, -0.22], [i * 0.20, -0.88]], false), 0.024, 0.9); for (const r of [0.34, 0.60, 0.86]) Q.seam(circP(0, 0.18, r), 0.018, 0.6); });
   for (let i = -2; i <= 2; i++) { const a = i * 0.42, x = Math.sin(a) * 0.86, y = 0.16 - Math.cos(a) * 0.94; P.dome(x * 0.9, y * 0.9 + 0.02, 0.09, 0.09, 0.12); P.hot(x * 0.9, y * 0.9 + 0.02, 0.09, hue, core, 0.45); }
 }
@@ -1294,10 +1435,10 @@ function drawShellback(P) {
 // ---- nautilus — a spiral shell with a fringe of feelers, its brood glowing inside (pearl and rust)
 function drawNautilus(P) {
   const hue = '#ff9ec2', core = '#fff2f7';
-  for (let i = 0; i < 7; i++) { const t = i / 6, x = -0.30 - t * 0.02, y0 = 0.10 + t * 0.42; tentacle(P, [[x, y0], [x - 0.24, y0 + 0.04 - t * 0.05], [x - 0.46, y0 + (t - 0.5) * 0.34], [x - 0.64, y0 + (t - 0.5) * 0.62]], 0.048, 0.014, '#4a2230', hue, 0.6); }
-  P.part(ellP(-0.26, 0.30, 0.22, 0.32, 0.15), { c: '#5e2a3c', m: MAT.flesh, h: { rad: [-0.26, 0.30, 0.32, 0.42, 0.20] }, seam: 0.016 });
+  P.on('fe'); for (let i = 0; i < 7; i++) { const t = i / 6, x = -0.30 - t * 0.02, y0 = 0.10 + t * 0.42, q = (k) => (P.only ? Math.sin(P.ph * TAU - k * 1.1 + i * 0.9) * 0.05 * k : 0); tentacle(P, [[x, y0], [x - 0.24, y0 + 0.04 - t * 0.05 + q(1)], [x - 0.46, y0 + (t - 0.5) * 0.34 + q(2)], [x - 0.64, y0 + (t - 0.5) * 0.62 + q(3)]], 0.048, 0.014, '#4a2230', hue, 0.6); }
+  P.on('ho').part(ellP(-0.26, 0.30, 0.22, 0.32, 0.15), { c: '#5e2a3c', m: MAT.flesh, h: { rad: [-0.26, 0.30, 0.32, 0.42, 0.20] }, seam: 0.016 });
   eye(P, -0.32, 0.16, 0.085, 0.085, hue, core, 0, 1);
-  P.part(circP(0.12, -0.04, 0.80), { c: rg(-0.14, -0.4, 1.3, [[0, '#fbe9da'], [0.5, '#d8a489'], [1, '#6d3a30']]), m: MAT.ivory, h: { rad: [0.12, -0.04, 0.80, 0.78, 0.22] }, seam: 0.026 });
+  P.on('sh').part(circP(0.12, -0.04, 0.80), { c: rg(-0.14, -0.4, 1.3, [[0, '#fbe9da'], [0.5, '#d8a489'], [1, '#6d3a30']]), m: MAT.ivory, h: { rad: [0.12, -0.04, 0.80, 0.78, 0.22] }, seam: 0.026 });
   P.clip(circP(0.12, -0.04, 0.80), Q => {
     for (let i = 0; i < 9; i++) { const a = -2.5 + i * 0.52; Q.part(smoothP([[0.12 + Math.cos(a) * 0.30, -0.04 + Math.sin(a) * 0.30], [0.12 + Math.cos(a + 0.10) * 0.58, -0.04 + Math.sin(a + 0.10) * 0.58], [0.12 + Math.cos(a + 0.03) * 0.84, -0.04 + Math.sin(a + 0.03) * 0.84], [0.12 + Math.cos(a + 0.22) * 0.84, -0.04 + Math.sin(a + 0.22) * 0.84], [0.12 + Math.cos(a + 0.26) * 0.56, -0.04 + Math.sin(a + 0.26) * 0.56]]), { c: '#8f4436', a: 0.85 }); }
     const sp = []; for (let i = 0; i <= 40; i++) { const t = i / 40, a = 2.2 - t * 11.2, r = 0.80 * Math.pow(1 - t, 1.25) + 0.03; sp.push([0.12 + Math.cos(a) * r, -0.04 + Math.sin(a) * r]); } Q.seam(smoothP(sp, false), 0.034, 1); Q.glowStroke(smoothP(sp.slice(16), false), hue, 0.020, 0.7);
@@ -1308,8 +1449,8 @@ function drawNautilus(P) {
 // ---- hatchling — a nautilus' young: a bead with two feelers
 function drawHatch(P) {
   const hue = '#ff9ec2', core = '#fff2f7';
-  for (const sx of [-1, 1]) tentacle(P, wave(sx * 0.22, 0.20, 0.72, 0.16, 0.7, sx > 0 ? 0 : 3.1, 5, sx * 0.1), 0.09, 0.02, '#5e2a3c', hue, 0.9);
-  P.part(circP(0, -0.20, 0.62), { c: rg(-0.15, -0.4, 0.9, [[0, '#ffe6ee'], [0.5, '#c4788e'], [1, '#5c2636']]), m: MAT.lens, h: { rad: [0, -0.2, 0.62, 0.80, 0.24] }, seam: 0.03 });
+  P.on('fe'); for (const sx of [-1, 1]) tentacle(P, wave(sx * 0.22, 0.20, 0.72, 0.16, 0.7, (sx > 0 ? 0 : 3.1) - P.ph * TAU, 5, sx * 0.1), 0.09, 0.02, '#5e2a3c', hue, 0.9);
+  P.on('be').part(circP(0, -0.20, 0.62), { c: rg(-0.15, -0.4, 0.9, [[0, '#ffe6ee'], [0.5, '#c4788e'], [1, '#5c2636']]), m: MAT.lens, h: { rad: [0, -0.2, 0.62, 0.80, 0.24] }, seam: 0.03 });
   P.hot(0, -0.20, 0.42, hue, core, 0.7);
 }
 
@@ -1317,13 +1458,13 @@ function drawHatch(P) {
 function drawGrasper(P) {
   const hue = '#ff4f7d', core = '#ffe6ee';
   for (const sx of [-1, 1]) {
-    tentacle(P, [[sx * 0.10, -0.20], [sx * 0.26, -0.52], [sx * 0.16, -0.78], [sx * 0.26, -0.98]], 0.055, 0.030, '#4a1626', hue, 0.8); P.part(ellP(sx * 0.27, -0.92, 0.065, 0.10, sx * 0.4), { c: '#7a2a40', m: MAT.flesh, h: 0.30, seam: 0.014 });
-    tentacle(P, [[sx * 0.24, -0.16], [sx * 0.50, -0.40], [sx * 0.56, -0.66], [sx * 0.44, -0.84]], 0.085, 0.022, '#4a1626', hue, 0.55);
+    P.on(sx < 0 ? 'tL' : 'tR'); tentacle(P, [[sx * 0.10, -0.20], [sx * 0.26, -0.52], [sx * 0.16, -0.78], [sx * 0.26, -0.98]], 0.055, 0.030, '#4a1626', hue, 0.8); P.part(ellP(sx * 0.27, -0.92, 0.065, 0.10, sx * 0.4), { c: '#7a2a40', m: MAT.flesh, h: 0.30, seam: 0.014 });
+    P.on(sx < 0 ? 'aL' : 'aR'); tentacle(P, [[sx * 0.24, -0.16], [sx * 0.50, -0.40], [sx * 0.56, -0.66], [sx * 0.44, -0.84]], 0.085, 0.022, '#4a1626', hue, 0.55);
     tentacle(P, [[sx * 0.30, -0.06], [sx * 0.66, -0.20], [sx * 0.84, -0.44], [sx * 0.76, -0.66]], 0.085, 0.022, '#431322', hue, 0.55);
     tentacle(P, [[sx * 0.30, 0.06], [sx * 0.68, 0.06], [sx * 0.94, -0.12], [sx * 0.97, -0.34]], 0.075, 0.020, '#3a101d', hue, 0.45);
-    P.part(smoothP([[sx * 0.22, 0.46], [sx * 0.62, 0.70], [sx * 0.50, 0.90], [sx * 0.10, 0.90]]), { c: '#5a1c30', m: MAT.flesh, h: { lin: [sx * 0.2, 0, sx * 0.6, 0, 0.34, 0.06] }, seam: 0.018 });
+    P.on(sx < 0 ? 'fL' : 'fR').part(smoothP([[sx * 0.22, 0.46], [sx * 0.62, 0.70], [sx * 0.50, 0.90], [sx * 0.10, 0.90]]), { c: '#5a1c30', m: MAT.flesh, h: { lin: [sx * 0.2, 0, sx * 0.6, 0, 0.34, 0.06] }, seam: 0.018 });
   }
-  P.part(smoothP([[0, -0.24], [0.32, -0.14], [0.44, 0.18], [0.38, 0.56], [0.18, 0.86], [0, 0.98], [-0.18, 0.86], [-0.38, 0.56], [-0.44, 0.18], [-0.32, -0.14]]), { c: rg(-0.18, 0.1, 1.0, [[0, '#a03a56'], [0.5, '#5a1a2e'], [1, '#260a14']]), m: MAT.chitin, h: { rad: [0, 0.28, 0.72, 0.88, 0.26] }, seam: 0.022 });
+  P.on('ma').part(smoothP([[0, -0.24], [0.32, -0.14], [0.44, 0.18], [0.38, 0.56], [0.18, 0.86], [0, 0.98], [-0.18, 0.86], [-0.38, 0.56], [-0.44, 0.18], [-0.32, -0.14]]), { c: rg(-0.18, 0.1, 1.0, [[0, '#a03a56'], [0.5, '#5a1a2e'], [1, '#260a14']]), m: MAT.chitin, h: { rad: [0, 0.28, 0.72, 0.88, 0.26] }, seam: 0.022 });
   vein(P, [[0, 0.02], [0, 0.84]], hue, 0.034, false, 1);
   for (const sx of [-1, 1]) { for (let j = 0; j < 3; j++) vein(P, [[sx * 0.05, 0.20 + j * 0.18], [sx * 0.20, 0.14 + j * 0.19], [sx * 0.33, 0.22 + j * 0.17]], hue, 0.022, true, 0.75); eye(P, sx * 0.21, -0.03, 0.095, 0.070, hue, core, sx * 0.35, 1); }
 }
@@ -1331,13 +1472,13 @@ function drawGrasper(P) {
 // ---- angler — a dark maw with a lure light ahead (the hull is near black: only the lure shows from afar)
 function drawAngler(P) {
   const hue = '#ffe9a0', core = '#fffdf0', cold = '#3fd6b0';
-  for (const sx of [-1, 1]) { P.part(smoothP([[sx * 0.40, 0.04], [sx * 0.82, 0.10], [sx * 0.90, 0.34], [sx * 0.62, 0.36], [sx * 0.38, 0.30]]), { c: '#0f2a2a', m: MAT.flesh, h: { lin: [sx * 0.4, 0, sx * 0.9, 0, 0.26, 0.05] }, seam: 0.016 }); P.glowStroke(smoothP([[sx * 0.46, 0.10], [sx * 0.80, 0.16], [sx * 0.86, 0.30]], false), cold, 0.020, 0.6); }
-  P.part(smoothP([[0, 0.52], [0.34, 0.92], [0.12, 0.84], [0, 0.98], [-0.12, 0.84], [-0.34, 0.92]]), { c: '#0f2a2a', m: MAT.flesh, h: 0.14, seam: 0.016 });
-  P.part(smoothP([[0, -0.50], [0.40, -0.46], [0.60, -0.12], [0.50, 0.34], [0.20, 0.64], [0, 0.72], [-0.20, 0.64], [-0.50, 0.34], [-0.60, -0.12], [-0.40, -0.46]]), { c: rg(-0.15, -0.1, 0.9, [[0, '#1f4a48'], [0.6, '#0e2624'], [1, '#061211']]), m: MAT.flesh, h: { rad: [0, 0.02, 0.74, 0.72, 0.18] }, seam: 0.02 });
-  P.part(smoothP([[-0.46, -0.34], [-0.20, -0.58], [0, -0.62], [0.20, -0.58], [0.46, -0.34], [0.24, -0.16], [0, -0.10], [-0.24, -0.16]]), { c: '#020605', m: MAT.lens, h: 0.16, seam: 0.022, e: rg(0, -0.30, 0.46, [[0, '#0e5a48'], [1, '#000000']]) });
-  for (let i = -4; i <= 4; i++) { const x = i * 0.10, y = -0.60 + Math.abs(i) * 0.055; P.part(polyP([[x - 0.030, y], [x + 0.030, y], [x, y + 0.20 - Math.abs(i) * 0.012]]), { c: '#e6efe0', m: MAT.bone, h: 0.44 }); if (Math.abs(i) < 4) P.part(polyP([[x - 0.026 + 0.05, -0.13 - Math.abs(i) * 0.03], [x + 0.026 + 0.05, -0.13 - Math.abs(i) * 0.03], [x + 0.05, -0.27 - Math.abs(i) * 0.02]]), { c: '#d5e0d0', m: MAT.bone, h: 0.40 }); }
-  for (const sx of [-1, 1]) { eye(P, sx * 0.36, -0.02, 0.070, 0.070, cold, '#e8fff8', 0, 0.9); lights(P, [[sx * 0.30, 0.24], [sx * 0.20, 0.42]], 0.030, cold, '#e8fff8', 0.6); }
-  tentacle(P, [[0, 0.02], [0.05, -0.34], [-0.04, -0.66], [0, -0.86]], 0.036, 0.014, '#16302e', hue, 0.7);
+  for (const sx of [-1, 1]) { P.on(sx < 0 ? 'fL' : 'fR').part(smoothP([[sx * 0.40, 0.04], [sx * 0.82, 0.10], [sx * 0.90, 0.34], [sx * 0.62, 0.36], [sx * 0.38, 0.30]]), { c: '#0f2a2a', m: MAT.flesh, h: { lin: [sx * 0.4, 0, sx * 0.9, 0, 0.26, 0.05] }, seam: 0.016 }); P.glowStroke(smoothP([[sx * 0.46, 0.10], [sx * 0.80, 0.16], [sx * 0.86, 0.30]], false), cold, 0.020, 0.6); }
+  P.on('ta').part(smoothP([[0, 0.52], [0.34, 0.92], [0.12, 0.84], [0, 0.98], [-0.12, 0.84], [-0.34, 0.92]]), { c: '#0f2a2a', m: MAT.flesh, h: 0.14, seam: 0.016 });
+  P.on('bo').part(smoothP([[0, -0.50], [0.40, -0.46], [0.60, -0.12], [0.50, 0.34], [0.20, 0.64], [0, 0.72], [-0.20, 0.64], [-0.50, 0.34], [-0.60, -0.12], [-0.40, -0.46]]), { c: rg(-0.15, -0.1, 0.9, [[0, '#1f4a48'], [0.6, '#0e2624'], [1, '#061211']]), m: MAT.flesh, h: { rad: [0, 0.02, 0.74, 0.72, 0.18] }, seam: 0.02 });
+  P.on('mw').part(smoothP([[-0.46, -0.34], [-0.20, -0.58], [0, -0.62], [0.20, -0.58], [0.46, -0.34], [0.24, -0.16], [0, -0.10], [-0.24, -0.16]]), { c: '#020605', m: MAT.lens, h: 0.16, seam: 0.022, e: rg(0, -0.30, 0.46, [[0, '#0e5a48'], [1, '#000000']]) });
+  for (let i = -4; i <= 4; i++) { const x = i * 0.10, y = -0.60 + Math.abs(i) * 0.055; P.on('tu').part(polyP([[x - 0.030, y], [x + 0.030, y], [x, y + 0.20 - Math.abs(i) * 0.012]]), { c: '#e6efe0', m: MAT.bone, h: 0.44 }); if (Math.abs(i) < 4) P.on('tl').part(polyP([[x - 0.026 + 0.05, -0.13 - Math.abs(i) * 0.03], [x + 0.026 + 0.05, -0.13 - Math.abs(i) * 0.03], [x + 0.05, -0.27 - Math.abs(i) * 0.02]]), { c: '#d5e0d0', m: MAT.bone, h: 0.40 }); }
+  P.on('bo'); for (const sx of [-1, 1]) { eye(P, sx * 0.36, -0.02, 0.070, 0.070, cold, '#e8fff8', 0, 0.9); lights(P, [[sx * 0.30, 0.24], [sx * 0.20, 0.42]], 0.030, cold, '#e8fff8', 0.6); }
+  P.on('lu'); tentacle(P, [[0, 0.02], [0.05, -0.34], [-0.04, -0.66], [0, -0.86]], 0.036, 0.014, '#16302e', hue, 0.7);
   P.part(circP(0, -0.87, 0.085), { c: '#40391a', m: MAT.lens, h: 0.60, e: core }); P.hot(0, -0.87, 0.20, hue, core, 1);
 }
 
@@ -1360,33 +1501,33 @@ function armCurl(P, a0, r0, r1, turn, w0, w1, col, hue, lit, suck) {
 // b_matron — Tide Matron: a moon jellyfish from above: ribbed bell, clover core, sixteen frills (rose and pearl), 8-fold
 function drawMatron(P) {
   const hue = '#ff7fc8', core = '#ffeefa';
-  for (let i = 0; i < 16; i++) { const e = armCurl(P, i * TAU / 16, 0.60, i % 2 ? 0.90 : 0.99, 0.34, 0.050, 0.012, '#4a1c3e', hue, 0.75); P.hot(e[0], e[1], 0.05, hue, core, 0.7); }
+  for (let i = 0; i < (P.only ? 2 : 16); i++) { P.on(i % 2 ? 'f2' : 'f1'); const e = armCurl(P, P.only ? 0 : i * TAU / 16, P.only ? 0.52 : 0.60, i % 2 ? 0.90 : 0.99, P.only ? P.ph * 0.9 - 0.1 : 0.34, 0.050, 0.012, '#4a1c3e', hue, 0.75); P.hot(e[0], e[1], 0.05, hue, core, 0.7); }
   const rim = []; for (let i = 0; i < 48; i++) { const a = i * TAU / 48, r = 0.70 + 0.035 * Math.cos(a * 16); rim.push([Math.sin(a) * r, -Math.cos(a) * r]); }
-  P.part(smoothP(rim), { c: rg(-0.22, -0.24, 1.1, [[0, '#8e4a86'], [0.55, '#4c2350'], [1, '#231029']]), m: MAT.lens, h: { rad: [0, 0, 0.72, 0.72, 0.12] }, seam: 0.018 });
+  P.on('be').part(smoothP(rim), { c: rg(-0.22, -0.24, 1.1, [[0, '#8e4a86'], [0.55, '#4c2350'], [1, '#231029']]), m: MAT.lens, h: { rad: [0, 0, 0.72, 0.72, 0.12] }, seam: 0.018 });
   P.clip(smoothP(rim), Q => { for (let i = 0; i < 16; i++) Q.glowStroke(smoothP(rotPts([[0, -0.36], [0.02, -0.52], [0, -0.72]], i * TAU / 16), false), hue, 0.016, 0.55); Q.glowStroke(circP(0, 0, 0.665), hue, 0.030, 0.6); });
   P.part(ringP(0, 0, 0.40, 0.45), { c: '#7a3a70', m: MAT.flesh, h: 0.66, seam: 0.014 });
-  for (let i = 0; i < 4; i++) { const a = i * TAU / 4 + TAU / 8, c = rot2([0, -0.205], a);
+  P.on('co'); for (let i = 0; i < 4; i++) { const a = i * TAU / 4 + TAU / 8, c = rot2([0, -0.205], a);
     P.part(ellP(c[0], c[1], 0.150, 0.125, a), { c: '#5e2050', m: MAT.flesh, h: { max: 0.74 }, seam: 0.014 });
     P.part(smoothP(rotPts([[0, -0.300], [0.095, -0.255], [0.100, -0.170], [0, -0.120], [-0.100, -0.170], [-0.095, -0.255]], a)), { c: '#2a0c24', m: MAT.lens, h: 0.70, e: rg(c[0], c[1], 0.13, [[0, '#ffb8e4'], [0.6, hue], [1, '#5a1648']]) }); }
   P.part(circP(0, 0, 0.085), { c: '#ffe6f6', m: MAT.lens, h: { max: 0.86 }, e: hue }); P.hot(0, 0, 0.13, hue, core, 0.6);
-  lights(P, ngonPts(8, 0.545, TAU / 16), 0.026, hue, core, 0.7);
+  P.on('be'); lights(P, ngonPts(8, 0.545, TAU / 16), 0.026, hue, core, 0.7);
 }
 
 // b_tyrant — Coral Tyrant: a crown of branching coral round one eye (coral red and violet), 6-fold
 function drawTyrant(P) {
   const hue = '#ff6f91', core = '#fff0f3', tip = '#ffc0cc';
-  for (let i = 0; i < 12; i++) { const a = i * TAU / 12 + TAU / 24, b0 = rot2([0, -0.40], a), b1 = rot2([0, -0.90], a);
+  P.on('th'); for (let i = 0; i < P.few(12); i++) { const a = P.only ? 0 : i * TAU / 12 + TAU / 24, b0 = rot2([0, -0.40], a), b1 = rot2([0, -0.90], a);
     P.part(polyP(rotPts([[-0.060, -0.40], [0, -0.88], [0.060, -0.40]], a)), { c: lg(...b0, ...b1, [[0, '#34162c'], [1, '#8a4a78']]), m: MAT.bone, h: { lin: [...b0, ...b1, 0.34, 0.06] }, seam: 0.014 }); P.hot(b1[0] * 0.965, b1[1] * 0.965, 0.045, '#b77bff', '#f3e8ff', 0.8); }
-  for (let i = 0; i < 6; i++) {
+  P.on('br'); for (let i = 0; i < P.few(6); i++) {
     const a = i * TAU / 6, br = (pts, h0) => { const p0 = rot2(pts[0], a), q = rot2(pts[Math.floor(pts.length / 2)], a); P.part(smoothP(rotPts(pts, a)), { c: lg(...p0, ...q, [[0, '#6a2338'], [1, '#e0708a']]), m: MAT.bone, h: { lin: [...p0, ...q, h0, 0.14] }, seam: 0.016 }); };
     br([[-0.10, -0.38], [-0.12, -0.56], [-0.27, -0.72], [-0.31, -0.86], [-0.20, -0.76], [-0.06, -0.66], [0.02, -0.40]], 0.46); br([[0.10, -0.38], [0.02, -0.40], [0.06, -0.66], [0.20, -0.76], [0.31, -0.86], [0.27, -0.72], [0.12, -0.56]], 0.46);
     br([[-0.115, -0.36], [-0.085, -0.66], [-0.075, -0.84], [0, -0.99], [0.075, -0.84], [0.085, -0.66], [0.115, -0.36]], 0.60);
     for (const [x, y, r] of [[0, -0.95, 0.060], [-0.285, -0.82, 0.050], [0.285, -0.82, 0.050]]) { const q = rot2([x, y], a); P.hot(q[0], q[1], r, hue, tip, 0.9); }
     vein(P, rotPts([[0, -0.44], [0.018, -0.62], [0, -0.82]], a), hue, 0.020, true, 0.9);
   }
-  P.part(circP(0, 0, 0.45), { c: rg(-0.14, -0.16, 0.7, [[0, '#7c3450'], [0.6, '#3c1628'], [1, '#1c0a14']]), m: MAT.chitin, h: { rad: [0, 0, 0.45, 0.70, 0.40] }, seam: 0.022 });
+  P.on('hu').part(circP(0, 0, 0.45), { c: rg(-0.14, -0.16, 0.7, [[0, '#7c3450'], [0.6, '#3c1628'], [1, '#1c0a14']]), m: MAT.chitin, h: { rad: [0, 0, 0.45, 0.70, 0.40] }, seam: 0.022 });
   for (let i = 0; i < 18; i++) { const q = rot2([0, -0.375], i * TAU / 18); P.dome(q[0], q[1], 0.045, 0.045, 0.045); P.seam(circP(q[0], q[1], 0.047), 0.010, 0.6); }
-  P.part(ringP(0, 0, 0.21, 0.30), { c: '#9a5068', m: MAT.flesh, h: 0.76, seam: 0.018 });
+  P.on('ey').part(ringP(0, 0, 0.21, 0.30), { c: '#9a5068', m: MAT.flesh, h: 0.76, seam: 0.018 });
   P.part(circP(0, 0, 0.21), { c: '#12060a', m: MAT.lens, h: 0.62, e: rg(0, 0, 0.21, [[0, '#200810'], [0.30, '#7a1c34'], [0.62, hue], [0.86, tip], [1, '#4a1020']]) });
   for (let i = 0; i < 18; i++) P.occlude(lineP(rotPts([[0, -0.085], [0, -0.19]], i * TAU / 18)), 0.007); P.dome(0, 0, 0.21, 0.21, 0.13);
 }
@@ -1395,36 +1536,36 @@ function drawTyrant(P) {
 function drawSerpent(P) {
   const hue = '#ffd84a', core = '#fffbe2', cold = '#6fd0ff';
   for (const sx of [-1, 1]) {
-    P.part(smoothP([[sx * 0.30, -0.10], [sx * 0.66, 0.02], [sx * 0.96, 0.40], [sx * 0.72, 0.32], [sx * 0.74, 0.62], [sx * 0.52, 0.44], [sx * 0.42, 0.74], [sx * 0.24, 0.42]]), { c: lg(sx * 0.3, 0, sx * 0.95, 0.4, [[0, '#3a4a5c'], [1, '#15202c']]), m: MAT.chitin, h: { lin: [sx * 0.3, 0, sx * 0.95, 0.4, 0.40, 0.05] }, seam: 0.016 });
+    P.on(sx < 0 ? 'fL' : 'fR').part(smoothP([[sx * 0.30, -0.10], [sx * 0.66, 0.02], [sx * 0.96, 0.40], [sx * 0.72, 0.32], [sx * 0.74, 0.62], [sx * 0.52, 0.44], [sx * 0.42, 0.74], [sx * 0.24, 0.42]]), { c: lg(sx * 0.3, 0, sx * 0.95, 0.4, [[0, '#3a4a5c'], [1, '#15202c']]), m: MAT.chitin, h: { lin: [sx * 0.3, 0, sx * 0.95, 0.4, 0.40, 0.05] }, seam: 0.016 });
     for (const [x, y] of [[0.94, 0.38], [0.72, 0.58], [0.42, 0.70]]) P.glowStroke(lineP([[sx * 0.32, 0.08], [sx * x, y]]), cold, 0.018, 0.75);
-    P.part(smoothP([[sx * 0.18, -0.30], [sx * 0.42, -0.36], [sx * 0.66, -0.18], [sx * 0.80, 0.14], [sx * 0.58, -0.02], [sx * 0.34, -0.08]]), { c: lg(sx * 0.2, -0.3, sx * 0.8, 0.14, [[0, '#8a7634'], [1, '#f0dfa0']]), m: MAT.bone, h: { lin: [sx * 0.2, -0.3, sx * 0.8, 0.14, 0.62, 0.10] }, seam: 0.018 });
-    P.part(smoothP([[sx * 0.06, -0.62], [sx * 0.24, -0.70], [sx * 0.27, -0.88], [sx * 0.12, -0.99], [sx * 0.15, -0.82]]), { c: '#efe2b0', m: MAT.bone, h: 0.40, seam: 0.014 });
+    P.on('hd').part(smoothP([[sx * 0.18, -0.30], [sx * 0.42, -0.36], [sx * 0.66, -0.18], [sx * 0.80, 0.14], [sx * 0.58, -0.02], [sx * 0.34, -0.08]]), { c: lg(sx * 0.2, -0.3, sx * 0.8, 0.14, [[0, '#8a7634'], [1, '#f0dfa0']]), m: MAT.bone, h: { lin: [sx * 0.2, -0.3, sx * 0.8, 0.14, 0.62, 0.10] }, seam: 0.018 });
+    P.on(sx < 0 ? 'jL' : 'jR').part(smoothP([[sx * 0.06, -0.62], [sx * 0.24, -0.70], [sx * 0.27, -0.88], [sx * 0.12, -0.99], [sx * 0.15, -0.82]]), { c: '#efe2b0', m: MAT.bone, h: 0.40, seam: 0.014 });
   }
-  P.part(smoothP([[0, 0.98], [0.24, 0.86], [0.30, 0.40], [0.24, 0], [-0.24, 0], [-0.30, 0.40], [-0.24, 0.86]]), { c: lg(-0.3, 0, 0.3, 0, [[0, '#1c2a38'], [0.5, '#4a6076'], [1, '#1c2a38']]), m: MAT.chitin, h: { tube: [-0.30, 0, 0.30, 0, 0.16, 0.54] }, seam: 0.018 });
+  P.on('nk').part(smoothP([[0, 0.98], [0.24, 0.86], [0.30, 0.40], [0.24, 0], [-0.24, 0], [-0.30, 0.40], [-0.24, 0.86]]), { c: lg(-0.3, 0, 0.3, 0, [[0, '#1c2a38'], [0.5, '#4a6076'], [1, '#1c2a38']]), m: MAT.chitin, h: { tube: [-0.30, 0, 0.30, 0, 0.16, 0.54] }, seam: 0.018 });
   for (const y of [0.52, 0.68, 0.84]) P.seam(smoothP([[-0.27, y - 0.05], [0, y + 0.04], [0.27, y - 0.05]], false), 0.018, 0.8);
-  P.part(smoothP([[0, -0.86], [0.17, -0.76], [0.30, -0.46], [0.36, -0.12], [0.28, 0.24], [0.12, 0.42], [0, 0.48], [-0.12, 0.42], [-0.28, 0.24], [-0.36, -0.12], [-0.30, -0.46], [-0.17, -0.76]]), { c: rg(-0.12, -0.30, 0.95, [[0, '#6f8aa4'], [0.55, '#33475a'], [1, '#141e28']]), m: MAT.chitin, h: { rad: [0, -0.14, 0.62, 0.92, 0.36] }, seam: 0.022 });
+  P.on('hd').part(smoothP([[0, -0.86], [0.17, -0.76], [0.30, -0.46], [0.36, -0.12], [0.28, 0.24], [0.12, 0.42], [0, 0.48], [-0.12, 0.42], [-0.28, 0.24], [-0.36, -0.12], [-0.30, -0.46], [-0.17, -0.76]]), { c: rg(-0.12, -0.30, 0.95, [[0, '#6f8aa4'], [0.55, '#33475a'], [1, '#141e28']]), m: MAT.chitin, h: { rad: [0, -0.14, 0.62, 0.92, 0.36] }, seam: 0.022 });
   P.seam(smoothP([[-0.20, -0.62], [0, -0.52], [0.20, -0.62]], false), 0.018); vein(P, [[0, -0.44], [0, 0.40]], hue, 0.032, false, 1);
   for (const sx of [-1, 1]) { vein(P, [[sx * 0.04, 0.06], [sx * 0.17, -0.02], [sx * 0.29, 0.06]], hue, 0.022, true, 0.9); vein(P, [[sx * 0.04, 0.24], [sx * 0.14, 0.18], [sx * 0.22, 0.24]], hue, 0.020, true, 0.8); eye(P, sx * 0.185, -0.30, 0.085, 0.055, hue, core, sx * 0.6, 1); P.hot(sx * 0.07, -0.76, 0.035, hue, core, 0.8); }
 }
 function drawVoltSeg(P) {
   const hue = '#ffd84a', cold = '#6fd0ff';
-  for (const sx of [-1, 1]) { P.part(smoothP([[sx * 0.40, -0.40], [sx * 0.94, 0.10], [sx * 0.66, 0.12], [sx * 0.76, 0.52], [sx * 0.40, 0.36]]), { c: lg(sx * 0.4, 0, sx * 0.94, 0.1, [[0, '#3a4a5c'], [1, '#15202c']]), m: MAT.chitin, h: { lin: [sx * 0.4, 0, sx * 0.94, 0.1, 0.36, 0.05] }, seam: 0.022 }); P.glowStroke(lineP([[sx * 0.46, -0.18], [sx * 0.88, 0.09]]), cold, 0.030, 0.9); P.glowStroke(lineP([[sx * 0.46, 0.10], [sx * 0.72, 0.46]]), cold, 0.026, 0.7); }
-  P.part(smoothP([[0, -0.84], [0.40, -0.70], [0.54, -0.20], [0.50, 0.40], [0.30, 0.78], [0, 0.88], [-0.30, 0.78], [-0.50, 0.40], [-0.54, -0.20], [-0.40, -0.70]]), { c: rg(-0.15, -0.3, 1.0, [[0, '#64809a'], [0.55, '#30424f'], [1, '#141e28']]), m: MAT.chitin, h: { rad: [0, 0, 0.86, 0.86, 0.26] }, seam: 0.030 });
+  for (const sx of [-1, 1]) { P.on(sx < 0 ? 'fL' : 'fR').part(smoothP([[sx * 0.40, -0.40], [sx * 0.94, 0.10], [sx * 0.66, 0.12], [sx * 0.76, 0.52], [sx * 0.40, 0.36]]), { c: lg(sx * 0.4, 0, sx * 0.94, 0.1, [[0, '#3a4a5c'], [1, '#15202c']]), m: MAT.chitin, h: { lin: [sx * 0.4, 0, sx * 0.94, 0.1, 0.36, 0.05] }, seam: 0.022 }); P.glowStroke(lineP([[sx * 0.46, -0.18], [sx * 0.88, 0.09]]), cold, 0.030, 0.9); P.glowStroke(lineP([[sx * 0.46, 0.10], [sx * 0.72, 0.46]]), cold, 0.026, 0.7); }
+  P.on('bo').part(smoothP([[0, -0.84], [0.40, -0.70], [0.54, -0.20], [0.50, 0.40], [0.30, 0.78], [0, 0.88], [-0.30, 0.78], [-0.50, 0.40], [-0.54, -0.20], [-0.40, -0.70]]), { c: rg(-0.15, -0.3, 1.0, [[0, '#64809a'], [0.55, '#30424f'], [1, '#141e28']]), m: MAT.chitin, h: { rad: [0, 0, 0.86, 0.86, 0.26] }, seam: 0.030 });
   P.seam(smoothP([[-0.50, -0.16], [0, 0.06], [0.50, -0.16]], false), 0.030); P.seam(smoothP([[-0.46, 0.28], [0, 0.50], [0.46, 0.28]], false), 0.030); vein(P, [[0, -0.66], [0, 0.70]], hue, 0.052, false, 1); for (const sx of [-1, 1]) vein(P, [[sx * 0.10, -0.40], [sx * 0.34, -0.46]], hue, 0.036, false, 0.8);
 }
 
 // b_dread — Dread Manta: armoured wings with three lit rows, twin tails, ram horns (deep blue)
 function drawDread(P) {
   const hue = '#4a8dff', core = '#e4eeff', red = '#ff5a7a';
-  for (const sx of [-1, 1]) tentacle(P, [[sx * 0.08, 0.28], [sx * 0.16, 0.56], [sx * 0.07, 0.78], [sx * 0.18, 0.99]], 0.050, 0.010, '#101c34', hue, 0.9);
+  for (const sx of [-1, 1]) P.on(sx < 0 ? 'tL' : 'tR') && tentacle(P, [[sx * 0.08, 0.28], [sx * 0.16, 0.56], [sx * 0.07, 0.78], [sx * 0.18, 0.99]], 0.050, 0.010, '#101c34', hue, 0.9);
   for (const sx of [-1, 1]) {
-    P.part(smoothP([[sx * 0.08, -0.54], [sx * 0.36, -0.60], [sx * 0.74, -0.30], [sx * 0.99, 0.18], [sx * 0.94, 0.42], [sx * 0.78, 0.20], [sx * 0.66, 0.44], [sx * 0.50, 0.22], [sx * 0.36, 0.52], [sx * 0.22, 0.34], [sx * 0.06, 0.42]]), { c: lg(sx * 0.05, 0, sx * 0.98, 0.2, [[0, '#2a4270'], [0.6, '#142444'], [1, '#080f20']]), m: MAT.obsid, h: { lin: [sx * 0.05, 0, sx * 0.96, 0.24, 0.46, 0.06] }, seam: 0.018 });
+    P.on(sx < 0 ? 'wL' : 'wR').part(smoothP([[sx * 0.08, -0.54], [sx * 0.36, -0.60], [sx * 0.74, -0.30], [sx * 0.99, 0.18], [sx * 0.94, 0.42], [sx * 0.78, 0.20], [sx * 0.66, 0.44], [sx * 0.50, 0.22], [sx * 0.36, 0.52], [sx * 0.22, 0.34], [sx * 0.06, 0.42]]), { c: lg(sx * 0.05, 0, sx * 0.98, 0.2, [[0, '#2a4270'], [0.6, '#142444'], [1, '#080f20']]), m: MAT.obsid, h: { lin: [sx * 0.05, 0, sx * 0.96, 0.24, 0.46, 0.06] }, seam: 0.018 });
     for (const [k, w] of [[0, 0.026], [0.13, 0.018], [0.26, 0.018]]) vein(P, [[sx * 0.20, -0.50 + k], [sx * (0.40), -0.50 + k * 1.1], [sx * (0.70 - k * 0.2), -0.24 + k * 0.9], [sx * (0.92 - k * 0.3), 0.18 + k * 0.4]], hue, w, true, 0.95);
     P.part(smoothP([[sx * 0.18, -0.46], [sx * 0.46, -0.42], [sx * 0.60, -0.16], [sx * 0.42, 0.02], [sx * 0.20, -0.04]]), { c: '#223764', m: [0.45, 0.35, 0.6], h: { max: 0.52 }, seam: 0.018 }); P.glowStroke(smoothP([[sx * 0.24, -0.34], [sx * 0.44, -0.30], [sx * 0.52, -0.14]], false), hue, 0.016, 0.8);
-    P.part(smoothP([[sx * 0.10, -0.50], [sx * 0.24, -0.62], [sx * 0.24, -0.88], [sx * 0.10, -0.98], [sx * 0.14, -0.80], [sx * 0.05, -0.62]]), { c: lg(0, -0.5, 0, -0.98, [[0, '#26395e'], [1, '#a9bde0']]), m: MAT.bone, h: { lin: [0, -0.5, 0, -0.98, 0.56, 0.12] }, seam: 0.016 });
-    lights(P, [[sx * 0.30, 0.18], [sx * 0.46, 0.10], [sx * 0.62, 0.12], [sx * 0.78, 0.10]], 0.024, hue, core, 0.7);
+    P.on('bo').part(smoothP([[sx * 0.10, -0.50], [sx * 0.24, -0.62], [sx * 0.24, -0.88], [sx * 0.10, -0.98], [sx * 0.14, -0.80], [sx * 0.05, -0.62]]), { c: lg(0, -0.5, 0, -0.98, [[0, '#26395e'], [1, '#a9bde0']]), m: MAT.bone, h: { lin: [0, -0.5, 0, -0.98, 0.56, 0.12] }, seam: 0.016 });
+    P.on(sx < 0 ? 'wL' : 'wR'); lights(P, [[sx * 0.30, 0.18], [sx * 0.46, 0.10], [sx * 0.62, 0.12], [sx * 0.78, 0.10]], 0.024, hue, core, 0.7);
   }
-  P.part(smoothP([[0, -0.68], [0.17, -0.58], [0.25, -0.22], [0.20, 0.18], [0.10, 0.42], [0, 0.50], [-0.10, 0.42], [-0.20, 0.18], [-0.25, -0.22], [-0.17, -0.58]]), { c: rg(-0.08, -0.28, 0.8, [[0, '#4a68a4'], [0.6, '#1e3058'], [1, '#0b1426']]), m: MAT.obsid, h: { rad: [0, -0.12, 0.56, 0.88, 0.44] }, seam: 0.02 });
+  P.on('bo').part(smoothP([[0, -0.68], [0.17, -0.58], [0.25, -0.22], [0.20, 0.18], [0.10, 0.42], [0, 0.50], [-0.10, 0.42], [-0.20, 0.18], [-0.25, -0.22], [-0.17, -0.58]]), { c: rg(-0.08, -0.28, 0.8, [[0, '#4a68a4'], [0.6, '#1e3058'], [1, '#0b1426']]), m: MAT.obsid, h: { rad: [0, -0.12, 0.56, 0.88, 0.44] }, seam: 0.02 });
   for (const y of [-0.16, 0.02, 0.20]) P.seam(smoothP([[-0.20, y - 0.05], [0, y + 0.05], [0.20, y - 0.05]], false), 0.018, 0.9);
   for (const sx of [-1, 1]) { eye(P, sx * 0.115, -0.46, 0.060, 0.038, red, '#fff0f3', sx * 0.55, 1); eye(P, sx * 0.165, -0.32, 0.040, 0.026, red, '#fff0f3', sx * 0.55, 0.8); }
   P.part(circP(0, -0.06, 0.080), { c: '#081024', m: MAT.lens, h: 0.84, e: hue }); P.hot(0, -0.06, 0.12, hue, core, 0.7);
@@ -1433,30 +1574,30 @@ function drawDread(P) {
 // b_brood — Brood Mother: a spiral shell ringed with egg sacs (pearl, rust and rose)
 function drawBrood(P) {
   const hue = '#ffb060', core = '#fff6e6', egg = '#ff86b4';
-  for (let i = 0; i < 11; i++) armCurl(P, i * TAU / 11, 0.56, 0.99, 0.55, 0.052, 0.014, '#5a2a30', egg, 0.55);
-  for (let i = 0; i < 11; i++) { const q = rot2([0, -0.70], i * TAU / 11 + 0.18); P.part(circP(q[0], q[1], 0.105), { c: rg(q[0] - 0.03, q[1] - 0.04, 0.16, [[0, '#ffd2e2'], [0.5, '#a84a6c'], [1, '#3e1424']]), m: MAT.lens, h: { rad: [q[0], q[1], 0.105, 0.50, 0.24] }, seam: 0.014 }); P.hot(q[0], q[1], 0.070, egg, '#fff0f6', 0.6); }
-  P.part(circP(0, 0, 0.64), { c: rg(-0.24, -0.28, 1.1, [[0, '#ffeeda'], [0.45, '#d59a72'], [1, '#5c2c20']]), m: MAT.ivory, h: { rad: [0, 0, 0.64, 0.86, 0.26] }, seam: 0.026 });
+  P.on('ar'); for (let i = 0; i < P.few(11); i++) armCurl(P, i * TAU / 11, 0.56, 0.99, P.only ? P.ph * 1.1 : 0.55, 0.052, 0.014, '#5a2a30', egg, 0.55);
+  P.on('sa'); for (let i = 0; i < P.few(11); i++) { const q = rot2([0, -0.70], P.only ? 0 : i * TAU / 11 + 0.18); P.part(circP(q[0], q[1], 0.105), { c: rg(q[0] - 0.03, q[1] - 0.04, 0.16, [[0, '#ffd2e2'], [0.5, '#a84a6c'], [1, '#3e1424']]), m: MAT.lens, h: { rad: [q[0], q[1], 0.105, 0.50, 0.24] }, seam: 0.014 }); P.hot(q[0], q[1], 0.070, egg, '#fff0f6', 0.6); }
+  P.on('sh').part(circP(0, 0, 0.64), { c: rg(-0.24, -0.28, 1.1, [[0, '#ffeeda'], [0.45, '#d59a72'], [1, '#5c2c20']]), m: MAT.ivory, h: { rad: [0, 0, 0.64, 0.86, 0.26] }, seam: 0.026 });
   P.clip(circP(0, 0, 0.64), Q => {
     for (let i = 0; i < 13; i++) { const g = i * TAU / 13, pt = (a, r) => [Math.cos(g + a) * r, Math.sin(g + a) * r]; Q.part(smoothP([pt(0, 0.24), pt(0.10, 0.46), pt(0.02, 0.68), pt(0.20, 0.68), pt(0.24, 0.44)]), { c: '#97492c', a: 0.85 }); }
     const sp = []; for (let i = 0; i <= 54; i++) { const t = i / 54, g = 1.2 - t * 14.4, r = 0.645 * Math.pow(1 - t, 1.15) + 0.02; sp.push([Math.cos(g) * r, Math.sin(g) * r]); } Q.seam(smoothP(sp, false), 0.030, 1); Q.glowStroke(smoothP(sp, false), hue, 0.014, 0.85);
   });
   lights(P, ngonPts(11, 0.585, 0.12), 0.022, hue, core, 0.65);
-  P.part(circP(0, 0, 0.150), { c: '#2a0f0a', m: MAT.lens, h: { max: 0.92 }, e: rg(0, 0, 0.15, [[0, '#ffe0b0'], [0.5, hue], [1, '#5a2408']]) }); P.dome(0, 0, 0.150, 0.150, 0.10);
+  P.on('co').part(circP(0, 0, 0.150), { c: '#2a0f0a', m: MAT.lens, h: { max: 0.92 }, e: rg(0, 0, 0.15, [[0, '#ffe0b0'], [0.5, hue], [1, '#5a2408']]) }); P.dome(0, 0, 0.150, 0.150, 0.10);
 }
 
 // b_lantern — Deep Lantern: a black hull with a wide maw and three lures (lantern gold, cold teal)
 function drawLantern(P) {
   const hue = '#ffe28a', core = '#fffdf2', cold = '#35d8b4';
   for (const sx of [-1, 1]) {
-    P.part(smoothP([[sx * 0.46, 0], [sx * 0.86, -0.02], [sx * 0.99, 0.26], [sx * 0.80, 0.22], [sx * 0.78, 0.46], [sx * 0.60, 0.34], [sx * 0.42, 0.36]]), { c: '#0d2626', m: MAT.flesh, h: { lin: [sx * 0.45, 0, sx * 0.99, 0.2, 0.30, 0.05] }, seam: 0.016 }); for (const [x, y] of [[0.95, 0.24], [0.76, 0.42]]) P.glowStroke(lineP([[sx * 0.52, 0.12], [sx * x, y]]), cold, 0.014, 0.7);
+    P.on(sx < 0 ? 'fL' : 'fR').part(smoothP([[sx * 0.46, 0], [sx * 0.86, -0.02], [sx * 0.99, 0.26], [sx * 0.80, 0.22], [sx * 0.78, 0.46], [sx * 0.60, 0.34], [sx * 0.42, 0.36]]), { c: '#0d2626', m: MAT.flesh, h: { lin: [sx * 0.45, 0, sx * 0.99, 0.2, 0.30, 0.05] }, seam: 0.016 }); for (const [x, y] of [[0.95, 0.24], [0.76, 0.42]]) P.glowStroke(lineP([[sx * 0.52, 0.12], [sx * x, y]]), cold, 0.014, 0.7);
   }
-  P.part(smoothP([[0, 0.60], [0.40, 0.98], [0.16, 0.86], [0, 0.96], [-0.16, 0.86], [-0.40, 0.98]]), { c: '#0d2626', m: MAT.flesh, h: 0.14, seam: 0.016 });
-  P.part(smoothP([[0, -0.52], [0.46, -0.50], [0.70, -0.16], [0.62, 0.30], [0.32, 0.66], [0, 0.78], [-0.32, 0.66], [-0.62, 0.30], [-0.70, -0.16], [-0.46, -0.50]]), { c: rg(-0.18, -0.05, 1.0, [[0, '#1d4b48'], [0.55, '#0c2523'], [1, '#040e0d']]), m: MAT.flesh, h: { rad: [0, 0.06, 0.84, 0.78, 0.20] }, seam: 0.022 });
+  P.on('ta').part(smoothP([[0, 0.60], [0.40, 0.98], [0.16, 0.86], [0, 0.96], [-0.16, 0.86], [-0.40, 0.98]]), { c: '#0d2626', m: MAT.flesh, h: 0.14, seam: 0.016 });
+  P.on('bo').part(smoothP([[0, -0.52], [0.46, -0.50], [0.70, -0.16], [0.62, 0.30], [0.32, 0.66], [0, 0.78], [-0.32, 0.66], [-0.62, 0.30], [-0.70, -0.16], [-0.46, -0.50]]), { c: rg(-0.18, -0.05, 1.0, [[0, '#1d4b48'], [0.55, '#0c2523'], [1, '#040e0d']]), m: MAT.flesh, h: { rad: [0, 0.06, 0.84, 0.78, 0.20] }, seam: 0.022 });
   for (const [x, y, r] of [[0.30, 0.40, 0.09], [-0.34, 0.34, 0.08], [0.06, 0.52, 0.10], [-0.12, 0.30, 0.07], [0.42, 0.16, 0.07]]) { P.dome(x, y, r, r, r * 0.8); P.seam(circP(x, y, r), 0.012, 0.6); }
-  P.part(smoothP([[-0.60, -0.28], [-0.34, -0.60], [0, -0.68], [0.34, -0.60], [0.60, -0.28], [0.34, -0.08], [0, -0.02], [-0.34, -0.08]]), { c: '#010504', m: MAT.lens, h: 0.12, seam: 0.026, e: rg(0, -0.26, 0.60, [[0, '#18806a'], [0.6, '#06302a'], [1, '#000000']]) });
-  for (let i = -6; i <= 6; i++) { const x = i * 0.092, y = -0.665 + Math.abs(i) * 0.052, l = 0.26 - Math.abs(i) * 0.016; P.part(polyP([[x - 0.030, y], [x + 0.030, y], [x * 0.94, y + l]]), { c: '#eef4e6', m: MAT.bone, h: { lin: [x, y, x, y + l, 0.60, 0.30] }, seam: 0.008 }); if (Math.abs(i) < 6) { const x2 = x + 0.046, y2 = -0.045 - Math.abs(i + 0.5) * 0.036; P.part(polyP([[x2 - 0.026, y2], [x2 + 0.026, y2], [x2, y2 - 0.19 + Math.abs(i) * 0.010]]), { c: '#dbe6d8', m: MAT.bone, h: 0.46, seam: 0.008 }); } }
-  for (const sx of [-1, 1]) { eye(P, sx * 0.47, 0.02, 0.085, 0.075, cold, '#e8fff8', 0, 0.95); eye(P, sx * 0.36, 0.17, 0.045, 0.040, cold, '#e8fff8', 0, 0.8); }
-  for (const [x, y, k] of [[-0.44, -0.80, 0.085], [0.44, -0.80, 0.085], [0, -0.90, 0.105]]) { tentacle(P, [[x * 0.22, 0.10], [x * 0.55 + (x ? 0 : 0.05), -0.30], [x * 1.05 - (x ? 0 : 0.05), -0.62], [x, y]], 0.034, 0.014, '#16302e', hue, 0.7); P.part(circP(x, y, k), { c: '#40391a', m: MAT.lens, h: 0.62, e: core }); P.hot(x, y, k * 2.1, hue, core, 1); }
+  P.on('mw').part(smoothP([[-0.60, -0.28], [-0.34, -0.60], [0, -0.68], [0.34, -0.60], [0.60, -0.28], [0.34, -0.08], [0, -0.02], [-0.34, -0.08]]), { c: '#010504', m: MAT.lens, h: 0.12, seam: 0.026, e: rg(0, -0.26, 0.60, [[0, '#18806a'], [0.6, '#06302a'], [1, '#000000']]) });
+  for (let i = -6; i <= 6; i++) { const x = i * 0.092, y = -0.665 + Math.abs(i) * 0.052, l = 0.26 - Math.abs(i) * 0.016; P.on('tu').part(polyP([[x - 0.030, y], [x + 0.030, y], [x * 0.94, y + l]]), { c: '#eef4e6', m: MAT.bone, h: { lin: [x, y, x, y + l, 0.60, 0.30] }, seam: 0.008 }); if (Math.abs(i) < 6) { const x2 = x + 0.046, y2 = -0.045 - Math.abs(i + 0.5) * 0.036; P.on('tl').part(polyP([[x2 - 0.026, y2], [x2 + 0.026, y2], [x2, y2 - 0.19 + Math.abs(i) * 0.010]]), { c: '#dbe6d8', m: MAT.bone, h: 0.46, seam: 0.008 }); } }
+  P.on('bo'); for (const sx of [-1, 1]) { eye(P, sx * 0.47, 0.02, 0.085, 0.075, cold, '#e8fff8', 0, 0.95); eye(P, sx * 0.36, 0.17, 0.045, 0.040, cold, '#e8fff8', 0, 0.8); }
+  for (const [x, y, k] of [[-0.44, -0.80, 0.085], [0.44, -0.80, 0.085], [0, -0.90, 0.105]]) { P.on(x < 0 ? 'l1' : x > 0 ? 'l2' : 'l3'); tentacle(P, [[x * 0.22, 0.10], [x * 0.55 + (x ? 0 : 0.05), -0.30], [x * 1.05 - (x ? 0 : 0.05), -0.62], [x, y]], 0.034, 0.014, '#16302e', hue, 0.7); P.part(circP(x, y, k), { c: '#40391a', m: MAT.lens, h: 0.62, e: core }); P.hot(x, y, k * 2.1, hue, core, 1); }
 }
 
 // ---- THE VEIL: finales
@@ -1464,11 +1605,11 @@ function drawLantern(P) {
 function drawLeviathan(P) {
   const hue = '#ff5ad0', core = '#fff0fb', cold = '#4ff0e0';
   for (const sx of [-1, 1]) {
-    for (let j = 0; j < 4; j++) { const y = -0.18 + j * 0.24, k = 0.98 - j * 0.09;
+    for (let j = 0; j < 4; j++) { const y = -0.18 + j * 0.24, k = 0.98 - j * 0.09; P.on((sx < 0 ? 'sL' : 'sR') + (j % 2));
       P.part(smoothP([[sx * 0.30, y], [sx * 0.62 * k, y - 0.10], [sx * k, y + 0.16], [sx * 0.66 * k, y + 0.12], [sx * 0.32, y + 0.20]]), { c: lg(sx * 0.3, y, sx * k, y + 0.16, [[0, '#1c4a4c'], [1, '#7fd8c8']]), m: MAT.bone, h: { lin: [sx * 0.3, y, sx * k, y + 0.16, 0.46, 0.06] }, seam: 0.016 }); P.glowStroke(lineP([[sx * 0.38, y + 0.06], [sx * 0.90 * k, y + 0.13]]), cold, 0.013, 0.8); }
-    P.part(smoothP([[sx * 0.12, -0.58], [sx * 0.36, -0.60], [sx * 0.46, -0.80], [sx * 0.30, -0.99], [sx * 0.12, -0.94], [sx * 0.27, -0.84], [sx * 0.24, -0.72]]), { c: lg(0, -0.55, 0, -0.98, [[0, '#2c5a58'], [1, '#f2ead0']]), m: MAT.bone, h: { lin: [0, -0.55, 0, -0.98, 0.56, 0.16] }, seam: 0.018 });
+    P.on(sx < 0 ? 'mL' : 'mR').part(smoothP([[sx * 0.12, -0.58], [sx * 0.36, -0.60], [sx * 0.46, -0.80], [sx * 0.30, -0.99], [sx * 0.12, -0.94], [sx * 0.27, -0.84], [sx * 0.24, -0.72]]), { c: lg(0, -0.55, 0, -0.98, [[0, '#2c5a58'], [1, '#f2ead0']]), m: MAT.bone, h: { lin: [0, -0.55, 0, -0.98, 0.56, 0.16] }, seam: 0.018 });
   }
-  P.part(smoothP([[0, -0.78], [0.22, -0.70], [0.38, -0.46], [0.46, -0.10], [0.42, 0.34], [0.28, 0.74], [0, 0.94], [-0.28, 0.74], [-0.42, 0.34], [-0.46, -0.10], [-0.38, -0.46], [-0.22, -0.70]]), { c: rg(-0.16, -0.26, 1.15, [[0, '#3f8a86'], [0.45, '#1a4648'], [1, '#081c20']]), m: MAT.chitin, h: { rad: [0, 0, 0.90, 0.80, 0.22] }, seam: 0.024 });
+  P.on('hd').part(smoothP([[0, -0.78], [0.22, -0.70], [0.38, -0.46], [0.46, -0.10], [0.42, 0.34], [0.28, 0.74], [0, 0.94], [-0.28, 0.74], [-0.42, 0.34], [-0.46, -0.10], [-0.38, -0.46], [-0.22, -0.70]]), { c: rg(-0.16, -0.26, 1.15, [[0, '#3f8a86'], [0.45, '#1a4648'], [1, '#081c20']]), m: MAT.chitin, h: { rad: [0, 0, 0.90, 0.80, 0.22] }, seam: 0.024 });
   for (let j = 0; j < 5; j++) { const y = 0.76 - j * 0.23, w = 0.24 + Math.sin(j * 0.8 + 0.4) * 0.09, pl = smoothP([[0, y - 0.25], [w * 0.72, y - 0.14], [w, y + 0.04], [0, y + 0.13], [-w, y + 0.04], [-w * 0.72, y - 0.14]]);
     P.part(pl, { c: lg(0, y - 0.25, 0, y + 0.13, [[0, '#56a49c'], [1, '#163c3e']]), m: [0.35, 0.34, 0.7], h: { lin: [0, y - 0.25, 0, y + 0.13, 0.94, 0.62] }, seam: 0.020 }); P.glowStroke(smoothP([[-w * 0.82, y + 0.03], [0, y + 0.10], [w * 0.82, y + 0.03]], false), hue, 0.018, 0.9); }
   P.part(circP(0, -0.40, 0.085), { c: '#2a0a22', m: MAT.lens, h: 0.98, e: hue }); P.hot(0, -0.40, 0.14, hue, core, 0.75);
@@ -1476,45 +1617,45 @@ function drawLeviathan(P) {
 }
 function drawLevSeg(P) {
   const hue = '#ff5ad0', cold = '#4ff0e0';
-  for (const sx of [-1, 1]) { P.part(smoothP([[sx * 0.42, -0.34], [sx * 0.80, -0.26], [sx * 0.99, 0.22], [sx * 0.72, 0.14], [sx * 0.44, 0.34]]), { c: lg(sx * 0.42, 0, sx * 0.99, 0.2, [[0, '#1c4a4c'], [1, '#8fe4d4']]), m: MAT.bone, h: { lin: [sx * 0.42, 0, sx * 0.99, 0.2, 0.44, 0.06] }, seam: 0.022 }); P.glowStroke(smoothP([[sx * 0.48, -0.16], [sx * 0.76, -0.10], [sx * 0.93, 0.16]], false), cold, 0.024, 0.85); }
-  P.part(smoothP([[0, -0.90], [0.42, -0.74], [0.60, -0.22], [0.56, 0.38], [0.34, 0.80], [0, 0.92], [-0.34, 0.80], [-0.56, 0.38], [-0.60, -0.22], [-0.42, -0.74]]), { c: rg(-0.18, -0.3, 1.15, [[0, '#3f8a86'], [0.5, '#1a4648'], [1, '#081c20']]), m: MAT.chitin, h: { rad: [0, 0, 0.92, 0.72, 0.20] }, seam: 0.030 });
+  for (const sx of [-1, 1]) { P.on(sx < 0 ? 'fL' : 'fR').part(smoothP([[sx * 0.42, -0.34], [sx * 0.80, -0.26], [sx * 0.99, 0.22], [sx * 0.72, 0.14], [sx * 0.44, 0.34]]), { c: lg(sx * 0.42, 0, sx * 0.99, 0.2, [[0, '#1c4a4c'], [1, '#8fe4d4']]), m: MAT.bone, h: { lin: [sx * 0.42, 0, sx * 0.99, 0.2, 0.44, 0.06] }, seam: 0.022 }); P.glowStroke(smoothP([[sx * 0.48, -0.16], [sx * 0.76, -0.10], [sx * 0.93, 0.16]], false), cold, 0.024, 0.85); }
+  P.on('bo').part(smoothP([[0, -0.90], [0.42, -0.74], [0.60, -0.22], [0.56, 0.38], [0.34, 0.80], [0, 0.92], [-0.34, 0.80], [-0.56, 0.38], [-0.60, -0.22], [-0.42, -0.74]]), { c: rg(-0.18, -0.3, 1.15, [[0, '#3f8a86'], [0.5, '#1a4648'], [1, '#081c20']]), m: MAT.chitin, h: { rad: [0, 0, 0.92, 0.72, 0.20] }, seam: 0.030 });
   for (const [y, w] of [[0.40, 0.42], [-0.04, 0.46]]) { P.part(smoothP([[0, y - 0.50], [w * 0.75, y - 0.30], [w, y + 0.06], [0, y + 0.24], [-w, y + 0.06], [-w * 0.75, y - 0.30]]), { c: lg(0, y - 0.5, 0, y + 0.24, [[0, '#56a49c'], [1, '#163c3e']]), m: [0.35, 0.34, 0.7], h: { lin: [0, y - 0.5, 0, y + 0.24, 0.98, 0.62] }, seam: 0.030 }); P.glowStroke(smoothP([[-w * 0.84, y + 0.05], [0, y + 0.19], [w * 0.84, y + 0.05]], false), hue, 0.036, 0.95); }
 }
 function drawLevTail(P) {
   const hue = '#ff5ad0', cold = '#4ff0e0';
-  for (const sx of [-1, 1]) for (const [x, y, w] of [[0.86, 0.96, 1], [0.92, 0.46, 0.9]]) { P.part(smoothP([[sx * 0.10, y - 0.62], [sx * x * 0.62, y - 0.40], [sx * x, y], [sx * x * 0.56, y - 0.10], [sx * 0.08, y - 0.22]]), { c: lg(sx * 0.1, y - 0.5, sx * x, y, [[0, '#1c4a4c'], [1, '#6fd0c2']]), m: MAT.chitin, h: { lin: [sx * 0.1, y - 0.5, sx * x, y, 0.40, 0.05] }, seam: 0.018 }); for (const t of [0.35, 0.7]) P.glowStroke(lineP([[sx * 0.12, y - 0.5 + t * 0.2], [sx * x * (0.95 - t * 0.2), y - 0.04 - t * 0.02]]), t < 0.5 ? cold : hue, 0.018, 0.75 * w); }
-  P.part(smoothP([[0, -0.94], [0.30, -0.80], [0.36, -0.36], [0.22, 0.14], [0.08, 0.66], [0, 0.90], [-0.08, 0.66], [-0.22, 0.14], [-0.36, -0.36], [-0.30, -0.80]]), { c: rg(-0.1, -0.5, 1.2, [[0, '#3f8a86'], [0.5, '#1a4648'], [1, '#081c20']]), m: MAT.chitin, h: { tube: [-0.34, 0, 0.34, 0, 0.20, 0.74] }, seam: 0.026 });
+  for (const sx of [-1, 1]) for (const [x, y, w] of [[0.86, 0.96, 1], [0.92, 0.46, 0.9]]) { P.on(sx < 0 ? 'fL' : 'fR').part(smoothP([[sx * 0.10, y - 0.62], [sx * x * 0.62, y - 0.40], [sx * x, y], [sx * x * 0.56, y - 0.10], [sx * 0.08, y - 0.22]]), { c: lg(sx * 0.1, y - 0.5, sx * x, y, [[0, '#1c4a4c'], [1, '#6fd0c2']]), m: MAT.chitin, h: { lin: [sx * 0.1, y - 0.5, sx * x, y, 0.40, 0.05] }, seam: 0.018 }); for (const t of [0.35, 0.7]) P.glowStroke(lineP([[sx * 0.12, y - 0.5 + t * 0.2], [sx * x * (0.95 - t * 0.2), y - 0.04 - t * 0.02]]), t < 0.5 ? cold : hue, 0.018, 0.75 * w); }
+  P.on('bo').part(smoothP([[0, -0.94], [0.30, -0.80], [0.36, -0.36], [0.22, 0.14], [0.08, 0.66], [0, 0.90], [-0.08, 0.66], [-0.22, 0.14], [-0.36, -0.36], [-0.30, -0.80]]), { c: rg(-0.1, -0.5, 1.2, [[0, '#3f8a86'], [0.5, '#1a4648'], [1, '#081c20']]), m: MAT.chitin, h: { tube: [-0.34, 0, 0.34, 0, 0.20, 0.74] }, seam: 0.026 });
   for (const y of [-0.56, -0.24, 0.06]) P.seam(smoothP([[-0.33, y - 0.06], [0, y + 0.06], [0.33, y - 0.06]], false), 0.026, 0.9); vein(P, [[0, -0.76], [0, 0.72]], hue, 0.034, false, 1);
 }
 
 // v_kraken — eight suckered arms round a beaked mantle ringed with eyes (abyss violet, amber eyes), 8-fold
 function drawKraken(P) {
   const hue = '#b06bff', core = '#fff6e0', amb = '#ffb84a';
-  for (let i = 0; i < 8; i++) { const e = armCurl(P, i * TAU / 8 + TAU / 16, 0.30, 0.86, 1.05, 0.060, 0.016, '#241a3c', hue, 0.5, false); P.hot(e[0], e[1], 0.045, hue, '#f4ecff', 0.7); }
-  for (let i = 0; i < 8; i++) armCurl(P, i * TAU / 8, 0.34, 0.99, 0.80, 0.125, 0.020, '#3a2a5c', hue, 0.85, true);
+  P.on('a2'); for (let i = 0; i < P.few(8); i++) { const e = armCurl(P, P.only ? 0 : i * TAU / 8 + TAU / 16, 0.30, 0.86, P.only ? 0.35 + P.ph * 1.4 : 1.05, 0.060, 0.016, '#241a3c', hue, 0.5, false); P.hot(e[0], e[1], 0.045, hue, '#f4ecff', 0.7); }
+  P.on('a1'); for (let i = 0; i < P.few(8); i++) armCurl(P, i * TAU / 8, 0.34, 0.99, P.only ? 0.05 + P.ph * 1.5 : 0.80, 0.125, 0.020, '#3a2a5c', hue, 0.85, true);
   const m = []; for (let i = 0; i < 48; i++) { const a = i * TAU / 48, r = 0.50 + 0.035 * Math.cos(a * 8); m.push([Math.sin(a) * r, -Math.cos(a) * r]); }
-  P.part(smoothP(m), { c: rg(-0.18, -0.2, 0.9, [[0, '#6a4c9c'], [0.5, '#34224f'], [1, '#150c24']]), m: MAT.flesh, h: { rad: [0, 0, 0.52, 0.76, 0.40] }, seam: 0.024 });
+  P.on('ma').part(smoothP(m), { c: rg(-0.18, -0.2, 0.9, [[0, '#6a4c9c'], [0.5, '#34224f'], [1, '#150c24']]), m: MAT.flesh, h: { rad: [0, 0, 0.52, 0.76, 0.40] }, seam: 0.024 });
   for (let i = 0; i < 8; i++) { const a = i * TAU / 8 + TAU / 16; vein(P, rotPts([[0, -0.24], [0.02, -0.34], [0, -0.46]], a), hue, 0.018, true, 0.8); const q = rot2([0, -0.365], i * TAU / 8); eye(P, q[0], q[1], 0.060, 0.040, amb, core, i * TAU / 8, 0.9); }
-  P.part(circP(0, 0, 0.235), { c: '#4a3468', m: MAT.flesh, h: 0.80, seam: 0.018 });
+  P.on('mo').part(circP(0, 0, 0.235), { c: '#4a3468', m: MAT.flesh, h: 0.80, seam: 0.018 });
   for (let i = 0; i < 24; i++) P.seam(lineP(rotPts([[0, -0.175], [0, -0.23]], i * TAU / 24)), 0.012, 0.8);
   P.part(circP(0, 0, 0.17), { c: '#0c0614', m: MAT.lens, h: 0.52, e: rg(0, 0, 0.17, [[0, '#ffe2a0'], [0.4, amb], [1, '#40200a']]) });
-  for (let i = 0; i < 4; i++) { const a = i * TAU / 4; P.part(smoothP(rotPts([[-0.105, -0.155], [0, -0.185], [0.105, -0.155], [0.040, -0.060], [0, -0.012], [-0.040, -0.060]], a)), { c: lg(...rot2([0, -0.18], a), ...rot2([0, 0], a), [[0, '#f0e2c4'], [1, '#6e5a3c']]), m: MAT.bone, h: { lin: [...rot2([0, -0.18], a), ...rot2([0, 0], a), 0.70, 0.98] }, seam: 0.014 }); }
+  P.on('bk'); for (let i = 0; i < P.few(4); i++) { const a = i * TAU / 4; P.part(smoothP(rotPts([[-0.105, -0.155], [0, -0.185], [0.105, -0.155], [0.040, -0.060], [0, -0.012], [-0.040, -0.060]], a)), { c: lg(...rot2([0, -0.18], a), ...rot2([0, 0], a), [[0, '#f0e2c4'], [1, '#6e5a3c']]), m: MAT.bone, h: { lin: [...rot2([0, -0.18], a), ...rot2([0, 0], a), 0.70, 0.98] }, seam: 0.014 }); }
 }
 
 // v_queen — Abyss Queen: a crowned lotus of lit fins round a bright core (royal violet and gold), 6-fold
 function drawQueen(P) {
   const hue = '#c77bff', core = '#fffaf0', gold = '#ffcf6a';
-  for (let i = 0; i < 12; i++) { const a = i * TAU / 12 + TAU / 24, b0 = rot2([0, -0.34], a), b1 = rot2([0, -0.90], a);
+  P.on('p2'); for (let i = 0; i < P.few(12); i++) { const a = P.only ? 0 : i * TAU / 12 + TAU / 24, b0 = rot2([0, -0.34], a), b1 = rot2([0, -0.90], a);
     P.part(smoothP(rotPts([[-0.06, -0.36], [-0.155, -0.62], [-0.07, -0.86], [0, -0.92], [0.07, -0.86], [0.155, -0.62], [0.06, -0.36]], a)), { c: lg(...b0, ...b1, [[0, '#2a1244'], [1, '#6a34a0']]), m: MAT.lens, h: { lin: [...b0, ...b1, 0.30, 0.08] }, seam: 0.012 });
     for (const x of [-0.07, 0, 0.07]) P.glowStroke(smoothP(rotPts([[x * 0.4, -0.42], [x * 1.2, -0.64], [x * 0.5, -0.88]], a), false), hue, 0.012, 0.75); }
-  for (let i = 0; i < 6; i++) { const a = i * TAU / 6, b0 = rot2([0, -0.34], a), b1 = rot2([0, -0.99], a), p0 = rot2([-0.10, -0.6], a), p1 = rot2([0.10, -0.6], a);
+  for (let i = 0; i < P.few(6); i++) { P.on('p1'); const a = i * TAU / 6, b0 = rot2([0, -0.34], a), b1 = rot2([0, -0.99], a), p0 = rot2([-0.10, -0.6], a), p1 = rot2([0.10, -0.6], a);
     P.part(smoothP(rotPts([[-0.09, -0.34], [-0.115, -0.60], [-0.045, -0.84], [0, -0.99], [0.045, -0.84], [0.115, -0.60], [0.09, -0.34]], a)), { c: lg(...b0, ...b1, [[0, '#6a4a22'], [0.6, '#c89a4a'], [1, '#ffe9b0']]), m: MAT.gold, h: { tube: [p0[0], p0[1], p1[0], p1[1], 0.30, 0.62] }, seam: 0.016 });
     vein(P, rotPts([[0, -0.42], [0, -0.84]], a), hue, 0.022, false, 1); const t = rot2([0, -0.95], a); P.hot(t[0], t[1], 0.055, gold, core, 0.9);
-    const g = rot2([0, -0.555], a + TAU / 12); P.part(circP(g[0], g[1], 0.055), { c: '#ffe0f0', m: MAT.lens, h: { max: 0.52 }, e: '#ff7fc8' }); P.hot(g[0], g[1], 0.065, '#ff7fc8', core, 0.6); }
-  P.part(circP(0, 0, 0.40), { c: rg(-0.14, -0.16, 0.66, [[0, '#6a3f92'], [0.6, '#341a50'], [1, '#160a24']]), m: MAT.chitin, h: { rad: [0, 0, 0.40, 0.72, 0.44] }, seam: 0.022 });
+    P.on('bd'); const g = rot2([0, -0.555], P.only ? 0 : a + TAU / 12); P.part(circP(g[0], g[1], 0.055), { c: '#ffe0f0', m: MAT.lens, h: { max: 0.52 }, e: '#ff7fc8' }); P.hot(g[0], g[1], 0.065, '#ff7fc8', core, 0.6); }
+  P.on('hu').part(circP(0, 0, 0.40), { c: rg(-0.14, -0.16, 0.66, [[0, '#6a3f92'], [0.6, '#341a50'], [1, '#160a24']]), m: MAT.chitin, h: { rad: [0, 0, 0.40, 0.72, 0.44] }, seam: 0.022 });
   P.part(ringP(0, 0, 0.275, 0.325), { c: '#d8a850', m: MAT.gold, h: 0.80, seam: 0.014 }); P.rivets(ngonPts(18, 0.30, 0), 0.013, 0.014);
   for (let i = 0; i < 6; i++) { const a = i * TAU / 6 + TAU / 12; P.part(polyP(rotPts([[-0.05, -0.31], [0, -0.45], [0.05, -0.31]], a)), { c: '#ffdf90', m: MAT.gold, h: 0.84, seam: 0.012 }); }
-  P.part(circP(0, 0, 0.255), { c: '#12061c', m: MAT.lens, h: 0.60, e: rg(0, 0, 0.255, [[0, '#ffe8ff'], [0.22, '#d79aff'], [0.6, '#7a2fc0'], [1, '#22083c']]) });
+  P.on('ir').part(circP(0, 0, 0.255), { c: '#12061c', m: MAT.lens, h: 0.60, e: rg(0, 0, 0.255, [[0, '#ffe8ff'], [0.22, '#d79aff'], [0.6, '#7a2fc0'], [1, '#22083c']]) });
   for (let i = 0; i < 12; i++) P.occlude(smoothP(rotPts([[0, -0.09], [0.022, -0.17], [0, -0.245]], i * TAU / 12), false), 0.010); P.dome(0, 0, 0.255, 0.255, 0.16);
 }
 
@@ -1563,6 +1704,12 @@ const DEFS = {
   tank:       { S: 160, k: 0.82, draw: drawTank,     hs: 0.40, va: 0.20, vr: 0.18, eg: 1.7 },
   shooter:    { S: 128, k: 0.80, draw: drawShooter,  hs: 0.40, va: 0.18, vr: 0.16, eg: 1.8 },
   boss:       { S: 224, k: 0.86, draw: drawBoss,     hs: 0.36, va: 0.12, vr: 0.12, eg: 1.8, rot: { n: 12, sym: 6 } },
+  f_marauder: { S: 256, k: 0.86, draw: drawMarauder, hs: 0.38, va: 0.12, vr: 0.12, eg: 1.8, rot: { n: 24 } },      // the Frontier's sector bosses (release 3.3)
+  f_ion:      { S: 256, k: 0.86, draw: drawIon,      hs: 0.36, va: 0.08, vr: 0.08, eg: 1.8, rot: { n: 12, sym: 6 } },
+  f_ram:      { S: 256, k: 0.86, draw: drawRam,      hs: 0.40, va: 0.12, vr: 0.12, eg: 1.8, rot: { n: 24 } },
+  f_maw:      { S: 256, k: 0.86, draw: drawMaw,      hs: 0.38, va: 0.12, vr: 0.12, eg: 1.8, rot: { n: 12, sym: 6 } },
+  f_forge:    { S: 256, k: 0.86, draw: drawForge,    hs: 0.38, va: 0.08, vr: 0.08, eg: 1.8, rot: { n: 24 } },
+  f_eye:      { S: 256, k: 0.86, draw: drawEye,      hs: 0.38, va: 0.12, vr: 0.12, eg: 1.8 },
   dasher:     { S: 112, k: 0.82, draw: drawDasher,   hs: 0.40, va: 0.12, vr: 0.12, eg: 2.1, rot: { n: 24 } },
   brute:      { S: 192, k: 0.82, draw: drawBrute,    hs: 0.40, va: 0.22, vr: 0.18, eg: 1.8 },
   bomber:     { S: 128, k: 0.80, draw: drawBomber,   hs: 0.40, va: 0.14, vr: 0.12, eg: 1.8 },
@@ -1628,7 +1775,7 @@ function bakePrinted(rec, P) {
   const c = outCanvas(dims.S), g = c.getContext('2d'); rec.S = dims.S; rec.pad = dims.S / dims.Sn; rec.frames = null; rec.M = null;
   if (P.art && P.art(key, g, dims.S, dims.Sn)) rec.mask = whiteOf(c);                   // coin, gem: drawn by the theme
   else {
-    const M = buildMaps(def, dims, {}), img = frameImage(M.S);
+    const M = buildMaps(def, dims, { flat: 1 }), img = frameImage(M.S);
     shadeInto(M, lightSet(0, 0), img); P.printAll(M, img, key); g.putImageData(img, 0, 0);
     rec.mask = M.mask; M.mask = null;
   }
@@ -1993,18 +2140,23 @@ function prewarm(keys, done) {
 }
 
 // ================================================================ rigs (release 3.3): a creature in moving layers
-// rig(key, layers) names the layers of a sprite. A layer is one group (or several) of its painting, baked alone at the same scale and cropped:
-//   { id, g: 'a b' (groups; default: the id), n: phases of a part that bends (P.ph 0 … 1), rot: light steps for a part that turns (original look), sym: its symmetry,
-//     p: [x, y] pivot, mk: 0 = not in the hit flash }
+// rig(key, layers) names the layers of a sprite, back to front. A layer is one group (or several) of its painting, baked alone at the same scale and cropped:
+//   { id, g: 'a b' (groups; default: the id), n: phases of a part that bends (P.ph 0 … 1; lin: from one end to the other, not a cycle), rot: light steps for a part that turns (original look), sym: its symmetry,
+//     p: [x, y] pivot, x: how often it is placed round the centre (an arm painted once: P.few), off: the angle of the first one, mk: 0 = not in the hit flash }
 // anim.js moves them (rigDraw). The bakes are queued and cut into slices (rigWork); until every layer has its first picture the still sprite is shown.
 const RIGS = {};
 let rigQ = [], rigT = null, RB = null, RIM = null, rigIdle = false, rigBytes = 0;
+const slot = () => ({ r: 0, x: 0, y: 0, sx: 1, sy: 1, f: 0, a: 1 });
 function rig(key, specs) {
   if (!DEFS[key]) return null;
-  return (RIGS[key] = { key, want: 0, left: specs.length, bytes: 0, L: specs.map(q => {
-    const g = {}; (q.g || q.id).split(' ').forEach(k => { g[k] = 1; });
-    return { id: q.id, g, n: q.n || 1, rot: q.rot || 1, sym: q.sym || 1, px: q.p ? q.p[0] : 0, py: q.p ? q.p[1] : 0, mk: q.mk == null ? 1 : q.mk, pic: [], msk: [], cx: 0, cy: 0 };
-  }) });
+  const R = RIGS[key] = { key, want: 0, left: specs.length, bytes: 0, k: DEFS[key].k || 0.84, L: [], Q: [], q: {} };
+  R.L = specs.map(q => {
+    const g = {}, x = q.x || 1; (q.g || q.id).split(' ').forEach(k => { g[k] = 1; });
+    const at = R.Q.length, base = []; for (let i = 0; i < x; i++) { const t = (q.off || 0) + i * TAU / x; base.push([Math.cos(t), Math.sin(t), t]); R.Q.push(slot()); }
+    R.q[q.id] = q.x ? R.Q.slice(at) : R.Q[at];
+    return { id: q.id, g, n: q.n || 1, lin: q.lin && q.n > 1 ? 1 : 0, rot: q.rot || 1, sym: q.sym || 1, px: q.p ? q.p[0] : 0, py: q.p ? q.p[1] : 0, mk: q.mk == null ? 1 : q.mk, x, at, base, pic: [], msk: [], cx: 0, cy: 0 };
+  });
+  return R;
 }
 const rigReady = (key) => { const R = RIGS[key]; return R && R.want && !R.left ? R : null; };
 function rigWant(keys, first) {                // queue the bakes of these rigs (first: before everything else)
@@ -2012,8 +2164,9 @@ function rigWant(keys, first) {                // queue the bakes of these rigs 
   for (const k of keys) {
     const R = RIGS[k]; if (!R) continue;
     if (R.want) { if (first && R.left) { q = q.concat(rigQ.filter(t => t.R === R)); rigQ = rigQ.filter(t => t.R !== R); } continue; }
-    R.want = 1; R.L.forEach(L => q.push({ R, L, i: 0, k: 0 }));                              // a picture of each layer, then the other phases, widest steps first
-    R.L.forEach(L => { for (let st = L.n; st > 1; st = st >> 1) for (let i = st >> 1; i < L.n; i += st) q.push({ R, L, i, k: 0 }); });
+    R.want = 1; R.L.forEach(L => q.push({ R, L, i: L.lin ? L.n >> 1 : 0, k: 0 }));            // a picture of each layer, then the other phases, widest steps first
+    R.L.forEach(L => { const had = {}; had[L.lin ? L.n >> 1 : 0] = 1; if (L.lin) for (const i of [0, L.n - 1]) if (!had[i]) { had[i] = 1; q.push({ R, L, i, k: 0 }); }
+      for (let st = L.n / 2; st > 0.4; st /= 2) for (let f = st; f < L.n; f += st) { const i = Math.round(f) % L.n; if (!had[i]) { had[i] = 1; q.push({ R, L, i, k: 0 }); } } });
   }
   if (!q.length) return;
   rigQ = first ? q.concat(rigQ) : rigQ.concat(q); rigKick();
@@ -2032,11 +2185,11 @@ function rigStep() {
   let T = rigT;
   if (!T) { T = rigT = rigQ.shift() || null; if (!T) { RB = RIM = null; return false; } }
   const R = T.R, L = T.L, k = T.k;
-  if (k === 0) { T.P = PRN(); T.k = 1; if (!REC[R.key].base) bakeKey(R.key); return true; }   // the whole sprite first: a layer is printed in its tones
-  if (k === 1) {
-    const def = Object.assign({}, DEFS[R.key], { L: { g: L.g, ph: T.i / L.n } }), dims = bakeDims(def, T.P && def.S >= 208 ? Math.round(def.S * 1.5 / 16) * 16 : def.S);
+  if (k === 0) { T.P = PRN(); T.k = 1; if (!REC[R.key].base) { bakeKey(R.key); return true; } }   // the whole sprite first: a layer is printed in its tones
+  if (T.k === 1) {
+    const def = Object.assign({}, DEFS[R.key], { L: { g: L.g, ph: L.lin ? T.i / (L.n - 1) : T.i / L.n } }), dims = bakeDims(def, T.P && def.S >= 208 ? Math.round(def.S * 1.5 / 16) * 16 : def.S);
     if (!RB || RB.S < dims.S) RB = makeBuffers(dims.S); if (!RIM || RIM.width !== dims.S) RIM = new ImageData(dims.S, dims.S);
-    T.def = def; T.st = bakeStages(def, dims, { B: RB, mask: !!L.mk }); T.si = 0; T.j = 0; T.k = 2;
+    T.def = def; T.st = bakeStages(def, dims, { B: RB, mask: !!L.mk, flat: !!T.P }); T.si = 0; T.j = 0; T.k = 2;
   }
   if (T.k === 2) {
     const r = T.st[T.si++](); if (T.si < T.st.length) return true;
@@ -2046,7 +2199,7 @@ function rigStep() {
   if (T.k === 3) {                             // light step j
     if (T.row < 0) { RIM.data.fill(0); T.lit = lightSet(T.j * TAU / L.sym / L.rot, 0); T.row = M.bb[1]; }
     const y1 = T.row + 63; shadeInto(M, T.lit, RIM, T.row, y1); T.row = y1 + 1; if (T.row <= M.bb[3]) return true;
-    T.k = P ? 4 : 6; T.row = 0; if (P) T.pr = P.print(M, RIM, R.key, 1); return true;
+    T.k = P ? 4 : 6; T.row = 0; if (P) { T.pr = P.print(M, RIM, R.key, 1); return true; }
   }
   if (T.k === 4) { T.pr.rows(T.row, T.row + 63); T.row += 64; if (T.row >= S) T.k = 5; return true; }
   if (T.k === 5) { T.pr.end(); T.pr = null; T.k = 6; return true; }
@@ -2054,6 +2207,7 @@ function rigStep() {
   if (!P && ++T.j < L.rot) { T.k = 3; T.row = -1; return true; }
   T.M = null; rigT = null; return true;
 }
+// a picture: its box in units (x y w h), the size of a cell (W H), the sheet c with one cell per light step (cols to a row), have: the steps that are baked
 function rigPut(T) {
   const R = T.R, L = T.L, M = T.M, S = M.S, u = M.u, i = T.i; let [x0, y0, x1, y1] = M.bb, p = L.pic[i];
   if (!p) {                                    // the box: everything printed, or the hull and its light with the reach of the bloom
@@ -2061,42 +2215,45 @@ function rigPut(T) {
       const d = RIM.data, a0 = Math.max(0, x0 - 12), b0 = Math.max(0, y0 - 12), a1 = Math.min(S - 1, x1 + 12), b1 = Math.min(S - 1, y1 + 12); x0 = S; y0 = S; x1 = -1; y1 = -1;
       for (let y = b0; y <= b1; y++) for (let x = a0; x <= a1; x++) if (d[(y * S + x) * 4 + 3]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; y1 = y; }
       if (x1 < 0) x0 = y0 = x1 = y1 = 0;
-    } else if (M.bloomC) { const q = bloomRadii(T.def, u), m = Math.ceil(2 * Math.min(3 * (q[0] + q[1]), 2.6 * Math.hypot(q[0], q[1]))) + 2; x0 -= m; y0 -= m; x1 += m; y1 += m; }
+    } else if (M.lb) { x0 = Math.min(x0, M.lb[0]); y0 = Math.min(y0, M.lb[1]); x1 = Math.max(x1, M.lb[2]); y1 = Math.max(y1, M.lb[3]); }
     x0 = Math.max(0, x0 - 1); y0 = Math.max(0, y0 - 1); x1 = Math.min(S - 1, x1 + 1); y1 = Math.min(S - 1, y1 + 1);
-    p = L.pic[i] = { c: [], x: (x0 - S / 2) / u, y: (y0 - S / 2) / u, w: (x1 - x0 + 1) / u, h: (y1 - y0 + 1) / u, X: x0, Y: y0, W: x1 - x0 + 1, H: y1 - y0 + 1 };
-    if (!i) { L.cx = ((M.ab[0] + M.ab[2]) / 2 - S / 2) / u; L.cy = ((M.ab[1] + M.ab[3]) / 2 - S / 2) / u; R.left--; }
-    if (M.mask) { const m = L.msk[i] = Object.assign({}, p, { c: [rigCanvas(R, p)] }); m.c[0].getContext('2d').drawImage(M.mask, -p.X, -p.Y); canvasBytes -= S * S * 4; M.mask = null; }
+    const W = x1 - x0 + 1, H = y1 - y0 + 1, n = T.P ? 1 : L.rot, cols = Math.max(1, Math.min(n, Math.round(Math.sqrt(n * H / W))));
+    p = L.pic[i] = { c: rigCanvas(R, W * cols, H * Math.ceil(n / cols)), cols, n, have: 0, x: (x0 - S / 2) / u, y: (y0 - S / 2) / u, w: W / u, h: H / u, X: x0, Y: y0, W, H };
+    if (!L.pic.some(q => q && q !== p)) { L.cx = ((M.ab[0] + M.ab[2]) / 2 - S / 2) / u; L.cy = ((M.ab[1] + M.ab[3]) / 2 - S / 2) / u; R.left--; }
+    if (M.mask) { const m = L.msk[i] = Object.assign({}, p, { c: rigCanvas(R, W, H), cols: 1, n: 1, have: 1 }); m.c.getContext('2d').drawImage(M.mask, -x0, -y0); canvasBytes -= S * S * 4; M.mask = null; }
   }
-  const c = rigCanvas(R, p), g = c.getContext('2d'); g.putImageData(RIM, -p.X, -p.Y);
-  if (!T.P && M.bloomC) { g.globalCompositeOperation = 'lighter'; g.drawImage(M.bloomC, -p.X, -p.Y, S, S); }
-  p.c[T.j] = c;
+  const g = p.c.getContext('2d'), X = T.j % p.cols * p.W, Y = Math.floor(T.j / p.cols) * p.H;
+  g.putImageData(RIM, X - p.X, Y - p.Y, p.X, p.Y, p.W, p.H);
+  if (!T.P && M.bloomC) { g.save(); g.beginPath(); g.rect(X, Y, p.W, p.H); g.clip(); g.globalCompositeOperation = 'lighter'; g.drawImage(M.bloomC, X - p.X, Y - p.Y, S, S); g.restore(); if (T.j === p.n - 1) { canvasBytes -= M.bloomC.width * M.bloomC.height * 4; M.bloomC = null; } }
+  p.have = T.j + 1;
 }
-function rigCanvas(R, p) { const c = newCanvas(p.W, p.H), b = p.W * p.H * 4; R.bytes += b; rigBytes += b; canvasBytes += b; return c; }
-// the picture of a layer at phase f (0 … 1, wraps) lit for the angle th -> { p: its box in units, c: the canvas, w: the angle within one period of its symmetry }
-const PICK = { p: null, c: null, w: 0 };
+function rigCanvas(R, w, h) { const c = newCanvas(w, h), b = w * h * 4; R.bytes += b; rigBytes += b; canvasBytes += b; return c; }
+// the picture of a layer at phase f (0 … 1, wraps) lit for the angle th -> p: the picture, j: its light step, w: the angle within one period of its symmetry
+const PICK = { p: null, j: 0, w: 0 };
 function rigPick(L, f, th, mask) {
-  const A = mask ? L.msk : L.pic; let i = L.n > 1 ? Math.floor((f - Math.floor(f)) * L.n) % L.n : 0, s = 0;
-  while (!A[i] && s < L.n) { s++; i = (i + (s & 1 ? s : L.n * 2 - s)) % L.n; }              // a phase that is not baked yet: the nearest one
-  const p = A[i]; PICK.p = p || null; if (!p) return PICK;
-  if (L.rot < 2 && L.sym < 2) { PICK.c = p.c[0]; PICK.w = th; return PICK; }
+  const A = mask ? L.msk : L.pic; let i = L.n < 2 ? 0 : L.lin ? Math.round((f < 0 ? 0 : f > 1 ? 1 : f) * (L.n - 1)) : Math.floor((f - Math.floor(f)) * L.n) % L.n;
+  if (!A[i]) for (let s = 1; s < L.n; s++) { const q = A[(i + s) % L.n] || A[(i - s + L.n) % L.n]; if (q) { i = A.indexOf(q); break; } }   // a phase that is not baked yet: the nearest one
+  const p = PICK.p = A[i] || null; PICK.w = th; PICK.j = 0; if (!p || (L.sym < 2 && p.n < 2)) return PICK;
   const per = TAU / L.sym; let w = th % per; if (w < 0) w += per; PICK.w = w;
-  if (mask || p.c.length < 2) { PICK.c = p.c[0]; return PICK; }
-  const n = L.rot, j = Math.round(w / per * n) % n; let c = p.c[j];
-  for (let q = 1; !c && q < n; q++) c = p.c[(j + q) % n] || p.c[(j - q + n) % n];
-  PICK.c = c; return PICK;
+  if (p.n > 1) { const j = Math.round(w / per * p.n) % p.n; PICK.j = j < p.have ? j : (p.n - j < j - p.have + 1 ? 0 : p.have - 1); }     // light steps still to come: the nearest baked one
+  return PICK;
 }
-// rigDraw(ctx, R, Q, m, th, al, mask): the layers of R in the pose Q (per layer: r turn, x y shift, sx sy scale, f phase, a alpha).
-// m = the creature's own matrix (sprite units -> device pixels, th = its turn in it); the caller sets the context's transform back.
-function rigDraw(ctx, R, Q, m, th, al, mask) {
+// rigDraw(ctx, R, m, th, al, mask): the layers of R in the pose its slots hold (R.q.<id>, or R.q.<id>[i] for a placed one: r turn about the pivot, x y shift, sx sy scale,
+// f phase, a alpha). m = the creature's own matrix (sprite units -> device pixels, th = its turn in it); the caller sets the context's transform back.
+function rigDraw(ctx, R, m, th, al, mask) {
   const a = m[0], b = m[1], c = m[2], d = m[3], e = m[4], g = m[5]; let ga = -1;
   for (let i = 0; i < R.L.length; i++) {
-    const L = R.L[i], q = Q[i], A = q.a * al; if (A < 0.01 || (mask && !L.mk)) continue;
-    const k = rigPick(L, q.f, th + q.r, mask), p = k.p; if (!p) continue;
-    const r = L.sym > 1 ? k.w - th : q.r, cs = r ? Math.cos(r) : 1, sn = r ? Math.sin(r) : 0;
-    const A0 = cs * q.sx, B0 = sn * q.sx, C0 = -sn * q.sy, D0 = cs * q.sy, E0 = L.px + q.x - (A0 * L.px + C0 * L.py), F0 = L.py + q.y - (B0 * L.px + D0 * L.py);
-    ctx.setTransform(a * A0 + c * B0, b * A0 + d * B0, a * C0 + c * D0, b * C0 + d * D0, a * E0 + c * F0 + e, b * E0 + d * F0 + g);
-    if (A !== ga) { ga = A; ctx.globalAlpha = A > 1 ? 1 : A; }
-    ctx.drawImage(k.c, p.x, p.y, p.w, p.h);
+    const L = R.L[i]; if (mask && !L.mk) continue;
+    for (let o = 0; o < L.x; o++) {
+      const q = R.Q[L.at + o], A = q.a * al; if (A < 0.01) continue;
+      const B = L.base[o], k = rigPick(L, q.f, th + B[2] + q.r, mask), p = k.p; if (!p) continue;
+      const r = L.sym > 1 ? k.w - th - B[2] : q.r, cs = r ? Math.cos(r) : 1, sn = r ? Math.sin(r) : 0;
+      let A0 = cs * q.sx, B0 = sn * q.sx, C0 = -sn * q.sy, D0 = cs * q.sy, E0 = L.px + q.x - (A0 * L.px + C0 * L.py), F0 = L.py + q.y - (B0 * L.px + D0 * L.py);
+      if (B[2]) { const u = B[0], v = B[1], A1 = A0, C1 = C0, E1 = E0; A0 = u * A1 - v * B0; B0 = v * A1 + u * B0; C0 = u * C1 - v * D0; D0 = v * C1 + u * D0; E0 = u * E1 - v * F0; F0 = v * E1 + u * F0; }
+      ctx.setTransform(a * A0 + c * B0, b * A0 + d * B0, a * C0 + c * D0, b * C0 + d * D0, a * E0 + c * F0 + e, b * E0 + d * F0 + g);
+      if (A !== ga) { ga = A; ctx.globalAlpha = A > 1 ? 1 : A; }
+      ctx.drawImage(p.c, k.j % p.cols * p.W, Math.floor(k.j / p.cols) * p.H, p.W, p.H, p.x, p.y, p.w, p.h);
+    }
   }
   if (ga !== -1) ctx.globalAlpha = 1;
 }
