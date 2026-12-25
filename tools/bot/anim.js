@@ -4,7 +4,7 @@
 // poses    every creature in every phase with odd values: all numbers finite, the canvas handed back as it was, Math.random never asked; and a wind-up can be seen
 // flight   the same seeded flight with and without the animations gives the same numbers on every map: they change no rule
 // slices   a still picture baked in slices equals the one baked at once, in every look
-// run      a real run: the parts move, in the pause they stand still, a boss is ready when it comes, another look in the pause keeps them moving
+// run      a real run (Last Line without idle callbacks, as in Safari): the parts move, in the pause they stand still, a boss is ready when it comes, another look in the pause keeps them moving
 // crowd    160 hostiles: the layers stay within the budget of the level, bosses and elites always move; at the lowest level all others are painted exactly as before 3.3
 // levels   a slow device gives up the moving parts first and only then effects, resolution and hostiles; a fast one gets them back last; a slow display is no slow device
 // falls    what is left of the fallen: a limit, an end, nothing with Reduced effects, nothing of the last run in the next one
@@ -23,6 +23,7 @@ let browser;
 async function open(save, o) {                       // a tab on this save, all motion on; without o.live the picture loop stands still and the test drives
   o = o || {}; const cx = await browser.newContext({ viewport: { width: o.w || 412, height: o.h || 860 }, hasTouch: true, reducedMotion: o.calm ? 'reduce' : 'no-preference' }), page = await cx.newPage();
   page.on('pageerror', e => { const m = /([a-z]+\.js|nova-survivor\.html):(\d+)/.exec(String(e.stack || '')); fail('page error: ' + e.message + (m ? ' (' + m[1] + ':' + m[2] + ')' : '')); }); page.on('console', m => { if (m.type() === 'error') fail('console: ' + m.text()); });
+  if (o.noidle) await page.addInitScript(() => { window.requestIdleCallback = window.cancelIdleCallback = undefined; });
   await page.addInitScript((s) => { try { if (!sessionStorage.kept) { localStorage.clear(); localStorage.setItem('nova_survivor_save_v2', s); sessionStorage.kept = 1; } } catch (_) {} }, JSON.stringify(save));
   await page.goto(url); await page.waitForFunction(() => window.NOVA && NOVA.p5 && window.Anim && !document.getElementById('splash'), null, { timeout: 20000 });
   if (!o.live) await page.evaluate(() => { window.requestAnimationFrame = () => 0; window.requestIdleCallback = () => 0; });
@@ -119,7 +120,7 @@ T.slices = async () => { const say = [];
 };
 
 T.run = async () => { const say = [];
-  await three(MAPS, async (map) => { const th = { frontier: '', veil: 'comic', line: 'tarot' }[map], p = await open(mk({ map, theme: th, settings: { gfx: 'high' } }), { live: 1 }), ev = (f, a) => p.evaluate(f, a);      // (a fixed quality level: a busy machine must not lower the budget)
+  await three(MAPS, async (map) => { const th = { frontier: '', veil: 'comic', line: 'tarot' }[map], p = await open(mk({ map, theme: th, settings: { gfx: 'high' } }), { live: 1, noidle: map === 'line' }), ev = (f, a) => p.evaluate(f, a);      // (a fixed quality level: a busy machine must not lower the budget)
     await ev((map) => { const G = FLY(map, 1); G.wave = 7; NOVA.advanceWave(); G.player.x = 0; const P = G.player; setInterval(() => { P.hp = 1e9; G.pendingLevels = 0; if (G.state === 'play' && G.wave < 10) G.waveT = Math.min(G.waveT, 4); }, 60); }, map);
     const calm = () => p.waitForFunction(() => Sprites.stats().rigQueue === 0, null, { timeout: 30000 }).then(() => true, () => false);
     const see = () => ev(() => { const o = [], C = Anim._C; for (const e of NOVA.G.enemies) { const a = e.an; if (a && !e.dead && C.t - a.T < 0.2) o.push([a.key, a.on, a.t, a.w]); } return { o, t: C.t, G: NOVA.G.state, w: NOVA.G.wave }; });

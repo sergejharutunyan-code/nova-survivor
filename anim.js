@@ -79,7 +79,7 @@ const RIG = {
 const TURN = { grunt: [5, 1], swarm: [8, 1], brute: [2.6, 1], tank: [1.5, 4], f_marauder: [1.5, 1], f_ram: [2.4, 1], f_forge: [1.1, 1] };
 const CD = { shooter: ['shootCD', 0.55], healer: ['healCD', 0.6], spitter: ['aCD', 0.6], nautilus: ['aCD', 1.0], u_overlord: ['atkCD', 0.9], u_warden: ['atkCD', 0.8], u_colossus: ['atkCD', 0.55], u_leech: ['atkCD', 0.8] };
 const GHOST = { dasher: 1, manta: 1, angler: 1, f_ram: 1, u_colossus: 1, b_dread: 1 };          // after-images while it dashes
-const BUDGET = [620, 240, 0];                                                                // layers in one picture, by level (game.js QA.anim: a slow device); bosses and elites always move
+const BUDGET = [620, 160, 0];                                                                // layers in one picture, by level (game.js QA.anim: a slow device); bosses and elites always move
 const phase = (e) => (e.bp ? (e.bp.phase === 'tele' ? 1 : e.bp.phase === 'act' ? 2 : 0) : e.ai === 'manta' ? (e.ms === 2 ? 1 : e.ms === 3 ? 2 : 0) : e.ai === 'grasp' ? e.gs | 0 : e.ai === 'lure' ? e.ms | 0
   : e.dash ? (e.dashState === 'telegraph' ? 1 : e.dashState === 'dash' ? 2 : 0) : e.chargeT > 0 ? 2 : e.type === 'u_colossus' && e.atkCD < 0.55 ? 1 : 0);
 

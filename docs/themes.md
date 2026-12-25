@@ -37,7 +37,8 @@ All of them do nothing in the original look.
 ## How it works
 
 - **Sprites.** The bake (albedo, height, material, light) stays the same. A look adds a print step: posterised light, halftone or engraved
-  lines, an ink outline, its own colours per hostile. Sizes and hit boxes do not change. A look has one picture per sprite and turns it.
+  lines, an ink outline, its own colours per hostile. Sizes and hit boxes do not change. A look has one picture per sprite and turns it. Since 3.3 the
+  hostiles move in parts: each layer is printed by itself, in the tones of the whole sprite, so all parts of a creature share one paper and ink.
 - **Colours on the canvas.** `themeart.js` puts a pen on the game's canvas: every colour the game sets is mapped to the look's inks, additive
   light becomes flat print, and a coloured stroke gets an ink line under it. Warnings keep their shape, place and time.
 - **Backdrops** draw only small signs one by one and lay the dot screens on whole device pixels. Nothing but the ground colour covers the
@@ -52,7 +53,8 @@ All of them do nothing in the original look.
 ## Rules for changes
 
 1. A new screen needs an entry in `PAGES` or `POPS` (`themeui.js`): its title, its picture head, its back arrow.
-2. A new hostile or boss works at once (colour from the ink table by its own colour); give it a line in `FOES` (`theme.js`) for a hand-picked ink.
+2. A new hostile or boss works at once (colour from the ink table by its own colour); give it a line in `FOES` (`theme.js`) for a hand-picked ink. What it
+   needs to move is in `docs/animation.md`; the looks print its layers without further work.
 3. New canvas drawing needs nothing if it uses plain strokes and fills. Glow, bolts and text go through `FX`.
 4. No `Math.random()` in a look: use `rnd()` in `themeart.js`, or the flights of the looks drift apart.
 5. No `:has()`, `:is()`, `inset:`, `aspect-ratio`, no list that mixes `:focus-visible` with others (Android WebView 87, Safari 14).

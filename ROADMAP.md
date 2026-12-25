@@ -333,8 +333,8 @@ budget as in 2.4; old saves open with every record on the first map.
 - [ ] 6.4 Boss moments: an entrance per boss, a fall in stages, a sky that answers.
 - [ ] 6.5 The pilot's ship: moving parts, thrust that follows the stick, damage you can see.
 
-**Exit tests (bot):** the same seeded flight gives the same numbers as before; a frame stays inside the 60 fps budget on a phone (the quality
-level steps down first); nothing new moves with Reduced effects except warnings.
+**Exit tests (bot):** the same seeded flight gives the same numbers as before; a slow device gives up the new pictures first and then costs what it
+cost before them; nothing new moves with Reduced effects except warnings.
 
 ## Launch track (runs in parallel)
 

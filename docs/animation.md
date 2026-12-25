@@ -45,9 +45,13 @@ their own. Now every row of `SECTOR_BOSSES` names a body:
 - **Baking.** The parts of the chosen map's hostiles bake while the menu is open, those of a boss during the wave before it, in slices of about
   half a millisecond (at most 12 ms of idle time at once, and a steady 5 ms where the browser has none). Until a creature's parts are ready,
   its still picture moves as a whole. The parts of a boss that is gone are freed.
-- **Budget.** `BUDGET` limits the layers in one picture per quality level (620 / 300 / 140 / 50; 40% less with Reduced effects). Whoever finds no
-  room is drawn as a still picture that sways as a whole; bosses and elites always move. A creature that has its layers keeps them a little
-  longer, so nobody flickers between the two.
+- **Budget.** `BUDGET` limits the layers in one picture: 620 at level 0, 160 at level 1, none at level 2; 40% less with Reduced effects. Bosses
+  and elites always move. Whoever finds no room is drawn as its still picture that turns and sways as a whole. A creature that has its layers
+  keeps them a little longer, so nobody flickers between the two.
+- **A slow device gives up the moving parts first** (`QA.anim` in `game.js`). Only when that is not enough do the quality levels take effects,
+  resolution and hostiles away, as before 3.3. At level 2 everyone but bosses and elites is painted exactly as in 3.2, pixel for pixel, and a
+  picture costs what it cost then. A device that is far too slow (more than 36 ms a picture) goes there in one step. On the way up the parts
+  come back last. The settings High, Medium and Low fix the levels 0, 1 and 2.
 - **Reduced effects:** no wrecks, no after-images, no trembling, nothing moves in the Maps sheet. The poses stay, because they warn.
 
 ## Rules for changes
@@ -60,16 +64,35 @@ their own. Now every row of `SECTOR_BOSSES` names a body:
 4. Use the creature's own clock `a.t`, never the real time: it stands still in the pause and slows down with the slow motion.
 5. No `Math.random()`: `hash(n)` gives a fixed value for a number.
 6. Mind the memory: light steps × size × layers. `--only memory` prints what each map and the largest boss keep.
+7. In the printed looks every layer is inked by itself, in the tones of the whole sprite (`print(M, img, key, part)` in `theme.js`), so the parts of
+   one creature keep one paper and one ink.
 
 ## Numbers
 
 | | Original | Comic, Tarot |
 |---|---|---|
 | Memory for a map's hostiles (Frontier / Veil / Last Line) | 6.8 / 14.1 / 20.7 MB | 1.2 / 3.8 / 4.9 MB |
-| Largest boss | 7.3 MB | 5.3 MB |
+| Largest boss | 7.3 MB (Forge Tyrant) | 5.3 MB (Horizon Eye) |
 
-@@PERF@@
+Time for one picture with 80 and with 160 hostiles on the field, painted in software on the development machine; the same crowd in 3.2 and in
+the three levels of 3.3, in turn, median of 144 pictures each. A phone paints with its graphics chip; that was **not** measured.
+
+| Look, map | 3.2 | Level 0 | Level 1 | Level 2 |
+|---|---|---|---|---|
+| Original, Frontier | 10 / 15 ms | 25 / 35 ms | 19 / 28 ms | 11 / 15 ms |
+| Original, Veil | 20 / 42 ms | 27 / 52 ms | 26 / 50 ms | 23 / 48 ms |
+| Comic, Frontier | 8 / 13 ms | 18 / 32 ms | 16 / 21 ms | 10 / 13 ms |
+| Comic, Veil | 16 / 27 ms | 20 / 35 ms | 19 / 32 ms | 16 / 27 ms |
+| Tarot, Frontier | 8 / 16 ms | 13 / 23 ms | 12 / 20 ms | 7 / 12 ms |
+| Tarot, Veil | 19 / 33 ms | 18 / 34 ms | 18 / 41 ms | 16 / 37 ms |
+
+- One value moves by up to a fifth from run to run. At level 2 the ratio to 3.2 lies between 0.7 and 1.2 and at 1.0 in the middle.
+- The script's share grows from 0.4-1.3 ms to 0.8-1.9 ms a picture. The rest is painting: a turned picture costs software painting about twice
+  as much as an upright one, and one in parts about as much as a turned one. Until 3.2 grunts, swarms, brutes and tanks were always upright, so
+  the Frontier pays more than the Veil, whose creatures always turned.
 
 ## Checks
 
-`node tools/bot/anim.js`, ten parts: bodies, waves, poses, flight, slices, run, crowd, falls, memory, maps. They are part of `tools/regress.js`.
+`node tools/bot/anim.js`, eleven parts: bodies, waves, poses, flight, slices, run, crowd, levels, falls, memory, maps. They are part of
+`tools/regress.js`. `node tools/previews.js` draws the pictures of the README anew: the sprite atlas, the hostiles, the bosses, and
+`docs/hostiles.jpg`.
