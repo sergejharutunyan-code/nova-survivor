@@ -2273,7 +2273,7 @@ function updateOrbs(dt) {
     const r = o.outer ? radius * f.outerR : radius;
     o.x = p.x + Math.cos(o.a)*r;
     o.y = p.y + Math.sin(o.a)*r;
-    if (f && f.id === 'bulwark') phase2OrbBlock(o, f, dt);
+    if (f && f.id === 'bulwark') phase2OrbBlock(o, f, dt, w);
   }
   for (const e of G.enemies) {
     if (e.dead) continue;
@@ -2474,14 +2474,14 @@ function phase2OrbLayout(w, count) {
   orbs._fork = w.fork || '';
   return orbs;
 }
-function phase2OrbBlock(o, f, dt) {                          // Bulwark Ring: each orb deletes 1 enemy shot per 0.5 s
+function phase2OrbBlock(o, f, dt, w) {                       // Bulwark Ring: each orb deletes 1 enemy shot per 0.5 s
   o.blockCD -= dt;
   if (o.blockCD > 0) return;
   for (const b of G.ebullets) {
     if (b.dead) continue;
     if (dist2(o.x, o.y, b.x, b.y) < (b.r + 18) * (b.r + 18)) {
       b.dead = true; o.blockCD = f.blockCD;
-      Arms.hit('orbit.bulwark', b.x, b.y, 0, false, 14); FX.sparkle(b.x, b.y, '#ffffff');
+      Arms.hit(Arms.kindOf(w), b.x, b.y, 0, false, 14); FX.sparkle(b.x, b.y, '#ffffff');
       return;
     }
   }
