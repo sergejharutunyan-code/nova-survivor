@@ -10,6 +10,7 @@
 //   rot = Anim.pose(e, key, x, y, size, rot, grow)   its clock goes on, its pose is worked out; back: the angle it is drawn at (its shadow needs it)
 //   Anim.draw(ctx, alpha) · Anim.mask(ctx, alpha)    the hostile just posed, and its silhouette (a hit, frost). Without its rig (still baking, or too many of them) the still picture moves as a whole
 //   Anim.down(e) · Anim.wrecks(ctx, ox, oy)          it falls apart; what is left of the fallen, under the living
+//   Anim.show(ctx, state, key, x, y, size, t)        one on its own, moving, for a picture in a sheet
 //   Anim.want(keys) · Anim.only(keys) · Anim.boss(keys) · Anim.clear()   which rigs are kept baked; a run starts
 (function () { 'use strict';
 const SP = window.Sprites, TAU = Math.PI * 2, PI = Math.PI, sin = Math.sin, cos = Math.cos, abs = Math.abs, min = Math.min, max = Math.max;
@@ -374,6 +375,17 @@ function wrecks(ctx, ox, oy) {
   FALLEN.length = n; ctx.setTransform(C.m[0], C.m[1], C.m[2], C.m[3], C.m[4], C.m[5]);
 }
 
+// ================================================================ one on its own, for a picture in a sheet: it walks on the spot, looks round and shows its attack every few seconds
+const AI = { manta: 'manta', grasper: 'grasp', angler: 'lure' }, ALL = [-1e6, 1e6, -1e6, 1e6];
+function show(ctx, S, key, x, y, size, t) {          // S: an object of the caller's for this picture, empty at first
+  const e = S.e || (S.e = { type: key, r: size / 2.7, x: 0, y: 0, hp: 1, maxHp: 1, spd: 40, hitFlash: 0, frozen: 0, boss: /^[fbuv]_/.test(key), dash: key === 'dasher', dvx: 0, dvy: -1, ai: AI[key], bp: /^[fbv]_/.test(key) ? { key: '', phase: 'idle', t: 0, teleT: 0.9 } : null, off: hash(size + key.length * 3.7 + key.charCodeAt(2)) * 4 });
+  const u = (t + e.off) % 5.4, w = u >= 3 && u < 3.9, s = u >= 3.9 && u < 4.7, c = CD[key], b = e.bp; if (S.t != null) e.y -= clamp(t - S.t, 0, 0.05) * (w || s ? 6 : 34); S.t = t;
+  if (c) e[c[0]] = u < 3.9 ? 3.9 - u : 9.3 - u; if (key === 'u_colossus') e.chargeT = s ? 1 : 0; if (e.dash) e.dashState = w ? 'telegraph' : s ? 'dash' : 'approach';
+  if (b) { b.phase = w ? 'tele' : s ? 'act' : 'idle'; b.t = w ? u - 3 : s ? u - 3.9 : 0; } e.ms = key === 'manta' ? (w ? 2 : s ? 3 : 1) : w ? 1 : s ? 2 : 0; e.gs = w ? 1 : s ? 2 : 0; e.blk = key === 'shellback' && s && u < 4.05 ? 4.05 - u : 0;
+  begin(ctx, { t, p: { x: e.x + 150 * sin(t * 0.7 + e.off), y: e.y - 300, r: 14 }, view: ALL, slow: 1, level: 0, lite: false, prn: !!(window.Theme && window.Theme.id), state: 'show' });
+  pose(e, key, x, y, size, 0, 1); draw(ctx, 1);
+}
+
 // ================================================================ which rigs are baked
 let run = [], bosses = [];
 const known = (keys) => keys.filter((k) => RIG[k]);
@@ -383,5 +395,5 @@ function boss(keys) { const o = known(keys); SP.rigDrop(bosses.filter((k) => o.i
 function clear() { FALLEN.length = 0; C.seq = 0; C.t = C.wt = 0; bosses = []; }
 
 for (const k in RIG) SP.rig(k, RIG[k]);
-window.Anim = { begin, pose, draw, mask, down, wrecks, want, only, boss, clear, RIG, POSE, _C: C, _F: FALLEN };
+window.Anim = { begin, pose, draw, mask, down, wrecks, show, want, only, boss, clear, RIG, POSE, _C: C, _F: FALLEN };
 })();

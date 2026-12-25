@@ -624,9 +624,9 @@ function shadeInto(M, L, img, ya, yb) {
     }
   }
 }
-function renderFrame(M, th, ph) {
-  const c = outCanvas(M.S), g = c.getContext('2d'), img = frameImage(M.S);
-  shadeInto(M, lightSet(th, ph), img);
+function renderFrame(M, th, ph) { const img = frameImage(M.S); shadeInto(M, lightSet(th, ph), img); return framePut(M, img); }
+function framePut(M, img) {
+  const c = outCanvas(M.S), g = c.getContext('2d');
   g.putImageData(img, 0, 0);
   if (M.bloomC) { g.globalCompositeOperation = 'lighter'; g.drawImage(M.bloomC, 0, 0, M.S, M.S); g.globalCompositeOperation = 'source-over'; }
   return c;
@@ -1745,11 +1745,13 @@ const BAKE_LOG = {};
 for (const key in DEFS) { const d = bakeDims(DEFS[key], DEFS[key].S); if (d.S > POOL_S && !isLazy(key)) POOL_S = d.S; }
 // a printed look: the bake lit at angle 0 goes through the theme's print step and is the one picture for every rotation (it turns like a cut-out).
 // A painted ship prints from the plain hull: the paint only changes the inks. The biggest ones bake larger: print has no soft pixels to hide behind.
+const prnSize = (def) => (def.S >= 208 ? Math.round(def.S * 1.5 / 16) * 16 : def.S);
 const baseDef = (key) => DEFS[String(key).split('@')[0]] || DEFS[key];
-function bakePrinted(rec, P) {
-  const tk = now(), key = rec.key, def = baseDef(key), Sn = def.S >= 208 ? Math.round(def.S * 1.5 / 16) * 16 : def.S, dims = bakeDims(def, Sn);
+function bakePrinted(rec, P, pre) {
+  const tk = now(), key = rec.key, def = baseDef(key), dims = bakeDims(def, prnSize(def));
   const c = outCanvas(dims.S), g = c.getContext('2d'); rec.S = dims.S; rec.pad = dims.S / dims.Sn; rec.frames = null; rec.M = null;
-  if (P.art && P.art(key, g, dims.S, dims.Sn)) rec.mask = whiteOf(c);                   // coin, gem: drawn by the theme
+  if (pre) { g.putImageData(pre.img, 0, 0); rec.mask = pre.M.mask; pre.M.mask = null; }
+  else if (P.art && P.art(key, g, dims.S, dims.Sn)) rec.mask = whiteOf(c);              // coin, gem: drawn by the theme
   else {
     const M = buildMaps(def, dims, { flat: 1 }), img = frameImage(M.S);
     shadeInto(M, lightSet(0, 0), img); P.printAll(M, img, key); g.putImageData(img, 0, 0);
@@ -1760,14 +1762,14 @@ function bakePrinted(rec, P) {
   return rec;
 }
 function whiteOf(c) { const o = outCanvas(c.width), g = o.getContext('2d'); g.drawImage(c, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.width); return o; }
-function bakeKey(key) {
+function bakeKey(key, pre) {                   // pre: { M, img } made in slices (sliceKey)
   const rec = REC[key]; if (rec.base) return rec;
-  const P = PRN(); if (P) return bakePrinted(rec, P);
+  const P = PRN(); if (P) return bakePrinted(rec, P, pre);
   const tk = now(), def = rec.def, dims = bakeDims(def, def.S), keep = !!def.rot && !DEFER[key];
-  const M = buildMaps(def, dims, { retain: keep });
+  const M = pre ? pre.M : buildMaps(def, dims, { retain: keep });
   const tm = now();
   rec.S = dims.S; rec.pad = dims.S / dims.Sn;
-  const f0 = renderFrame(M, 0, 0);
+  const f0 = pre ? framePut(M, pre.img) : renderFrame(M, 0, 0);
   rec.base = f0; rec.mask = M.mask; M.mask = null;
   if (def.rot) rec.frames = [[f0], [], []];
   if (keep) { rec.M = M; mapBytes += mapSize(M); }     // deferred rotating keys rebuild their maps on first rotated use
@@ -2156,14 +2158,29 @@ function rigDrop(keys) {                       // free them; they come back with
 }
 function rigKick() { if (rigIdle || !(rigT || rigQ.length)) return; rigIdle = true; idle(d => { rigIdle = false; rigWork(d && d.timeRemaining ? Math.max(3, Math.min(9, d.timeRemaining())) : 5); rigKick(); }); }
 function rigWork(ms) { const t = now(); let n = 0; while (rigStep()) { n++; if (now() - t >= ms) break; } return n; }
+// the whole still picture in slices, for a boss that bakes while the pilot flies: maps, light in bands, print; bakeKey does the rest
+function sliceKey(key) {
+  const rec = REC[key], P = PRN(), def = P ? baseDef(key) : rec.def, dims = bakeDims(def, P ? prnSize(def) : def.S), S = dims.S; if (!RB || RB.S < S) RB = makeBuffers(S);
+  const st = bakeStages(def, dims, { B: RB, flat: !!P }), img = new ImageData(S, S), lit = lightSet(0, 0); let i = 0, y = 0, M = null, J = null, r = 0;
+  return () => {
+    if (rec.base) return true;                                                                    // a first use was faster
+    if (i < st.length) { M = st[i++](); return false; }
+    if (y < S) { shadeInto(M, lit, img, y, y + 63); y += 64; return false; }
+    if (P && !J) { J = P.print(M, img, key); return false; }
+    if (P && r < S) { J.rows(r, r + 63); r += 64; return false; }
+    if (P) J.end();
+    bakeKey(key, { M, img }); return true;
+  };
+}
 // one slice of the queue: maps, stage by stage, then per light step the shading and the print in bands, then the cropped pictures
 function rigStep() {
   let T = rigT;
   if (!T) { T = rigT = rigQ.shift() || null; if (!T) { RB = RIM = null; return false; } }
   const R = T.R, L = T.L, k = T.k;
-  if (k === 0) { T.P = PRN(); T.k = 1; if (!REC[R.key].base) { bakeKey(R.key); return true; } }   // the whole sprite first: a layer is printed in its tones
+  if (k === 0) { T.P = PRN(); T.k = 1; if (!REC[R.key].base) T.b = sliceKey(R.key); }             // the whole sprite first: a layer is printed in its tones
+  if (T.b) { if (T.b()) T.b = null; return true; }
   if (T.k === 1) {
-    const def = Object.assign({}, DEFS[R.key], { L: { g: L.g, ph: L.lin ? T.i / (L.n - 1) : T.i / L.n } }), dims = bakeDims(def, T.P && def.S >= 208 ? Math.round(def.S * 1.5 / 16) * 16 : def.S);
+    const def = Object.assign({}, DEFS[R.key], { L: { g: L.g, ph: L.lin ? T.i / (L.n - 1) : T.i / L.n } }), dims = bakeDims(def, T.P ? prnSize(def) : def.S);
     if (!RB || RB.S < dims.S) RB = makeBuffers(dims.S); if (!RIM || RIM.width !== dims.S) RIM = new ImageData(dims.S, dims.S);
     T.def = def; T.st = bakeStages(def, dims, { B: RB, mask: !!L.mk, flat: !!T.P }); T.si = 0; T.j = 0; T.k = 2;
   }

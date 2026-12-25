@@ -9839,9 +9839,11 @@ function mapUnlock(id) {                           // the wave-20 boss of the Fr
   return true;
 }
 function mapWake() { if (Sprites.wake && MAPS.some(m => m.ix > 0 && mapIsOpen(m.id))) Sprites.wake('veil'); }   // its hostiles bake in idle time, only for who can fly there
+let mapRigT = null;
+function mapRigs(ms) { clearTimeout(mapRigT); mapRigT = setTimeout(() => { if (G.state === 'menu') Anim.only(mapHostiles(mapSel())); }, ms); }     // the moving parts of the chosen map's hostiles bake while the menu is up
 function mapSet(id) {
   if (!mapIsOpen(id) || G.state !== 'menu') return false;
-  const M = mapById(id); save.map = M.id; if (save.maps[M.id].nu) save.maps[M.id].nu = 0;
+  const M = mapById(id); save.map = M.id; if (save.maps[M.id].nu) save.maps[M.id].nu = 0; mapRigs(900);
   persist(); if (Space.setMap) Space.setMap(mapSky(M));
   renderMapSelect(); if (p3Vis('mapsSheet')) renderMaps();
   return true;
@@ -9894,13 +9896,25 @@ function mapsPaint() {                             // backdrops and hostiles, on
   clearTimeout(mapsArtT);
   const q = Array.from(document.querySelectorAll('#mapsList canvas')), dpr = Math.min(2, window.devicePixelRatio || 1);
   (function step() {
-    const c = q.shift(); if (!c || (!p3Vis('mapsSheet') && +c.dataset.wait > 8)) return;
+    const c = q.shift(); if (!c) return mapsLive(); if (!p3Vis('mapsSheet') && +c.dataset.wait > 8) return;
     const r = c.getBoundingClientRect(); if (r.width < 4) { c.dataset.wait = String((+c.dataset.wait || 0) + 1); q.unshift(c); mapsArtT = setTimeout(step, 40); return; }
     const w = Math.round(r.width), h = Math.round(r.height), x = c.getContext('2d'); c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
     if (c.dataset.art != null) { const M = MAPS[+c.dataset.art]; try { const im = Space.thumb(mapSky(M), M.mode ? 3 : 0, w, h, dpr); x.drawImage(im, 0, 0, c.width, c.height); if (M.mode) { x.setTransform(dpr, 0, 0, dpr, 0, 0); lineThumb(x, w, h); } } catch (_) {} }
     else { x.setTransform(dpr, 0, 0, dpr, 0, 0); const met = c.dataset.met === '1', s = Math.min(w, h) * 1.06; if (met) Sprites.draw(x, c.dataset.k, w / 2, h / 2, s, 0); else Sprites.drawMask(x, c.dataset.k, w / 2, h / 2, s, 0, TH.id ? 1 : 0.13);
       if (!met && TH.id) { x.globalCompositeOperation = 'source-in'; x.fillStyle = TH.ink.ink; x.fillRect(0, 0, w, h); } }
     mapsArtT = setTimeout(step, 10);
+  })();
+}
+// the hostiles the pilot has met move in the open card and show their attack (anim.js); the bosses' parts are freed again when the sheet closes
+let mapsLiveN = 0;
+function mapsLive() {
+  const n = ++mapsLiveN, L = SET.reducedFx || QA.level > 1 ? [] : Array.from(document.querySelectorAll('#mapsList .mc-foe canvas')).filter(c => c.dataset.met === '1').map(c => ({ c, k: c.dataset.k, x: c.getContext('2d'), S: {} }));
+  if (!L.length || !p3Vis('mapsSheet')) return;
+  Anim.only(mapHostiles(mapSel())); Anim.boss(L.map(o => o.k).filter(k => k.indexOf('_') === 1)); const dpr = Math.min(2, window.devicePixelRatio || 1); let odd = 0;
+  (function tick() {
+    if (n !== mapsLiveN) return; if (!p3Vis('mapsSheet') || G.state !== 'menu') { if (G.state === 'menu') Anim.boss([]); return; }
+    requestAnimationFrame(tick); if (odd++ & 1) return;                                            // every second picture is enough here
+    const t = performance.now() / 1000; for (const o of L) { if (!Sprites.rigReady(o.k)) continue; const w = o.c.width / dpr, h = o.c.height / dpr; o.x.setTransform(dpr, 0, 0, dpr, 0, 0); o.x.clearRect(0, 0, w, h); Anim.show(o.x, o.S, o.k, w / 2, h / 2, Math.min(w, h) * 0.92, t); }
   })();
 }
 (function mapWire() {
@@ -9949,7 +9963,7 @@ $('pauseGoalsBtn').onclick = () => { renderGoals(); show('goals'); };
 $('quitBtn').onclick    = () => { gameOver(); };
 // level-up action row + cache screen: wired in PHASE 2 · A (p2Wire)
 $('claimBtn').onclick   = () => {
-  const wk = !!G.wk, msg = finalizeRun(); G.state='menu'; p4WkDone(); hideToast();   // Phase 4 · B: a weekly run's loan ends here
+  const wk = !!G.wk, msg = finalizeRun(); G.state='menu'; Anim.clear(); mapRigs(1500); p4WkDone(); hideToast();   // Phase 4 · B: a weekly run's loan ends here
   hide('gameover'); refreshWallet(); show('menu'); expMenuRefresh(); renderMapSelect(); if (Space.setMap) Space.setMap(mapSky(mapSel()));
   p4LogToast(msg && !wk ? 2500 : 0);             // a new Flight Log mark, after the rewards toast
   if (wk) { p4WkBack(); return; }                // Phase 4 · B: back to the Weekly tab (the new best, Share, one more flight); its tab badges say what else is ready
@@ -10009,7 +10023,7 @@ expBankPending();                                // 1.1 + Phase 3: a clear whose
 refreshWallet();
 updateBadges();
 updateShipTag();
-renderMapSelect(); if (Space.setMap) Space.setMap(mapSky(mapSel())); setTimeout(mapWake, 2500);   // release 3.0
+renderMapSelect(); if (Space.setMap) Space.setMap(mapSky(mapSel())); setTimeout(mapWake, 2500); mapRigs(4000);   // release 3.0
 renderRungSelect();
 expMenuRefresh();
 show('menu');
