@@ -42,9 +42,9 @@ their own. Now every row of `SECTOR_BOSSES` names a body:
   speed. Nothing is written back, and nothing takes from `Math.random()`.
 - **Bending parts** (tentacles, arms, lids) are painted in 4-14 shapes. Between two shapes `rigPick` turns and stretches the picture, so five
   shapes move like fifty.
-- **Baking.** The parts of the chosen map's hostiles bake while the menu is open, those of a boss during the wave before it, in slices of about
-  half a millisecond (at most 12 ms of idle time at once, and a steady 5 ms where the browser has none). Until a creature's parts are ready,
-  its still picture moves as a whole. The parts of a boss that is gone are freed.
+- **Baking.** The parts of the chosen map's hostiles bake while the menu is open, those of a boss during the wave before it, in slices of 0.5 to
+  0.7 ms on average (95 of 100 under 2.5 ms, the longest 16 to 19 ms), at most 12 ms of idle time at once and a steady 5 ms where the browser has
+  none. Until a creature's parts are ready, its still picture moves as a whole. The parts of a boss that is gone are freed.
 - **Budget.** `BUDGET` limits the layers in one picture: 620 at level 0, 160 at level 1, none at level 2; 40% less with Reduced effects. Elites may
   go beyond it by half (`ELITE`), bosses always move. Whoever finds no room is drawn as its still picture that turns and sways as a whole. A
   creature that has its layers keeps them a little longer, so nobody flickers between the two.

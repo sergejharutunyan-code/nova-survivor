@@ -19,7 +19,8 @@ The order of work the owner asked for on 2026-12-24: hostiles first, then the re
 - Homing missiles have a sprite and a flame but no smoke; the evolved ones fly the same.
 - Nova and its two forks are rings in different colours, the Rail Beam and its forks one beam in different colours. The evolved Nova's great seventh
   pulse is the same ring, only larger.
-- All of it asks the game's own `Math.random()`. So the detail level of a device changes the numbers of a seeded flight.
+- All of it asks the game's own `Math.random()`. So the detail level of a device, and the look, change how a seeded flight goes on. The tests get
+  round it by giving the effects their own source (`themes.js`, part `flight`).
 
 ### What it shall be
 

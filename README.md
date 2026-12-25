@@ -219,8 +219,8 @@ The row above PLAY chooses the map; a tap on its name opens the **Maps** sheet w
 - **Comic:** a page of slanted panels, ink outlines, halftone dots, bursts and sound words. Screens change behind hangar doors, a flag, a
   blast or a turning page.
 - **Tarot:** a fanned hand of printed cards, woodcut lines, brass and blood red. The card you tap rises and turns over; upgrades are dealt.
-- A look changes the drawing only: sprites, backdrops, effects, fonts and every screen. The same flight plays out the same in all three,
-  down to the last digit, and a frame costs less than in the original.
+- A look changes the drawing only: sprites, backdrops, effects, fonts and every screen. Rules, numbers and hit boxes are the same: with the
+  effects' own dice set aside, a seeded flight is equal in all three down to the last digit. A frame costs less than in the original.
 - Reduced effects (or the system's reduced motion) switches the moving pictures between screens off.
 - Files, hooks and rules for changes: `docs/themes.md`.
 

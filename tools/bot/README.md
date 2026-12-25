@@ -1846,3 +1846,23 @@ Lessons for the next tests of this kind:
 - **Measure the exception, not only the rule.** "At the lowest level only bosses and elites move" cost nothing in a crowd with four elites. The real
   director puts 58 to 67 elites into a full field of 200 at Threat Level 10, and there a picture took 1.4 times as long as in 3.2. The part `crowd`
   has a field of nothing but elites now.
+- **A helper that tidies up can tidy away what the check waits for.** The refund check of `billing.js` failed once in this regression. After a restart
+  the login popup comes after 1.8 s and the refund notice after 2.5 s; the helper closes everything twice, and when it began 150 to 300 ms late its
+  second sweep clicked the notice away. Found by moving its start in steps of 50 ms.
+
+### Checks for 3.3 (887958d, 2026-12-25)
+
+| check | result |
+|---|---|
+| `tools/regress.js --lanes 3` | all 115 parts PASS, 114 of them in the first round (29 minutes), the last one after the fix of its helper. New: twelve parts `anim-*`, on the page and on the single file |
+| `anim.js`: bodies | 42 creatures in three looks. The layers at rest cover at least 72% of the still picture. No two of the 19 bosses look alike; the nearest are The Warden and The Abyss Queen with 83 to 85% of their outline in common (limit 86% with like colours, 93% in any) |
+| `anim.js`: waves | all boss waves to 120 on every map, 288 bosses: no two sector bosses of a map share a body |
+| `anim.js`: poses, crowd, levels | 35,784 poses with odd values. Most layers in a picture by level: 570 / 153 / 0, in a field of nothing but elites 640 / 220 / 0. A device that is a little too slow has given up everything after 15 s, a fast one has everything back after 52 s |
+| flights against 3.2 | 54 flights of 60 s, three maps, three looks, from waves 1 to 49, with the same clock: every number equal |
+| `perf.js` | PASS. Original: Normal 12.4 ms, Wide 11.8 ms (×0.95), at full range 8.2 and 6.7 ms (×0.82). Comic ×1.08 and ×0.88, Tarot ×0.97 and ×0.89 |
+| `perf.js --looks comic,tarot --maps frontier,veil,line` | PASS: the printed looks cost ×0.64 to ×0.96 of the original on the same map (limit 1.35) |
+| `flightlog.js --perf` | PASS: every ship look on changes the frame time by -1.3% |
+| Auto in real time, 80 to 160 hostiles after five calm seconds, 3.2 and 3.3 | both end at the same quality level: 2 on the bare machine, 3 with the processor slowed to a quarter. 3.3 gives up the parts one to six seconds after the crowd arrives |
+| an older browser | without `requestIdleCallback`, `roundRect`, `letterSpacing`, `Array.at`, `replaceAll`, `Object.fromEntries`: run, maps and falls PASS |
+| broken on purpose | 16 faults in copies of the game, all found |
+| not checked | a real phone with its graphics chip, Safari |
