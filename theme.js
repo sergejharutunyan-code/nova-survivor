@@ -66,6 +66,7 @@ const FOES = {
   b_matron: 'pink a', b_tyrant: 'red a', b_serpent: 'indigo a s', b_volt: 'indigo a s', b_dread: 'blue a', b_brood: 'orange a s', b_lantern: 'teal a l',
   v_leviathan: 'magenta a', v_levseg: 'magenta a', v_levtail: 'magenta a', v_kraken: 'violet a', v_queen: 'violet a s',
   coin: 'yellow a', gem: 'cyan w', missile: 'white h s',
+  a_dragon: 'red a', a_blade: 'yellow w', a_glaive: 'orange a', a_plate: 'blue w', a_goldplate: 'amber w', a_moon: 'magenta w', a_prism: 'cyan h', a_rock: 'orange a', a_iron: 'blue w', a_crown: 'yellow h',
 };
 const accOf = (c) => ({ a: INK[id].acc, w: INK[id].paper, h: INK[id].hot })[c] || INK[id].acc;
 // inks(key): { base, acc, sat, lamp } of a sprite key ('ship_reaper@ember' too)

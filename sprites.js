@@ -1664,6 +1664,96 @@ function drawMissile(P) {
   P.hot(0, 0.80, 0.27, NOVA.amber, NOVA.core, 1);
 }
 
+// ---- the pilot's arms (release 3.4): solid pieces of weapons and ultimates. 24 to 90 px on the screen, so each one is told by its outline.
+// arms.js places and turns them; what is only light (bolts, rings, arcs) is drawn there.
+const hexP = (r, x, y, p) => { const a = []; for (let i = 0; i < 6; i++) a.push([(x || 0) + Math.cos(i * TAU / 6) * r, (y || 0) + Math.sin(i * TAU / 6) * r]); return polyP(a, p); };   // flat side ahead
+const CRESCENT = 'M-0.381 -0.859A0.94 0.94 0 1 1 -0.381 0.859A0.86 0.86 0 0 0 -0.381 -0.859Z';      // thick in the middle, two horns
+function drawDragon(P) {                       // Dragonfire Swarm: a dragon's head on a missile, horns swept back, bat wings for fins
+  const W = [[0.10, -0.10], [0.92, 0.22], [0.70, 0.36], [0.78, 0.66], [0.50, 0.54], [0.44, 0.84], [0.10, 0.56]];
+  P.part(bothP(W), { c: '#8e2114', m: MAT.paint, h: { lin: [0.10, 0, 0.92, 0, 0.34, 0.06] }, seam: 0.035 });
+  P.part(bothP([[0.10, -0.10], [0.92, 0.22], [0.80, 0.24], [0.12, 0.04]]), { c: '#ff9a2b', m: MAT.paint });
+  P.seam(bothLine([[0.14, 0.02], [0.70, 0.36]]), 0.035); P.seam(bothLine([[0.13, 0.14], [0.50, 0.54]]), 0.035);
+  P.part(rrectP(-0.17, -0.34, 0.34, 1.02, 0.13), { c: '#c8401c', m: MAT.paint, h: { tube: [-0.17, 0, 0.17, 0, 0.26, 0.62] }, seam: 0.03 });
+  P.part(symP([[0, -0.24], [0.085, -0.16], [0.085, 0.50], [0, 0.58]]), { c: '#ffd27a', m: MAT.ivory });
+  for (const y of [-0.06, 0.12, 0.30, 0.46]) P.seam(lineP([[-0.09, y], [0.09, y]]), 0.028);
+  P.part(bothP([[0.10, -0.62], [0.24, -0.62], [0.52, -0.30], [0.60, -0.02], [0.40, -0.18], [0.16, -0.38]]), { c: '#ffe9bd', m: MAT.bone, h: { lin: [0.1, -0.6, 0.6, 0, 0.60, 0.30] }, seam: 0.025 });
+  P.part(symP([[0, -1.0], [0.11, -0.94], [0.15, -0.76], [0.27, -0.60], [0.25, -0.38], [0.12, -0.24]]), { c: '#e2541f', m: MAT.paint, h: { rad: [0, -0.58, 0.44, 0.78, 0.34, 'dome'] }, seam: 0.03 });
+  P.groove([[0, -0.94], [0, -0.60]], 0.03);
+  for (const sx of [-1, 1]) { P.part(polyP([[sx * 0.08, -0.62], [sx * 0.23, -0.56], [sx * 0.16, -0.48]]), { c: '#2a0a06', m: MAT.dark, e: '#ffd23f' }); P.hot(sx * 0.15, -0.56, 0.12, '#ffb52e', '#fff6d0', 0.9); }
+  nozzle(P, 0, 0.74, 0.12, 1.6); P.hot(0, 0.90, 0.20, NOVA.amber, NOVA.core, 1);
+}
+function drawBlade(P) {                        // Halo of Ruin: a moon blade - a broad golden edge, white-hot outside, on a grip with a burning core
+  const c = new Path2D(CRESCENT);
+  P.part(rrectP(-0.15, -0.74, 0.13, 1.48, 0.05), { c: '#6b4416', m: MAT.gold, h: { tube: [-0.15, 0, -0.02, 0, 0.16, 0.40] }, seam: 0.03 });
+  for (const y of [-0.50, -0.36, 0.36, 0.50]) P.seam(lineP([[-0.15, y], [-0.02, y]]), 0.03);
+  P.part(c, { c: '#e8a728', m: MAT.gold, h: { rad: [-0.42, 0, 1.36, 0.10, 0.62, 'cone'] }, seam: 0.03 });
+  P.clip(c, Q => { Q.part(ringP(0, 0, 0.76, 0.96), { c: '#fff0b4', m: MAT.gold, h: { rad: [0, 0, 0.96, 0.06, 0.66, 'cone'] } }); Q.seam(circP(0, 0, 0.76), 0.035); });
+  P.groove([[0.52, -0.34], [0.60, 0], [0.52, 0.34]], 0.05);
+  P.glowStroke(new Path2D('M-0.381 -0.859A0.94 0.94 0 1 1 -0.381 0.859'), '#ffb52e', 0.045, 0.85);
+  P.part(circP(-0.085, 0, 0.21), { c: '#8a5a14', m: MAT.gold, h: 0.52, seam: 0.035 }); P.part(circP(-0.085, 0, 0.12), { c: '#fff1d6', m: MAT.lens, e: '#ffcf6a', h: 0.58 }); P.hot(-0.085, 0, 0.22, '#ff9a3c', '#fff6e0', 0.8);
+}
+function drawGlaive(P) {                       // Halo of Ruin with Twin Orbit, the outer ring: two crimson hooks round a hub
+  const hook = [[0.10, -0.16], [0.52, -0.26], [0.84, -0.02], [0.90, 0.42], [0.62, 0.78], [0.70, 0.40], [0.52, 0.18], [0.12, 0.18]];
+  P.part(radialP(hook, 2, 0, true), { c: '#c23a18', m: MAT.paint, h: { rad: [0, 0, 1, 0.56, 0.16, 'cone'] }, seam: 0.03 });
+  const e = [[0.52, -0.26], [0.84, -0.02], [0.90, 0.42], [0.62, 0.78], [0.80, 0.42], [0.72, 0.08], [0.50, -0.12]];
+  P.part(radialP(e, 2, 0, true), { c: '#ffb347', m: MAT.gold, h: 0.5 }); P.glow(radialP(e, 2, 0, true), '#ff7a1f', 0.75);
+  P.part(circP(0, 0, 0.27), { c: '#7a4a10', m: MAT.gold, h: 0.56, seam: 0.03 }); P.part(circP(0, 0, 0.16), { c: '#fff1d6', m: MAT.lens, e: '#ffcf6a', h: 0.62 }); P.hot(0, 0, 0.26, '#ff9a3c', '#fff6e0', 0.8);
+}
+function drawPlate(P) {                        // Bulwark Ring: a shield plate, flat side out
+  P.part(hexP(0.94), { c: HULL.a, m: MAT.ti, h: { rad: [0, 0, 0.96, 0.52, 0.12, 'cone'] }, seam: 0.03 });
+  P.part(hexP(0.70), { c: '#0b2a38', m: MAT.lens, h: 0.30, seam: 0.05 });
+  P.glow(hexP(0.70), rg(0, -0.30, 1.05, [[0, '#d8fbff'], [0.35, '#3fd6ff'], [1, 'rgba(0,60,90,0.25)']]), 0.85);
+  for (let i = 0; i < 3; i++) { const a = -Math.PI / 6 + i * TAU / 3 + Math.PI / 3, c = Math.cos(a), n = Math.sin(a); P.occlude(lineP([[0, 0], [c * 0.62, n * 0.62]]), 0.09); P.part(polyP([[-n * 0.045, c * 0.045], [c * 0.62 - n * 0.045, n * 0.62 + c * 0.045], [c * 0.62 + n * 0.045, n * 0.62 - c * 0.045], [n * 0.045, -c * 0.045]]), { c: HULL.a, m: MAT.ti, h: 0.44 }); }
+  P.part(polyP([[-0.52, -0.92], [0.52, -0.92], [0.62, -0.72], [-0.62, -0.72]]), { c: '#e8f1fb', m: MAT.ti, h: 0.66, seam: 0.03 });
+}
+function drawGoldPlate(P) {                    // Halo of Ruin with Bulwark Ring: the plate in gold, a blade on each side
+  const w = [[0.42, -0.62], [0.74, -0.66], [0.98, -0.28], [0.96, 0.24], [0.70, 0.74], [0.78, 0.22], [0.62, -0.06], [0.44, 0.10]];
+  P.part(smoothP(w), { c: '#f0b433', m: MAT.gold, h: { lin: [0.42, 0, 0.98, 0, 0.42, 0.10] }, seam: 0.03 }); P.part(smoothP(mirX(w)), { c: '#f0b433', m: MAT.gold, h: { lin: [-0.42, 0, -0.98, 0, 0.42, 0.10] }, seam: 0.03 });
+  P.part(hexP(0.70), { c: '#f7c64a', m: MAT.gold, h: { rad: [0, 0, 0.72, 0.62, 0.24, 'cone'] }, seam: 0.035 });
+  P.part(hexP(0.46), { c: '#4a2a08', m: MAT.lens, h: 0.44, seam: 0.05 }); P.glow(hexP(0.46), rg(0, -0.1, 0.6, [[0, '#fffbe6'], [0.45, '#ffd76a'], [1, 'rgba(160,80,0,0.35)']]), 0.95);
+  P.part(polyP([[-0.38, -0.86], [0.38, -0.86], [0.46, -0.66], [-0.46, -0.66]]), { c: '#fff0b8', m: MAT.gold, h: 0.70, seam: 0.03 });
+}
+function drawMoon(P) {                         // Twin Orbit, the outer ring: a small planet with a ring of its own
+  const t = -0.38, ring = (a0, a1) => { const p = new Path2D(); p.ellipse(0, 0, 0.98, 0.34, t, a0, a1); p.ellipse(0, 0, 0.72, 0.20, t, a1, a0, true); p.closePath(); return p; };
+  P.part(ring(Math.PI, TAU), { c: '#f7c6ec', m: MAT.ti, h: 0.20, seam: 0.02 });
+  P.part(circP(0, 0, 0.56), { c: '#d23ab0', m: MAT.lens, h: 0.12 }); P.dome(0, 0, 0.56, 0.56, 0.52);
+  P.clip(circP(0, 0, 0.56), Q => { Q.stroke(new Path2D('M-0.6 -0.16Q0 0.10 0.6 -0.30'), '#ff9be6', 0.12); Q.stroke(new Path2D('M-0.6 0.26Q0 0.46 0.6 0.12'), '#8e1f7a', 0.12); Q.glow(circP(0.12, 0.14, 0.52), rg(-0.16, -0.18, 0.75, [[0, 'rgba(255,190,245,0.75)'], [1, 'rgba(120,10,100,0)']]), 0.7); });
+  P.part(ring(0, Math.PI), { c: '#ffe3f8', m: MAT.ti, h: 0.62, seam: 0.02 });
+}
+function drawPrism(P) {                        // Prism Array: a glass prism ahead of the ship, edge first
+  const A = [0, -0.96], B = [0.88, 0.62], C = [-0.88, 0.62], M = [0, 0.08], g = [0, 0.05, 1];
+  P.facet([A, B, M], [0.10, 0.10, 0.66], { c: PRN() ? '#8fd8ff' : '#2f7fa8', m: g, seam: 0.03 }); P.facet([B, C, M], [0.10, 0.10, 0.66], { c: PRN() ? '#5a7fb8' : '#28324e', m: g, seam: 0.03 }); P.facet([C, A, M], [0.10, 0.10, 0.66], { c: PRN() ? '#e6f6ff' : '#5a66b4', m: g, seam: 0.03 });
+  if (PRN()) { P.part(polyP([B, C, M]), { c: '#ffffff', e: '#ffffff' }); return; }          // printed: two facets in the ink's tones, the base in the accent
+  P.glow(polyP([A, B, M]), 'rgba(40,190,255,0.9)', 0.30); P.glow(polyP([C, A, M]), 'rgba(150,110,255,0.9)', 0.24); P.glow(polyP([B, C, M]), lg(-0.8, 0, 0.8, 0, [[0, '#ff2f7d'], [0.5, '#ffd21f'], [1, '#2fd0ff']]), 0.80);
+  P.glowStroke(polyP([A, B, C]), '#cfe9ff', 0.035, 0.55);
+}
+function drawRock(P) {                         // Meteor Strike: basalt, glowing where it breaks open
+  const O = [[0.10, -0.95], [0.52, -0.80], [0.84, -0.42], [0.92, 0.06], [0.70, 0.56], [0.40, 0.86], [-0.06, 0.94], [-0.52, 0.78], [-0.86, 0.36], [-0.92, -0.14], [-0.70, -0.56], [-0.34, -0.86]];
+  const I = [[0.08, -0.46], [0.46, -0.24], [0.48, 0.24], [0.10, 0.50], [-0.40, 0.36], [-0.50, -0.16]], T = ['#6a5148', '#55413b', '#42322f', '#372a29', '#4a3833', '#725a4e'];
+  P.part(polyP(O), { c: '#3c2d2a', m: MAT.obsid, h: 0.14 });
+  for (let i = 0; i < 6; i++) { const j = (i + 1) % 6, a = O[i * 2], b = O[i * 2 + 1], c = O[(i * 2 + 2) % 12]; P.facet([a, b, I[i]], [0.14, 0.18, 0.60], { c: T[i], m: [0.05, 0.75, 0.10], seam: 0.02 }); P.facet([b, c, I[j]], [0.18, 0.14, 0.60], { c: T[(i + 2) % 6], m: [0.05, 0.75, 0.10] }); P.facet([b, I[j], I[i]], [0.18, 0.60, 0.60], { c: T[(i + 1) % 6], m: [0.05, 0.75, 0.10] }); }
+  P.part(polyP(I), { c: '#5d473f', m: [0.05, 0.75, 0.10], h: 0.62 });
+  P.part(circP(0.30, -0.44, 0.13), { c: '#241a19', m: MAT.dark }); P.recess(circP(0.30, -0.44, 0.13), 0.7); P.part(circP(-0.46, 0.46, 0.10), { c: '#241a19', m: MAT.dark }); P.recess(circP(-0.46, 0.46, 0.10), 0.7);
+  const v = '#ff7a1f'; vein(P, [[-0.90, -0.16], [-0.50, -0.14], [-0.22, 0.06], [0.08, 0.00], [0.40, 0.18], [0.72, 0.54]], v, 0.075); vein(P, [[-0.22, 0.06], [-0.18, 0.44], [-0.04, 0.92]], v, 0.06); vein(P, [[0.08, 0.00], [0.04, -0.42], [0.26, -0.72], [0.12, -0.94]], v, 0.055); vein(P, [[0.40, 0.18], [0.62, -0.10], [0.90, 0.02]], v, 0.045);
+  P.hot(0.02, 0.02, 0.26, '#ff9a3c', '#fff1d6', 0.9);
+}
+function drawIron(P) {                         // Meteor Shower: an iron splinter, point first
+  const T = [0, -1.0], R = [0.30, -0.30], S = [0.24, 0.52], E = [0.04, 0.96], L = [-0.26, 0.44], K = [-0.24, -0.36], M = [0.02, -0.10], N = [0.0, 0.46], m = [0.85, 0.30, 0];
+  P.facet([T, R, M], [0.2, 0.12, 0.62], { c: '#6f8099', m, seam: 0.025 }); P.facet([K, T, M], [0.12, 0.2, 0.62], { c: '#c3d0e2', m, seam: 0.025 });
+  P.facet([R, S, N], [0.12, 0.12, 0.58], { c: '#55647c', m }); P.facet([R, N, M], [0.12, 0.58, 0.62], { c: '#607089', m }); P.facet([L, K, M], [0.12, 0.12, 0.62], { c: '#a9b8ce', m }); P.facet([L, M, N], [0.12, 0.62, 0.58], { c: '#b7c5d9', m });
+  P.facet([S, E, N], [0.12, 0.16, 0.58], { c: '#3f4c62', m, seam: 0.02 }); P.facet([E, L, N], [0.16, 0.12, 0.58], { c: '#7d8ca4', m, seam: 0.02 });
+  if (!PRN()) P.hot(0, -0.94, 0.34, '#8fd0ff', '#ffffff', 1);
+  P.glowStroke(lineP([T, M, N]), '#a9dcff', 0.05, 0.85); P.glowStroke(lineP([K, T, R]), '#6fbcff', 0.05, 0.8);
+}
+function drawCrown(P) {                        // Midas Protocol: one great coin with a crown
+  P.part(circP(0, 0, 0.96), { c: '#f2b938', m: MAT.gold, h: 0.30 });
+  for (let i = 0; i < 28; i++) { const a = i * TAU / 28; P.rivet(Math.cos(a) * 0.86, Math.sin(a) * 0.86, 0.045, 0.05); }
+  P.part(circP(0, 0, 0.76), { c: '#ffc845', m: MAT.gold, h: 0.42, seam: 0.03 }); P.part(circP(0, 0, 0.68), { c: '#d9951f', m: MAT.gold, h: 0.24, seam: 0.02 });
+  P.part(polyP([[-0.48, 0.30], [-0.54, -0.26], [-0.27, 0.00], [0, -0.44], [0.27, 0.00], [0.54, -0.26], [0.48, 0.30]]), { c: '#ffe08a', m: MAT.gold, h: 0.56, seam: 0.03 });
+  P.part(rrectP(-0.46, 0.35, 0.92, 0.13, 0.04), { c: '#ffe08a', m: MAT.gold, h: 0.56, seam: 0.03 });
+  for (const q of [[-0.54, -0.31], [0, -0.50], [0.54, -0.31]]) P.part(circP(q[0], q[1], 0.075), { c: '#ff4d5e', m: MAT.lens, h: 0.66, e: 'rgba(255,60,80,0.35)' });
+}
+
 // ================================================================ atlas definition
 // S: bake px, k: content fraction, hs: height range, va/vr: rounded-volume amp/radius (units)
 // rot: rotation frames { n: frames per symmetry period, sym: k-fold symmetry, bank: roll variants (player ships) }
@@ -1722,6 +1812,17 @@ const DEFS = {
   coin:       { S: 64,  k: 0.88, draw: drawCoin,     hs: 0.30, va: 0.08, vr: 0.08, ao: 1.2, nb: 1 },
   gem:        { S: 64,  k: 0.86, draw: drawGem,      hs: 0.36, va: 0.02, vr: 0.06, eg: 1.9, ao: 1.0 },
   missile:    { S: 64,  k: 0.84, draw: drawMissile,  hs: 0.40, va: 0.06, vr: 0.08, eg: 1.9, rot: { n: 24 }, eng: [[0, 0.56, 0.12]] },
+  // the pilot's arms (release 3.4)
+  a_dragon:   { S: 96,  k: 0.86, draw: drawDragon,   hs: 0.40, va: 0.08, vr: 0.10, eg: 1.9, rot: { n: 24 }, eng: [[0, 0.74, 0.12]] },
+  a_blade:    { S: 96,  k: 0.90, draw: drawBlade,    hs: 0.36, va: 0.10, vr: 0.10, eg: 1.8 },
+  a_glaive:   { S: 96,  k: 0.90, draw: drawGlaive,   hs: 0.36, va: 0.08, vr: 0.08, eg: 1.8 },
+  a_plate:    { S: 96,  k: 0.86, draw: drawPlate,    hs: 0.36, va: 0.06, vr: 0.08, eg: 1.7, rot: { n: 12 } },
+  a_goldplate:{ S: 96,  k: 0.88, draw: drawGoldPlate, hs: 0.36, va: 0.06, vr: 0.08, eg: 1.8, rot: { n: 12 } },
+  a_moon:     { S: 96,  k: 0.88, draw: drawMoon,     hs: 0.40, va: 0.04, vr: 0.06, eg: 1.6 },
+  a_prism:    { S: 80,  k: 0.86, draw: drawPrism,    hs: 0.36, va: 0.02, vr: 0.06, eg: 1.7, rot: { n: 12 } },
+  a_rock:     { S: 160, k: 0.86, draw: drawRock,     hs: 0.40, va: 0.18, vr: 0.18, eg: 2.0 },
+  a_iron:     { S: 96,  k: 0.88, draw: drawIron,     hs: 0.40, va: 0.04, vr: 0.08, eg: 1.9 },
+  a_crown:    { S: 144, k: 0.88, draw: drawCrown,    hs: 0.30, va: 0.08, vr: 0.08, ao: 1.2, eg: 1.4 },
 };
 
 // ================================================================ build
@@ -1733,7 +1834,8 @@ const EAGER = { player: 1, grunt: 1, swarm: 1, coin: 1, gem: 1, missile: 1 };
 const DEFER_ORDER = ['ship_reaper', 'ship_bastion', 'ship_specter', 'ship_sovereign', 'tank', 'shooter', 'dasher', 'splitter',
                      'bomber', 'healer', 'brute', 'u_overlord', 'u_warden', 'u_colossus', 'u_leech'];
 // Hostiles of a later map (release 3.0) bake only for a player who can fly there: wake('veil') puts them in the idle queue; a first use bakes at once.
-const LAZY = { front: ['f_marauder', 'f_ion', 'f_ram', 'f_maw', 'f_forge', 'f_eye'], veil: ['drifter', 'needle', 'urchin', 'manta', 'spitter', 'eel', 'shellback', 'nautilus', 'hatch', 'grasper', 'angler', 'b_matron', 'b_tyrant', 'b_serpent', 'b_volt',
+const LAZY = { arms: ['a_dragon', 'a_blade', 'a_glaive', 'a_plate', 'a_goldplate', 'a_moon', 'a_prism', 'a_rock', 'a_iron', 'a_crown'],
+               front: ['f_marauder', 'f_ion', 'f_ram', 'f_maw', 'f_forge', 'f_eye'], veil: ['drifter', 'needle', 'urchin', 'manta', 'spitter', 'eel', 'shellback', 'nautilus', 'hatch', 'grasper', 'angler', 'b_matron', 'b_tyrant', 'b_serpent', 'b_volt',
                       'v_leviathan', 'v_levseg', 'v_levtail', 'v_kraken', 'v_queen', 'b_dread', 'b_brood', 'b_lantern'] };
 const isLazy = (k) => Object.keys(LAZY).some(g => LAZY[g].indexOf(k) >= 0);
 const DEFER = {}; for (const k in DEFS) if (!EAGER[k]) DEFER[k] = 1;

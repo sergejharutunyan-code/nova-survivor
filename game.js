@@ -2014,8 +2014,12 @@ function lineThumb(x, w, h) {                      // the Maps sheet: two ranks 
 // ------------------------------------------------------------------ combat helpers
 // Damage attribution (spec §6.2): DSRC names the weapon dealing the current hit; dealDamage books it into
 // G.dmgBy / G.killBy (run-log v2 kill share). Set around each damage call, reset to null afterwards.
-let DSRC = null;
+let DSRC = null, AKIND = null;                      // AKIND: the kind of arm (arms.js) where DSRC does not say it: a bolt in flight, a hazard, a burn
 function setDmgSrc(k) { DSRC = k; }
+function armKind() {
+  if (AKIND || !DSRC) return AKIND;
+  const w = getW(G.player, DSRC); return w ? Arms.kindOf(w) : WEAPONS[DSRC] ? DSRC + (WEAPONS[DSRC].unique && G.var && G.var[DSRC] ? 'V' : '') : null;
+}
 // Freezes (Cryo Nova and its Permafrost variant). Bosses resist (Phase 3 review): sector bosses and ultimates, the twin finale
 // included, stay frozen for BOSS_FREEZE.k of the duration and cannot be re-frozen for BOSS_FREEZE.immune s after they thaw, so no
 // Cryo build locks a boss fight down (Permafrost Lv5 was 100% frozen, 0 boss shots). Every other enemy freezes in full.
@@ -2139,15 +2143,14 @@ function fireBullet(x, y, ang, def, dmgBase, extra={}) {
   const mt = muzzleT[def.name];
   if (mt == null || G.time - mt > 0.07 || G.time < mt) {
     muzzleT[def.name] = G.time;
-    const mo = G.player ? G.player.r * 1.05 : 14;
-    FX.muzzle(x + Math.cos(ang)*mo, y + Math.sin(ang)*mo, ang, extra.emoji ? '#ff9a3c' : col);
+    Arms.muzzle(extra.k, G.player, ang, extra.tint);
   }
   G.bullets.push({
     x, y, vx:Math.cos(ang)*sp, vy:Math.sin(ang)*sp,
     dmg, crit, r: extra.r||6, pierce: extra.pierce||0, life: extra.life||1.6,
     color: col, homing: extra.homing||false, emoji: extra.emoji,
     blast: extra.blast||0, kb: (def.kb != null ? def.kb : 1), twirl: extra.twirl || 0, spin: extra.spin || 0,
-    src: DSRC,
+    src: DSRC, k: extra.k, tint: extra.tint, l0: extra.life||1.6,
   });
 }
 function updateWeapons(dt) {
@@ -2194,7 +2197,7 @@ function fireWeapon(w, def, p) {
         const off = (i - (count-1)/2) * step;
         // evolved: lances pierce everything and fly faster
         fireBullet(p.x, p.y, aim+off, def, ndmg,
-          { pierce: w.evolved ? 999 : Math.floor((lvl-1)/3), r: w.evolved?8:6, life: firingRange(p)/def.speed, speedMul: w.evolved?1.3:1, color: P4C.tint });
+          { pierce: w.evolved ? 999 : Math.floor((lvl-1)/3), r: w.evolved?8:6, life: firingRange(p)/def.speed, speedMul: w.evolved?1.3:1, color: P4C.tint, tint: P4C.tint, k: Arms.kindOf(w) });
       }
       SFX.shoot(); break;
     }
@@ -2205,7 +2208,7 @@ function fireWeapon(w, def, p) {
         const base = pellets > 1 ? (i/(pellets-1) - 0.5) * arc : 0;
         const off = base + rand(-0.06, 0.06);        // organic scatter, not a neat fan
         // shares the blaster's range (the ring); pellets knock enemies back
-        fireBullet(p.x, p.y, p.face+off, def, ndmg, { r:5, life: firingRange(p)/def.speed, blast: w.evolved?70*(p.areaMult||1):0 });
+        fireBullet(p.x, p.y, p.face+off, def, ndmg, { r:5, life: firingRange(p)/def.speed, blast: w.evolved?70*(p.areaMult||1):0, k: Arms.kindOf(w) });
       }
       SFX.shoot(); break;
     }
@@ -2219,7 +2222,7 @@ function fireWeapon(w, def, p) {
         const a = (p.face + Math.PI) + (launch > 1 ? (i/(launch-1) - 0.5) * arc : 0) + rand(-0.1, 0.1);
         const spin = (Math.random() < 0.5 ? -1 : 1) * rand(3.5, 5.5);   // twirl direction
         fireBullet(p.x, p.y, a, def, ndmg*1.1,
-          { homing:true, r:7, life:3.8*p.rangeMult, pierce:1, emoji:'missile', blast: w.evolved?90*(p.areaMult||1):0, twirl: rand(0.5, 0.9), spin });
+          { homing:true, r:7, life:3.8*p.rangeMult, pierce:1, emoji:'missile', blast: w.evolved?90*(p.areaMult||1):0, twirl: rand(0.5, 0.9), spin, k: Arms.kindOf(w) });
       }
       if (launch > 0) SFX.shoot();
       break;
@@ -2274,7 +2277,7 @@ function updateOrbs(dt) {
       if (dist2(o.x,o.y,e.x,e.y) < (18+e.r)*(18+e.r)) {
         const a = Math.atan2(e.y-p.y, e.x-p.x);
         const { dmg:d, crit } = rollDamage(dmg);
-        DSRC = 'orbit'; dealDamage(e, d, Math.cos(a)*KB_BASE*WEAPONS.orbit.kb, Math.sin(a)*KB_BASE*WEAPONS.orbit.kb, crit); DSRC = null;
+        DSRC = 'orbit'; fxHitAng = Math.atan2(o.y-e.y, o.x-e.x); dealDamage(e, d, Math.cos(a)*KB_BASE*WEAPONS.orbit.kb, Math.sin(a)*KB_BASE*WEAPONS.orbit.kb, crit); DSRC = fxHitAng = null;
         e.orbCD = 0.28; break;
       }
     }
@@ -2288,13 +2291,13 @@ function updateShield(dt) {
   if (p.shield == null || p.shield > p.shieldMax) p.shield = p.shieldMax;
   if (p.shield < p.shieldMax) {
     p.shieldCD = (p.shieldCD || shieldRegenInterval(p)) - dt;
-    if (p.shieldCD <= 0) { p.shield++; p.shieldCD = shieldRegenInterval(p); ring(p.x, p.y, p.r + 14, '#39e3ff'); }
+    if (p.shieldCD <= 0) { p.shield++; p.shieldCD = shieldRegenInterval(p); Arms.charge(p, w); }
   } else p.shieldCD = shieldRegenInterval(p);
 }
 function shieldArc(p, ang) {                                  // evolved Riposte Field: retaliating arc toward the shot's source
   const len = firingRange(p) * 1.5;
   const ex = p.x + Math.cos(ang)*len, ey = p.y + Math.sin(ang)*len;
-  G.beams.push({ x1:p.x, y1:p.y, x2:ex, y2:ey, life:0.16, color:'#39e3ff' });
+  G.beams.push({ x1:p.x, y1:p.y, x2:ex, y2:ey, life:0.16, color:'#39e3ff', k:'shieldE' });
   const admg = 60 * p.damageMult;
   for (const e of G.enemies) {
     if (e.dead) continue;
@@ -2359,7 +2362,7 @@ function applyForkCard(card) {
   if (!f) return;
   w.fork = f.id;
   if (w.key === 'orbit') G.orbs.length = 0;                // rebuild the ring layout on the next tick
-  FX.shockwave(p.x, p.y, 120, f.color); FX.levelUp(p.x, p.y);
+  Arms.evolve(Arms.kindOf(w), p.x, p.y); FX.levelUp(p.x, p.y);
   spawnText(p.x, p.y - p.r - 18, f.title.toUpperCase(), f.color, true);
 }
 function phase2AmpCards() {                                 // STAT_UPS-shaped; A pushes them into STAT_UPS once
@@ -2380,16 +2383,11 @@ function phase2NovaFire(w, def, p, dmg) {
   const base = firingRange(p) * 0.75 * (p.areaMult || 1);    // 3/4 of the blaster's range
   let radius = base * (op ? f.radiusMul : 1) * (1 + 0.06 * phase2Amp(p, 'ampNova'));
   // Solar Flare: no permanent widen — instead every 7th pulse erupts at 3× the distance
-  if (w.evolved) { w._pulse = (w._pulse || 0) + 1; if (w._pulse % 7 === 0) radius *= 3; }
+  let big = false; if (w.evolved) { w._pulse = (w._pulse || 0) + 1; if (w._pulse % 7 === 0) { radius *= 3; big = true; } }
   dmg *= (1 + 0.12 * phase2Amp(p, 'ampNova')) * (op ? f.dmgMul : 1);
   const kb = def.kb * (op ? f.kbMul : 1);
   if (f && f.cdMul) w._cd *= f.cdMul;
-  if (op) {                                                 // thick double front in hot orange
-    FX.shockwave(p.x, p.y, radius, f.color); FX.shockwave(p.x, p.y, radius * 0.86, w.evolved ? '#ff8a5b' : '#ffcf3a');
-    FX.explosion(p.x, p.y, f.color, 0.8);
-  } else if (sun) {                                         // violet ring that collapses back in
-    FX.shockwave(p.x, p.y, radius, f.color); FX.implode(p.x, p.y, radius * 0.7, '#e0b8ff');
-  } else ring(p.x, p.y, radius, w.evolved ? '#ff8a5b' : def.color);
+  Arms.pulse(Arms.kindOf(w), p.x, p.y, radius, big);
   for (const e of G.enemies) {
     if (e.dead) continue;
     if (dist2(p.x,p.y,e.x,e.y) < radius*radius) {
@@ -2418,11 +2416,11 @@ function phase2LaserFire(w, def, p, dmg) {
   const thick = (16 + w.level*3 + 2*amp) * (lance ? f.widthMul : 1);
   if (chain) {                                              // stop at the target, then arc through the crowd
     const hit = new Set(), arcs = w.evolved ? f.arcsPrism : f.arcs;
-    for (const target of targets) {
-      if (hit.has(target)) continue;
+    let ti = -1; for (const target of targets) {
+      ti++; if (hit.has(target)) continue;
       hit.add(target);
       const ang = Math.atan2(target.y-p.y, target.x-p.x);
-      G.beams.push({ x1:p.x, y1:p.y, x2:target.x, y2:target.y, life:0.14, color:def.color, w:7 });
+      G.beams.push({ x1:p.x, y1:p.y, x2:target.x, y2:target.y, life:0.14, color:def.color, w:7, k:Arms.kindOf(w), i:ti });
       const r0 = rollDamage(hitDmg);
       dealDamage(target, r0.dmg, Math.cos(ang)*KB_BASE*def.kb, Math.sin(ang)*KB_BASE*def.kb, r0.crit);
       let from = target;
@@ -2432,8 +2430,7 @@ function phase2LaserFire(w, def, p, dmg) {
           const d = dist2(from.x, from.y, e.x, e.y); if (d < bd) { bd = d; best = e; } }
         if (!best) break;
         hit.add(best);
-        G.beams.push({ x1:from.x, y1:from.y, x2:best.x, y2:best.y, life:0.18, color:f.color });   // Tempest-style arc
-        FX.hit(best.x, best.y, f.color, Math.atan2(best.y - from.y, best.x - from.x));
+        G.beams.push({ x1:from.x, y1:from.y, x2:best.x, y2:best.y, life:0.18, color:f.color, k:Arms.kindOf(w), i:ti, arc:1 });
         const r = rollDamage(hitDmg * f.arcFrac);
         dealDamage(best, r.dmg, 0, 0, r.crit);
         from = best;
@@ -2441,10 +2438,10 @@ function phase2LaserFire(w, def, p, dmg) {
     }
     SFX.shoot(); return;
   }
-  for (const target of targets) {
-    const ang = Math.atan2(target.y-p.y, target.x-p.x);
+  let ti = -1; for (const target of targets) {
+    const ang = Math.atan2(target.y-p.y, target.x-p.x); ti++;
     const ex = p.x+Math.cos(ang)*lr, ey = p.y+Math.sin(ang)*lr;
-    G.beams.push({ x1:p.x, y1:p.y, x2:ex, y2:ey, life:lance ? 0.16 : 0.12, color:lance ? f.color : def.color, w:lance ? 11 : 0 });
+    G.beams.push({ x1:p.x, y1:p.y, x2:ex, y2:ey, life:lance ? 0.16 : 0.12, color:lance ? f.color : def.color, w:lance ? 11 : 0, k:Arms.kindOf(w), i:ti });
     for (const e of G.enemies) {
       if (e.dead) continue;
       if (pointSegDist2(e.x, e.y, p.x, p.y, ex, ey) < (thick+e.r)*(thick+e.r)) {
@@ -2478,7 +2475,7 @@ function phase2OrbBlock(o, f, dt) {                          // Bulwark Ring: ea
     if (b.dead) continue;
     if (dist2(o.x, o.y, b.x, b.y) < (b.r + 18) * (b.r + 18)) {
       b.dead = true; o.blockCD = f.blockCD;
-      FX.hit(b.x, b.y, f.color, Math.atan2(b.y - o.y, b.x - o.x)); FX.sparkle(b.x, b.y, '#ffffff');
+      Arms.hit('orbit.bulwark', b.x, b.y, 0, false, 14); FX.sparkle(b.x, b.y, '#ffffff');
       return;
     }
   }
@@ -2511,7 +2508,7 @@ function chainLightning(p, chains, dmg) {
       const d = dist2(from.x,from.y,e.x,e.y); if (d < bd) { bd = d; best = e; } }
     if (!best) break;
     hit.add(best);
-    G.beams.push({ x1:from.x, y1:from.y, x2:best.x, y2:best.y, life:0.18, color:'#3df0ff' });
+    G.beams.push({ x1:from.x, y1:from.y, x2:best.x, y2:best.y, life:0.18, color:'#3df0ff', k:'tempest', arc:1 });
     const { dmg:d, crit } = rollDamage(dmg);
     dealDamage(best, d, 0, 0, crit);
     from = { x:best.x, y:best.y };
@@ -2523,18 +2520,18 @@ function uniqueFire(w, def, p) {
   switch (w.key) {
     case 'tempest': {                                   // chain lightning burst
       const target = nearestEnemy(p.x, p.y); if (!target) { w._cd = 0.3; break; }
-      chainLightning(p, 4 + lvl*2, (40 + lvl*18) * dm); SFX.legend(); break;
+      Arms.cast('tempest', p.x, p.y); chainLightning(p, 4 + lvl*2, (40 + lvl*18) * dm); SFX.legend(); break;
     }
     case 'meteor': {                                    // delayed AoE on densest cluster
       const t = densestPoint() || nearestEnemy(p.x, p.y); if (!t) { w._cd = 0.3; break; }
       G.hazards.push({ type:'meteor', x:t.x, y:t.y, life:0.85, t:0, radius:150 + lvl*22,
-                       dmg:(120 + lvl*45) * dm, done:false, dsrc:'meteor' });
+                       dmg:(120 + lvl*45) * dm, done:false, dsrc:'meteor', k:'meteor' });
       SFX.boss(); break;
     }
     case 'singularity': {                               // black hole: pull + DoT + implode
       const t = densestPoint() || nearestEnemy(p.x, p.y); if (!t) { w._cd = 0.3; break; }
       G.hazards.push({ type:'blackhole', x:t.x, y:t.y, life:2.2, t:0, radius:150 + lvl*22,
-                       dmg:(22 + lvl*8) * dm, pull:240, exploded:false, dsrc:'singularity' });
+                       dmg:(22 + lvl*8) * dm, pull:240, exploded:false, dsrc:'singularity', k:'singularity' });
       SFX.legend(); break;
     }
     case 'cryo': {                                      // freeze nearby + damage
@@ -2545,22 +2542,22 @@ function uniqueFire(w, def, p) {
           freezeEnemy(e, dur); any = true;
           const { dmg:d, crit } = rollDamage((16 + lvl*7) * dm); dealDamage(e, d, 0, 0, crit);
         } }
-      ring(p.x, p.y, radius, '#bff6ff'); if (any) G.shake = Math.max(G.shake, 6); SFX.hit(); break;
+      Arms.cast('cryo', p.x, p.y, radius); if (any) G.shake = Math.max(G.shake, 6); SFX.hit(); break;
     }
     case 'chrono': {                                    // global slow
       G.slowT = Math.max(G.slowT, 2.5 + lvl*0.5);
-      ring(p.x, p.y, 260, '#8a5bff'); SFX.legend(); break;
+      Arms.cast('chrono', p.x, p.y, 260); SFX.legend(); break;
     }
     case 'annihilate': {                                // screen-wide nuke
       const dmg = (90 + lvl*45) * dm;
       for (const e of G.enemies) { if (e.dead || !inView(e, 60)) continue;
         const { dmg:d, crit } = rollDamage(dmg); dealDamage(e, d, 0, 0, crit);
       }
-      G.flash = 0.35; G.shake = 16; ring(p.x, p.y, Math.max(W,H) / (G.zoom || 1), '#ffcf3a'); SFX.legend(); break;
+      G.flash = 0.35; G.shake = 16; Arms.cast('annihilate', p.x, p.y, Math.max(W,H) * 0.62 / (G.zoom || 1)); SFX.legend(); break;
     }
     case 'goldrush': {                                  // periodic GOLD RUSH — bonus gold per kill
       G.goldRush = Math.max(G.goldRush||0, 6 + lvl*1.5);
-      ring(p.x, p.y, 220, '#ffd166'); G.flash = Math.max(G.flash, 0.12); SFX.legend();
+      Arms.cast('goldrush', p.x, p.y, 220); G.flash = Math.max(G.flash, 0.12); SFX.legend();
       toast(ico('coin',16)+' GOLD RUSH! &nbsp;bonus gold per kill', 1800); break;
     }
   }
@@ -2568,7 +2565,7 @@ function uniqueFire(w, def, p) {
 function updateHazards(dt) {
   const p = G.player;
   for (const hz of G.hazards) {
-    hz.t += dt; hz.life -= dt; DSRC = hz.dsrc || null;   // Phase 3 · B: Gravity Well damage books to 'module'; meteor / black hole to their ultimate
+    hz.t += dt; hz.life -= dt; DSRC = hz.dsrc || null; AKIND = hz.k || null;   // Phase 3 · B: Gravity Well damage books to 'module'; meteor / black hole to their ultimate
     if (hz.type === 'blackhole') {
       for (const e of G.enemies) { if (e.dead) continue;
         if (dist2(hz.x,hz.y,e.x,e.y) < hz.radius*hz.radius) {
@@ -2577,11 +2574,11 @@ function updateHazards(dt) {
           e.hazCD -= dt; if (e.hazCD <= 0) { e.hazCD = 0.18;
             const { dmg:d, crit } = rollDamage(hz.dmg*0.25); dealDamage(e, d, 0, 0, crit); }
         } }
-      if (hz.life <= 0 && !hz.exploded) { hz.exploded = true; if (hz.noImplode) continue;   // Phase 3 · B White Hole
+      if (hz.life <= 0 && !hz.exploded) { hz.exploded = true; if (hz.noImplode) { Arms.land(hz); continue; }   // Phase 3 · B White Hole
         for (const e of G.enemies) { if (e.dead) continue;
           if (dist2(hz.x,hz.y,e.x,e.y) < hz.radius*hz.radius) {
             const { dmg:d, crit } = rollDamage(hz.dmg*3); dealDamage(e, d, 0, 0, crit); } }
-        FX.explosion(hz.x, hz.y, '#8a5bff', 2); FX.implode(hz.x, hz.y, hz.radius*0.8, '#b56bff'); FX.shockwave(hz.x, hz.y, hz.radius, '#b56bff'); G.shake = 9;
+        Arms.land(hz); G.shake = 9;
       }
     } else if (hz.type === 'fuse') {                               // Volatile elite charge: detonates after its fuse
       if (hz.life <= 0 && !hz.done) { hz.done = true;
@@ -2598,11 +2595,11 @@ function updateHazards(dt) {
         for (const e of G.enemies) { if (e.dead) continue;
           if (dist2(hz.x,hz.y,e.x,e.y) < hz.radius*hz.radius) {
             const { dmg:d, crit } = rollDamage(hz.dmg); dealDamage(e, d, 0, 0, crit); } }
-        FX.explosion(hz.x, hz.y, '#ff8a5b', 2.4); FX.shockwave(hz.x, hz.y, hz.radius, '#ffcf3a'); G.shake = 13;
+        Arms.land(hz); G.shake = 13;
       }
     }
   }
-  DSRC = null;
+  DSRC = AKIND = null;
   G.hazards = G.hazards.filter(h => !((h.type==='blackhole'&&h.exploded) || ((h.type==='meteor'||h.type==='fuse'||h.type==='bmine'||h.vl)&&h.done)));
 }
 
@@ -2621,9 +2618,9 @@ const muzzleT = {};
 function fxHit(e, crit) {
   if (fxHitBudget < 1 || e.hitFlash > 0.05) return;    // one spark burst per enemy per flash
   fxHitBudget -= 1;
-  const p = G.player;
-  const a = fxHitAng != null ? fxHitAng : Math.atan2(p.y - e.y, p.x - e.x);
-  FX.hit(e.x + Math.cos(a)*e.r*0.7, e.y + Math.sin(a)*e.r*0.7, crit ? '#ffcf3a' : (fxHitCol || e.color), a);
+  const p = G.player, k = armKind();
+  const a = fxHitAng != null ? fxHitAng : Math.atan2(p.y - e.y, p.x - e.x), x = e.x + Math.cos(a)*e.r*0.7, y = e.y + Math.sin(a)*e.r*0.7;
+  if (!k || !Arms.hit(k, x, y, a, crit, e.r)) FX.hit(x, y, crit ? '#ffcf3a' : (fxHitCol || e.color), a);     // every arm leaves its own mark
 }
 // sprite keys of the boss(es) a boss wave will bring (for background prewarming)
 function bossKeysFor(w) {
@@ -2698,13 +2695,13 @@ function update(dt) {
   for (const e of G.enemies) {
     if (e.dead || e.host) continue;                          // host: a serpent's body part moves with its head (veilBodyMove)
     e.hitFlash = Math.max(0, e.hitFlash - dt);
-    if (e.frozen > 0) { e.frozen -= dt; if (e.frozen <= 0 && e.boss) e.frzImm = BOSS_FREEZE.immune; }   // a boss thaws into a short immunity
+    if (e.frozen > 0) { e.frozen -= dt; if (e.frozen <= 0) { Arms.thaw(e.x, e.y, e.r); if (e.boss) e.frzImm = BOSS_FREEZE.immune; } }   // a boss thaws into a short immunity
     else if (e.frzImm > 0) e.frzImm -= dt;
     if (e.sunderT > 0) e.sunderT -= dt;                     // Sunder Pulse debuff timer (PHASE 2 · B)
     // burn DoT (Solar Flare) — ticks every half second
     if (e.burnT > 0) {
       e.burnT -= dt; e.burnTick -= dt;
-      if (e.burnTick <= 0) { e.burnTick = 0.5; DSRC = 'nova'; dealDamage(e, e.burnDps*0.5); DSRC = null; if (e.dead) continue; }
+      if (e.burnTick <= 0) { e.burnTick = 0.5; DSRC = 'nova'; AKIND = 'burn'; dealDamage(e, e.burnDps*0.5); DSRC = AKIND = null; if (e.dead) continue; }
     }
     if (e.affix) {                                           // elite affix upkeep
       e.sinceHit = (e.sinceHit || 0) + dt;
@@ -2809,19 +2806,19 @@ function update(dt) {
         if (b.hitSet && b.hitSet.has(e)) continue; (b.hitSet || (b.hitSet = new Set())).add(e);
         DSRC = b.src || null;
         const _m = Math.hypot(b.vx, b.vy) || 1, _ki = KB_BASE * (b.kb || 0), kx = b.vx/_m*_ki, ky = b.vy/_m*_ki;
-        fxHitAng = Math.atan2(-b.vy, -b.vx); fxHitCol = b.emoji ? '#ff9a3c' : b.color;
+        fxHitAng = Math.atan2(-b.vy, -b.vx); fxHitCol = b.emoji ? '#ff9a3c' : b.color; AKIND = b.k || null;
         dealDamage(e, b.dmg, kx, ky, b.crit);
         fxHitAng = null; fxHitCol = null;
         // evolved explosive rounds: detonate on first impact, splashing 60% damage
         if (b.blast) {
-          FX.explosion(b.x, b.y, b.color, 0.9); FX.shockwave(b.x, b.y, b.blast, b.color);
+          Arms.burst(b.k, b.x, b.y, b.blast);
           for (const o of G.enemies) {
             if (o.dead || o === e) continue;
             if (dist2(b.x,b.y,o.x,o.y) < b.blast*b.blast) dealDamage(o, b.dmg*0.6);
           }
-          DSRC = null; b.dead = true; break;
+          DSRC = AKIND = null; b.dead = true; break;
         }
-        DSRC = null;
+        DSRC = AKIND = null;
         if (b.pierce > 0) { b.pierce--; } else { b.dead = true; break; }
       }
     }
@@ -2864,7 +2861,7 @@ function update(dt) {
   p3bUpdate(dt);                          // Phase 3 · B: Haste Field timer, Nanite Leech bank, Gravity Well
 
   // particles & text
-  FX.update(dt);
+  FX.update(dt); Arms.update(dt);
   fxHitBudget = Math.min(8, fxHitBudget + dt * 90);
   for (const t of G.texts) { t.y += t.vy*KD.textS; t.vy*=KD.textF; t.life-=dt; t.age = (t.age||0) + dt; }
 
@@ -2886,8 +2883,7 @@ function hurtPlayer(amount, srcAng, dot) {
   // Aegis Shield: a charge fully blocks the hit (projectile or contact), then a brief grace window
   if (p.shield > 0) {
     p.shield--; p.shieldCD = shieldRegenInterval(p); p.invuln = 0.35;
-    ring(p.x, p.y, p.r + 16, '#39e3ff'); SFX.hit();
-    const sw = getW(p, 'shield');
+    const sw = getW(p, 'shield'); Arms.block(p, sw, srcAng); SFX.hit();
     if (sw && sw.evolved && srcAng != null) shieldArc(p, srcAng);
     return;
   }
@@ -2966,6 +2962,7 @@ function drawMenuHero(t) {
   Sprites.drawHero(ctx, key, r.x + r.w / 2, r.y + r.h * 0.45, size, t);
 }
 
+const AR = { rt: 0, p: null, uk: 1, calm: false, view: [0, 0, 0, 0], slow: 0, haste: 0, rush: 0, v: null, hz: null };     // what arms.js is told for a picture
 function render() {
   ctx.clearRect(0,0,W,H);
   const rt = performance.now() * 0.001;              // real time: visual flicker only
@@ -3001,6 +2998,8 @@ function render() {
 
   if (line) drawLineField(ox, oy);
   FX.draw(ctx, ox, oy, 'under');                        // scorch decals + floor light
+  AR.rt = rt; AR.p = p; AR.uk = uk; AR.calm = !!SET.reducedFx; AR.view[0] = vx0; AR.view[1] = vx1; AR.view[2] = vy0; AR.view[3] = vy1; AR.slow = G.slowT; AR.haste = G.hasteT || 0; AR.rush = G.goldRush || 0; AR.v = G.var || null; AR.hz = G.hazards;
+  Arms.begin(AR); Arms.under(ctx, ox, oy);              // the arms (arms.js): craters, ice, the clock
 
   // pickups (culled)
   for (const g of G.gems) { const x = g.x+ox, y = g.y+oy; if (x < vx0-12 || x > vx1+12 || y < vy0-12 || y > vy1+12) continue; Sprites.draw(ctx, 'gem', x, y, 16*uk); }
@@ -3017,7 +3016,6 @@ function render() {
   AO.t = G.time; AO.p = p; AO.view[0] = vx0; AO.view[1] = vx1; AO.view[2] = vy0; AO.view[3] = vy1; AO.slow = G.slowT > 0 ? 0.4 : 1; AO.level = QA.anim; AO.lite = !!SET.reducedFx; AO.prn = !!TH.id; AO.state = G.state;
   Anim.begin(ctx, AO); Anim.wrecks(ctx, ox, oy);
   const bosses = [];
-  const sunderRims = FX.detail >= 0.6 ? [] : null;   // dashed Sunder rims, stroked as one path after the loop
   const bigShadows = G.enemies.length < 60;             // silhouette cast shadows only while the field is light
   for (const e of G.enemies) {
     const ex = e.x+ox, ey = e.y+oy, m = e.r*2;
@@ -3037,16 +3035,9 @@ function render() {
     Anim.draw(ctx, see);
     if (e.ai) drawVeilMark(e, ex, ey);
     if (e.hitFlash > 0) Anim.mask(ctx, clamp(e.hitFlash/0.08,0,1)*0.85);
-    if (e.frozen > 0) {                                   // frost: pale silhouette + thin ice rim
-      Anim.mask(ctx, 0.38);
-      ctx.strokeStyle = 'rgba(200,245,255,.55)'; ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.arc(ex, ey, e.r*1.05, 0, TAU); ctx.stroke();
-    }
-    if (e.burnT > 0) FX.glow(ctx, ex, ey, e.r*1.25, '#ff8a5b', 0.35 + 0.2*Math.abs(Math.sin(rt*17 + e.x)));
-    if (e.sunderT > 0) {                                  // Sunder Pulse: violet tint + cracked rim
-      FX.glow(ctx, ex, ey, e.r*1.4, '#b06bff', 0.45);
-      if (sunderRims) sunderRims.push(ex, ey, e.r*1.12*(grow ? uk : 1));
-    }
+    if (e.frozen > 0) { Anim.mask(ctx, 0.38); Arms.frost(ctx, e, ex, ey, e.r); }   // frost: pale silhouette, crystals (Permafrost: a block)
+    if (e.burnT > 0) Arms.burn(ctx, e, ex, ey, e.r, rt);                           // Solar Flare: licking flames
+    if (e.sunderT > 0) Arms.sunder(ctx, e, ex, ey, e.r, rt);                       // Sunder Pulse: a ring of broken glass
     if (e.affix) drawAffixOver(e, ex, ey, rt);
     if (e.dash && e.dashState === 'telegraph') {              // wind-up warning
       const k = 0.5 + 0.5*Math.abs(Math.sin(G.time*38));
@@ -3058,11 +3049,6 @@ function render() {
     if (e.boss) { if (!e.host) bosses.push(e); }
     else if (e.elite && e.hp < e.maxHp) drawMiniBar(e, ex, ey - (uk - 1)*e.r, tk);
   }
-  if (sunderRims && sunderRims.length) {
-    ctx.save(); ctx.globalAlpha = 0.8; ctx.strokeStyle = '#c99bff'; ctx.lineWidth = 2; ctx.setLineDash([4, 3]); ctx.beginPath();
-    for (let i = 0; i < sunderRims.length; i += 3) { ctx.moveTo(sunderRims[i] + sunderRims[i+2], sunderRims[i+1]); ctx.arc(sunderRims[i], sunderRims[i+1], sunderRims[i+2], 0, TAU); }
-    ctx.stroke(); ctx.restore();
-  }
 
   // enemy bullets (additive plasma orbs)
   if (G.ebullets.length) {
@@ -3072,31 +3058,10 @@ function render() {
     FX.batchEnd(ctx);
   }
 
-  // player bolts (additive), then missiles (lit sprite + flame)
-  let anyMissile = false;
-  FX.batchBegin(ctx);
-  for (const b of G.bullets) {
-    if (b.emoji) { anyMissile = true; continue; }
-    const bx = b.x+ox, by = b.y+oy;
-    if (bx < vx0-30 || bx > vx1+30 || by < vy0-30 || by > vy1+30) continue;
-    FX.drawBolt(ctx, bx, by, b.vx, b.vy, b.r*uk, b.color, b.crit);
-  }
-  // laser / arc / chain-lightning beams
-  for (const bm of G.beams) {
-    if (!bm.ml) bm.ml = Math.max(0.05, bm.life);
-    FX.drawBeam(ctx, bm.x1+ox, bm.y1+oy, bm.x2+ox, bm.y2+oy, bm.color, clamp(bm.life/bm.ml, 0, 1), bm.w || (bm.ml > 0.17 ? 4 : 6));
-  }
-  // orbit orbs (evolved Halo of Ruin glows gold and bigger)
-  const ow = getW(p, 'orbit'), orbGold = ow && ow.evolved;
-  for (const o of G.orbs) FX.drawOrb(ctx, o.x+ox, o.y+oy, o.sz || (orbGold ? 14 : 11), o.col || (orbGold ? '#ffcf3a' : '#8a5bff'), rt);   // o.col / o.sz: PHASE 2 · B forks
-  FX.batchEnd(ctx);
-  if (anyMissile) for (const b of G.bullets) {
-    if (!b.emoji) continue;
-    const bx = b.x+ox, by = b.y+oy;
-    if (bx < vx0-30 || bx > vx1+30 || by < vy0-30 || by > vy1+30) continue;
-    FX.drawMissileTrail(ctx, bx, by, b.vx, b.vy, b.r*uk, '#ff9a3c');
-    Sprites.draw(ctx, 'missile', bx, by, b.r*3.4*uk, Math.atan2(b.vy,b.vx)+Math.PI/2);
-  }
+  // the pilot's arms (arms.js): bolts, beams, orbs, missiles
+  if (Arms.shots(ctx, G.bullets, ox, oy, uk, rt)) Arms.missiles(ctx, G.bullets, ox, oy, uk, rt);
+  Arms.beams(ctx, G.beams, ox, oy, rt);
+  Arms.orbs(ctx, G.orbs, getW(p, 'orbit'), ox, oy, uk, rt);
 
   // player ship: cast shadow, amber plume under the hull, lit hull with roll into turns
   const px = p.x+ox, py = p.y+oy, pk = p.sprite || 'player', prot = p.face + Math.PI/2, psz = p.r*3.0*uk, bank = p.bank || 0;
@@ -3104,18 +3069,10 @@ function render() {
   Sprites.drawThrust(ctx, pk, px, py, psz, prot, p.thr == null ? 0.35 : p.thr, rt);
   Sprites.drawShip(ctx, pk, px, py, psz, prot, bank);
   if (p.invuln > 0 && p.invuln < 60) Sprites.drawMask(ctx, pk, px, py, psz, prot, 0.18 + 0.22*Math.abs(Math.sin(rt*22)), bank);
-  if (p.shield > 0) {                                    // Aegis bubble: brighter with more charges
-    const a = Math.min(0.75, 0.28 + p.shield*0.14), R = (p.r + 13)*uk;
-    FX.glow(ctx, px, py, R*1.5, '#5fe3ff', a*0.22);
-    ctx.save(); ctx.globalCompositeOperation = 'lighter';
-    ctx.strokeStyle = 'rgba(95,227,255,' + (a*0.35).toFixed(3) + ')'; ctx.lineWidth = 5;
-    ctx.beginPath(); ctx.arc(px, py, R, 0, TAU); ctx.stroke();
-    ctx.strokeStyle = 'rgba(215,248,255,' + a.toFixed(3) + ')'; ctx.lineWidth = 1.4;
-    ctx.beginPath(); ctx.arc(px, py, R, -2.6, 0.9); ctx.stroke();
-    ctx.restore();
-  }
+  Arms.gear(ctx, p, px, py, uk, rt); Arms.shield(ctx, p, getW(p, 'shield'), px, py, uk, rt);     // the prism, the breath of Nova Pulse, one plate for every charge
 
   FX.draw(ctx, ox, oy, 'over');                         // fire, flashes, sparks, shockwaves, debris, smoke
+  Arms.over(ctx, ox, oy);                               // marks, blows, falling rocks, what turns over the ship
 
   if (wide) ctx.scale(tk, tk);
   for (const e of bosses) drawBossBar(e, (e.x+ox)/tk, (e.y+oy)/tk, vx0/tk, vx1/tk, vy0/tk, vy1/tk, tk);
@@ -3196,9 +3153,8 @@ function drawAffixOver(e, ex, ey, rt) {
 function drawHazard(hz, ox, oy) {
   const hx = hz.x+ox, hy = hz.y+oy;
   if (hz.vl) { drawVeilHazard(hz, hx, hy); return; }
-  if (hz.type === 'blackhole') {
-    FX.drawBlackHole(ctx, hx, hy, hz.radius, hz.t, Math.min(1, Math.max(0, hz.life)*3));
-  } else if (hz.type === 'fuse') {                         // volatile-elite charge: telegraph ring collapsing to detonation
+  if (hz.k) { Arms.hazard(ctx, hz, hx, hy, hz.t); return; }  // an ultimate's or a module's own
+  if (hz.type === 'fuse') {                         // volatile-elite charge: telegraph ring collapsing to detonation
     const k = clamp(hz.t / (hz.fuse || 0.6), 0, 1), pulse = 0.5 + 0.5 * Math.sin(hz.t * 40);
     FX.glow(ctx, hx, hy, hz.radius * (0.6 + 0.5 * k), '#ff6a1f', 0.18 + 0.3 * k * pulse);
     ctx.save();
@@ -3213,8 +3169,6 @@ function drawHazard(hz, ox, oy) {
     FX.glow(ctx, hx, hy, 16 + 10 * pulse, '#fff1d6', 0.7);
   } else if (hz.type === 'bmine') {
     drawBossMine(hz, hx, hy);
-  } else if (hz.type === 'meteor') {
-    FX.drawMeteor(ctx, hx, hy, hz.radius, clamp(hz.t/0.85, 0, 1), hz.t);
   }
 }
 // Boss health: rounded graphite plate, gradient fill, segment ticks, ultimate name plate.
@@ -3365,7 +3319,7 @@ function startRun() {
   });
   p3RunStart();                                    // Phase 3: rung, mutator, meta toggle, ship rule (G.lp frozen for the run)
   G.player = newPlayer();
-  FX.clear(); Anim.clear(); Anim.only(mapHostiles(MP()), QA.anim);     // the moving parts of this map's hostiles, in the order they appear
+  FX.clear(); Arms.clear(); Anim.clear(); Anim.only(mapHostiles(MP()), QA.anim);     // the moving parts of this map's hostiles, in the order they appear
   if (Sprites.prewarm) {
     const sk = G.player.sprite || 'player';
     Sprites.prewarm([sk, 'missile'].concat(MP().ix ? MP().basics : ['dasher']));
@@ -5140,7 +5094,7 @@ function p2CheckRecipes(announce) {      // "★ <Weapon> can evolve. Open a cac
 function p2EvolveFx(k) {
   const p = G.player, d = WEAPONS[k];
   persist(); updateBadges();            // mastery progress recorded in applyCardEffect
-  FX.shockwave(p.x, p.y, 220, d.color); FX.levelUp(p.x, p.y); G.shake = Math.max(G.shake, 8); SFX.evolve();
+  Arms.evolve(Arms.kindOf(getW(p, k) || { key: k, evolved: true }), p.x, p.y); FX.levelUp(p.x, p.y); G.shake = Math.max(G.shake, 8); SFX.evolve();
   toast(ico(d.icon,16)+' '+d.name+' evolved into <b>'+d.evolve.name+'</b>!', 2400);
 }
 
@@ -5257,10 +5211,10 @@ function p2UpdateCaches(dt) {
     if (typeof setDmgSrc === 'function') setDmgSrc('module');
     try {
       for (const b of q) {
-        if (!SET.reducedFx) FX.shockwave(b.x, b.y, 70, '#ffb347');
+        if (!SET.reducedFx) Arms.cast('chain', b.x, b.y, 70); AKIND = 'chain';
         for (const e of G.enemies) if (!e.dead && dist2(e.x, e.y, b.x, b.y) < 70 * 70) dealDamage(e, b.dmg);
       }
-    } finally { if (typeof setDmgSrc === 'function') setDmgSrc(null); p2ChainActive = false; }
+    } finally { if (typeof setDmgSrc === 'function') setDmgSrc(null); p2ChainActive = false; AKIND = null; }
   }
   const cs = G.caches; if (!cs || !cs.length) return;
   for (let i = 0; i < cs.length; i++) {
@@ -5651,7 +5605,7 @@ function expCelebrate() {
   const tick = (now) => {
     if (G.state !== 'victory' || expVictoryShown) return;
     const dt = Math.min(0.05, Math.max(0, (now - lastT) / 1000)); lastT = now; acc += dt;
-    FX.update(dt);
+    FX.update(dt); Arms.update(dt);
     if (G.shake > 0) G.shake = Math.max(0, G.shake - dt * 30);
     if (acc > 0.17 && n < 12) { acc = 0; n++; const a = FX.dice() * TAU, r = 70 + FX.dice() * 170;
       FX.explosion(p.x + Math.cos(a) * r, p.y + Math.sin(a) * r, colors[n % colors.length], 1.2); }
@@ -6475,7 +6429,7 @@ function p3bChain(p, first, chains, dmg) {         // Forked Tempest: the first 
   let from = { x: p.x, y: p.y }, cur = first; const hit = new Set();
   for (let i = 0; i < chains && cur; i++) {
     hit.add(cur);
-    G.beams.push({ x1: from.x, y1: from.y, x2: cur.x, y2: cur.y, life: 0.2, color: '#9ad7ff' });
+    G.beams.push({ x1: from.x, y1: from.y, x2: cur.x, y2: cur.y, life: 0.2, color: '#9ad7ff', k: 'tempestV', arc: 1 });
     const r = rollDamage(dmg); dealDamage(cur, r.dmg, 0, 0, r.crit);
     from = { x: cur.x, y: cur.y }; let nb = null, bd = 520 * 520;
     for (const e of G.enemies) { if (e.dead || hit.has(e)) continue; const d = dist2(from.x, from.y, e.x, e.y); if (d < bd) { bd = d; nb = e; } }
@@ -6503,18 +6457,18 @@ function p3bVariantFire(w, def, p) {               // uniqueFire hook: true = th
       let first = null, hp = -1;
       for (const e of G.enemies) if (!e.dead && e.hp > hp && dist2(p.x, p.y, e.x, e.y) < 520 * 520) { hp = e.hp; first = e; }
       if (!first) { w._cd = 0.3; return true; }
-      p3bChain(p, first, 2 + lvl, (40 + lvl * 18) * dm * 1.9); SFX.legend(); return true;
+      Arms.cast('tempestV', p.x, p.y, 0, first); p3bChain(p, first, 2 + lvl, (40 + lvl * 18) * dm * 1.9); SFX.legend(); return true;
     }
     case 'meteor': {
       const pts = p3bDensest(3, 150);
       if (!pts.length) { const t = nearestEnemy(p.x, p.y); if (!t) { w._cd = 0.3; return true; } pts.push({ x: t.x, y: t.y }); }
       pts.forEach((t, i) => G.hazards.push({ type:'meteor', x:t.x, y:t.y, life:0.85 + 0.15 * i, t:-0.15 * i, radius:(150 + lvl * 22) * 0.6,
-                                            dmg:(120 + lvl * 45) * dm * 0.45, done:false, dsrc:'meteor' }));
+                                            dmg:(120 + lvl * 45) * dm * 0.45, done:false, dsrc:'meteor', k:'meteorV' }));
       SFX.boss(); return true;
     }
     case 'singularity': {
       const t = densestPoint() || nearestEnemy(p.x, p.y); if (!t) { w._cd = 0.3; return true; }
-      G.hazards.push({ type:'blackhole', x:t.x, y:t.y, life:2.2, t:0, radius:150 + lvl * 22, dmg:(22 + lvl * 8) * dm * 1.3, pull:-240, exploded:false, noImplode:true, dsrc:'singularity' });
+      G.hazards.push({ type:'blackhole', x:t.x, y:t.y, life:2.2, t:0, radius:150 + lvl * 22, dmg:(22 + lvl * 8) * dm * 1.3, pull:-240, exploded:false, noImplode:true, dsrc:'singularity', k:'singularityV' });
       SFX.legend(); return true;
     }
     case 'cryo': {
@@ -6524,27 +6478,27 @@ function p3bVariantFire(w, def, p) {               // uniqueFire hook: true = th
         freezeEnemy(e, dur); any = true;
         const r = rollDamage((16 + lvl * 7) * dm * 1.5); dealDamage(e, r.dmg, 0, 0, r.crit);
       }
-      ring(p.x, p.y, radius, '#7fd8ff'); if (any) G.shake = Math.max(G.shake, 6); SFX.hit(); return true;
+      Arms.cast('cryoV', p.x, p.y, radius); if (any) G.shake = Math.max(G.shake, 6); SFX.hit(); return true;
     }
     case 'chrono': {                                // Haste Field: read at the cooldown line and the movement lines (G.hasteT)
       G.hasteT = Math.max(G.hasteT || 0, 2.5 + lvl * 0.5);
-      ring(p.x, p.y, 200, '#3dffa8'); FX.levelUp(p.x, p.y); SFX.legend(); return true;
+      Arms.cast('chronoV', p.x, p.y, 200); SFX.legend(); return true;
     }
     case 'annihilate': {
       const on = [];
       for (const e of G.enemies) if (!e.dead && inView(e, 60)) on.push(e);
       on.sort((a, b) => b.hp - a.hp);
-      const dmg = (90 + lvl * 45) * dm * 3;
+      const dmg = (90 + lvl * 45) * dm * 3; Arms.cast('annihilateV', p.x, p.y);
       for (const e of on.slice(0, 12)) {
         if (e.dead) continue;
-        G.beams.push({ x1: p.x, y1: p.y, x2: e.x, y2: e.y, life: 0.22, color: '#ffcf3a' });
+        G.beams.push({ x1: p.x, y1: p.y, x2: e.x, y2: e.y, life: 0.22, color: '#ffcf3a', k: 'annihilateV' });
         const r = rollDamage(dmg); dealDamage(e, r.dmg, 0, 0, r.crit);
       }
       w._cd *= 0.85; G.flash = Math.max(G.flash, 0.2); G.shake = Math.max(G.shake, 10); SFX.legend(); return true;
     }
     case 'goldrush': {                              // Insight Rush: p3bOnKill drops the XP gem; killEnemy skips the bonus gold
       G.goldRush = Math.max(G.goldRush || 0, 6 + lvl * 1.5);
-      ring(p.x, p.y, 220, '#7cf2a8'); G.flash = Math.max(G.flash, 0.12); SFX.legend();
+      Arms.cast('goldrushV', p.x, p.y, 220); G.flash = Math.max(G.flash, 0.12); SFX.legend();
       toast(ico('graph', 16) + ' INSIGHT RUSH! &nbsp;bonus XP per kill', 1800); return true;
     }
   }
@@ -6789,7 +6743,7 @@ function p3bUpdate(dt) {                           // update(), next to p2Update
     G.p3GwT = (G.p3GwT || 0) + dt;
     if (G.p3GwT >= 7) {
       const t = densestPoint();
-      if (t) { G.p3GwT = 0; G.hazards.push({ type:'blackhole', x:t.x, y:t.y, life:1.8, t:0, radius:120, pull:180, dmg:(22 + 8 * 3) * p.damageMult * 0.6, exploded:false, dsrc:'module' }); }
+      if (t) { G.p3GwT = 0; G.hazards.push({ type:'blackhole', x:t.x, y:t.y, life:1.8, t:0, radius:120, pull:180, dmg:(22 + 8 * 3) * p.damageMult * 0.6, exploded:false, dsrc:'module', k:'gravwell' }); }
       else G.p3GwT = 6.5;
     }
   }
