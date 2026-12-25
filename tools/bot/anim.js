@@ -16,7 +16,7 @@ const { chromium } = require('playwright'), path = require('path');
 const args = {}; for (let i = 2; i < process.argv.length; i++) if (process.argv[i].startsWith('--')) args[process.argv[i].slice(2)] = process.argv[++i];
 const url = 'file://' + path.join(path.resolve(args.root || path.join(__dirname, '..', '..')), args.file || 'index.html'), LOOKS = ['', 'comic', 'tarot'], MAPS = ['frontier', 'veil', 'line'];
 const D = new Date(), TODAY = D.getFullYear() + '-' + String(D.getMonth() + 1).padStart(2, '0') + '-' + String(D.getDate()).padStart(2, '0');
-const SAVE = { login: { last: TODAY, streak: 2 }, saveVer: 2, coins: 0, muted: 1, ships: ['vanguard'], ship: 'vanguard', p3v: 1, p3bv: 1, p35v: 1, p4v: 1, skipV: 3, viewHint: 1, exp: { clears: 1, bestTime: 700, endless: 1 }, lifeStats: { runs: 5 }, fs: { boss: 1, death: 1, elite: 1, hint: 1, clear: 1, dot: 0 },
+const SAVE = { login: { last: TODAY, streak: 2 }, saveVer: 2, coins: 0, muted: 1, ships: ['vanguard'], ship: 'vanguard', p3v: 1, p3bv: 1, p35v: 1, p4v: 1, p35: { k2: 1, n35: { shown: 1 } }, skipV: 3, viewHint: 1, exp: { clears: 1, bestTime: 700, endless: 1 }, lifeStats: { runs: 5 }, fs: { boss: 1, death: 1, elite: 1, hint: 1, clear: 1, dot: 0 },
   maps: { frontier: { w: 40, c: 4, t: 700, open: 1 }, veil: { w: 40, c: 1, open: 1 }, line: { w: 40, open: 1 } } };
 const mk = (o) => Object.assign(JSON.parse(JSON.stringify(SAVE)), o), bad = [], fail = (m) => bad.push(m), only = args.only ? String(args.only).split(',') : null;
 let browser;

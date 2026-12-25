@@ -1,0 +1,167 @@
+# How everything is unlocked (release 3.5)
+
+Owner request of 2026-12-25: "could you list how everything is currently unlocked?" Every number was printed from the running game.
+What changed with release 3.5 is marked **3.5**, with the older rule beside it.
+
+There are five ways to get something:
+
+| Way | What it gives |
+|---|---|
+| **Coins**, earned in play only | ships (and with them weapons), slots, levels of ultimates, variants, paints, the Charge Rack, Fast Forward, stat upgrades |
+| **Lifetime missions** | the seven ultimates |
+| **The Board** (22 feats) | nine modules, three cards, five mutators, five paints |
+| **Beating a boss or wave 40** | maps, Threat levels, Endless, mutators, paints, the looks Comic and Tarot |
+| **Money** (simulated for now) | Ad-Free, Supporter Pack, Fast Forward Pack: no power, no coins |
+
+## Ships and weapons
+
+| Ship | Price | Weapons it brings, for every ship |
+|---|---|---|
+| Vanguard | owned from the start | Plasma Blaster, Nova Pulse, Aegis Shield |
+| Reaper | 800 coins | Scatter Cannon |
+| Bastion | 2,500 coins | Aegis Orbs |
+| Specter | 35,000 coins | Homing Swarm |
+| Sovereign | 80,000 coins | Rail Beam |
+
+- **Forks:** free. Offered in a run once a weapon has level 4.
+- **Evolutions:** in a run. The weapon at its highest level plus the passive below, then open a cache.
+
+| Weapon | Needs | Becomes |
+|---|---|---|
+| Plasma Blaster | Multishot ×3 and the Rail Beam on board | Astral Railstorm |
+| Scatter Cannon | Amplify ×4 | Supernova Burst |
+| Homing Swarm | Rapid Fire ×4 | Dragonfire Swarm |
+| Aegis Orbs | Thrusters ×3 and a shield | Halo of Ruin |
+| Nova Pulse | Reinforce ×4 | Solar Flare |
+| Rail Beam | Targeting Array ×3 | Prism Array |
+| Aegis Shield | Nanobots ×3 | Riposte Field |
+
+## Slots (Upgrades → Hardpoints)
+
+| Slot | Free | To buy |
+|---|---|---|
+| Weapons | 4 | 5th 3,000 · 6th 20,000 |
+| Passives | 4 | 5th 1,500 · 6th 12,000 |
+| Ultimates | 1 | 2nd 6,000 |
+
+**3.5:** a pilot carries at most **one weapon ultimate and one utility ultimate**. Until 3.4 there was a third slot for 40,000 coins and any
+mix was allowed. Whoever had bought the third slot got the 40,000 coins back.
+
+## Ultimates
+
+The last step of a lifetime mission track unlocks one ultimate.
+
+| Ultimate | Kind | Track | What it counts | Steps | Open |
+|---|---|---|---|---|---|
+| Tempest | weapon | Slayer | kills | 12, from 25 to 2,162 | at once |
+| Meteor Strike | weapon | Tycoon | coins | 12, from 150 to 12,975 | after 3 finished missions |
+| Singularity | weapon | Ascendant | level in one run | 10, from 5 to 45 | after 6 |
+| Annihilation | weapon | Boss Hunter | bosses | 10, from 1 to 15 (66 in all) | after 9 |
+| Chrono Field | utility | Survivor | seconds in one run | 10, from 30 to 447 | at once |
+| Midas Protocol | utility | Purist | wave in one clean run | 5: 8, 12, 16, 20, 25 | after 3 |
+| Cryo Nova | utility | Veteran | runs of 10 waves or more | 10, 32 runs in all | after 12 |
+
+- **3.5:** Veteran asked for 210 runs of 4 waves or more until 3.4. No bot player ever got there in 20 hours.
+- Levels 1 to 10 cost coins: 300 for the first step, 5,862 for the last, 18,219 for all nine.
+- **Variants** (a second way for each ultimate to work): 40,000 coins each, once the ultimate is owned.
+
+## The Board (Missions → Board)
+
+A tier opens after 3 feats of the tier before. If the reward is owned already, the feat pays a Crate Key.
+
+| Tier | Feat | How | Reward |
+|---|---|---|---|
+| Recruit | First Blood | defeat a sector boss | module Bounty Uplink |
+| | Full Rack | hold 4 weapons at once | card Overdrive |
+| | Crossroads | choose a fork | module Hunter Optics |
+| | Curator | banish 3 cards in one run | module Scrap Converter |
+| | Treasure Hunter | open 4 caches in one run | mutator Wild Draft |
+| | Steady Hands | clear sector 1 without falling below 50% HP | paint Arctic, Vanguard |
+| Pilot | Deep Space | reach wave 30 | module Adrenal Loop |
+| | Evolution | evolve a weapon | module Resonance Core |
+| | Eye of the Storm | beat the Ion Warden (The Frontier, wave 20) without a hit from its volley | module Nanite Leech |
+| | Lean Machine | reach wave 21 and end with 3 weapons at most | card Heavy Rounds |
+| | By the Book | reach wave 20 in a clean run | mutator Big Game |
+| | Glass Act | reach wave 20 in the Reaper | paint Arctic, Reaper |
+| Veteran | Expedition Complete | clear wave 40 | module Chain Reactor |
+| | Matador | beat the Crimson Ram (The Frontier, wave 30) without a hit from its charge | module Spare Hardpoint |
+| | Double Helix | evolve 2 weapons in one run | card Salvager |
+| | Threat Rising | clear Threat 1 or higher without a mutator | mutator Horde |
+| | Immovable Object | clear in the Bastion | paint Arctic, Bastion |
+| Ace | Fleet Admiral | clear with 3 different ships | module Gravity Well |
+| | Red Alert | clear Threat 4 or higher without a mutator | mutator Glass Hull |
+| | Executioner | beat the wave-40 finale in under 60 s | mutator Elite Hunt |
+| | Ghost Protocol | clear in the Specter with 40% crit or more | paint Arctic, Specter |
+| | Divine Right | clear in the Sovereign without a reroll | paint Arctic, Sovereign |
+
+Eleven modules are there from the start: Salvage Rig, Hull Plating, Tractor Array, Targeting Lens, Inertial Dampers, Flux Capacitor, Glass Reactor,
+Twin Feed, Shock Lattice, Twin Core, Phoenix Matrix.
+
+## Maps, Threat, Endless
+
+| What | How |
+|---|---|
+| The Frontier | open |
+| The Veil | beat the wave-20 boss of the Frontier |
+| Last Line | beat the wave-10 boss of the Veil |
+| Threat 1 to 10, for each ship on its own | clear the level below in that ship, without a mutator |
+| Run Setup with mutators, the Threat row | the first clear of wave 40 |
+| Endless | the first clear; from then on it is offered after every clear |
+| Weekly challenge | the first sector boss |
+
+## Looks
+
+| Look | **3.5** | Until 3.4 |
+|---|---|---|
+| Original | free | free |
+| **Comic** | clear wave 40 on **The Frontier** | free |
+| **Tarot** | clear wave 40 on **The Veil** | free |
+
+Any ship and any Threat level count, with or without a mutator. The weekly challenge does not count. Whoever wore a look when the update came
+keeps it, and clears made before the update count.
+
+## Paints and cosmetics
+
+| Paint | How |
+|---|---|
+| Base | free |
+| Arctic | the ship's feat on the Board |
+| Gilded (Sovereign: Regal) | 50,000 coins |
+| Ember | clear Threat 3 in that ship |
+| Apex | clear Threat 10 in that ship |
+| Logbook, for every ship | Flight Log, mark 24 |
+| Starlight, for every ship | Supporter Pack |
+
+**Flight Log** (24 marks, 42,520 points): 10 points a wave, 25 a boss, 150 a clear, 40 a Board feat, 50 to 100 for a new weekly medal. In order:
+Ion Blue trail, Brass frame, Lime bolts, Sparks, Ion Belt backdrop, Solar White trail, Gold callsign, Violet bolts, Circuit frame, Rings, Emerald
+trail, Crimson Expanse backdrop, Ice bolts, Cyan callsign, Shards, Plasma Pink trail, Holo frame, Void Reach backdrop, Gold bolts, Rose callsign,
+Aurora trail, Halo, Event Horizon backdrop, Logbook paint.
+
+## Other things coins buy
+
+| What | Price |
+|---|---|
+| Stat upgrades, no cap | first level: Might 30, Vitality 25, Swiftness 25, Haste 35, Magnetism 20, Greed 45; each further level costs 18 to 26% more |
+| Charge Rack: one more Banish, Lock, Skip or Reroll at the start | 5,200 · 10,000 · 16,000 · 26,000 |
+| Fast Forward | 1.33× 40,000 · 1.67× 120,000 (or the pack). Real time and slower are free |
+
+## Crate Keys
+
+1 for a sector boss, 3 for a finale boss, 3 for the first clear of each map, 1 for the first clear of each Threat level in each ship, 1 on login
+day 7, 1 for every second step of a mission track, 1 for a feat whose reward is owned already. A crate holds one stat relic. Relics are off in a
+clean run.
+
+## Mastery (Missions → Mastery): one payment in coins each
+
+| Group | Goals |
+|---|---|
+| Weapons | evolve each of the seven weapons; Master of Arms for all seven (**3.5:** it was six, Riposte Field was missing) |
+| Hangar | own all five ships; one small goal for each ship |
+| Far (**3.5**, new) | Swarm Breaker (250,000 enemies), Through the Veil, Hold the Line (clear wave 40 there), Every Ship Home (clear in all 5 ships), Danger Pay (Threat 5), Nothing Left to Fear (Threat 10), Past the Edge (wave 60 in Endless) |
+
+## Are the missions and feats set well?
+
+Measured with 10 simulated players over 20 hours, on bot flights (`node tools/bot/pacing.js --lib … --goals`). The bots fly like a good pilot, so
+most people need longer.
+
+@@GOALS@@

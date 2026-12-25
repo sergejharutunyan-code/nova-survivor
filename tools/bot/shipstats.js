@@ -14,7 +14,7 @@ const FACTOR = {   // from the ship mods in the Hangar: damage, fire rate, hull 
   const b = await chromium.launch(), page = await b.newPage({ viewport: { width: 390, height: 844 } }), errors = [];
   page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   await page.addInitScript(() => { try { if (window.name !== 's') { window.name = 's'; localStorage.clear(); localStorage.setItem('nova_survivor_save_v2', JSON.stringify({ saveVer: 2, coins: 0, muted: 1, ships: ['vanguard', 'reaper', 'bastion', 'specter', 'sovereign'],
-    ship: 'vanguard', p3v: 1, p3bv: 1, p35v: 1, p4v: 1, skipV: 3, viewHint: 1, lifeStats: { runs: 9, kills: 900, bosses: 9, bestWave: 30 }, fs: { boss: 1, death: 1, hint: 1, dot: 0 } })); } } catch (_) {} });
+    ship: 'vanguard', p3v: 1, p3bv: 1, p35v: 1, p4v: 1, p35: { k2: 1, n35: { shown: 1 } }, skipV: 3, viewHint: 1, lifeStats: { runs: 9, kills: 900, bosses: 9, bestWave: 30 }, fs: { boss: 1, death: 1, hint: 1, dot: 0 } })); } } catch (_) {} });
   await page.goto(url); await page.waitForFunction(() => window.NOVA && NOVA.p35b && NOVA.p4, null, { timeout: 20000 }); await page.waitForTimeout(500);
   const got = await page.evaluate((ships) => {
     const N = NOVA, G = N.G, out = {}, rnd = Math.random;

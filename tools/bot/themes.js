@@ -1,6 +1,7 @@
-// Release 3.2: the looks (Original, Comic, Tarot).  node tools/bot/themes.js [--root DIR] [--file nova-survivor.html] [--only save,flight,switch,taps,hand,sizes,bars,line,words,inks,calm,frames,memory,css]
+// Release 3.2: the looks (Original, Comic, Tarot).  node tools/bot/themes.js [--root DIR] [--file nova-survivor.html] [--only save,flight,earn,switch,taps,hand,sizes,bars,line,words,inks,calm,frames,memory,css]
 // save     the field "theme": old, odd and hostile values, a reload, a transfer code
 // flight   the same seeded flight on every map, pictures included, gives the same ship, hostiles, coins and cards in every look: a look never changes the rules
+// earn     (3.5) Comic opens with a clear of wave 40 on the Frontier, Tarot with one on the Veil; old saves keep the look they wear; a locked tile says how, and dresses nothing
 // switch   the tiles in Settings with real taps, in the menu and in a paused run; after the way back the page is exactly the original again
 // taps     every button of both menus with real taps and all motion on: the right screen opens, the arrow leads back, no picture stays
 // hand     a menu card that rises under the mouse (or a finger) never slips away from it: every point of every card, at every moment of the way up
@@ -19,7 +20,7 @@ const { chromium } = require('playwright'), path = require('path'), fs = require
 const args = {}; for (let i = 2; i < process.argv.length; i++) if (process.argv[i].startsWith('--')) args[process.argv[i].slice(2)] = process.argv[++i];
 const root = path.resolve(args.root || path.join(__dirname, '..', '..')), url = 'file://' + path.join(root, args.file || 'index.html'), LOOKS = ['', 'comic', 'tarot'], SKINS = ['comic', 'tarot'];
 const D = new Date(), TODAY = D.getFullYear() + '-' + String(D.getMonth() + 1).padStart(2, '0') + '-' + String(D.getDate()).padStart(2, '0');
-const SAVE = { login: { last: TODAY, streak: 2 }, saveVer: 2, coins: 36000, muted: 1, ships: ['vanguard'], ship: 'vanguard', p3v: 1, p3bv: 1, p35v: 1, p4v: 1, skipV: 3, viewHint: 1, exp: { clears: 4 }, rung: { max: 3 }, lifeStats: { runs: 4 }, fs: { boss: 1, death: 1, hint: 1, dot: 0 } };
+const SAVE = { login: { last: TODAY, streak: 2 }, saveVer: 2, coins: 36000, muted: 1, ships: ['vanguard'], ship: 'vanguard', p3v: 1, p3bv: 1, p35v: 1, p4v: 1, skipV: 3, viewHint: 1, exp: { clears: 4 }, unlocks: { look: ['comic', 'tarot'] }, p35: { k2: 1, n35: { shown: 1 } }, rung: { max: 3 }, lifeStats: { runs: 4 }, fs: { boss: 1, death: 1, hint: 1, dot: 0 } };
 const mk = (o) => Object.assign(JSON.parse(JSON.stringify(SAVE)), o), bad = [], fail = (m) => bad.push(m), only = args.only ? String(args.only).split(',') : null;
 const at = (e) => { const m = /([a-z]+\.js|nova-survivor\.html):(\d+)/.exec(String(e.stack || '')); return m ? ' (' + m[1] + ':' + m[2] + ')' : ''; };
 let browser;
@@ -87,6 +88,25 @@ T.flight = async () => {                              // effects draw from a cha
 
 // the page as text; what only says "a dialog was painted once more" is left out
 const PAGE = () => document.getElementById('app').innerHTML.replace(/ disabled=""/g, '').replace(/\s+/g, ' ').split('<').map(s => '<' + s);
+T.earn = async () => {
+  const WAY = { frontier: 'comic', veil: 'tarot' }, J = JSON.stringify, st = (p) => p.evaluate(() => ({ id: NOVA.theme.get(), kept: NOVA.save.theme, own: NOVA.save.unlocks.look, nu: NOVA.save.lookNu, dot: !document.getElementById('setDot').classList.contains('hidden') }));
+  const m = (f, v, l) => ({ frontier: { w: 25, c: f }, veil: { w: 12, c: v, open: 1 }, line: { w: 40, c: l, open: 1 } }), P35 = { k2: 1, n35: { shown: 1 } }, odd = [   // [what a save holds, the look on show, the looks owned, the stored field]
+    [{}, '', []], [{ theme: 'comic' }, 'comic', ['comic']], [{ theme: 'tarot' }, 'tarot', ['tarot']], [{ exp: { clears: 2, firstClear: 5 } }, '', ['comic']], [{ exp: { clears: 3 }, maps: m(2, 1, 0) }, '', ['comic', 'tarot']], [{ exp: { clears: 1 }, maps: m(0, 0, 1) }, '', []],
+    [{ theme: 'tarot', unlocks: { look: [] } }, '', [], ''], [{ theme: 'tarot', unlocks: { look: ['tarot'] } }, 'tarot', ['tarot']], [{ theme: 'noir', unlocks: { look: ['noir'] } }, '', ['noir'], 'noir'], [{ theme: 'comic', unlocks: { look: 'comic' } }, 'comic', ['comic']], [{ theme: 'comic', unlocks: { look: ['tarot'] }, maps: m(1, 0, 0) }, '', ['tarot', 'comic'], '']];
+  await Promise.all([0, 1, 2].map(async () => { while (odd.length) { const [set, id, own, kept] = odd.shift(), s = mk({ exp: {} }); delete s.unlocks; Object.assign(s, set); const p = await open(s), a = await st(p), n = J(set); if (a.id !== id || J(a.own) !== J(own) || (kept !== undefined && a.kept !== kept) || a.dot) fail(n + ' became ' + J(a));
+    await p.reload(); await ready(p); const z = await st(p); if (J(z) !== J(a)) fail(n + ' changed on a reload: ' + J(z)); await p.done(); } }));
+  // a locked tile, then the whole way: a real run to the finale on every map, the row on the victory card, Wear it
+  await Promise.all(['frontier', 'veil', 'line'].map(async (map) => { const s = mk({ map, exp: {}, maps: m(0, 0, 0), p35: P35 }); delete s.unlocks; const look0 = WAY[map] || '', p = await open(s);
+    await p.evaluate(() => document.getElementById('settingsBtn').click()); await p.waitForTimeout(200); for (const id of SKINS) { await p.locator(tile(id)).scrollIntoViewIfNeeded(); await press(p, tile(id)); await p.waitForTimeout(80); const r = await p.evaluate((q) => { const b = document.querySelector(q); return [b.classList.contains('locked'), b.getAttribute('aria-disabled'), b.querySelector('small').textContent, document.getElementById('toast').textContent]; }, tile(id));
+      const how = 'lear wave 40 on ' + (id === 'comic' ? 'The Frontier' : 'The Veil'); if (!r[0] || r[1] !== 'true' || r[2].indexOf(how) < 0 || r[3].indexOf(how) < 0) fail(map + ': the locked tile "' + id + '" says ' + J(r)); if (await p.evaluate((q) => NOVA.theme.wear(q) !== false || NOVA.theme.get() !== '', id)) fail(map + ': a locked look can be worn'); }
+    await p.evaluate(() => { document.getElementById('settings').classList.add('hidden'); document.getElementById('playBtn').click(); }); await p.waitForFunction(() => NOVA.G.state === 'play');
+    const end = await p.evaluate(() => { const G = NOVA.G; G.player.invuln = 1e9; for (let i = 0; i < 39; i++) NOVA.advanceWave(); for (let i = 0; i < 4000 && G.state !== 'victory'; i++) { if (G.state === 'play') { NOVA.step(1 / 30, 1); G.player.invuln = 1e9; for (const e of G.enemies) if (e.boss || e.ultra) NOVA.killEnemy(e); } else if (G.state === 'levelup') NOVA.applyCard(G.pendingCards[0]); else if (G.state === 'cache') NOVA.p2.pickCache(0); else break; } return G.state + ' ' + G.wave; });
+    await p.waitForFunction(() => !document.getElementById('victory').classList.contains('hidden'), null, { timeout: 9000 }).catch(() => fail(map + ': no victory card (' + end + ')')); await p.waitForTimeout(200); const a = await st(p), row = await p.evaluate(() => { const e = document.querySelector('#vRewards li.look'); return e ? e.textContent : ''; });
+    if (look0 ? J(a.own) !== J([look0]) || a.nu !== 1 || !a.dot || row.toLowerCase().indexOf('new look: ' + look0) < 0 : a.own.length || a.nu || row) fail(map + ': after the clear ' + J(a) + ' ' + J(row));
+    if (look0) { await p.evaluate(() => document.querySelector('.lk-wear').click()); await p.waitForFunction((q) => NOVA.theme.get() === q && !NOVA.theme.turning(), look0, { timeout: 4000 }).catch(() => fail(map + ': Wear it did nothing')); const z = await st(p); if (z.nu || z.dot || z.kept !== look0) fail(map + ': after Wear it ' + J(z)); }
+    await p.done(); }));
+};
+
 const tile = (id) => '#setTheme [data-thm="' + id + '"]';
 async function pick(p, id) { await p.locator(tile(id)).scrollIntoViewIfNeeded(); await press(p, tile(id)); await p.waitForFunction((id) => NOVA.theme.get() === id && !NOVA.theme.turning() && !document.querySelector('.th-ov'), id, { timeout: 4000 }).catch(() => fail('Settings: the look "' + id + '" did not come')); }
 T.switch = async () => {

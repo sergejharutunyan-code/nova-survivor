@@ -9,7 +9,8 @@
 const IDS = ['comic', 'tarot'], SAVE = 'nova_survivor_save_v2', root = document.documentElement;
 const norm = (v) => (IDS.indexOf(v) >= 0 ? v : '');
 let id = '';
-try { const s = JSON.parse(localStorage.getItem(SAVE) || 'null'); id = norm(s && s.theme); } catch (_) {}
+// release 3.5: a look is earned. A save that keeps its list of looks (unlocks.look) shows only one of those; a save from before keeps the one it wears
+try { const s = JSON.parse(localStorage.getItem(SAVE) || 'null'), own = s && s.unlocks && s.unlocks.look; id = norm(s && s.theme); if (id && Array.isArray(own) && own.indexOf(id) < 0) id = ''; } catch (_) {}
 function mark() {
   if (id) root.setAttribute('data-theme', id); else root.removeAttribute('data-theme');
   root.classList.toggle('th', !!id); for (const k of IDS) root.classList.toggle(k, k === id);   // themes.css: .th = any printed look

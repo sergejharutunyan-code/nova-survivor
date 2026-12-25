@@ -4,8 +4,8 @@
 //   Phase 3 · A: [--ship vanguard] [--rung R] [--pure] [--purity]
 //   Phase 3 · B: [--mutator ID] (forced) [--pool starter|p2|all] (default: the save's own pool, i.e. the new-player starter pool)
 //   [--variants on] (every ability variant selected)
-//   Phase 3.5 · A (spec 13.6): [--abil all|meteor:10,tempest:10] (equipped in this slot order at these levels; all = Meteor, Tempest
-//   and Singularity at Lv 10; ability slots rise to fit) [--hp w,p,a] (Hardpoint tiers) [--fleet a,b,c] (owned ships) [--wpool own|all]
+//   Phase 3.5 · A (spec 13.6): [--abil all|meteor:10,cryo:10] (release 3.5: one weapon and one utility at most, at these levels; all = Meteor Strike
+//   and Cryo Nova at Lv 10; the slot is bought to fit) [--hp w,p,a] (Hardpoint tiers) [--fleet a,b,c] (owned ships) [--wpool own|all]
 //   (the weapon pool, all = grandfathered). The summary lists the abilities and their share of kills. --ults (Phase 3) is obsolete:
 //   abilities are never dealt as cards, so it only unlocks them (equip with --abil).
 //   --purity: at w15 / w25 / w35 a fresh grunt and brute must match E_DEF × NOVA.p3.hpScale / dmgScale (±1e-9 relative),
@@ -37,10 +37,10 @@ const mutator = typeof args.mutator === 'string' ? args.mutator : null, pool = t
 const ULT_ALL = ['tempest', 'meteor', 'singularity', 'cryo', 'chrono', 'annihilate', 'goldrush'];
 const ults = typeof args.ults === 'string' ? (args.ults === 'all' ? ULT_ALL : args.ults.split(',').filter(Boolean)) : null;
 const variants = args.variants === 'on' || args.variants === true;
-const abil = typeof args.abil === 'string' ? (args.abil === 'all' ? [['meteor', 10], ['tempest', 10], ['singularity', 10]]
+const abil = typeof args.abil === 'string' ? (args.abil === 'all' ? [['meteor', 10], ['cryo', 10]]
   : args.abil.split(',').filter(Boolean).map(x => { const [k, L] = x.split(':'); return [k, Math.max(1, Math.min(10, +L || 1))]; })) : [];
 const hpArg = typeof args.hp === 'string' ? args.hp.split(',').map(x => Math.max(0, Math.min(2, +x | 0))) : null;
-const hp = hpArg ? [hpArg[0] | 0, hpArg[1] | 0, hpArg[2] | 0] : [0, 0, Math.min(2, Math.max(0, abil.length - 1))];
+const hp = hpArg ? [hpArg[0] | 0, hpArg[1] | 0, Math.min(1, hpArg[2] | 0)] : [0, 0, Math.min(1, Math.max(0, abil.length - 1))];
 const fleet = typeof args.fleet === 'string' ? args.fleet.split(',').filter(Boolean) : [], wpool = args.wpool === 'all' ? 'all' : 'own';
 const map = typeof args.map === 'string' ? args.map : null;            // 3.0: a map id
 const weekly = typeof args.weekly === 'string' ? args.weekly : null;   // Phase 4 · B: a week id

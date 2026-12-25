@@ -3646,7 +3646,7 @@ function renderWeaponCodex() {
     const d = WEAPONS[k], owned = save.unlockedWeapons.includes(k), q = src[k];
     const status = owned ? `<span class="lvltag ult">${ico('trophy',12)} UNLOCKED</span>`
                          : `<span class="lvltag">${ico('lock',12)} LOCKED</span>`;
-    const how = owned ? 'Equip it in Loadout → Abilities.'
+    const how = owned ? 'Equip it in Loadout → Ultimates.'
               : q ? `Finish the <b>${q.name}</b> lifetime mission — ${q.verb} ${fmt(q.steps[q.steps.length-1].target)} ${q.unit}.`
                   : 'Locked.';
     return `<div class="shop-item${owned?'':' locked-item'}"><div class="ic">${ico(d.icon,26)}</div>
@@ -4087,14 +4087,17 @@ function questSteps(base, mult, count) {
 // reached. Boss Hunter totals 66 bosses (≈17 full clears at 4 bosses each) instead of 144 (36 clears).
 const EXP_ASCEND_STEPS = [5, 7, 9, 12, 15, 19, 24, 30, 37, 45].map((t, i) => ({ target: t, reward: Math.max(6, 22 - i*2) }));
 const EXP_BOSS_STEPS   = [1, 2, 3, 4, 5, 6, 8, 10, 12, 15].map((t, i) => ({ target: t, reward: Math.max(6, 22 - i*2) }));
+// release 3.5: Veteran asked for 210 runs of 4+ waves (3, 4, 6 … 62): out of reach (no bot account finished it in 20 h, it takes about 58) and it paid for ending runs
+// early. Now 32 runs that play 10 waves, so past the first sector boss. Counted runs and claimed steps stay.
+const VET_WAVES = 10, VET_STEPS = [1, 1, 2, 2, 3, 3, 4, 5, 5, 6].map((t, i) => ({ target: t, reward: Math.max(6, 22 - i*2) }));
 const QUEST_FIELDS = [
   { id:'slayer',   icon:'skull', name:'Slayer',      stat:'kills',     agg:'sum', verb:'Defeat',      unit:'enemies',      unlockAt:0,  weapon:'tempest',     steps:questSteps(25,  1.5,  12) },
   { id:'survivor', icon:'clock', name:'Survivor',    stat:'bestTime',  agg:'max', verb:'Survive',     unit:'s in a run',   unlockAt:0,  weapon:'chrono',      steps:questSteps(30,  1.35, 10) },
   { id:'tycoon',   icon:'coin', name:'Tycoon',      stat:'coins',     agg:'sum', verb:'Earn',        unit:'coins',        unlockAt:3,  weapon:'meteor',      steps:questSteps(150, 1.5,  12) },
   { id:'ascend',   icon:'starburst', name:'Ascendant',   stat:'bestLevel', agg:'max', verb:'Reach level', unit:'in one run',   unlockAt:6,  weapon:'singularity', steps:EXP_ASCEND_STEPS },
   { id:'boss',     icon:'boss', name:'Boss Hunter', stat:'bosses',    agg:'sum', verb:'Slay',        unit:'bosses',       unlockAt:9,  weapon:'annihilate',  steps:EXP_BOSS_STEPS },
-  { id:'veteran',  icon:'medal', name:'Veteran',     stat:'runs',      agg:'sum', verb:'Complete',    unit:'runs of 4+ waves', unlockAt:12, weapon:'cryo',        steps:questSteps(3,   1.4,  10) },
-  { id:'purist',   icon:'shield', name:'Purist',      stat:'cleanWave', agg:'max', verb:'Reach wave',  unit:'with NO premium gear', unlockAt:3, weapon:'goldrush',
+  { id:'veteran',  icon:'medal', name:'Veteran',     stat:'runs',      agg:'sum', verb:'Fly',         unit:'runs of 10+ waves', unlockAt:12, weapon:'cryo',       steps:VET_STEPS, waves:VET_WAVES },
+  { id:'purist',   icon:'shield', name:'Purist',      stat:'cleanWave', agg:'max', verb:'Reach wave',  unit:'in a clean run (relics and ×2 Coins off)', unlockAt:3, weapon:'goldrush',
     steps:[{target:8,reward:22},{target:12,reward:20},{target:16,reward:18},{target:20,reward:16},{target:25,reward:30}] },
 ];
 function questRunContribution(f, earned) {
@@ -4102,7 +4105,7 @@ function questRunContribution(f, earned) {
     case 'kills':     return G.kills;
     case 'coins':     return earned;
     case 'bosses':    return G.bossesKilled;
-    case 'runs':      return runQualifies() ? 1 : 0;   // only runs that played QUALIFY_WAVES+ waves
+    case 'runs':      return (G.runWaves || 0) >= (f.waves || QUALIFY_WAVES) ? 1 : 0;   // only runs that played that many waves
     case 'bestTime':  return Math.floor(G.time);
     case 'bestLevel': return G.player.level;
     case 'cleanWave': return G.cleanRun ? G.bestWave : 0;   // only counts runs with no premium gear
@@ -4120,23 +4123,28 @@ const CHAL_POOL = [
   { id:'weapon', stat:'weaponLevel', icon:'gun', verb:'Get a weapon to Lv', unit:'',        base:5,   reward:10 },
 ];
 
-// ---- Mastery tier — one-time achievements tied to specific weapons & ships.
+// ---- Mastery tier — one-time achievements tied to specific weapons & ships, and (release 3.5) to the far end of the game.
 // Lifetime (never resets); progress is committed at run-end like quests.
 function evHas(k)   { return save.mastery.evolved.includes(k) ? 1 : 0; }
-function evCount()  { return ['blaster','spread','missile','orbit','nova','laser'].filter(k => save.mastery.evolved.includes(k)).length; }
+const EV_KEYS = ['blaster','spread','missile','orbit','nova','laser','shield'];
+function evCount()  { return EV_KEYS.filter(k => save.mastery.evolved.includes(k)).length; }
 function shKills(s) { return save.mastery.shipKills[s]     || 0; }
 function shRuns(s)  { return save.mastery.shipRuns[s]      || 0; }
 function shTime(s)  { return save.mastery.shipBestTime[s]  || 0; }
 function shLevel(s) { return save.mastery.shipBestLevel[s] || 0; }
+function shCleared() { const S = (save.exp && save.exp.ship) || {}; return Object.keys(SHIPS).filter(k => S[k] && S[k].clears > 0).length; }
+function topThreat() { let t = 0; for (const k in save.ladder || {}) { const c = (save.ladder[k] || {}).c || []; for (let r = c.length - 1; r > t; r--) if (c[r] > 0) t = r; } return t; }   // the highest level cleared in any ship
+const EVO = (k, name, desc) => ({ id:'evo_' + k, tier:'weapon', icon:WEAPONS[k].evolve.icon, name, desc, reward:12, prog:()=>[evHas(k),1] });
 const MASTERY_DEFS = [
   // ---- weapon mastery: evolve each weapon (lifetime) ----
-  { id:'evo_blaster', tier:'weapon', icon:'gun',     name:'Astral Railstorm', desc:'Evolve the Plasma Blaster', reward:12, prog:()=>[evHas('blaster'),1] },
-  { id:'evo_spread',  tier:'weapon', icon:'scatter', name:'Supernova Burst',  desc:'Evolve the Scatter Cannon', reward:12, prog:()=>[evHas('spread'),1] },
-  { id:'evo_missile', tier:'weapon', icon:'rocket',  name:'Dragonfire Swarm', desc:'Evolve the Homing Swarm',   reward:12, prog:()=>[evHas('missile'),1] },
-  { id:'evo_orbit',   tier:'weapon', icon:'orbit',   name:'Halo of Ruin',     desc:'Evolve the Aegis Orbs',     reward:12, prog:()=>[evHas('orbit'),1] },
-  { id:'evo_nova',    tier:'weapon', icon:'nova',    name:'Solar Flare',      desc:'Evolve the Nova Pulse',     reward:12, prog:()=>[evHas('nova'),1] },
-  { id:'evo_laser',   tier:'weapon', icon:'beam',    name:'Prism Array',      desc:'Evolve the Rail Beam',      reward:12, prog:()=>[evHas('laser'),1] },
-  { id:'evo_all',     tier:'weapon', icon:'trophy',  name:'Master of Arms',   desc:'Evolve all 6 weapons',      reward:60, prog:()=>[evCount(),6] },
+  EVO('blaster', 'Astral Railstorm', 'Evolve the Plasma Blaster'),
+  EVO('spread',  'Supernova Burst',  'Evolve the Scatter Cannon'),
+  EVO('missile', 'Dragonfire Swarm', 'Evolve the Homing Swarm'),
+  EVO('orbit',   'Halo of Ruin',     'Evolve the Aegis Orbs'),
+  EVO('nova',    'Solar Flare',      'Evolve the Nova Pulse'),
+  EVO('laser',   'Prism Array',      'Evolve the Rail Beam'),
+  EVO('shield',  'Riposte Field',    'Evolve the Aegis Shield'),                             // release 3.5: the seventh evolution had no entry
+  { id:'evo_all',     tier:'weapon', icon:'trophy',  name:'Master of Arms',   desc:'Evolve all 7 weapons',      reward:60, prog:()=>[save.mastery.six ? 7 : evCount(),7] },   // six: ready under the old rule (6)
   // ---- hangar mastery: own & pilot each ship ----
   { id:'ship_all',    tier:'hangar', icon:'rocket',  name:'Full Hangar',        desc:'Unlock all 5 ships',                   reward:50, prog:()=>[save.ships.length,5] },
   { id:'m_vanguard',  tier:'hangar', icon:'medal',   name:'Old Reliable',       desc:'2,000 lifetime kills in the Vanguard', reward:15, prog:()=>[shKills('vanguard'),2000] },
@@ -4144,7 +4152,17 @@ const MASTERY_DEFS = [
   { id:'m_bastion',   tier:'hangar', icon:'shield',  name:'Immovable',          desc:'Survive 4 min in a Bastion run',       reward:18, prog:()=>[shTime('bastion'),240] },
   { id:'m_specter',   tier:'hangar', icon:'swirl',   name:'Ghost in the Dark',  desc:'1,500 lifetime kills in the Specter',  reward:18, prog:()=>[shKills('specter'),1500] },
   { id:'m_sovereign', tier:'hangar', icon:'crown',   name:'Long Live the King', desc:'Complete 10 runs (4+ waves) in the Sovereign',    reward:18, prog:()=>[shRuns('sovereign'),10] },
+  // ---- far goals (release 3.5): the maps, Threat and Endless had no goal at all ----
+  { id:'far_kills',   tier:'far', icon:'skull',   name:'Swarm Breaker',       desc:'Defeat 250,000 enemies in all runs',      reward:40,  prog:()=>[save.lifeStats.kills | 0,250000] },
+  { id:'far_veil',    tier:'far', icon:'map',     name:'Through the Veil',    desc:'Clear wave 40 on The Veil',               reward:40,  prog:()=>[Math.min(1, mapRec('veil').c),1] },
+  { id:'far_line',    tier:'far', icon:'shield',  name:'Hold the Line',       desc:'Clear wave 40 on the Last Line',          reward:40,  prog:()=>[Math.min(1, mapRec('line').c),1] },
+  { id:'far_fleet',   tier:'far', icon:'rocket',  name:'Every Ship Home',     desc:'Clear the expedition in all 5 ships',     reward:50,  prog:()=>[shCleared(),5] },
+  { id:'far_threat5', tier:'far', icon:'threat',  name:'Danger Pay',          desc:'Clear Threat 5 in any ship',              reward:40,  prog:()=>[topThreat(),5] },
+  { id:'far_threat10',tier:'far', icon:'threat',  name:'Nothing Left to Fear',desc:'Clear Threat 10 in any ship',             reward:100, prog:()=>[topThreat(),10] },
+  { id:'far_endless', tier:'far', icon:'nova',    name:'Past the Edge',       desc:'Reach wave 60 in Endless',                reward:40,  prog:()=>[(save.exp && save.exp.endlessBest) | 0,60] },
 ];
+// once, at the first start of 3.5: who had Master of Arms ready to claim with the six weapons of the old rule keeps it ready
+function masteryNorm() { const M = save.mastery; if (M.v35 === 1) return; M.v35 = 1; if (!M.claimed.evo_all && EV_KEYS.slice(0, 6).every(k => evHas(k))) M.six = 1; }
 const masteryDone      = (d) => { const [c,t]=d.prog(); return c>=t; };
 const masteryClaimable = (d) => !save.mastery.claimed[d.id] && masteryDone(d);
 
@@ -4313,16 +4331,16 @@ function claimQuest(id) {
   }
   persist(); refreshWallet(); SFX.legend();
   if (unlocked) showWeaponUnlock(unlocked);
-  else toast('Quest complete · +'+commas(got)+' '+ico('coin',14), 1600);
+  else toast('Mission complete · +'+commas(got)+' '+ico('coin',14), 1600);
   renderQuests(); updateBadges();
 }
 function showWeaponUnlock(key) {
   const d = WEAPONS[key];
-  $('gachaTitle').innerHTML = ico('sword',24) + ' ABILITY UNLOCKED!';   // Phase 3.5 · A5: ultimates are abilities (Loadout), never cards
+  $('gachaTitle').innerHTML = ico('sword',24) + ' ULTIMATE UNLOCKED!';   // Phase 3.5 · A5: ultimates sit in the Loadout, never on cards
   $('gachaItems').innerHTML =
     `<div class="gacha-card r-legend"><div class="ic">${ico(d.icon,40)}</div><div class="nm">${d.name}</div>
-     <div class="rr">Ability</div>
-     <div class="g-desc" style="max-width:150px">${d.desc}<br><b>${typeof p35UnlockLine === 'function' ? p35UnlockLine(key) : 'Equip it in Loadout → Abilities. It fires on its own from the first wave.'}</b></div></div>`;
+     <div class="rr">${P35_KIND_NAME[P35_KIND[key]] || ''} ultimate</div>
+     <div class="g-desc" style="max-width:150px">${d.desc}<br><b>${typeof p35UnlockLine === 'function' ? p35UnlockLine(key) : 'Equip it in Loadout → Ultimates. It fires on its own from the first wave.'}</b></div></div>`;
   $('gachaAgain').classList.add('hidden');   // not a crate pull — no "pull again" here
   show('gachaResult');
 }
@@ -4347,26 +4365,25 @@ function renderChallenges() {
 function renderQuests() {
   const total = totalQuestsClaimed();
   $('questList').innerHTML = QUEST_FIELDS.map(f => {
-    const done = save.quests[f.id];
+    const done = save.quests[f.id], wd = f.weapon ? WEAPONS[f.weapon] : null, kd = P35_KIND[f.weapon];
+    const own = wd && save.unlockedWeapons.includes(f.weapon), end = wd ? `<p class="q-end ab-${kd}">${ico(wd.icon,14)} <span>${own ? 'Yours' : 'Ends with'}: <b>${wd.name}</b> · ${P35_KIND_NAME[kd].toLowerCase()}</span></p>` : '';
     if (total < f.unlockAt)
       return `<div class="goal-item locked"><div class="ic">${ico('lock',24)}</div>
-        <div class="info"><h4>${f.name}</h4><p class="qsub">Finish ${f.unlockAt} quests to unlock this track</p></div></div>`;
+        <div class="info"><h4>${f.name}</h4><p class="qsub">Opens after ${f.unlockAt} finished missions (${total} so far)</p>${end}</div></div>`;
     const step = f.steps[done];
     if (!step)
       return `<div class="goal-item done"><div class="ic">${ico(f.icon,24)}</div>
-        <div class="info"><h4>${f.name} <span class="lvltag">★ MAXED</span></h4><p class="qsub">All quests complete!</p></div><button disabled>✓</button></div>`;
+        <div class="info"><h4>${f.name} <span class="lvltag">★ MAXED</span></h4><p class="qsub">All ${f.steps.length} missions complete</p>${end}</div><button disabled>✓</button></div>`;
     const prog = questProgressVal(f), pct = clamp(prog/step.target*100,0,100), can = prog>=step.target;
     const isFinal = done === f.steps.length-1;
-    const wd = f.weapon ? WEAPONS[f.weapon] : null;
     const reward = isFinal && wd
       ? `<button class="coincost ${can?'claimable':''}" ${can?`data-qid="${f.id}"`:'disabled'}>${ico(wd.icon,15)} Unlock</button>`
       : (can ? `<button class="coincost claimable" data-qid="${f.id}">Claim ${ico('coin',13)}${commas(p35Coins(step.reward))}</button>`
              : `<button disabled>${ico('coin',13)}${commas(p35Coins(step.reward))}</button>`);
-    const finalHint = isFinal && wd ? ` <span class="lvltag ult">${ico('trophy',12)} ${wd.name}</span>` : '';
     return `<div class="goal-item ${isFinal?'final':''}"><div class="ic">${ico(f.icon,24)}</div>
-      <div class="info"><h4>${f.name} <span class="lvltag">Tier ${done+1}/${f.steps.length}</span>${finalHint}</h4>
-      <p class="qsub">${f.verb} ${fmt(step.target)} ${f.unit}</p>
-      <div class="pbar"><div class="pfill" style="width:${pct}%"></div><span>${fmt(Math.min(prog,step.target))}/${fmt(step.target)}</span></div></div>${reward}</div>`;
+      <div class="info"><h4>${f.name} <span class="lvltag">Step ${done+1}/${f.steps.length}</span></h4>
+      <p class="qsub">${f.verb} ${fmt(step.target)} ${step.target === 1 ? f.unit.replace(/^(run|boss)(e?s)\b/, '$1') : f.unit}</p>
+      <div class="pbar"><div class="pfill" style="width:${pct}%"></div><span>${fmt(Math.min(prog,step.target))}/${fmt(step.target)}</span></div>${end}</div>${reward}</div>`;
   }).join('');
   $('questList').querySelectorAll('[data-qid]').forEach(b => b.onclick = () => claimQuest(b.dataset.qid));
 }
@@ -4375,9 +4392,8 @@ function renderMastery() {
   $('masteryList').innerHTML = MASTERY_DEFS.map(d => {
     const [cur, tgt] = d.prog(), claimed = !!m.claimed[d.id], done = cur >= tgt;
     const pct = clamp(cur/tgt*100, 0, 100);
-    const tierTag = d.tier === 'weapon'
-      ? `<span class="lvltag">${ico('power',12)} WEAPON</span>`
-      : `<span class="lvltag ult">${ico('rocket',12)} HANGAR</span>`;
+    const tierTag = d.tier === 'weapon' ? `<span class="lvltag">${ico('power',12)} WEAPON</span>`
+      : d.tier === 'far' ? `<span class="lvltag far">${ico('flag',12)} FAR</span>` : `<span class="lvltag ult">${ico('rocket',12)} HANGAR</span>`;
     const btn = claimed ? `<button disabled>✓ Done</button>`
       : done ? `<button class="coincost claimable" data-mid="${d.id}">Claim ${ico('coin',13)}${commas(p35Coins(d.reward))}</button>`
       : `<button disabled>${ico('coin',13)}${commas(p35Coins(d.reward))}</button>`;
@@ -4646,12 +4662,36 @@ function renderSettings() {
   const setR = (id, v) => { const el = $(id); if (el) el.value = String(Math.round(v * 100)); const o = $(id + 'Out'); if (o) o.textContent = Math.round(v * 100) + '%'; };
   setC('setSfx', !save.muted); setR('setSfxVol', s.sfxVol); setR('setMusicVol', s.musicVol);
   setC('setReduced', s.reducedFx); setC('setDmg', s.dmgNumbers);
-  document.querySelectorAll('#setTheme [data-thm]').forEach(b => { const on = b.dataset.thm === TH.id; b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); });
+  document.querySelectorAll('#setTheme [data-thm]').forEach(b => {
+    const id = b.dataset.thm, on = id === TH.id, open = lookOpen(id), sm = b.querySelector('small'); b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false');
+    b.classList.toggle('locked', !open); b.setAttribute('aria-disabled', open ? 'false' : 'true');
+    if (sm) { if (!sm.dataset.own) sm.dataset.own = sm.textContent; sm.textContent = open ? sm.dataset.own : lookHow(id); }
+  });
   const sv = $('setSfxVol'); if (sv) sv.disabled = !!save.muted;
   const ab = $('setAbout'); if (ab) ab.textContent = 'NOVA SURVIVOR v' + GAME_VERSION + ' · plays fully offline · progress is saved on this device';
 }
-function openSettings() { renderSettings(); show('settings'); }
-// ---- the look (release 3.2, docs/themes.md): the original, Comic or Tarot. Free, in Settings, also from the pause menu; it changes at once and a run goes on.
+function openSettings() { renderSettings(); show('settings'); if (save.lookNu) { save.lookNu = 0; persist(); } lookDot(); }
+// ---- the look (release 3.2, docs/themes.md): the original, Comic or Tarot. In Settings, also from the pause menu; it changes at once and a run goes on.
+// Release 3.5: the two printed looks are earned (save.unlocks.look). Any clear of the map counts: every ship, every Threat level, with or without a mutator;
+// a weekly run does not. Whoever wore a look at the update keeps it.
+const LOOK_WAY = { comic: 'frontier', tarot: 'veil' }, LOOK_NAME = { comic: 'Comic', tarot: 'Tarot' }, LOOK_PIC = { comic: 'c_tile', tarot: 't_tile' };
+const LOOK_FIRST = !(save.unlocks && Array.isArray(save.unlocks.look));                // the first start of 3.5 with this save (p3bNorm writes the list later in this boot)
+function lookOpen(id) { return !id || !LOOK_WAY[id] || isUnlocked('look', id); }
+function lookOf(map) { for (const id in LOOK_WAY) if (LOOK_WAY[id] === map) return id; return ''; }
+function lookHow(id) { return 'Clear wave ' + EXPEDITION_WAVES + ' on ' + mapById(LOOK_WAY[id]).name; }
+function lookTell(id) {                                // a tap on a locked tile
+  const m = LOOK_WAY[id], w = mapRec(m).w;
+  const low = (s) => s.charAt(0).toLowerCase() + s.slice(1);
+  toast(ico('lock', 14) + ' <b>' + LOOK_NAME[id] + '</b>: ' + low(lookHow(id)) + '. ' + (!mapIsOpen(m) ? 'To open that map, ' + low(mapHow(m)) : w > 1 ? 'Best so far: wave ' + w : 'You have not flown there yet'), 3200);
+}
+function lookDot() { const el = $('setDot'); if (el) el.classList.toggle('hidden', !save.lookNu); }
+function lookNorm() {                                  // every boot, after mapNorm
+  const cur = TH.norm ? TH.norm(save.theme) : ''; save.lookNu = save.lookNu ? 1 : 0;
+  if (LOOK_FIRST && cur) grantUnlock('look', cur, 'worn');
+  for (const id in LOOK_WAY) if (mapRec(LOOK_WAY[id]).c > 0) grantUnlock('look', id, 'clear');
+  if (cur && (!lookOpen(cur) || TH.id !== cur)) save.theme = '';   // what the page did not show at its start is not what the save says
+  lookDot();
+}
 function themeNorm() { if (typeof save.theme !== 'string' || !/^[a-z]{0,12}$/.test(save.theme)) save.theme = ''; }   // a look of a later version stays in the save and shows as the original
 themeNorm();
 TH.game = {                                      // what themeui.js may ask the game
@@ -4666,7 +4706,7 @@ function applyTheme() {                                // sprites, space, effect
   p4CosApply(); refreshWallet(); updateBadges(); renderMapSelect(); renderRungSelect(); renderSettings();
 }
 function setTheme(id, quick) {                         // quick: without the picture that covers the change (tests)
-  if (!TH.norm) return false; id = TH.norm(id); if (id === TH.id) return false;
+  if (!TH.norm) return false; id = TH.norm(id); if (id === TH.id || !lookOpen(id)) return false;
   const go = () => { save.theme = id; persist(); TH._set(id); applyTheme(); };
   if (TH.turnTo && !quick) TH.turnTo(id, go); else go();
   return true;
@@ -4675,7 +4715,7 @@ function setTheme(id, quick) {                         // quick: without the pic
   const on = (id, ev, fn) => { const el = $(id); if (el) el.addEventListener(ev, fn); };
   const commit = () => { applySettings(); persist(); renderSettings(); };
   on('settingsBtn', 'click', openSettings);
-  document.querySelectorAll('#setTheme [data-thm]').forEach(b => b.addEventListener('click', () => { if (setTheme(b.dataset.thm)) SFX.buy(); }));
+  document.querySelectorAll('#setTheme [data-thm]').forEach(b => b.addEventListener('click', () => { const id = b.dataset.thm; if (!lookOpen(id)) lookTell(id); else if (setTheme(id)) SFX.buy(); }));
   on('pauseSettingsBtn', 'click', openSettings);
   on('setSfx', 'change', e => { save.muted = e.target.checked ? 0 : 1; commit(); if (!save.muted) SFX.coin(); });
   on('setSfxVol', 'input', e => { save.settings.sfxVol = clamp((+e.target.value || 0) / 100, 0, 1); const o = $('setSfxVolOut'); if (o) o.textContent = Math.round(save.settings.sfxVol * 100) + '%'; applySettings(); });
@@ -5575,6 +5615,7 @@ function expRecordClear() {
   rec.mapFirst = M.ix > 0 && !R.c; R.c++;                    // release 3.0: the map's own record
   if (!R.t || G.time < R.t) R.t = G.time;
   if (rec.mapFirst) { grantCrateKeys(FIRST_CLEAR.keys); rec.mfc = p35Grant(FIRST_CLEAR.ge, 'mapclear', FIRST_CLEAR.min); }
+  const lk = lookOf(M.id); if (lk && grantUnlock('look', lk, 'clear')) { rec.look = lk; save.lookNu = 1; lookDot(); }      // release 3.5: Comic / Tarot
   if (!X.bestTime || G.time < X.bestTime) { X.bestTime = G.time; rec.best = true; }
   if (!sh.best || G.time < sh.best) { sh.best = G.time; rec.shipBest = true; }
   if (rec.first) { X.firstClear = Date.now(); grantCrateKeys(FIRST_CLEAR.keys); rec.fc = p35Grant(FIRST_CLEAR.ge, 'firstclear', FIRST_CLEAR.min); }
@@ -5651,9 +5692,12 @@ function expShowVictory() {
   else if (rec.best) rw.push(`<li><span>New best clear time</span><b>${mmss(G.time)}</b></li>`);
   else if (rec.shipBest) rw.push(`<li><span>Fastest clear in the ${shipName}</span><b>${mmss(G.time)}</b></li>`);
   if (lineOn()) rw.push(`<li class="dim"><span>${LN.got ? 'Got through' : 'Nothing got through'}</span><b>${fmt(LN.got)}</b></li>`);
+  if (rec.look) rw.push(`<li class="first look"><span class="lk-pic">${TH.pic ? TH.pic(LOOK_PIC[rec.look]) : ''}</span><span>NEW LOOK: ${LOOK_NAME[rec.look].toUpperCase()}<small>Always there in Settings</small></span><button type="button" class="lk-wear" data-look="${rec.look}">Wear it</button></li>`);
   p3VictoryRows(rw);                                       // Phase 3: rung bonus, first-clear key, paint, unlock, ★
   if (!G.wk) rw.push(`<li class="dim"><span>Expeditions cleared</span><b>${fmt(X.clears)}</b></li>`);
   set('vRewards', rw.join(''));
+  const wear = document.querySelector('#vRewards .lk-wear');
+  if (wear) wear.onclick = () => { if (setTheme(wear.dataset.look)) SFX.buy(); wear.disabled = true; wear.textContent = 'Worn'; save.lookNu = 0; persist(); lookDot(); };
   show('victory');
 }
 // EXTRACT: bank everything — the results screen (#gameover, reused) reads EXPEDITION COMPLETE, no revive offers
@@ -6224,7 +6268,7 @@ function p3StatsExtras(live) {                     // renderStats: rule line, pu
   const list = $('compList'), rule = live && G.rule ? G.rule : p3Rule(save.ship);
   const ps = p3PureNext();                         // the one rule (meta off, clean, W1, no mutator)
   if (list) list.insertAdjacentHTML('afterbegin', `<p class="ship-rule comp-rule">${ico(rule.icon, 13)} <b>${rule.name}</b> · ${rule.desc} <i>${rule.trade}</i></p>`
-    + (!live && ps.on ? `<div class="comp-row c-pure${ps.ok ? '' : ' off'}"><span class="ic">★</span><span class="nm">Coin upgrades, abilities &amp; relics off`
+    + (!live && ps.on ? `<div class="comp-row c-pure${ps.ok ? '' : ' off'}"><span class="ic">★</span><span class="nm">Coin upgrades, ultimates &amp; relics off`
        + (ps.ok ? ': a pure run' : ` · <span class="rs-why">${p3PureWhy(ps)}</span>`) + `</span><span class="tag">PURE</span></div>` : ''));
   const mt = $('metaToggle'), rt = $('relicToggle'), ct = $('coinDoublerToggle'), off = save.useMeta === false, open = p3LadderOpen();
   const rowOf = (el) => el && el.closest ? el.closest('label') : null;
@@ -6296,7 +6340,7 @@ function novaPhase3AExports() {
 // Sell breadth, not power: everything bought here costs COINS only and is an option (a slot, a behaviour, a colour).
 
 // ---- 3.1 gating API
-const P3_KINDS = ['module', 'card', 'mutator', 'paint', 'variant', 'rack'];       // stored in save.unlocks[kind]
+const P3_KINDS = ['module', 'card', 'mutator', 'paint', 'variant', 'rack', 'look'];       // stored in save.unlocks[kind]
 const P2_MODULE_KEYS = ['salvage','plating','tractor','lens','dampers','capacitor','glass','feed','lattice','optics','adrenal','bounty',
                         'twincore','resonance','phoenix','chain'];                  // the 16 Phase 2 modules (grandfathered set)
 const P3_STARTER = { module: ['salvage','plating','tractor','lens','dampers','capacitor','glass','feed','lattice','twincore','phoenix'] };
@@ -6602,7 +6646,7 @@ const FEATS = [
     test:(r) => p3bW1(r) && (r.ew | 0) >= 30,                              hist:(s) => ((s.lifeStats || {}).bestWave | 0) >= 30,     reward:{ kind:'module', id:'adrenal' } },
   { id:'t2_evolve',    t:2, icon:'starburst', name:'Evolution',         cond:'Evolve a weapon',
     test:(r) => p3bEvo(r) >= 1,                                            hist:(s) => ((s.mastery || {}).evolved || []).length >= 1, reward:{ kind:'module', id:'resonance' } },
-  { id:'t2_warden',    t:2, icon:'nova',      name:'Eye of the Storm',  cond:'Defeat the Ion Warden (w20) without taking a hit from its radial volley',
+  { id:'t2_warden',    t:2, icon:'nova',      name:'Eye of the Storm',  cond:'Defeat the Ion Warden (The Frontier, wave 20) without taking a hit from its radial volley',
     test:(r) => p3bBossClean(r, '20', 'radial'),                           hist:null,                                                 reward:{ kind:'module', id:'leech' } },
   { id:'t2_lean',      t:2, icon:'target',    name:'Lean Machine',      cond:'Reach wave 21 and end the run with 3 weapons or fewer',
     test:(r) => p3bW1(r) && (r.ew | 0) >= 21 && (r.wpn || []).length <= 3, hist:null,                                                 reward:{ kind:'card', id:'heavy' } },
@@ -6613,7 +6657,7 @@ const FEATS = [
     hist:(s) => (s.battleLog || []).some(b => b && b.ship === 'reaper' && (b.wave | 0) >= 20) || p3bShipClears(s, 'reaper') >= 1, reward:{ kind:'paint', id:'reaper.board' } },
   { id:'t3_clear',     t:3, icon:'trophy',    name:'Expedition Complete', cond:'Clear the expedition',
     test:(r) => !!r.cleared,                                               hist:(s) => ((s.exp || {}).clears | 0) >= 1,              reward:{ kind:'module', id:'chain' } },
-  { id:'t3_ram',       t:3, icon:'boot',      name:'Matador',           cond:'Defeat the Crimson Ram (w30) without taking its charge',
+  { id:'t3_ram',       t:3, icon:'boot',      name:'Matador',           cond:'Defeat the Crimson Ram (The Frontier, wave 30) without taking its charge',
     test:(r) => p3bBossClean(r, '30', 'charge'),                           hist:null,                                                 reward:{ kind:'module', id:'hardpoint' } },
   { id:'t3_twin',      t:3, icon:'comet',     name:'Double Helix',      cond:'Evolve 2 weapons in one run',
     test:(r) => p3bEvo(r) >= 2,                                            hist:(s, log) => log.some(x => p3bEvo(x) >= 2),           reward:{ kind:'card', id:'salvager' } },
@@ -6865,7 +6909,7 @@ function renderSpecialWeapons() {
     const d = WEAPONS[k], owned = save.unlockedWeapons.includes(k), q = src[k], V = P3_VARIANTS[k];
     const has = !!V && isUnlocked('variant', k), on = has && !!(save.varSel || {})[k];
     const status = owned ? `<span class="lvltag ult">${ico('trophy', 12)} UNLOCKED</span>` : `<span class="lvltag">${ico('lock', 12)} LOCKED</span>`;
-    const how = owned ? 'Equip it in Loadout → Abilities.'
+    const how = owned ? 'Equip it in Loadout → Ultimates.'
       : q ? `Finish the <b>${q.name}</b> lifetime mission — ${q.verb} ${fmt(q.steps[q.steps.length - 1].target)} ${q.unit}.` : 'Locked.';
     let vline = '', btn = '';
     if (V) {
@@ -6947,7 +6991,7 @@ function p3bTables() {                              // serialisable game data fo
   return {
     META: META_DEFS.map(d => ({ key: d.key, base: d.base, step: d.step })),
     SHIPS: Object.keys(SHIPS).map(k => ({ key: k, cost: SHIPS[k].cost, cur: SHIPS[k].cur })),
-    QUESTS: QUEST_FIELDS.map(f => ({ id: f.id, stat: f.stat, agg: f.agg, unlockAt: f.unlockAt, weapon: f.weapon || null, steps: f.steps.map(s => ({ target: s.target, reward: s.reward })) })),
+    QUESTS: QUEST_FIELDS.map(f => ({ id: f.id, stat: f.stat, agg: f.agg, unlockAt: f.unlockAt, weapon: f.weapon || null, waves: f.waves || 0, steps: f.steps.map(s => ({ target: s.target, reward: s.reward })) })),
     FEATS: FEATS.map(f => ({ id: f.id, t: f.t, name: f.name, reward: f.reward })), BOARD_TIERS,
     RACK_PRICES, VARIANT_PRICE, PAINT_PRICE, VARIANTS: Object.keys(P3_VARIANTS), PAINTS: Object.keys(P3_PAINTS).filter(id => !/\.base$/.test(id)),
     LOGIN_REWARDS, KEY_SOURCES, FIRST_CLEAR,
@@ -6995,7 +7039,13 @@ const P35_BACKUP_KEY = 'nova_survivor_save_pre35_backup';    // the raw stored s
 const P35_REF_MIN = 400, P35_REF_MAX = 25000;                // reference run income clamp (9.1); a new save starts at 400
 const P35_GEM_SHIPS = { specter: 800, sovereign: 1500 };     // 2.1 sold these two only for gems: owning one proves the spend
 const P35_WEAPONS = WEAPON_KEYS.filter(k => !WEAPONS[k].unique);    // the 7 weapons of 2.1 (an existing pilot's pool)
-const P35_ABIL_KEYS = WEAPON_KEYS.filter(k => WEAPONS[k].unique);   // the 7 former ultimates, now abilities (4)
+const P35_ABIL_KEYS = WEAPON_KEYS.filter(k => WEAPONS[k].unique);   // the 7 ultimates (4)
+// release 3.5 (owner decision 2026-12-25): an ultimate is a weapon or a utility, and a pilot carries one of each at most. save.p35.abil.eq =
+// [the weapon ultimate, the utility ultimate], null = none; hp.a 0: one slot, so only one of the two; hp.a 1 (a Hardpoint): both.
+const P35_KIND = { tempest: 'w', meteor: 'w', singularity: 'w', annihilate: 'w', cryo: 'u', chrono: 'u', goldrush: 'u' };
+const P35_KINDS = ['w', 'u'], P35_KIND_NAME = { w: 'Weapon', u: 'Utility' };
+const p35KindIx = (k) => P35_KINDS.indexOf(P35_KIND[k]);
+const P35_SLOT3 = 40000;                                     // what the third slot of 2.2-3.4 cost: a save that bought it gets the coins back
 const P35_LATE_MAX = 20;                                     // later gem conversions kept in p35.late (a 2.1 downgrade, 10.2)
 const P35_LATE_CAP = 25;                                     // release fix (review F2): at most 2.1's starting 25 gems convert per boot
 const p35Obj = (o) => (o && typeof o === 'object' && !Array.isArray(o)) ? o : {};
@@ -7009,10 +7059,11 @@ function p35Shape(o) {                             // the normalized save.p35 bl
   P.ref = P.ref == null ? P35_REF_MIN : p35Int(P.ref, P35_REF_MIN, P35_REF_MAX);
   P.pool = pool;
   P.hp = Object.assign({}, hp, { w: p35Int(hp.w, 0, 2), p: p35Int(hp.p, 0, 2), a: p35Int(hp.a, 0, 2) });
-  P.abil = Object.assign({}, ab, { eq: [0, 1, 2].map(i => typeof eq[i] === 'string' && eq[i] ? eq[i] : null), lv });
+  P.abil = Object.assign({}, ab, { eq: [0, 1, 2].slice(0, Math.max(2, Math.min(3, eq.length))).map(i => typeof eq[i] === 'string' && eq[i] ? eq[i] : null), lv });
   P.ad = { date: typeof ad.date === 'string' ? ad.date : '', n: p35Int(ad.n, 0, 99) };   // the retired Free Coins counter (inert since 2026-12-18)
   P.gf = Object.assign({}, p35Obj(P.gf));
   P.notice = P.notice && typeof P.notice === 'object' && !Array.isArray(P.notice) ? P.notice : null;
+  if (P.n35 != null) { const n = p35Obj(P.n35); P.n35 = { back: p35Int(n.back, 0, P35_SLOT3), was: (Array.isArray(n.was) ? n.was : []).filter(k => p35KindIx(k) >= 0).slice(0, 3), shown: n.shown ? 1 : 0 }; }   // release 3.5
   P.late = Array.isArray(P.late) ? P.late.filter(Array.isArray).slice(-P35_LATE_MAX) : [];
   return P;
 }
@@ -7056,12 +7107,8 @@ function p35Migrate(src, ctx) {
     gf.caps = 1;
     if (unl.length >= 2 && P.hp.a < 1) { P.hp.a = 1; logU('hardpoint', 'a1', 'grandfather'); gf.slot2 = 1; }
   }
-  for (const k of unl) if (!P.abil.lv[k]) P.abil.lv[k] = 1;            // 4. every unlocked ability at Lv 1, equipped in the order earned
-  for (const k of unl) {
-    if (P.abil.eq.includes(k)) continue;
-    const i = P.abil.eq.indexOf(null); if (i < 0 || i > P.hp.a) break;
-    P.abil.eq[i] = k;
-  }
+  for (const k of unl) if (!P.abil.lv[k]) P.abil.lv[k] = 1;            // 4. every unlocked ultimate at Lv 1, equipped in the order earned: one of
+  P.abil.eq = p35EqFix(P.abil.eq.concat(unl), unl, P.hp.a); P.k2 = 1;   //    each kind (3.5), as many as there are slots
   if (ctx.failAt === 'credits') throw new Error('test failure at credits');
   const g = Math.min(num(s.gems), Math.floor(P35_CREDIT_MAX / P35_R)), credits = { gems: g * P35_R, ships: {}, earlier: 0, total: 0 }, spent = {};   // 5. gems become coins (9.4)
   for (const k in P35_GEM_SHIPS) if (Array.isArray(s.ships) && s.ships.includes(k)) { spent[k] = P35_GEM_SHIPS[k]; credits.ships[k] = P35_GEM_SHIPS[k] * P35_R; }
@@ -7088,6 +7135,25 @@ function p35Migrate(src, ctx) {
   s.p35v = 1;                                                           // 8. the guard: no step above can apply twice
   return { save: s, credits, notice: P.notice };
 }
+function p35EqFix(list, unl, a) {                  // a list of keys (the first of a kind wins) → [weapon | null, utility | null]: unlocked ones only, one of them while a = 0
+  const eq = [null, null];
+  for (const k of list) { const i = p35KindIx(k); if (i < 0 || eq[i] || !unl.includes(k) || (!(a > 0) && eq[1 - i])) continue; eq[i] = k; }
+  return eq;
+}
+// release 3.5: from three slots for any ultimates to one of each kind. The third slot's price goes back whenever a save says that it was bought
+// (hp.a 2: this version writes 0 or 1, so a save pays once). Once per save (k2) the choice is made for the pilot: of each kind the equipped
+// ultimate with the highest level stays; if that leaves fewer than were equipped, the best unlocked one of the other kind takes the free slot.
+function p35Kinds(s, P, unl) {
+  const slots = 1 + P.hp.a, best = (a, b) => (P.abil.lv[b] | 0) - (P.abil.lv[a] | 0);
+  let back = 0;
+  if (P.hp.a > 1) { const c0 = p35Num(s.coins); P.hp.a = 1; back = P35_SLOT3; s.coins = (c0 > 0 ? c0 : 0) + back; }
+  if (P.k2 !== 1) {
+    const was = P.abil.eq.slice(0, slots).filter(k => k && unl.includes(k) && p35KindIx(k) >= 0);
+    P.abil.eq = p35EqFix(was.slice().sort(best), unl, P.hp.a); P.k2 = 1;
+    if (P.abil.eq.filter(Boolean).length < Math.min(was.length, 1 + P.hp.a)) P.abil.eq = p35EqFix(P.abil.eq.concat(unl.slice().sort(best)), unl, P.hp.a);
+    P.n35 = { back, was, shown: p35Num(p35Obj(s.lifeStats).runs) >= 1 ? 0 : 1 };      // the note "New in 3.5" is for whoever has played before
+  } else { P.abil.eq = p35EqFix(P.abil.eq, unl, P.hp.a); if (back) P.n35 = { back, was: [], shown: 0 }; }
+}
 function p35Repair(s) {                            // every boot (10.2): cheap, idempotent repairs on a migrated save
   const P = s.p35 = p35Shape(s.p35), unl = (Array.isArray(s.unlockedWeapons) ? s.unlockedWeapons : []).filter(k => P35_ABIL_KEYS.includes(k));
   if ('gems' in s) {                               // a 2.1 downgrade (its DEFAULT_SAVE writes gems: 25) or a bad import: convert, no notice (15)
@@ -7099,9 +7165,7 @@ function p35Repair(s) {                            // every boot (10.2): cheap, 
   }
   delete s.adGems;
   for (const k of unl) if (!P.abil.lv[k]) P.abil.lv[k] = 1;
-  const eq = [];                                   // 3 slots, no duplicates, only unlocked abilities (slots above 1 + hp.a stay stored)
-  for (let i = 0; i < 3; i++) { const k = P.abil.eq[i]; eq.push(k && unl.includes(k) && !eq.includes(k) ? k : null); }
-  P.abil.eq = eq;
+  p35Kinds(s, P, unl);
   return P;
 }
 const p35FailFlag = () => { try { const N = window.NOVA; return N && N.p35 && typeof N.p35.__failAt === 'string' ? N.p35.__failAt : null; } catch (_) { return null; } };
@@ -7136,13 +7200,15 @@ function p35Check() {                              // NOVA.p35.check (11) → { 
   if ('gems' in s) pr.push('gems present'); if ('adGems' in s) pr.push('adGems present');
   if (!P || typeof P !== 'object') { pr.push('no save.p35'); return { ok: false, problems: pr }; }
   const unl = Array.isArray(s.unlockedWeapons) ? s.unlockedWeapons : [], eq = P.abil && P.abil.eq;
-  if (!Array.isArray(eq) || eq.length !== 3) pr.push('abil.eq shape');
+  for (const k of P35_ABIL_KEYS) if (p35KindIx(k) < 0) pr.push('the ultimate ' + k + ' has no kind');
+  if (!Array.isArray(eq) || eq.length !== 2) pr.push('abil.eq shape');
   else {
     const on = eq.filter(Boolean);
-    if (new Set(on).size !== on.length) pr.push('abil.eq duplicates');
+    for (let i = 0; i < 2; i++) if (eq[i] && p35KindIx(eq[i]) !== i) pr.push('abil.eq kind: ' + eq[i] + ' as ' + P35_KIND_NAME[P35_KINDS[i]]);
+    if (on.length > 1 + ((P.hp && P.hp.a) | 0)) pr.push('abil.eq over the slots');
     for (const k of on) if (!unl.includes(k) || !P35_ABIL_KEYS.includes(k)) pr.push('abil.eq not unlocked: ' + k);
   }
-  for (const t of ['w', 'p', 'a']) { const v = P.hp && P.hp[t]; if (!(v === 0 || v === 1 || v === 2)) pr.push('hp.' + t + ' ' + v); }
+  for (const t of ['w', 'p', 'a']) { const v = P.hp && P.hp[t]; if (!(v === 0 || v === 1 || (v === 2 && t !== 'a'))) pr.push('hp.' + t + ' ' + v); }
   for (const k in (P.abil && P.abil.lv) || {}) { const v = P.abil.lv[k]; if (!(v >= 1 && v <= 10 && v === Math.floor(v))) pr.push('abil.lv.' + k + ' ' + v); }
   if (!(P.ref >= P35_REF_MIN && P.ref <= P35_REF_MAX)) pr.push('ref ' + P.ref);
   if (P.bk) {                                      // release fix (review I1): the backup key must exist; an unreadable save
@@ -7159,7 +7225,7 @@ function p35Check() {                              // NOVA.p35.check (11) → { 
 }
 function p35State() {                              // NOVA.p35.state (11): a copy of the p35 block
   const P = P35();
-  return JSON.parse(JSON.stringify({ v: P.v, ref: P.ref, pool: P.pool, hp: P.hp, abil: P.abil, ad: P.ad, gf: P.gf, notice: P.notice, late: P.late, p35v: save.p35v === 1 ? 1 : 0 }));
+  return JSON.parse(JSON.stringify({ v: P.v, ref: P.ref, pool: P.pool, hp: P.hp, abil: P.abil, ad: P.ad, gf: P.gf, notice: P.notice, n35: P.n35, late: P.late, p35v: save.p35v === 1 ? 1 : 0 }));
 }
 // ---- 9.1 gem-equivalents (ge): every reward table keeps its numbers and pays coins that grow with the player
 const P35_GE_K = 0.0125, P35_GE_FLOOR = 8;        // coins per ge = max(GE_FLOOR, GE_K × ref): 100 at a mid player's ref of 8,000
@@ -7231,8 +7297,9 @@ function p35FeatHint(f, done) {                    // Board (4.6): Full Rack nee
   return f.id === 't1_arsenal' && !done && p35PoolKeys().length < 4 ? ' <i class="p35-hint">(a 4th weapon comes with your first new ship)</i>' : '';
 }
 
-// ---- 4: abilities. The 7 former ultimates sit in ability slots (Loadout), fire on their own cooldown from the first
-// second at their coin-bought level (1-10) and are never dealt as cards (cardPool A1). Slots: 1 + save.p35.hp.a (max 3).
+// ---- 4: ultimates ("abilities" in this code). They sit in the Loadout, fire on their own cooldown from the first second at
+// their coin-bought level (1-10) and are never dealt as cards (cardPool A1). One weapon and one utility at most (P35_KIND);
+// slots: 1 + save.p35.hp.a (max 2).
 // An ability is a weapon-shaped object { key, abil: L, level: fl(L), _cd } handed to the existing uniqueFire, so every
 // formula and variant (p3bVariantFire) works unchanged; damage is scaled by dmgK through p.damageMult for the call.
 const P35_ABIL = {                                 // cd0 → cd10 s · flMax = formula level at Lv 10 · fr: fire rate shortens the cooldown (≤ ×1.4)
@@ -7248,8 +7315,8 @@ const P35_ABIL = {                                 // cd0 → cd10 s · flMax = 
 const P35_ABIL_DMG_K = 0.8;                        // main tuning knob (12.5; spec 0.6): damage = today's formula × 0.8 × (0.6 at Lv 1 … 1.0 at Lv 10)
 const P35_ABIL_MAX = 10;
 const P35_TUNE = { dmg: 0.25, cd: 0.08, max: 3, chrono: 0.4, goldrush: 1.5 };   // Ability Tune per stack (cards dealt by B: late hands, regular hands from w31)
-const P35_HP_PRICE = { p: [1500, 12000], w: [3000, 20000], a: [6000, 40000] };   // Hardpoints tiers 1 / 2 in coins (7.2; tuner ±50%, 12.5)
-const P35_SLOT_PRICE = [0].concat(P35_HP_PRICE.a);  // ability slot 1 is free; slots 2 and 3 are the Hardpoints rows a1 / a2
+const P35_HP_PRICE = { p: [1500, 12000], w: [3000, 20000], a: [6000] };   // Hardpoints tiers 1 / 2 in coins (7.2; tuner ±50%, 12.5); a: one tier since 3.5
+const P35_SLOT_PRICE = [0].concat(P35_HP_PRICE.a);  // the first ultimate slot is free (either kind); the Hardpoint a1 lets you carry both kinds
 function p35AbilCost(L) { return Math.floor(300 * Math.pow(1.45, L - 1) + 1e-6); }   // Lv L → L+1: 300, 435, 630 … 5,862 (18,219 per ability)
 function p35Fl(k, L) { const T = P35_ABIL[k]; return T ? 1 + (L - 1) * (T.flMax - 1) / 9 : 1; }   // formula level (radius, chains, duration)
 function p35DmgK(L) { return P35_ABIL_DMG_K * (0.6 + 0.4 * (L - 1) / 9); }
@@ -7262,7 +7329,12 @@ function p35AbilCd(a, p) {                         // the cooldown after a cast 
   const n = p35TuneN(p, a.key); if (n) cd *= 1 - P35_TUNE.cd * n;
   return Math.max(0.5, cd);
 }
-function p35Slots() { return 1 + clamp(P35().hp.a | 0, 0, 2); }
+function p35Slots() { return 1 + clamp(P35().hp.a | 0, 0, P35_HP_PRICE.a.length); }   // 1: a weapon or a utility ultimate, 2: both
+function p35Eq() {                                 // the ultimates that fly: unlocked, one of each kind, weapon first, at most p35Slots()
+  const out = [];
+  for (let i = 0; i < 2; i++) { const k = (P35().abil.eq || [])[i]; if (k && p35KindIx(k) === i && p35AbilUnlocked(k) && out.length < p35Slots()) out.push(k); }
+  return out;
+}
 function p35AbilUnlocked(k) { return !!P35_ABIL[k] && save.unlockedWeapons.includes(k); }
 function p35AbilLv(k) { return clamp(((P35().abil || {}).lv || {})[k] | 0 || 1, 1, P35_ABIL_MAX); }
 function p35AbilObj(k, L, i) { return { key: k, abil: L, level: p35Fl(k, L), _cd: 1.0 + 0.6 * i }; }   // first casts at 1.0 / 1.6 / 2.2 s
@@ -7273,12 +7345,7 @@ function p35ApplyPlayer(player) {                  // newPlayer hook (A4), after
   if (G.p4Lend) {                                  // Phase 4.3 weekly: the week's lent ability at Lv 5 in 1 slot; the player's own are off
     const k = G.p4Lend.abil; if (k && P35_ABIL[k]) player.abil.push(p35AbilObj(k, G.p4Lend.lv, 0));
   } else if (G.metaOn !== false && !p35Off()) {    // ★ PURE (meta off) switches abilities off, like every coin upgrade; clean runs keep them
-    const eq = P35().abil.eq || [], seen = {};
-    for (let i = 0; i < p35Slots(); i++) {
-      const k = eq[i];
-      if (!k || seen[k] || !p35AbilUnlocked(k)) continue;   // nulls, locked keys, duplicates
-      seen[k] = 1; player.abil.push(p35AbilObj(k, p35AbilLv(k), player.abil.length));
-    }
+    for (const k of p35Eq()) player.abil.push(p35AbilObj(k, p35AbilLv(k), player.abil.length));
   }
   p35DrawTray(player);
 }
@@ -7298,12 +7365,12 @@ function p35AbilityTick(dt) {                      // updateWeapons hook (A3), a
   }
   p35TrayT += dt; if (p35TrayT >= 0.1) { p35TrayT = 0; p35DrawTray(p); }   // the HUD tray at 10 Hz, no per-frame DOM writes
 }
-function p35DrawTray(p) {                          // HUD #abilTray: 1-3 icons under the XP bar with a conic cooldown sweep
+function p35DrawTray(p) {                          // HUD #abilTray: 1-2 icons under the XP bar with a conic cooldown sweep
   const el = $('abilTray'); if (!el) return;
   const A = (p && p.abil) || [], sig = A.map(a => a.key + '.' + wIcon(a.key)).join(',');
   if (el.dataset.sig !== sig) {
     el.dataset.sig = sig; el.classList.toggle('hidden', !A.length);
-    el.innerHTML = A.map(a => `<span class="abil-ic" title="${WEAPONS[a.key].name}">${ico(wIcon(a.key), 16)}</span>`).join('');
+    el.innerHTML = A.map(a => `<span class="abil-ic ab-${P35_KIND[a.key]}" title="${WEAPONS[a.key].name}">${ico(wIcon(a.key), 16)}</span>`).join('');
   }
   for (let i = 0; i < A.length; i++) {
     const c = el.children[i]; if (!c) continue;
@@ -7324,50 +7391,46 @@ function p35RunLogFields() {                       // rlRecord (run log v4, 10.4
 }
 
 // unlock (A7) and its popup line (A5)
-let p35AutoEq = null;                              // { k, slot } of the last auto-equip, for showWeaponUnlock
-function p35OnAbilityUnlock(k) {                   // claimQuest after the unlock (A7): Lv 1, and the first empty slot if there is one
+let p35AutoEq = null;                              // the last auto-equip, for showWeaponUnlock
+function p35OnAbilityUnlock(k) {                   // claimQuest after the unlock (A7): Lv 1, and equipped if the slot of its kind is free
   if (!P35_ABIL[k]) return;
-  const P = P35(), eq = P.abil.eq; p35AutoEq = null;
+  const P = P35(), eq = P.abil.eq, i = p35KindIx(k); p35AutoEq = null;
   if (!P.abil.lv[k]) P.abil.lv[k] = 1;
-  const open = eq.slice(0, p35Slots());
-  if (open.includes(k)) return;
-  const i = open.findIndex(x => !x); if (i < 0) return;
-  eq[i] = k; p35AutoEq = { k: k, slot: i + 1 };
-  toast(ico(wIcon(k), 15) + ' <b>' + WEAPONS[k].name + '</b> equipped in slot ' + (i + 1), 1800);
+  if (eq[i] || (p35Slots() < 2 && eq[1 - i])) return;
+  eq[i] = p35AutoEq = k;
+  toast(ico(wIcon(k), 15) + ' <b>' + WEAPONS[k].name + '</b> equipped', 1800);
 }
 function p35UnlockLine(k) {
-  return (p35AutoEq && p35AutoEq.k === k ? 'Equipped in slot ' + p35AutoEq.slot + '.' : 'Equip it in Loadout → Abilities.') + ' It fires on its own from the first wave.';
+  return (p35AutoEq === k ? 'Equipped as your ' + P35_KIND_NAME[P35_KIND[k]].toLowerCase() + ' ultimate.' : 'Equip it in Loadout → Ultimates.') + ' It fires on its own from the first wave.';
 }
 
-// Loadout → Abilities tiles (A9) and the picker sheet #abilPick
+// Loadout → Ultimates tiles (A9) and the picker sheet #abilPick
 function p35Gate() {                               // purchases that store into save.p35 wait for a finished 2.2 migration
   if (p35Ok()) return true;
   toast(ico('lock', 14) + ' Restart NOVA to finish the 2.2 update first', 2200); return false;
 }
-function p35LoadoutAbilities(live) {
+function p35LoadoutAbilities(live) {               // two tiles, weapon left and utility right; with one slot the other tile names the Hardpoint
   const box = $('abilSlots'); if (!box) return;
-  const P = P35(), slots = p35Slots(), eq = P.abil.eq || [], none = !P35_ABIL_KEYS.some(p35AbilUnlocked);
+  const on = p35Eq(), both = p35Slots() > 1, none = !P35_ABIL_KEYS.some(p35AbilUnlocked);
   const off = live ? G.metaOn === false : save.useMeta === false, dis = live ? ' disabled' : '';
-  const tiles = [];
-  for (let i = 0; i < 3; i++) {
-    const k = eq[i];
-    if (i >= slots) tiles.push(`<button type="button" class="abil-tile locked" data-abt="hp${i}"${dis}>${ico('lock', 20)}<b>Slot ${i + 1}</b><small>${ico('coin', 11)} ${commas(P35_SLOT_PRICE[i])} · Hardpoints</small></button>`);
-    else if (none && i === 0) tiles.push(`<button type="button" class="abil-tile first" data-abt="quest"${dis}>${ico('quests', 22)}<small>Finish a lifetime mission (Slayer or Survivor) to unlock your first ability.</small></button>`);
-    else if (k && p35AbilUnlocked(k)) {
-      const V = P3_VARIANTS[k], von = !!V && isUnlocked('variant', k) && !!(save.varSel || {})[k];
-      tiles.push(`<button type="button" class="abil-tile eq" data-abt="${i}"${dis}>${ico(von ? V.icon : WEAPONS[k].icon, 24)}<b>${WEAPONS[k].name}</b><small>Lv ${p35AbilLv(k)}</small>${von ? `<small class="v">${V.short} ✓</small>` : ''}</button>`);
-    } else tiles.push(`<button type="button" class="abil-tile empty" data-abt="${i}"${dis}><span class="plus">+</span><small>Empty · tap to equip</small></button>`);
-  }
-  box.innerHTML = tiles.join('');
+  const tile = (kd, cls, go, ic, body) => `<button type="button" class="abil-tile ab-${kd}${cls}" data-abt="${go}"${dis}><i class="ab-kind">${P35_KIND_NAME[kd]}</i>${ic}${body}</button>`;
+  box.innerHTML = none ? `<button type="button" class="abil-tile first" data-abt="quest"${dis}>${ico('quests', 22)}<small>Finish a lifetime mission to unlock your first ultimate.</small></button>`
+    : P35_KINDS.map((kd, i) => {
+      const k = on.find(x => P35_KIND[x] === kd), V = k && P3_VARIANTS[k], von = !!V && isUnlocked('variant', k) && !!(save.varSel || {})[k];
+      if (k) return tile(kd, ' eq', i, ico(von ? V.icon : WEAPONS[k].icon, 24), `<b>${WEAPONS[k].name}</b><small>Lv ${p35AbilLv(k)}</small>${von ? `<small class="v">${V.short} ✓</small>` : ''}`);
+      if (!both && on.length) return tile(kd, ' locked', 'hp', ico('lock', 20), `<b>Carry both</b><small>${ico('coin', 11)} ${commas(P35_SLOT_PRICE[1])} · Hardpoints</small>`);
+      if (!P35_ABIL_KEYS.some(x => P35_KIND[x] === kd && p35AbilUnlocked(x))) return tile(kd, ' locked', 'quest', ico('quests', 20), '<b>None yet</b><small>Unlock one in Missions</small>');
+      return tile(kd, ' empty', i, '<span class="plus">+</span>', '<small>Empty · tap to equip</small>');
+    }).join('');
   box.classList.toggle('off', !!off);
   p35CapLine(live);
   const note = $('abilNote');
-  if (note) { note.hidden = !!live && !off; note.textContent = off ? 'Off in ★ PURE runs.' : 'Tap a slot to change it. Upgrades → Abilities levels them.'; }
-  if (live && p4Lent()) box.innerHTML = p4WkAbilTile();   // Phase 4 · B: the week's lent ability, not the player's own
+  if (note) { note.hidden = !!live && !off; note.textContent = off ? 'Off in ★ PURE runs.' : 'Tap a tile to change it. Upgrades → Ultimates levels them.'; }
+  if (live && p4Lent()) box.innerHTML = p4WkAbilTile();   // Phase 4 · B: the week's lent ultimate, not the player's own
   if (live) return;                                // mid-run (Pause → Loadout): read-only, #loadoutLiveNote covers it
   box.querySelectorAll('[data-abt]').forEach(b => b.onclick = () => {
     const t = b.dataset.abt;
-    if (t === 'hp1' || t === 'hp2') p35OpenUpgrades('hp-a' + t.slice(2));   // the slot's own Hardpoint row (slot 2 = A1, slot 3 = A2)
+    if (t === 'hp') p35OpenUpgrades('hp-a1');      // the second slot's own Hardpoint row
     else if (t === 'quest') { renderGoals(); show('goals'); switchGoalTab('quest'); }   // over the Loadout: Back / Escape return to it
     else p35OpenPick(+t);
   });
@@ -7384,43 +7447,40 @@ function p35OpenUpgrades(anchor) {
     if (row) { el.classList.remove('p35-flash'); void el.offsetWidth; el.classList.add('p35-flash'); }
   }, 30);
 }
-let p35PickSlot = 0;
-function p35OpenPick(slot) {
-  p35PickSlot = clamp(slot | 0, 0, p35Slots() - 1);
+let p35PickSlot = 0;                               // the kind whose tile was tapped: 0 weapon, 1 utility
+function p35OpenPick(i) {
+  p35PickSlot = i ? 1 : 0;
   p35RenderPick(); show('abilPick');
 }
-function p35RenderPick() {
+function p35RenderPick() {                         // both slots: the ultimates of this kind; one slot: all of them, either kind takes it
   const list = $('abilPickList'), head = $('abilPickTitle'); if (!list) return;
-  const P = P35(), eq = P.abil.eq, s = p35PickSlot, src = {};
+  const on = p35Eq(), both = p35Slots() > 1, src = {}, kd = P35_KINDS[p35PickSlot];
   for (const f of QUEST_FIELDS) if (f.weapon) src[f.weapon] = f;
-  if (head) head.innerHTML = ico('tempest', 22) + ' Equip an ability · Slot ' + (s + 1);
-  list.innerHTML = P35_ABIL_KEYS.map(k => {
-    const d = WEAPONS[k], own = p35AbilUnlocked(k), at = eq.slice(0, p35Slots()).indexOf(k);
-    let tag = '', btn = '';
-    if (!own) tag = `${ico('lock', 12)} ${src[k] ? src[k].name + ' trail' : 'Locked'}`;
-    else if (at === s) { tag = '✓ here'; btn = `<button type="button" data-pk="rm">Remove</button>`; }
-    else if (at >= 0) { tag = 'Slot ' + (at + 1); btn = `<button type="button" data-pk="${k}">Move here</button>`; }
-    else btn = `<button type="button" class="coincost" data-pk="${k}">Equip</button>`;
-    return `<div class="shop-item abil-row${own ? '' : ' locked-item'}${at === s ? ' here' : ''}"><div class="ic">${ico(wIcon(k), 24)}</div>`
-      + `<div class="info"><h4>${d.name}${own ? ` <span class="lvltag ult">Lv ${p35AbilLv(k)}</span>` : ''}</h4><p class="qsub">${tag || 'Not equipped'}</p></div>${btn}</div>`;
-  }).join('');
-  list.querySelectorAll('[data-pk]').forEach(b => b.onclick = () => { p35Equip(p35PickSlot, b.dataset.pk === 'rm' ? null : b.dataset.pk); hide('abilPick'); SFX.buy(); });
+  if (head) head.innerHTML = ico('tempest', 22) + (both ? ' ' + P35_KIND_NAME[kd] + ' ultimate' : ' Your ultimate');
+  const row = (k) => {
+    const d = WEAPONS[k], own = p35AbilUnlocked(k), at = on.includes(k), L = p35AbilLv(k);
+    const btn = !own ? '' : at ? `<button type="button" data-pk="rm" data-pi="${p35KindIx(k)}">Remove</button>` : `<button type="button" class="coincost" data-pk="${k}">Equip</button>`;
+    return `<div class="shop-item abil-row${own ? '' : ' locked-item'}${at ? ' here' : ''}"><div class="ic">${ico(wIcon(k), 24)}</div>`
+      + `<div class="info"><h4>${d.name}${own ? ` <span class="lvltag ult">Lv ${L}</span>` : ''}${at ? ' <span class="lvltag">Equipped</span>' : ''}</h4>`
+      + `<p class="qsub">${own ? p35AbilStats(k, L) : `${ico('lock', 12)} ${src[k] ? 'Finish the ' + src[k].name + ' mission' : 'Locked'}`}</p></div>${btn}</div>`;
+  };
+  list.innerHTML = (both ? [kd] : P35_KINDS).map(x => (both ? '' : `<p class="ab-group">${P35_KIND_NAME[x]}</p>`) + P35_ABIL_KEYS.filter(k => P35_KIND[k] === x).map(row).join('')).join('')
+    + (both ? '' : `<p class="pane-sub ab-foot">You carry one ultimate. A Hardpoint (${commas(P35_SLOT_PRICE[1])} coins) lets you carry a weapon and a utility at once.</p>`);
+  list.querySelectorAll('[data-pk]').forEach(b => b.onclick = () => { if (b.dataset.pk === 'rm') p35Equip(+b.dataset.pi, null); else p35Equip(p35KindIx(b.dataset.pk), b.dataset.pk); hide('abilPick'); SFX.buy(); });
 }
-function p35Equip(slot, k) {                       // equip k into slot (a "Move here" swaps the two slots); null empties it. Persists at once.
-  const P = P35(), eq = P.abil.eq, s = clamp(slot | 0, 0, 2);
+function p35Equip(i, k) {                          // equip k (it takes the slot of its kind, and with one slot the only one); null empties kind i. Persists at once.
+  const eq = P35().abil.eq;
   if (k != null && !p35AbilUnlocked(k)) return eq.slice();
-  const from = k != null ? eq.indexOf(k) : -1;
-  if (from >= 0 && from !== s) eq[from] = eq[s] || null;   // the swap; an ability sits in one slot only
-  eq[s] = k || null;
-  for (let i = 0; i < 3; i++) if (i !== s && k != null && eq[i] === k) eq[i] = null;
+  const at = k != null ? p35KindIx(k) : i ? 1 : 0;
+  eq[at] = k || null; if (k && p35Slots() < 2) eq[1 - at] = null;
   persist();
-  if (typeof p4Track === 'function') p4Track('ability_equip', { id: k || 'none', slot: s + 1, lv: k ? p35AbilLv(k) : 0 });   // Phase 4 · A (4.2.2)
+  if (typeof p4Track === 'function') p4Track('ability_equip', { id: k || 'none', slot: at + 1, lv: k ? p35AbilLv(k) : 0 });   // Phase 4 · A (4.2.2); slot 1 = weapon, 2 = utility
   if (G.state === 'menu' && $('stats') && !$('stats').classList.contains('hidden')) p35LoadoutAbilities(false);
-  if (k) toast(ico(wIcon(k), 15) + ' <b>' + WEAPONS[k].name + '</b> in slot ' + (s + 1) + ' · from your next run', 1500);
+  if (k) toast(ico(wIcon(k), 15) + ' <b>' + WEAPONS[k].name + '</b> · from your next run', 1500);
   return eq.slice();
 }
 
-// Upgrades → Abilities (A6): levels for coins, the variants (same ids, price and toggles), the live numbers of 4.2
+// Upgrades → Ultimates (A6): levels for coins, the variants (same ids, price and toggles), the live numbers of 4.2
 function p35AbilStats(k, L) {                      // the numbers at level L, at ×1 damage (the run's damage bonus multiplies them)
   const fl = p35Fl(k, L), dk = p35DmgK(L), cd = p35AbilCd({ key: k, abil: L }, null).toFixed(1) + ' s', r = (x) => Math.round(x);
   switch (k) {
@@ -7461,11 +7521,11 @@ function p35BuyLevel(k) {
 function p35RenderAbilities() {
   const list = $('weaponCodex'); if (!list) return;
   const src = {}; for (const f of QUEST_FIELDS) if (f.weapon) src[f.weapon] = f;
-  const eq = P35().abil.eq.slice(0, p35Slots());
-  list.innerHTML = P35_ABIL_KEYS.map(k => {
+  const eq = p35Eq();
+  const row = (k) => {
     const d = WEAPONS[k], owned = p35AbilUnlocked(k), q = src[k], V = P3_VARIANTS[k], L = p35AbilLv(k), at = eq.indexOf(k);
     const has = !!V && isUnlocked('variant', k), on = has && !!(save.varSel || {})[k];
-    const status = owned ? `<span class="lvltag ult">Lv ${L}/${P35_ABIL_MAX}</span>${at >= 0 ? ` <span class="lvltag">Slot ${at + 1}</span>` : ''}`
+    const status = owned ? `<span class="lvltag ult">Lv ${L}/${P35_ABIL_MAX}</span>${at >= 0 ? ' <span class="lvltag">Equipped</span>' : ''}`
       : `<span class="lvltag">${ico('lock', 12)} LOCKED</span>`;
     const how = owned ? p35AbilStats(k, L)
       : q ? `Finish the <b>${q.name}</b> lifetime mission — ${q.verb} ${fmt(q.steps[q.steps.length - 1].target)} ${q.unit}.` : 'Locked.';
@@ -7485,7 +7545,9 @@ function p35RenderAbilities() {
     }
     return `<div class="shop-item sw-item ab-item${owned ? '' : ' locked-item'}" id="ab-${k}"><div class="ic">${ico(on ? V.icon : d.icon, 26)}</div>`
       + `<div class="info"><h4>${d.name} ${status}</h4><p>${d.desc}</p><p class="qsub ab-stats">${how}</p>${vline}</div>${btn}${vrow}</div>`;
-  }).join('') + `<p class="pane-sub ab-foot">Damage shown at ×1: your run's damage bonus multiplies it, and fire rate shortens most cooldowns (up to ×1.4). Equip abilities in Loadout.</p>`;
+  };
+  list.innerHTML = P35_KINDS.map(kd => `<p class="ab-group">${P35_KIND_NAME[kd]} ultimates · you carry one</p>` + P35_ABIL_KEYS.filter(k => P35_KIND[k] === kd).map(row).join('')).join('')
+    + `<p class="pane-sub ab-foot">Damage shown at ×1: your run's damage bonus multiplies it, and fire rate shortens most cooldowns (up to ×1.4). Equip ultimates in Loadout.</p>`;
   list.querySelectorAll('[data-ablv]').forEach(b => b.onclick = () => {
     const k = b.dataset.ablv;
     p35CoinTap('ablv:' + k, p35AbilCost(p35AbilLv(k)), () => p35BuyLevel(k), p35RenderAbilities);
@@ -7494,24 +7556,24 @@ function p35RenderAbilities() {
   list.querySelectorAll('[data-var]').forEach(b => b.onclick = () => { if (setVariant(b.dataset.var, b.dataset.v === '1')) SFX.buy(); });
 }
 
-// ---- 7.2 Upgrades → Hardpoints (#hpHead + #hpList, after the coin meta): bigger builds in every run. Six rows, all coins.
-// The w / p tiers raise the run's weapon / passive caps through B's p35bCaps (7.6); the a tiers add ability slots at once
-// (p35Slots). Rows of P35_ARM_MIN+ arm then confirm. Logged as unlocks (p3bLog 'hardpoint'), never in P3_KINDS.
-const P35_HP_ROWS = [['w', 1], ['w', 2], ['p', 1], ['p', 2], ['a', 1], ['a', 2]];   // the mock's order (7.6): weapons, passives, abilities
+// ---- 7.2 Upgrades → Hardpoints (#hpHead + #hpList, after the coin meta): bigger builds in every run. Five rows, all coins.
+// The w / p tiers raise the run's weapon / passive caps through B's p35bCaps (7.6); the a tier lets a weapon and a utility ultimate
+// fly together (p35Slots; until 3.4 there was a third slot). Rows of P35_ARM_MIN+ arm then confirm. Logged as unlocks (p3bLog 'hardpoint'), never in P3_KINDS.
+const P35_HP_ROWS = [['w', 1], ['w', 2], ['p', 1], ['p', 2], ['a', 1]];   // the mock's order (7.6): weapons, passives, ultimates
 const P35_HP_ICON = { w: 'gun', p: 'gear', a: 'tempest' };
 const p35Ord = (n) => n + (n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th');
 function p35HpStep(t, n) { const b = t === 'a' ? 0 : 3; return (b + n) + ' → ' + (b + n + 1); }   // 'w', 1 → "4 → 5"; 'a', 1 → "1 → 2"
-function p35HpTitle(t, n) { return (t === 'w' ? 'Weapon' : t === 'p' ? 'Passive' : 'Ability') + ' slots <span class="lvltag">' + p35HpStep(t, n) + '</span>'; }
+function p35HpTitle(t, n) { return (t === 'w' ? 'Weapon' : t === 'p' ? 'Passive' : 'Ultimate') + ' slots <span class="lvltag">' + p35HpStep(t, n) + '</span>'; }
 function p35HpNote(t, n) {                         // the line under each row (7.2)
   if (t === 'p') return 'Hold a ' + p35Ord(4 + n) + ' passive in every run.';
   if (t === 'w') {
     const pool = p35PoolKeys().length;
     return 'Carry a ' + p35Ord(4 + n) + ' weapon in every run.' + (pool < 4 + n ? ' Your pool has ' + pool + ' weapons: buy a ship to fill this slot.' : '');
   }
-  const u = P35_ABIL_KEYS.filter(p35AbilUnlocked).length;
-  return 'Equip a ' + p35Ord(n + 1) + ' ability.' + (u >= n + 1 ? ''
-    : u ? ' You have ' + u + ' abilit' + (u === 1 ? 'y' : 'ies') + ': unlock more in Missions → Lifetime.'
-    : ' You have no ability yet: unlock one in Missions → Lifetime.');
+  const own = P35_KINDS.filter(kd => P35_ABIL_KEYS.some(k => P35_KIND[k] === kd && p35AbilUnlocked(k)));
+  return 'Carry a weapon and a utility ultimate at once.' + (own.length > 1 ? ''
+    : own.length ? ' You have no ' + P35_KIND_NAME[own[0] === 'w' ? 'u' : 'w'].toLowerCase() + ' ultimate yet: unlock one in Missions → Lifetime.'
+    : ' You have no ultimate yet: unlock one in Missions → Lifetime.');
 }
 function p35RenderHardpoints() {
   const list = $('hpList'); if (!list) return;
@@ -7532,21 +7594,16 @@ function p35RenderHardpoints() {
 }
 function p35BuyHp(t) {                             // the next tier of t ('w' | 'p' | 'a'); a tier 2 row needs tier 1 (it is the next one)
   if (!P35_HP_PRICE[t] || !p35Gate()) return false;
-  const hp = P35().hp, n = (hp[t] | 0) + 1; if (n > 2) return false;
+  const hp = P35().hp, n = (hp[t] | 0) + 1; if (n > P35_HP_PRICE[t].length) return false;
   const price = P35_HP_PRICE[t][n - 1];
   if (save.coins < price) { toast('Not enough ' + ico('coin', 13)); return false; }
   save.coins -= price; hp[t] = n; p3bLog('hardpoint', t + n, 'shop');
   if (typeof p4Track === 'function') p4Track('hardpoint_buy', { t, n });   // Phase 4 · A (4.2.2)
-  let msg = t === 'a' ? 'ability slot ' + (n + 1) : (4 + n) + (t === 'w' ? ' weapon' : ' passive') + ' slots in every run';
-  if (t === 'a') {                                 // the new slot fills itself like an unlock does (4.1): the best unequipped ability
-    const eq = P35().abil.eq, act = eq.slice(0, n);
-    let k = eq[n];
-    if (!k || !p35AbilUnlocked(k) || act.includes(k)) {
-      k = null; for (const x of P35_ABIL_KEYS) if (p35AbilUnlocked(x) && !act.includes(x) && (!k || p35AbilLv(x) > p35AbilLv(k))) k = x;
-      eq[n] = k;
-    }
-    for (let j = n + 1; j < 3; j++) if (k && eq[j] === k) eq[j] = null;
-    msg += k ? ' · <b>' + WEAPONS[k].name + '</b> equipped' : ': equip it in Loadout';
+  let msg = t === 'a' ? 'weapon + utility ultimate' : (4 + n) + (t === 'w' ? ' weapon' : ' passive') + ' slots in every run';
+  if (t === 'a') {                                 // the new slot fills itself like an unlock does (4.1): the best ultimate of the kind that is missing
+    const eq = P35().abil.eq, got = [];
+    P35_KINDS.forEach((kd, i) => { if (eq[i]) return; let k = null; for (const x of P35_ABIL_KEYS) if (P35_KIND[x] === kd && p35AbilUnlocked(x) && (!k || p35AbilLv(x) > p35AbilLv(k))) k = x; if (k) { eq[i] = k; got.push(WEAPONS[k].name); } });
+    msg += got.length ? ' · <b>' + got.join(' + ') + '</b> equipped' : ' at once';
   }
   persist(); refreshWallet(); SFX.buy();
   toast(ico(P35_HP_ICON[t], 15) + ' Hardpoints · ' + msg, 1900);
@@ -7560,7 +7617,7 @@ function p35CapLine(live) {                        // 7.6 #capLine under Combat 
   const w = pl && pl.slotCap ? pl.slotCap : Math.max(3, (pure ? 4 : 4 + (hp.w | 0)) + ((p3Rule(save.ship) || {}).slotDelta | 0));
   const ps = pl && pl.pCap ? pl.pCap : pure ? 4 : 4 + (hp.p | 0);
   el.hidden = false;
-  el.innerHTML = `Every run: ${w} weapons · ${ps} passives · ${pure ? 'abilities off' : a + (a === 1 ? ' ability' : ' abilities')} (Hardpoints in Upgrades)`;
+  el.innerHTML = `Every run: ${w} weapons · ${ps} passives · ${pure ? 'ultimates off' : a + (a === 1 ? ' ultimate' : ' ultimates')} (Hardpoints in Upgrades)`;
 }
 
 // ---- 9.2 / 14.1 step 8: the Starlight paint slot (the Supporter Pack's former 150 gems). The Phase 3 generation loop has
@@ -7599,19 +7656,39 @@ function p35NoticeHtml(n) {
       + (kept.length ? `<p class="sn-kept">Kept: ${kept.join(', ')}.</p>` : '');
   }
   body += `<h3 class="p35n-new">Also new in 2.2</h3><ul class="p35n-list">`
-    + `<li>Ultimates are now abilities: equip them in Loadout. Your unlocks and variants are kept.</li>`
+    + `<li>Ultimates are no longer cards: equip them in Loadout, one weapon and one utility. Your unlocks and variants are kept.</li>`
     + `<li>Ships bring weapons to your level-ups.${gf.pool && gf.caps ? ' You keep all ' + P35_WEAPONS.length + ' weapons and 6 weapon + 6 passive slots.' : ''}</li></ul>`;
   return { title: conv ? ico('coin', 22) + ' No more gems' : ico('tempest', 22) + ' Build identity update', body };
 }
-function p35ShowNotice(force) {                    // → true when shown; force (tests, shot.js) ignores shown and the menu wait
-  const n = P35().notice;
-  if (!n || typeof n !== 'object' || (!force && (n.shown || !p35Ok()))) return false;
+// release 3.5: the same sheet once more, for saves with runs from before: the two kinds of ultimates (and the third slot's price back), the earned looks, the missions
+function p35NewsHtml(n) {
+  const eq = P35().abil.eq, on = eq.map((k, i) => (k && WEAPONS[k] ? '<b>' + WEAPONS[k].name + '</b> (' + P35_KIND_NAME[P35_KINDS[i]].toLowerCase() + ')' : '')).filter(Boolean), back = n.back | 0;
+  const look = (id) => '<li><b>' + LOOK_NAME[id] + '</b>: ' + (lookOpen(id) ? 'yours. Wear it in Settings.' : 'clear wave ' + EXPEDITION_WAVES + ' on ' + mapById(LOOK_WAY[id]).name + '.') + '</li>';
+  return { title: ico('tempest', 22) + ' New in 3.5', body: '<h3 class="p35n-new">Ultimates: one weapon, one utility</h3><ul class="p35n-list">'
+    + '<li>Every ultimate is now a weapon or a utility. You carry at most one of each.</li>' + (on.length ? '<li>Equipped now: ' + on.join(' and ') + '. Change it in Loadout.</li>' : '') + '</ul>'
+    + (back ? '<ul><li><span>The third slot is gone<small>(its price comes back)</small></span><b>+' + commas(back) + ' ' + ico('coin', 13) + '</b></li></ul>' : '')
+    + '<h3 class="p35n-new">Comic and Tarot are earned</h3><ul class="p35n-list">' + look('comic') + look('tarot') + '</ul>'
+    + '<h3 class="p35n-new">Missions</h3><ul class="p35n-list"><li>The Veteran track is much shorter: 32 runs, not 210. It ends with ' + WEAPONS.cryo.name + '.</li>'
+    + '<li>New goals in Mastery: The Veil, the Last Line, Threat and Endless.</li></ul>' };
+}
+let P35_UP = 'notice';                             // which of the two notes is on the sheet
+function p35ShowNews(force) {
+  const n = P35().n35; if (!n || (!force && (n.shown || !p35Ok()))) return false;
   const el = $('p35Notice'), t = $('p35NoticeTitle'), body = $('p35NoticeBody'); if (!el || !t || !body) return false;
-  if (!force && G.state !== 'menu') { setTimeout(() => { try { p35ShowNotice(); } catch (_) {} }, 2000); return false; }   // a run is up: after it
-  const h = p35NoticeHtml(n); t.innerHTML = h.title; body.innerHTML = h.body;
+  if (!force && G.state !== 'menu') { setTimeout(() => { try { p35ShowNews(); } catch (_) {} }, 2000); return false; }
+  const h = p35NewsHtml(n); t.innerHTML = h.title; body.innerHTML = h.body; P35_UP = 'n35';
   show('p35Notice'); el.scrollTop = 0; return true;
 }
-function p35NoticeDone() { const n = P35().notice; if (n && typeof n === 'object' && !n.shown && p35Ok()) { n.shown = 1; persist(); } }
+function p35ShowNotice(force) {                    // → true when shown; force (tests, shot.js) ignores shown and the menu wait
+  const n = P35().notice;
+  if (!force && (!n || typeof n !== 'object' || n.shown)) return p35ShowNews();
+  if (!n || typeof n !== 'object' || (!force && !p35Ok())) return false;
+  const el = $('p35Notice'), t = $('p35NoticeTitle'), body = $('p35NoticeBody'); if (!el || !t || !body) return false;
+  if (!force && G.state !== 'menu') { setTimeout(() => { try { p35ShowNotice(); } catch (_) {} }, 2000); return false; }   // a run is up: after it
+  const h = p35NoticeHtml(n); t.innerHTML = h.title; body.innerHTML = h.body; P35_UP = 'notice';
+  show('p35Notice'); el.scrollTop = 0; return true;
+}
+function p35NoticeDone() { const n = P35()[P35_UP]; if (n && typeof n === 'object' && !n.shown && p35Ok()) { n.shown = 1; persist(); } }
 (function p35NoticeWire() {                        // the [data-close] wiring (boot) hides the sheet; this listener records the dismissal
   const b = $('p35NoticeOk'); if (b) b.addEventListener('click', p35NoticeDone);
 })();
@@ -7678,7 +7755,7 @@ function p35Give(kind, id) {                       // NOVA.p35.give (11, tests a
   const P = P35();
   if (kind === 'ship' && SHIPS[id] && !save.ships.includes(id)) save.ships.push(id);
   else if (kind === 'ability' && P35_ABIL[id] && !save.unlockedWeapons.includes(id)) { save.unlockedWeapons.push(id); p35OnAbilityUnlock(id); }
-  else if (kind === 'hp' && /^[wpa]$/.test(id)) P.hp[id] = Math.min(2, (P.hp[id] | 0) + 1);
+  else if (kind === 'hp' && /^[wpa]$/.test(id)) P.hp[id] = Math.min(P35_HP_PRICE[id].length, (P.hp[id] | 0) + 1);
   else if (kind === 'pool') for (const k of (id === 'all' ? P35_WEAPONS : [id])) { if (P35_WEAPONS.includes(k) && !P.pool.includes(k)) P.pool.push(k); }
   if (p35Ok()) persist();
   return p35State();
@@ -7696,18 +7773,18 @@ function novaPhase35Exports() {
       LOGIN_GE: LOGIN_REWARDS.map(r => Object.assign({}, r)), FIRST_CLEAR_GE: FIRST_CLEAR.ge, FIRST_CLEAR_MIN: FIRST_CLEAR.min,
       SHIP_PRICE: Object.keys(SHIPS).reduce((o, k) => { o[k] = SHIPS[k].cost | 0; return o; }, {}), FF_PRICE: P35_FF_PRICE.slice(), ARM_MIN: P35_ARM_MIN, ARM_SHARE: P35_ARM_SHARE,
       SHIP_WEAPONS: JSON.parse(JSON.stringify(P35_SHIP_WEAPONS)), ABIL: JSON.parse(JSON.stringify(P35_ABIL)), ABIL_COST: p35AbilCost,
-      ABIL_DMG_K: P35_ABIL_DMG_K, ABIL_MAX: P35_ABIL_MAX, TUNE: Object.assign({}, P35_TUNE), SLOT_PRICE: P35_SLOT_PRICE.slice(),
+      ABIL_DMG_K: P35_ABIL_DMG_K, ABIL_MAX: P35_ABIL_MAX, KIND: Object.assign({}, P35_KIND), SLOT3: P35_SLOT3, TUNE: Object.assign({}, P35_TUNE), SLOT_PRICE: P35_SLOT_PRICE.slice(),
       HP_PRICE: JSON.parse(JSON.stringify(P35_HP_PRICE)) }),
     coins: (ge, min) => p35Coins(ge, min), onRunLogged: p35OnRunLogged,   // adLeft / claimAd: retired with Free Coins (2026-12-18)
     renderStore: p35RenderStore, buyFF: p35BuyFF, FF_PRICE: P35_FF_PRICE, BOOSTS: P35_BOOSTS, ARM_MIN: P35_ARM_MIN,
     inPool: (k) => p35InPool(k), pool: () => p35PoolKeys(), SHIP_WEAPONS: P35_SHIP_WEAPONS,
     give: p35Give, equip: (slot, k) => p35Equip(slot, k == null ? null : k), level: p35SetLevel,
     abil: () => (G.player && G.player.abil && G.state !== 'menu') ? G.player.abil
-      : P35().abil.eq.slice(0, p35Slots()).filter(p35AbilUnlocked).map(k => ({ key: k, abil: p35AbilLv(k), level: p35Fl(k, p35AbilLv(k)) })),
+      : p35Eq().map(k => ({ key: k, abil: p35AbilLv(k), level: p35Fl(k, p35AbilLv(k)) })),
     abilCd: (k, L, fr) => p35AbilCd({ key: k, abil: L | 0 || 1 }, { fireRateMult: fr || 1 }), abilStats: p35AbilStats, varDesc: p35VarDesc,
     openPick: p35OpenPick, renderAbilities: p35RenderAbilities, off: false,
     buyHp: p35BuyHp, renderHardpoints: p35RenderHardpoints, hp: () => Object.assign({}, P35().hp),
-    showNotice: (force) => p35ShowNotice(!!force), noticeHtml: (n) => p35NoticeHtml(n || P35().notice || {}),
+    showNotice: (force) => p35ShowNotice(!!force), showNews: (force) => p35ShowNews(!!force), newsHtml: (n) => p35NewsHtml(n || P35().n35 || {}), noticeHtml: (n) => p35NoticeHtml(n || P35().notice || {}),
     setRef: (n) => { const P = P35(); P.ref = p35Int(n, P35_REF_MIN, P35_REF_MAX); if (p35Ok()) persist(); return P.ref; },
     migrate: (obj, log) => {                       // dry run on a plain object (saves.js): storage untouched
       const o = obj && typeof obj === 'object' ? obj : save;
@@ -7760,7 +7837,7 @@ function p35bCapLine(live) {                       // A's p35CapLine draws this 
   const pl = live && G.player && G.player.pCap ? G.player : null;
   const c = pl ? { w: pl.slotCap, p: pl.pCap } : p35bCapsFor(p3Rule(save.ship), save.useMeta === false, false);
   const pure = live ? G.metaOn === false : save.useMeta === false, a = p35Slots();
-  return `${pl ? 'This run' : 'Every run'}: ${c.w} weapons · ${c.p} passives · ${pure ? 'abilities off' : a + (a === 1 ? ' ability' : ' abilities')} (Hardpoints in Upgrades)`;
+  return `${pl ? 'This run' : 'Every run'}: ${c.w} weapons · ${c.p} passives · ${pure ? 'ultimates off' : a + (a === 1 ? ' ultimate' : ' ultimates')} (Hardpoints in Upgrades)`;
 }
 
 // ---- 7.1 / 7.6 the passive gate (cardPool B1), the level-up slot line (B5) and the card tags (B4)
@@ -7851,7 +7928,7 @@ function p35bLateFor(p, kind, key) {               // the late card (kind, key) 
   if (kind === 'abtune') {
     const d = WEAPONS[key]; if (!d || !(p.abil || []).some(a => a.key === key)) return null;
     const n = p35TuneN(p, key); if (n >= P35_TUNE.max) return null;
-    return { kind, key, weight: P35B_LATE_W, icon: wIcon(key), title: d.name + ' Tune', desc: p35bTuneDesc(key), tag: 'ABILITY TUNE ' + (n + 1) + '/' + P35_TUNE.max };
+    return { kind, key, weight: P35B_LATE_W, icon: wIcon(key), title: d.name + ' Tune', desc: p35bTuneDesc(key), tag: 'ULTIMATE TUNE ' + (n + 1) + '/' + P35_TUNE.max };
   }
   return null;
 }
@@ -7948,7 +8025,7 @@ function p35bChips(p) {                            // "Weapons 3/4 · Passives 4
   const c = p35bCapsInfo(p), off = G.metaOn === false && !G.p4Lend, aCap = G.p4Lend ? 1 : p35Slots();
   const chip = (t, n, cap) => `<span class="p35b-chip${n >= cap ? ' full' : ''}">${t} ${n}/${cap}</span>`;
   return chip('Weapons', c.wHeld, c.w) + '<i>·</i>' + chip('Passives', c.pHeld, c.p) + '<i>·</i>' +
-    (off ? '<span class="p35b-chip">Abilities off</span>' : `<span class="p35b-chip">Abilities ${((p && p.abil) || []).length}/${aCap}</span>`);
+    (off ? '<span class="p35b-chip">Ultimates off</span>' : `<span class="p35b-chip">Ultimates ${((p && p.abil) || []).length}/${aCap}</span>`);
 }
 function p35bRenderPause() {                       // #pauseBuild under #pauseP2: the slot chips and the held weapons (28 px, level badge)
   const el = $('pauseBuild'), p = G.player; if (!el) return;
@@ -7988,11 +8065,11 @@ function p35bBuildHtml(p) {                        // the Build tab (8.2)
   h.push(mods.length ? `<div class="p2-mods bv-mods">${mods.map(k => { const m = MODULES[k]; if (!m) return '';
     return `<span class="p2-mod${k === 'phoenix' && p.phoenixUsed ? ' used' : ''}" data-rar="${m.rar}">${ico(m.icon, 14)} ${m.title}${k === 'phoenix' && p.phoenixUsed ? ' · used' : ''}</span>`; }).join('')}</div>`
     : '<p class="bv-none">No modules yet · open caches to find them</p>');
-  h.push('<p class="bv-sec">Abilities</p>');
-  if (G.metaOn === false && !G.p4Lend) h.push('<p class="bv-none">Abilities off (★ PURE run)</p>');
-  else if (!(p.abil || []).length) h.push('<p class="bv-none">No ability equipped · Loadout → Abilities</p>');
+  h.push('<p class="bv-sec">Ultimates</p>');
+  if (G.metaOn === false && !G.p4Lend) h.push('<p class="bv-none">Ultimates off (★ PURE run)</p>');
+  else if (!(p.abil || []).length) h.push('<p class="bv-none">No ultimate equipped · Loadout → Ultimates</p>');
   else for (const a of p.abil) {
-    const d = WEAPONS[a.key], n = p35TuneN(p, a.key), V = P3_VARIANTS[a.key], sub = [];
+    const d = WEAPONS[a.key], n = p35TuneN(p, a.key), V = P3_VARIANTS[a.key], sub = [P35_KIND_NAME[P35_KIND[a.key]]];
     if (n) sub.push('+' + n + ' tune');
     if (V && G.var && G.var[a.key]) sub.push(V.name);
     sub.push('every ' + p35AbilCd(a, p).toFixed(1) + ' s');
@@ -9461,7 +9538,7 @@ function p4WkShape(o) {                            // p4Shape, every boot: damag
 }
 // ---- 4.3.1 / 4.3.7 the Weekly tab (Missions), the results card, Share result and the rivals' list
 const P4W_TXT = {
-  note: 'Everyone flies the same ship, weapons and ability this week, and enemies grow tougher after wave 20. Your upgrades, relics and Hardpoints stay in the hangar. Fly it as often as you like; your best score counts.',
+  note: 'Everyone flies the same ship, weapons and ultimate this week, and enemies grow tougher after wave 20. Your upgrades, relics and Hardpoints stay in the hangar. Fly it as often as you like; your best score counts.',
   none: "That isn't a NOVA weekly result.",
   bad: 'The result code is damaged. Copy it again.',
   new: 'This result is from a newer weekly. Update the game to compare.',
@@ -9514,7 +9591,7 @@ function p4WkRender() {
     <section class="wk-card">
       <div class="wk-ship"><canvas class="ship-cv" width="144" height="144" data-wkship="${W.ship}"></canvas>
         <div class="info"><h4>${S.name} <span class="ship-role">Lent</span></h4><p><b>${R.name}</b> · ${R.desc} <i>${R.trade.replace(/ \([^)]*\)/g, '')}</i></p></div></div>
-      <ul class="wk-set">${li(WEAPONS[W.abil].icon, WEAPONS[W.abil].name, 'Lv ' + P4_WK_ABIL_LV + ' ability')}${M ? li(M.icon, M.name + ':', M.desc) : ''}${li(T.icon, T.name + ':', T.desc)}${li('gun', cap.w + ' weapon + ' + cap.p + ' passive slots,', 'all ' + P4W_GUNS.length + ' classic weapons, no revive')}</ul>
+      <ul class="wk-set">${li(WEAPONS[W.abil].icon, WEAPONS[W.abil].name, 'Lv ' + P4_WK_ABIL_LV + ' ultimate')}${M ? li(M.icon, M.name + ':', M.desc) : ''}${li(T.icon, T.name + ':', T.desc)}${li('gun', cap.w + ' weapon + ' + cap.p + ' passive slots,', 'all ' + P4W_GUNS.length + ' classic weapons, no revive')}</ul>
       ${b ? `<div class="wk-best"><span>Your best</span><b>${commas(b.s)}</b>${p4wMd(b.m)}<button type="button" class="btn small" data-wk="share">Share</button></div>${U.out ? p4wOut(U.out) : ''}` : ''}
       <button type="button" class="btn primary big" data-wk="fly"${run ? ' disabled' : ''}>FLY THIS WEEK</button>${run ? '<p class="wk-small">Finish this run first: the weekly starts from the main menu.</p>' : ''}
     </section>
@@ -9608,7 +9685,7 @@ function p4WkRows(rw) {                            // #vRewards of a weekly clea
   for (let i = B.paid[r.id] | 0; i < r.m; i++) rw.push(`<li><span>${P4W_MEDALS[i].name} medal</span><b class="c">+${commas(p4WkPay(i))} ${ico('coin', 14)}</b></li>`);
   return rw;
 }
-function p4WkAbilTile() { const l = p4Lent(), d = WEAPONS[l.abil]; return `<button type="button" class="abil-tile eq" disabled>${ico(d.icon, 24)}<b>${d.name}</b><small>Lv ${l.lv} · lent</small></button>`; }
+function p4WkAbilTile() { const l = p4Lent(), d = WEAPONS[l.abil]; const kd = P35_KIND[l.abil]; return `<button type="button" class="abil-tile ab-${kd} eq" disabled><i class="ab-kind">${P35_KIND_NAME[kd]}</i>${ico(d.icon, 24)}<b>${d.name}</b><small>Lv ${l.lv} · lent</small></button>`; }
 (function p4WkWire() {
   const el = $('weekPane'); if (!el) return;
   el.addEventListener('click', e => { const t = e.target && e.target.closest ? e.target.closest('[data-wk]') : null; if (t && !t.disabled) p4WkAct(t.dataset.wk, t.dataset.c); });
@@ -9826,6 +9903,9 @@ function mapStep(d) {
   const i = MAPS.indexOf(mapSel()), M = MAPS[i + d]; if (!M) return;
   if (mapIsOpen(M.id)) { mapSet(M.id); SFX.buy(); } else mapsShow();
 }
+function mapPrize(M) {                             // the open card of a map that was never cleared: what its first clear pays
+  const lk = lookOf(M.id); return 'First clear: <b>' + FIRST_CLEAR.keys + '</b> ' + ico('cratekey', 12) + ' · <b>' + commas(p35Coins(FIRST_CLEAR.ge, FIRST_CLEAR.min)) + '</b> ' + ico('coin', 12) + (lk && !lookOpen(lk) ? ' · the <b>' + LOOK_NAME[lk] + '</b> look' : '');
+}
 function mapHow(id) { return id === 'line' ? 'Beat the wave ' + LINE_OPEN_WAVE + ' boss of ' + MAPS[1].name : 'Beat the wave ' + MAP_OPEN_WAVE + ' boss of ' + MAPS[0].name; }
 function mapLine(M) {                              // the row's second line: the map's record
   const R = mapRec(M.id), pay = M.coinK > 1 ? ' · +' + Math.round((M.coinK - 1) * 100) + '% ' + ico('coin', 11) : '';
@@ -9862,7 +9942,7 @@ function renderMaps() {
     const foes = !sel ? '' : M.mode ? '<p class="mc-note">' + M.note + '</p>' : '<div class="mc-foes">' + mapFoes(M).map(f => { const met = R.w >= f[2]; return '<span class="mc-foe' + (f[3] ? ' boss' : '') + (met ? '' : ' unmet') + '"><canvas data-k="' + f[0] + '" data-met="' + (met ? 1 : 0) + '"></canvas><small>' + (met ? f[1] : 'Wave ' + f[2]) + '</small></span>'; }).join('') + '</div>';
     return '<div class="map-card' + (sel ? ' sel' : '') + (open ? '' : ' locked') + '" data-map="' + M.id + '" style="--map:' + M.accent + '"><button type="button" class="mc-art" aria-label="' + M.name + (open ? '' : ' (locked)') + '"><canvas data-art="' + M.ix + '"></canvas>'
       + '<span class="mc-head"><small>' + (M.mode ? 'BONUS MAP' : 'MAP ' + (M.ix + 1)) + (M.coinK > 1 ? ' · COINS +' + Math.round((M.coinK - 1) * 100) + '%' : '') + '</small><b>' + M.name + '</b><i>' + (open ? M.line : ico('lock', 12) + ' ' + mapHow(M.id)) + '</i></span>'
-      + (sel ? '<span class="mc-tag">SELECTED</span>' : open ? '<span class="mc-tag go">FLY HERE</span>' : '') + '</button>' + recs + foes + '</div>';
+      + (sel ? '<span class="mc-tag">SELECTED</span>' : open ? '<span class="mc-tag go">FLY HERE</span>' : '') + '</button>' + recs + (sel && !R.c ? '<p class="mc-note prize">' + mapPrize(M) + '</p>' : '') + foes + '</div>';
   }).join('');
   mapsPaint();
 }
@@ -9903,11 +9983,12 @@ function mapsLive() {
 })();
 function novaPhase5Exports() {
   if (!window.NOVA) return;
-  NOVA.p5 = { MAPS, VL, ATK: VEIL_ATK, run: () => MP().id, sel: () => mapSel().id, set: mapSet, isOpen: mapIsOpen, unlock: mapUnlock, norm: mapNorm, rec: mapRec, foes: (id) => mapFoes(mapById(id)), show: mapsShow,
+  NOVA.p5 = { MAPS, VL, ATK: VEIL_ATK, OPEN: { veil: MAP_OPEN_WAVE, line: LINE_OPEN_WAVE }, run: () => MP().id, sel: () => mapSel().id, set: mapSet, isOpen: mapIsOpen, unlock: mapUnlock, norm: mapNorm, rec: mapRec, foes: (id) => mapFoes(mapById(id)), show: mapsShow,
     force: (id) => { P5_FORCE.map = id || null; }, school: spawnSchool, brood: veilBrood, armour: veilArmour, lanes: veilLanes, LANE, hit: () => RL_HIT, LN, LNQ, SQUAD: LINE_SQUAD, LINE: LINE_ATK, squad: lineSquad, send: lineSend, on: lineOn };
-  NOVA.theme = { ids: TH.IDS || [], get: () => TH.id || '', set: (id) => setTheme(id, true), turning: () => !!(TH.turning && TH.turning()) };   // release 3.2
+  NOVA.theme = { ids: TH.IDS || [], get: () => TH.id || '', set: (id) => { if (TH.norm && TH.norm(id)) grantUnlock('look', id, 'debug'); return setTheme(id, true); }, turning: () => !!(TH.turning && TH.turning()),   // release 3.2 (a test may wear every look)
+    open: lookOpen, how: lookHow, WAY: LOOK_WAY, norm: lookNorm, wear: (id) => setTheme(id, true) };                                                                          // release 3.5
 }
-mapNorm(); persist();
+mapNorm(); lookNorm(); masteryNorm(); persist();
 // ===== end MAPS =====
 
 // ================================================================== wire up

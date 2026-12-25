@@ -113,7 +113,7 @@ const IN_PAGE = `window.T = {
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 // a new player of today (the flags keep the one-time migrations from treating it as an old save and unlocking everything): 1 ship, 4 + 4 slots
-const newbie = { saveVer: 2, coins: 40, ships: ['vanguard'], ship: 'vanguard', muted: 1, p3v: 1, p3bv: 1, p35v: 1, p4v: 1, p35: { v: 1, ref: 400, pool: [], hp: { w: 0, p: 0, a: 0 }, abil: { lv: {}, eq: [] } }, lifeStats: { kills: 900, coins: 900, bosses: 1, runs: 3, bestTime: 260, bestLevel: 12, bestWeapons: 3, bestWave: 11 }, fs: { boss: 1, death: 1, hint: 1, dot: 0 } };
+const newbie = { saveVer: 2, coins: 40, ships: ['vanguard'], ship: 'vanguard', muted: 1, p3v: 1, p3bv: 1, p35v: 1, p4v: 1, p35: { v: 1, k2: 1, n35: { shown: 1 }, ref: 400, pool: [], hp: { w: 0, p: 0, a: 0 }, abil: { lv: {}, eq: [] } }, lifeStats: { kills: 900, coins: 900, bosses: 1, runs: 3, bestTime: 260, bestLevel: 12, bestWeapons: 3, bestWave: 11 }, fs: { boss: 1, death: 1, hint: 1, dot: 0 } };
 const rich = {                                     // everything a player can own, and every switch in the "wrong" place for a fair start
   saveVer: 2, coins: 500000, crateKeys: 40, ships: SHIPS, ship: 'bastion', muted: 1, skipV: 3, maxWave: 90, view: 1, speedSel: 4, adFree: 1, supporter: 1,
   meta: { might: 40, vitality: 40, swift: 30, greed: 40, magnet: 30, haste: 35 }, p2w: { coinDoubler: 1, megaDmg: 0, guardian: 0, vip: 0, arsenal: 0, gameSpeed: 0, speedPlus: 2 }, useCoinDoubler: true,
@@ -124,7 +124,7 @@ const rich = {                                     // everything a player can ow
   ladder: Object.fromEntries(SHIPS.map(s => [s, { c: [18, 9, 8, 7, 6, 5, 4, 3, 2, 1, 1], p: [1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0] }])), rungSel: Object.fromEntries(SHIPS.map(s => [s, 7])), p3v: 1, playSec: 300000,
   unlocks: { module: ['optics', 'adrenal', 'bounty', 'resonance', 'chain', 'scrapper', 'leech', 'hardpoint', 'gravwell'], card: ['overdrive', 'heavy', 'salvager'], mutator: MUTS, variant: ABIL.concat('goldrush'), paint: SHIPS.map(s => s + '.shop'), rack: [] },
   varSel: Object.fromEntries(ABIL.map(k => [k, 1])), paintSel: Object.fromEntries(SHIPS.map(s => [s, s + '.shop'])), rack: { banish: 1, lock: 1, skip: 1, reroll: 1 }, mutSel: 'horde',
-  p35v: 1, p35: { v: 1, ref: 24000, pool: WPN, hp: { w: 2, p: 2, a: 2 }, abil: { lv: Object.fromEntries(ABIL.map(k => [k, 10])), eq: ['meteor', 'tempest', 'singularity'] } }, fs: { boss: 1, death: 1, hint: 1, dot: 0 },
+  p35v: 1, p35: { v: 1, k2: 1, n35: { shown: 1 }, ref: 24000, pool: WPN, hp: { w: 2, p: 2, a: 1 }, abil: { lv: Object.fromEntries(ABIL.map(k => [k, 10])), eq: ['meteor', 'chrono'] } }, fs: { boss: 1, death: 1, hint: 1, dot: 0 },
 };
 const pure = Object.assign(clone(rich), { useMeta: false, useRelics: false, useCoinDoubler: false, mutSel: null });
 const TZ = ['UTC', 'America/Los_Angeles', 'Pacific/Auckland'];

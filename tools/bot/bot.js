@@ -12,8 +12,8 @@
 //   [--fleet a,b,c] (owned ships: they set the weapon pool; the flown --ship is always owned; the spec's --ships, renamed because
 //   batch.js sweeps --ships) [--wpool own|all] (the weapon pool: the owned ships' weapons, or all 7 as a grandfathered 2.1 save;
 //   the spec's --pool, renamed because --pool is B's module pool) [--hp w,p,a] (Hardpoint tiers 0-2) [--abil meteor:6,chrono:3]
-//   (equipped in this slot order at these levels; ability slots rise to fit unless --hp is given; --abil all = Meteor, Tempest,
-//   Singularity at Lv 10). --profile fresh35 | early35 | mid35 | late35 | strong35 | vet35 | solo:<k>:<L> (or solo-<k>-<L>) are
+//   (release 3.5: one weapon and one utility at most, the later one of a kind wins; the slot is bought to fit unless --hp is given; --abil all = Meteor
+//   Strike and Cryo Nova at Lv 10). --profile fresh35 | early35 | mid35 | late35 | strong35 | vet35 | solo:<k>:<L> (or solo-<k>-<L>) are
 //   the 12.1 presets (meta lvN + fleet + pool + Hardpoints + abilities); the flags above override a preset's part. solo:none is
 //   the solo base (mid35) with no ability equipped: the "no ability" arm of the 12.3 Chrono / Cryo Nova and Midas gates.
 //   [--wpnFill five|cap] (Phase 3.5 tuning): five (default) = the Phase 2 rule, new weapons up to 5 even with a 6th slot; cap = new
@@ -58,8 +58,8 @@ const P35_PROFILES = {
   fresh35:  { lv: 0,  fleet: ['vanguard'], wpool: 'own', hp: [0, 0, 0], abil: [] },
   early35:  { lv: 6,  fleet: ['vanguard', 'reaper'], wpool: 'own', hp: [0, 1, 0], abil: [['tempest', 2]] },
   mid35:    { lv: 15, fleet: ['vanguard', 'reaper', 'bastion'], wpool: 'own', hp: [1, 1, 1], abil: [['tempest', 4], ['chrono', 3]] },
-  late35:   { lv: 25, fleet: SHIPS5, wpool: 'own', hp: [2, 2, 2], abil: [['meteor', 8], ['tempest', 8], ['chrono', 6]] },
-  strong35: { lv: 40, fleet: SHIPS5, wpool: 'own', hp: [2, 2, 2], abil: [['meteor', 10], ['tempest', 10], ['singularity', 10]] },
+  late35:   { lv: 25, fleet: SHIPS5, wpool: 'own', hp: [2, 2, 1], abil: [['meteor', 8], ['chrono', 6]] },        // until 3.4: Meteor 8, Tempest 8, Chrono 6 in three slots
+  strong35: { lv: 40, fleet: SHIPS5, wpool: 'own', hp: [2, 2, 1], abil: [['meteor', 10], ['cryo', 10]] },         // until 3.4: Meteor, Tempest and Singularity at Lv 10
   vet35:    { lv: 15, fleet: ['vanguard'], wpool: 'all', hp: [2, 2, 0], abil: [['tempest', 1]] },
   weekly:   { lv: 0,  fleet: ['vanguard'], wpool: 'own', hp: [0, 0, 0], abil: [] },   // Phase 4 · B: with --weekly ID
 };
@@ -67,16 +67,16 @@ const soloM = /^solo[:-]([a-z]+)(?:[:-](\d+))?$/.exec(profile);   // solo:none (
 const preset = P35_PROFILES[profile] || (soloM && (soloM[1] === 'none' || soloM[2]) ? Object.assign({}, P35_PROFILES.mid35, { abil: soloM[1] === 'none' ? [] : [[soloM[1], +soloM[2]]] }) : null);
 const LV = preset ? preset.lv : /^lv\d+$/.test(profile) ? +profile.slice(2) : { fresh: 0, mid: 15, strong: 40 }[profile];   // coin meta-upgrade level on every track
 if (LV == null) { console.error('unknown --profile ' + profile + ' (fresh|mid|strong|lvN|fresh35|early35|mid35|late35|strong35|vet35|solo:<k>:<L>|solo:none)'); process.exit(2); }
-const ABIL_ALL = [['meteor', 10], ['tempest', 10], ['singularity', 10]];   // --abil all (spec 13.6: the soak loadout)
+const ABIL_ALL = [['meteor', 10], ['cryo', 10]];   // --abil all (the soak loadout)
 const parseAbil = (v) => v === 'all' ? ABIL_ALL.map(a => a.slice()) : String(v).split(',').filter(Boolean).map(x => { const [k, L] = x.split(':'); return [k, Math.max(1, Math.min(10, +L || 1))]; });
-const hpFlag = typeof args.hp === 'string' ? args.hp.split(',').map(x => Math.max(0, Math.min(2, +x | 0))) : null;
+const hpFlag = typeof args.hp === 'string' ? args.hp.split(',').map((x, i) => Math.max(0, Math.min(i === 2 ? 1 : 2, +x | 0))) : null;
 const p35 = {                                       // what the 2.2 save holds for this run (the run file's p35 block)
   fleet: typeof args.fleet === 'string' ? args.fleet.split(',').filter(Boolean) : preset ? preset.fleet.slice() : [],
   wpool: args.wpool === 'all' || args.wpool === 'own' ? args.wpool : preset ? preset.wpool : 'own',
   abil: typeof args.abil === 'string' ? parseAbil(args.abil) : preset ? preset.abil.map(a => a.slice()) : [],
 };
 p35.hp = hpFlag ? [hpFlag[0] | 0, hpFlag[1] | 0, hpFlag[2] | 0] : preset ? preset.hp.slice() : [0, 0, 0];
-if (!hpFlag && p35.abil.length > 1 + p35.hp[2]) p35.hp[2] = Math.min(2, p35.abil.length - 1);   // slots rise to fit --abil
+if (!hpFlag && p35.abil.length > 1) p35.hp[2] = 1;   // the slot is bought to fit --abil
 if (ults) console.log('note: --ults only unlocks abilities in 2.2 (they are equipped, never dealt as cards); use --abil k:L to equip them');
 const maxWaveTime = +(args.maxWaveTime || (rung != null && rung >= 8 ? 480 : 360));   // Phase 3: twin finales (r10) are not cut short
 const ship = args.ship || 'vanguard', map = typeof args.map === 'string' ? args.map : null, lineNums = args.line ? JSON.parse(args.line) : null;

@@ -182,7 +182,7 @@ const IMPORT = ([code, put]) => {
 function longSave(base) {
   const s = JSON.parse(JSON.stringify(base));
   s.playSec = 72000; s.coins = 1234567;
-  const kinds = ['module', 'card', 'mutator', 'paint', 'variant', 'ship', 'ability'];
+  const kinds = ['module', 'card', 'mutator', 'paint', 'variant', 'ship', 'ability', 'look'];
   s.unlockLog = Array.from({ length: 400 }, (_, i) => [180 * i, kinds[i % kinds.length], kinds[i % kinds.length] + '_' + (i % 37), i % 3 ? 'feat' : 'shop']);
   s.battleLog = Array.from({ length: 20 }, (_, i) => ({ wave: 20 + i, time: 600 + 13 * i, kills: 2000 + 97 * i, coins: 7000 + 311 * i, premium: false, skipped: i % 4 === 0,
     ship: SHIPS[i % 5], cy: 1, out: i % 3 ? 'extracted' : 'died', cleared: i % 2, rung: i % 6, mut: i % 5 ? null : 'glass' }));

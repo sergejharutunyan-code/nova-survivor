@@ -157,10 +157,10 @@ function p3Fixture() {
   const z = () => [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
   return { saveVer: 2, coins: 12400, crateKeys: 4, muted: 1,
     meta: { might: 15, vitality: 15, swift: 15, greed: 15, magnet: 15, haste: 15 },
-    // Phase 3.5 (13.4): no gems; three ships = a pool of 5 weapons; Hardpoints 1/1/1 (two ability slots, both filled)
+    // Phase 3.5 (13.4): no gems; three ships = a pool of 5 weapons; Hardpoints 1/1/1 (both ultimates carried)
     ships: ['vanguard', 'reaper', 'bastion'], ship: 'vanguard', maxWave: 40,
-    unlockedWeapons: ['tempest', 'meteor'], p35v: 1,
-    p35: { v: 1, ref: 1200, pool: [], hp: { w: 1, p: 1, a: 1 }, abil: { eq: ['tempest', 'meteor', null], lv: { tempest: 3, meteor: 2 } },
+    unlockedWeapons: ['tempest', 'chrono'], p35v: 1,
+    p35: { v: 1, k2: 1, n35: { shown: 1 }, ref: 1200, pool: [], hp: { w: 1, p: 1, a: 1 }, abil: { eq: ['tempest', 'chrono'], lv: { tempest: 3, chrono: 2 } },
            ad: { date: '', n: 0 }, gf: {}, late: [],
            notice: { gems: 85, ships: {}, credit: 10200, kept: [], earlier: 0, shown: 1, gf: {} } },   // shown: the A page opens it on purpose
     lifeStats: { kills: 52000, coins: 91000, bosses: 64, runs: 41, bestTime: 900, bestLevel: 52, bestWeapons: 6, bestWave: 40, totalXp: 0, wavesPlayed: 0 },
@@ -237,7 +237,7 @@ async function phase5LShots(browser, errors) {
   for (let i = 0; i < 2; i++) { await page.evaluate(() => document.querySelectorAll('[data-close]').forEach(b => { const el = document.getElementById(b.dataset.close); if (el && !el.classList.contains('hidden')) b.click(); })); await page.waitForTimeout(300); }
   await page.evaluate(() => { document.querySelectorAll('.screen.overlay').forEach(e => e.classList.add('hidden')); });
   await tap('#mapOpen'); await page.waitForTimeout(700); const card = page.locator('.map-card[data-map="line"] .mc-art'); await card.scrollIntoViewIfNeeded(); await (mode === 'desktop' ? card.click() : card.tap()); await page.waitForTimeout(500);
-  await page.locator('.map-card[data-map="line"] .mc-note').scrollIntoViewIfNeeded(); await shot('1-maps'); want('a tap on the card chooses the bonus map', await page.evaluate(() => NOVA.p5.sel()) === 'line', 0);
+  await page.locator('.map-card[data-map="line"] .mc-note:not(.prize)').scrollIntoViewIfNeeded(); await shot('1-maps'); want('a tap on the card chooses the bonus map', await page.evaluate(() => NOVA.p5.sel()) === 'line', 0);
   await page.evaluate(() => { document.querySelector('#mapsSheet [data-close]').click(); document.getElementById('playBtn').click(); });
   const run = (n) => page.evaluate((k) => { const G = NOVA.G; for (let i = 0; i < k; i++) { G.player.xp = 0; G.pendingLevels = 0; G.gems = []; G.caches = []; G.state = 'play'; G.player.invuln = 1; G.player.hp = G.player.maxHp; G.waveT = Math.min(G.waveT, 12); NOVA.step(1 / 60, 1); }   // what gets home costs hull whatever invuln says
     document.querySelectorAll('#levelup, #cache').forEach(e => e.classList.add('hidden')); document.getElementById('hud').classList.remove('hidden'); G.state = 'play'; }, n);
@@ -461,14 +461,14 @@ async function phase3BShots(browser, errors) {
   return { shots, fail };
 }
 
-// ---- Phase 3.5 · A screens (spec 13.4) on the p3 fixture (pool of 5, Hardpoints 1/1/1, Tempest Lv 3 + Meteor Lv 2 equipped):
-// the login popup, Missions (every tab), Settings, Loadout → Abilities and the picker, Upgrades → Hardpoints (an armed row) and
-// Abilities, the Hangar (brings lines, an armed ship), the Store, the 2.2 notice, the HUD ability tray, victory, results and a
+// ---- Phase 3.5 · A screens (spec 13.4) on the p3 fixture (pool of 5, Hardpoints 1/1/1, Tempest Lv 3 + Chrono Field Lv 2 equipped):
+// the login popup, Missions (every tab), Settings, Loadout → Ultimates and the picker, Upgrades → Hardpoints (an armed row) and
+// Ultimates, the Hangar (brings lines, an armed ship), the Store, the 2.2 notice, the HUD ability tray, victory, results and a
 // death, each with the layout checks and the gem text check (<mode>-p35a-*.png).
 function p35aFixture() {
   const f = p3Fixture(), y = new Date(Date.now() - 864e5);
   f.login = { last: y.getFullYear() + '-' + String(y.getMonth() + 1).padStart(2, '0') + '-' + String(y.getDate()).padStart(2, '0'), streak: 3 };   // login popup at boot
-  f.coins = 36000;   // Hardpoints passive 5 → 6 (12,000) and the Specter (35,000) can arm; ability slot 3 (40,000) cannot
+  f.coins = 36000;   // Hardpoints passive 5 → 6 (12,000) and the Specter (35,000) can arm
   return f;
 }
 async function phase35AShots(browser, errors) {
@@ -501,20 +501,20 @@ async function phase35AShots(browser, errors) {
   await tap('#goals [data-close]'); await page.waitForTimeout(200);
   await tap('#settingsBtn'); await page.waitForTimeout(300); await shot('03-settings'); await check('settings');
   await tap('#settings [data-close]'); await page.waitForTimeout(200);
-  // Loadout → Abilities: two equipped tiles and a locked slot 3 (Hardpoints), then the picker on slot 2
+  // Loadout → Ultimates (3.5): one tile for the weapon and one for the utility, then the picker of the utility
   await tap('#statsBtn'); await page.waitForTimeout(350); await top('#abilSection'); await page.waitForTimeout(150);
   await shot('04-loadout-abilities'); await check('loadout-abilities');
   const lt = await page.evaluate(() => ({ eq: [...document.querySelectorAll('#abilSlots .abil-tile.eq')].map(t => t.textContent.trim().replace(/\s+/g, ' ')),
     locked: [...document.querySelectorAll('#abilSlots .abil-tile.locked')].map(t => t.textContent.trim().replace(/\s+/g, ' ')) }));
-  want('loadout tiles (want Tempest Lv 3, Meteor Lv 2, locked slot 3 at 40,000)', lt.eq.length === 2 && /Lv 3/.test(lt.eq[0]) && /Lv 2/.test(lt.eq[1])
-    && lt.locked.length === 1 && /Slot 3/.test(lt.locked[0]) && /40,000/.test(lt.locked[0]), lt);
+  want('loadout tiles (want the weapon Tempest Lv 3 and the utility Chrono Field Lv 2, nothing locked)', lt.eq.length === 2 && /weapon.*Tempest.*Lv 3/i.test(lt.eq[0]) && /utility.*Chrono Field.*Lv 2/i.test(lt.eq[1])
+    && !lt.locked.length, lt);
   await tap('#abilSlots [data-abt="1"]'); await page.waitForTimeout(300);
   await shot('05-ability-picker'); await check('ability-picker');
   const pk = await page.evaluate(() => ({ open: !document.getElementById('abilPick').classList.contains('hidden'), title: document.getElementById('abilPickTitle').textContent.trim(),
     rows: document.querySelectorAll('#abilPickList .abil-row').length, here: (document.querySelector('#abilPickList .abil-row.here h4') || {}).textContent,
     moves: document.querySelectorAll('#abilPickList [data-pk]').length, locked: document.querySelectorAll('#abilPickList .locked-item').length }));
-  want('picker (slot 2: Meteor here, Tempest movable, the rest locked)', pk.open && /Slot 2/.test(pk.title) && pk.rows >= 3 && /Meteor/.test(pk.here || '')
-    && pk.moves === 2 && pk.locked === pk.rows - 2, pk);
+  want('picker (the 3 utilities: Chrono Field here, the others locked)', pk.open && /utility/i.test(pk.title) && pk.rows === 3 && /Chrono/.test(pk.here || '')
+    && pk.moves === 1 && pk.locked === 2, pk);
   await tap('#abilPick [data-close]'); await page.waitForTimeout(200);
   await tap('#stats [data-close]'); await page.waitForTimeout(200);
   // Upgrades → Hardpoints: P1 / W1 / A1 owned, P2 (12,000) armed by one tap, nothing bought
@@ -524,8 +524,8 @@ async function phase35AShots(browser, errors) {
     return { armed: !!b && b.classList.contains('armed'), txt: b ? b.textContent.replace(/\s+/g, ' ').trim() : '', owned: document.querySelectorAll('#hpList .hp-item.owned').length,
       rows: document.querySelectorAll('#hpList .hp-item').length, coins: NOVA.save.coins, hpP: NOVA.p35.hp().p }; });   // read before the picture: an armed button lasts 2.5 s
   await shot('06-hardpoints-armed'); await check('hardpoints');
-  want('hardpoints arm (want P2 armed "Tap again · 12,000", 3 owned of 6, no purchase)', hp.armed && /Tap again/.test(hp.txt) && /12,000/.test(hp.txt)
-    && hp.owned === 3 && hp.rows === 6 && hp.coins === 36000 && hp.hpP === 1, hp);
+  want('hardpoints arm (want P2 armed "Tap again · 12,000", 3 owned of 5, no purchase)', hp.armed && /Tap again/.test(hp.txt) && /12,000/.test(hp.txt)
+    && hp.owned === 3 && hp.rows === 5 && hp.coins === 36000 && hp.hpP === 1, hp);
   // Upgrades → Abilities (levels with coins, slots, variants)
   await top('#abilHead'); await page.waitForTimeout(150);
   await shot('07-upgrades-abilities'); await check('upgrades-abilities');
@@ -571,7 +571,7 @@ async function phase35AShots(browser, errors) {
     && /Also new in 2\.2/.test(nt.body), nt);
   await tap('#p35NoticeOk'); await page.waitForTimeout(200);
   want('notice closes', !(await open('p35Notice')), 'open');
-  // the HUD ability tray in a run (meta on: Tempest + Meteor)
+  // the HUD ability tray in a run (meta on: Tempest + Chrono Field)
   await tap('#playBtn'); await page.waitForTimeout(400);
   await page.evaluate(() => { const G = NOVA.G; G.player.invuln = 1e9;   // 10 s of play; level-ups take their first card
     for (let i = 0; i < 80; i++) { if (G.state === 'levelup') { const c = document.querySelector('#cards .card'); if (c) c.click(); } else if (i < 60) NOVA.step(1 / 60, 10); } });
@@ -654,7 +654,7 @@ async function phase35BShots(browser, errors) {
   want('late hand dealt (want 3 cards, Overflow / Ability Tune only)', lt.allLate && lt.ids.some(x => /^ov\./.test(x)) && lt.ids.some(x => /^at\./.test(x)), lt);
   want('slot line at full caps', lt.sub === 'Weapons 5/5 · full · Passives 5/5 · full', lt.sub);
   want('late cards (want Overflow · Amplify 1/6, Tempest Tune 1/3, Overflow · Reinforce)', t2.length === 3 && t2[0].title === 'Overflow · Amplify' && alike(t2[0].tag) === 'OVERFLOW 1/6'
-    && / Tune$/.test(t2[1].title) && alike(t2[1].tag) === 'ABILITY TUNE 1/3' && /^Overflow · /.test(t2[2].title) && /^OVERFLOW 1\/\d$/.test(alike(t2[2].tag)), t2);
+    && / Tune$/.test(t2[1].title) && alike(t2[1].tag) === 'ULTIMATE TUNE 1/3' && /^Overflow · /.test(t2[2].title) && /^OVERFLOW 1\/\d$/.test(alike(t2[2].tag)), t2);
   await shot('02-late-hand'); await check('late-hand');
   // 3. take Overflow · Amplify, back to play, then pause: the strip (chips + 5 weapon tiles)
   await page.evaluate(() => { const G = NOVA.G; document.querySelector('#cards .card').click();
@@ -664,7 +664,7 @@ async function phase35BShots(browser, errors) {
   const pm = await page.evaluate(() => { const ov = document.getElementById('pause'), rs = document.getElementById('resumeBtn').getBoundingClientRect();
     return { open: !ov.classList.contains('hidden'), state: NOVA.G.state, of: NOVA.G.player.p35of, chips: document.querySelector('#pauseBuild .pb-chips').textContent,
       tiles: document.querySelectorAll('#pauseBuild .pb-w').length, scrollH: ov.scrollHeight, clientH: ov.clientHeight, resume: [Math.round(rs.top), Math.round(rs.bottom)], h: innerHeight }; });
-  want('pause strip (want chips "Weapons 5/5·Passives 5/5·Abilities 2/2", 5 tiles, Overflow taken)', pm.open && pm.state === 'pause' && pm.chips === 'Weapons 5/5·Passives 5/5·Abilities 2/2'
+  want('pause strip (want chips "Weapons 5/5·Passives 5/5·Ultimates 2/2", 5 tiles, Overflow taken)', pm.open && pm.state === 'pause' && pm.chips === 'Weapons 5/5·Passives 5/5·Ultimates 2/2'
     && pm.tiles === 5 && pm.of && pm.of.dmg === 1, pm);
   await shot('03-pause'); await check('pause');
   want('pause fits without scrolling (since 2.4 also in landscape, where the build sits beside the buttons)', pm.scrollH <= pm.clientH + 1 && pm.resume[0] >= 0 && pm.resume[1] <= pm.h, pm);

@@ -54,7 +54,7 @@ const SCHEMA = {
   cache_pick: { src: one('S', 'P', 'U'), kind: id, id, wave: int(1) },
   charge_use: { kind: one('banish', 'lock', 'skip', 'reroll', 'coin_reroll'), n: int(1) },
   unlock: { kind: id, id, why: (v) => v === '' || id(v) },
-  ability_equip: { id, slot: int(1, 3), lv: int(0, 10) },
+  ability_equip: { id, slot: int(1, 2), lv: int(0, 10) },
   hardpoint_buy: { t: one('w', 'p', 'a'), n: int(1, 2) },
   store_view: { from: one('menu') },
   store_buy: { sku: one('nova.adfree', 'nova.supporter', 'nova.supporter.upgrade', 'nova.ffpack'), result: one('ok', 'cancelled', 'pending', 'unavailable', 'error') },
@@ -339,7 +339,7 @@ async function tour(browser) {
     await press(page, '#claimBtn'); await expect('Collect', 'menu'); await wait(900); await closeOverlays(page); await wait(ASK_MS);
   });
   await step('a Hardpoint', async () => {           // spending coins takes a second tap, which the sweeps below do not make
-    await page.evaluate(() => { NOVA.save.coins += 1e6; NOVA.persist(); }); await press(page, '#metaBtn'); await wait(200);
+    await page.evaluate(() => { const P = NOVA.save.p35; NOVA.save.coins += 1e6; P.hp.a = 0; P.abil.eq[1] = null; NOVA.persist(); }); await press(page, '#metaBtn');   // 3.5: this pilot owns all five slots: one is for sale again await wait(200);
     for (let i = 0; i < 2; i++) { await press(page, '#metashop [data-hp]:not([disabled])'); await wait(400); }
     await closeOverlays(page);
   });
@@ -365,6 +365,7 @@ async function tour(browser) {
     if (await page.evaluate(() => NOVA.p5.sel()) !== 'frontier') f('the map row did not come back to the Frontier');
   });
   await step('the looks', async () => {            // 3.2: every page once in Comic and once in Tarot, with their pictures and fonts, and back
+    await page.evaluate(() => { NOVA.p3b.grantUnlock('look', 'comic', 'clear'); NOVA.p3b.grantUnlock('look', 'tarot', 'clear'); });   // 3.5: this pilot has not earned them
     for (const th of ['comic', 'tarot', ''].concat(args.look || [])) {
       await page.evaluate(() => document.getElementById('settingsBtn').click()); await page.evaluate((t) => document.querySelector('#setTheme [data-thm="' + t + '"]').click(), th);
       await page.waitForFunction((t) => NOVA.theme.get() === t && !NOVA.theme.turning(), th, { timeout: 5000 }); await closeOverlays(page);

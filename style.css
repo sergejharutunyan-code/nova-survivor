@@ -599,6 +599,12 @@ h2 .go-sub{display:block;font-size:.46em;letter-spacing:.2em;color:var(--dim);fo
 .v-rewards li b.c{color:var(--coin);}
 .v-rewards li.first{background:linear-gradient(90deg,rgba(255,176,58,.18),rgba(255,107,208,.10));border-color:rgba(255,176,58,.5);}
 .v-rewards li.first > span{color:#ffd36a;letter-spacing:.06em;}
+.v-rewards li.look{padding:8px 10px;}
+.v-rewards li.look .lk-pic{flex:0 0 auto;width:38px;height:48px;border-radius:5px;overflow:hidden;line-height:0;}
+.v-rewards li.look .lk-pic svg{display:block;width:100%;height:100%;}
+.v-rewards li.look > span:nth-child(2){flex:1 1 auto;min-width:0;}
+.lk-wear{flex:0 0 auto;min-height:40px;padding:8px 14px;border-radius:10px;border:1px solid rgba(255,176,58,.6);background:rgba(255,176,58,.16);color:#ffd36a;font-family:var(--font-display);font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;}
+.lk-wear:disabled{opacity:.6;cursor:default;}
 .v-rewards li.dim{background:rgba(255,255,255,.03);border-color:var(--hair);color:var(--dim);}
 #vExtract small{font-size:11px;font-weight:700;opacity:.7;letter-spacing:.06em;margin-left:4px;}
 /* the two ways forward stay on screen however many reward rows a clear adds: a sticky footer of the scrolling overlay */
@@ -732,6 +738,8 @@ h2 .go-sub{display:block;font-size:.46em;letter-spacing:.2em;color:var(--dim);fo
 .goal-item .ic{width:42px;height:42px;border-radius:12px;}
 .goal-item .info h4{font-family:var(--font-text);font-size:14px;font-weight:700;letter-spacing:0;text-transform:none;}
 .goal-item .qsub{font-size:12px;color:var(--dim);margin:3px 0 6px;line-height:1.35;}
+.q-end{display:flex;align-items:center;gap:5px;margin:6px 0 0;font-size:11.5px;line-height:1.3;color:var(--dim);}
+.q-end b{color:var(--txt);font-weight:600;} .q-end .sic{flex:0 0 auto;color:var(--amber);} .q-end.ab-u .sic{color:var(--ice);}
 .goal-item button{color:var(--faint);background:rgba(255,255,255,.04);border-color:var(--hair);box-shadow:none;min-width:92px;}
 .goal-item button.claimable{animation:claimPulse 1.4s ease-in-out infinite;}
 @keyframes claimPulse{0%,100%{transform:scale(1);}50%{transform:scale(1.05);}}
@@ -770,6 +778,8 @@ h2 .go-sub{display:block;font-size:.46em;letter-spacing:.2em;color:var(--dim);fo
 .icon-btn:hover{color:var(--txt);border-color:var(--hair2);}
 .icon-btn:active{transform:scale(.92);}
 .icon-btn .sic{color:currentColor;}
+#settingsBtn{position:relative;}
+#setDot{position:absolute;top:-3px;right:-3px;}
 @media (max-width:380px){ .icon-btn{width:34px;height:34px;border-radius:11px;} }
 #settings{z-index:60;}
 .settings-card{gap:10px;max-height:calc(100% - 8px);overflow-y:auto;}
@@ -883,6 +893,7 @@ h2 .go-sub{display:block;font-size:.46em;letter-spacing:.2em;color:var(--dim);fo
 }
 
 /* ---- review fixes ---- */
+.lvltag.far{color:#c9b6ff;background:rgba(160,130,255,.14);border-color:rgba(160,130,255,.32);}
 .lvltag:empty{display:none;}
 .gacha-card .g-desc{position:relative;font-size:11px;color:var(--dim);line-height:1.35;}
 .gacha-card b{color:var(--coin);}
@@ -1151,10 +1162,14 @@ h2 .go-sub{display:block;font-size:.46em;letter-spacing:.2em;color:var(--dim);fo
 .p35-pool b { color: #fff; }
 .p35-hint { color: var(--dim); font-style: normal; }
 
-/* PHASE 3.5 · A: abilities — Loadout tiles (#abilSlots), the picker sheet (#abilPick), Upgrades → Abilities rows, HUD tray */
+/* PHASE 3.5 · A: ultimates — Loadout tiles (#abilSlots), the picker sheet (#abilPick), Upgrades → Ultimates rows, HUD tray.
+   Two kinds since 3.5: .ab-w weapon (amber), .ab-u utility (ice) */
 .abil-section{width:var(--content);display:flex;flex-direction:column;gap:8px;}
 .abil-section > .shop-section,.abil-section > .toggle-note{width:100%;}
-.abil-slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;}
+.abil-slots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+.ab-kind{font-style:normal;font-family:var(--font-display);font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;line-height:1.2;color:var(--amber);}
+.ab-u .ab-kind{color:var(--ice);}
+.ab-group{width:100%;font-family:var(--font-display);font-size:11.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;text-align:left;color:var(--dim);margin:6px 0 0;padding:0 2px;}
 .abil-tile{min-height:96px;border-radius:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:8px 6px;
   border:1px solid var(--hair2);background:rgba(14,19,30,.6);color:var(--txt);text-align:center;cursor:pointer;font:inherit;min-width:0;}
 .abil-tile b{font-family:var(--font-display);font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;line-height:1.15;overflow-wrap:anywhere;}
@@ -1162,6 +1177,8 @@ h2 .go-sub{display:block;font-size:.46em;letter-spacing:.2em;color:var(--dim);fo
 .abil-tile small.v{color:var(--amber);font-weight:700;}
 .abil-tile.eq{border-color:rgba(255,176,58,.45);background:linear-gradient(180deg,rgba(40,30,22,.75),rgba(12,13,18,.75));}
 .abil-tile.eq > .sic{color:var(--r-legend);}
+.abil-tile.ab-u.eq{border-color:rgba(95,227,255,.42);background:linear-gradient(180deg,rgba(18,36,46,.75),rgba(12,13,18,.75));}
+.abil-tile.ab-u.eq > .sic{color:var(--ice);}
 .abil-tile.empty{border-style:dashed;border-color:rgba(255,255,255,.22);}
 .abil-tile.empty .plus{font-size:24px;line-height:1;color:var(--dim);font-weight:300;}
 .abil-tile.locked{opacity:.72;}
@@ -1198,6 +1215,8 @@ h2 .go-sub{display:block;font-size:.46em;letter-spacing:.2em;color:var(--dim);fo
   background:rgba(8,12,19,.74);border:1px solid rgba(255,176,58,.35);color:var(--r-legend);}
 .abil-ic::after{content:"";position:absolute;inset:0;background:conic-gradient(rgba(3,5,10,.74) var(--cd,0%),transparent 0);}
 .abil-ic.ready{border-color:rgba(255,176,58,.75);box-shadow:0 0 8px rgba(255,176,58,.4);}
+.abil-ic.ab-u{border-color:rgba(95,227,255,.35);color:var(--ice);}
+.abil-ic.ab-u.ready{border-color:rgba(95,227,255,.75);box-shadow:0 0 8px rgba(95,227,255,.4);}
 /* PHASE 3.5 · A: Upgrades → Hardpoints (#hpList, 7.2) and the Loadout cap line (#capLine, shown once B's caps act) */
 .hp-item.owned{border-color:rgba(61,220,151,.35);}
 .hp-item .hp-after{flex:0 0 auto;min-width:84px;text-align:center;font-family:var(--font-display);font-size:11.5px;font-weight:700;
@@ -1527,3 +1546,5 @@ button.set-row{font:inherit;color:inherit;}
 .toast.low { bottom: calc(var(--sab) + 10px); }
 @media (max-height: 480px) and (orientation: landscape) { .toast.low { bottom: calc(var(--sab) + 3px); padding: 5px 12px; font-size: 12px; } }
 .mc-note { margin: 0; padding: 11px 14px 13px; font-size: 12.5px; line-height: 1.45; color: var(--dim); }
+.mc-note.prize { padding: 9px 14px; border-top: 1px solid var(--hair); color: var(--dim); }
+.mc-note.prize b { color: var(--txt); } .mc-note.prize .sic { color: var(--coin); vertical-align: -1px; }

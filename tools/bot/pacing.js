@@ -2,7 +2,7 @@
 //   node tools/bot/pacing.js [--lib pace35,pace35r,pace35x] [--players 10] [--hours 20] [--seed0 1] [--tag pace35] [--root DIR]
 //     [--weekly 90] (Phase 4 · B: ge of weekly medals per 7 model days, 90 = bronze + silver + gold; their Flight Log points come with them) [--shipFund 0.25] [--optShips 0.25] [--options 0.30] (shares of each loop's coins: the ship fund while a ship is unowned, and
 //     the options fund while ships remain / after) · what-ifs (12.5 knobs): [--price variant=15000,paint=9000,rack=5200/10000/16000/26000,
-//     hpp=1500/12000,hpw=3000/20000,hpa=6000/40000,specter=35000,sovereign=80000,abil=300/1.45] [--tierNeed 4] (feats per Board tier)
+//     hpp=1500/12000,hpw=3000/20000,hpa=6000,specter=35000,sovereign=80000,abil=300/1.45] [--tierNeed 4] (feats per Board tier)
 // Step 1 (the run library) is real bot runs of the real game: run-log v3 / v4 records in p2.rec, any profile with a meta level
 // (lvN or the 3.5 presets: fresh35 = lv0, early35 = lv6, mid35 = lv15, late35 = lv25, strong35 = lv40). The 3.5 library (160 runs,
 // the Phase 3 library's meta cells lv0/3/6/10/15/20/25/30: the presets plus pace35x cells between them, Phase 3.5 tuning):
@@ -14,7 +14,7 @@
 //   node tools/bot/batch.js pace35x lv20 1,2,3,4 40 --ships vanguard,reaper,bastion,specter,sovereign --fleet vanguard,reaper,bastion,specter
 //     --hp 2,2,1 --abil tempest:6,chrono:4
 //   node tools/bot/batch.js pace35x lv30 1,2,3,4 40 --ships vanguard,reaper,bastion,specter,sovereign --fleet vanguard,reaper,bastion,specter,sovereign
-//     --hp 2,2,2 --abil meteor:9,tempest:9,chrono:7
+//     --hp 2,2,1 --abil meteor:9,chrono:7
 // Without pace35x the cells jump lv0 -> 6 -> 15 -> 25 and a player between two cells plays the lower one's runs (slower).
 // (the Phase 3 library, tags pace / pacer, still loads with --lib pace,pacer: its runs had the 2.1 pool and no abilities).
 // Step 2 simulates players from a new save, one library run per loop. The game's own rules decide every unlock: the Board feats
@@ -23,8 +23,12 @@
 // 0.0125 × ref))) with ref moved per run as in the game (0.8 ref + 0.2 run coins, runs of 3+ waves, clamp 400-25,000); 25% of the
 // coins go to a ship fund while a ship is unowned (bought in price order); 25% (30% once every ship is owned) go to options, spent
 // Hardpoints first (cheapest first; a weapon tier waits until the pool can fill it), then Rack, variants and shop
-// paints cheapest first; the rest buys meta and equipped-ability levels, cheapest level first. Abilities unlock at the end of a
-// quest trail and are equipped in unlock order up to the ability slots.
+// paints cheapest first; the rest buys meta and equipped-ability levels, cheapest level first. Abilities (the ultimates) unlock at the end of a
+// quest trail; the first unlocked weapon and the first unlocked utility are equipped (release 3.5), one of them before the ultimate slot is bought.
+// The slot waits until both kinds are unlocked. Release 3.5 also counts the looks: Comic with the first clear of the Frontier, Tarot of the Veil.
+// --goals (release 3.5): also when each mission step, mastery entry and Board feat is reached, and how many runs a mission step took.
+// --maps F,V,L (default 1,0,0 = the Frontier only, the 12.4 model): the weights of the three maps once they are open (the game's own rules
+// open them). Needs library runs on them: batch.js … --map veil | line; a cell without runs falls back to the same map with another ship.
 // Flight Log (Phase 4 · B, 4.5): every simulated run adds its points with the game's own rates and mark costs (NOVA.p4.log); the report
 // gives the hours of marks 1, 6, 12, 18 and 24 and the 4.5 lines. The weekly run itself is not flown in the model, only its medals count.
 // Writes tools/bot/runs/pacing-<tag>.json and prints the report plus the 12.4 and 4.5 PASS / FAIL lines.
@@ -43,6 +47,7 @@ const PLAYERS = +(args.players || 10), HOURS = +(args.hours || 20), SEED0 = +(ar
 const SHIP_FUND = args.shipFund != null ? +args.shipFund : 0.25;   // the ship fund while any ship is unowned (12.4 said 40%; 12.5 knob 6, tuned: spec 18)
 const OPT_SHIPS = args.optShips != null ? +args.optShips : 0.25;   // options while ships remain
 const OPT_SHARE = args.options != null ? +args.options : 0.30;     // options once every ship is owned
+const MAPW = String(args.maps || '1,0,0').split(',').map(Number);   // release 3.5: how often the Frontier, the Veil and the Last Line are flown
 const tag = args.tag || libTags[0];
 const DAY_S = 90 * 60, MENU_S = 30, CHOICE_S = 3, DAILY_GE = 22;   // 12.4: 22 ge of dailies per 90-min day (about 2 claims)
 const WEEKLY_GE = args.weekly === true ? 90 : +(args.weekly || 0);      // Phase 4 · B (4.3.9): weekly medals, once per 7 model days from the second week on (90 = bronze + silver + gold)
@@ -57,19 +62,21 @@ function loadLibrary() {
     const lv = r && typeof r.LV === 'number' ? r.LV : /^lv\d+$/.test((r && r.profile) || '') ? +r.profile.slice(2) : null;   // lvN or a 3.5 preset
     if (!rec || (r.errors && r.errors.length) || lv == null) { skipped++; continue; }
     const ship = r.ship || rec.ship || 'vanguard', rung = (r.p3 && r.p3.rung) | 0;
-    (lib[ship + '|' + rung] = lib[ship + '|' + rung] || []).push({ lv, rec, file: f });
+    const map = r.map && r.map !== 'frontier' ? '|' + r.map : '';                    // release 3.5: the Veil's and the Last Line's runs have cells of their own
+    (lib[ship + '|' + rung + map] = lib[ship + '|' + rung + map] || []).push({ lv, rec, file: f });
     n++;
   }
   return { lib, n, skipped, files: files.length };
 }
 // the cell: (ship, rung) at the highest library lvN <= the player's mean meta level; fallbacks: Vanguard, then the next lower rung
-function pickCell(L, ship, rung, meanLv) {
+function pickCell(L, ship, rung, meanLv, map) {
+  const M = map && map !== 'frontier' ? '|' + map : '';
   for (let r = rung; r >= 0; r--) for (const sh of [ship, 'vanguard']) {
-    const all = L[sh + '|' + r]; if (!all) continue;
+    const all = L[sh + '|' + r + M]; if (!all) continue;
     const lvs = [...new Set(all.map(x => x.lv))].filter(v => v <= meanLv + 1e-9).sort((a, b) => b - a);
     if (lvs.length) return { ship: sh, rung: r, lv: lvs[0], runs: all.filter(x => x.lv === lvs[0]) };
   }
-  const v0 = L['vanguard|0'] || []; const lo = Math.min(...v0.map(x => x.lv));
+  const v0 = L['vanguard|0' + M] || L['vanguard|0'] || []; const lo = Math.min(...v0.map(x => x.lv));
   return { ship: 'vanguard', rung: 0, lv: lo, runs: v0.filter(x => x.lv === lo) };
 }
 function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -85,6 +92,8 @@ async function simulate(page, T, X, L, seed) {
     done: {}, claimed: {}, own: new Set(), rack: 0, variants: new Set(), shopPaints: new Set(), maxWave: 0,
     ladder: {}, rung: {}, streak: {}, flown: {}, pin: null, rot: 0, day: 0, login: 0, runs: 0, clears: 0, firstClear: false,
     life: { runs: 0, clears: 0, ships: [], shipsCleared: 0, bestWave: 0, evolved: [], ladder: {} }, log: [], at: {}, lp: 0, mk: [], lp5: 0,
+    maps: { frontier: { w: 0, c: 0 }, veil: { w: 0, c: 0 }, line: { w: 0, c: 0 } }, mapRuns: { frontier: 0, veil: 0, line: 0 },
+    mst: { evolved: [], claimed: {}, shipKills: {}, shipRuns: {}, shipBestTime: {}, shipBestLevel: {} }, goal: { q: {}, m: {}, f: {}, map: {} }, kills: 0, shipClears: {},
   };
   const FL = X.FL, addLp = (n) => {                  // Flight Log points → the hour each mark was reached
     if (!FL) return;
@@ -97,7 +106,8 @@ async function simulate(page, T, X, L, seed) {
   const geCoins = (ge, min) => Math.max(min | 0, Math.round(ge * Math.max(X.GE_FLOOR, X.GE_K * P.ref) / 10) * 10);   // the game's p35Coins
   const clock = (ge, min) => { const c = geCoins(ge, min); P.geSum += ge; P.geCoins += c; return c; };
   const pool = () => { const k = new Set(); for (const sh of P.ships) for (const w of X.SHIP_WEAPONS[sh] || []) k.add(w); return k.size; };
-  const slots = () => 1 + P.hp.a, equipped = () => P.abil.slice(0, slots());
+  const kindOf = (k) => (X.KIND || {})[k] || 'w', both = () => P.abil.some(k => kindOf(k) === 'w') && P.abil.some(k => kindOf(k) === 'u');
+  const equipped = () => P.hp.a ? ['w', 'u'].map(q => P.abil.find(k => kindOf(k) === q)).filter(Boolean) : P.abil.slice(0, 1);
   const abLvMean = () => { const e = equipped(); return e.length ? e.reduce((a, k) => a + (P.abLv[k] || 1), 0) / e.length : 0; };
   const snaps = {};
   const snap = (h) => { snaps[h] = { unlocks: P.log.length, feats: Object.keys(P.done).length, ships: P.ships.length, abil: P.abil.length, abLv: Math.round(abLvMean() * 10) / 10,
@@ -111,7 +121,9 @@ async function simulate(page, T, X, L, seed) {
     const lad = P.ladder[ship] || (P.ladder[ship] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
     let rung = P.rung[ship] | 0;
     // 2. sample a run from the library cell and scale its coins to this player
-    const cell = pickCell(L, ship, rung, meanLv()), pickRun = cell.runs[Math.floor(R() * cell.runs.length)];
+    const mapW = [MAPW[0], P.maps.frontier.w > T.MAP_OPEN.veil ? MAPW[1] : 0, P.maps.veil.w > T.MAP_OPEN.line ? MAPW[2] : 0], mapSum = mapW[0] + mapW[1] + mapW[2];
+    let map = 'frontier'; if (mapSum > mapW[0]) { let x = R() * mapSum; map = (x -= mapW[0]) < 0 ? 'frontier' : (x -= mapW[1]) < 0 ? 'veil' : 'line'; }
+    const cell = pickCell(L, ship, rung, meanLv(), map), pickRun = cell.runs[Math.floor(R() * cell.runs.length)];
     const rec = JSON.parse(JSON.stringify(pickRun.rec));
     rec.ship = ship; rec.rung = rung; rec.mut = null; rec.sw = 1;
     const coins = Math.round((rec.coins | 0) * (1 + T.GREED_K * P.meta.greed) / (1 + T.GREED_K * cell.lv) * coinK(rung) / coinK(cell.rung));
@@ -125,24 +137,37 @@ async function simulate(page, T, X, L, seed) {
       gain += clock(DAILY_GE, 0);
       if (WEEKLY_GE && P.day >= 7 && P.day % 7 === 0) { gain += clock(WEEKLY_GE, 0); addLp(FL ? FL.weekly : 0); }
     }
+    { const m = P.maps[map]; m.w = Math.max(m.w, rec.ew | 0); if (rec.cleared) { m.c++; if (P.goal.map[map] == null) P.goal.map[map] = P.t / 3600; const lk = Object.keys(T.LOOKS).find(k => T.LOOKS[k] === map); if (lk && P.at['look:' + lk] == null) unlock('look', lk); } P.mapRuns[map]++; rec.mp = map === 'frontier' ? undefined : map; }
     P.runs++; P.flown[ship] = (P.flown[ship] | 0) + 1; P.maxWave = Math.max(P.maxWave, rec.ew | 0);
     // the run is logged: ref moves before anything is claimed (rlCommit → p35OnRunLogged), runs of 3+ waves
     const wp = rec.wp != null ? +rec.wp : (rec.ew | 0) - (rec.sw | 1) + 1;
     if (wp >= 3) P.ref = Math.max(X.REF_MIN, Math.min(X.REF_MAX, Math.round(0.8 * P.ref + 0.2 * coins)));
     // 4. commit through the game's real functions: lifetime fold and the Board feats
-    const ev = await page.evaluate(({ life, rec, done }) => { const l = NOVA.p3b.lifeFold(life, rec); return { life: l, feats: NOVA.p3b.featsMet(rec, l, done) }; },
-      { life: P.life, rec, done: P.done });
+    P.kills += rec.kills | 0; if (rec.cleared) P.shipClears[ship] = (P.shipClears[ship] | 0) + 1;
+    const mk = P.mst, qual = rec.q ? 1 : 0;           // the pilot's records per ship, as commitSummary keeps them
+    mk.shipKills[ship] = (mk.shipKills[ship] || 0) + (rec.kills | 0); mk.shipRuns[ship] = (mk.shipRuns[ship] || 0) + qual;
+    mk.shipBestTime[ship] = Math.max(mk.shipBestTime[ship] || 0, Math.floor(+rec.sim || 0)); mk.shipBestLevel[ship] = Math.max(mk.shipBestLevel[ship] || 0, rec.lvl | 0);
+    const ev = await page.evaluate(({ life, rec, done, st }) => {
+      const l = NOVA.p3b.lifeFold(life, rec), S = NOVA.save; st.mastery.evolved = l.evolved.slice();
+      for (const k in st) S[k] = st[k];              // the page's own save stands in for the player: the game's mastery rules read it
+      return { life: l, feats: NOVA.p3b.featsMet(rec, l, done), mast: NOVA.MASTERY_DEFS.filter(d => { const v = d.prog(); return v[0] >= v[1]; }).map(d => d.id) };
+    }, { life: P.life, rec, done: P.done, st: { mastery: mk, ships: P.ships.slice(), ladder: Object.keys(P.ladder).reduce((o, k) => { o[k] = { c: P.ladder[k].slice(), p: [] }; return o; }, {}),
+      maps: { frontier: Object.assign({ t: 0, e: 0, open: 1, nu: 0 }, P.maps.frontier), veil: Object.assign({ t: 0, e: 0, open: 1, nu: 0 }, P.maps.veil), line: Object.assign({ t: 0, e: 0, open: 1, nu: 0 }, P.maps.line) },
+      unlockedWeapons: P.abil.slice(), lifeStats: { kills: P.kills, runs: P.runs, bosses: 0, coins: 0 },
+      exp: { clears: P.clears, endlessBest: 0, ship: Object.keys(P.shipClears).reduce((o, k) => { o[k] = { clears: P.shipClears[k], best: 0 }; return o; }, {}) } } });
     P.life = ev.life;
-    for (const id of ev.feats) P.done[id] = P.t;
+    for (const id of ev.feats) { P.done[id] = P.t; P.goal.f[id] = { h: P.t / 3600, run: P.runs }; }
+    for (const id of ev.mast) if (P.goal.m[id] == null) P.goal.m[id] = P.t / 3600;
     if (FL) addLp(FL.rate.wave * Math.max(0, wp) + FL.rate.boss * (rec.bosses | 0) + (rec.cleared ? FL.rate.clear : 0) + FL.rate.feat * ev.feats.length);
     // quest chains: one step per track per run (sum tracks count since the step became active; max tracks need one run); ge → coins
     const qv = { kills: rec.kills | 0, coins, bosses: rec.bosses | 0, runs: rec.q ? 1 : 0, bestTime: Math.floor(+rec.sim || 0), bestLevel: rec.lvl | 0, cleanWave: rec.clean ? rec.ew | 0 : 0 };
     for (const f of T.QUESTS) {
       if (P.qTotal < f.unlockAt) continue;
       const st = P.q[f.id], step = f.steps[st.step]; if (!step) continue;
-      const v = qv[f.stat] | 0;
-      st.prog = f.agg === 'max' ? Math.max(0, v) : st.prog + v;
+      const v = f.waves ? (wp >= f.waves ? 1 : 0) : qv[f.stat] | 0;
+      st.prog = f.agg === 'max' ? Math.max(0, v) : st.prog + v; st.runs = (st.runs | 0) + 1;
       if (st.prog >= step.target) {
+        P.goal.q[f.id + ':' + st.step] = { h: P.t / 3600, runs: st.runs, over: st.prog / step.target }; st.runs = 0;
         gain += clock(step.reward, 0); st.step++; st.prog = 0; P.qTotal++;
         if (P.qTotal % T.KEY_SOURCES.questEvery === 0) P.keys++;
         if (st.step >= f.steps.length && f.weapon && !P.abil.includes(f.weapon)) { P.abil.push(f.weapon); P.abLv[f.weapon] = 1; unlock('ability', f.weapon); }
@@ -180,7 +205,7 @@ async function simulate(page, T, X, L, seed) {
     for (;;) {                                       // options: Hardpoints first (cheapest; a weapon tier waits for the pool), then the rest cheapest first
       const hpOffers = [];
       for (const t of ['p', 'w', 'a']) {
-        const n = P.hp[t] + 1; if (n > 2) continue;
+        const n = P.hp[t] + 1; if (n > X.HP_PRICE[t].length || (t === 'a' && !both())) continue;
         if (t === 'w' && pool() < 4 + n) continue;
         hpOffers.push({ kind: 'hardpoint', id: t + n, t, cost: X.HP_PRICE[t][n - 1] });
       }
@@ -218,7 +243,7 @@ async function simulate(page, T, X, L, seed) {
            t40: P.log.length >= 40 ? P.log[39][0] : null, last: times.length ? times[times.length - 1] / 60 : null, gapIn: Math.max(0, ...gaps),
            gapMed: median(gaps), gapMax: Math.max(edge, ...gaps, 0), kinds, perHour, snaps, log: inH, at: P.at,
            feats: Object.keys(P.done).length, ships: P.ships.slice(), abil: P.abil.slice(), abLv: Object.assign({}, P.abLv), hp: Object.assign({}, P.hp),
-           meta: Math.round(meanLv() * 10) / 10, runs: P.runs, clears: P.clears, ref: P.ref, geSum: P.geSum, geCoins: P.geCoins, lp: P.lp, mk: P.mk };
+           meta: Math.round(meanLv() * 10) / 10, runs: P.runs, clears: P.clears, ref: P.ref, geSum: P.geSum, geCoins: P.geCoins, lp: P.lp, mk: P.mk, goal: P.goal, mapRuns: P.mapRuns, maps: P.maps, flown: P.flown };
 }
 
 (async () => {
@@ -232,10 +257,13 @@ async function simulate(page, T, X, L, seed) {
   const tierNeed = args.tierNeed != null ? +args.tierNeed : null;
   if (tierNeed != null) await page.evaluate((n) => { for (const t of NOVA.p3b.BOARD_TIERS) if (t.t > 1) t.need = n; }, tierNeed);
   const T = await page.evaluate(() => NOVA.p3b.tables());
+  T.MAP_OPEN = await page.evaluate(() => (NOVA.p5 && NOVA.p5.OPEN) || { veil: 20, line: 10 });
+  T.LOOKS = await page.evaluate(() => (NOVA.theme && NOVA.theme.WAY) || {});
+  T.MASTERY = await page.evaluate(() => NOVA.MASTERY_DEFS.map(d => ({ id: d.id, name: d.name, desc: d.desc, reward: d.reward })));
   const X = await page.evaluate(() => {             // Phase 3.5 tables: clocks, ship prices and weapons, Hardpoints, ability levels
     const t = NOVA.p35.tables();
     return { R: t.R, GE_K: t.GE_K, GE_FLOOR: t.GE_FLOOR, REF_MIN: t.REF_MIN, REF_MAX: t.REF_MAX, LOGIN_GE: t.LOGIN_GE, FIRST_CLEAR_GE: t.FIRST_CLEAR_GE,
-      FIRST_CLEAR_MIN: t.FIRST_CLEAR_MIN, SHIP_PRICE: t.SHIP_PRICE, SHIP_WEAPONS: t.SHIP_WEAPONS, HP_PRICE: t.HP_PRICE, ABIL_MAX: t.ABIL_MAX,
+      FIRST_CLEAR_MIN: t.FIRST_CLEAR_MIN, SHIP_PRICE: t.SHIP_PRICE, SHIP_WEAPONS: t.SHIP_WEAPONS, HP_PRICE: t.HP_PRICE, KIND: t.KIND, ABIL_MAX: t.ABIL_MAX,
       ABIL_COST: Array.from({ length: t.ABIL_MAX - 1 }, (_, i) => t.ABIL_COST(i + 1)) };
   });
   X.FL = await page.evaluate((ge) => {               // Flight Log rates and mark costs, and the points of the weekly medals that pay `ge`
@@ -255,7 +283,7 @@ async function simulate(page, T, X, L, seed) {
   for (let i = 0; i < PLAYERS; i++) res.push(await simulate(page, T, X, lib, SEED0 + i));
   await browser.close();
   const med = (f) => median(res.map(f)), rangeOf = (f) => { const a = res.map(f); return Math.min(...a) + '-' + Math.max(...a); };
-  const KINDS = ['module', 'card', 'mutator', 'paint', 'ship', 'ability', 'hardpoint', 'rack', 'variant', 'shop paint'];
+  const KINDS = ['module', 'card', 'mutator', 'paint', 'ship', 'ability', 'hardpoint', 'rack', 'variant', 'shop paint', 'look'];
   const fm = (x) => Math.round(x * 10) / 10, never = HOURS + 1;
   const at = (r, key) => r.at[key] == null ? never : r.at[key];   // hours; not within HOURS = HOURS + 1
   const hm = (v) => v >= never ? '>' + HOURS + ' h' : fm(v) + ' h';
@@ -266,7 +294,7 @@ async function simulate(page, T, X, L, seed) {
   for (const h of Object.keys(res[0].snaps)) {
     console.log(`at ${h} h: unlocks ${med(r => r.snaps[h].unlocks)} · Board feats ${med(r => r.snaps[h].feats)}/22 · ships ${med(r => r.snaps[h].ships)} · abilities ${med(r => r.snaps[h].abil)} (equipped Lv ${med(r => r.snaps[h].abLv)}) · meta lv ${med(r => r.snaps[h].meta)} · ref ${med(r => r.snaps[h].ref)} · runs ${med(r => r.snaps[h].runs)} · clears ${med(r => r.snaps[h].clears)}`);
   }
-  const SH = ['reaper', 'bastion', 'specter', 'sovereign'], HP = ['p1', 'w1', 'a1', 'p2', 'w2', 'a2'];
+  const SH = ['reaper', 'bastion', 'specter', 'sovereign'], HP = ['p1', 'w1', 'a1', 'p2', 'w2'];
   console.log('ships (median [min-max]): ' + SH.map(k => `${k} ${hm(med(r => at(r, 'ship:' + k)))} [${rangeOf(r => fm(at(r, 'ship:' + k)))}]`).join(' · '));
   console.log('Hardpoints (median): ' + HP.map(k => `${k.toUpperCase()} ${hm(med(r => at(r, 'hardpoint:' + k)))}`).join(' · '));
   console.log('abilities (median unlock): ' + ['first', 'second', 'third'].map((w, i) => `${w} ${hm(med(r => { const t = r.log.filter(e => e[1] === 'ability'); return t[i] ? t[i][0] : never; }))}`).join(' · '));
@@ -309,6 +337,19 @@ async function simulate(page, T, X, L, seed) {
   console.log('        players shop by a fixed rule (ship fund, Hardpoints first among options, then the cheapest; meta and equipped');
   console.log('        abilities cheapest level first); the clock adds 3 s per choice screen and 30 s of menus per run; mastery is');
   console.log('        not counted, and no ad pays coins (2026-12-18). Playtester unlockLog exports replace this model once 5+ exist.');
+  if (args.goals) {
+    const nv = HOURS + 1, hr = (v) => v >= nv ? '>' + HOURS + ' h' : v < 1 ? Math.round(v * 60) + ' min' : fm(v) + ' h', n = (f) => res.filter(f).length;
+    console.log('\nGOALS · when each is reached (median of ' + PLAYERS + ' players; "in one run" = share of players who needed a single run once the step was open)');
+    if (MAPW[1] || MAPW[2]) console.log('  maps ' + MAPW.join('/') + ': runs ' + ['frontier', 'veil', 'line'].map(m => m + ' ' + med(r => r.mapRuns[m])).join(' · ') + ' · first clear '
+      + ['frontier', 'veil', 'line'].map(m => m + ' ' + hr(med(r => r.goal.map[m] == null ? nv : r.goal.map[m])) + ' (' + n(r => r.goal.map[m] != null) + '/' + PLAYERS + ')').join(' · '));
+    for (const f of T.QUESTS) {
+      const steps = f.steps.map((s, i) => { const g = res.map(r => r.goal.q[f.id + ':' + i]).filter(Boolean); return { t: s.target, n: g.length, h: med(r => r.goal.q[f.id + ':' + i] ? r.goal.q[f.id + ':' + i].h : nv), runs: g.length ? median(g.map(x => x.runs)) : null, one: g.length ? g.filter(x => x.runs === 1).length / g.length : 0 }; });
+      console.log(`  ${f.id.padEnd(9)} ${steps.length} steps · open after ${f.unlockAt} · last step (${f.weapon}) at ${hr(steps[steps.length - 1].h)} (${steps[steps.length - 1].n}/${PLAYERS}) · steps done in one run: ${Math.round(steps.filter(s => s.n).reduce((a, s) => a + s.one, 0) / Math.max(1, steps.filter(s => s.n).length) * 100)}%`);
+      console.log('            ' + steps.map(s => `${s.t}: ${s.n ? hr(s.h) + ' ' + s.runs + 'r' : 'never'}`).join(' · '));
+    }
+    console.log('  mastery: ' + T.MASTERY.map(d => `${d.id} ${hr(med(r => r.goal.m[d.id] == null ? nv : r.goal.m[d.id]))} (${n(r => r.goal.m[d.id] != null)}/${PLAYERS})`).join(' · '));
+    console.log('  Board:   ' + T.FEATS.map(f => `${f.id} ${hr(med(r => r.goal.f[f.id] ? r.goal.f[f.id].h : nv))} (${n(r => !!r.goal.f[f.id])}/${PLAYERS})`).join(' · '));
+  }
   if (errors.length) console.log('page errors: ' + errors.slice(0, 5).join(' | '));
   const out = path.join(runsDir, `pacing-${tag}.json`);
   fs.writeFileSync(out, JSON.stringify({ lib: libTags, players: PLAYERS, hours: HOURS, shipFund: SHIP_FUND, optShips: OPT_SHIPS, optShare: OPT_SHARE, price: args.price || null, tierNeed, pass,
