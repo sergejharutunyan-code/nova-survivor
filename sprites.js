@@ -1167,8 +1167,8 @@ function drawForge(P) {
 }
 // f_eye — Horizon Eye: one lidded eye on a blade of light, lashes above and below (pink). The lids are baked from wide open (P.ph 0) to shut (1).
 function drawEye(P) {
-  const hue = '#ff4d8d', core = '#fff2f7', X = [0, 0.16, 0.32, 0.48, 0.62, 0.74, 0.84], C = (h, w) => X.map(x => [x, h * Math.pow(Math.max(0, 1 - Math.pow(x / w, 2)), 0.78)]);
-  const almond = (w, h) => { const t = X.map(x => [x / 0.84 * w, 0]).map(q => [q[0], -h * Math.pow(Math.max(0, 1 - Math.pow(q[0] / w, 2)), 0.78)]), r = t.slice().reverse().slice(1).map(q => [-q[0], q[1]]).reverse(); const top = mirX(t).reverse().concat(t.slice(1)), bot = top.slice(1, -1).reverse().map(q => [q[0], -q[1]]); return smoothP(top.concat(bot)); };
+  const hue = '#ff4d8d', core = '#fff2f7', X = [0, 0.16, 0.32, 0.48, 0.62, 0.74, 0.84];
+  const almond = (w, h) => { const t = X.map(x => [x / 0.84 * w, 0]).map(q => [q[0], -h * Math.pow(Math.max(0, 1 - Math.pow(q[0] / w, 2)), 0.78)]); const top = mirX(t).reverse().concat(t.slice(1)), bot = top.slice(1, -1).reverse().map(q => [q[0], -q[1]]); return smoothP(top.concat(bot)); };
   for (const sy of [-1, 1]) { P.on(sy < 0 ? 'sU' : 'sD'); for (let i = -3; i <= 3; i++) { const a = i * 0.34, L = 0.985 - Math.abs(i) * 0.035, f = (pts) => rotPts(pts, a).map(q => [q[0], q[1] * -sy]), b0 = f([[0, -0.40]])[0], b1 = f([[0, -L]])[0];
     P.part(smoothP(f([[-0.075, -0.36], [-0.050, -0.62], [0, -L], [0.050, -0.62], [0.075, -0.36]])), { c: lg(...b0, ...b1, [[0, '#3a1626'], [0.7, '#a0486c'], [1, '#ffd0e0']]), m: MAT.bone, h: { lin: [...b0, ...b1, 0.40, 0.08] }, seam: 0.014 }); P.hot(b1[0] * 0.965, b1[1] * 0.965, 0.050, hue, core, 0.8); } }
   for (const sx of [-1, 1]) { P.on(sx < 0 ? 'bL' : 'bR').part(smoothP([[sx * 0.52, -0.13], [sx * 0.80, -0.085], [sx * 0.995, 0], [sx * 0.80, 0.085], [sx * 0.52, 0.13]]), { c: lg(sx * 0.5, 0, sx, 0, [[0, '#4a1c30'], [1, '#f0a0c0']]), m: MAT.bone, h: { lin: [sx * 0.5, 0, sx, 0, 0.50, 0.10] }, seam: 0.016 }); P.glowStroke(lineP([[sx * 0.56, 0], [sx * 0.97, 0]]), hue, 0.034, 1); }

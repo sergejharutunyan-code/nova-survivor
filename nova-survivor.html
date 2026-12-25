@@ -4303,8 +4303,8 @@ function drawForge(P) {
 }
 // f_eye — Horizon Eye: one lidded eye on a blade of light, lashes above and below (pink). The lids are baked from wide open (P.ph 0) to shut (1).
 function drawEye(P) {
-  const hue = '#ff4d8d', core = '#fff2f7', X = [0, 0.16, 0.32, 0.48, 0.62, 0.74, 0.84], C = (h, w) => X.map(x => [x, h * Math.pow(Math.max(0, 1 - Math.pow(x / w, 2)), 0.78)]);
-  const almond = (w, h) => { const t = X.map(x => [x / 0.84 * w, 0]).map(q => [q[0], -h * Math.pow(Math.max(0, 1 - Math.pow(q[0] / w, 2)), 0.78)]), r = t.slice().reverse().slice(1).map(q => [-q[0], q[1]]).reverse(); const top = mirX(t).reverse().concat(t.slice(1)), bot = top.slice(1, -1).reverse().map(q => [q[0], -q[1]]); return smoothP(top.concat(bot)); };
+  const hue = '#ff4d8d', core = '#fff2f7', X = [0, 0.16, 0.32, 0.48, 0.62, 0.74, 0.84];
+  const almond = (w, h) => { const t = X.map(x => [x / 0.84 * w, 0]).map(q => [q[0], -h * Math.pow(Math.max(0, 1 - Math.pow(q[0] / w, 2)), 0.78)]); const top = mirX(t).reverse().concat(t.slice(1)), bot = top.slice(1, -1).reverse().map(q => [q[0], -q[1]]); return smoothP(top.concat(bot)); };
   for (const sy of [-1, 1]) { P.on(sy < 0 ? 'sU' : 'sD'); for (let i = -3; i <= 3; i++) { const a = i * 0.34, L = 0.985 - Math.abs(i) * 0.035, f = (pts) => rotPts(pts, a).map(q => [q[0], q[1] * -sy]), b0 = f([[0, -0.40]])[0], b1 = f([[0, -L]])[0];
     P.part(smoothP(f([[-0.075, -0.36], [-0.050, -0.62], [0, -L], [0.050, -0.62], [0.075, -0.36]])), { c: lg(...b0, ...b1, [[0, '#3a1626'], [0.7, '#a0486c'], [1, '#ffd0e0']]), m: MAT.bone, h: { lin: [...b0, ...b1, 0.40, 0.08] }, seam: 0.014 }); P.hot(b1[0] * 0.965, b1[1] * 0.965, 0.050, hue, core, 0.8); } }
   for (const sx of [-1, 1]) { P.on(sx < 0 ? 'bL' : 'bR').part(smoothP([[sx * 0.52, -0.13], [sx * 0.80, -0.085], [sx * 0.995, 0], [sx * 0.80, 0.085], [sx * 0.52, 0.13]]), { c: lg(sx * 0.5, 0, sx, 0, [[0, '#4a1c30'], [1, '#f0a0c0']]), m: MAT.bone, h: { lin: [sx * 0.5, 0, sx, 0, 0.50, 0.10] }, seam: 0.016 }); P.glowStroke(lineP([[sx * 0.56, 0], [sx * 0.97, 0]]), hue, 0.034, 1); }
@@ -7086,7 +7086,7 @@ window.FX = FX;
 //
 // Looks only: nothing here changes a rule, a number or a hit box, and nothing takes from Math.random(): a seeded flight is the same with and without it.
 //
-//   Anim.begin(ctx, o)                       once per picture, before the hostiles. o: t (game time), p (the pilot), view [x0, x1, y0, y1], slow, level (0 High … 3 Minimal), lite (Reduced effects)
+//   Anim.begin(ctx, o)                       once per picture, before the hostiles. o: t (game time), p (the pilot), view [x0, x1, y0, y1], slow, level (0 all parts, 1 fewer, 2 only bosses and elites), lite (Reduced effects)
 //   rot = Anim.pose(e, key, x, y, size, rot, grow)   its clock goes on, its pose is worked out; back: the angle it is drawn at (its shadow needs it)
 //   Anim.draw(ctx, alpha) · Anim.mask(ctx, alpha)    the hostile just posed, and its silhouette (a hit, frost). Without its rig (still baking, or too many of them) the still picture moves as a whole
 //   Anim.down(e) · Anim.wrecks(ctx, ox, oy)          it falls apart; what is left of the fallen, under the living
@@ -7159,7 +7159,7 @@ const RIG = {
 const TURN = { grunt: [5, 1], swarm: [8, 1], brute: [2.6, 1], tank: [1.5, 4], f_marauder: [1.5, 1], f_ram: [2.4, 1], f_forge: [1.1, 1] };
 const CD = { shooter: ['shootCD', 0.55], healer: ['healCD', 0.6], spitter: ['aCD', 0.6], nautilus: ['aCD', 1.0], u_overlord: ['atkCD', 0.9], u_warden: ['atkCD', 0.8], u_colossus: ['atkCD', 0.55], u_leech: ['atkCD', 0.8] };
 const GHOST = { dasher: 1, manta: 1, angler: 1, f_ram: 1, u_colossus: 1, b_dread: 1 };          // after-images while it dashes
-const BUDGET = [620, 300, 140, 50];                                                          // layers in one picture, by quality level; bosses always move
+const BUDGET = [620, 240, 0];                                                                // layers in one picture, by level (game.js QA.anim: a slow device); bosses and elites always move
 const phase = (e) => (e.bp ? (e.bp.phase === 'tele' ? 1 : e.bp.phase === 'act' ? 2 : 0) : e.ai === 'manta' ? (e.ms === 2 ? 1 : e.ms === 3 ? 2 : 0) : e.ai === 'grasp' ? e.gs | 0 : e.ai === 'lure' ? e.ms | 0
   : e.dash ? (e.dashState === 'telegraph' ? 1 : e.dashState === 'dash' ? 2 : 0) : e.chargeT > 0 ? 2 : e.type === 'u_colossus' && e.atkCD < 0.55 ? 1 : 0);
 
@@ -7172,7 +7172,7 @@ function begin(ctx, o) {
   const m = ctx.getTransform ? ctx.getTransform() : null, now = performance.now(), dg = o.t - C.t;
   if (m) { C.m[0] = m.a; C.m[1] = m.b; C.m[2] = m.c; C.m[3] = m.d; C.m[4] = m.e; C.m[5] = m.f; }
   C.wt += o.state === 'victory' ? min(0.05, (now - C.real) / 1000) : dg > 0 ? min(0.1, dg) : 0;      // the wrecks' clock goes on over the last picture of a won run
-  C.real = now; C.t = o.t; C.px = o.p.x; C.py = o.p.y; C.pr = o.p.r || 14; C.view = o.view; C.slow = o.slow || 1; C.level = o.level | 0; C.lite = !!o.lite; C.prn = !!o.prn;
+  C.real = now; C.t = o.t; C.px = o.p.x; C.py = o.p.y; C.pr = o.p.r || 14; C.view = o.view; C.slow = o.slow || 1; C.level = clamp(o.level | 0, 0, 2); C.lite = !!o.lite; C.prn = !!o.prn;
   C.cap = BUDGET[C.level] * (C.lite ? 0.6 : 1); C.used = 0;
 }
 function born(e, x, y) {
@@ -7182,8 +7182,11 @@ function born(e, x, y) {
 }
 function pose(e, key, x, y, size, rot, grow) {
   const a = e.an || (e.an = born(e, x, y)), H = POSE[key], face = TURN[key], T = C.t; let dt = T - a.T; a.T = T;
+  if (C.level > 1 && !e.boss && !e.elite) {                                                      // the slowest devices: its one picture, as the game turns it. Upright pictures cost software painting a third of turned ones
+    a.x = e.x; a.y = e.y; a.v = 0; a.b = -9; a.on = 0; E = e; A = a; KEY = a.key = key; R = null; X = x; Y = y; SZ = a.sz = size; ROT = a.rot = rot; UK = a.uk = grow || 1; a.glow = 0; B.r = B.x = B.y = 0; B.sx = B.sy = 1; matrix(); return rot;
+  }
   if (dt < 0 || dt > 0.3) { a.x = e.x; a.y = e.y; a.v = 0; dt = 0; if (face) a.hd = null; }      // it comes back into view
-  else if (dt > 0.05) dt = 0.05;
+  else if (dt > 0.09) dt = 0.09;
   let run = e.frozen > 0 ? 0 : C.slow; const hp = e.maxHp > 0 ? clamp(e.hp / e.maxHp, 0, 1) : 1; a.dmg = 1 - hp;
   if (e.boss && hp < 0.35) run *= 1 + (0.35 - hp) * 1.4;                                         // a boss near its end moves in haste
   const d = a.dt = dt * run; a.t += d;
@@ -7191,7 +7194,7 @@ function pose(e, key, x, y, size, rot, grow) {
     const dx = e.x - a.x, dy = e.y - a.y; let q = Math.hypot(dx, dy); if (q > 50 + 900 * dt) q = 0;
     a.x = e.x; a.y = e.y; a.v += (q / dt - a.v) * min(1, dt * 9); a.w += q / max(8, e.r) * 2.6; if (q > 0.05) { a.mx = dx / q; a.my = dy / q; }
   }
-  const ax = C.px - e.x, ay = C.py - e.y, far = a.far = Math.hypot(ax, ay) || 1, at = Math.atan2(ay, ax);
+  const ax = C.px - e.x, ay = C.py - e.y, at = Math.atan2(ay, ax); a.far = Math.hypot(ax, ay) || 1;
   if (face) {                                                                                    // toward the pilot (on the bonus map: where it flies), never faster than it can turn
     const b = e.bp, to = b && b.key === 'charge' && b.phase !== 'idle' ? b.ang : e.hd != null && !e.boss ? e.hd : at;
     if (a.hd == null) a.hd = to; const per = TAU / face[1], g = turnOf((to - a.hd) % per), gg = face[1] > 1 ? (g > per / 2 ? g - per : g < -per / 2 ? g + per : g) : g, st = face[0] * d; a.hd += clamp(gg, -st, st); rot = a.hd + PI / 2;
@@ -7424,7 +7427,7 @@ function fins(q, a, e, w, sp) {                      // a part of a serpent's bo
 }
 
 // ================================================================ what is left of the fallen: its layers fly apart
-const FALLEN = [], F_CAP = [36, 24, 10, 0], SAVE = 7;
+const FALLEN = [], F_CAP = [36, 12, 0], SAVE = 7;
 function down(e) {
   const a = e.an, key = a && a.key; if (!a || C.lite || C.t - a.T > 0.3 || C.t < a.T) return;     // never seen, or not lately
   const r = SP.rigReady(key), big = e.boss && !e.host; if (!r || (FALLEN.length >= F_CAP[C.level] && !big)) return;
@@ -11800,7 +11803,7 @@ function render() {
   if (MP().ix) drawVeilWakes(ox, oy);
 
   // enemies (anim.js poses and draws them; what is left of the fallen lies under the living)
-  AO.t = G.time; AO.p = p; AO.view[0] = vx0; AO.view[1] = vx1; AO.view[2] = vy0; AO.view[3] = vy1; AO.slow = G.slowT > 0 ? 0.4 : 1; AO.level = QA.level; AO.lite = !!SET.reducedFx; AO.prn = !!TH.id; AO.state = G.state;
+  AO.t = G.time; AO.p = p; AO.view[0] = vx0; AO.view[1] = vx1; AO.view[2] = vy0; AO.view[3] = vy1; AO.slow = G.slowT > 0 ? 0.4 : 1; AO.level = QA.anim; AO.lite = !!SET.reducedFx; AO.prn = !!TH.id; AO.state = G.state;
   Anim.begin(ctx, AO); Anim.wrecks(ctx, ox, oy);
   const bosses = [];
   const sunderRims = FX.detail >= 0.6 ? [] : null;   // dashed Sunder rims, stroked as one path after the loop
@@ -13262,16 +13265,18 @@ function dragUpdate(dt) {
 //   level 3 Minimal  + particle detail x0.3, particle cap 320
 // The touch alive-cap step at level 2+ is the ONLY gameplay-visible change (fewer simultaneous enemies on weak
 // phones); enemy stats stay pure functions of the wave. Settings: Auto (default) / High (0) / Medium (1) / Low (3).
+// Release 3.3: the hostiles' moving parts give way first. QA.anim 0 all, 1 fewer (anim.js BUDGET), 2 only bosses and elites, all others as before 3.3; from there
+// on it is the ladder above, so the animations never cost a device its effects or its hostiles. On the way up the levels come back first, then the parts.
 var QUALITY_LEVELS = [
   { name:'High',    fx:1,   cap:900, scale:1,    touchCap:Infinity },
   { name:'Medium',  fx:0.6, cap:560, scale:1,    touchCap:Infinity },
   { name:'Low',     fx:0.6, cap:560, scale:0.75, touchCap:150 },
   { name:'Minimal', fx:0.3, cap:320, scale:0.75, touchCap:150 },
 ];
-var GFX_FIXED = { high:0, medium:1, low:3 };
-var QA = { mode:'auto', level:0, bT:0, bSum:0, bBusy:0, bN:0, win:[], clock:0, lastChange:-1e9, lastUp:-1e9, upHold:0, upWait:8,
+var GFX_FIXED = { high:0, medium:1, low:3 }, GFX_ANIM = { high:0, medium:1, low:2 };
+var QA = { mode:'auto', level:0, anim:0, bT:0, bSum:0, bBusy:0, bN:0, win:[], clock:0, lastChange:-1e9, lastUp:-1e9, upHold:0, upWait:8,
            warm:1, downs:0, ups:0, avgMs:0, busyMs:0, wasPlay:false };
-var Q_DOWN_MS = 22, Q_UP_MS = 19, Q_UP_BUSY = 11, Q_BUCKET = 0.5, Q_WIN = 6;
+var Q_DOWN_MS = 22, Q_UP_MS = 19, Q_UP_BUSY = 11, Q_BUCKET = 0.5, Q_WIN = 6, Q_ANIM_MS = 36;   // (Q_ANIM_MS: slower than this, the moving parts go in one step)
 function qualityFxMul() { return QUALITY_LEVELS[QA.level] ? QUALITY_LEVELS[QA.level].fx : 1; }
 function applyQualityLevel(level) {
   level = clamp(level | 0, 0, QUALITY_LEVELS.length - 1);
@@ -13292,6 +13297,7 @@ function setQualityMode(mode) {
   QA.mode = (mode === 'high' || mode === 'medium' || mode === 'low') ? mode : 'auto';
   QA.win.length = 0; QA.upHold = 0; QA.upWait = 8; QA.lastChange = QA.clock;
   // back to Auto from a fixed level: start at High and let the step-down logic find the device's level
+  if (QA.mode !== 'auto') QA.anim = GFX_ANIM[QA.mode]; else if (prev !== 'auto') QA.anim = 0;
   applyQualityLevel(QA.mode === 'auto' ? (prev === 'auto' ? QA.level : 0) : GFX_FIXED[QA.mode]);
   renderGfxSeg();
 }
@@ -13328,14 +13334,16 @@ function qualitySample(intervalMs, busyMs) {
   const dropped = QA.avgMs > Math.max(Q_DOWN_MS, period * 1.25);
   // UP: frames hold the display's own cadence (or ~60 fps) with comfortable busy time
   const atCadence = QA.avgMs < Q_UP_MS || QA.avgMs <= period * 1.1;
-  if (QA.avgMs > Q_DOWN_MS && (heavy || dropped) && QA.level < QUALITY_LEVELS.length - 1 && QA.clock - QA.lastChange >= 3) {
+  if (QA.avgMs > Q_DOWN_MS && (heavy || dropped) && (QA.anim < 2 || QA.level < QUALITY_LEVELS.length - 1) && QA.clock - QA.lastChange >= 3) {
     if (QA.clock - QA.lastUp < 20) QA.upWait = Math.min(120, QA.upWait * 2);   // the last step-up didn't hold
-    applyQualityLevel(QA.level + 1); QA.downs++;
+    if (QA.anim < 2) QA.anim = QA.avgMs > Q_ANIM_MS ? 2 : QA.anim + 1; else applyQualityLevel(QA.level + 1);
+    QA.downs++;
     QA.lastChange = QA.clock; QA.win.length = 0; QA.upHold = 0; renderGfxSeg();
-  } else if (QA.level > 0 && atCadence && QA.busyMs < Q_UP_BUSY) {
+  } else if ((QA.level > 0 || QA.anim > 0) && atCadence && QA.busyMs < Q_UP_BUSY) {
     QA.upHold += Q_BUCKET;
     if (QA.upHold >= QA.upWait && QA.clock - QA.lastChange >= QA.upWait) {
-      applyQualityLevel(QA.level - 1); QA.ups++;
+      if (QA.level > 0) applyQualityLevel(QA.level - 1); else QA.anim--;
+      QA.ups++;
       QA.lastChange = QA.lastUp = QA.clock; QA.win.length = 0; QA.upHold = 0; renderGfxSeg();
     }
   } else QA.upHold = 0;
@@ -13352,7 +13360,7 @@ function qualityFrame(rawMs, busyMs) {
 }
 function qualityInfo() {
   const L = QUALITY_LEVELS[QA.level];
-  return { mode:QA.mode, level:QA.level, name:L.name, renderScale, fxDetail: (typeof FX !== 'undefined') ? FX.detail : null,
+  return { mode:QA.mode, level:QA.level, anim:QA.anim, name:L.name, renderScale, fxDetail: (typeof FX !== 'undefined') ? FX.detail : null,
            particleCap:L.cap, touchCap: TOUCH_UI ? Math.min(TUNE.capMaxTouch, qTouchCap) : null, avgMs:+QA.avgMs.toFixed(2),
            busyMs:+QA.busyMs.toFixed(2), periodMs:+(isFinite(QA.period) ? QA.period : 0).toFixed(2), downs:QA.downs, ups:QA.ups, upWait:QA.upWait };
 }
@@ -18694,8 +18702,8 @@ function mapsPaint() {                             // backdrops and hostiles, on
 // the hostiles the pilot has met move in the open card and show their attack (anim.js); the bosses' parts are freed again when the sheet closes
 let mapsLiveN = 0;
 function mapsLive() {
-  const n = ++mapsLiveN, L = SET.reducedFx || QA.level > 1 ? [] : Array.from(document.querySelectorAll('#mapsList .mc-foe canvas')).filter(c => c.dataset.met === '1').map(c => ({ c, k: c.dataset.k, x: c.getContext('2d'), S: {} }));
-  if (!L.length || !p3Vis('mapsSheet')) return;
+  const n = ++mapsLiveN, L = SET.reducedFx || QA.anim > 1 ? [] : Array.from(document.querySelectorAll('#mapsList .mc-foe canvas')).filter(c => c.dataset.met === '1').map(c => ({ c, k: c.dataset.k, x: c.getContext('2d'), S: {} }));
+  if (!L.length || !p3Vis('mapsSheet')) { if (G.state === 'menu') Anim.boss([]); return; }
   Anim.only(mapHostiles(mapSel())); Anim.boss(L.map(o => o.k).filter(k => k.indexOf('_') === 1)); const dpr = Math.min(2, window.devicePixelRatio || 1); let odd = 0;
   (function tick() {
     if (n !== mapsLiveN) return; if (!p3Vis('mapsSheet') || G.state !== 'menu') { if (G.state === 'menu') Anim.boss([]); return; }

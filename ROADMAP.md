@@ -35,6 +35,7 @@ analytics.
 | 2026-12-23 | **Owner: five changes** | (1) Ship bonuses and penalties are base stats: every upgrade in a run grows or shrinks with them. (2) A second, zoomed-out view that shows the whole attack range. (3) The wave skip goes. (4) The game gets maps: today's game is the first, a second one brings new enemies. (5) A bonus map plays like Galaxy Invaders, with every enemy. Items 1-3 are release 2.5, item 4 is 3.0, item 5 is 3.1. "Salvage Rights" (4.4) moves behind them. Negative stats stay, so the Sovereign keeps its −5% speed (D28). |
 | 2026-12-23 | **Wave skip refunded** | Existing saves never lose anything: every sector start or older 5-wave tier a save had bought is paid back once in coins, at the highest price it ever cost. |
 | 2026-12-24 | **Owner: two themes** | The Comic and Tarot designs from the owner's canvas become selectable looks **in addition to** the original. Release 3.2, before "Salvage Rights" (4.4). The original stays the default for every save, both looks are free, and a look never changes a rule, a number or a hit box. |
+| 2026-12-24 | **Owner: VFX, enemies first** | Every hostile, sector boss and finale gets moving parts (release 3.3). The owner's question why some bosses look exactly alike had a plain cause: the Frontier's six sector bosses shared one picture. Each has a body of its own now. Looks only: no rule, number or hit box changes. "Salvage Rights" (4.4) waits behind the VFX steps. |
 | — | Kept unchanged | #1 boss every 10th wave · #3 gradual specials · #6 minimal mega-boss gems · #10 short opening range · #11 near-zero base knockback · #14 relic toggle · #16 gold rush / Midas · #18 tiered red dots · #20 v2.0 visuals and Sector Director |
 
 > **How #15 is implemented.** ×2 Coins is no longer sold, but owners keep it, so it keeps an on/off switch in
@@ -322,6 +323,18 @@ store).
 **Exit tests (bot):** the second map's clear rate within ±8 pp of the first for the same profile; every new enemy named and
 shown alone before it mixes in; no run harder to read than wave 36 of the first map (enemies alive, shots on screen); 60 fps
 budget as in 2.4; old saves open with every record on the first map.
+
+## Phase 6 — VFX  `[~]`  (owner request 2026-12-24; design `docs/animation.md`)
+
+- [x] 6.1 Every hostile moves: 19 hostiles, 12 sector bosses and 7 finales in 2-10 layers each, with a pose for walking, winding up, striking
+      and being hit; wrecks in their own parts; all three looks, all three maps; the Maps sheet shows them alive. (3.3)
+- [x] 6.2 A body of its own for each of the Frontier's six sector bosses, which had shared one picture. (3.3)
+- [ ] 6.3 Weapons and hits: every weapon with its own muzzle, trail and impact, and evolutions that look like more than a bigger number.
+- [ ] 6.4 Boss moments: an entrance per boss, a fall in stages, a sky that answers.
+- [ ] 6.5 The pilot's ship: moving parts, thrust that follows the stick, damage you can see.
+
+**Exit tests (bot):** the same seeded flight gives the same numbers as before; a frame stays inside the 60 fps budget on a phone (the quality
+level steps down first); nothing new moves with Reduced effects except warnings.
 
 ## Launch track (runs in parallel)
 

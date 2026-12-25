@@ -25,6 +25,7 @@ platform/
 ├── sprites.js            # procedural pre-lit sprite atlas (no image files)
 ├── space.js              # cinematic menu backdrop + twelve sector backgrounds (six per map)
 ├── fx.js                 # pooled VFX library (explosions, bolts, beams, damage numbers)
+├── anim.js               # the hostiles move: their layers, poses and wrecks (docs/animation.md)
 ├── audio.js              # procedural WebAudio soundtrack + reward SFX (no audio files)
 ├── theme.js, themes.css, themepics.js, themeart.js, themeui.js, thememenu.js   # the Comic and Tarot looks (docs/themes.md)
 ├── tools/bot/            # headless real-game bot: balance runs, dailies, soak, saves, purchases, network check
@@ -222,6 +223,20 @@ The row above PLAY chooses the map; a tap on its name opens the **Maps** sheet w
   down to the last digit, and a frame costs less than in the original.
 - Reduced effects (or the system's reduced motion) switches the moving pictures between screens off.
 - Files, hooks and rules for changes: `docs/themes.md`.
+
+### 🦂 Living hostiles (3.3)
+
+![Four hostiles and bosses in motion](docs/hostiles.jpg)
+
+Every hostile, sector boss and finale moves in parts: legs walk by the way covered, wings beat, tentacles wave, jaws open, eyes follow you.
+
+- **A pose is a warning.** Before a shot, a dash, a heal or a boss attack the creature winds up where you can see it, then it strikes.
+- They flinch when hit, show their damage and break into their own parts when they fall.
+- **Each of the Frontier's six sector bosses has a body of its own.** Until 3.2 all six were drawn with one shared picture.
+- The Maps sheet shows the hostiles you have met alive.
+- Looks only: the same flight gives the same numbers with and without it, in all three looks. On a slow device the crowd moves in fewer parts;
+  bosses and elites always move. Reduced effects takes the wrecks and after-images away and keeps the warnings.
+- How it works, and what a new hostile needs: `docs/animation.md`.
 
 ### ⏩ Game speed
 
@@ -682,6 +697,7 @@ device: it is never in a transfer code, and Undo last import keeps the latest on
 | The Veil's hostiles and bosses (3.0) | `VL` (all numbers), `VEIL_INTRO`, `veilMove()`, `VEIL_BOSSES`, `VEIL_ULTRAS`, `VEIL_ATK` |
 | Last Line, the bonus map (3.1) | `LNQ` (all numbers), `LINE_SQUAD`, `LINE_INTRO`, `lineSpawn()`, `lineDive()`, `LINE_BOSSES`, `LINE_ULTRAS`, `LINE_ATK`, `LINE_OPEN_WAVE` |
 | Looks: Original, Comic, Tarot (3.2) | `theme.js` (`IDS`, ink tables, print), `themes.css`, `themeart.js` (`SKY`, `FX`), `themeui.js` (`PAGES`, `POPS`), `thememenu.js`, `themepics.js`; `setTheme()`, `save.theme` |
+| Moving hostiles (3.3) | `anim.js`: `RIG` (layers), `POSE` (one function per creature), `CD` and `TURN`, `BUDGET` (layers per picture by quality level), `F_CAP` (wrecks); `sprites.js`: `P.on('group')` in the painters, `rig…()`; `SECTOR_BOSSES` `sprite` |
 | Normal / Wide view (2.5) | `VIEW_STEP`, `VIEW_MIN`, `VIEW_RUSH_T`, `zoomNormal()`, `zoomWide()`, `toggleView()`, `save.view` |
 | Difficulty (Sector Director) | `TUNE`, `hpMult()`, `dmgMult()`, `threatRate()`, `aliveCap()`, `spawnWave()`, `sectorOf()`, `SECTOR_NAMES`, `BREATHER_TIME` |
 | Elite affixes | `AFFIXES`, `eliteChance()`, `rollAffix()`, `dealDamage()` |

@@ -6,7 +6,7 @@
 //
 // Looks only: nothing here changes a rule, a number or a hit box, and nothing takes from Math.random(): a seeded flight is the same with and without it.
 //
-//   Anim.begin(ctx, o)                       once per picture, before the hostiles. o: t (game time), p (the pilot), view [x0, x1, y0, y1], slow, level (0 High … 3 Minimal), lite (Reduced effects)
+//   Anim.begin(ctx, o)                       once per picture, before the hostiles. o: t (game time), p (the pilot), view [x0, x1, y0, y1], slow, level (0 all parts, 1 fewer, 2 only bosses and elites), lite (Reduced effects)
 //   rot = Anim.pose(e, key, x, y, size, rot, grow)   its clock goes on, its pose is worked out; back: the angle it is drawn at (its shadow needs it)
 //   Anim.draw(ctx, alpha) · Anim.mask(ctx, alpha)    the hostile just posed, and its silhouette (a hit, frost). Without its rig (still baking, or too many of them) the still picture moves as a whole
 //   Anim.down(e) · Anim.wrecks(ctx, ox, oy)          it falls apart; what is left of the fallen, under the living
@@ -79,7 +79,7 @@ const RIG = {
 const TURN = { grunt: [5, 1], swarm: [8, 1], brute: [2.6, 1], tank: [1.5, 4], f_marauder: [1.5, 1], f_ram: [2.4, 1], f_forge: [1.1, 1] };
 const CD = { shooter: ['shootCD', 0.55], healer: ['healCD', 0.6], spitter: ['aCD', 0.6], nautilus: ['aCD', 1.0], u_overlord: ['atkCD', 0.9], u_warden: ['atkCD', 0.8], u_colossus: ['atkCD', 0.55], u_leech: ['atkCD', 0.8] };
 const GHOST = { dasher: 1, manta: 1, angler: 1, f_ram: 1, u_colossus: 1, b_dread: 1 };          // after-images while it dashes
-const BUDGET = [620, 300, 140, 50];                                                          // layers in one picture, by quality level; bosses always move
+const BUDGET = [620, 240, 0];                                                                // layers in one picture, by level (game.js QA.anim: a slow device); bosses and elites always move
 const phase = (e) => (e.bp ? (e.bp.phase === 'tele' ? 1 : e.bp.phase === 'act' ? 2 : 0) : e.ai === 'manta' ? (e.ms === 2 ? 1 : e.ms === 3 ? 2 : 0) : e.ai === 'grasp' ? e.gs | 0 : e.ai === 'lure' ? e.ms | 0
   : e.dash ? (e.dashState === 'telegraph' ? 1 : e.dashState === 'dash' ? 2 : 0) : e.chargeT > 0 ? 2 : e.type === 'u_colossus' && e.atkCD < 0.55 ? 1 : 0);
 
@@ -92,7 +92,7 @@ function begin(ctx, o) {
   const m = ctx.getTransform ? ctx.getTransform() : null, now = performance.now(), dg = o.t - C.t;
   if (m) { C.m[0] = m.a; C.m[1] = m.b; C.m[2] = m.c; C.m[3] = m.d; C.m[4] = m.e; C.m[5] = m.f; }
   C.wt += o.state === 'victory' ? min(0.05, (now - C.real) / 1000) : dg > 0 ? min(0.1, dg) : 0;      // the wrecks' clock goes on over the last picture of a won run
-  C.real = now; C.t = o.t; C.px = o.p.x; C.py = o.p.y; C.pr = o.p.r || 14; C.view = o.view; C.slow = o.slow || 1; C.level = o.level | 0; C.lite = !!o.lite; C.prn = !!o.prn;
+  C.real = now; C.t = o.t; C.px = o.p.x; C.py = o.p.y; C.pr = o.p.r || 14; C.view = o.view; C.slow = o.slow || 1; C.level = clamp(o.level | 0, 0, 2); C.lite = !!o.lite; C.prn = !!o.prn;
   C.cap = BUDGET[C.level] * (C.lite ? 0.6 : 1); C.used = 0;
 }
 function born(e, x, y) {
@@ -102,8 +102,11 @@ function born(e, x, y) {
 }
 function pose(e, key, x, y, size, rot, grow) {
   const a = e.an || (e.an = born(e, x, y)), H = POSE[key], face = TURN[key], T = C.t; let dt = T - a.T; a.T = T;
+  if (C.level > 1 && !e.boss && !e.elite) {                                                      // the slowest devices: its one picture, as the game turns it. Upright pictures cost software painting a third of turned ones
+    a.x = e.x; a.y = e.y; a.v = 0; a.b = -9; a.on = 0; E = e; A = a; KEY = a.key = key; R = null; X = x; Y = y; SZ = a.sz = size; ROT = a.rot = rot; UK = a.uk = grow || 1; a.glow = 0; B.r = B.x = B.y = 0; B.sx = B.sy = 1; matrix(); return rot;
+  }
   if (dt < 0 || dt > 0.3) { a.x = e.x; a.y = e.y; a.v = 0; dt = 0; if (face) a.hd = null; }      // it comes back into view
-  else if (dt > 0.05) dt = 0.05;
+  else if (dt > 0.09) dt = 0.09;
   let run = e.frozen > 0 ? 0 : C.slow; const hp = e.maxHp > 0 ? clamp(e.hp / e.maxHp, 0, 1) : 1; a.dmg = 1 - hp;
   if (e.boss && hp < 0.35) run *= 1 + (0.35 - hp) * 1.4;                                         // a boss near its end moves in haste
   const d = a.dt = dt * run; a.t += d;
@@ -111,7 +114,7 @@ function pose(e, key, x, y, size, rot, grow) {
     const dx = e.x - a.x, dy = e.y - a.y; let q = Math.hypot(dx, dy); if (q > 50 + 900 * dt) q = 0;
     a.x = e.x; a.y = e.y; a.v += (q / dt - a.v) * min(1, dt * 9); a.w += q / max(8, e.r) * 2.6; if (q > 0.05) { a.mx = dx / q; a.my = dy / q; }
   }
-  const ax = C.px - e.x, ay = C.py - e.y, far = a.far = Math.hypot(ax, ay) || 1, at = Math.atan2(ay, ax);
+  const ax = C.px - e.x, ay = C.py - e.y, at = Math.atan2(ay, ax); a.far = Math.hypot(ax, ay) || 1;
   if (face) {                                                                                    // toward the pilot (on the bonus map: where it flies), never faster than it can turn
     const b = e.bp, to = b && b.key === 'charge' && b.phase !== 'idle' ? b.ang : e.hd != null && !e.boss ? e.hd : at;
     if (a.hd == null) a.hd = to; const per = TAU / face[1], g = turnOf((to - a.hd) % per), gg = face[1] > 1 ? (g > per / 2 ? g - per : g < -per / 2 ? g + per : g) : g, st = face[0] * d; a.hd += clamp(gg, -st, st); rot = a.hd + PI / 2;
@@ -344,7 +347,7 @@ function fins(q, a, e, w, sp) {                      // a part of a serpent's bo
 }
 
 // ================================================================ what is left of the fallen: its layers fly apart
-const FALLEN = [], F_CAP = [36, 24, 10, 0], SAVE = 7;
+const FALLEN = [], F_CAP = [36, 12, 0], SAVE = 7;
 function down(e) {
   const a = e.an, key = a && a.key; if (!a || C.lite || C.t - a.T > 0.3 || C.t < a.T) return;     // never seen, or not lately
   const r = SP.rigReady(key), big = e.boss && !e.host; if (!r || (FALLEN.length >= F_CAP[C.level] && !big)) return;

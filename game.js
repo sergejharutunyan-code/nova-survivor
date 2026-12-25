@@ -3014,7 +3014,7 @@ function render() {
   if (MP().ix) drawVeilWakes(ox, oy);
 
   // enemies (anim.js poses and draws them; what is left of the fallen lies under the living)
-  AO.t = G.time; AO.p = p; AO.view[0] = vx0; AO.view[1] = vx1; AO.view[2] = vy0; AO.view[3] = vy1; AO.slow = G.slowT > 0 ? 0.4 : 1; AO.level = QA.level; AO.lite = !!SET.reducedFx; AO.prn = !!TH.id; AO.state = G.state;
+  AO.t = G.time; AO.p = p; AO.view[0] = vx0; AO.view[1] = vx1; AO.view[2] = vy0; AO.view[3] = vy1; AO.slow = G.slowT > 0 ? 0.4 : 1; AO.level = QA.anim; AO.lite = !!SET.reducedFx; AO.prn = !!TH.id; AO.state = G.state;
   Anim.begin(ctx, AO); Anim.wrecks(ctx, ox, oy);
   const bosses = [];
   const sunderRims = FX.detail >= 0.6 ? [] : null;   // dashed Sunder rims, stroked as one path after the loop
@@ -4476,16 +4476,18 @@ function dragUpdate(dt) {
 //   level 3 Minimal  + particle detail x0.3, particle cap 320
 // The touch alive-cap step at level 2+ is the ONLY gameplay-visible change (fewer simultaneous enemies on weak
 // phones); enemy stats stay pure functions of the wave. Settings: Auto (default) / High (0) / Medium (1) / Low (3).
+// Release 3.3: the hostiles' moving parts give way first. QA.anim 0 all, 1 fewer (anim.js BUDGET), 2 only bosses and elites, all others as before 3.3; from there
+// on it is the ladder above, so the animations never cost a device its effects or its hostiles. On the way up the levels come back first, then the parts.
 var QUALITY_LEVELS = [
   { name:'High',    fx:1,   cap:900, scale:1,    touchCap:Infinity },
   { name:'Medium',  fx:0.6, cap:560, scale:1,    touchCap:Infinity },
   { name:'Low',     fx:0.6, cap:560, scale:0.75, touchCap:150 },
   { name:'Minimal', fx:0.3, cap:320, scale:0.75, touchCap:150 },
 ];
-var GFX_FIXED = { high:0, medium:1, low:3 };
-var QA = { mode:'auto', level:0, bT:0, bSum:0, bBusy:0, bN:0, win:[], clock:0, lastChange:-1e9, lastUp:-1e9, upHold:0, upWait:8,
+var GFX_FIXED = { high:0, medium:1, low:3 }, GFX_ANIM = { high:0, medium:1, low:2 };
+var QA = { mode:'auto', level:0, anim:0, bT:0, bSum:0, bBusy:0, bN:0, win:[], clock:0, lastChange:-1e9, lastUp:-1e9, upHold:0, upWait:8,
            warm:1, downs:0, ups:0, avgMs:0, busyMs:0, wasPlay:false };
-var Q_DOWN_MS = 22, Q_UP_MS = 19, Q_UP_BUSY = 11, Q_BUCKET = 0.5, Q_WIN = 6;
+var Q_DOWN_MS = 22, Q_UP_MS = 19, Q_UP_BUSY = 11, Q_BUCKET = 0.5, Q_WIN = 6, Q_ANIM_MS = 36;   // (Q_ANIM_MS: slower than this, the moving parts go in one step)
 function qualityFxMul() { return QUALITY_LEVELS[QA.level] ? QUALITY_LEVELS[QA.level].fx : 1; }
 function applyQualityLevel(level) {
   level = clamp(level | 0, 0, QUALITY_LEVELS.length - 1);
@@ -4506,6 +4508,7 @@ function setQualityMode(mode) {
   QA.mode = (mode === 'high' || mode === 'medium' || mode === 'low') ? mode : 'auto';
   QA.win.length = 0; QA.upHold = 0; QA.upWait = 8; QA.lastChange = QA.clock;
   // back to Auto from a fixed level: start at High and let the step-down logic find the device's level
+  if (QA.mode !== 'auto') QA.anim = GFX_ANIM[QA.mode]; else if (prev !== 'auto') QA.anim = 0;
   applyQualityLevel(QA.mode === 'auto' ? (prev === 'auto' ? QA.level : 0) : GFX_FIXED[QA.mode]);
   renderGfxSeg();
 }
@@ -4542,14 +4545,16 @@ function qualitySample(intervalMs, busyMs) {
   const dropped = QA.avgMs > Math.max(Q_DOWN_MS, period * 1.25);
   // UP: frames hold the display's own cadence (or ~60 fps) with comfortable busy time
   const atCadence = QA.avgMs < Q_UP_MS || QA.avgMs <= period * 1.1;
-  if (QA.avgMs > Q_DOWN_MS && (heavy || dropped) && QA.level < QUALITY_LEVELS.length - 1 && QA.clock - QA.lastChange >= 3) {
+  if (QA.avgMs > Q_DOWN_MS && (heavy || dropped) && (QA.anim < 2 || QA.level < QUALITY_LEVELS.length - 1) && QA.clock - QA.lastChange >= 3) {
     if (QA.clock - QA.lastUp < 20) QA.upWait = Math.min(120, QA.upWait * 2);   // the last step-up didn't hold
-    applyQualityLevel(QA.level + 1); QA.downs++;
+    if (QA.anim < 2) QA.anim = QA.avgMs > Q_ANIM_MS ? 2 : QA.anim + 1; else applyQualityLevel(QA.level + 1);
+    QA.downs++;
     QA.lastChange = QA.clock; QA.win.length = 0; QA.upHold = 0; renderGfxSeg();
-  } else if (QA.level > 0 && atCadence && QA.busyMs < Q_UP_BUSY) {
+  } else if ((QA.level > 0 || QA.anim > 0) && atCadence && QA.busyMs < Q_UP_BUSY) {
     QA.upHold += Q_BUCKET;
     if (QA.upHold >= QA.upWait && QA.clock - QA.lastChange >= QA.upWait) {
-      applyQualityLevel(QA.level - 1); QA.ups++;
+      if (QA.level > 0) applyQualityLevel(QA.level - 1); else QA.anim--;
+      QA.ups++;
       QA.lastChange = QA.lastUp = QA.clock; QA.win.length = 0; QA.upHold = 0; renderGfxSeg();
     }
   } else QA.upHold = 0;
@@ -4566,7 +4571,7 @@ function qualityFrame(rawMs, busyMs) {
 }
 function qualityInfo() {
   const L = QUALITY_LEVELS[QA.level];
-  return { mode:QA.mode, level:QA.level, name:L.name, renderScale, fxDetail: (typeof FX !== 'undefined') ? FX.detail : null,
+  return { mode:QA.mode, level:QA.level, anim:QA.anim, name:L.name, renderScale, fxDetail: (typeof FX !== 'undefined') ? FX.detail : null,
            particleCap:L.cap, touchCap: TOUCH_UI ? Math.min(TUNE.capMaxTouch, qTouchCap) : null, avgMs:+QA.avgMs.toFixed(2),
            busyMs:+QA.busyMs.toFixed(2), periodMs:+(isFinite(QA.period) ? QA.period : 0).toFixed(2), downs:QA.downs, ups:QA.ups, upWait:QA.upWait };
 }
@@ -9908,8 +9913,8 @@ function mapsPaint() {                             // backdrops and hostiles, on
 // the hostiles the pilot has met move in the open card and show their attack (anim.js); the bosses' parts are freed again when the sheet closes
 let mapsLiveN = 0;
 function mapsLive() {
-  const n = ++mapsLiveN, L = SET.reducedFx || QA.level > 1 ? [] : Array.from(document.querySelectorAll('#mapsList .mc-foe canvas')).filter(c => c.dataset.met === '1').map(c => ({ c, k: c.dataset.k, x: c.getContext('2d'), S: {} }));
-  if (!L.length || !p3Vis('mapsSheet')) return;
+  const n = ++mapsLiveN, L = SET.reducedFx || QA.anim > 1 ? [] : Array.from(document.querySelectorAll('#mapsList .mc-foe canvas')).filter(c => c.dataset.met === '1').map(c => ({ c, k: c.dataset.k, x: c.getContext('2d'), S: {} }));
+  if (!L.length || !p3Vis('mapsSheet')) { if (G.state === 'menu') Anim.boss([]); return; }
   Anim.only(mapHostiles(mapSel())); Anim.boss(L.map(o => o.k).filter(k => k.indexOf('_') === 1)); const dpr = Math.min(2, window.devicePixelRatio || 1); let odd = 0;
   (function tick() {
     if (n !== mapsLiveN) return; if (!p3Vis('mapsSheet') || G.state !== 'menu') { if (G.state === 'menu') Anim.boss([]); return; }
