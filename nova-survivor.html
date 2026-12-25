@@ -2861,7 +2861,7 @@ window.Theme = {
       <h3 class="shop-section" id="ladderHead"><span class="i" data-ico="threat" data-size="15"></span> Threat Ladder</h3>
       <div id="ladderGrid" class="ladder-grid"></div>
       <p id="loadoutLiveNote" class="toggle-note" hidden>Change between runs: these switches apply from the next launch.</p>
-      <label class="relic-toggle meta-toggle"><input type="checkbox" id="metaToggle" checked /> <span>Use coin upgrades, ultimates &amp; relics — switch off for a <b>★ PURE</b> run (a star on the ladder grid; also needs ×2 Coins off and no mutator)</span></label>
+      <label class="relic-toggle meta-toggle"><input type="checkbox" id="metaToggle" checked /> <span>Use coin upgrades, ultimates &amp; relics — switch off for a <b>★ PURE</b> run (a star on the ladder grid; also needs <span class="x2-own" hidden>×2 Coins off and </span>no mutator)</span></label>
       <label class="relic-toggle"><input type="checkbox" id="relicToggle" checked /> <span>Deploy crate relics — switch off for a <b>CLEAN</b> run</span></label>
       <label class="relic-toggle" hidden><input type="checkbox" id="coinDoublerToggle" checked /> <span>×2 Coins active — switch off for a <b>CLEAN</b> run</span></label>
       <h3 class="shop-section" id="recordSection"><span class="i" data-ico="trophy" data-size="15"></span> Records · Personal Bests</h3>
@@ -3090,7 +3090,7 @@ window.Theme = {
         <div id="rsMuts" class="rs-muts"></div>
         <p id="rsMutDesc" class="rs-mutdesc" aria-live="polite"></p>
         <h3 class="shop-section">Pure run</h3>
-        <label class="relic-toggle"><input type="checkbox" id="rsMeta" checked /> <span>Use coin upgrades, ultimates &amp; relics — off = <b>★ PURE</b> (also needs ×2 Coins off and no mutator)</span></label>
+        <label class="relic-toggle"><input type="checkbox" id="rsMeta" checked /> <span>Use coin upgrades, ultimates &amp; relics — off = <b>★ PURE</b> (also needs <span class="x2-own" hidden>×2 Coins off and </span>no mutator)</span></label>
         <p id="rsPureNote" class="rs-note rs-purenote"></p>
         <button class="btn primary" data-close="runSetup">Done</button>
       </div>
@@ -13768,7 +13768,7 @@ function closeGachaResult() {
     const r = _claimQuest.apply(this, arguments);
     const after = (save.quests && save.quests[id]) | 0;
     if (after > before && after % KEY_SOURCES.questEvery === 0 && grantCrateKeys(1))
-      setTimeout(() => toast('Quest milestone &nbsp;+1 ' + ico('cratekey',14) + ' Crate Key', 1600), 1700);
+      setTimeout(() => toast('Mission milestone &nbsp;+1 ' + ico('cratekey',14) + ' Crate Key', 1600), 1700);
     return r;
   };
 }
@@ -13801,6 +13801,7 @@ function applyCleanRuleText() {
   if (lbl) lbl.innerHTML = 'Deploy crate relics — switch off for a <b>CLEAN</b> run. Clean = ' + cleanOff() + '; every ship and Fast Forward are allowed.';
   const ct = $('coinDoublerToggle'), row = ct && ct.closest('label');
   if (row) row.hidden = !(save.p2w && save.p2w.coinDoubler);
+  document.querySelectorAll('.x2-own').forEach(e => { e.hidden = !(save.p2w && save.p2w.coinDoubler); });   // the two ★ PURE switches
   if (ct) ct.checked = save.useCoinDoubler !== false;
 }
 
@@ -13816,7 +13817,7 @@ function showStoreNotice() {
     ${lines.length ? `<ul>${lines.map(l => `<li><span>${p3Esc(l.label)}</span><b>+${commas((l.gems|0) * P35_R)} ${ico('coin',13)}</b></li>`).join('')}</ul>
     <p class="sn-total">Total refunded: <b>+${commas((n.refund|0) * P35_R)} ${ico('coin',14)}</b></p>` : ''}
     ${kept.map(k => `<p class="sn-kept">${ico('fastforward',13)} ${p3Esc(k)}</p>`).join('')}
-    <p class="sn-foot">Relics you already own are kept. Crates now open with Crate Keys earned in play (bosses, login day 7, quests).</p>
+    <p class="sn-foot">Relics you already own are kept. Crates now open with Crate Keys earned in play (bosses, first clears, login day 7, missions).</p>
   </div>`;
   const again = $('gachaAgain'); if (again) again.classList.add('hidden');
   $('gachaResult').classList.remove('one'); const c = $('gachaClose'); if (c) c.textContent = 'Got it';

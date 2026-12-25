@@ -4012,7 +4012,7 @@ function closeGachaResult() {
     const r = _claimQuest.apply(this, arguments);
     const after = (save.quests && save.quests[id]) | 0;
     if (after > before && after % KEY_SOURCES.questEvery === 0 && grantCrateKeys(1))
-      setTimeout(() => toast('Quest milestone &nbsp;+1 ' + ico('cratekey',14) + ' Crate Key', 1600), 1700);
+      setTimeout(() => toast('Mission milestone &nbsp;+1 ' + ico('cratekey',14) + ' Crate Key', 1600), 1700);
     return r;
   };
 }
@@ -4045,6 +4045,7 @@ function applyCleanRuleText() {
   if (lbl) lbl.innerHTML = 'Deploy crate relics — switch off for a <b>CLEAN</b> run. Clean = ' + cleanOff() + '; every ship and Fast Forward are allowed.';
   const ct = $('coinDoublerToggle'), row = ct && ct.closest('label');
   if (row) row.hidden = !(save.p2w && save.p2w.coinDoubler);
+  document.querySelectorAll('.x2-own').forEach(e => { e.hidden = !(save.p2w && save.p2w.coinDoubler); });   // the two ★ PURE switches
   if (ct) ct.checked = save.useCoinDoubler !== false;
 }
 
@@ -4060,7 +4061,7 @@ function showStoreNotice() {
     ${lines.length ? `<ul>${lines.map(l => `<li><span>${p3Esc(l.label)}</span><b>+${commas((l.gems|0) * P35_R)} ${ico('coin',13)}</b></li>`).join('')}</ul>
     <p class="sn-total">Total refunded: <b>+${commas((n.refund|0) * P35_R)} ${ico('coin',14)}</b></p>` : ''}
     ${kept.map(k => `<p class="sn-kept">${ico('fastforward',13)} ${p3Esc(k)}</p>`).join('')}
-    <p class="sn-foot">Relics you already own are kept. Crates now open with Crate Keys earned in play (bosses, login day 7, quests).</p>
+    <p class="sn-foot">Relics you already own are kept. Crates now open with Crate Keys earned in play (bosses, first clears, login day 7, missions).</p>
   </div>`;
   const again = $('gachaAgain'); if (again) again.classList.add('hidden');
   $('gachaResult').classList.remove('one'); const c = $('gachaClose'); if (c) c.textContent = 'Got it';
