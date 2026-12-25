@@ -933,7 +933,7 @@ h2 .go-sub{display:block;font-size:.46em;letter-spacing:.2em;color:var(--dim);fo
 #gachaItems .ult-card p{position:relative;margin:0;font-size:14px;line-height:1.45;color:var(--txt);}
 #gachaItems .ult-card .g-how{font-size:13px;color:var(--dim);}
 @media (min-width:600px){ #gachaItems{max-width:700px;} }     /* ten relics in two rows of five */
-@media (min-width:600px) and (min-height:700px){ #gachaResult .gacha-again-row{position:static;background:none;} }     /* all of it fits */
+@media (min-width:740px) and (min-height:740px){ #gachaResult .gacha-again-row{position:static;background:none;} }     /* two rows: all of it fits */
 @media (max-height:480px) and (orientation:landscape){      /* lying flat: icon left, words right */
   #gachaItems .ult-card{display:grid;grid-template-columns:92px minmax(0,1fr);width:min(520px,calc(100vw - 48px));gap:4px 18px;padding:16px 20px 16px 16px;text-align:left;}
   #gachaItems .ult-card .ic{grid-row:1 / span 4;align-self:center;}
@@ -2340,7 +2340,7 @@ html.th.calm .live *, html.th.calm .live, html.th.calm #app .card, html.th.calm 
   .comic #app .cards, .comic #app #cards[data-n="4"] { flex-wrap: nowrap; max-width: 1000px; align-items: stretch; } .comic #app .card, .comic #app #cards[data-n="4"] .card { flex: 1 1 0; width: auto; min-width: 0; }
   .tarot #app .cards, .tarot #app #cards[data-n="4"] { max-width: 860px; }
 }
-@media (min-width: 600px) and (min-height: 700px) { .th #app #gachaResult .gacha-again-row, .comic #app #gachaResult .gacha-again-row, .tarot #app #gachaResult .gacha-again-row { position: static; background: none; } }
+@media (min-width: 740px) and (min-height: 740px) { .th #app #gachaResult .gacha-again-row, .comic #app #gachaResult .gacha-again-row, .tarot #app #gachaResult .gacha-again-row { position: static; background: none; } }
 @media (max-height: 480px) and (orientation: landscape) {
   /* lists: the picture gives way to the list */
   .th #app .th-page > .shop-head.th-hero, .th #app .th-page .shop-head.th-hero { position: absolute; z-index: 20; left: calc(50% - var(--content) / 2 + 58px); top: calc(var(--sat) + 4px); width: auto; height: 48px; margin: 0; padding: 0; border: 0; background: none; display: flex; align-items: center; gap: 14px; overflow: visible; }

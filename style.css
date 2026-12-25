@@ -922,7 +922,7 @@ h2 .go-sub{display:block;font-size:.46em;letter-spacing:.2em;color:var(--dim);fo
 #gachaItems .ult-card p{position:relative;margin:0;font-size:14px;line-height:1.45;color:var(--txt);}
 #gachaItems .ult-card .g-how{font-size:13px;color:var(--dim);}
 @media (min-width:600px){ #gachaItems{max-width:700px;} }     /* ten relics in two rows of five */
-@media (min-width:600px) and (min-height:700px){ #gachaResult .gacha-again-row{position:static;background:none;} }     /* all of it fits */
+@media (min-width:740px) and (min-height:740px){ #gachaResult .gacha-again-row{position:static;background:none;} }     /* two rows: all of it fits */
 @media (max-height:480px) and (orientation:landscape){      /* lying flat: icon left, words right */
   #gachaItems .ult-card{display:grid;grid-template-columns:92px minmax(0,1fr);width:min(520px,calc(100vw - 48px));gap:4px 18px;padding:16px 20px 16px 16px;text-align:left;}
   #gachaItems .ult-card .ic{grid-row:1 / span 4;align-self:center;}

@@ -757,7 +757,7 @@ html.th.calm .live *, html.th.calm .live, html.th.calm #app .card, html.th.calm 
   .comic #app .cards, .comic #app #cards[data-n="4"] { flex-wrap: nowrap; max-width: 1000px; align-items: stretch; } .comic #app .card, .comic #app #cards[data-n="4"] .card { flex: 1 1 0; width: auto; min-width: 0; }
   .tarot #app .cards, .tarot #app #cards[data-n="4"] { max-width: 860px; }
 }
-@media (min-width: 600px) and (min-height: 700px) { .th #app #gachaResult .gacha-again-row, .comic #app #gachaResult .gacha-again-row, .tarot #app #gachaResult .gacha-again-row { position: static; background: none; } }
+@media (min-width: 740px) and (min-height: 740px) { .th #app #gachaResult .gacha-again-row, .comic #app #gachaResult .gacha-again-row, .tarot #app #gachaResult .gacha-again-row { position: static; background: none; } }
 @media (max-height: 480px) and (orientation: landscape) {
   /* lists: the picture gives way to the list */
   .th #app .th-page > .shop-head.th-hero, .th #app .th-page .shop-head.th-hero { position: absolute; z-index: 20; left: calc(50% - var(--content) / 2 + 58px); top: calc(var(--sat) + 4px); width: auto; height: 48px; margin: 0; padding: 0; border: 0; background: none; display: flex; align-items: center; gap: 14px; overflow: visible; }

@@ -7,7 +7,7 @@
 // hand     a menu card that rises under the mouse (or a finger) never slips away from it: every point of every card, at every moment of the way up
 // sizes    both menus on 26 screens, with a new and an old save: nothing wider than the page, every button free
 // bars     on every page of a look the back arrow and the title do not touch, on seven screens
-// cards    (3.5) all sixteen relics and the cards of all seven ultimates, in the original look too, on eight screens: words inside their card, buttons in view, nothing below the bar
+// cards    (3.5) all sixteen relics and the cards of all seven ultimates, in the original look too, on twelve screens: words inside their card, buttons in view, nothing below the bar
 // line     the bonus map's field has the same rows and columns in every look, on ten screens
 // words    no shouted text is left, and names keep their capitals
 // inks     on every screen, no colour, font or letter spacing of the original is left, texts stand out from their ground, and icons from their own fill and their ground
@@ -177,7 +177,7 @@ T.bars = async () => {
 
 // the crate result with every relic, and the card of every ultimate (3.5): words inside their card, buttons in view, nothing below the bar
 T.cards = async () => {
-  const S = [[320, 568], [360, 640], [375, 667], [390, 844], [640, 360], [844, 390], [820, 1180], [1280, 800]];
+  const S = [[320, 568], [360, 640], [375, 667], [390, 844], [600, 720], [640, 360], [700, 760], [740, 740], [844, 390], [820, 1180], [1280, 720], [1280, 800]];
   const WIDE = `(e, box) => { const r = document.createRange(); r.selectNodeContents(e); const a = r.getBoundingClientRect(), b = box.getBoundingClientRect(); return !a.width || a.left < b.left + 1 || a.right > b.right - 1 || a.top < b.top || a.bottom > b.bottom; }`;
   await Promise.all(LOOKS.map(async (th) => { const n = (th || 'original') + ' ';
     const p = await open(mk({ theme: th, crateKeys: 900 }), { init: "addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = '.gacha-card { animation: none !important; }'; document.head.appendChild(s); });" });
