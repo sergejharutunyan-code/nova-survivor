@@ -135,7 +135,7 @@ function line(g, c, w, a, heart, p) {
   if (heart) { g.strokeStyle = '#ffffff'; g.globalAlpha = a; g.lineWidth = w * 0.72; st(); } g.globalAlpha = 1;
 }
 // the same for a unit outline
-function rim(g, p, x, y, r, rot, c, w, a, heart, sx) { if (r < 0.5 || a <= 0.02) return; g.save(); g.translate(x, y); if (rot) g.rotate(rot); g.scale(r * (sx || 1), r); g.lineJoin = g.lineCap = 'round'; const q = 1 / r; lineK(g, c, w, a, heart, p, q); g.restore(); }
+function rim(g, p, x, y, r, rot, c, w, a, heart, sx) { if (r < 0.5 || a <= 0.02) return; g.save(); g.translate(x, y); if (rot) g.rotate(rot); g.scale(r * (sx || 1), r); g.lineJoin = 'bevel'; g.lineCap = 'square'; const q = 1 / r; lineK(g, c, w, a, heart, p, q); g.restore(); }      // ends cut square: round ones cost twice as much
 function lineK(g, c, w, a, heart, p, k) {
   if (prn) { const q = w * (0.3 + 0.7 * a); g.strokeStyle = INK; g.lineWidth = (q + OL * 2) * k; g.stroke(p); g.strokeStyle = c; g.lineWidth = q * k; g.stroke(p); if (heart && q > 2.2) { g.strokeStyle = PAPER; g.lineWidth = q * 0.38 * k; g.stroke(p); } return; }
   g.strokeStyle = c; if (Q > 1) { g.globalAlpha = a * 0.13; g.lineWidth = soft(w) * k; g.stroke(p); } g.globalAlpha = a * (heart ? 0.55 : 0.9); g.lineWidth = (heart ? w * 1.9 : w) * k; g.stroke(p);
@@ -168,8 +168,6 @@ PD.mzClaw = [-6, -24, 36, 24, 5, (P) => { for (const s of [-1, 1]) { const m = (
 PD.cross = [-16, -13, 22, 13, 5, (P) => { const p = spear(0, 0, 18, 2.6); spear(Math.PI, 0, 12, 2.4, p); spear(HP, 0, 10, 2.2, p); spear(-HP, 0, 10, 2.2, p); P.f(p); P.h(ell(0, 0, 2.6, 2.6)); }];
 PD.needle = [-38, -13, 38, 13, 5, (P) => { P.s('M0 -9.5L11.5 0L0 9.5L-11.5 0Z', 1.9, P.b); P.f('M34 0L2 -2.5L-34 0L2 2.5Z'); P.hs('M-22 0L22 0', 1); }];
 PD.splint = [-8, -20, 24, 20, 4, (P) => { P.f('M5 -1.6L19 -3L12 2.6Z'); P.f('M4 4L15 12L6 10Z', P.b); P.f('M4 -5L12 -15L9 -5Z', P.b); P.h('M8 -.8L15 -1.8L11 1Z'); }];
-PD.claw = [-52, -38, 52, 38, 6, (P) => {                                          // Dragonfire Swarm: what three talons of fire leave
-  for (const q of [[-26, 33, 4.6], [0, 46, 6.4], [26, 33, 4.6]]) { const y = q[0], l = q[1], w = q[2]; P.f('M' + -l + ' ' + (y + 7) + 'Q0 ' + (y - w - 6) + ' ' + l + ' ' + (y + 5) + 'Q0 ' + (y + w - 4) + ' ' + -l + ' ' + (y + 7) + 'Z'); P.i('M' + -l * 0.72 + ' ' + (y + 3.6) + 'Q0 ' + (y - w * 0.62 - 5) + ' ' + l * 0.72 + ' ' + (y + 2.4) + 'Q0 ' + (y + w * 0.4 - 4) + ' ' + -l * 0.72 + ' ' + (y + 3.6) + 'Z'); } }];
 PD.brk = [-4, -17, 20, 17, 5, (P) => { P.f('M5 -12.6A14 14 0 0 1 5 12.6A34 34 0 0 0 5 -12.6Z'); P.hs('M9.5 -7.6A12 12 0 0 1 9.5 7.6', 1.3); }];
 PD.slash = [-52, -14, 52, 11, 5, (P) => { P.f('M-46 4Q0 -13 46 4Q0 -3.5 -46 4Z'); P.h('M-30 0Q0 -9.6 30 0Q0 -5 -30 0Z'); }];
 PD.slash2 = [-46, -40, 46, 40, 5, (P) => { P.f('M-38 -26Q6 -6 34 30Q-6 6 -38 -26Z'); P.f('M38 -26Q-6 -6 -34 30Q6 6 38 -26Z', P.b); P.h(ell(0, 0, 3, 3)); }];
@@ -253,7 +251,13 @@ function dPic(g, p, x, y, k) {
 function pp(q, x, y, life, s0, s1, rot, pri) { const p = add(dPic, x, y, life, pri); p.q = q; p.s0 = s0; p.s1 = s1; p.rot = rot || 0; p.o = 1; return p; }
 function fly(p, a, v, drag, vr) { p.vx = cos(a) * v; p.vy = sin(a) * v; p.drag = drag || 0; p.vr = vr || 0; return p; }
 const many = (n) => { const v = n * [0.25, 0.5, 0.8, 1][Q]; return Math.floor(v + dice()); };
-function sparks(kind, x, y, a, n, wide, v, s) { const q = pk('spark', kind); for (let i = many(n); i > 0; i--) { const b = a + rr(-wide, wide); fly(pp(q, x, y, rr(0.12, 0.24), s, s * 0.5, b), b, rr(0.6, 1.2) * v, 5); } }
+function sparks(kind, x, y, a, n, wide, v, s, u) { const q = pk('spark', kind); for (let i = many(n); i > 0; i--) { const b = a + rr(-wide, wide); fly(pp(q, x, y, rr(0.12, 0.24), s, s * 0.5, b), b, rr(0.6, 1.2) * v, 5).u = u || 0; } }
+// Dragonfire Swarm: what three talons of fire leave, as outlines of radius 1 (a picture of that size is mostly empty and costs three times as much)
+const clawP = (i) => shp('claw' + i, () => { const p = new Path2D(), q = (x0, y0, cx, cy, x1, y1, c2) => { p.moveTo(x0 / 46, y0 / 46); p.quadraticCurveTo(cx / 46, cy / 46, x1 / 46, y1 / 46); p.quadraticCurveTo(cx / 46, c2 / 46, x0 / 46, y0 / 46); p.closePath(); }; for (const t of [[-26, 33, 4.6], [0, 46, 6.4], [26, 33, 4.6]]) { const y = t[0], l = t[1] * (i ? 0.72 : 1), w = t[2]; if (i) q(-l, y + 3.6, 0, y - w * 0.62 - 5, l, y + 2.4, y + w * 0.4 - 4); else q(-l, y + 7, 0, y - w - 6, l, y + 5, y + w - 4); } return p; });
+function dClaw(g, p, x, y, k) {
+  let r = p.len * (0.5 + 0.5 * ease(k)), a = 1; const h = k < 0.25 ? 0 : (k - 0.25) / 0.75; if (prn) { if (h > 0.45) { const q = (h - 0.45) / 0.55; r *= 1 - q * q; } } else a = 1 - h * h;
+  blot(g, clawP(0), x, y, r, p.rot, p.c, a, 9, 1.05); blot(g, clawP(1), x, y, r, p.rot, p.b, a, 0, 1.05, null, 1);
+}
 function dSprite(g, p, x, y, k) { const S = window.Sprites, h = k < 0.6 ? 1 : 1 - (k - 0.6) / 0.4; g.globalAlpha = prn ? 1 : h; S.draw(g, p.k, x, y, p.s0 * (prn ? h : 1), p.rot); }
 // a ring of unit outlines that grows to R: p.k names it, p.n its count, p.rot turns with p.vr
 const RINGS = {
@@ -264,11 +268,11 @@ function dRing(g, p, x, y, k) {
   const e = p.back ? (k < 0.5 ? ease(k * 2) : 1 - 0.55 * Math.pow(k * 2 - 1, 2)) : ease(k), r = p.len * (p.s0 + (1 - p.s0) * e), th = p.back ? 1 - 0.8 * Math.max(0, k * 2 - 1) : 1 - k;
   const v = prn || Q < 2 ? Math.max(0.15, th) : 0.35 + 0.65 * th; blot(g, ringOf(p.k, p.n, v), x, y, r, p.rot, p.c, p.a * (prn ? 1 : Q < 2 ? 1 - k * k * k : Math.pow(1 - k, 0.7)), p.w, 1, fadeOf(g, p.k, v, p.c, p.b), p.bare);
 }
-function ringP(name, x, y, R, life, n, c, a, o) { const p = add(dRing, x, y, life, 1); p.k = name; p.len = p.R = R; p.n = n; p.c = p.b = c; p.a = a; p.s0 = 0.14; p.w = 12; p.back = 0; p.bare = 0; if (o) for (const k in o) p[k] = o[k]; return p; }
+function ringP(name, x, y, R, life, n, c, a, o) { const p = add(dRing, x, y, life, 1); p.u = 2; p.k = name; p.len = p.R = R; p.n = n; p.c = p.b = c; p.a = a; p.s0 = 0.14; p.w = 12; p.back = 0; p.bare = 0; if (o) for (const k in o) p[k] = o[k]; return p; }
 function dCircle(g, p, x, y, k) { const r = p.len * (p.s0 + (p.s1 - p.s0) * ease(k)); rim(g, DISC, x, y, r, 0, p.c, p.w * (1 - 0.6 * k), p.a * (1 - k), p.n); }                       // a plain line that grows (or closes, s1 < s0); p.n: with a heart
-function circ(x, y, R, life, c, w, a, s0, s1, heart, pri) { const p = add(dCircle, x, y, life, pri); p.len = p.R = R; p.c = c; p.w = w; p.a = a; p.s0 = s0; p.s1 = s1; p.n = heart ? 1 : 0; return p; }
+function circ(x, y, R, life, c, w, a, s0, s1, heart, pri) { const p = add(dCircle, x, y, life, pri); p.u = 2; p.len = p.R = R; p.c = c; p.w = w; p.a = a; p.s0 = s0; p.s1 = s1; p.n = heart ? 1 : 0; return p; }
 function dRays(g, p, x, y, k) { const e = ease(k); blot(g, p.path(step(1 - k * k)), x, y, p.len * (p.s0 + (1 - p.s0) * e), p.rot, p.c, p.a * (1 - k * k * k), prn ? p.w : p.w * (1 - k), 1, fadeOf(g, p.k, 1, p.c, p.b)); }
-function raysP(path, x, y, R, life, c, a, rot, o) { const p = add(dRays, x, y, life, 1); p.k = 'rays'; p.path = path; p.len = p.R = R; p.c = c; p.a = a; p.rot = rot || 0; p.s0 = 0.25; p.w = 8; if (o) for (const k in o) p[k] = o[k]; return p; }
+function raysP(path, x, y, R, life, c, a, rot, o) { const p = add(dRays, x, y, life, 1); p.u = 2; p.k = 'rays'; p.path = path; p.len = p.R = R; p.c = c; p.a = a; p.rot = rot || 0; p.s0 = 0.25; p.w = 8; if (o) for (const k in o) p[k] = o[k]; return p; }
 
 // ================================================================ the gun: muzzle flashes ride with the ship
 const MZ = {
@@ -289,6 +293,7 @@ function shotPic(b) {                                // b.tint: a colour of the 
   return q('dart');
 }
 function shots(g, L, ox, oy, uk, t) {                // every bolt; the missiles come later, over the beams. -> true if there are any
+  pass(g, ox, oy, 2);                                // first the blows: over the foes, under what flies and under the ship, so that she is always seen
   let far = false; g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
   for (let i = 0; i < L.length; i++) {
     const b = L[i]; if (b.emoji) { far = true; continue; }
@@ -317,7 +322,7 @@ function missiles(g, L, ox, oy, uk, t) {
   g.globalAlpha = 1;
   for (const A of [G1, G2]) for (const b of A) {
     const D = A === G2, m = Math.sqrt(b.vx * b.vx + b.vy * b.vy), ca = m ? b.vx / m : 1, sa = m ? b.vy / m : 0, x = b.x + ox, y = b.y + oy, s = b.r * uk / 7, f = 0.85 + 0.3 * fract(sin(t * 53 + b.l0 * 9 + b.spin) * 91.7), o = (D ? 11 : 9.5) * s;
-    g.globalCompositeOperation = prn ? 'source-over' : 'lighter'; put(g, pk(D ? 'jetD' : 'jet', b.k), x - ca * o, y - sa * o, ca, sa, s * f * (D ? 0.92 : 1), s); g.globalCompositeOperation = 'source-over';
+    if (!prn || !D || Q < 2 || calm) { g.globalCompositeOperation = prn ? 'source-over' : 'lighter'; put(g, pk(D ? 'jetD' : 'jet', b.k), x - ca * o, y - sa * o, ca, sa, s * f * (D ? 0.92 : 1), s); g.globalCompositeOperation = 'source-over'; }       // a printed dragon breathes its ribbon, that is fire enough
     S.draw(g, D ? 'a_dragon' : 'missile', x, y, b.r * (D ? 5 : 3.5) * uk, Math.atan2(b.vy, b.vx) + HP);
   }
 }
@@ -327,7 +332,7 @@ function ribbon(g, A, ox, oy, uk, D) {
     if (a < 0) { g.strokeStyle = INK; g.lineWidth = w + OL * 2; g.stroke(); return; } g.globalAlpha = a; g.strokeStyle = c; g.lineWidth = w; g.stroke();
   };
   g.save(); g.lineCap = g.lineJoin = 'round'; g.globalCompositeOperation = prn ? 'source-over' : 'lighter';
-  if (prn) { draw(3, 6, '', 2 * uk, -1); draw(1, 3, '', 3.2 * uk, -1); draw(0, 1, '', 4.4 * uk, -1); draw(3, 6, D ? k[0] : k[1], 2 * uk, 1); draw(1, 3, D ? k[0] : k[1], 3.2 * uk, 1); draw(0, 1, D ? k[1] : k[1], 4.4 * uk, 1); }
+  if (prn) { const w = D ? 7.5 : 4.4, v = D ? 4.6 : 3.2; draw(3, 6, '', 2 * uk, -1); draw(1, 3, '', v * uk, -1); draw(0, 1, '', w * uk, -1); draw(3, 6, D ? k[0] : k[1], 2 * uk, 1); draw(1, 3, D ? k[0] : k[1], v * uk, 1); draw(0, 1, D ? k[0] : k[1], w * uk, 1); if (D) draw(0, 2, k[1], 3.2 * uk, 1); }
   else if (D) { draw(3, 6, k[0], 4 * uk, 0.16); draw(1, 4, k[0], 5.4 * uk, 0.28); draw(0, 2, k[0], 6.6 * uk, 0.4); draw(0, 3, k[1], 2.4 * uk, 0.6); }
   else { draw(3, 6, k[1], 5.4 * uk, 0.10); draw(1, 5, k[1], 4 * uk, 0.15); draw(0, 2, k[1], 3 * uk, 0.24); draw(0, 1, k[0], 2.6 * uk, 0.5); }
   g.restore();
@@ -374,14 +379,17 @@ function hit(kind, x, y, a, crit, r) { const f = HIT[kind], m = MID[kind]; if (!
 // ================================================================ blows: what bursts, and the rings of Nova Pulse
 let bursts = 0;                                      // in this picture: a volley of twelve suns is not drawn twelve times in full
 const nOf = (R, gap, lo, hi) => { if (prn || Q < 2) { gap *= 1.6; hi = Math.round(hi * 0.32) * 2; } return clamp(Math.round(R / gap) * 2, lo, Math.max(lo, hi)); };      // teeth of a ring: print is bolder, and a slow phone draws fewer
-function dWeb(g, p, x, y, k) { rim(g, p.path, x, y, p.len * (p.s0 + (p.s1 - p.s0) * ease(k)), p.rot, p.c, p.w * (1 - 0.5 * k), p.a * (1 - k), prn ? 0 : p.n); }
-function web(path, x, y, R, life, c, w, a, s0, s1, rot, heart) { const p = add(dWeb, x, y, life, 1); p.path = path; p.len = p.R = R; p.c = c; p.w = w; p.a = a; p.s0 = s0; p.s1 = s1; p.rot = rot || 0; p.n = heart ? 1 : 0; return p; }
+function dWeb(g, p, x, y, k) {
+  if (prn && p.bare) { const r = p.len * (p.s0 + (p.s1 - p.s0) * ease(k)), a = 1 - k; if (r < 1 || a < 0.02) return; g.save(); g.translate(x, y); g.rotate(p.rot); g.scale(r, r); g.lineJoin = 'bevel'; g.lineCap = 'butt'; g.lineWidth = p.w * (0.25 + 0.75 * a) / r; g.strokeStyle = p.c; g.stroke(p.path); g.restore(); return; }      // chalk on the ground
+  rim(g, p.path, x, y, p.len * (p.s0 + (p.s1 - p.s0) * ease(k)), p.rot, p.c, p.w * (1 - 0.5 * k), p.a * (1 - k), prn ? 0 : p.n);
+}
+function web(path, x, y, R, life, c, w, a, s0, s1, rot, heart) { const p = add(dWeb, x, y, life, 1); p.u = 2; p.path = path; p.len = p.R = R; p.c = c; p.w = w; p.a = a; p.s0 = s0; p.s1 = s1; p.rot = rot || 0; p.n = heart ? 1 : 0; p.bare = 0; return p; }
 function burst(kind, x, y, R) {
   if (!PAL[kind]) return; const k = K(kind), full = ++bursts <= 5 && Q > 0;
   if (kind === 'spreadE') {                          // a small sun bursts: its corona runs out to the edge of the blast
-    ringP('tongue2', x, y, R, 0.34, 14, k[0], 0.95, { b: k[1], s0: 0.22, rot: dice() * TAU, vr: 2.6, w: 8 }); const p = pp(pk('sun', kind), x, y, 0.2, 0.9, 2.3, dice() * TAU, full); p.vr = 6; if (full) sparks(kind, x, y, 0, 4, 3.2, 330, 0.9);
+    ringP('tongue2', x, y, R, prn ? 0.28 : 0.34, prn ? 10 : 14, k[0], 0.95, { b: k[1], s0: 0.22, rot: dice() * TAU, vr: 2.6, w: 8 }); const p = pp(pk('sun', kind), x, y, 0.2, 0.9, 2.3, dice() * TAU, full); p.u = 2; p.vr = 6; if (full) sparks(kind, x, y, 0, 4, 3.2, 330, 0.9, 2);
   } else {                                           // a dragon's bite: three claws of fire tear outwards
-    const a = dice() * TAU, s = R / 47, p = pp(pk('claw', kind), x, y, 0.36, s * 0.5, s, a, 1); p.sx = 1.05; p.R = R * 1.2; p.hold = 0.25; if (full) { FX.explosion(x, y, '#ff7a2b', 0.75); sparks(kind, x, y, a, 3, 0.4, 340, 1.1); sparks(kind, x, y, a + Math.PI, 3, 0.4, 340, 1.1); } else circ(x, y, R, 0.3, k[0], 3, 0.8, 0.2, 1, 0, 1);
+    const a = dice() * TAU, p = add(dClaw, x, y, 0.36, 1); p.u = 2; p.rot = a; p.len = R * 0.98; p.R = R * 1.2; p.c = k[0]; p.b = k[1]; p.o = 1; if (full) { if (!prn) FX.explosion(x, y, '#ff7a2b', 0.75); sparks(kind, x, y, a, 3, 0.4, 340, 1.1, 2); sparks(kind, x, y, a + Math.PI, 3, 0.4, 340, 1.1, 2); } else circ(x, y, R, 0.3, k[0], 3, 0.8, 0.2, 1, 0, 1);
   }
 }
 const PULSE = {
@@ -493,6 +501,7 @@ function beams(g, L, ox, oy, t) {
 // ================================================================ what circles the ship
 function orbs(g, L, w, ox, oy, uk, t) {
   if (!L.length || !w) return; const E = !!w.evolved, S = window.Sprites, kind = kindOf(w), k = K(kind), k0 = K(E ? 'orbitE' : 'orbit'), bul = w.fork === 'bulwark', twin = w.fork === 'twin', x0 = CX + ox, y0 = CY + oy;
+  const hal = Q > 1 && !prn;                         // a halo of light; in print the ink line sets them off (ten screens of dots cost as much as the ten blades)
   let r0 = 0, r1 = 0; for (const o of L) { const r = Math.hypot(o.x - CX, o.y - CY); if (o.outer) r1 = r; else r0 = r; }
   g.save(); g.lineCap = 'round'; g.globalCompositeOperation = prn ? 'source-over' : 'lighter';
   if (E) { g.beginPath(); g.arc(x0, y0, r0, 0, TAU); if (prn) { g.strokeStyle = k0[0]; g.lineWidth = 1.2; g.globalAlpha = 0.6; g.stroke(); g.globalAlpha = 1; } else line(g, k0[0], 1.3, 0.34, 0); }
@@ -504,9 +513,9 @@ function orbs(g, L, w, ox, oy, uk, t) {
   g.restore();
   for (let i = 0; i < L.length; i++) {
     const o = L[i], x = o.x + ox, y = o.y + oy; if (x < V0 - 40 || x > V1 + 40 || y < V2 - 40 || y > V3 + 40) continue;
-    if (bul) { if (Q > 1) FX.glow(g, x, y, 25 * uk, k[0], o.blockCD > 0 ? 0.12 : 0.3); g.globalAlpha = o.blockCD > 0 ? 0.55 : 1; S.draw(g, E ? 'a_goldplate' : 'a_plate', x, y, (E ? 44 : 37) * uk, o.a + HP); g.globalAlpha = 1; }
-    else if (E) { if (Q > 1) FX.glow(g, x, y, 27 * uk, o.outer ? k[0] : k0[0], 0.28); S.draw(g, o.outer ? 'a_glaive' : 'a_blade', x, y, 44 * uk, (o.outer ? -10 : 9) * t + i * 1.3); }
-    else if (o.outer) { if (Q > 1) FX.glow(g, x, y, 24 * uk, k[0], 0.26); S.draw(g, 'a_moon', x, y, 38 * uk, 0.35 * sin(t * 1.3 + i)); }
+    if (bul) { if (hal) FX.glow(g, x, y, 25 * uk, k[0], o.blockCD > 0 ? 0.12 : 0.3); g.globalAlpha = o.blockCD > 0 ? 0.55 : 1; S.draw(g, E ? 'a_goldplate' : 'a_plate', x, y, (E ? 44 : 37) * uk, o.a + HP); g.globalAlpha = 1; }
+    else if (E) { if (hal) FX.glow(g, x, y, 27 * uk, o.outer ? k[0] : k0[0], 0.28); S.draw(g, o.outer ? 'a_glaive' : 'a_blade', x, y, 44 * uk, (o.outer ? -10 : 9) * t + i * 1.3); }
+    else if (o.outer) { if (hal) FX.glow(g, x, y, 24 * uk, k[0], 0.26); S.draw(g, 'a_moon', x, y, 38 * uk, 0.35 * sin(t * 1.3 + i)); }
     else FX.drawOrb(g, x, y, (o.sz || 11) * uk, prn ? '#8a5bff' : k0[0], t);
   }
 }
@@ -582,7 +591,7 @@ const CAST = {
     if (!o) return; const p = add(dJag, o.x + rr(-70, 70), o.y - 560, 0.36, 1); p.x2 = o.x - p.x; p.y2 = 560; p.n = 1 + (dice() * 1e6 | 0); p.c = k[0]; p.w = 6; p.R = 700; web(shp('crack7', () => cracks(7, 0.12, 1)), o.x, o.y, 84, 0.6, k[0], 2.6, 0.9, 0.4, 1, dice() * TAU, 1).u = 1; circ(o.x, o.y, 60, 0.3, k[1], 4, 0.9, 0.1, 1, 1, 1);
   },
   cryo(x, y, R, k) {                                 // Cryo Nova: a snow crystal opens on the ground, spikes stand along its edge
-    const r = dice(), w = web(flakeP(), x, y, R * 0.97, 1.2, k[0], 5, 1, 0.1, 1, r, 1); w.u = 1; raysP(spikesP(nOf(R, 15, 16, 34)), x, y, R, 0.8, k[0], 0.95, r, { k: 'spikes', b: k[1], s0: 0.35 });
+    const r = dice(), w = web(flakeP(), x, y, R * 0.97, prn ? 0.9 : 1.2, k[0], prn ? 7 : 5, 1, 0.1, 1, r, 1); w.u = 1; w.bare = 1; raysP(spikesP(nOf(R, 15, 16, 34)), x, y, R, prn ? 0.65 : 0.8, k[0], 0.95, r, { k: 'spikes', b: k[1], s0: 0.35 });
     if (Q > 1) { const q = pk('icech', 'cryo'); for (let i = 0; i < 10; i++) { const a = dice() * TAU; fly(pp(q, x + cos(a) * R * 0.3, y + sin(a) * R * 0.3, rr(0.5, 0.9), 1.2, 0.6, a), a, rr(100, 240), 2.2, rr(-5, 5)); } }
   },
   cryoV(x, y, R, k) { const p = add(dGlass, x, y, 1.45, 1); p.u = 1; p.len = p.R = R; p.c = k[0]; p.b = k[1]; const q = pk('pillar', 'cryoV'); for (let i = 0; i < 6; i++) { const a = i * TAU / 6, z = add(dPillar, x + cos(a) * R * 0.94, y + sin(a) * R * 0.94, 1.3, 1); z.q = q; z.s0 = clamp(R / 150, 0.8, 1.5); z.d = 0.02 * i; } },
@@ -679,7 +688,7 @@ function fields(g, o, x, y, uk, t, under) {
     const s = share('slow', o.slow);
     if (s > 0) {                                     // Chrono Field: a clock lies under the ship; its hand runs backwards, its rim is the time left
       const k = K('chrono'), a = Math.min(1, s * 8), R = 98 * uk * Math.min(1, (1 - s) * 14 + 0.25), h = -t * 2.4, H = -t * 0.2 - 1; if (!prn) { g.globalAlpha = 0.10 * a; g.fillStyle = k[0]; g.beginPath(); g.arc(x, y, R, 0, TAU); g.fill(); g.globalAlpha = 1; }
-      rim(g, dialP(), x, y, R, 0, k[prn ? 1 : 0], 1.8, 0.75 * a, 0); g.beginPath(); g.arc(x, y, R * 1.08, -HP, -HP + TAU * s); line(g, k[0], 4, 0.85 * a, 1);
+      if (prn) { g.save(); g.translate(x, y); g.scale(R, R); g.lineCap = 'butt'; g.lineWidth = 2.6 / R; g.strokeStyle = k[1]; g.stroke(dialP()); g.restore(); } else rim(g, dialP(), x, y, R, 0, k[0], 1.8, 0.75 * a, 0); g.beginPath(); g.arc(x, y, R * 1.08, -HP, -HP + TAU * s); line(g, k[0], 4, 0.85 * a, prn ? 0 : 1);
       g.beginPath(); g.moveTo(x - cos(h) * R * 0.14, y - sin(h) * R * 0.14); g.lineTo(x + cos(h) * R * 0.84, y + sin(h) * R * 0.84); line(g, k[0], 2.4, 0.9 * a, 1); g.beginPath(); g.moveTo(x, y); g.lineTo(x + cos(H) * R * 0.52, y + sin(H) * R * 0.52); line(g, k[0], 4.2, 0.9 * a, 1);
     }
   } else {

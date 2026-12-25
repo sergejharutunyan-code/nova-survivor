@@ -24,8 +24,9 @@ platform/
 ├── icons.js              # custom inline-SVG icon set (replaces all emoji)
 ├── sprites.js            # procedural pre-lit sprite atlas (no image files)
 ├── space.js              # cinematic menu backdrop + twelve sector backgrounds (six per map)
-├── fx.js                 # pooled VFX library (explosions, bolts, beams, damage numbers)
+├── fx.js                 # pooled VFX library (explosions, smoke, hostile shots, damage numbers)
 ├── anim.js               # the hostiles move: their layers, poses and wrecks (docs/animation.md)
+├── arms.js               # what every weapon, fork, evolution and ultimate looks like (docs/arms.md)
 ├── audio.js              # procedural WebAudio soundtrack + reward SFX (no audio files)
 ├── theme.js, themes.css, themepics.js, themeart.js, themeui.js, thememenu.js   # the Comic and Tarot looks (docs/themes.md)
 ├── tools/bot/            # headless real-game bot: balance runs, dailies, soak, saves, purchases, network check
@@ -240,6 +241,20 @@ Every hostile, sector boss and finale moves in parts: legs walk by the way cover
 - Looks only: the same flight gives the same numbers with and without it, in all three looks. A slow device gives up the moving parts first,
   before effects or resolution; bosses always keep them. Reduced effects takes the wrecks and after-images away and keeps the warnings.
 - How it works, and what a new hostile needs: `docs/animation.md`.
+
+### 💥 Weapons and ultimates with a face of their own (3.4)
+
+![Every weapon, evolution, fork, ultimate and variant in a fight](docs/arms.jpg)
+
+Every weapon, evolution, fork, ultimate and variant has its own shot, its own mark where it strikes, its own blow and its own icon: 42 kinds,
+told by their outline and not only by their colour. Until 3.3 they shared one bolt, one ring, one beam and one hit spark.
+
+- Evolutions change shape: pellets become small suns, missiles become dragons, orbs become crescent blades, the shield's plates become blades.
+- Ultimates have a call of their own: a storm cloud, a falling rock with a crater, a black hole with a glowing disc, a snow crystal, a clock
+  whose hand runs backwards, a star of judgement, a great coin. Their variants have another one.
+- **Hostile shots lie over everything you fire**, and nothing of yours is red.
+- Looks only: the same flight gives the same numbers in all three looks, at every level of detail, and with these effects switched off.
+- How it works, and what a new weapon needs: `docs/arms.md`.
 
 ### ⏩ Game speed
 
@@ -701,6 +716,7 @@ device: it is never in a transfer code, and Undo last import keeps the latest on
 | Last Line, the bonus map (3.1) | `LNQ` (all numbers), `LINE_SQUAD`, `LINE_INTRO`, `lineSpawn()`, `lineDive()`, `LINE_BOSSES`, `LINE_ULTRAS`, `LINE_ATK`, `LINE_OPEN_WAVE` |
 | Looks: Original, Comic, Tarot (3.2) | `theme.js` (`IDS`, ink tables, print), `themes.css`, `themeart.js` (`SKY`, `FX`), `themeui.js` (`PAGES`, `POPS`), `thememenu.js`, `themepics.js`; `setTheme()`, `save.theme` |
 | Moving hostiles (3.3) | `anim.js`: `RIG` (layers), `POSE` (one function per creature), `CD` and `TURN`, `BUDGET` (layers per picture), `ELITE` (how far elites may go beyond it) and `F_CAP` (wrecks) by level, `QA.anim` in `game.js` (the level: what a slow device gives up first); `sprites.js`: `P.on('group')` in the painters, `rig…()`; `SECTOR_BOSSES` `sprite` |
+| Looks of weapons and ultimates (3.4) | `arms.js`: `PAL` (inks by kind and look), `PD` (pictures), `MZ`, `HIT`, `PULSE`, `CAST` (what an event looks like), `shotPic`, `beams`, `hazard`, `fields`; solid sprites `a_…` in [sprites.js](sprites.js); `wIcon()` in `game.js`; `docs/arms.md` |
 | Normal / Wide view (2.5) | `VIEW_STEP`, `VIEW_MIN`, `VIEW_RUSH_T`, `zoomNormal()`, `zoomWide()`, `toggleView()`, `save.view` |
 | Difficulty (Sector Director) | `TUNE`, `hpMult()`, `dmgMult()`, `threatRate()`, `aliveCap()`, `spawnWave()`, `sectorOf()`, `SECTOR_NAMES`, `BREATHER_TIME` |
 | Elite affixes | `AFFIXES`, `eliteChance()`, `rollAffix()`, `dealDamage()` |
@@ -730,7 +746,7 @@ device: it is never in a transfer code, and Undo last import keeps the latest on
 | Abilities (the former ultimates: mechanics, levels, cooldowns) | `WEAPONS` `unique:true`, `uniqueFire()`, `P35_ABIL`, `p35AbilCd()`, `p35AbilityTick()` |
 | Sprite art (shapes, materials, lighting) | [sprites.js](sprites.js) `DEFS` |
 | Backgrounds & sector themes | [space.js](space.js) `SECTORS` |
-| Visual effects | [fx.js](fx.js) (`FX.explosion`, `FX.drawBolt`, …) |
+| Visual effects that belong to no weapon | [fx.js](fx.js) (`FX.explosion`, `FX.drawEnemyBullet`, …) |
 | UI icons (add/restyle) | [icons.js](icons.js) `P` map + `.ic-<name>` colors in CSS |
 | Theme (colors, fonts, glass) | [style.css](style.css) `:root` tokens (`--font-display`, `--font-text`, …) |
 

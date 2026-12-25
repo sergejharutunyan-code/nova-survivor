@@ -1,0 +1,145 @@
+# Weapons and ultimates: each one looks like itself (release 3.4)
+
+Owner request of 2026-12-25: "Please go on with the effects for weapons - make sure that ultimates and weapons all alike have unique effects and sprites."
+
+- **42 kinds, 42 looks:** 7 weapons, their 7 evolutions, 6 forks and 6 evolved forks, 7 ultimates and their 7 variants, and the two modules that
+  draw something of their own. Each has a shot, a mark where it strikes and a blow of its own, told by the **outline**, not only by the colour.
+- **Ten new solid sprites**, lit like the ships: dragon, crescent blade, glaive, shield plate, golden plate, ringed moon, prism, rock, iron spike, crown coin.
+- **Twenty new icons:** evolutions, forks and variants no longer borrow the icon of their weapon.
+- It works in the three looks (Original, Comic, Tarot), in both views and on all maps.
+- **Hostile shots lie over everything the pilot fires**, and nothing of the pilot is red.
+- **Nothing here changes a rule.** The same seeded flight gives the same numbers in every look, at every level of detail, and even with `arms.js`
+  drawing nothing at all (`tools/bot/arms.js --only flight`).
+
+Until 3.3 there was one bolt, one missile, one sphere, one ring, one beam, one muzzle flash and one hit spark for everything; only colours and
+sizes differed.
+
+## What each one looks like
+
+### Weapons
+
+| Weapon | What flies, circles or bursts | Where it strikes |
+|---|---|---|
+| Plasma Blaster | a dart with a swallow's tail; it is squeezed out of a forked muzzle flame and stretches | a cross of light, sparks back to the gun |
+| → Astral Railstorm | a long arrow on two coiled rails | a needle through a rhombus |
+| Scatter Cannon | round pellets that cool from white over yellow to amber, out of a fan of fire | a flat fan of splinters |
+| → Supernova Burst | small suns that turn | each bursts: its corona runs out to the edge of the blast |
+| Homing Swarm | missiles with a flame and a ribbon of smoke that keeps their curve | a puff and a splinter |
+| → Dragonfire Swarm | dragons on a winding ribbon of fire | three claws of fire |
+| Aegis Orbs | violet spheres with a wake | a bracket of light on the side that was struck |
+| → Halo of Ruin | golden crescent blades on a closed ring of light | a long cut |
+| Bulwark Ring | hexagonal plates, dim while they recharge | a hexagon, also for every shot they stop |
+| → with Halo of Ruin | golden plates with two horns | a hexagon and a cut |
+| Twin Orbit | the outer ring: small moons with a ring, on a dotted path | two brackets |
+| → with Halo of Ruin | the outer ring: burning glaives, turning the other way | two cuts that cross |
+| Nova Pulse | the ship draws light in, then a cog of light runs out | a tooth |
+| → Solar Flare | a ring of flames; one small flame over the ship for every pulse, the seventh throws rays | a flame; the foe burns |
+| Overpressure | two heavy broken fronts with wedges flying ahead | a double wedge |
+| → with Solar Flare | two rings of flames, one behind the other | a fan of three flames |
+| Sunder Pulse | a ring of broken glass that falls back in; the space it crossed stays cracked | cracks; a ring of shards stays on the foe |
+| → with Solar Flare | flames and shards that fall back together | cracks and a flame |
+| Rail Beam | a straight beam; the coils it was driven through stay in the air and widen | a coil |
+| → Prism Array | a prism beside the ship turns to its target and sends out three cones, each of one colour | a fan of three colours |
+| Piercing Lance | a spearhead runs along a thin shaft; the air it split closes behind it | two triangles, split by a line |
+| → with Prism Array | a row of glass splinters, one half of each in the light; their edges drift apart | three rhombi in a row |
+| Chain Arc | two strands wound round each other, from foe to foe | a knot |
+| → with Prism Array | a chain of small prisms that run to the foe | three rhombi across |
+| Aegis Shield | one plate for every charge, an empty frame for every spent one; it breaks where the blow came from, a new one flies home | |
+| → Riposte Field | golden blades instead of plates; a crescent flies back | a small crescent |
+
+### Ultimates
+
+| Ultimate | The call and the field | Where it strikes |
+|---|---|---|
+| Tempest | a storm cloud gathers over the ship and flashes; ragged lightning with side branches | a bolt |
+| → Forked Tempest | the first blow falls from the sky and cracks the ground; two bolts side by side | a trident |
+| Meteor Strike | a shadow grows, a sight of four marks closes; a glowing rock with a tail of fire falls; flames, debris, a crater that cools | chips of rock |
+| → Meteor Shower | a sight of three arrows; iron spikes with lines of speed; a star of light and a small crater | nails |
+| Singularity | a black core, a glowing disc round it, the light of its far side bent over the top; at the end it closes and two jets leave | sparks |
+| → White Hole | a white star; rings, rays and arrows all fly outwards | an arrow away from it |
+| Cryo Nova | a snow crystal opens on the ground, spikes of ice stand on its edge; crystals grow on what it froze | splinters of ice |
+| → Permafrost | a hexagon of ice with six pillars; what it froze stands in a square block | a hexagon |
+| Chrono Field | a clock under the ship, its hand runs backwards, its rim is the time left | |
+| → Haste Field | arrows race round the ship, fewer as the time runs out; lines of speed behind it | |
+| Annihilation | a star of eight rays opens over the whole field, hollow, so that shots stay visible | a cross of the sun |
+| → Focused Annihilation | a sight closes on every target, then a needle of light | the sight |
+| Midas Protocol | a great coin turns over the ship; ten coins circle it, one less with every tenth of the time | |
+| → Insight Rush | an eye opens over the ship; eight runes circle it | |
+| Gravity Well (module) | rings sink into a small dark lens | a spark |
+| Chain Reactor (module) | an atom: three orbits and what flies on them | |
+
+## How it works
+
+| Piece | Where | What |
+|---|---|---|
+| Kind | `Arms.kindOf(w)` | the name of a look: `<weapon>[E = evolved][.<fork>]` or `<ultimate>[V = its variant]`, for example `novaE.sunder`. The game writes it on what it fires: `k` on bolts, beams and hazards |
+| Inks | `PAL` in `arms.js` | two or three colours a kind for each look: `[original, comic, tarot]` |
+| Pictures | `PD` | small shapes that point along +x, baked once a look and colour at double size: shots, muzzles, marks, plates |
+| Outlines | `teeth`, `tongues`, `fronts`, `shards`, `rays`, `cracks` ... | large shapes of radius 1 that are drawn at any size without blur: rings, stars, blows |
+| Pieces | `add`, `pp`, `ringP`, `raysP`, `web`, `circ` | everything that lives for a moment: position, age, an outline or a picture |
+| Events | `muzzle`, `hit`, `burst`, `pulse`, `cast`, `land`, `block`, `charge`, `thaw`, `evolve` | the game says what happened; tables (`MZ`, `HIT`, `PULSE`, `CAST`) say what it looks like |
+| What lasts | `shots`, `missiles`, `beams`, `orbs`, `gear`, `shield`, `hazard`, `frost`, `burn`, `sunder`, `fields` | drawn from the game's own state in every picture |
+| Solid sprites | `a_…` in `sprites.js` | painted, lit and baked like all others, in slices, before they are needed (`Arms.want`): at the menu for the chosen ship and abilities, in a run when a weapon is picked |
+| Icons | `icons.js`; `wIcon(k, w)` in `game.js` | the icon of a weapon as it stands: evolution, fork, variant, else its own |
+
+- **The order in `render()`:** `Arms.begin` → `under` (craters, ice, the clock) → pickups → `hazard` → hostiles, with `frost`, `burn` and `sunder` on
+  them → `shots`, `missiles`, `beams`, `orbs` → the ship with `gear` and `shield` → `FX` (explosions, smoke) → `over` (marks, rings, falling rocks, what
+  turns over the ship) → **hostile shots** → bars and numbers.
+- **`fx.js` keeps what belongs to nobody:** explosions, smoke, hostile shots, glow, numbers, the trail of the ship.
+- **Light and ink.** The Original look adds up light and lets it fade. A printed look lays flat colour with a dark line round it, and where light would
+  fade the shape gets **thinner** (`step`: eight thicknesses). All of it is wrapped in `Theme.raw`, so the pen of `themeart.js` stays off.
+- **No chance from the flight.** `dice()` is a stream of this file's own; `fx.js` has one too since 3.4. Before that the effects asked `Math.random()`, and the
+  level of detail changed how a seeded flight went on.
+
+## Readability
+
+- Hostile shots are drawn last of all that moves, in the Original look on a small dark bed. Measured in the thick of a fight at wave 24 with six evolved
+  weapons and three ultimates (1,440 shots a look, contrast between a shot's ring and what lies round it):
+
+  | Shots that can hardly be told (contrast under 20 / under 30) | Original | Comic | Tarot |
+  |---|---|---|---|
+  | 3.3 | 0.1% / 0.3% | 1.4% / 2.8% | 0.7% / 1.0% |
+  | 3.4 | 0.1% / 1.9% | 0 / 0 | 0 / 0 |
+
+- **No ink of the pilot is near the red of hostile fire.** The nearest are 22 (Original), 40 (Comic) and 31 (Tarot) apart (CIE Lab); the test wants 20, 35 and 28.
+- The great calls are hollow (Annihilation, Chrono Field) or lie on the ground (Cryo Nova, craters).
+
+## How much is drawn
+
+| | Level 0, High | Level 1, Medium | Level 2, Low | Level 3 |
+|---|---|---|---|---|
+| Marks at once | 260 | 160 | 90 | 46 |
+| Rings, blows and calls | up to 700 pieces together with the marks, at every level: they tell what happened |
+| Soft edges, wakes, ribbons, extra sparks | all | all | some | none |
+
+- **Reduced effects** (Settings): no star over the whole field, only its ring; no wakes, no ribbons, no blast of the Chain Reactor; fewer sparks. Marks,
+  rings and fields stay, because they tell what happens.
+- Pictures: at most 151 are kept (about 6 MB if a flight could hold everything); a real flight needs up to 33 (1.7 MB). The ten solid sprites take 1.5 MB.
+
+## Rules for changes
+
+1. **A new weapon, fork, evolution or ultimate** needs a line in `PAL`, a mark in `HIT`, and what belongs to it: a muzzle in `MZ` and a picture in `shotPic`, a
+   beam in `beams`, a ring in `PULSE`, a call in `CAST`, a field in `hazard` and `land`; and an icon in `icons.js` with its colour in `style.css` and its fill
+   in `themes.css` (`--icf`). Nothing falls back silently: `arms.js --only kinds,shapes` fails without them.
+2. **The outline tells it.** Two kinds of a sort may share at most 72% of their outline, whatever their colours.
+3. **No red**, and nothing round and glowing with a white heart: that is a hostile shot.
+4. Nothing here reads or writes the game's state except its own fields on bolts and beams (`h`, `hx`, `q`, `qs`, `ml`, `sd`, `far`).
+5. A function that draws hands the canvas back as it was, whatever numbers it gets.
+
+## Tests
+
+`node tools/bot/arms.js` (about four minutes; its parts run in the regression):
+
+| Part | What it proves |
+|---|---|
+| `kinds` | the game's tables and `arms.js` know the same 42 kinds; 34 icons, no two alike; the Build view shows what a weapon has become |
+| `play` | the real game, one kind at a time in all looks: muzzle, shot, mark and blow carry its own name and no other; it can be seen and fills at most 35% of the screen (ultimates 50%) |
+| `shapes` | 72% rule for shots, muzzles, beams, arcs, what circles, pulses, marks, calls, fields, blows, plates and what lies on a foe, at the highest and the lowest level, in all looks |
+| `odd` | 48,000 drawings with odd ages, sizes and angles: no error, the canvas handed back, `Math.random()` never asked |
+| `levels`, `memory` | the limits above |
+| `ready` | the solid sprites are baked before they are needed, also without idle callbacks (Safari) |
+| `seen` | hostile shots stand out in every look, no ink of the pilot is near their red |
+| `flight` | 48 comparisons of seeded flights with everything there is: looks, levels, Reduced effects, and nothing drawn at all |
+| `speed` | only with `--old DIR`, alone on a quiet machine: the cost of a picture against another build |
+
+Eleven faults put in on purpose (a borrowed icon, a recoloured beam, a missing muzzle, hostile shots under the effects ...) were all caught.
