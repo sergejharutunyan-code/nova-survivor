@@ -367,7 +367,10 @@ html.comic, .comic body { background: #0C0810; }
 .comic #app .lu-act em .luBal { font-family: var(--ft); font-size: 12px; opacity: 1; }
 .comic #app .gacha-items { position: relative; } .comic #app .gacha-card { border: 5px solid var(--ink); background: #fff; } .comic #app .gacha-card::before { content: none; } .comic #app .gacha-card.r-rare { background: #BFE4FF; } .comic #app .gacha-card.r-epic { background: #E3CCFF; } .comic #app .gacha-card.r-legend { background: var(--sun); } .comic #app .gacha-card.r-mythic { background: #FF8FAC; }
 .comic #app .gacha-card .nm { font-family: var(--fd); font-size: 17px; font-weight: 400; line-height: 1; } .comic #app .gacha-card .rr { background: var(--ink); color: #fff; font-size: 13px; } .comic #app .gacha-card .g-desc { font-size: 13.5px; line-height: 1.1; }
-.comic #app #gachaResult .gacha-again-row { padding-top: 10px; }
+.th #app #gachaResult { padding-bottom: 0; } .th #app #gachaResult .gacha-again-row { position: sticky; bottom: 0; z-index: 6; padding-top: 10px; padding-bottom: calc(var(--sab) + 14px); } .comic #app #gachaResult .gacha-again-row { background: #0C0810; } .th #app #gachaResult.one .gacha-again-row { position: static; background: none; }
+.th #app #gachaItems .gacha-card { width: min(128px, calc((100vw - 54px) / 3)); } .comic #app #gachaItems .store-notice { padding: 12px 14px; border: 5px solid var(--ink); background: #fff; }
+.th #app #gachaItems .ult-card { width: min(320px, calc(100vw - 44px)); padding: 22px 20px 20px; gap: 9px; } .th #app #gachaItems .ult-card .ic { width: 92px; height: 92px; border: 0; } .th #app #gachaItems .ult-card .ic .sic { width: 88px; height: 88px; }
+.comic #app #gachaItems .ult-card .nm { font-size: 36px; } .comic #app #gachaItems .ult-card .rr { padding: 4px 10px 3px; font-size: 17px; } .comic #app #gachaItems .ult-card p { color: inherit; font-size: 17px; line-height: 1.2; } .comic #app #gachaItems .ult-u { background: #BFE4FF; }
 .comic #app .rs-txt small { font-size: 13.5px; }
 
 /* the report and the victory */
@@ -393,7 +396,7 @@ html.comic, .comic body { background: #0C0810; }
 .comic #app .v-wpn { border: 3px solid var(--ink); background: #fff; } .comic #app .v-wpn.evo { background: var(--sun); } .comic #app .v-wpn .sic { width: 24px; height: 24px; } .comic #app .v-wpn i { font-size: 14px; }
 .comic #app .lk-pic { border: 3px solid var(--ink); border-radius: 0; } .comic #app .lk-wear { border: 4px solid var(--ink); border-radius: 0; background: var(--hot); color: #fff; font-family: var(--fd); font-size: 18px; font-weight: 400; letter-spacing: 0; line-height: 1; } .comic #app .lk-wear:disabled { opacity: 1; background: var(--off); color: var(--ink); }
 .comic #app .v-rewards li { padding: 9px 12px; border: 4px solid var(--ink); background: #fff; font-size: 16px; line-height: 1.1; } .comic #app .v-rewards li:nth-child(even) { background: var(--even); } .comic #app .v-rewards li small { font-size: 14px; } .comic #app .v-rewards li b { font-family: var(--fd); font-size: 20px; font-weight: 400; }
-.comic #app .v-actions { background: #fff; } .comic #app .v-note { font-size: 14px; line-height: 1.2; max-width: none; }
+.th #app .v-actions { bottom: calc(-1 * var(--sab) - 12px); } .comic #app .v-actions { background: #fff; } .comic #app .v-note { font-size: 14px; line-height: 1.2; max-width: none; }
 .comic #app .wk-score b { font-family: var(--fd); font-size: 46px; font-weight: 400; } .comic #app .wk-score span, .comic #app .wk-score i, .comic #app .wk-score small, .comic #app .wk-won { font-size: 15px; }
 
 /* the run */
@@ -608,7 +611,7 @@ html.tarot, .tarot body { background: #0C3B3F; }
 .tarot #app .card.pick-banish, .tarot #app .card.pick-lock { box-shadow: inset 0 0 0 3px var(--card), inset 0 0 0 4.5px var(--ink), 0 0 0 4px var(--hot); } .tarot #app .card.is-locked { box-shadow: inset 0 0 0 3px var(--card), inset 0 0 0 4.5px var(--ink), 0 0 0 4px var(--sun); }
 .tarot #app .lu-actions { width: 100%; max-width: 640px; gap: 8px; } .tarot #app .lu-act { min-height: 58px; border: 1.5px solid var(--card); border-radius: 6px; } .tarot #app .lu-act .i { display: none; } .tarot #app .lu-act b { font-family: var(--fd); font-size: 20px; font-weight: 600; line-height: 1; } .tarot #app .lu-act em { font-size: 17px; font-weight: 600; line-height: 1; } .tarot #app .lu-act.on { background: var(--card); color: var(--ink); } .tarot #app .lu-act:disabled, .tarot #app .lu-act.unaff { opacity: .5; } .tarot #app .lu-act em .luBal { font-size: 13px; opacity: 1; }
 .tarot #app .gacha-card { min-height: 150px; border-radius: 8px; background: var(--card); color: var(--ink); box-shadow: inset 0 0 0 3px var(--card), inset 0 0 0 4.5px var(--ink); --icf: var(--sun); } .tarot #app .gacha-card::before { content: none; } .tarot #app .gacha-card.r-rare { background: #A9CFD8; } .tarot #app .gacha-card.r-epic { background: #C9B6DA; } .tarot #app .gacha-card.r-legend { background: var(--sun); } .tarot #app .gacha-card.r-mythic { background: #EE8C78; } .tarot #app .gacha-card.r-rare, .tarot #app .gacha-card.r-epic, .tarot #app .gacha-card.r-legend, .tarot #app .gacha-card.r-mythic { box-shadow: inset 0 0 0 1.5px var(--ink); }
-.tarot #app .gacha-card .nm { font-family: var(--fd); font-size: 19px; font-weight: 600; line-height: 1; } .tarot #app .gacha-card .rr, .tarot #app .gacha-card .g-desc { font-size: 14px; font-weight: 500; line-height: 1.05; } .tarot #app .th-deal .btn { background: var(--sun); color: var(--ink); box-shadow: inset 0 0 0 3px var(--sun), inset 0 0 0 4.5px var(--ink); } .tarot #app .th-deal .btn.ghost { background: none !important; color: var(--card) !important; box-shadow: inset 0 0 0 1.5px var(--card); }
+.tarot #app .gacha-card .nm { font-family: var(--fd); font-size: 19px; font-weight: 600; line-height: 1; } .tarot #app .gacha-card .rr, .tarot #app .gacha-card .g-desc { font-size: 14px; font-weight: 500; line-height: 1.05; } .tarot #app #gachaResult .gacha-again-row { background: var(--bg); } .tarot #app #gachaResult.one .gacha-again-row { background: none; } .tarot #app #gachaItems .ult-card { box-shadow: inset 0 0 0 4px var(--sun), inset 0 0 0 5.5px var(--ink), inset 0 0 0 9px var(--sun), inset 0 0 0 10px var(--ink); } .tarot #app #gachaItems .ult-u { background: #A9CFD8; box-shadow: inset 0 0 0 4px #A9CFD8, inset 0 0 0 5.5px var(--ink), inset 0 0 0 9px #A9CFD8, inset 0 0 0 10px var(--ink); } .tarot #app #gachaItems .ult-card .nm { font-size: 38px; } .tarot #app #gachaItems .ult-card .rr { padding: 0; font-size: 19px; font-style: italic; } .tarot #app #gachaItems .ult-card p { color: inherit; font-size: 18px; font-weight: 500; line-height: 1.12; } .tarot #app .th-deal .btn { background: var(--sun); color: var(--ink); box-shadow: inset 0 0 0 3px var(--sun), inset 0 0 0 4.5px var(--ink); } .tarot #app .th-deal .btn.ghost { background: none !important; color: var(--card) !important; box-shadow: inset 0 0 0 1.5px var(--card); }
 
 /* the report and the victory */
 .tarot #app .th-end { background: var(--bg); color: var(--card); } .tarot #app .th-end .modal-card > .eyebrow { display: none; }
@@ -754,6 +757,7 @@ html.th.calm .live *, html.th.calm .live, html.th.calm #app .card, html.th.calm 
   .comic #app .cards, .comic #app #cards[data-n="4"] { flex-wrap: nowrap; max-width: 1000px; align-items: stretch; } .comic #app .card, .comic #app #cards[data-n="4"] .card { flex: 1 1 0; width: auto; min-width: 0; }
   .tarot #app .cards, .tarot #app #cards[data-n="4"] { max-width: 860px; }
 }
+@media (min-width: 600px) and (min-height: 700px) { .th #app #gachaResult .gacha-again-row, .comic #app #gachaResult .gacha-again-row, .tarot #app #gachaResult .gacha-again-row { position: static; background: none; } }
 @media (max-height: 480px) and (orientation: landscape) {
   /* lists: the picture gives way to the list */
   .th #app .th-page > .shop-head.th-hero, .th #app .th-page .shop-head.th-hero { position: absolute; z-index: 20; left: calc(50% - var(--content) / 2 + 58px); top: calc(var(--sat) + 4px); width: auto; height: 48px; margin: 0; padding: 0; border: 0; background: none; display: flex; align-items: center; gap: 14px; overflow: visible; }
@@ -761,6 +765,8 @@ html.th.calm .live *, html.th.calm .live, html.th.calm #app .card, html.th.calm 
   .tarot #app .th-page .shop-head.th-hero { top: 2px; } .comic #app .th-hero h2.th-xl { width: auto; font-size: 25px; white-space: nowrap; } .comic #app .th-hero .th-box { padding: 3px 8px; border-width: 3px; font-size: 15px; }
   .th #app .thm-pic { height: 92px; } .th #app .thm-pic svg { height: 100%; }
   .th #app .mc-art { height: 112px; }
+  /* a new ultimate: its picture left, the words right */
+  .th #app #gachaItems .gacha-card { width: min(128px, calc((100vw - 66px) / 5)); } .th #app #gachaItems .ult-card { width: min(520px, calc(100vw - 44px)); gap: 3px 18px; padding: 12px 20px 12px 16px; } .tarot #app #gachaItems .ult-card { padding: 16px 24px 19px 20px; } .comic #app #gachaItems .ult-card .nm, .tarot #app #gachaItems .ult-card .nm { font-size: 30px; }
   /* the ship left, its card right */
   .comic #app .th-ships .shop-item, .tarot #app .th-ships .shop-item { min-height: 284px; padding: 0 0 6px 46%; justify-content: flex-start; } .comic #app .th-ships .shop-item::before, .tarot #app .th-ships .shop-item::before { right: auto; width: 44%; height: 276px; }
   .comic #app .th-ships .ship-cv, .tarot #app .th-ships .ship-cv { left: 22%; top: 40px; width: 200px; height: 200px; margin-left: -100px; } .th #app .th-side { top: 116px; } .th #app .th-ships .th-next { right: 56%; } .comic #app .th-no { right: auto; left: 12px; top: 12px; } .tarot #app .th-no { right: 56%; }
@@ -805,6 +811,9 @@ html.th.calm .live *, html.th.calm .live, html.th.calm #app .card, html.th.calm 
   .comic #app .cards, .comic #app #cards[data-n="4"] { flex: 0 1 440px; }
   .comic #app .th-hero h2.th-xl { width: auto; top: 44px; font-size: 29px; white-space: nowrap; }
   .comic #app .card, .comic #app #cards[data-n="4"] .card { padding-top: 20px; } .comic #app .card .ic, .comic #app .card .ic .sic, .comic #app #cards[data-n="4"] .card .ic, .comic #app #cards[data-n="4"] .card .ic .sic { width: 112px; height: 112px; } .comic #app .card .th-num, .comic #app #cards[data-n="4"] .card .th-num { font-size: 44px; } .comic #app .card h3, .comic #app #cards[data-n="4"] .card h3 { font-size: 27px; } .comic #app .card p, .comic #app #cards[data-n="4"] .card p { font-size: 17px; }
+}
+@media (max-width: 340px) {
+  .tarot #app #gachaItems .gacha-card .nm { font-size: 17px; } .th #app #gachaItems .ult-card { padding: 14px 16px; gap: 6px; } .th #app #gachaItems .ult-card .ic, .th #app #gachaItems .ult-card .ic .sic { width: 66px; height: 66px; } .comic #app #gachaItems .ult-card .nm, .tarot #app #gachaItems .ult-card .nm { font-size: 31px; }
 }
 /* small phones held upright */
 @media (max-width: 385px) {

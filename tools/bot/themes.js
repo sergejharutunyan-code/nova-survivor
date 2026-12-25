@@ -1,4 +1,4 @@
-// Release 3.2: the looks (Original, Comic, Tarot).  node tools/bot/themes.js [--root DIR] [--file nova-survivor.html] [--only save,flight,earn,switch,taps,hand,sizes,bars,line,words,inks,calm,frames,memory,css]
+// Release 3.2: the looks (Original, Comic, Tarot).  node tools/bot/themes.js [--root DIR] [--file nova-survivor.html] [--only save,flight,earn,switch,taps,hand,sizes,bars,cards,line,words,inks,calm,frames,memory,css]
 // save     the field "theme": old, odd and hostile values, a reload, a transfer code
 // flight   the same seeded flight on every map, pictures included, gives the same ship, hostiles, coins and cards in every look: a look never changes the rules
 // earn     (3.5) Comic opens with a clear of wave 40 on the Frontier, Tarot with one on the Veil; old saves keep the look they wear; a locked tile says how, and dresses nothing
@@ -7,6 +7,7 @@
 // hand     a menu card that rises under the mouse (or a finger) never slips away from it: every point of every card, at every moment of the way up
 // sizes    both menus on 26 screens, with a new and an old save: nothing wider than the page, every button free
 // bars     on every page of a look the back arrow and the title do not touch, on seven screens
+// cards    (3.5) all sixteen relics and the cards of all seven ultimates, in the original look too, on eight screens: words inside their card, buttons in view, nothing below the bar
 // line     the bonus map's field has the same rows and columns in every look, on ten screens
 // words    no shouted text is left, and names keep their capitals
 // inks     on every screen, no colour, font or letter spacing of the original is left, texts stand out from their ground, and icons from their own fill and their ground
@@ -172,6 +173,42 @@ T.bars = async () => {
           e.scrollTop = 0; e.querySelectorAll('.modal-card').forEach(c => { c.scrollTop = 0; }); await nap(); const a = e.querySelector('.th-back'), t = [...e.querySelectorAll('.th-name h2, .th-hero h2, .th-name')].filter(n => n.offsetWidth && n.textContent.trim())[0]; if (!a || !t) { o.push(k + ' has no ' + (a ? 'title' : 'arrow')); continue; }
           const g = document.createRange(); g.selectNodeContents(t); const A = a.getBoundingClientRect(), B = g.getBoundingClientRect(), row = B.top < A.bottom && B.bottom > A.top, out = B.right - innerWidth; if ((row && B.left - A.right < 6) || out > 0 || A.width < 40 || A.height < 40) o.push(k + ': arrow ' + [A.left, A.right].map(Math.round) + ', title ' + [B.left, B.right].map(Math.round)); }
         hide(); return o; }); for (const m of r) fail(th + ' ' + s.join('x') + ': ' + m); } await p.done(); }));
+};
+
+// the crate result with every relic, and the card of every ultimate (3.5): words inside their card, buttons in view, nothing below the bar
+T.cards = async () => {
+  const S = [[320, 568], [360, 640], [375, 667], [390, 844], [640, 360], [844, 390], [820, 1180], [1280, 800]];
+  const WIDE = `(e, box) => { const r = document.createRange(); r.selectNodeContents(e); const a = r.getBoundingClientRect(), b = box.getBoundingClientRect(); return !a.width || a.left < b.left + 1 || a.right > b.right - 1 || a.top < b.top || a.bottom > b.bottom; }`;
+  await Promise.all(LOOKS.map(async (th) => { const n = (th || 'original') + ' ';
+    const p = await open(mk({ theme: th, crateKeys: 900 }), { init: "addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = '.gacha-card { animation: none !important; }'; document.head.appendChild(s); });" });
+    for (const s of S) { await size(p, s); await p.waitForTimeout(40);
+      const r = await p.evaluate(async ([W]) => { const o = [], $ = (i) => document.getElementById(i), wide = eval(W), nap = () => new Promise(q => requestAnimationFrame(() => requestAnimationFrame(q))), seen = {}, rnd = Math.random;
+        // rarity shares 55, 28, 12, 4, 1 and the relics of each: a draw takes one number for the rarity and one for the relic (never nine dry draws in a row: pity would change the tenth)
+        const at = [[27, 4], [69, 4], [89, 3], [97, 2 + 1], [99.5, 2]], all = []; for (const t of [3, 2, 1, 4, 0]) for (let i = 0; i < at[t][1]; i++) all.push([at[t][0] / 100, (i + .5) / at[t][1]]); while (all.length < 20) all.push(all[0]);
+        $('premiumBtn').click();
+        for (const part of [all.slice(0, 10), all.slice(10, 20)]) { const q = [].concat(...part); Math.random = () => (q.length ? q.shift() : rnd()); try { $('pull10').click(); } finally { Math.random = rnd; } await nap();
+          const R = $('gachaResult'), B = R.querySelector('.gacha-again-row'); R.scrollTop = 0; await nap();
+          for (const c of R.querySelectorAll('.gacha-card')) { seen[c.querySelector('.nm').textContent] = 1; for (const e of c.querySelectorAll('.nm, .rr, .g-desc')) if (wide(e, c)) o.push('"' + e.textContent + '" leaves its card'); }
+          for (const y of [0, 9e9]) { R.scrollTop = y; await nap(); const g = $('gachaClose').getBoundingClientRect(), a = $('gachaAgain').getBoundingClientRect(), b = B.getBoundingClientRect(), more = R.scrollHeight > R.clientHeight + 1;
+            if (g.bottom > innerHeight || a.top < 0 || g.width < 90 || a.width < 120 || g.height < 40) o.push('the buttons of the crate are at ' + [a.top, g.bottom].map(Math.round) + ' of ' + innerHeight);
+            if (more && b.bottom < innerHeight - 1) o.push('the list shows ' + Math.round(innerHeight - b.bottom) + ' px below the bar'); }
+          if (R.scrollWidth > R.clientWidth) o.push('the crate result slides sideways'); $('gachaClose').click(); }
+        if (Object.keys(seen).length !== 16) o.push('harness: ' + Object.keys(seen).length + ' relics seen instead of 16'); return o; }, [WIDE]);
+      for (const m of new Set(r)) fail(n + s.join('x') + ': ' + m); }
+    await p.done();
+    const u = await open(mk({ theme: th }));
+    for (const s of S) { await size(u, s); const r = await u.evaluate(async ([W]) => { const o = [], $ = (i) => document.getElementById(i), wide = eval(W), nap = () => new Promise(q => requestAnimationFrame(() => requestAnimationFrame(q))), N = NOVA, V = N.save, F = N.QUEST_FIELDS.filter(f => f.weapon);
+        for (const f of F) { V.unlockedWeapons = []; V.p35.abil = { eq: [null, null], lv: {} }; for (const g of N.QUEST_FIELDS) { V.quests[g.id] = g.steps.length - 1; V.questProg[g.id] = 9e15; }
+          document.querySelectorAll('#app .screen').forEach(e => { if (e.id !== 'menu') e.classList.add('hidden'); }); $('goalsBtn').click(); const b = document.querySelector('#questList [data-qid="' + f.id + '"]'); if (!b || b.disabled) { o.push('harness: the last step of ' + f.id + ' cannot be claimed'); continue; }
+          b.click(); await nap(); const R = $('gachaResult'), c = R.querySelector('.ult-card'); if (R.classList.contains('hidden') || !c) { o.push('no card for ' + f.weapon); continue; } R.scrollTop = 0; await nap();
+          const t = c.innerText.toLowerCase(), g = $('gachaClose').getBoundingClientRect(), k = c.getBoundingClientRect(), kind = N.p35.tables().KIND[f.weapon] === 'u' ? 'utility' : 'weapon';
+          if (t.indexOf(N.WEAPONS[f.weapon].name.toLowerCase()) < 0 || t.indexOf(kind + ' ultimate') < 0 || t.indexOf('equipped as your ' + kind) < 0) o.push('the card of ' + f.weapon + ' says ' + JSON.stringify(t));
+          for (const e of c.querySelectorAll('.nm, .rr, p')) if (wide(e, c)) o.push(f.weapon + ': "' + e.textContent.slice(0, 40) + '" leaves the card');
+          if (R.scrollHeight > R.clientHeight + 1 || g.bottom > innerHeight || g.top < k.bottom) o.push(f.weapon + ': the card needs ' + (R.scrollHeight - R.clientHeight) + ' px more, button at ' + [g.top, g.bottom].map(Math.round) + ' of ' + innerHeight);
+          if (k.width < 250 || k.left < 0 || k.right > innerWidth) o.push(f.weapon + ': the card is ' + Math.round(k.width) + ' px wide'); $('gachaClose').click(); }
+        return o; }, [WIDE]);
+      for (const m of new Set(r)) fail(n + s.join('x') + ': ' + m); }
+    await u.done(); }));
 };
 
 T.line = async () => {

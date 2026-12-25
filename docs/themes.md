@@ -71,7 +71,7 @@ All of them do nothing in the original look.
 
 ## Checks
 
-`node tools/bot/themes.js` (parts save, flight, earn, switch, taps, hand, sizes, bars, line, words, inks, calm, frames, memory, css), `node tools/shot.js . shots phone360 --theme tarot`
+`node tools/bot/themes.js` (parts save, flight, earn, switch, taps, hand, sizes, bars, cards, line, words, inks, calm, frames, memory, css), `node tools/shot.js . shots phone360 --theme tarot`
 (every screen with its layout checks, four sizes), `node tools/bot/net.js --only tour --look comic` (every button once), all in `tools/regress.js`.
 
 The look is stored as `save.theme` (`''`, `'comic'`, `'tarot'`), the earned ones as `save.unlocks.look`. Both travel with a transfer code. `theme.js` reads

@@ -289,7 +289,7 @@ const GACHA = [
     {icon:'medal',nm:'Warlord Sigil',  stat:'crit',amt:4},
   ]},
   { rar:'mythic', w:1, items:[
-    {icon:'starburst',nm:'Singularity', stat:'dmg', amt:16}, {icon:'starburst',nm:'Star Forge', stat:'firerate',amt:10},
+    {icon:'starburst',nm:'Quasar', stat:'dmg', amt:16}, {icon:'starburst',nm:'Star Forge', stat:'firerate',amt:10},
   ]},
 ];
 const RAR_LABEL = { common:'Common', rare:'Rare', epic:'Epic', legend:'Legendary', mythic:'MYTHIC' };
@@ -3971,7 +3971,7 @@ function doPull(n) {
   showGacha(results);
 }
 function showGacha(results) {
-  $('gachaTitle').textContent = results.length>1 ? results.length+'× Crate Results!' : 'You Got…';
+  $('gachaTitle').textContent = results.length>1 ? results.length+'× Crate Results!' : 'You Got…'; $('gachaResult').classList.toggle('one', results.length < 2);
   const wrap = $('gachaItems'); wrap.innerHTML='';
   results.forEach((r,i)=>{
     const el = document.createElement('div');
@@ -4063,7 +4063,7 @@ function showStoreNotice() {
     <p class="sn-foot">Relics you already own are kept. Crates now open with Crate Keys earned in play (bosses, login day 7, quests).</p>
   </div>`;
   const again = $('gachaAgain'); if (again) again.classList.add('hidden');
-  const c = $('gachaClose'); if (c) c.textContent = 'Got it';
+  $('gachaResult').classList.remove('one'); const c = $('gachaClose'); if (c) c.textContent = 'Got it';
   show('gachaResult');
   save.storeNotice = null; persist();   // shown exactly once
 }
@@ -4335,14 +4335,13 @@ function claimQuest(id) {
   renderQuests(); updateBadges();
 }
 function showWeaponUnlock(key) {
-  const d = WEAPONS[key];
-  $('gachaTitle').innerHTML = ico('sword',24) + ' ULTIMATE UNLOCKED!';   // Phase 3.5 · A5: ultimates sit in the Loadout, never on cards
+  const d = WEAPONS[key], kd = P35_KIND[key];
+  $('gachaTitle').innerHTML = ico('trophy',24) + ' ULTIMATE UNLOCKED!';   // the prize of a mission track (3.5): one card with room for its words
   $('gachaItems').innerHTML =
-    `<div class="gacha-card r-legend"><div class="ic">${ico(d.icon,40)}</div><div class="nm">${d.name}</div>
-     <div class="rr">${P35_KIND_NAME[P35_KIND[key]] || ''} ultimate</div>
-     <div class="g-desc" style="max-width:150px">${d.desc}<br><b>${typeof p35UnlockLine === 'function' ? p35UnlockLine(key) : 'Equip it in Loadout → Ultimates. It fires on its own from the first wave.'}</b></div></div>`;
+    `<div class="gacha-card r-legend ult-card ult-${kd}"><div class="ic">${ico(d.icon,56)}</div><div class="nm">${d.name}</div>
+     <div class="rr">${P35_KIND_NAME[kd]} ultimate</div><p class="g-desc">${d.desc}</p><p class="g-how">${p35UnlockLine(key)}</p></div>`;
   $('gachaAgain').classList.add('hidden');   // not a crate pull — no "pull again" here
-  show('gachaResult');
+  $('gachaResult').classList.add('one'); show('gachaResult');
 }
 function renderGoals() {
   ensureDaily(); refreshWallet();
