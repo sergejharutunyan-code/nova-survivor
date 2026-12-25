@@ -138,14 +138,14 @@ JS/CSS into **`nova-survivor.html`**, one fully-offline file you can open direct
 4. **Death is progress** — every run banks 🪙 coins → permanent **Upgrades** (meta shop).
 5. **The wall** — difficulty escalates sector by sector (see the Sector Director above); a **boss every 10th wave**, plus a rare **mega-boss** on every 4th boss wave. You push further with coins you earn: upgrades, ships, ability levels and Hardpoints.
 6. **A fair store with no premium currency** (v2.0 store pivot, v2.2). Coins are the only currency and
-   are earned by playing: they buy upgrades, ships (sidegrades), Hardpoints, ability levels and the
+   are earned by playing: they buy upgrades, ships (sidegrades), Hardpoints, ultimate levels and the
    **Fast Forward** speeds above real time. Money buys only an **Ad-Free Pass**, a **Supporter Pack**
    (the Starlight paints and a badge) and the **Fast Forward Pack**. **No coins are sold** (owner
    decision, 2026-12-18): ×2 Coins left the Store (owners keep it) and no ad pays coins. Nothing that
    raises combat power is sold. **Supply crates** of permanent stat relics (Common → Mythic, 10-pull pity) open
-   only with **Crate Keys** earned from sector bosses, ultimates, day 7 of the login cycle and quest
-   steps. The full odds are shown before every pull. Relics can be **toggled off**: a *clean* run means
-   relics off and no paid boosts.
+   only with **Crate Keys** earned from sector and finale bosses, first clears of maps and Threat levels,
+   day 7 of the login cycle and every 2nd mission step. The full odds are shown before every pull. Relics
+   can be **toggled off**: a *clean* run means crate relics off (and ×2 Coins off, for whoever still owns it).
 7. **Come back tomorrow** — daily login streak (7-day escalating rewards) and daily challenges
    form the habit loop.
 8. **Missions, three tiers deep** — short-term, long-term, and identity goals, each paying coins that
@@ -338,8 +338,8 @@ Aegis Orbs also need Aegis Shield), and the evolution is offered in the next sec
 
 - **Records + Battle Log** (Loadout & Stats screen) — personal bests plus a history of recent runs,
   each tagged **CLEAN** vs **BOOSTED** (crate relics or ×2 Coins on), so scores compare.
-- **Purist** — a lifetime mission to reach high waves with **no premium gear**. It unlocks **Midas Protocol**, a utility ultimate that periodically triggers a
-  **gold rush** (bonus gold per kill).
+- **Purist** — a mission track for high waves in a **clean run** (crate relics off). It unlocks **Midas Protocol**, a utility
+  ultimate that periodically triggers a **gold rush** (bonus gold per kill).
 - **Ultimates** (2.2, two kinds since 3.5): the 7 ultimates are never dealt as cards. Each one is a **weapon** (Tempest, Meteor
   Strike, Singularity, Annihilation) or a **utility** (Cryo Nova, Chrono Field, Midas Protocol), and a run carries at most one of
   each. Equip them in **Loadout → Ultimates** (one slot, the second from Hardpoints) and they fire on their own cooldown from the
@@ -737,7 +737,7 @@ device: it is never in a transfer code, and Undo last import keeps the latest on
 | XP curve | `xpForLevel()` |
 | Records & battle log | `renderStats()`, `commitRun()`, `save.battleLog` |
 | Daily reward popup | `dailyPop()` | 1.8 s after the start, on the bare main menu only |
-| Clean-run rule (relics off, no paid boosts) | `isCleanLoadout()`, `relicsActive()`, `save.useRelics`, quest `purist` |
+| Clean-run rule (crate relics off, ×2 Coins off) | `isCleanLoadout()`, `relicsActive()`, `save.useRelics`, quest `purist` |
 | Daily challenges and login streak | `dailyTargets()`, `genDailyChallenges()`, `loginDayIndex()` |
 | Settings and run log | `save.settings`, `NOVA.runLog()` (localStorage `nova_runlog_v1`) |
 | Save versioning and migration | `SAVE_KEY` (v2), `migrateSave()` (backup `nova_survivor_save_v1_backup`), `p35Norm()` (2.2, `save.p35v`, backup `nova_survivor_save_pre35_backup`), `p4Norm()` (2.3, `save.p4v`, backup `nova_survivor_save_pre23_backup`) |

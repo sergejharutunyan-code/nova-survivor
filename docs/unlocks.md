@@ -49,7 +49,8 @@ mix was allowed. Whoever had bought the third slot got the 40,000 coins back.
 
 ## Ultimates
 
-The last step of a lifetime mission track unlocks one ultimate.
+The last step of a mission track (Missions → Lifetime) unlocks one ultimate. A locked ultimate says in the Loadout and in Upgrades how
+far its track is, or when it opens.
 
 | Ultimate | Kind | Track | What it counts | Steps | Open |
 |---|---|---|---|---|---|
