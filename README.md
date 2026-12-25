@@ -252,7 +252,7 @@ told by their outline and not only by their colour. Until 3.3 they shared one bo
 - Evolutions change shape: pellets become small suns, missiles become dragons, orbs become crescent blades, the shield's plates become blades.
 - Ultimates have a call of their own: a storm cloud, a falling rock with a crater, a black hole with a glowing disc, a snow crystal, a clock
   whose hand runs backwards, a star of judgement, a great coin. Their variants have another one.
-- **Hostile shots lie over everything you fire**, and nothing of yours is red.
+- **Hostile shots lie over everything you fire**, nothing of yours is red, and your own blows never hide your ship.
 - Looks only: the same flight gives the same numbers in all three looks, at every level of detail, and with these effects switched off.
 - How it works, and what a new weapon needs: `docs/arms.md`.
 

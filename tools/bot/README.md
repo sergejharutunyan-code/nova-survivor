@@ -46,7 +46,7 @@ conditions of earlier sweeps (all 7 weapons, 6 weapon and 6 passive slots once B
 | `perf.js` | release 2.5: what a frame of a late wave costs in both views (run it alone); fails above 1.35 × (same range) or 1.6 × (full range). `--look comic` does the same in a look; `--looks comic,tarot --maps frontier,veil,line` sets each look against the original | 30 s |
 | `themes.js` | release 3.2, the Comic and Tarot looks (docs/themes.md): the choice in the save and in a transfer code, the same seeded flight in every look, the live switch and the exact way back, taps under the pictures between screens, menu cards that stay under the finger while they rise, sprite sizes, wording, inks, reduced effects, a run that goes on whatever happens to one picture (a frame older than the last tap, a drawing error, a tiny window), memory, the style sheet. `--only save,flight,switch,taps,hand,sizes,bars,line,words,inks,calm,frames,memory,css --file nova-survivor.html` | 5-60 s a part |
 | `anim.js` | release 3.3, the moving hostiles (docs/animation.md): layers and a pose for every creature, no two bosses alike in the table and in the real game at every boss wave to 120, 36,000 poses with odd values, wind-ups that can be seen, seeded flights with and without the animations, bakes in slices equal to whole ones, a real run with a pause and a change of the look in it, the layer budget, what a slow device gives up and in which order, wrecks, memory, the Maps sheet. `--only bodies,waves,poses,flight,slices,run,crowd,levels,falls,memory,maps --file nova-survivor.html` | 5-50 s a part |
-| `arms.js` | release 3.4, the looks of weapons and ultimates (docs/arms.md): the same 42 kinds in the game's tables and in arms.js, 34 icons with no two alike, every kind alone in the real game under its own name, outlines that differ in one ink, 48,000 drawings with odd values, limits by level, memory, solid sprites baked in time, hostile shots that stand out, seeded flights equal in all looks, levels and with nothing drawn. `--only kinds,play,shapes,odd,levels,memory,ready,seen,flight --file nova-survivor.html`; `--old DIR` adds the cost of a picture against another build (run it alone) | 5-60 s a part |
+| `arms.js` | release 3.4, the looks of weapons and ultimates (docs/arms.md): the same 42 kinds in the game's tables and in arms.js, 34 icons with no two alike, every kind alone in the real game under its own name, outlines that differ in one ink, 48,000 drawings with odd values, limits by level, memory, solid sprites baked in time, printed pictures cut without losing a pixel, hostile shots that stand out, a ship no blow covers, seeded flights equal in all looks, levels and with nothing drawn. `--only kinds,play,shapes,odd,levels,memory,ready,cut,seen,flight --file nova-survivor.html`; `--only speed --old DIR [--look comic]`: the cost of a picture against another build (run it alone) | 5-60 s a part |
 | `../regress.js` | every release check side by side, split into independent parts (`--list`); a rerun skips what already passed for exactly this build. `--lanes 3 --only net,shot-phone --list --minutes 9` | 25-30 min |
 
 ### One run
@@ -1867,3 +1867,31 @@ Lessons for the next tests of this kind:
 | an older browser | without `requestIdleCallback`, `roundRect`, `letterSpacing`, `Array.at`, `replaceAll`, `Object.fromEntries`: run, maps and falls PASS |
 | broken on purpose | 16 faults in copies of the game, all found |
 | not checked | a real phone with its graphics chip, Safari |
+
+## Release 3.4 (2026-12-25): weapons and ultimates with a face of their own
+
+What each of the 42 kinds looks like, how it works, rules for new ones: `docs/arms.md`.
+
+```sh
+node tools/bot/arms.js                                                         # ten parts, about four minutes
+node tools/bot/arms.js --only kinds,shapes                                     # no two kinds alike: tables, icons, outlines
+node tools/bot/arms.js --only seen                                             # hostile shots and the ship stay visible in the thick of it
+node tools/bot/arms.js --only speed --look comic --old ../nova-3.3             # alone on a quiet machine: a picture against another build
+node tools/previews.js --only arms --look comic                                # the sheet of all 42 kinds, drawn by the game
+```
+
+Lessons for the next tests of this kind:
+
+- **Effects may not take their chance from the flight.** The effects asked `Math.random()`, more often at a higher level of detail, so a seeded flight went
+  on differently on a slow phone. They have a source of their own now, and a flight with `arms.js` drawing nothing at all gives the same numbers.
+- **Let the game say what it draws.** The part `play` flies the real game with one weapon at a time and listens at every function of `arms.js`: each must hear
+  the name of that weapon and no other. An evolution that announces itself as its base (planted on purpose) is caught there; in a picture it is easily
+  missed.
+- **Compare outlines, not pictures.** Two rings in two colours differ in every pixel and still look alike. In one ink, at the best of 36 angles, they do not.
+- **A check of the middle is no check of the whole.** "No blow covers the ship" compared a small square in the middle of the hull and passed while wedges
+  flew over her wings. It compares every solid pixel now, and four calls and blows had to go below her.
+- **One drawing is no measurement.** The same code cost ×1.24 in one run and ×1.42 in the next. Each picture is drawn twice now and the better time counts:
+  a hiccup of the machine is no cost of the game.
+- **Time the calls, not the functions.** Hooks round `stroke`, `fill` and `drawImage`, set before the page loads, gave the cost of every line of code. Ten
+  crescent blades cost more than all rings together, because half of each picture was empty edge. Other things that cost more than they show: round
+  line ends (twice a square one), a screen of dots under each blade (as much as the blade), a big picture of something thin (three times its outline).

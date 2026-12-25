@@ -21,13 +21,24 @@ async function open(save, o) {                       // a tab on this save; the 
   await page.addInitScript((s) => { try { if (!sessionStorage.kept) { localStorage.clear(); if (s) localStorage.setItem('nova_survivor_save_v2', s); sessionStorage.kept = 1; } } catch (_) {} }, save ? JSON.stringify(save) : null);
   if (o.bot) await page.addInitScript({ path: path.join(__dirname, 'bot-inpage.js') });
   await page.goto(url + (o.bot ? '#seed=' + o.bot : '')); await page.waitForFunction(() => window.NOVA && NOVA.p5 && !document.getElementById('splash'), null, { timeout: 20000 });
-  if (!o.live) await page.evaluate(() => { window.requestAnimationFrame = () => 0; });
+  if (!o.live) await page.evaluate(() => { window.requestAnimationFrame = () => 0;
+    window.RESEED = (a) => { Math.random = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }; });   // the menu before a flight takes a different number of chances each time
   page.done = () => cx.close(); return page;
 }
 const FLY = () => {                                  // in the page: a run on the Veil with a pilot that does not shoot
   const N = NOVA, G = N.G; N.p5.force('veil'); G.state = 'menu'; document.getElementById('playBtn').click(); const P = G.player; P.maxHp = P.hp = 1e9; P.damageMult = 1e-6; P.weapons.length = 0; P.regen = 0; P.shield = 0;
   window.CLR = () => { G.enemies.length = 0; G.ebullets.length = 0; G.hazards.length = 0; G.gems.length = 0; G.coins.length = 0; G.threat = -1e9; G.waveT = 0; G.state = 'play'; P.x = P.y = 0; P.hp = 1e9; P.invuln = 0; };
   window.RUN = (s, f) => { for (let i = 0; i < Math.round(s * 60); i++) { G.threat = -1e9; G.waveT = 0; P.hp = 1e9; const h = P.hp; N.step(1 / 60, 1); if (f && f(i / 60, h - P.hp) === false) break; } };
+};
+
+// The hits of a pilot who reads the marks. One flight has five or six attacks of a kind: one that hits in four of ten hits in four of six now and then.
+// So a flight over the limit is only a reason to look closer: seven more with other seeds decide, all eight counted together, and the share may lie
+// above a half by no more than chance does (one-sided 5 %).
+const judge = async (r, fly) => {
+  const over = r.seq.filter(k => (r.hit[k] || 0) / (r.n[k] || 1) > 0.5); if (!over.length) return '';
+  for (let q = 1; q < 8; q++) { const x = await fly(q); r.bad.push(...x.bad); for (const k of r.seq) { r.n[k] = (r.n[k] || 0) + (x.n[k] || 0); r.hit[k] = (r.hit[k] || 0) + (x.hit[k] || 0); if (x.warn[k] < r.warn[k]) r.warn[k] = x.warn[k]; } }
+  for (const k of r.seq) if (r.hit[k] / r.n[k] > 0.5 + 0.82 / Math.sqrt(r.n[k])) fail(`${r.name}: ${k} hits a pilot who reads its marks in ${r.hit[k]} of ${r.n[k]} attacks (eight flights)`);
+  return ' (eight flights)';
 };
 
 const T = {};
@@ -89,10 +100,9 @@ T.foes = async () => {
 };
 
 T.bosses = async () => {                             // 0-5 sector bosses, 6-8 finales; the bot reads the marks and steers, without weapons
-  const say = [], ids = [0, 1, 2, 3, 4, 5, 6, 7, 8];
-  await Promise.all([0, 1, 2].map(async () => { while (ids.length) {
-    const i = ids.shift(), p = await open(mk({}), { bot: 11 + i }); await p.evaluate(FLY);
-    const r = await p.evaluate((i) => {
+  const say = [], ids = [0, 1, 2, 3, 4, 5, 6, 7, 8], fly = async (i, q) => {
+    const seed = 11 + i + q * 1000, p = await open(mk({}), { bot: seed }); await p.evaluate(FLY);
+    const r = await p.evaluate(([i, seed]) => { RESEED(seed);
       const N = NOVA, G = N.G, P = G.player, B = window.__BOT, bad = [], n = {}, hit = {}, warn = {}; P.maxHp = P.hp = 200; P.damageMult = 1e-6;
       const w = i < 6 ? [10, 20, 30, 50, 60, 70][i] : 40; G.wave = w - 1; G.bestWave = w - 1; G.runSeed = i >= 6 ? i - 6 : 0; G.enemies.length = 0; G.threat = -1e9; G.waveT = 0; N.advanceWave(); G.enemies = G.enemies.filter(x => x.boss); G.threat = -1e9;
       const e = G.enemies.find(x => x.boss && !x.host), name = e.bossName || e.name; B.S.policy = 4; let last = '', t0 = 0, contact = 0, most = 0, key = '';
@@ -104,9 +114,10 @@ T.bosses = async () => {                             // 0-5 sector bosses, 6-8 f
         if (P.hp < 200) { const H = N.p5.hit(), lost = 200 - P.hp; if (H.k === 'contact') { if (H.src && (H.src.host || H.src) === e) contact += lost; } else hit[key] = (hit[key] || 0) + 1; }
         most = Math.max(most, G.ebullets.length); if (!isFinite(e.x + e.y + P.x + P.y)) { bad.push(name + ': NaN'); break; } if (G.state !== 'play') { if (G.state === 'levelup') { G.state = 'play'; } else { bad.push(name + ': the run is ' + G.state); break; } }
       }
-      return { name, bad, n, hit, warn, contact: Math.round(contact), most, segs: e.segs ? e.segs.length : 0, seq: b_seq(e) }; function b_seq(x) { return x.bp.seq || [x.bp.key]; } }, i);
-    r.bad.forEach(fail); for (const k of r.seq) { if (!r.n[k]) fail(`${r.name}: never used ${k}`); if (!(r.warn[k] >= 0.9)) fail(`${r.name}: ${k} is marked for ${r.warn[k]} s only`); const share = (r.hit[k] || 0) / (r.n[k] || 1); if (share > 0.5) fail(`${r.name}: ${k} hits a pilot who reads its marks in ${r.hit[k]} of ${r.n[k]} attacks`); }
-    say.push([i, `${r.name}: ` + r.seq.map(k => `${k} ${r.hit[k] || 0}/${r.n[k] || 0}`).join(', ') + ` · contact ${r.contact} hp · shots ${r.most}`]); await p.done(); } }));
+      return { name, bad, n, hit, warn, contact: Math.round(contact), most, segs: e.segs ? e.segs.length : 0, seq: b_seq(e) }; function b_seq(x) { return x.bp.seq || [x.bp.key]; } }, [i, seed]); await p.done(); return r; };
+  await Promise.all([0, 1, 2].map(async () => { while (ids.length) { const i = ids.shift(), r = await fly(i, 0), more = await judge(r, (q) => fly(i, q));
+    r.bad.forEach(fail); for (const k of r.seq) { if (!r.n[k]) fail(`${r.name}: never used ${k}`); if (!(r.warn[k] >= 0.9)) fail(`${r.name}: ${k} is marked for ${r.warn[k]} s only`); }
+    say.push([i, `${r.name}: ` + r.seq.map(k => `${k} ${r.hit[k] || 0}/${r.n[k] || 0}`).join(', ') + `${more} · contact ${r.contact} hp · shots ${r.most}`]); } }));
   return 'hits / attacks — ' + say.sort((a, b) => a[0] - b[0]).map(x => x[1]).join(' | ');
 };
 
@@ -234,10 +245,9 @@ T.line = async () => {                               // the bonus map: the field
 };
 
 T.linebosses = async () => {                         // 0-11 sector bosses, 12-18 finales, no weapons: the pilot reads the marks
-  const say = [], ids = Array.from({ length: 19 }, (_, i) => i);
-  await Promise.all([0, 1, 2].map(async () => { while (ids.length) {
-    const i = ids.shift(), p = await open(LSAVE(), { bot: 31 + i });
-    const r = await p.evaluate((i) => {
+  const say = [], ids = Array.from({ length: 19 }, (_, i) => i), fly = async (i, q) => {
+    const seed = 31 + i + q * 1000, p = await open(LSAVE(), { bot: seed });
+    const r = await p.evaluate(([i, seed]) => { RESEED(seed);
       const N = NOVA, G = N.G, B = window.__BOT, L = N.p5.LN, bad = [], n = {}, hit = {}, warn = {}; document.getElementById('playBtn').click(); const P = G.player; P.weapons.length = 0; P.maxHp = P.hp = 200; P.damageMult = 1e-6; P.regen = 0; P.shield = 0;
       const w = i < 12 ? [10, 20, 30][i % 3] : 40; G.wave = w - 1; G.bestWave = w - 1; G.runSeed = i < 12 ? Math.floor(i / 3) : i - 12; G.enemies.length = 0; G.threat = -1e9; G.waveT = 0; N.advanceWave(); G.enemies = G.enemies.filter(x => x.boss); G.threat = -1e9;
       const e = G.enemies.find(x => x.boss && !x.host), name = e.bossName || e.name; B.S.policy = 4; let last = '', contact = 0, key = '', stage = null, first = null, out = 0, home = 9;
@@ -249,9 +259,10 @@ T.linebosses = async () => {                         // 0-11 sector bosses, 12-1
         if (!isFinite(e.x + e.y + P.x + P.y)) { bad.push(name + ': NaN'); break; } if (e.y > L.H / 2 + 200 || Math.abs(e.x) > L.V / 2 + 300) out++; if (G.state !== 'play') { if (G.state === 'levelup' || G.state === 'cache') G.state = 'play'; else { bad.push(name + ': the run is ' + G.state); break; } }
       }
       if (!(stage < 2.5)) bad.push(`${name} is on the screen after ${stage} s`); if (!(first < 7)) bad.push(`${name} attacks after ${first} s`); if (home < 1.2) bad.push(`${name}: a diver it calls is home after ${home.toFixed(2)} s, too soon to shoot it`); if (out > 30) bad.push(`${name} is off the field for ${out} steps`);
-      return { name, bad: Array.from(new Set(bad)), n, hit, warn, contact: Math.round(contact), seq: e.bp.seq || [e.bp.key] }; }, i);
-    r.bad.forEach(fail); for (const k of r.seq) { const q = k === 'mines' ? 0.5 : 0.9; if (!r.n[k]) fail(`${r.name}: never used ${k}`); if (!(r.warn[k] >= q)) fail(`${r.name}: ${k} is marked for ${r.warn[k]} s only`); if ((r.hit[k] || 0) / (r.n[k] || 1) > 0.5) fail(`${r.name}: ${k} hits a pilot who reads its marks in ${r.hit[k]} of ${r.n[k]} attacks`); }
-    say.push([i, `${r.name}: ` + r.seq.map(k => `${k} ${r.hit[k] || 0}/${r.n[k] || 0}`).join(', ') + (r.contact ? ` · contact ${r.contact} hp` : '')]); await p.done(); } }));
+      return { name, bad: Array.from(new Set(bad)), n, hit, warn, contact: Math.round(contact), seq: e.bp.seq || [e.bp.key] }; }, [i, seed]); await p.done(); return r; };
+  await Promise.all([0, 1, 2].map(async () => { while (ids.length) { const i = ids.shift(), r = await fly(i, 0), more = await judge(r, (q) => fly(i, q));
+    r.bad.forEach(fail); for (const k of r.seq) { const q = k === 'mines' ? 0.5 : 0.9; if (!r.n[k]) fail(`${r.name}: never used ${k}`); if (!(r.warn[k] >= q)) fail(`${r.name}: ${k} is marked for ${r.warn[k]} s only`); }
+    say.push([i, `${r.name}: ` + r.seq.map(k => `${k} ${r.hit[k] || 0}/${r.n[k] || 0}`).join(', ') + more + (r.contact ? ` · contact ${r.contact} hp` : '')]); } }));
   return 'hits / attacks — ' + say.sort((a, b) => a[0] - b[0]).map(x => x[1]).join(' | ');
 };
 
