@@ -1967,3 +1967,24 @@ Lessons:
 - **Old arms need the old tools.** `bot.js` can only carry legal pairs now. A comparison with 3.4 flies the exported build with its own `tools/bot`.
 - **A first start in the wrong order.** `theme.js` reads the save before the page is painted, long before the game decides what is owned. A save whose list
   and whose worn look disagree showed the original at the first start and Comic at the second. The case came from the test's list of odd saves, not from play.
+
+
+### Checks for 3.5 (e985004, 2026-12-25)
+
+| check | result |
+|---|---|
+| `tools/regress.js --lanes 3` | first round 127 of 128 parts PASS (28 minutes). The other one was a real fault, found by `themes.js --only inks`: the label on an ultimate tile had a letter spacing of its own in Comic. The last round, on the final build: 128 of 129 in 1818 s; the other one (`themes-cards`) had measured an ultimate card in the first instant of its pop-in, at half its size. The test holds the cards still now; with it all 129 parts PASS |
+| `saves.js --only kinds` | 14 saves of 3.4 and an empty one, two starts each: of each kind the better ultimate stays, a free slot takes the best one of the other kind, the 40,000 coins of the third slot come back once, junk in the slots goes, a prize of Master of Arms that was ready stays ready, the note comes once and a new player never sees it |
+| a transfer code from the real 3.4 build | third slot bought, three ultimates equipped (two weapons), Comic worn; entered on a device with 3.5: 40,000 coins back once, the stronger weapon and the utility stay, Comic stays, the note comes once |
+| `themes.js --only earn` | page and single file: 11 odd saves started twice; the locked tiles name the way and cannot be worn; the finale beaten on each of the three maps (waves skipped ahead) gives Comic, Tarot, nothing; "Wear it" |
+| `themes.js --only cards` (new) | all 16 relics and the cards of all 7 ultimates in the three looks on twelve screens, page and single file. Its first runs found real faults: on 320×568 two names wider than their card and two ultimate cards higher than the screen, at 600×720 the buttons of the crate out of view |
+| one flight from start to end | a middle account, steered by the bot from wave 1 to wave 40 on the Frontier: the victory card hands over Comic, "Wear it" puts it on |
+| `pacing.js --goals` | PASS on all 23 checks, with the Frontier alone and with three maps |
+| into Endless | 18 flights with three accounts: 17 clears, then on to waves 54 to 80 (four of them still alive at the time limit of the test) |
+| `perf.js` | PASS. Original: Wide ×0.89 of Normal, at full range ×0.65 (limits 1.35 and 1.6) |
+| `perf.js` against 3.4, ten rounds each in turn | 9.5 ms against 10.1 ms in Normal, 9.1 against 9.2 in Wide: no slower. One run alone says nothing here, the same build took 8.1 to 13.5 ms |
+| `perf.js --looks comic,tarot --maps frontier,veil,line` | PASS: ×0.58 to ×0.93 of the original on the same map (limit 1.35) |
+| `flightlog.js --perf` | PASS: every ship look on is within the swing of the machine (-4.1%) |
+| the whole change since 3.4 read once more, line by line | no fault in the rules, but texts that were no longer true: a locked ultimate said "finish the Slayer mission" although a mission is one step of the track; "no paid boosts" and the tag PREMIUM although nothing of the kind is sold; ×2 Coins named to players who never owned it; "R4" for Threat 4; a record label cut on phones. All corrected before the last full regression |
+| 20 flights of the pacing library flown again on the final build | Frontier, Threat 2 and 4, Veil, Last Line: the same to the last digit but for the version number and the time of day. The pacing, balance and Endless numbers hold |
+| not checked | a real phone, Safari, the live page itself (blocked from the build machine; the files on `main` and the finished Pages run were compared instead) |

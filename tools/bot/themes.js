@@ -180,7 +180,8 @@ T.cards = async () => {
   const S = [[320, 568], [360, 640], [375, 667], [390, 844], [600, 720], [640, 360], [700, 760], [740, 740], [844, 390], [820, 1180], [1280, 720], [1280, 800]];
   const WIDE = `(e, box) => { const r = document.createRange(); r.selectNodeContents(e); const a = r.getBoundingClientRect(), b = box.getBoundingClientRect(); return !a.width || a.left < b.left + 1 || a.right > b.right - 1 || a.top < b.top || a.bottom > b.bottom; }`;
   await Promise.all(LOOKS.map(async (th) => { const n = (th || 'original') + ' ';
-    const p = await open(mk({ theme: th, crateKeys: 900 }), { init: "addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = '.gacha-card { animation: none !important; }'; document.head.appendChild(s); });" });
+    const still = { init: "addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = '.gacha-card { animation: none !important; }'; document.head.appendChild(s); });" };   // the cards pop in from half their size: on a busy machine that would be measured
+    const p = await open(mk({ theme: th, crateKeys: 900 }), still);
     for (const s of S) { await size(p, s); await p.waitForTimeout(40);
       const r = await p.evaluate(async ([W]) => { const o = [], $ = (i) => document.getElementById(i), wide = eval(W), nap = () => new Promise(q => requestAnimationFrame(() => requestAnimationFrame(q))), seen = {}, rnd = Math.random;
         // rarity shares 55, 28, 12, 4, 1 and the relics of each: a draw takes one number for the rarity and one for the relic (never nine dry draws in a row: pity would change the tenth)
@@ -196,7 +197,7 @@ T.cards = async () => {
         if (Object.keys(seen).length !== 16) o.push('harness: ' + Object.keys(seen).length + ' relics seen instead of 16'); return o; }, [WIDE]);
       for (const m of new Set(r)) fail(n + s.join('x') + ': ' + m); }
     await p.done();
-    const u = await open(mk({ theme: th }));
+    const u = await open(mk({ theme: th }), still);
     for (const s of S) { await size(u, s); const r = await u.evaluate(async ([W]) => { const o = [], $ = (i) => document.getElementById(i), wide = eval(W), nap = () => new Promise(q => requestAnimationFrame(() => requestAnimationFrame(q))), N = NOVA, V = N.save, F = N.QUEST_FIELDS.filter(f => f.weapon);
         for (const f of F) { V.unlockedWeapons = []; V.p35.abil = { eq: [null, null], lv: {} }; for (const g of N.QUEST_FIELDS) { V.quests[g.id] = g.steps.length - 1; V.questProg[g.id] = 9e15; }
           document.querySelectorAll('#app .screen').forEach(e => { if (e.id !== 'menu') e.classList.add('hidden'); }); $('goalsBtn').click(); const b = document.querySelector('#questList [data-qid="' + f.id + '"]'); if (!b || b.disabled) { o.push('harness: the last step of ' + f.id + ' cannot be claimed'); continue; }
