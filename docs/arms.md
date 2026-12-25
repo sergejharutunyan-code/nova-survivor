@@ -7,7 +7,7 @@ Owner request of 2026-12-25: "Please go on with the effects for weapons - make s
 - **Ten new solid sprites**, lit like the ships: dragon, crescent blade, glaive, shield plate, golden plate, ringed moon, prism, rock, iron spike, crown coin.
 - **Twenty new icons:** evolutions, forks and variants no longer borrow the icon of their weapon.
 - It works in the three looks (Original, Comic, Tarot), in both views and on all maps.
-- **Hostile shots lie over everything the pilot fires**, and nothing of the pilot is red.
+- **Hostile shots lie over everything the pilot fires**, and nothing of the pilot is red. **The ship is never covered** by her own blows and calls.
 - **Nothing here changes a rule.** The same seeded flight gives the same numbers in every look, at every level of detail, and even with `arms.js`
   drawing nothing at all (`tools/bot/arms.js --only flight`).
 
@@ -83,24 +83,31 @@ sizes differed.
 | Icons | `icons.js`; `wIcon(k, w)` in `game.js` | the icon of a weapon as it stands: evolution, fork, variant, else its own |
 
 - **The order in `render()`:** `Arms.begin` → `under` (craters, ice, the clock) → pickups → `hazard` → hostiles, with `frost`, `burn` and `sunder` on
-  them → `shots`, `missiles`, `beams`, `orbs` → the ship with `gear` and `shield` → `FX` (explosions, smoke) → `over` (marks, rings, falling rocks, what
-  turns over the ship) → **hostile shots** → bars and numbers.
+  them → `shots`, which first draws the blows and calls, then the bolts → `missiles`, `beams`, `orbs` → the ship with `gear` and `shield` → `FX`
+  (explosions, smoke) → `over` (marks, falling rocks, the storm cloud) → **hostile shots** → bars and numbers.
+- **Three layers for pieces** (`p.u`): 1 on the ground, under the hostiles; 2 over the hostiles and under all that flies and the ship (rings, rays, cracks,
+  claws, small suns, the great star, sights, the coin); 0 over everything of the pilot (marks where something strikes, sparks, debris).
 - **`fx.js` keeps what belongs to nobody:** explosions, smoke, hostile shots, glow, numbers, the trail of the ship.
 - **Light and ink.** The Original look adds up light and lets it fade. A printed look lays flat colour with a dark line round it, and where light would
   fade the shape gets **thinner** (`step`: eight thicknesses). All of it is wrapped in `Theme.raw`, so the pen of `themeart.js` stays off.
+- **A printed picture is cut to its painted part** (`boxOf` in `sprites.js`, the end of `bake` in `arms.js`). Half of a square picture of a thin thing is
+  empty, and a picture costs what it covers: ten crescent blades cost more than all rings together before. The Original look keeps the whole square,
+  because its light reaches into the corners.
 - **No chance from the flight.** `dice()` is a stream of this file's own; `fx.js` has one too since 3.4. Before that the effects asked `Math.random()`, and the
   level of detail changed how a seeded flight went on.
 
 ## Readability
 
 - Hostile shots are drawn last of all that moves, in the Original look on a small dark bed. Measured in the thick of a fight at wave 24 with six evolved
-  weapons and three ultimates (1,440 shots a look, contrast between a shot's ring and what lies round it):
+  weapons and three ultimates (960 shots a look and release, contrast between a shot's ring and what lies round it):
 
   | Shots that can hardly be told (contrast under 20 / under 30) | Original | Comic | Tarot |
   |---|---|---|---|
-  | 3.3 | 0.1% / 0.3% | 1.4% / 2.8% | 0.7% / 1.0% |
-  | 3.4 | 0.1% / 1.9% | 0 / 0 | 0 / 0 |
+  | 3.3 | 0.1% / 0.6% | 1.4% / 2.6% | 0.5% / 0.8% |
+  | 3.4 | 0.1% / 1.3% | 0 / 0 | 0 / 0 |
 
+- **The ship is always seen.** Everything that starts at the ship and is larger than she is lies under her: rings, the great star, sights, the bite of a
+  dragon that strikes right at her. The test compares every solid pixel of the hull under 22 blows and calls.
 - **No ink of the pilot is near the red of hostile fire.** The nearest are 22 (Original), 40 (Comic) and 31 (Tarot) apart (CIE Lab); the test wants 20, 35 and 28.
 - The great calls are hollow (Annihilation, Chrono Field) or lie on the ground (Cryo Nova, craters).
 
@@ -114,7 +121,19 @@ sizes differed.
 
 - **Reduced effects** (Settings): no star over the whole field, only its ring; no wakes, no ribbons, no blast of the Chain Reactor; fewer sparks. Marks,
   rings and fields stay, because they tell what happens.
-- Pictures: at most 151 are kept (about 6 MB if a flight could hold everything); a real flight needs up to 33 (1.7 MB). The ten solid sprites take 1.5 MB.
+- Pictures: at most 151 are kept (4.4 MB in the Original look, 2.6 in print, if a flight could hold everything); a real flight needs up to 33 (1.6 MB). The ten
+  solid sprites take 1.3 to 1.5 MB.
+- **Time.** A picture with six weapons and three ultimates that are called every three seconds (far more often than any run allows), against 3.3, drawn by
+  the processor alone:
+
+  | | all evolved | with forks |
+  |---|---|---|
+  | Original | ×1.12 | ×0.78 |
+  | Comic | ×1.21 to ×1.27 | ×1.11 to ×1.14 |
+  | Tarot | ×1.15 | ×0.93 |
+  | Original, lowest level | ×0.90 | ×0.80 |
+
+  The limit is ×1.35, and ×1.05 at the lowest level.
 
 ## Rules for changes
 
@@ -123,8 +142,9 @@ sizes differed.
    in `themes.css` (`--icf`). Nothing falls back silently: `arms.js --only kinds,shapes` fails without them.
 2. **The outline tells it.** Two kinds of a sort may share at most 72% of their outline, whatever their colours.
 3. **No red**, and nothing round and glowing with a white heart: that is a hostile shot.
-4. Nothing here reads or writes the game's state except its own fields on bolts and beams (`h`, `hx`, `q`, `qs`, `ml`, `sd`, `far`).
-5. A function that draws hands the canvas back as it was, whatever numbers it gets.
+4. **What starts at the ship and is larger than she is goes to layer 2** (`p.u = 2`; `ringP`, `circ`, `raysP` and `web` do it by themselves).
+5. Nothing here reads or writes the game's state except its own fields on bolts and beams (`h`, `hx`, `q`, `qs`, `ml`, `sd`, `far`).
+6. A function that draws hands the canvas back as it was, whatever numbers it gets.
 
 ## Tests
 
@@ -138,8 +158,10 @@ sizes differed.
 | `odd` | 48,000 drawings with odd ages, sizes and angles: no error, the canvas handed back, `Math.random()` never asked |
 | `levels`, `memory` | the limits above |
 | `ready` | the solid sprites are baked before they are needed, also without idle callbacks (Safari) |
-| `seen` | hostile shots stand out in every look, no ink of the pilot is near their red |
+| `cut` | in print no sprite and no small picture loses a pixel to its cut |
+| `seen` | hostile shots stand out in every look, no ink of the pilot is near their red, no blow or call covers the ship |
 | `flight` | 48 comparisons of seeded flights with everything there is: looks, levels, Reduced effects, and nothing drawn at all |
-| `speed` | only with `--old DIR`, alone on a quiet machine: the cost of a picture against another build |
+| `speed` | only with `--old DIR`, alone on a quiet machine, `--look comic` for one look (a minute each): the cost of a picture against another build |
 
-Eleven faults put in on purpose (a borrowed icon, a recoloured beam, a missing muzzle, hostile shots under the effects ...) were all caught.
+Fourteen faults put in on purpose (a borrowed icon, a recoloured beam, a missing muzzle, hostile shots under the effects, a blow over the ship, a picture
+cut too close ...) were all caught.
