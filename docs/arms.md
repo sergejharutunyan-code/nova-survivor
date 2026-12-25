@@ -123,8 +123,8 @@ sizes differed.
   rings and fields stay, because they tell what happens.
 - Pictures: at most 151 are kept (4.4 MB in the Original look, 2.6 in print, if a flight could hold everything); a real flight needs up to 33 (1.6 MB). The ten
   solid sprites take 1.3 to 1.5 MB.
-- **Time.** A picture with six weapons and three ultimates that are called every three seconds (far more often than any run allows), against 3.3, drawn by
-  the processor alone:
+- **Time.** A picture with six weapons and three ultimates, each called every three seconds (at its very best an ability comes back after 3.3 s, Cryo Nova;
+  the others need 4 to 7 s, Midas Touch 41), against 3.3, drawn by the processor alone:
 
   | | all evolved | with forks |
   |---|---|---|

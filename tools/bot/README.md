@@ -1895,3 +1895,28 @@ Lessons for the next tests of this kind:
 - **Time the calls, not the functions.** Hooks round `stroke`, `fill` and `drawImage`, set before the page loads, gave the cost of every line of code. Ten
   crescent blades cost more than all rings together, because half of each picture was empty edge. Other things that cost more than they show: round
   line ends (twice a square one), a screen of dots under each blade (as much as the blade), a big picture of something thin (three times its outline).
+- **A fixed seed proves nothing by itself.** With the effects off the flight's chance, every seeded flight is another one than in 3.3, and `maps.js --only
+  bosses` failed: a pilot who reads the marks was hit by 4 of 6 coils. In 24 flights a version it is 43 % in 3.3 and 44 % in 3.4: the old seed had been a lucky
+  one. A first flight over the limit is now a reason for seven more, all eight are judged together, and each starts from its seed after the menu, which used
+  to take a different number of chances each time. A coil that reaches further than its mark (planted) still fails.
+- **What is made in time slices differs from run to run.** A turned sprite is baked for at most 8 ms a picture and the nearest angle stands in until then, so
+  "painted exactly as before" failed in one run of four (`anim.js --only crowd`). The test bakes the angles before it compares.
+
+### Checks for 3.4 (910373d, 2026-12-25)
+
+| check | result |
+|---|---|
+| `tools/regress.js --lanes 3` | 122 of 125 parts PASS in the first round (29 minutes). The other three were faults of the tests (the last two lessons above); after the repair all 125 PASS. New: ten parts `arms-*`, two of them on the single file |
+| `arms.js`: kinds, shapes | 42 kinds, 34 icons. The two icons with most in common are Sunder Pulse and Permafrost (55 %), the two marks Piercing Lance and Prism Array with Chain Arc (70 %), the two shields 68 % of their outline |
+| `arms.js`: play | every kind alone in the real game, in three looks, page and single file: its shots, marks and blows carry its own name. The smallest covers 0.3 % of the screen (Scatter Cannon), the largest 44 % (Meteor Strike) |
+| `arms.js`: seen | 1,280 hostile shots a look in the thick of it, contrast to what lies round them: middle 62 / 68 / 70 (Original, Comic, Tarot), the worst twentieth 36 / 52 / 54. 22 blows and calls, none covers the ship |
+| `arms.js`: odd, levels, memory, ready, cut | 48,384 drawings with odd values. Marks and pieces at most 46 / 90 / 160 / 260 by level (700 with a call). 151 pictures, 2.4 to 4.4 MB. The solid sprites the ship and her abilities need are baked at the menu, a dragon once the swarm is picked. 58 sprites and 53 small pictures cut without losing a pixel |
+| seeded flights | 48 comparisons over 10 s with the Original look at the highest level: Comic, Tarot at the middle level with Reduced effects, the lowest level, nothing drawn at all. Every number equal. Against 3.3 with its effects on a chance of their own: twelve comparisons over 15 s, equal |
+| `arms.js --only speed` against 3.3 | a picture with six weapons and three calls: evolved ×1.12 / ×1.23 / ×1.15 (Original, Comic, Tarot), with forks ×0.78 / ×1.14 / ×0.93, lowest level ×0.90 and ×0.80 |
+| `perf.js` | PASS. Original: Normal 10.9 ms, Wide 10.9 ms (×1.00), at full range 7.4 and 6.3 ms (×0.85) |
+| `perf.js --looks comic,tarot --maps frontier,veil,line` | PASS: the printed looks cost ×0.53 to ×0.93 of the original on the same map (limit 1.35) |
+| `flightlog.js --perf` | PASS: every ship look on changes the frame time by 2.2 %, within the swing of the machine |
+| the three finales of the Veil, 3.3 and 3.4 | 72 flights a version, the pilot reads the marks: hit by 43 and 44 % of the Leviathan's coils, 28 and 25 % of the Queen's rings, by nothing else |
+| an older browser | without `requestIdleCallback`, `roundRect`, `letterSpacing`, `createConicGradient`, `Array.at`, `replaceAll`, `Object.fromEntries`: all weapons, forks, evolutions, ultimates and variants fly in three looks |
+| broken on purpose | 16 faults in copies of the game, all found (14 for `arms.js`, one for the bosses, one for the crowd) |
+| not checked | a real phone with its graphics chip, Safari |
