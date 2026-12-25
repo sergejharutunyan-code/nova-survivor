@@ -332,7 +332,7 @@ budget as in 2.4; old saves open with every record on the first map.
 - [ ] 6.3 Weapons and hits: every weapon with its own muzzle, trail and impact, and evolutions that look like more than a bigger number. Found on
       2026-12-25: all weapons share one muzzle flash (`FX.muzzle`) and one hit spark (`FX.hit`); Blaster and Scatter share one bolt (`FX.drawBolt`),
       and the evolved Blaster ("astral lances that pierce everything") is that bolt with a radius of 8 instead of 6. As in 3.3: drawing only, three
-      looks, a budget that a slow device gives up first, flights equal to the last digit.
+      looks, a budget that a slow device gives up first, flights equal to the last digit. Plan per weapon: `docs/phase6-vfx.md`.
 - [ ] 6.4 Boss moments: an entrance per boss, a fall in stages, a sky that answers.
 - [ ] 6.5 The pilot's ship: moving parts, thrust that follows the stick, damage you can see.
 

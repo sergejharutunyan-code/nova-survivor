@@ -66,23 +66,24 @@ async function open(browser, store, o) {
   const up = await page.waitForFunction(() => !!(window.NOVA && NOVA.p4 && NOVA.save && typeof NOVA.p4.ent === 'function'), null, { timeout: 20000 }).then(() => true, () => false);
   if (!up) throw new Error('the game did not come up in 20 s' + (P.errors.length ? ': ' + P.errors.join(' | ') : ''));
   await page.waitForTimeout(o.wait || 2700);       // the splash, the 2.2 notice (1.5 s) and the login popup (1.8 s) are up
-  await dailyUp(page);
-  await closeOverlays(page);
+  await dailyUp(page, !!o.refund);
+  await closeOverlays(page, !!o.refund);
   if (!o.keepT) await page.evaluate(() => { window.__T.length = 0; });
   return P;
 }
 // The login popup waits while another notice is up and tries again a second later: close what is in its way until it has come.
-async function dailyUp(page) {
+// refund: a refund notice is due 2.5 s after the start. It is what the check wants to see: a sweep that comes late must not close it.
+async function dailyUp(page, refund) {
   for (let i = 0; i < 60; i++) {
-    const done = await page.evaluate(() => { const d = document.getElementById('daily'); if (!d || !d.classList.contains('hidden') || NOVA.G.state !== 'menu' || NOVA.loginDayIndex() === null) return true;
-      document.querySelectorAll('.screen.overlay:not(.hidden) [data-close]').forEach(b => { if (b.dataset.close !== 'premiumshop') b.click(); }); return false; });
+    const done = await page.evaluate((refund) => { const d = document.getElementById('daily'), n = document.getElementById('p35Notice'); if (refund && !n.classList.contains('hidden') || !d || !d.classList.contains('hidden') || NOVA.G.state !== 'menu' || NOVA.loginDayIndex() === null) return true;
+      document.querySelectorAll('.screen.overlay:not(.hidden) [data-close]').forEach(b => { if (b.dataset.close !== 'premiumshop') b.click(); }); return false; }, refund);
     if (done) return; await page.waitForTimeout(100);
   }
 }
-async function closeOverlays(page) {
+async function closeOverlays(page, refund) {
   for (let i = 0; i < 2; i++) {
-    await page.evaluate(() => document.querySelectorAll('[data-close]').forEach(b => { const el = document.getElementById(b.dataset.close);
-      if (el && !el.classList.contains('hidden') && el.id !== 'premiumshop') b.click(); }));
+    await page.evaluate((refund) => document.querySelectorAll('[data-close]').forEach(b => { const el = document.getElementById(b.dataset.close);
+      if (el && !el.classList.contains('hidden') && el.id !== 'premiumshop' && !(refund && el.id === 'p35Notice')) b.click(); }), !!refund);
     await page.waitForTimeout(120);
   }
 }
@@ -452,7 +453,7 @@ async function revokeQueue(browser) {             // two refunds: two notices, o
   if (!b.notice.vis || b.notice.body !== TXT.rvkBody('Ad-Free Pass') || b.notice.ok !== 'OK') f('second ' + JSON.stringify(b.notice));
   const d = await dump(P.page);                    // unseen notices survive a restart
   await finish(P, fails, 'two refunds');
-  const Q = await open(browser, d, { wait: 2000 });
+  const Q = await open(browser, d, { wait: 2000, refund: 1 });
   const q = await until(Q, (s) => s.notice.vis);
   if (!q.notice.vis || q.notice.body !== TXT.rvkBody('Ad-Free Pass')) f('after a restart ' + JSON.stringify([q.notice, q.rvk]));
   await Q.page.click('#p35NoticeOk');
