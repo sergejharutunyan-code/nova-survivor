@@ -215,7 +215,9 @@ The row above PLAY chooses the map; a tap on its name opens the **Maps** sheet w
 
 ![The menu and the same fight in the three looks](docs/looks.jpg)
 
-**Settings** starts with the look of the game, in the menu and in a paused run. The original stays the default; the two others are free.
+**Settings** starts with the look of the game, in the menu and in a paused run. The original stays the default. The two others are earned
+(3.5): **Comic** by clearing wave 40 on The Frontier, **Tarot** by clearing wave 40 on The Veil. A locked tile says how; whoever wore a look
+when 3.5 came keeps it.
 
 - **Comic:** a page of slanted panels, ink outlines, halftone dots, bursts and sound words. Screens change behind hangar doors, a flag, a
   blast or a turning page.
@@ -287,19 +289,23 @@ The **Missions** screen (was "Goals") has a tab per reward cadence:
 |-----|------------|---------|
 | **Daily** | Per-run objectives, 3/day, seeded by date; targets follow the player's own records | Daily |
 | **Weekly** (2.4) | One fixed, fair loadout per week with four medals ([below](#-the-weekly-challenge-and-the-flight-log-phase-4--b-v24)); from the first sector boss on | A new one every Monday; a missed week costs nothing |
-| **Lifetime** | Chained quest tracks (`QUEST_FIELDS`) accumulating lifetime stats; each track ends in an **ability** unlock (equipped in Loadout, never a card) | Never |
-| **Mastery** | One-time achievements bound to specific **weapons & ships** | Never |
+| **Lifetime** | Chained quest tracks (`QUEST_FIELDS`) accumulating lifetime stats; each track ends in an **ultimate** (equipped in Loadout, never a card), and its row says which one from the first step on | Never |
+| **Mastery** | One-time achievements bound to specific **weapons & ships**, and seven far goals (3.5) | Never |
 | **Board** | 22 feats that unlock modules, cards, mutators and paints (Phase 3) | Never |
+
+Every way to unlock something, with prices and steps, is in **[docs/unlocks.md](docs/unlocks.md)**.
 
 **Mastery** is split between the two identity systems players invest in (rewards in
 gem-equivalents, **ge**, paid in coins since 2.2: about 100 coins per ge at a mid player's run income):
-- *Weapon* — evolve each of the 6 weapons (12 ge each), plus **Master of Arms** for evolving all 6 (60 ge).
+- *Weapon* — evolve each of the 7 weapons (12 ge each), plus **Master of Arms** for evolving all 7 (60 ge).
 - *Hangar* — **Full Hangar** (own all 5 ships, 50 ge) plus a signature challenge per ship that
   rewards how that ship actually plays: Vanguard lifetime kills, Reaper run-level, Bastion survival
   time, Specter lifetime kills, Sovereign total runs (15–18 ge each).
+- *Far* (3.5) — goals for the long run: 250,000 enemies, a clear of the Veil and of the Last Line, a clear in all five ships,
+  Threat 5, Threat 10, wave 60 in Endless (30–100 ge each).
 
 Mastery progress is lifetime: evolutions record the instant they happen, per-ship stats commit at
-run-end (`commitRun`). The menu/pause badge counts claimable items across all three tiers.
+run-end (`commitRun`). The menu/pause badge counts claimable items across all tiers.
 
 ### ⤴ Weapon evolutions (v1.1)
 
@@ -332,16 +338,17 @@ Aegis Orbs also need Aegis Shield), and the evolution is offered in the next sec
 
 - **Records + Battle Log** (Loadout & Stats screen) — personal bests plus a history of recent runs,
   each tagged **CLEAN** vs **PREMIUM** (loot-crate relics deployed), so scores compare.
-- **Purist** — a lifetime mission to reach high waves with **no premium gear**. It unlocks **Midas Protocol**, an ability that periodically triggers a
+- **Purist** — a lifetime mission to reach high waves with **no premium gear**. It unlocks **Midas Protocol**, a utility ultimate that periodically triggers a
   **gold rush** (bonus gold per kill).
-- **Abilities** (2.2): the 7 former ultimates are never dealt as cards. Equip them in **Loadout →
-  Abilities** (1 slot, 2 more from Hardpoints) and they fire on their own cooldown from the first
-  second. **Upgrades → Abilities** levels each one (Lv 1-10, coins), shows its live numbers and holds
-  its variant. A ★ PURE run (meta off) switches abilities off; a clean run keeps them.
-- **Hardpoints** (2.2, Upgrades, right after the coin upgrades): six coin rows for bigger builds in
-  every run. Weapon slots 4 → 5 → 6, passive slots 4 → 5 → 6 and ability slots 1 → 2 → 3; a second
-  tier needs the first, a row of 5,000+ coins (or of a quarter of your coins or more) arms then
-  confirms, and the notes say when your weapon pool or unlocked abilities can't fill the slot yet.
+- **Ultimates** (2.2, two kinds since 3.5): the 7 ultimates are never dealt as cards. Each one is a **weapon** (Tempest, Meteor
+  Strike, Singularity, Annihilation) or a **utility** (Cryo Nova, Chrono Field, Midas Protocol), and a run carries at most one of
+  each. Equip them in **Loadout → Ultimates** (one slot, the second from Hardpoints) and they fire on their own cooldown from the
+  first second. **Upgrades → Ultimates** levels each one (Lv 1-10, coins), shows its live numbers and holds
+  its variant. A ★ PURE run (meta off) switches them off; a clean run keeps them.
+- **Hardpoints** (2.2, Upgrades, right after the coin upgrades): five coin rows for bigger builds in
+  every run. Weapon slots 4 → 5 → 6, passive slots 4 → 5 → 6 and ultimates 1 → 2 (the third slot went with 3.5, its 40,000 coins
+  were paid back); a second tier needs the first, a row of 5,000+ coins (or of a quarter of your coins or more) arms then
+  confirms, and the notes say when your weapon pool or unlocked ultimates can't fill the slot yet.
   Saves from before 2.2 keep 6 + 6 (all four weapon/passive rows owned). Every tier acts from your
   next run.
 - **Per-run caps** (2.2): a run carries 4 weapons and 4 passives plus your Hardpoints tiers (★ PURE
@@ -740,9 +747,9 @@ device: it is never in a transfer code, and Undo last import keeps the latest on
 | Supply crate (earn-only keys, odds, pity) | `GACHA`, `CRATE_PITY`, `doPull()`, `save.crateKeys` |
 | Revive limits | `REVIVE_CAP` |
 | Starting save / economy | `DEFAULT_SAVE` (no gems since 2.2) |
-| Lifetime quest tracks (chains, gates, ability unlocks) | `QUEST_FIELDS`, `questSteps()` |
+| Lifetime quest tracks (chains, gates, ultimates) | `QUEST_FIELDS`, `questSteps()`, `VET_WAVES`, `VET_STEPS` (Veteran) |
 | Daily challenges (pool, difficulty creep) | `CHAL_POOL`, `genDailyChallenges()` |
-| Mastery challenges (weapon & ship achievements) | `MASTERY_DEFS`, `renderMastery()`, per-ship tracking in `commitRun()` |
+| Mastery challenges (weapons, ships, far goals) | `MASTERY_DEFS`, `renderMastery()`, per-ship tracking in `commitRun()` |
 | Abilities (the former ultimates: mechanics, levels, cooldowns) | `WEAPONS` `unique:true`, `uniqueFire()`, `P35_ABIL`, `p35AbilCd()`, `p35AbilityTick()` |
 | Sprite art (shapes, materials, lighting) | [sprites.js](sprites.js) `DEFS` |
 | Backgrounds & sector themes | [space.js](space.js) `SECTORS` |
@@ -777,8 +784,10 @@ device: it is never in a transfer code, and Undo last import keeps the latest on
 | Abilities: cooldowns and formula level | `P35_ABIL` (`cd0`, `cd10`, `flMax`, `fr`), `p35AbilCd()` | Tempest 8.5 → 8 s, Meteor 14.2 → 10 s, Singularity 18 → 12.6 s, Cryo 8 → 6 s, Chrono 12 → 9 s, Annihilation 19 → 13.5 s, Midas 72 → 54 s (Lv 1 → Lv 10); formula level at Lv 10 (`flMax`): Tempest 3.5, Meteor 4.5, Singularity 5, Cryo 4, Chrono 3, Annihilation 5, Midas 1; fire rate shortens the `fr` ones by up to ×1.4; never under 0.5 s |
 | Abilities: damage | `P35_ABIL_DMG_K`, `p35DmgK()` | 0.8 × (0.6 at Lv 1 … 1.0 at Lv 10) of the old ultimate formula |
 | Abilities: levels | `p35AbilCost()`, `P35_ABIL_MAX` | Lv L → L+1 costs ⌊300 · 1.45^(L−1)⌋ coins (300 … 5,862; 18,219 per ability); Lv 1-10 |
-| Abilities: slots | `P35_SLOT_PRICE` (reads `P35_HP_PRICE.a`), `save.p35.hp.a` | 1 free; slot 2 6,000, slot 3 40,000 coins (Hardpoints) |
-| Hardpoints | `P35_HP_PRICE`, `save.p35.hp` (`w`, `p`, `a`, 0-2 each) | passive 1,500 / 12,000 · weapon 3,000 / 20,000 · ability 6,000 / 40,000 coins (82,500 in all; the tuner may move them ±50%) |
+| Ultimates: kinds (3.5) | `P35_KIND`, `p35KindIx()`, `save.p35.abil.eq` = [weapon, utility] | weapon: Tempest, Meteor Strike, Singularity, Annihilation · utility: Cryo Nova, Chrono Field, Midas Protocol; a new ultimate needs a row here (`NOVA.p35.check()` says so) |
+| Ultimates: slots | `P35_SLOT_PRICE` (reads `P35_HP_PRICE.a`), `save.p35.hp.a` | 1 free; the second 6,000 coins (Hardpoints). Until 3.4 a third for 40,000 (`P35_SLOT3`, paid back by `p35Kinds()`) |
+| Looks: how they are earned (3.5) | `LOOK_WAY`, `lookNorm()`, `save.unlocks.look` | Comic: a clear on the Frontier · Tarot: a clear on the Veil |
+| Hardpoints | `P35_HP_PRICE`, `save.p35.hp` (`w`, `p` 0-2, `a` 0-1) | passive 1,500 / 12,000 · weapon 3,000 / 20,000 · ultimate 6,000 coins (42,500 in all; the tuner may move them ±50%) |
 | Ability Tune (late cards, Builder B; regular hands from w31, 2026-12-20) | `P35_TUNE`, `P35B_TUNE_W0`, `P35B_TUNE_P`, `p35bTuneDeal()` | +25% damage and −8% cooldown per stack, max 3; Chrono +0.4 s slow, Midas +1.5 s rush. From wave 31 (`P35B_TUNE_W0`) each dealt hand (and reroll) deals each equipped ability with stacks left with chance 0.2 (`P35B_TUNE_P`), at most one Tune card per hand, in place of the lightest card (never the locked one); waves 1-30 deal as before |
 | One-category hands (2026-12-20) | `p35bOneCat()`, `p35bCat()` (the `p2DealHand` hook `p35bHand()`) | a dealt hand whose cards are all one category of the 8.1 cadence metric (weapon new / level, stat, amplifier, Overcharge, ability) swaps its lightest card (never the locked one) for a card of another category: a regular pool card first, else a late card (in practice an Ability Tune); no knob, and a hand with two categories draws no extra random |
 | Per-run caps | `P35B_CAP`, `P35B_CAP_WEEKLY`, `P35B_CAP_MIN_W`, `p35bCapsFor()` | 4 weapons + 4 passives, plus the Hardpoints tiers (0-2 each); ★ PURE runs 4 + 4; the weekly (Phase 4) a fixed 5 + 5; a ship rule never takes the weapon cap below 3 |

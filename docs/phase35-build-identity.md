@@ -6,6 +6,10 @@ abilities, weapons bound to ships, every ship priced in coins, and per-run caps 
 Companion: `phase4-breadth-and-cadence.md` builds on this spec and assumes all of it.
 Code references are to `game.js` at 09cd227 (6,308 lines), `index.html` (387) and `tools/` at the same commit.
 
+**Changed by release 3.5 (2026-12-25, owner):** the ultimates have two kinds, weapon and utility, and a run carries at most one of each. The third
+slot (A2, 40,000 coins) is gone and was paid back. The UI calls them *ultimates* again. Sections 4 and 7 below keep the text of 2.2; what holds
+now is in `docs/unlocks.md` and the README.
+
 Contents
 1. Summary · 2. Goals and non-goals · 3. Baseline · 4. Abilities · 5. Ship-bound weapons · 6. Ship prices in coins ·
 7. Per-run caps (Hardpoints) · 8. Pause: build view and combination guide · 9. No premium currency ·

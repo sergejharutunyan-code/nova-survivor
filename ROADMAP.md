@@ -36,6 +36,9 @@ analytics.
 | 2026-12-23 | **Wave skip refunded** | Existing saves never lose anything: every sector start or older 5-wave tier a save had bought is paid back once in coins, at the highest price it ever cost. |
 | 2026-12-24 | **Owner: two themes** | The Comic and Tarot designs from the owner's canvas become selectable looks **in addition to** the original. Release 3.2, before "Salvage Rights" (4.4). The original stays the default for every save, both looks are free, and a look never changes a rule, a number or a hit box. |
 | 2026-12-24 | **Owner: VFX, enemies first** | Every hostile, sector boss and finale gets moving parts (release 3.3). The owner's question why some bosses look exactly alike had a plain cause: the Frontier's six sector bosses shared one picture. Each has a body of its own now. Looks only: no rule, number or hit box changes. "Salvage Rights" (4.4) waits behind the VFX steps. |
+| 2026-12-25 | **Owner: weapons with a face of their own** | Every weapon, evolution, fork, ultimate and variant gets its own shot, mark, blow and icon (release 3.4). Looks only. |
+| 2026-12-25 | **Owner: two kinds of ultimate** | An ultimate is a weapon or a utility, and a player carries at most one of each: two in all. The third slot is gone; whoever had bought it got the 40,000 coins back. Release 3.5. |
+| 2026-12-25 | **Owner: the looks are earned** | Comic opens with a clear of wave 40 on The Frontier, Tarot with a clear of wave 40 on The Veil (the owner wrote "400 on the veil"; an expedition has 40 waves). Whoever wore a look when 3.5 came keeps it. |
 | — | Kept unchanged | #1 boss every 10th wave · #3 gradual specials · #6 minimal mega-boss gems · #10 short opening range · #11 near-zero base knockback · #14 relic toggle · #16 gold rush / Midas · #18 tiered red dots · #20 v2.0 visuals and Sector Director |
 
 > **How #15 is implemented.** ×2 Coins is no longer sold, but owners keep it, so it keeps an on/off switch in
@@ -338,6 +341,17 @@ budget as in 2.4; old saves open with every record on the first map.
 
 **Exit tests (bot):** the same seeded flight gives the same numbers as before; a slow device gives up the new pictures first and then costs what it
 cost before them; nothing new moves with Reduced effects except warnings.
+
+## Phase 7 — Unlocks in order  `[x]`  (owner request 2026-12-25, release 3.5; the full list: `docs/unlocks.md`)
+
+- [x] 7.1 How everything is unlocked, listed from the running game: `docs/unlocks.md`.
+- [x] 7.2 Ultimates of two kinds, one weapon and one utility at most, in the Loadout, the picker, Upgrades, the pause view and the weekly.
+- [x] 7.3 Comic and Tarot are earned; the Maps sheet names them as the prize of the first clear, the victory card hands them over.
+- [x] 7.4 Missions and feats judged on bot flights and corrected. Veteran asked for 210 runs (no bot player reached Cryo Nova in 20 hours) and asks
+      for 32 now; every track says from its first step on which ultimate it ends with; Mastery knows the seventh weapon and has seven far goals.
+- [ ] 7.5 Something new to unlock after the first 16 hours: a fifth tier of the Board, with 4.4 "Salvage Rights".
+
+**Exit tests (bot):** 45-56 unlocks in 20 hours and no gap over 150 minutes (`pacing.js`: 52 and 111; with the rules of 3.4: 57 and 211).
 
 ## Launch track (runs in parallel)
 

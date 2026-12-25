@@ -14,7 +14,7 @@ const DRAW = {
   comic: { hangarBtn: 'c_floor', goalsBtn: 'c_flag', statsBtn: 'c_gun', metaBtn: 'c_engine', premiumBtn: 'c_chest', playBtn: 'c_play' },
   tarot: { hangarBtn: 't_rays', goalsBtn: 't_stars', statsBtn: 't_swords', metaBtn: 't_wheel', premiumBtn: 't_chest', playBtn: 't_play' },
 };
-const TIP = { hangarBtn: 'Ships and<br>their paints', premiumBtn: 'Crates, relics<br>and packs', statsBtn: 'Weapons and<br>abilities', goalsBtn: 'Goals with<br>coin rewards', metaBtn: 'Lasting<br>upgrades' };
+const TIP = { hangarBtn: 'Ships and<br>their paints', premiumBtn: 'Crates, relics<br>and packs', statsBtn: 'Weapons and<br>ultimates', goalsBtn: 'Goals with<br>coin rewards', metaBtn: 'Lasting<br>upgrades' };
 const lab = (b) => b.querySelector('.t-label,.sb-label,.b-label'), CV = '<canvas width="8" height="8"></canvas>';
 function menuDress() {
   const m = $('menu'); if (!m) return; const c = cm(), D = DRAW[T.id], F = 'none';

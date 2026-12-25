@@ -3,8 +3,12 @@
 Owner request of 2026-12-24: the two designs of the owner's canvas "Nova Survivor UI", Comic and Tarot, as themes **in addition to** the
 original look.
 
-- A look is a free choice at the top of **Settings**, in the menu and in a paused run. It changes at once and a run goes on.
-- The original stays the default. A save without the field, a new player and an unknown value all get the original.
+- A look is chosen at the top of **Settings**, in the menu and in a paused run. It changes at once and a run goes on.
+- **Comic and Tarot are earned (3.5,** owner request of 2026-12-25**):** Comic with a clear of wave 40 on The Frontier, Tarot with one on The Veil.
+  Any ship and any Threat level count, with or without a mutator; the weekly does not. The victory card shows the new look with a button *Wear it*,
+  the gear in the menu gets a dot, the Maps sheet names the look as the prize of the first clear, and a tap on a locked tile says how. Whoever
+  wore a look when 3.5 came keeps it, and clears from before count (`LOOK_WAY`, `lookNorm()`, `save.unlocks.look`).
+- The original stays the default. A save without the field, a new player, a locked look and an unknown value all get the original.
 - **A look never changes the rules.** The same seeded flight gives the same ship, hostiles, cards, coins and chance to the last digit in all
   three looks on all three maps (`themes.js --only flight`). The bonus map has the same rows and columns in every look.
 - The original is unchanged. 79 scenes compared with release 3.1 under a fixed clock and fixed chance: same canvas, same page, same picture;
@@ -62,12 +66,13 @@ All of them do nothing in the original look.
    Tarot carry a copy of their own area (`::after`) that goes the opposite way at the same pace. The part `hand` steps through it.
 7. An effect must bear any age: keep `age / life` between 0 and 1. A circle of negative radius is an error, not an empty picture. The main loop
    asks for the next frame first and never steps back (`frame()` in `game.js`), so one error costs one picture; the part `frames` tries it.
-8. A new look needs: an id in `IDS` and its inks in `theme.js`, a tile in Settings, its rules in `themes.css`, a backdrop table `SKY`.
+8. A new look needs: an id in `IDS` and its inks in `theme.js`, a tile in Settings, its rules in `themes.css`, a backdrop table `SKY`, and a map in
+   `LOOK_WAY` (`game.js`) that opens it, with its name and picture beside it.
 
 ## Checks
 
-`node tools/bot/themes.js` (parts save, flight, switch, taps, hand, sizes, bars, line, words, inks, calm, frames, memory, css), `node tools/shot.js . shots phone360 --theme tarot`
+`node tools/bot/themes.js` (parts save, flight, earn, switch, taps, hand, sizes, bars, line, words, inks, calm, frames, memory, css), `node tools/shot.js . shots phone360 --theme tarot`
 (every screen with its layout checks, four sizes), `node tools/bot/net.js --only tour --look comic` (every button once), all in `tools/regress.js`.
 
-The look is stored as `save.theme` (`''`, `'comic'`, `'tarot'`). It travels with a transfer code. A name of a later version stays in the save and
-shows as the original.
+The look is stored as `save.theme` (`''`, `'comic'`, `'tarot'`), the earned ones as `save.unlocks.look`. Both travel with a transfer code. `theme.js` reads
+both before the page is painted, so a locked look never flashes up. A name of a later version stays in the save and shows as the original.

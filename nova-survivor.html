@@ -2133,7 +2133,7 @@ html.tarot, .tarot body { background: #0C3B3F; }
 
 /* popups */
 .tarot #app .modal-card .sub { margin: 0; font-size: 16.5px; font-weight: 500; line-height: 1.1; } .tarot #app .day-tile { padding: 9px 3px; gap: 3px; border: 1.5px solid var(--ink); border-radius: 6px; background: var(--paper); } .tarot #app .day-tile .d { font-size: 14.5px; font-weight: 500; } .tarot #app .day-tile b { font-size: 18px; font-weight: 600; } .tarot #app .day-tile.past { opacity: .55; } .tarot #app .day-tile.today { background: var(--sun); box-shadow: inset 0 0 0 3px var(--sun), inset 0 0 0 4.5px var(--ink); } .tarot #app .day-tile .key-bonus { font-size: 14.5px; font-weight: 500; }
-.tarot #app .p2-charges { font-size: 18px; } .tarot #app .p2-charges span { font-weight: 600; } .tarot #app .pb-chips, .tarot #app .bv-chips, .tarot #app .p2-none { font-size: 15.5px; } .tarot #app .p2-mod { padding: 3px 9px; border: 1px solid var(--ink); border-radius: 10px; font-size: 14.5px; }
+.tarot #app .p2-charges { font-size: 18px; } .tarot #app .p2-charges span { font-weight: 600; } .tarot #app .pb-chips, .tarot #app .bv-chips, .tarot #app .p2-none { font-size: 15.5px; } .tarot #app .pb-chips { font-size: 15px; gap: 2px 4px; } .tarot #app .p2-mod { padding: 3px 9px; border: 1px solid var(--ink); border-radius: 10px; font-size: 14.5px; }
 .tarot #app .pb-w { width: 40px; height: 40px; border: 1.5px solid var(--ink); border-radius: 5px; background: var(--paper); } .tarot #app .pb-w .sic { width: 25px; height: 25px; } .tarot #app .pb-w.evo { background: var(--sun); } .tarot #app .pb-w i { min-width: 18px; height: 18px; border-radius: 9px; background: var(--ink); color: var(--card); font-size: 13px; font-weight: 600; line-height: 18px; }
 .tarot #app .ad-box h3 { font-size: 30px; } .tarot #app .ad-note { font-size: 15.5px; } .tarot #app .ad-bar { height: 14px; border: 1.5px solid var(--ink); background: var(--paper); } .tarot #app .ad-bar i { background: var(--sun); }
 .tarot #app .store-notice { font-size: 15.5px; line-height: 1.15; } .tarot #app .store-notice.p35n .p35n-new { padding-top: 10px; border-top: 1px solid var(--ink); font-family: var(--fd); font-size: 21px; font-weight: 600; letter-spacing: 0; line-height: 1; text-transform: none; } .tarot #app .store-notice.p35n .p35n-new:first-child { padding-top: 0; border-top: 0; } .tarot #app .store-notice li { padding: 7px 1px; border: 0; border-bottom: 1px solid var(--ink); } .tarot #app .store-notice .p35n-list li { border: 0; padding: 0; } .tarot #app .store-notice li b, .tarot #app .store-notice .sn-total b { font-size: 17px; font-weight: 600; } .tarot #app .p35n-card h2 { font-size: 34px; }
@@ -2678,7 +2678,7 @@ window.Theme = {
         </div>
         <p class="hint"><span class="hint-touch">Touch &amp; drag anywhere to steer</span><span class="hint-keys">WASD / arrow keys to steer</span> · weapons fire automatically</p>
       </div>
-      <p class="version">v3.4</p>
+      <p class="version">v3.5</p>
     </div>
 
     <!-- ===== Level-up card picker ===== -->
@@ -3007,7 +3007,7 @@ window.Theme = {
         <div class="set-row set-gfx" id="setGfxRow"><span class="set-txt"><b>Graphics quality</b><small id="setGfxNote">Adapts to your device</small></span><div class="gfx-seg" role="radiogroup" aria-label="Graphics quality"><button type="button" role="radio" data-gfx="auto">Auto</button><button type="button" role="radio" data-gfx="high">High</button><button type="button" role="radio" data-gfx="medium">Medium</button><button type="button" role="radio" data-gfx="low">Low</button></div></div>
         <button type="button" class="set-row set-link" id="setData"><span class="set-txt"><b>Data &amp; privacy</b><small>Transfer code, purchases, analytics</small></span><span class="set-chev" aria-hidden="true">&#x203A;</span></button>
       </div>
-      <p id="setAbout" class="set-about">NOVA SURVIVOR v3.4</p>
+      <p id="setAbout" class="set-about">NOVA SURVIVOR v3.5</p>
       <button class="btn primary" data-close="settings">Done</button>
       </div>
     </div>
@@ -8407,7 +8407,7 @@ const DRAW = {
   comic: { hangarBtn: 'c_floor', goalsBtn: 'c_flag', statsBtn: 'c_gun', metaBtn: 'c_engine', premiumBtn: 'c_chest', playBtn: 'c_play' },
   tarot: { hangarBtn: 't_rays', goalsBtn: 't_stars', statsBtn: 't_swords', metaBtn: 't_wheel', premiumBtn: 't_chest', playBtn: 't_play' },
 };
-const TIP = { hangarBtn: 'Ships and<br>their paints', premiumBtn: 'Crates, relics<br>and packs', statsBtn: 'Weapons and<br>abilities', goalsBtn: 'Goals with<br>coin rewards', metaBtn: 'Lasting<br>upgrades' };
+const TIP = { hangarBtn: 'Ships and<br>their paints', premiumBtn: 'Crates, relics<br>and packs', statsBtn: 'Weapons and<br>ultimates', goalsBtn: 'Goals with<br>coin rewards', metaBtn: 'Lasting<br>upgrades' };
 const lab = (b) => b.querySelector('.t-label,.sb-label,.b-label'), CV = '<canvas width="8" height="8"></canvas>';
 function menuDress() {
   const m = $('menu'); if (!m) return; const c = cm(), D = DRAW[T.id], F = 'none';
@@ -14154,7 +14154,7 @@ function switchGoalTab(tab) {
 // Settings, record-scaled daily targets + local-clock migration, qualifying runs, time-based drag
 // and the local run log. Hooks elsewhere: update() → dragUpdate/rlTick, startRun → rlStart,
 // gameOver → rlDeath, finalizeRun → rlFinish, applyCard → rlCard, hurtPlayer call sites → rlHit.
-const GAME_VERSION = '3.4';
+const GAME_VERSION = '3.5';
 const RUNLOG_KEY = 'nova_runlog_v1', RUNLOG_MAX = 100, RL_MAX_LEVELUPS = 150;   // 0.6 run log (below)
 // 0.3 — a run counts for the Veteran quest (and per-ship run mastery) only after 4 waves were actually
 // PLAYED: that is "reach wave 5" from a normal start. Wave-based (not minutes) so it means the same
