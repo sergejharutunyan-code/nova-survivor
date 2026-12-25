@@ -274,6 +274,13 @@ function texEBullet() {
   g.beginPath(); g.arc(h, h, S * 0.3, 0, TAU); g.stroke();
   return (shared.eb = cv);
 }
+function texBed() {
+  if (shared.bed) return shared.bed;
+  var S = 64, cv = mkCanvas(S, S), g = cv.getContext('2d'), h = S / 2, gr = g.createRadialGradient(h, h, 0, h, h, h);
+  gr.addColorStop(0, 'rgba(18,3,12,0.9)'); gr.addColorStop(0.55, 'rgba(18,3,12,0.75)'); gr.addColorStop(1, 'rgba(18,3,12,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, S, S);
+  return (shared.bed = cv);
+}
 function texVoid() {             // black-hole core (source-over)
   if (shared.vd) return shared.vd;
   var S = 96, cv = mkCanvas(S, S), g = cv.getContext('2d'), h = S / 2;
@@ -675,6 +682,9 @@ FX.drawMissileTrail = function (ctx, x, y, vx, vy, r, color) {   // engine glow 
   ctx.globalAlpha = 0.9; rimg(ctx, texFlame(e), x + ca * r * 0.9, y + sa * r * 0.9, ca, sa, -1, -L * 0.19, L, L * 0.38);
   ctx.globalAlpha = 0.5; var g = r * 2.2; ctx.drawImage(texGlow(e), x + ca * r - g, y + sa * r - g, g * 2, g * 2);
   addEnd(ctx);
+};
+FX.bedEnemyBullet = function (ctx, x, y, r) {        // the dark bed under a hostile shot: over the brightest blow it is still a red ball
+  var s = (r || 7) * 2; ctx.drawImage(texBed(), x - s, y - s, s * 2, s * 2);
 };
 FX.drawEnemyBullet = function (ctx, x, y, r, t) {
   var s = (r || 7) * 2.3, ph = (t || 0) * 13 + x * 0.05 + y * 0.03, pu = 0.5 + 0.5 * Math.sin(ph);

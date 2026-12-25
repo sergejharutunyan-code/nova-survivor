@@ -2969,6 +2969,7 @@ function drawMenuHero(t) {
 }
 
 const AR = { rt: 0, p: null, uk: 1, calm: false, view: [0, 0, 0, 0], slow: 0, haste: 0, rush: 0, v: null, hz: null };     // what arms.js is told for a picture
+const SEEN = [];                                    // the hostile shots of this picture
 function render() {
   ctx.clearRect(0,0,W,H);
   const rt = performance.now() * 0.001;              // real time: visual flicker only
@@ -3056,14 +3057,6 @@ function render() {
     else if (e.elite && e.hp < e.maxHp) drawMiniBar(e, ex, ey - (uk - 1)*e.r, tk);
   }
 
-  // enemy bullets (additive plasma orbs)
-  if (G.ebullets.length) {
-    FX.batchBegin(ctx);
-    const rMin = wide ? 4.4 / Z : 0;                      // a shot never gets too small to see
-    for (const b of G.ebullets) { const x = b.x+ox, y = b.y+oy; if (x < vx0-20 || x > vx1+20 || y < vy0-20 || y > vy1+20) continue; FX.drawEnemyBullet(ctx, x, y, Math.max(b.r, rMin), G.time); }
-    FX.batchEnd(ctx);
-  }
-
   // the pilot's arms (arms.js): bolts, beams, orbs, missiles
   if (Arms.shots(ctx, G.bullets, ox, oy, uk, rt)) Arms.missiles(ctx, G.bullets, ox, oy, uk, rt);
   Arms.beams(ctx, G.beams, ox, oy, rt);
@@ -3079,6 +3072,15 @@ function render() {
 
   FX.draw(ctx, ox, oy, 'over');                         // fire, flashes, sparks, shockwaves, debris, smoke
   Arms.over(ctx, ox, oy);                               // marks, blows, falling rocks, what turns over the ship
+
+  // hostile shots lie over all that the pilot fires (release 3.4): however much burns, they are seen
+  if (G.ebullets.length) {
+    const rMin = wide ? 4.4 / Z : 0, L = SEEN; L.length = 0;   // a shot never gets too small to see
+    for (const b of G.ebullets) { const x = b.x+ox, y = b.y+oy; if (x < vx0-20 || x > vx1+20 || y < vy0-20 || y > vy1+20) continue; L.push(b); if (!TH.id) FX.bedEnemyBullet(ctx, x, y, Math.max(b.r, rMin)); }
+    FX.batchBegin(ctx);
+    for (const b of L) FX.drawEnemyBullet(ctx, b.x+ox, b.y+oy, Math.max(b.r, rMin), G.time);
+    FX.batchEnd(ctx); L.length = 0;
+  }
 
   if (wide) ctx.scale(tk, tk);
   for (const e of bosses) drawBossBar(e, (e.x+ox)/tk, (e.y+oy)/tk, vx0/tk, vx1/tk, vy0/tk, vy1/tk, tk);

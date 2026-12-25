@@ -6692,6 +6692,13 @@ function texEBullet() {
   g.beginPath(); g.arc(h, h, S * 0.3, 0, TAU); g.stroke();
   return (shared.eb = cv);
 }
+function texBed() {
+  if (shared.bed) return shared.bed;
+  var S = 64, cv = mkCanvas(S, S), g = cv.getContext('2d'), h = S / 2, gr = g.createRadialGradient(h, h, 0, h, h, h);
+  gr.addColorStop(0, 'rgba(18,3,12,0.9)'); gr.addColorStop(0.55, 'rgba(18,3,12,0.75)'); gr.addColorStop(1, 'rgba(18,3,12,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, S, S);
+  return (shared.bed = cv);
+}
 function texVoid() {             // black-hole core (source-over)
   if (shared.vd) return shared.vd;
   var S = 96, cv = mkCanvas(S, S), g = cv.getContext('2d'), h = S / 2;
@@ -7093,6 +7100,9 @@ FX.drawMissileTrail = function (ctx, x, y, vx, vy, r, color) {   // engine glow 
   ctx.globalAlpha = 0.9; rimg(ctx, texFlame(e), x + ca * r * 0.9, y + sa * r * 0.9, ca, sa, -1, -L * 0.19, L, L * 0.38);
   ctx.globalAlpha = 0.5; var g = r * 2.2; ctx.drawImage(texGlow(e), x + ca * r - g, y + sa * r - g, g * 2, g * 2);
   addEnd(ctx);
+};
+FX.bedEnemyBullet = function (ctx, x, y, r) {        // the dark bed under a hostile shot: over the brightest blow it is still a red ball
+  var s = (r || 7) * 2; ctx.drawImage(texBed(), x - s, y - s, s * 2, s * 2);
 };
 FX.drawEnemyBullet = function (ctx, x, y, r, t) {
   var s = (r || 7) * 2.3, ph = (t || 0) * 13 + x * 0.05 + y * 0.03, pu = 0.5 + 0.5 * Math.sin(ph);
@@ -12609,6 +12619,7 @@ function drawMenuHero(t) {
 }
 
 const AR = { rt: 0, p: null, uk: 1, calm: false, view: [0, 0, 0, 0], slow: 0, haste: 0, rush: 0, v: null, hz: null };     // what arms.js is told for a picture
+const SEEN = [];                                    // the hostile shots of this picture
 function render() {
   ctx.clearRect(0,0,W,H);
   const rt = performance.now() * 0.001;              // real time: visual flicker only
@@ -12696,14 +12707,6 @@ function render() {
     else if (e.elite && e.hp < e.maxHp) drawMiniBar(e, ex, ey - (uk - 1)*e.r, tk);
   }
 
-  // enemy bullets (additive plasma orbs)
-  if (G.ebullets.length) {
-    FX.batchBegin(ctx);
-    const rMin = wide ? 4.4 / Z : 0;                      // a shot never gets too small to see
-    for (const b of G.ebullets) { const x = b.x+ox, y = b.y+oy; if (x < vx0-20 || x > vx1+20 || y < vy0-20 || y > vy1+20) continue; FX.drawEnemyBullet(ctx, x, y, Math.max(b.r, rMin), G.time); }
-    FX.batchEnd(ctx);
-  }
-
   // the pilot's arms (arms.js): bolts, beams, orbs, missiles
   if (Arms.shots(ctx, G.bullets, ox, oy, uk, rt)) Arms.missiles(ctx, G.bullets, ox, oy, uk, rt);
   Arms.beams(ctx, G.beams, ox, oy, rt);
@@ -12719,6 +12722,15 @@ function render() {
 
   FX.draw(ctx, ox, oy, 'over');                         // fire, flashes, sparks, shockwaves, debris, smoke
   Arms.over(ctx, ox, oy);                               // marks, blows, falling rocks, what turns over the ship
+
+  // hostile shots lie over all that the pilot fires (release 3.4): however much burns, they are seen
+  if (G.ebullets.length) {
+    const rMin = wide ? 4.4 / Z : 0, L = SEEN; L.length = 0;   // a shot never gets too small to see
+    for (const b of G.ebullets) { const x = b.x+ox, y = b.y+oy; if (x < vx0-20 || x > vx1+20 || y < vy0-20 || y > vy1+20) continue; L.push(b); if (!TH.id) FX.bedEnemyBullet(ctx, x, y, Math.max(b.r, rMin)); }
+    FX.batchBegin(ctx);
+    for (const b of L) FX.drawEnemyBullet(ctx, b.x+ox, b.y+oy, Math.max(b.r, rMin), G.time);
+    FX.batchEnd(ctx); L.length = 0;
+  }
 
   if (wide) ctx.scale(tk, tk);
   for (const e of bosses) drawBossBar(e, (e.x+ox)/tk, (e.y+oy)/tk, vx0/tk, vx1/tk, vy0/tk, vy1/tk, tk);
