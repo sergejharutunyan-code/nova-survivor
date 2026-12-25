@@ -60,6 +60,8 @@ b,strong{font-weight:800;}
 .ic-magnet,.ic-orbit,.ic-swirl,.ic-blackhole,.ic-shard,.ic-hourglass,.ic-upgrades,.ic-store,.ic-nut,.ic-fastforward{color:var(--violet);}
 .ic-graph,.ic-book,.ic-plus,.ic-boot,.ic-play,.ic-nova,.ic-ad{color:var(--ok);}
 .ic-rocket,.ic-scatter,.ic-gear,.ic-pause,.ic-back,.ic-lock{color:var(--amber);}
+/* release 3.4: evolutions, forks and variants have an icon of their own, in the light of the weapon */
+.ic-railstorm{color:#9fc4ff;} .ic-supernova{color:#ffd75a;} .ic-dragon{color:#ff8a3a;} .ic-halo{color:#ffcf3a;} .ic-solarflare{color:#ff9a3a;} .ic-prism{color:#ff9ad0;} .ic-riposte{color:#ffd36a;} .ic-overpressure{color:#ff8030;} .ic-sunder{color:#b98bff;} .ic-bulwark{color:#7fe8ff;} .ic-twinorbit{color:#ff7be0;} .ic-lance{color:#c6ff4a;} .ic-chainarc{color:#2ee6c8;} .ic-forkedbolt{color:#b58cff;} .ic-meteors{color:#7fc4ff;} .ic-whitehole{color:#cfeaff;} .ic-icecage{color:#6fa6ff;} .ic-haste{color:#3dffa8;} .ic-focusfire{color:#ffb02e;} .ic-insight{color:#7cf2a8;}
 
 /* ---------- type primitives ---------- */
 h2{font-family:var(--font-display);font-size:clamp(24px,6.6vw,34px);font-weight:700;font-stretch:108%;

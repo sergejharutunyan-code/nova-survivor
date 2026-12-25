@@ -188,31 +188,31 @@ try { if (document.fonts && document.fonts.load) { document.fonts.load('800 16px
 const WEAPONS = {
   blaster: { name:'Plasma Blaster', icon:'gun', desc:'Fires a fan of bolts ahead — snaps onto enemies in your sights. More bolts as it levels.',
              cd:0.55, dmg:12, speed:520, pierce:0, color:'#3df0ff', max:7, normal:true, kb:1,
-             evolve:{ name:'Astral Railstorm', stat:'proj', statName:'Multishot', dmgMul:1.5,
+             evolve:{ name:'Astral Railstorm', icon:'railstorm', stat:'proj', statName:'Multishot', dmgMul:1.5,
                       desc:'Bolts become astral lances that pierce through everything, forever.' } },
   spread:  { name:'Scatter Cannon', icon:'scatter', desc:'Point-blank shotgun — a wide spray of pellets that knocks enemies back. Crowd shredder.',
              cd:0.95, dmg:7, speed:460, pierce:0, color:'#ffcf3a', max:7, normal:true, kb:1.3,
-             evolve:{ name:'Supernova Burst', stat:'dmg', statName:'Amplify', dmgMul:1.6,
+             evolve:{ name:'Supernova Burst', icon:'supernova', stat:'dmg', statName:'Amplify', dmgMul:1.6,
                       desc:'Every pellet detonates on impact, blasting everything nearby.' } },
   missile: { name:'Homing Swarm', icon:'rocket', desc:'Launches seeking micro-missiles that fan out, then chase enemies down.',
              cd:1.15, dmg:13, speed:300, pierce:0, color:'#ff8a5b', max:7, normal:true, kb:0,   // dmg 18 -> 14 in the Phase 2 tuning, 14 -> 13 in the Phase 3 tuning (top kill share when owned)
-             evolve:{ name:'Dragonfire Swarm', stat:'fire', statName:'Rapid Fire', dmgMul:1.7,
+             evolve:{ name:'Dragonfire Swarm', icon:'dragon', stat:'fire', statName:'Rapid Fire', dmgMul:1.7,
                       desc:'+2 missiles with explosive warheads that erupt on impact.' } },
   orbit:   { name:'Aegis Orbs', icon:'orbit', desc:'Energy orbs circle you, smashing anything they touch.',
              cd:0, dmg:18, color:'#8a5bff', max:7, kb:0.2,
-             evolve:{ name:'Halo of Ruin', stat:'speed', statName:'Thrusters', dmgMul:2.0,
+             evolve:{ name:'Halo of Ruin', icon:'halo', stat:'speed', statName:'Thrusters', dmgMul:2.0,
                       desc:'+3 golden blades on a wider, faster, far deadlier halo.' } },
   nova:    { name:'Nova Pulse', icon:'nova', desc:'Periodic shockwave damaging everything around you.',
              cd:2.2, dmg:33, color:'#ff4d6d', max:7, kb:2,
-             evolve:{ name:'Solar Flare', stat:'hp', statName:'Reinforce', dmgMul:1.7,
+             evolve:{ name:'Solar Flare', icon:'solarflare', stat:'hp', statName:'Reinforce', dmgMul:1.7,
                       desc:'A wider shockwave that sets every enemy it touches ablaze.' } },
   laser:   { name:'Rail Beam', icon:'beam', desc:'Instant piercing beam through a whole line of enemies.',
              cd:1.3, dmg:34, color:'#34e07a', max:7, kb:0.1,
-             evolve:{ name:'Prism Array', stat:'range', statName:'Targeting Array', dmgMul:1.6,
+             evolve:{ name:'Prism Array', icon:'prism', stat:'range', statName:'Targeting Array', dmgMul:1.6,
                       desc:'Splits into three beams, lancing three targets at once.' } },
   shield:  { name:'Aegis Shield', icon:'shield', desc:'A barrier that blocks one incoming hit (projectile or contact), then recharges over time — faster with Fire Rate.',
              cd:0, dmg:0, color:'#39e3ff', max:7, kb:0,
-             evolve:{ name:'Riposte Field', stat:'regen', statName:'Nanobots', dmgMul:1,
+             evolve:{ name:'Riposte Field', icon:'riposte', stat:'regen', statName:'Nanobots', dmgMul:1,
                       desc:'A blocked hit fires a retaliating arc back where the shot came from — damaging foes, 25% chance to delete projectiles in its path.' } },
 
   // ===== ULTIMATES — unlocked at the end of quest trails. Cooldown-based, each
@@ -233,6 +233,12 @@ const WEAPONS = {
                  desc:'Periodically triggers a GOLD RUSH: for a few seconds, every kill drops bonus gold.' },
 };
 const WEAPON_KEYS = Object.keys(WEAPONS);
+function wIcon(k, w) {                              // the icon of a weapon as it stands (release 3.4): its evolution, its fork, the variant of an ability, else its own
+  const d = WEAPONS[k]; if (!d) return 'gun';
+  if (w && w.evolved && d.evolve) return d.evolve.icon;
+  const f = phase2Fork(w), V = P3_VARIANTS[k]; if (f) return f.icon;
+  return V && (G.state === 'menu' ? isUnlocked('variant', k) && (save.varSel || {})[k] : (G.var || {})[k]) ? V.icon : d.icon;
+}
 const KB_BASE = 80;   // reference knockback impulse; each weapon's `kb` scales it (then ×player.knockback ÷ enemy mass)
 
 // ---- release 2.5: a ship's stats are BASE stats (owner request 2026-12-23). Every upgrade of a run is a share of the ship's own base:
@@ -2316,26 +2322,26 @@ function shieldArc(p, ang) {                                  // evolved Riposte
 const FORK_LEVEL = 4;
 const PHASE2_FORKS = {
   nova: [
-    { id:'overpressure', title:'Overpressure', tags:['AREA'], color:'#ff7a3d',
+    { id:'overpressure', title:'Overpressure', icon:'overpressure', tags:['AREA'], color:'#ff7a3d',
       desc:'Bigger, slower blasts: +35% radius, +60% damage, 40% longer cooldown.',
       radiusMul:1.35, dmgMul:1.6, cdMul:1.40, kbMul:1.5 },
-    { id:'sunder', title:'Sunder Pulse', tags:['SUPPORT','BOSS'], color:'#b06bff',
+    { id:'sunder', title:'Sunder Pulse', icon:'sunder', tags:['SUPPORT','BOSS'], color:'#b06bff',
       desc:'20% faster pulses. Hit enemies take +20% damage from everything and slow 25% for 2 s.',
       sunderT:2.0, sunderAmp:1.2, sunderSlow:0.75, cdMul:0.8 },
   ],
   orbit: [
-    { id:'bulwark', title:'Bulwark Ring', tags:['GUARD'], color:'#7fe8ff',
+    { id:'bulwark', title:'Bulwark Ring', icon:'bulwark', tags:['GUARD'], color:'#7fe8ff',
       desc:'Orbs block enemy shots they touch. +50% orb damage, slower spin.',
       dmgMul:1.5, spinMul:0.85, blockCD:0.5 },
-    { id:'twin', title:'Twin Orbit', tags:['AREA'], color:'#ff5bd8',
+    { id:'twin', title:'Twin Orbit', icon:'twinorbit', tags:['AREA'], color:'#ff5bd8',
       desc:'+1 orb. Half your orbs ride a counter-spinning outer ring. Orb damage −10%.',
       extraOrbs:1, outerR:1.8, outerSpin:0.8, dmgMul:0.9 },   // dmgMul: 1.0 spec, 0.72 after the §3.3 bench, 0.9 after the Phase 2 kill-share tuning
   ],
   laser: [
-    { id:'lance', title:'Piercing Lance', tags:['AREA','BEAM'], color:'#c6ff4a',
+    { id:'lance', title:'Piercing Lance', icon:'lance', tags:['AREA','BEAM'], color:'#c6ff4a',
       desc:'A 60% wider beam with +15% damage, 25% longer cooldown.',
       widthMul:1.6, dmgMul:1.15, cdMul:1.25 },                  // dmgMul tuned from 1.30 by the §3.3 bench (crowd ×1.53 measured)
-    { id:'chain', title:'Chain Arc', tags:['BOSS'], color:'#3df0ff',
+    { id:'chain', title:'Chain Arc', icon:'chainarc', tags:['BOSS'], color:'#3df0ff',
       desc:'Hits the nearest foe for +60% damage, then arcs to 6 more (60% each). 20% faster.',
       dmgMul:1.6, arcs:6, arcsPrism:3, arcFrac:0.6, arcRange:160, cdMul:0.80 },   // arcFrac 0.7 -> 0.6 in the Phase 2 tuning (laser 40% pooled kills on strong)
   ],
@@ -2351,7 +2357,7 @@ function phase2ForkOffers(p) {
   const w = p.weapons.find(x => PHASE2_FORKS[x.key] && x.level >= FORK_LEVEL && !x.fork);
   if (!w) return [];
   return PHASE2_FORKS[w.key].map((f, i) => ({
-    kind:'fork', key:w.key, fork:f.id, icon:WEAPONS[w.key].icon, title:f.title, desc:f.desc,
+    kind:'fork', key:w.key, fork:f.id, icon:f.icon, title:f.title, desc:f.desc,
     tag:'FORK · ' + (i + 1) + ' OF 2', tags:f.tags.slice(), weight:0,
   }));
 }
@@ -3495,8 +3501,8 @@ function renderCards() {
       if (c.kind === 'fork') kind = 'fork';
     }
     else if (c.kind === 'wnew') { const d=WEAPONS[c.key]; icon=d.icon; title=d.name; desc=d.desc; tag=d.unique?'★ ULTIMATE':'NEW WEAPON'; kind=d.unique?'ult':'new'; }
-    else if (c.kind === 'evolve') { const d=WEAPONS[c.key]; icon=d.icon; title=d.evolve.name; desc=d.evolve.desc; tag='⤴ EVOLVE'; kind='evolve'; }
-    else if (c.kind === 'wlvl') { const d=WEAPONS[c.key], w=getW(p,c.key); icon=d.icon; title=d.name; desc=d.desc; tag=(d.unique?'★ ':'')+'LV '+w.level+' → '+(w.level+1); if(w.level+1===d.max) tag=p2MaxTag(c.key); }
+    else if (c.kind === 'evolve') { const d=WEAPONS[c.key]; icon=d.evolve.icon; title=d.evolve.name; desc=d.evolve.desc; tag='⤴ EVOLVE'; kind='evolve'; }
+    else if (c.kind === 'wlvl') { const d=WEAPONS[c.key], w=getW(p,c.key); icon=wIcon(c.key,w); title=d.name; desc=d.desc; tag=(d.unique?'★ ':'')+'LV '+w.level+' → '+(w.level+1); if(w.level+1===d.max) tag=p2MaxTag(c.key); }
     else if (c.kind === 'overcharge') { const nv=Math.min(2.5,p.projMult+0.3); icon='power'; title='Overcharge'; desc=`Gun projectiles ×${nv.toFixed(2)} (now ×${p.projMult.toFixed(2)})`; tag='OVERCHARGE'; }
     else if (c.kind === 'heal')  { icon='heartplus'; title='Repair Kit'; desc='Instantly restore 35% HP'; tag='RECOVER'; }
     else if (c.kind === 'coins') { icon='coin'; title='Windfall'; desc='+' + p2CoinUnit() + ' coins for this run'; tag='BONUS'; }
@@ -3831,7 +3837,7 @@ function renderStats(mode='base') {
   if (live) {
     for (const w of pl.weapons) {
       const d = WEAPONS[w.key], evoName = w.evolved && d.evolve;
-      comps.push([d.icon, evoName ? d.evolve.name : d.name, evoName ? '★ EVO' : 'Lv '+w.level, 'weapon']);
+      comps.push([wIcon(w.key, w), evoName ? d.evolve.name : d.name, evoName ? '★ EVO' : 'Lv '+w.level, 'weapon']);
     }
     if (pl.projBonus > 0) comps.push(['plus','Multishot','+'+pl.projBonus,'weapon']);
     if (pl.projMult > 1)  comps.push(['power','Overcharge','×'+pl.projMult.toFixed(2),'weapon']);
@@ -5101,7 +5107,7 @@ function p2EvolveFx(k) {
   const p = G.player, d = WEAPONS[k];
   persist(); updateBadges();            // mastery progress recorded in applyCardEffect
   Arms.evolve(Arms.kindOf(getW(p, k) || { key: k, evolved: true }), p.x, p.y); FX.levelUp(p.x, p.y); G.shake = Math.max(G.shake, 8); SFX.evolve();
-  toast(ico(d.icon,16)+' '+d.name+' evolved into <b>'+d.evolve.name+'</b>!', 2400);
+  toast(ico(d.evolve.icon,16)+' '+d.name+' evolved into <b>'+d.evolve.name+'</b>!', 2400);
 }
 
 // ---- modules: unique run-only items from caches (no slot cap). Effects apply once, on pick.
@@ -5286,7 +5292,7 @@ function renderCache() {
   wrap.innerHTML = '';
   (G.cacheCards || []).forEach((c, i) => {
     let icon = c.icon || 'chest', title = c.title || '', desc = c.desc || '', tag = c.tag || '', rar = '', kind = '';
-    if (c.kind === 'evolve') { const d = WEAPONS[c.key]; icon = d.icon; title = d.evolve.name; desc = d.name + ' evolves: ' + d.evolve.desc; tag = '⤴ EVOLVE'; kind = 'evolve'; }
+    if (c.kind === 'evolve') { const d = WEAPONS[c.key]; icon = d.evolve.icon; title = d.evolve.name; desc = d.name + ' evolves: ' + d.evolve.desc; tag = '⤴ EVOLVE'; kind = 'evolve'; }
     else if (c.kind === 'module') { rar = c.rar; tag = (RAR_LABEL[c.rar] || c.rar) + ' module'; }
     else if (c.kind === 'coins') { icon = 'coin'; title = 'Windfall'; desc = '+' + p2CoinUnit() + ' coins for this run'; tag = 'BONUS'; }
     else if (c.kind === 'heal') { icon = 'heartplus'; title = 'Repair Kit'; desc = 'Instantly restore 35% HP'; tag = 'RECOVER'; }
@@ -5343,7 +5349,7 @@ function renderEvoCodex() {
   const rows = Object.keys(EVO_RECIPES).filter(k => WEAPONS[k] && WEAPONS[k].evolve).map(k => {
     const d = WEAPONS[k], r = EVO_RECIPES[k], st = STAT_UPS.find(s => s.key === r.stat) || { icon:'plus', title:r.stat };
     const tier = ev.includes(k) ? 2 : cx.maxed.includes(k) ? 1 : 0;
-    const evoIc = `<span class="evo-ic${tier < 2 ? ' evo-sil' : ''}">${ico(d.icon, 26)}</span>`;
+    const evoIc = `<span class="evo-ic${tier < 2 ? ' evo-sil' : ''}">${ico(d.evolve.icon, 26)}</span>`;
     let info;
     if (tier === 2) info = `<h4>${d.evolve.name} <span class="lvltag ult">${ico('trophy', 12)} FOUND</span></h4><p>${d.evolve.desc}</p>
       <p class="qsub">${d.name} at Lv ${d.max} + ${st.title} ×${r.n}${r.partner ? ' + own ' + WEAPONS[r.partner].name : ''} · from a cache</p>`;
@@ -5354,9 +5360,10 @@ function renderEvoCodex() {
   });
   const modsHave = MODULE_KEYS.filter(k => cx.mods.includes(k)).length;
   const modIcons = MODULE_KEYS.map(k => p3bCodexMod(k, cx)).join('');   // Phase 3 · B: locked modules show a lock and their Board feat
+  const forkIcons = Object.keys(PHASE2_FORKS).map(k => PHASE2_FORKS[k].map(f => { const had = cx.forks.includes(k + '.' + f.id); return `<span class="codex-mod${had ? '' : ' evo-sil'}" title="${had ? WEAPONS[k].name + ' · ' + f.title : '???'}">${ico(f.icon, 18)}</span>`; }).join('')).join('');
   list.innerHTML = rows.join('')
     + `<div class="codex-count"><b>Modules found ${modsHave}/${MODULE_KEYS.length}</b><div class="codex-mods">${modIcons}</div>${p3bCodexNote()}</div>`
-    + `<div class="codex-count"><b>Forks tried ${Math.min(FORK_TOTAL, cx.forks.length)}/${FORK_TOTAL}</b></div>`;
+    + `<div class="codex-count"><b>Forks tried ${Math.min(FORK_TOTAL, cx.forks.length)}/${FORK_TOTAL}</b><div class="codex-mods">${forkIcons}</div></div>`;
 }
 
 // ---- run log v2 helpers (exit test 8.1: real decisions and the gaps between them)
@@ -5629,7 +5636,7 @@ function expShowVictory() {
   set('vTime', mmss(G.time)); set('vKills', fmt(G.kills)); set('vLevel', p.level);
   set('vCoins', ico('coin', 18) + ' ' + fmt(Math.round(G.runCoins)));
   set('vWeapons', p.weapons.map(w => { const d = WEAPONS[w.key] || {};
-    return `<span class="v-wpn${w.evolved ? ' evo' : ''}" title="${d.name || w.key}">${ico(d.icon || 'gun', 18)}<i>${w.evolved ? 'EVO' : 'L' + w.level}</i></span>`; }).join(''));
+    return `<span class="v-wpn${w.evolved ? ' evo' : ''}" title="${d.name || w.key}">${ico(wIcon(w.key, w), 18)}<i>${w.evolved ? 'EVO' : 'L' + w.level}</i></span>`; }).join(''));
   const shipName = (SHIPS[p4RunShip()] || SHIPS.vanguard).name;
   set('vTags', (G.premiumUsed ? '<span class="tag bl-prem">PREMIUM</span>' : '<span class="tag bl-clean">CLEAN</span>')
              + ' <span class="tag bl-ship">' + shipName + '</span>' + p3TagsHtml());
@@ -6409,13 +6416,13 @@ function buyPaint(id) {                             // the shop paint (Gilded / 
 // ---- 4.3 special-weapon variants: one sidegrade per ultimate for 40,000 coins, switching is free (applies from the next run)
 const VARIANT_PRICE = 40000;                        // Phase 3 tuning (9.4 pacing): 5,000 → 40,000
 const P3_VARIANTS = {
-  tempest:     { id:'forked',     short:'Forked',     name:'Forked Tempest',       desc:'Fewer chains (2 + level) at ×1.9 damage; the first bolt seeks the toughest enemy in range.' },
-  meteor:      { id:'shower',     short:'Shower',     name:'Meteor Shower',        desc:'Three smaller meteors on the three densest packs, 0.15 s apart (radius ×0.6, damage ×0.45 each).' },
-  singularity: { id:'whitehole',  short:'White Hole', name:'White Hole',           desc:'The hazard pushes enemies away; damage over time ×1.3, no implosion.' },
-  cryo:        { id:'permafrost', short:'Permafrost', name:'Permafrost',           desc:'Radius ×0.65; freezes 1.75× longer for ×1.5 damage. Bosses resist: 30% of the freeze, then 2 s immune.' },
-  chrono:      { id:'haste',      short:'Haste',      name:'Haste Field',          desc:'Instead of slowing enemies, you get fire rate ×1.35 and move speed ×1.2 for 2.5 s + 0.5 s per level.' },
-  annihilate:  { id:'focus',      short:'Focus',      name:'Focused Annihilation', desc:'Hits only the 12 toughest enemies on screen for ×3 damage; cooldown ×0.85.' },
-  goldrush:    { id:'insight',    short:'Insight',    name:'Insight Rush',         desc:'During the rush each kill drops an extra XP shard worth the victim\'s XP instead of bonus gold.' },
+  tempest:     { id:'forked',     icon:'forkedbolt', short:'Forked',     name:'Forked Tempest',       desc:'Fewer chains (2 + level) at ×1.9 damage; the first bolt seeks the toughest enemy in range.' },
+  meteor:      { id:'shower',     icon:'meteors', short:'Shower',     name:'Meteor Shower',        desc:'Three smaller meteors on the three densest packs, 0.15 s apart (radius ×0.6, damage ×0.45 each).' },
+  singularity: { id:'whitehole',  icon:'whitehole', short:'White Hole', name:'White Hole',           desc:'The hazard pushes enemies away; damage over time ×1.3, no implosion.' },
+  cryo:        { id:'permafrost', icon:'icecage', short:'Permafrost', name:'Permafrost',           desc:'Radius ×0.65; freezes 1.75× longer for ×1.5 damage. Bosses resist: 30% of the freeze, then 2 s immune.' },
+  chrono:      { id:'haste',      icon:'haste', short:'Haste',      name:'Haste Field',          desc:'Instead of slowing enemies, you get fire rate ×1.35 and move speed ×1.2 for 2.5 s + 0.5 s per level.' },
+  annihilate:  { id:'focus',      icon:'focusfire', short:'Focus',      name:'Focused Annihilation', desc:'Hits only the 12 toughest enemies on screen for ×3 damage; cooldown ×0.85.' },
+  goldrush:    { id:'insight',    icon:'insight', short:'Insight',    name:'Insight Rush',         desc:'During the rush each kill drops an extra XP shard worth the victim\'s XP instead of bonus gold.' },
 };
 function buyVariant(k) {
   const V = P3_VARIANTS[k]; if (!V) return false;
@@ -6423,7 +6430,7 @@ function buyVariant(k) {
   if (!save.unlockedWeapons.includes(k)) { toast(ico('lock', 14) + ' Unlock ' + WEAPONS[k].name + ' first', 1500); return false; }
   if (save.coins < VARIANT_PRICE) { toast('Not enough ' + ico('coin', 13)); return false; }
   save.coins -= VARIANT_PRICE; grantUnlock('variant', k, 'shop'); save.varSel[k] = 1; persist(); refreshWallet(); SFX.legend();
-  toast(ico(WEAPONS[k].icon, 15) + ' <b>' + V.name + '</b> unlocked · active from your next run', 1900);
+  toast(ico(V.icon, 15) + ' <b>' + V.name + '</b> unlocked · active from your next run', 1900);
   p3bShopRefresh(); return true;
 }
 function setVariant(k, on) {
@@ -7291,10 +7298,10 @@ function p35AbilityTick(dt) {                      // updateWeapons hook (A3), a
 }
 function p35DrawTray(p) {                          // HUD #abilTray: 1-3 icons under the XP bar with a conic cooldown sweep
   const el = $('abilTray'); if (!el) return;
-  const A = (p && p.abil) || [], sig = A.map(a => a.key).join(',');
+  const A = (p && p.abil) || [], sig = A.map(a => a.key + '.' + wIcon(a.key)).join(',');
   if (el.dataset.sig !== sig) {
     el.dataset.sig = sig; el.classList.toggle('hidden', !A.length);
-    el.innerHTML = A.map(a => `<span class="abil-ic" title="${WEAPONS[a.key].name}">${ico(WEAPONS[a.key].icon, 16)}</span>`).join('');
+    el.innerHTML = A.map(a => `<span class="abil-ic" title="${WEAPONS[a.key].name}">${ico(wIcon(a.key), 16)}</span>`).join('');
   }
   for (let i = 0; i < A.length; i++) {
     const c = el.children[i]; if (!c) continue;
@@ -7324,7 +7331,7 @@ function p35OnAbilityUnlock(k) {                   // claimQuest after the unloc
   if (open.includes(k)) return;
   const i = open.findIndex(x => !x); if (i < 0) return;
   eq[i] = k; p35AutoEq = { k: k, slot: i + 1 };
-  toast(ico(WEAPONS[k].icon, 15) + ' <b>' + WEAPONS[k].name + '</b> equipped in slot ' + (i + 1), 1800);
+  toast(ico(wIcon(k), 15) + ' <b>' + WEAPONS[k].name + '</b> equipped in slot ' + (i + 1), 1800);
 }
 function p35UnlockLine(k) {
   return (p35AutoEq && p35AutoEq.k === k ? 'Equipped in slot ' + p35AutoEq.slot + '.' : 'Equip it in Loadout → Abilities.') + ' It fires on its own from the first wave.';
@@ -7346,7 +7353,7 @@ function p35LoadoutAbilities(live) {
     else if (none && i === 0) tiles.push(`<button type="button" class="abil-tile first" data-abt="quest"${dis}>${ico('quests', 22)}<small>Finish a lifetime mission (Slayer or Survivor) to unlock your first ability.</small></button>`);
     else if (k && p35AbilUnlocked(k)) {
       const V = P3_VARIANTS[k], von = !!V && isUnlocked('variant', k) && !!(save.varSel || {})[k];
-      tiles.push(`<button type="button" class="abil-tile eq" data-abt="${i}"${dis}>${ico(WEAPONS[k].icon, 24)}<b>${WEAPONS[k].name}</b><small>Lv ${p35AbilLv(k)}</small>${von ? `<small class="v">${V.short} ✓</small>` : ''}</button>`);
+      tiles.push(`<button type="button" class="abil-tile eq" data-abt="${i}"${dis}>${ico(von ? V.icon : WEAPONS[k].icon, 24)}<b>${WEAPONS[k].name}</b><small>Lv ${p35AbilLv(k)}</small>${von ? `<small class="v">${V.short} ✓</small>` : ''}</button>`);
     } else tiles.push(`<button type="button" class="abil-tile empty" data-abt="${i}"${dis}><span class="plus">+</span><small>Empty · tap to equip</small></button>`);
   }
   box.innerHTML = tiles.join('');
@@ -7392,7 +7399,7 @@ function p35RenderPick() {
     else if (at === s) { tag = '✓ here'; btn = `<button type="button" data-pk="rm">Remove</button>`; }
     else if (at >= 0) { tag = 'Slot ' + (at + 1); btn = `<button type="button" data-pk="${k}">Move here</button>`; }
     else btn = `<button type="button" class="coincost" data-pk="${k}">Equip</button>`;
-    return `<div class="shop-item abil-row${own ? '' : ' locked-item'}${at === s ? ' here' : ''}"><div class="ic">${ico(d.icon, 24)}</div>`
+    return `<div class="shop-item abil-row${own ? '' : ' locked-item'}${at === s ? ' here' : ''}"><div class="ic">${ico(wIcon(k), 24)}</div>`
       + `<div class="info"><h4>${d.name}${own ? ` <span class="lvltag ult">Lv ${p35AbilLv(k)}</span>` : ''}</h4><p class="qsub">${tag || 'Not equipped'}</p></div>${btn}</div>`;
   }).join('');
   list.querySelectorAll('[data-pk]').forEach(b => b.onclick = () => { p35Equip(p35PickSlot, b.dataset.pk === 'rm' ? null : b.dataset.pk); hide('abilPick'); SFX.buy(); });
@@ -7407,7 +7414,7 @@ function p35Equip(slot, k) {                       // equip k into slot (a "Move
   persist();
   if (typeof p4Track === 'function') p4Track('ability_equip', { id: k || 'none', slot: s + 1, lv: k ? p35AbilLv(k) : 0 });   // Phase 4 · A (4.2.2)
   if (G.state === 'menu' && $('stats') && !$('stats').classList.contains('hidden')) p35LoadoutAbilities(false);
-  if (k) toast(ico(WEAPONS[k].icon, 15) + ' <b>' + WEAPONS[k].name + '</b> in slot ' + (s + 1) + ' · from your next run', 1500);
+  if (k) toast(ico(wIcon(k), 15) + ' <b>' + WEAPONS[k].name + '</b> in slot ' + (s + 1) + ' · from your next run', 1500);
   return eq.slice();
 }
 
@@ -7446,7 +7453,7 @@ function p35BuyLevel(k) {
   if (save.coins < c) { toast('Not enough ' + ico('coin', 13)); return false; }
   save.coins -= c; P35().abil.lv[k] = L + 1;       // levels are not unlocks: no p3bLog (10.3)
   persist(); refreshWallet(); SFX.buy();
-  toast(ico(WEAPONS[k].icon, 15) + ' <b>' + WEAPONS[k].name + '</b> Lv ' + (L + 1), 1300);
+  toast(ico(wIcon(k), 15) + ' <b>' + WEAPONS[k].name + '</b> Lv ' + (L + 1), 1300);
   p35RenderAbilities(); return true;
 }
 function p35RenderAbilities() {
@@ -7462,7 +7469,7 @@ function p35RenderAbilities() {
       : q ? `Finish the <b>${q.name}</b> lifetime mission — ${q.verb} ${fmt(q.steps[q.steps.length - 1].target)} ${q.unit}.` : 'Locked.';
     let vline = '', vrow = '';                      // release fix (review F05): the toggle / buy button gets its own full-width row (.ab-var)
     if (V) {
-      vline = `<p class="var-line${owned ? '' : ' dim'}"><b>Variant · ${V.name}:</b> ${p35VarDesc(k, L)}</p>`;
+      vline = `<p class="var-line${owned ? '' : ' dim'}">${ico(V.icon, 15)} <b>Variant · ${V.name}:</b> ${p35VarDesc(k, L)}</p>`;
       if (has) vrow = `<div class="ab-var"><div class="var-tgl" role="group" aria-label="${d.name} behaviour"><button type="button" class="${on ? '' : 'on'}" data-var="${k}" data-v="0">Standard</button>`
         + `<button type="button" class="${on ? 'on' : ''}" data-var="${k}" data-v="1">${V.short}</button></div></div>`;
       else if (owned) { const va = p3bArmed('var:' + k);
@@ -7474,7 +7481,7 @@ function p35RenderAbilities() {
       else { const c = p35AbilCost(L), armed = p3bArmed('ablv:' + k);
         btn = `<button class="coincost${armed ? ' armed' : ''}" data-ablv="${k}" ${save.coins >= c ? '' : 'disabled'}>${armed ? '<small>Tap again</small>' : ''}<span class="ab-next">Lv ${L + 1}</span><span>${ico('coin', 13)} ${commas(c)}</span></button>`; }
     }
-    return `<div class="shop-item sw-item ab-item${owned ? '' : ' locked-item'}" id="ab-${k}"><div class="ic">${ico(d.icon, 26)}</div>`
+    return `<div class="shop-item sw-item ab-item${owned ? '' : ' locked-item'}" id="ab-${k}"><div class="ic">${ico(on ? V.icon : d.icon, 26)}</div>`
       + `<div class="info"><h4>${d.name} ${status}</h4><p>${d.desc}</p><p class="qsub ab-stats">${how}</p>${vline}</div>${btn}${vrow}</div>`;
   }).join('') + `<p class="pane-sub ab-foot">Damage shown at ×1: your run's damage bonus multiplies it, and fire rate shortens most cooldowns (up to ×1.4). Equip abilities in Loadout.</p>`;
   list.querySelectorAll('[data-ablv]').forEach(b => b.onclick = () => {
@@ -7842,7 +7849,7 @@ function p35bLateFor(p, kind, key) {               // the late card (kind, key) 
   if (kind === 'abtune') {
     const d = WEAPONS[key]; if (!d || !(p.abil || []).some(a => a.key === key)) return null;
     const n = p35TuneN(p, key); if (n >= P35_TUNE.max) return null;
-    return { kind, key, weight: P35B_LATE_W, icon: d.icon, title: d.name + ' Tune', desc: p35bTuneDesc(key), tag: 'ABILITY TUNE ' + (n + 1) + '/' + P35_TUNE.max };
+    return { kind, key, weight: P35B_LATE_W, icon: wIcon(key), title: d.name + ' Tune', desc: p35bTuneDesc(key), tag: 'ABILITY TUNE ' + (n + 1) + '/' + P35_TUNE.max };
   }
   return null;
 }
@@ -7946,7 +7953,7 @@ function p35bRenderPause() {                       // #pauseBuild under #pauseP2
   if (!p || !p.pCap) { el.innerHTML = ''; return; }
   el.innerHTML = `<div class="pb-chips">${p35bChips(p)}</div><div class="pb-wpns">` + p.weapons.slice(0, 7).map(w => {
     const d = WEAPONS[w.key];
-    return `<span class="pb-w${w.evolved ? ' evo' : ''}" title="${p35bEsc(d.name)}">${ico(d.icon, 20)}<i>${w.level}${w.evolved ? '★' : ''}</i></span>`;
+    return `<span class="pb-w${w.evolved ? ' evo' : ''}" title="${p35bEsc(d.name)}">${ico(wIcon(w.key, w), 20)}<i>${w.level}${w.evolved ? '★' : ''}</i></span>`;
   }).join('') + '</div>';
 }
 function p35bRow(icon, name, sub, val, cls) {
@@ -7961,7 +7968,7 @@ function p35bBuildHtml(p) {                        // the Build tab (8.2)
     else if (recipeMet(p, w.key)) notes.push('Evolution ready · open a cache');
     if (f) notes.push('Fork · ' + f.title);
     else if (PHASE2_FORKS[w.key] && w.level < FORK_LEVEL) notes.push('Fork at Lv ' + FORK_LEVEL);
-    h.push(p35bRow(d.icon, d.name, notes.join(' · '), 'Lv ' + w.level + '/' + d.max, w.evolved ? 'evo' : ''));
+    h.push(p35bRow(wIcon(w.key, w), d.name, notes.join(' · '), 'Lv ' + w.level + '/' + d.max, w.evolved ? 'evo' : ''));
   }
   const free = (p.slotCap || 6) - p.weapons.length;
   if (free > 0) h.push(`<p class="bv-free">⊕ ${free} free slot${free > 1 ? 's' : ''}${c.poolLeft ? '' : ' · buy a ship to add weapons'}</p>`);
@@ -7987,7 +7994,7 @@ function p35bBuildHtml(p) {                        // the Build tab (8.2)
     if (n) sub.push('+' + n + ' tune');
     if (V && G.var && G.var[a.key]) sub.push(V.name);
     sub.push('every ' + p35AbilCd(a, p).toFixed(1) + ' s');
-    h.push(p35bRow(d.icon, d.name, sub.join(' · '), 'Lv ' + (a.abil | 0)));
+    h.push(p35bRow(wIcon(a.key), d.name, sub.join(' · '), 'Lv ' + (a.abil | 0)));
   }
   return h.join('');
 }
@@ -8032,7 +8039,7 @@ function p35bComboRow(g, p) {                      // one recipe as the Combos t
     }).join('');
   }
   const cls = 'bv-combo s-' + g.state + (g.state === 'notheld' || g.state === 'outpool' || B.length ? ' dim' : '') + (B.length ? ' blocked' : '');
-  return `<div class="${cls}"><span class="bv-ic${g.tier < 2 && g.state !== 'evolved' ? ' evo-sil' : ''}">${ico(d.icon, 20)}</span><span class="bv-t"><b>${title}</b>${lines}</span></div>`;
+  return `<div class="${cls}"><span class="bv-ic${g.tier < 2 && g.state !== 'evolved' ? ' evo-sil' : ''}">${ico(d.evolve.icon, 20)}</span><span class="bv-t"><b>${title}</b>${lines}</span></div>`;
 }
 function p35bCombosHtml(p) {                       // the Combos tab: evolutions (ready → held by progress → in pool → not in pool), then forks / Overcharge / amps
   const G2 = p35bGuide(p), rank = { ready: 0, evolved: 1, held: 2, notheld: 3, outpool: 4 };
@@ -9491,7 +9498,7 @@ function p4wList(list, week) {                   // rivals of a week + the playe
     const r = x.r, on = !x.you && P4W_UI.open === x.code;
     return `<li class="wk-riv${x.you ? ' you' : ''}"><button type="button" class="wk-riv-b" ${x.you ? 'disabled' : `data-wk="riv" data-c="${x.code}" aria-expanded="${on}"`}><span class="n">${i + 1}</span><span class="cs"${p4CcStyle(r.cc)}>${p3Esc(r.cs)}</span>${p4wMd(r.m)}<b>${commas(r.s)}</b></button>`
       + (x.you ? '<span class="wk-x"></span>' : `<button type="button" class="wk-x" data-wk="del" data-c="${x.code}" aria-label="Remove ${p3Esc(r.cs)}">×</button>`)
-      + (on ? `<div class="wk-riv-d"><span>${r.cleared ? 'Expedition cleared in ' + mmss(r.t) : 'Wave ' + r.w + ' · ' + mmss(r.t)} · ${commas(r.k)} kills</span><span class="v-weapons">${r.wpn.map(w => `<span class="v-wpn${w.evo ? ' evo' : ''}" title="${WEAPONS[w.key].name}">${ico(WEAPONS[w.key].icon, 16)}<i>${w.evo ? 'EVO' : 'L' + w.lv}</i></span>`).join('')}</span></div>` : '') + '</li>';
+      + (on ? `<div class="wk-riv-d"><span>${r.cleared ? 'Expedition cleared in ' + mmss(r.t) : 'Wave ' + r.w + ' · ' + mmss(r.t)} · ${commas(r.k)} kills</span><span class="v-weapons">${r.wpn.map(w => `<span class="v-wpn${w.evo ? ' evo' : ''}" title="${WEAPONS[w.key].name}">${ico(wIcon(w.key, { evolved: w.evo }), 16)}<i>${w.evo ? 'EVO' : 'L' + w.lv}</i></span>`).join('')}</span></div>` : '') + '</li>';
   }).join('');
 }
 function p4WkRender() {

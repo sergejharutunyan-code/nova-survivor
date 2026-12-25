@@ -48,6 +48,9 @@ html.tarot {
 .th #app .ic-heart, .th #app .ic-heartplus, .th #app .ic-fire, .th #app .ic-flag, .th #app .ic-rocket, .th #app .ic-target, .th #app .ic-quests, .th #app .ic-ban { --icf: var(--hot); }
 .th #app .ic-snow, .th #app .ic-clock, .th #app .ic-hourglass, .th #app .ic-orbit, .th #app .ic-beam, .th #app .ic-gun, .th #app .ic-stats, .th #app .ic-gear, .th #app .ic-map { --icf: var(--sky); }
 .th #app .ic-magnet, .th #app .ic-graph, .th #app .ic-nut, .th #app .ic-boot, .th #app .ic-range, .th #app .ic-swirl, .th #app .ic-shard { --icf: var(--go); }
+.th #app .ic-railstorm, .th #app .ic-bulwark, .th #app .ic-riposte, .th #app .ic-meteors, .th #app .ic-whitehole, .th #app .ic-icecage { --icf: var(--sky); }
+.th #app .ic-dragon, .th #app .ic-solarflare, .th #app .ic-overpressure, .th #app .ic-focusfire { --icf: var(--hot); }
+.th #app .ic-lance, .th #app .ic-chainarc, .th #app .ic-haste, .th #app .ic-insight { --icf: var(--go); }
 
 /* lettering with an ink edge (themeui.js, ink()) */
 .th #app .th-ink { position: relative; isolation: isolate; }
