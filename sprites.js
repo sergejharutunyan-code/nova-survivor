@@ -526,7 +526,7 @@ function stageBloom(C) {
       const mk = m * k; if (mk < 0.004) continue;
       const al = mk > 1 ? 1 : mk, inv = 255 * k / al, o = (y * hS + x) * 4;
       bd[o] = v0 * inv; bd[o + 1] = v1 * inv; bd[o + 2] = v2 * inv; bd[o + 3] = al * 255;
-      if (x < lx0) lx0 = x; if (x > lx1) lx1 = x; if (y < ly0) ly0 = y; if (y > ly1) ly1 = y;
+      if (al > 0.0117) { if (x < lx0) lx0 = x; if (x > lx1) lx1 = x; if (y < ly0) ly0 = y; if (y > ly1) ly1 = y; }     // 3 of 255: nobody sees where it ends, and a layer's picture gets 40% smaller
     }
     bg.putImageData(bi, 0, 0);
     bloomC = bc; canvasBytes += hS * hS * 4; if (lx1 >= 0) C.lb = [lx0 * 2, ly0 * 2, lx1 * 2 + 1, ly1 * 2 + 1];      // lb: the reach of the light
@@ -2130,7 +2130,7 @@ function rig(key, specs) {
     const g = {}, x = q.at ? q.at.length : q.x || 1; (q.g || q.id).split(' ').forEach(k => { g[k] = 1; });
     const at = R.Q.length, base = []; for (let i = 0; i < x; i++) { const t = q.at ? q.at[i] : (q.off || 0) + i * TAU / x; base.push([Math.cos(t), Math.sin(t), t]); R.Q.push(slot()); }
     R.q[q.id] = q.x || q.at ? R.Q.slice(at) : R.Q[at];
-    return { id: q.id, g, n: q.n || 1, lin: q.lin && q.n > 1 ? 1 : 0, rot: q.rot || 1, sym: q.sym || 1, px: q.p ? q.p[0] : 0, py: q.p ? q.p[1] : 0, mk: q.mk == null ? 1 : q.mk, x, at, base, pic: [], msk: [], cx: 0, cy: 0 };
+    return { id: q.id, g, n: q.n || 1, lin: q.lin && q.n > 1 ? 1 : 0, st: q.st ? 1 : 0, rot: q.rot || 1, sym: q.sym || 1, px: q.p ? q.p[0] : 0, py: q.p ? q.p[1] : 0, mk: q.mk == null ? 1 : q.mk, x, at, base, pic: [], msk: [], cx: 0, cy: 0 };
   });
   return R;
 }
@@ -2196,6 +2196,10 @@ function rigPut(T) {
     const W = x1 - x0 + 1, H = y1 - y0 + 1, n = T.P ? 1 : L.rot, cols = Math.max(1, Math.min(n, Math.round(Math.sqrt(n * H / W))));
     p = L.pic[i] = { c: rigCanvas(R, W * cols, H * Math.ceil(n / cols)), cols, n, have: 0, x: (x0 - S / 2) / u, y: (y0 - S / 2) / u, w: W / u, h: H / u, X: x0, Y: y0, W, H };
     if (!L.pic.some(q => q && q !== p)) { const o = M.ab && M.ab[2] > M.ab[0] ? M.ab : [x0, y0, x1, y1]; L.cx = ((o[0] + o[2]) / 2 - S / 2) / u; L.cy = ((o[1] + o[3]) / 2 - S / 2) / u; R.left--; }
+    if (L.lin && !L.st) {                      // where a bending arm points (its middle, from the pivot), and how far it reaches: rigPick glides between two shapes with it
+      const d = RIM.data; let a = 0, b = 0, n = 0; for (let y = M.bb[1]; y <= M.bb[3]; y++) for (let x = M.bb[0]; x <= M.bb[2]; x++) { const v = d[(y * S + x) * 4 + 3]; if (v) { a += v * x; b += v * y; n += v; } }
+      if (n) { a = (a / n - S / 2) / u - L.px; b = (b / n - S / 2) / u - L.py; p.o = [Math.atan2(b, a), Math.hypot(a, b) || 1]; }
+    }
     if (M.mask) { const m = L.msk[i] = Object.assign({}, p, { c: rigCanvas(R, W, H), cols: 1, n: 1, have: 1 }); m.c.getContext('2d').drawImage(M.mask, -x0, -y0); canvasBytes -= S * S * 4; M.mask = null; }
   }
   const g = p.c.getContext('2d'), X = T.j % p.cols * p.W, Y = Math.floor(T.j / p.cols) * p.H;
@@ -2205,9 +2209,14 @@ function rigPut(T) {
 }
 function rigCanvas(R, w, h) { const c = newCanvas(w, h), b = w * h * 4; R.bytes += b; rigBytes += b; canvasBytes += b; return c; }
 // the picture of a layer at phase f (0 … 1, wraps) lit for the angle th -> p: the picture, j: its light step, w: the angle within one period of its symmetry
-const PICK = { p: null, j: 0, w: 0 };
+// r, s: the turn and the stretch that carry a bending arm on toward its next shape, so five shapes move like fifty
+const PICK = { p: null, j: 0, w: 0, r: 0, s: 1 };
 function rigPick(L, f, th, mask) {
-  const A = mask ? L.msk : L.pic; let i = L.n < 2 ? 0 : L.lin ? Math.round((f < 0 ? 0 : f > 1 ? 1 : f) * (L.n - 1)) : Math.floor((f - Math.floor(f)) * L.n) % L.n;
+  const A = mask ? L.msk : L.pic; let i = 0; PICK.r = 0; PICK.s = 1;
+  if (L.lin) {
+    const v = (f < 0 ? 0 : f > 1 ? 1 : f) * (L.n - 1); i = Math.round(v); const g = v - i, a = A[i], b = g > 0 ? A[i + 1] : g < 0 ? A[i - 1] : null;
+    if (a && b && a.o && b.o) { const k = g < 0 ? -g : g; let d = b.o[0] - a.o[0]; if (d > Math.PI) d -= TAU; else if (d < -Math.PI) d += TAU; PICK.r = d * k; PICK.s = 1 + (b.o[1] / a.o[1] - 1) * k; }
+  } else if (L.n > 1) i = Math.floor((f - Math.floor(f)) * L.n) % L.n;
   if (!A[i]) for (let s = 1; s < L.n; s++) { const q = A[(i + s) % L.n] || A[(i - s + L.n) % L.n]; if (q) { i = A.indexOf(q); break; } }   // a phase that is not baked yet: the nearest one
   const p = PICK.p = A[i] || null; PICK.w = th; PICK.j = 0; if (!p || (L.sym < 2 && p.n < 2)) return PICK;
   const per = TAU / L.sym; let w = th % per; if (w < 0) w += per; PICK.w = w;
@@ -2223,8 +2232,8 @@ function rigDraw(ctx, R, m, th, al, mask) {
     for (let o = 0; o < L.x; o++) {
       const q = R.Q[L.at + o], A = q.a * al; if (A < 0.01) continue;
       const B = L.base[o], k = rigPick(L, q.f, th + B[2] + q.r, mask), p = k.p; if (!p) continue;
-      const r = L.sym > 1 ? k.w - th - B[2] : q.r, cs = r ? Math.cos(r) : 1, sn = r ? Math.sin(r) : 0;
-      let A0 = cs * q.sx, B0 = sn * q.sx, C0 = -sn * q.sy, D0 = cs * q.sy, E0 = L.px + q.x - (A0 * L.px + C0 * L.py), F0 = L.py + q.y - (B0 * L.px + D0 * L.py);
+      const r = L.sym > 1 ? k.w - th - B[2] : q.r + k.r, cs = r ? Math.cos(r) : 1, sn = r ? Math.sin(r) : 0, sx = q.sx * k.s, sy = q.sy * k.s;
+      let A0 = cs * sx, B0 = sn * sx, C0 = -sn * sy, D0 = cs * sy, E0 = L.px + q.x - (A0 * L.px + C0 * L.py), F0 = L.py + q.y - (B0 * L.px + D0 * L.py);
       if (B[2]) { const u = B[0], v = B[1], A1 = A0, C1 = C0, E1 = E0; A0 = u * A1 - v * B0; B0 = v * A1 + u * B0; C0 = u * C1 - v * D0; D0 = v * C1 + u * D0; E0 = u * E1 - v * F0; F0 = v * E1 + u * F0; }
       ctx.setTransform(a * A0 + c * B0, b * A0 + d * B0, a * C0 + c * D0, b * C0 + d * D0, a * E0 + c * F0 + e, b * E0 + d * F0 + g);
       if (A !== ga) { ga = A; ctx.globalAlpha = A > 1 ? 1 : A; }

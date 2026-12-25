@@ -35,15 +35,15 @@ const RIG = {
   healer:   [L('ri', 1, 0, 0, { mk: 0 }), L('ar'), L('co')],
   brute:    [L('hL', 12, -0.38, -0.36), L('hR', 12, 0.38, -0.36), L('bo', 16), L('hd', 12, 0, -0.26)],
   // the Veil
-  drifter:  [L('ar', 4, 0, -0.04, { n: 6 }), L('be', 16, 0, -0.12)],
+  drifter:  [L('ar', 4, 0, -0.04, { n: 14 }), L('be', 16, 0, -0.12)],
   needle:   [L('ta', 10, 0, 0.46), L('bo', 20)],
   urchin:   [L('s1', 3, 0, 0, { sym: 16 }), L('s2', 3, 0, 0, { sym: 16 }), L('co', 10)],
   manta:    [L('ta', 8, 0, 0.30), L('wL', 16, -0.07, -0.10), L('wR', 16, 0.07, -0.10), L('bo', 16)],
-  spitter:  [L('ar', 1, 0, 0, { n: 6 }), L('bo'), L('mo')],
-  eel:      [L('bo', 6, 0, -0.46, { n: 8 }), L('hd', 12, 0, -0.44)],
+  spitter:  [L('ar', 1, 0, 0, { n: 14 }), L('bo'), L('mo')],
+  eel:      [L('bo', 6, 0, -0.46, { n: 14 }), L('hd', 12, 0, -0.44)],
   shellback:[L('lA', 10), L('lB', 10), L('cL', 12, -0.50, -0.40), L('cR', 12, 0.50, -0.40), L('bo', 12), L('sh', 16, 0, 0.10)],
-  nautilus: [L('fe', 1, -0.32, 0.30, { n: 6 }), L('ho', 1, -0.12, 0.28), L('sh', 1, 0.10, -0.05)],
-  hatch:    [L('fe', 4, 0, 0.1, { n: 6 }), L('be', 8, 0, -0.2)],
+  nautilus: [L('fe', 1, -0.32, 0.30, { n: 12 }), L('ho', 1, -0.12, 0.28), L('sh', 1, 0.10, -0.05)],
+  hatch:    [L('fe', 4, 0, 0.1, { n: 10 }), L('be', 8, 0, -0.2)],
   grasper:  [L('tL', 8, -0.07, -0.18), L('tR', 8, 0.07, -0.18), L('aL', 9, -0.20, -0.02), L('aR', 9, 0.20, -0.02), L('fL', 9, -0.18, 0.58), L('fR', 9, 0.18, 0.58), L('ma', 14, 0, 0.2)],
   angler:   [L('fL', 12, -0.44, 0.14), L('fR', 12, 0.44, 0.14), L('ta', 12, 0, 0.52), L('bo', 16), L('mw', 10, 0, -0.36), L('tu', 8, 0, -0.42), L('tl', 8, 0, -0.24), L('lu', 4, 0, 0.0)],
   // sector bosses of the Frontier
@@ -52,7 +52,7 @@ const RIG = {
   f_ram:    [L('eL', 12, -0.34, 0.40), L('eR', 12, 0.34, 0.40), L('bo', 16), L('hL', 12, -0.22, -0.60), L('hR', 12, 0.22, -0.60), L('hd', 14, 0, -0.40)],
   f_maw:    [L('di', 1, 0, 0, { mk: 0 }), L('bo', 5, 0, 0, { sym: 6 }), L('co'), L('t2', 3, 0, 0, { sym: 12 }), L('t1', 3, 0, 0, { sym: 18 }), L('ja', 12, 0, -0.67, { x: 6 })],
   f_forge:  [L('tL', 6, 0, 0, { n: 4 }), L('tR', 6, 0, 0, { n: 4 }), L('hu', 16), L('fu', 8, 0, -0.72), L('tt', 12), L('ba', 12, 0, 0, { x: 4, off: TAU / 8 }), L('ho')],
-  f_eye:    [L('sU', 1, 0, -0.40), L('sD', 1, 0, 0.40), L('bL'), L('bR'), L('so'), L('wh'), L('ir'), L('pu'), L('lD', 1, 0, 0, { n: 5, lin: 1 }), L('lU', 1, 0, 0, { n: 5, lin: 1 })],
+  f_eye:    [L('sU', 1, 0, -0.40), L('sD', 1, 0, 0.40), L('bL'), L('bR'), L('so'), L('wh'), L('ir'), L('pu'), L('lD', 1, 0, 0, { n: 9, lin: 1, st: 1 }), L('lU', 1, 0, 0, { n: 9, lin: 1, st: 1 })],
   // sector bosses of the Veil
   b_matron: [L('f1', 5, 0, -0.52, { x: 8, n: 5, lin: 1 }), L('f2', 5, 0, -0.52, { x: 8, off: TAU / 16, n: 5, lin: 1 }), L('be', 6, 0, 0, { sym: 4 }), L('co', 4, 0, 0, { sym: 4 })],
   b_tyrant: [L('th', 8, 0, -0.40, { x: 12, off: TAU / 24 }), L('br', 16, 0, -0.36, { x: 6 }), L('hu', 5, 0, 0, { sym: 6 }), L('ey')],
@@ -78,7 +78,7 @@ const RIG = {
 const TURN = { grunt: [5, 1], swarm: [8, 1], brute: [2.6, 1], tank: [1.5, 4], f_marauder: [1.5, 1], f_ram: [2.4, 1], f_forge: [1.1, 1] };
 const CD = { shooter: ['shootCD', 0.55], healer: ['healCD', 0.6], spitter: ['aCD', 0.6], nautilus: ['aCD', 1.0], u_overlord: ['atkCD', 0.9], u_warden: ['atkCD', 0.8], u_colossus: ['atkCD', 0.55], u_leech: ['atkCD', 0.8] };
 const GHOST = { dasher: 1, manta: 1, angler: 1, f_ram: 1, u_colossus: 1, b_dread: 1 };          // after-images while it dashes
-const BUDGET = [620, 380, 190, 70];                                                          // layers in one picture, by quality level; bosses always move
+const BUDGET = [620, 300, 140, 50];                                                          // layers in one picture, by quality level; bosses always move
 const phase = (e) => (e.bp ? (e.bp.phase === 'tele' ? 1 : e.bp.phase === 'act' ? 2 : 0) : e.ai === 'manta' ? (e.ms === 2 ? 1 : e.ms === 3 ? 2 : 0) : e.ai === 'grasp' ? e.gs | 0 : e.ai === 'lure' ? e.ms | 0
   : e.dash ? (e.dashState === 'telegraph' ? 1 : e.dashState === 'dash' ? 2 : 0) : e.chargeT > 0 ? 2 : e.type === 'u_colossus' && e.atkCD < 0.55 ? 1 : 0);
 
