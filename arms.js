@@ -101,6 +101,7 @@ function rays(n, r0, r1, w, odd) { const p = new Path2D(); for (let i = 0; i < n
 function cracks(n, r0, r1) { const p = new Path2D(); let s = 31; const q = () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; for (let i = 0; i < n; i++) { let a = i * TAU / n + q() * 0.3, r = r0; p.moveTo(cos(a) * r, sin(a) * r); while (r < r1) { r = Math.min(r1, r + (r1 - r0) * (0.18 + 0.2 * q())); a += (q() - 0.5) * 0.34; p.lineTo(cos(a) * r, sin(a) * r); if (q() < 0.3) { p.lineTo(cos(a + 0.12) * (r + 0.08), sin(a + 0.12) * (r + 0.08)); p.moveTo(cos(a) * r, sin(a) * r); } } } return p; }
 const SHP = new Map();
 function shp(key, make) { let p = SHP.get(key); if (!p) { if (SHP.size > 260) SHP.clear(); SHP.set(key, p = make()); } return p; }
+const soft = (w) => Math.min(w * 4.6, w + 11);      // the soft edge of a line of light: of a broad one it stays narrow
 const step = (v) => Math.max(1, Math.ceil(clamp(v, 0, 1) * 8)) / 8;              // eight thicknesses are kept, not one per picture
 
 // light that runs out towards the rim (or towards the middle): stops [radius, colour, alpha] in the unit space of an outline, kept by name. Original look, levels 2 and 3
@@ -115,14 +116,14 @@ const FADE = {                                       // th: how thick the ring s
   tongue2: (th, c, b) => [[1 - 0.17 * th, '#fff6d0', 1], [1 - 0.12 * th, b, 1], [1 - 0.05 * th, c, 0.9], [1, c, 0.35]],
   fronts: (th, c, b) => [[1 - 0.16 * th, c, 0.12], [1 - 0.05 * th, c, 0.8], [1, b, 1]],
   thin: (th, c, b) => [[1 - 0.06 * th, c, 0.3], [1, b, 1]], shards: null,
-  rays: (th, c) => [[0, c, 1], [0.3, c, 0.85], [1, c, 0]], tail: (th, c, b) => [[0, b, 1], [0.9, c, 0.95], [3.2, c, 0]], tail2: (th, c) => [[0, '#ffffff', 1], [0.8, c, 0.9], [2, c, 0]], spikes: (th, c, b) => [[0.72, c, 0.3], [0.86, c, 1], [1, b, 1]],
+  rays: (th, c) => [[0, '#ffffff', 1], [0.22, c, 1], [0.7, c, 0.75], [1, c, 0]], disc: (th, c, b) => [[0.26, '#ffffff', 1], [0.31, '#fff0d0', 1], [0.37, b, 1], [0.45, b, 0.9], [0.52, c, 0.95], [0.60, c, 0.6], [0.70, c, 0]], tail: (th, c, b) => [[0, b, 1], [0.9, c, 0.95], [3.2, c, 0]], tail2: (th, c) => [[0, '#ffffff', 1], [0.8, c, 0.9], [2, c, 0]], spikes: (th, c, b) => [[0.72, c, 0.3], [0.86, c, 1], [1, b, 1]],
 };
 const fadeOf = (g, name, th, c, b) => (prn || Q < 2 || !FADE[name] ? null : fade(g, name + step(th) + c + b, FADE[name](step(th), c, b)));
 
 // a unit outline at x, y, radius r: light with a soft edge of glow px, or flat ink with its line
-function blot(g, p, x, y, r, rot, c, a, glow, sx, fd) {
+function blot(g, p, x, y, r, rot, c, a, glow, sx, fd, bare) {      // bare: no line round it (it lies on something of its own)
   if (r < 0.5 || a <= 0.01) return; g.save(); g.translate(x, y); if (rot) g.rotate(rot); g.scale(r * (sx || 1), r); g.lineJoin = 'round';
-  if (prn) { g.strokeStyle = INK; g.lineWidth = OL * 2 / r; g.stroke(p); g.fillStyle = c; g.fill(p); }
+  if (prn) { if (!bare) { g.strokeStyle = INK; g.lineWidth = OL * 2 / r; g.stroke(p); } g.fillStyle = c; g.fill(p); }
   else { if (glow && Q > 1) { g.globalAlpha = a * 0.22; g.strokeStyle = c; g.lineWidth = glow / r; g.stroke(p); } g.globalAlpha = a; g.fillStyle = fd || c; g.fill(p); }
   g.restore();
 }
@@ -130,14 +131,14 @@ function blot(g, p, x, y, r, rot, c, a, glow, sx, fd) {
 function line(g, c, w, a, heart, p) {
   if (a <= 0.02) return; const st = () => { p ? g.stroke(p) : g.stroke(); };
   if (prn) { const q = w * (0.3 + 0.7 * a); g.globalAlpha = 1; g.strokeStyle = INK; g.lineWidth = q + OL * 2; st(); g.strokeStyle = c; g.lineWidth = q; st(); if (heart && q > 2.2) { g.strokeStyle = PAPER; g.lineWidth = q * 0.38; st(); } return; }
-  g.strokeStyle = c; if (Q > 1) { g.globalAlpha = a * 0.13; g.lineWidth = w * 4.6; st(); } g.globalAlpha = a * (heart ? 0.55 : 0.9); g.lineWidth = heart ? w * 1.9 : w; st();
+  g.strokeStyle = c; if (Q > 1) { g.globalAlpha = a * 0.13; g.lineWidth = soft(w); st(); } g.globalAlpha = a * (heart ? 0.55 : 0.9); g.lineWidth = heart ? w * 1.9 : w; st();
   if (heart) { g.strokeStyle = '#ffffff'; g.globalAlpha = a; g.lineWidth = w * 0.72; st(); } g.globalAlpha = 1;
 }
 // the same for a unit outline
 function rim(g, p, x, y, r, rot, c, w, a, heart, sx) { if (r < 0.5 || a <= 0.02) return; g.save(); g.translate(x, y); if (rot) g.rotate(rot); g.scale(r * (sx || 1), r); g.lineJoin = g.lineCap = 'round'; const q = 1 / r; lineK(g, c, w, a, heart, p, q); g.restore(); }
 function lineK(g, c, w, a, heart, p, k) {
   if (prn) { const q = w * (0.3 + 0.7 * a); g.strokeStyle = INK; g.lineWidth = (q + OL * 2) * k; g.stroke(p); g.strokeStyle = c; g.lineWidth = q * k; g.stroke(p); if (heart && q > 2.2) { g.strokeStyle = PAPER; g.lineWidth = q * 0.38 * k; g.stroke(p); } return; }
-  g.strokeStyle = c; if (Q > 1) { g.globalAlpha = a * 0.13; g.lineWidth = w * 4.6 * k; g.stroke(p); } g.globalAlpha = a * (heart ? 0.55 : 0.9); g.lineWidth = (heart ? w * 1.9 : w) * k; g.stroke(p);
+  g.strokeStyle = c; if (Q > 1) { g.globalAlpha = a * 0.13; g.lineWidth = soft(w) * k; g.stroke(p); } g.globalAlpha = a * (heart ? 0.55 : 0.9); g.lineWidth = (heart ? w * 1.9 : w) * k; g.stroke(p);
   if (heart) { g.strokeStyle = '#ffffff'; g.globalAlpha = a; g.lineWidth = w * 0.72 * k; g.stroke(p); } g.globalAlpha = 1;
 }
 const DISC = circle(1), HEX = hexa(1), HEXP = hexa(1, HP);
@@ -260,12 +261,12 @@ const RINGS = {
 const ringOf = (name, n, th) => { const q = step(th); return shp(name + n + '/' + q, () => RINGS[name](n, q)); };
 function dRing(g, p, x, y, k) {
   const e = p.back ? (k < 0.5 ? ease(k * 2) : 1 - 0.55 * Math.pow(k * 2 - 1, 2)) : ease(k), r = p.len * (p.s0 + (1 - p.s0) * e), th = p.back ? 1 - 0.8 * Math.max(0, k * 2 - 1) : 1 - k;
-  const v = prn ? Math.max(0.15, th) : 0.35 + 0.65 * th; blot(g, ringOf(p.k, p.n, v), x, y, r, p.rot, p.c, p.a * (prn ? 1 : Math.pow(1 - k, 0.7)), p.w, 1, fadeOf(g, p.k, v, p.c, p.b));
+  const v = prn || Q < 2 ? Math.max(0.15, th) : 0.35 + 0.65 * th; blot(g, ringOf(p.k, p.n, v), x, y, r, p.rot, p.c, p.a * (prn ? 1 : Q < 2 ? 1 - k * k * k : Math.pow(1 - k, 0.7)), p.w, 1, fadeOf(g, p.k, v, p.c, p.b), p.bare);
 }
-function ringP(name, x, y, R, life, n, c, a, o) { const p = add(dRing, x, y, life, 1); p.k = name; p.len = p.R = R; p.n = n; p.c = p.b = c; p.a = a; p.s0 = 0.14; p.w = 12; p.back = 0; if (o) for (const k in o) p[k] = o[k]; return p; }
+function ringP(name, x, y, R, life, n, c, a, o) { const p = add(dRing, x, y, life, 1); p.k = name; p.len = p.R = R; p.n = n; p.c = p.b = c; p.a = a; p.s0 = 0.14; p.w = 12; p.back = 0; p.bare = 0; if (o) for (const k in o) p[k] = o[k]; return p; }
 function dCircle(g, p, x, y, k) { const r = p.len * (p.s0 + (p.s1 - p.s0) * ease(k)); rim(g, DISC, x, y, r, 0, p.c, p.w * (1 - 0.6 * k), p.a * (1 - k), p.n); }                       // a plain line that grows (or closes, s1 < s0); p.n: with a heart
 function circ(x, y, R, life, c, w, a, s0, s1, heart, pri) { const p = add(dCircle, x, y, life, pri); p.len = p.R = R; p.c = c; p.w = w; p.a = a; p.s0 = s0; p.s1 = s1; p.n = heart ? 1 : 0; return p; }
-function dRays(g, p, x, y, k) { const e = ease(k); blot(g, p.path(prn ? step(1 - k * k) : 1), x, y, p.len * (p.s0 + (1 - p.s0) * e), p.rot, p.c, p.a * (1 - k), p.w, 1, fadeOf(g, p.k, 1, p.c, p.b)); }
+function dRays(g, p, x, y, k) { const e = ease(k); blot(g, p.path(step(1 - k * k)), x, y, p.len * (p.s0 + (1 - p.s0) * e), p.rot, p.c, p.a * (1 - k * k * k), prn ? p.w : p.w * (1 - k), 1, fadeOf(g, p.k, 1, p.c, p.b)); }
 function raysP(path, x, y, R, life, c, a, rot, o) { const p = add(dRays, x, y, life, 1); p.k = 'rays'; p.path = path; p.len = p.R = R; p.c = c; p.a = a; p.rot = rot || 0; p.s0 = 0.25; p.w = 8; if (o) for (const k in o) p[k] = o[k]; return p; }
 
 // ================================================================ the gun: muzzle flashes ride with the ship
@@ -371,8 +372,8 @@ function hit(kind, x, y, a, crit, r) { const f = HIT[kind], m = MID[kind]; if (!
 
 // ================================================================ blows: what bursts, and the rings of Nova Pulse
 let bursts = 0;                                      // in this picture: a volley of twelve suns is not drawn twelve times in full
-const nOf = (R, gap, lo, hi) => clamp(Math.round(R / gap) * 2, lo, hi);
-function dWeb(g, p, x, y, k) { rim(g, p.path, x, y, p.len * (p.s0 + (p.s1 - p.s0) * ease(k)), p.rot, p.c, p.w * (1 - 0.5 * k), p.a * (1 - k), p.n); }
+const nOf = (R, gap, lo, hi) => { if (prn || Q < 2) { gap *= 1.6; hi = Math.round(hi * 0.32) * 2; } return clamp(Math.round(R / gap) * 2, lo, Math.max(lo, hi)); };      // teeth of a ring: print is bolder, and a slow phone draws fewer
+function dWeb(g, p, x, y, k) { rim(g, p.path, x, y, p.len * (p.s0 + (p.s1 - p.s0) * ease(k)), p.rot, p.c, p.w * (1 - 0.5 * k), p.a * (1 - k), prn ? 0 : p.n); }
 function web(path, x, y, R, life, c, w, a, s0, s1, rot, heart) { const p = add(dWeb, x, y, life, 1); p.path = path; p.len = p.R = R; p.c = c; p.w = w; p.a = a; p.s0 = s0; p.s1 = s1; p.rot = rot || 0; p.n = heart ? 1 : 0; return p; }
 function burst(kind, x, y, R) {
   if (!PAL[kind]) return; const k = K(kind), full = ++bursts <= 5 && Q > 0;
@@ -395,7 +396,7 @@ const PULSE = {
     web(shp('crack9', () => cracks(9, 0.18, 0.97)), x, y, R, 0.55, k[0], 2, 0.75, 0.5, 1, r, 1);
   },
   novaE(x, y, R, k, big) {                           // tongues of flame; the seventh throws rays as well
-    const r = dice() * TAU; ringP('tongues', x, y, R, big ? 0.72 : 0.5, nOf(R, 17, 18, 46), k[0], 0.95, { b: k[1], rot: r, vr: 0.9 }); if (prn || big) { const p = ringP('tongue2', x, y, R * 0.94, big ? 0.7 : 0.48, nOf(R, 17, 18, 46), k[1], 0.8, { b: '#ffffff', rot: r + 0.1, vr: 0.9, w: 6 }); p.d = 0.02; }
+    const r = dice() * TAU; ringP('tongues', x, y, R, big ? 0.72 : 0.5, nOf(R, 17, 18, 46), k[0], 0.95, { b: k[1], rot: r, vr: 0.9 }); if (prn || big) { const p = ringP('tongue2', x, y, R * 0.94, big ? 0.7 : 0.48, nOf(R, 17, 18, 46), k[1], 0.8, { b: '#ffffff', rot: r + 0.1, vr: 0.9, w: 6, bare: 1 }); }
     if (big) { raysP(ray(14, 0.10, 0.020, 0.62), x, y, R * 0.96, 0.46, k[1], 0.9, r, { s0: 0.3, vr: 0.25 }); circ(x, y, R, 0.5, k[1], 4, 0.9, 0.1, 1, 1, 1); }
   },
 };
@@ -508,7 +509,7 @@ function shield(g, p, w, x, y, uk, t) {
 function block(p, w, ang) {                          // a charge is spent: the plate breaks where the blow came from
   const kind = w && w.evolved ? 'shieldE' : 'shield', a = ang == null ? dice() * TAU : ang, R = p.r + 15, q = pk('sliver', kind), x = cos(a) * R, y = sin(a) * R;
   for (let i = Q > 1 ? 7 : 4; i > 0; i--) { const b = a + rr(-1.1, 1.1); fly(pp(q, p.x + x, p.y + y, rr(0.3, 0.5), rr(0.7, 1.2), 0.5, dice() * TAU, 1), b, rr(90, 260), 3, rr(-9, 9)); }
-  const h = web(HEXP, x, y, 34, 0.32, K(kind)[0], 3, 1, 0.3, 1, a, 1); h.fw = 1; const c = web(shp('arc1', () => { const o = new Path2D(); o.arc(0, 0, 1, -0.75, 0.75); return o; }), 0, 0, R + 6, 0.3, K(kind)[1], 5, 1, 0.9, 1.25, a, 0); c.fw = 1;
+  const h = web(HEXP, x, y, 34, 0.32, K(kind)[0], 3, 1, 0.3, 1, a, 1); h.fw = 1; const c = raysP((th) => shp('flash' + th, () => { const o = new Path2D(), d = 0.35 + 0.55 * (1 - th), x = cos(0.8), y = sin(0.8), r = Math.hypot(x + d, y), t = Math.atan2(y, x + d); o.arc(0, 0, 1, -0.8, 0.8); o.arc(-d, 0, r, t, -t, true); o.closePath(); return o; }), 0, 0, (R + 6) * 1.25, 0.3, K(kind)[1], 1, a, { s0: 0.72, k: 'flash', w: 6 }); c.fw = 1;      // the flash of the plate, a sickle
 }
 function charge(p, w) { const kind = w && w.evolved ? 'shieldE' : 'shield', q = add(dHome, 0, 0, 0.34, 1); q.fw = 1; q.q = pk(w && w.evolved ? 'plateE' : 'plate', kind); q.ang = dice() * TAU; q.len = p.r + 15; }   // a plate flies home
 function dHome(g, p, x, y, k) { const d = p.len * (1 + 2.2 * (1 - ease(k))), a = p.ang + 1.2 * (1 - k); if (!prn) g.globalAlpha = k; put(g, p.q, x + cos(a) * d, y + sin(a) * d, cos(a), sin(a), 1.4 - 0.4 * k, 1.4 - 0.4 * k); }
@@ -585,6 +586,11 @@ function cast(kind, x, y, R, o) { if (CAST[kind]) CAST[kind](x, y, R || 100, K(k
 const TILT = -0.36;
 const discP = (front) => shp('disc' + (front ? 1 : 0), () => { const p = new Path2D(), a = front ? 0 : Math.PI, b = front ? Math.PI : TAU; p.ellipse(0, 0, 0.62, 0.19, 0, a, b); p.ellipse(0, 0, 0.27, 0.07, 0, b, a, true); p.closePath(); return p; });
 const discI = (front) => shp('disci' + (front ? 1 : 0), () => { const p = new Path2D(), a = front ? 0 : Math.PI, b = front ? Math.PI : TAU; p.ellipse(0, 0, 0.44, 0.125, 0, a, b); p.ellipse(0, 0, 0.29, 0.075, 0, b, a, true); p.closePath(); return p; });
+const halfRing = (front) => shp('half' + (front ? 1 : 0), () => { const p = new Path2D(), a = front ? 0 : Math.PI; p.arc(0, 0, 0.70, a, a + Math.PI); p.arc(0, 0, 0.26, a + Math.PI, a, true); p.closePath(); return p; });
+function disc(g, front, x, y, r, k, a) {
+  const f = fadeOf(g, 'disc', 1, k[0], k[1]); if (f) { blot(g, halfRing(front), x, y, r * 0.3, TILT, k[0], a, 0, 1 / 0.3, f); return; }
+  blot(g, discP(front), x, y, r, TILT, k[0], (front ? 0.7 : 0.6) * a, 6); g.globalCompositeOperation = 'source-over'; blot(g, discI(front), x, y, r, TILT, k[1], (front ? 0.9 : 0.75) * a, 0); if (!prn) g.globalCompositeOperation = 'lighter';
+}
 function core(g, x, y, r, c, w, a) { g.globalCompositeOperation = 'source-over'; g.globalAlpha = a; g.fillStyle = prn ? INK : '#000000'; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); g.globalAlpha = 1; g.globalCompositeOperation = prn ? 'source-over' : 'lighter'; rim(g, DISC, x, y, r * 1.04, 0, c, w, a, 1); }
 function hazard(g, hz, x, y, t) {                    // under the foes. -> false: not one of ours
   const kind = hz.k; if (!kind || !PAL[kind]) return false; const k = K(kind), R = hz.radius, fade = Math.min(1, Math.max(0, hz.life) * 3), W = R + 30; if (x < V0 - W || x > V1 + W || y < V2 - W || y > V3 + W) return true;
@@ -595,15 +601,14 @@ function hazard(g, hz, x, y, t) {                    // under the foes. -> false
     rim(g, V ? shp('mk3', () => { const p = new Path2D(); for (let i = 0; i < 3; i++) { const a = i * TAU / 3; p.moveTo(cos(a + 0.7), sin(a + 0.7)); p.arc(0, 0, 1, a + 0.7, a + TAU / 3 - 0.7); poly([[cos(a - 0.16) * 1.02, sin(a - 0.16) * 1.02], [cos(a) * 0.70, sin(a) * 0.70], [cos(a + 0.16) * 1.02, sin(a + 0.16) * 1.02]], p); } return p; }) : shp('mk4', () => { const p = new Path2D(); for (let i = 0; i < 4; i++) { const a = i * HP; p.moveTo(cos(a + 0.24), sin(a + 0.24)); p.arc(0, 0, 1, a + 0.24, a + HP - 0.24); p.moveTo(cos(a - 0.11) * 1.10, sin(a - 0.11) * 1.10); p.lineTo(cos(a) * 0.87, sin(a) * 0.87); p.lineTo(cos(a + 0.11) * 1.10, sin(a + 0.11) * 1.10); } return p; }), x, y, R, (V ? -1.4 : 0.8) * hz.t, k[0], 2.8, 0.55 + 0.35 * q, 0);
     rim(g, DISC, x, y, R * (1 - q) + 5, 0, k[1], 2.4, 0.85, 0);
   } else if (kind === 'singularity') {               // a dark core, a ring of light round it, a tilted disc, and the light of its far side bent over the top
-    const r = R * Math.min(1, 0.3 + hz.t * 3), n = Q > 1 ? 14 : 7; if (Q) FX.glow(g, x, y, r, k[0], 0.24 * fade); g.globalCompositeOperation = prn ? 'source-over' : 'lighter';
+    const r = R * Math.min(1, 0.3 + hz.t * 3), n = Q > 1 ? 14 : 7; if (Q) FX.glow(g, x, y, r * 0.78, k[0], 0.3 * fade); g.globalCompositeOperation = prn ? 'source-over' : 'lighter';
     g.beginPath(); for (let j = 0; j < n; j++) { const f = fract(t * 0.8 + j * 0.618); for (let i = 0; i < 4; i++) { const u = clamp(f - i * 0.045, 0, 1), d = r * (1 - 0.84 * u), a = j * 2.4 + 3.4 * u * u + t * 0.5; g[i ? 'lineTo' : 'moveTo'](x + cos(a) * d, y + sin(a) * d); } } line(g, k[0], 2, 0.62 * fade, 0);
-    const so = () => { g.globalCompositeOperation = 'source-over'; }, li = () => { if (!prn) g.globalCompositeOperation = 'lighter'; };
-    blot(g, discP(0), x, y, r, TILT, k[0], 0.6 * fade, 6); so(); blot(g, discI(0), x, y, r, TILT, k[1], 0.75 * fade, 0); li(); core(g, x, y, r * 0.2, k[1], 2.6, fade);
-    g.beginPath(); g.arc(x, y, r * 0.285, TILT + Math.PI + 0.42, TILT + TAU - 0.42); line(g, k[1], r * 0.045, 0.85 * fade, 0);
-    blot(g, discP(1), x, y, r, TILT, k[0], 0.7 * fade, 6); so(); blot(g, discI(1), x, y, r, TILT, k[1], 0.9 * fade, 0); li();
+    disc(g, 0, x, y, r, k, fade); core(g, x, y, r * 0.2, k[1], 2.6, fade);
+    g.beginPath(); g.arc(x, y, r * 0.265, TILT + Math.PI + 0.24, TILT + TAU - 0.24); if (prn) line(g, k[1], r * 0.045, 0.85 * fade, 0); else { line(g, k[1], r * 0.034, 0.9 * fade, 0); g.strokeStyle = '#ffffff'; g.globalAlpha = 0.8 * fade; g.lineWidth = r * 0.012; g.stroke(); g.globalAlpha = 1; }
+    disc(g, 1, x, y, r, k, fade);
     g.save(); g.translate(x, y); g.rotate(TILT); g.setLineDash([r * 0.16, r * 0.23]); g.lineDashOffset = t * r * 1.9; g.beginPath(); g.ellipse(0, 0, r * 0.52, r * 0.157, 0, 0.05, Math.PI - 0.05); g.strokeStyle = PAPER; g.globalAlpha = 0.8 * fade; g.lineWidth = 1.8; g.stroke(); g.restore();
   } else if (kind === 'singularityV') {              // White Hole: everything leaves it
-    const r = R * Math.min(1, 0.3 + hz.t * 3); if (Q) FX.glow(g, x, y, r, k[0], 0.26 * fade); g.globalCompositeOperation = prn ? 'source-over' : 'lighter';
+    const r = R * Math.min(1, 0.3 + hz.t * 3); if (Q) FX.glow(g, x, y, r * 0.78, k[0], 0.3 * fade); g.globalCompositeOperation = prn ? 'source-over' : 'lighter';
     for (let i = 0; i < 3; i++) { const f = fract(t * 0.85 + i / 3); rim(g, DISC, x, y, r * (0.2 + 0.8 * f), 0, k[0], 3, (1 - f) * 0.95 * fade, 0); } blot(g, ray(12, 0.18, 0.026, 0.72)(1), x, y, r * 0.86, t * 0.5, k[0], 0.5 * fade, 0);
     const q = pk('chev', kind); g.globalAlpha = fade; for (let i = 0; i < 6; i++) { const a = i * TAU / 6 + t * 0.5 + 0.26, d = r * (0.34 + 0.52 * fract(t * 1.3 + (i & 1) * 0.5)); put(g, q, x + cos(a) * d, y + sin(a) * d, cos(a), sin(a), 1, 1); }
     blot(g, shp('white', () => star(12, 1, 0.8)), x, y, r * 0.2, -t, k[0], 0.8 * fade, 14); blot(g, DISC, x, y, r * 0.12, 0, k[1], 0.95 * fade, 10);
