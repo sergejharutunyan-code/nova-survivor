@@ -121,13 +121,15 @@ Twin Feed, Shock Lattice, Twin Core, Phoenix Matrix.
 Any ship and any Threat level count, with or without a mutator. The weekly challenge does not count. Whoever wore a look when the update came
 keeps it, and clears made before the update count.
 
+All ten simulated players had Comic after 48 minutes of play and Tarot after 1.2 hours (median, all three maps flown; bots fly like a good pilot).
+
 ## Paints and cosmetics
 
 | Paint | How |
 |---|---|
 | Base | free |
 | Arctic | the ship's feat on the Board |
-| Gilded (Sovereign: Regal) | 50,000 coins |
+| Gilded (Sovereign: Regal) | 50,000 coins for each ship |
 | Ember | clear Threat 3 in that ship |
 | Apex | clear Threat 10 in that ship |
 | Logbook, for every ship | Flight Log, mark 24 |
@@ -180,8 +182,8 @@ Measured are the hours of play until the last step, and how many steps needed on
 - **Daily missions:** well set. The targets follow the pilot's own records and never grow by themselves; a usual flight can finish all three.
 - **The Board:** 13 of 22 feats in the first hour, 15 after two, 18 after five, 20 after ten, 21 after twenty. The first three tiers go by quickly for a
   good pilot (14 of 17 feats within 1.5 hours; Threat Rising, Curator and Double Helix take longer). The last tier is a real goal: Red Alert 9.4 h,
-  Divine Right 10.7 h. No bot did Ghost Protocol (40% crit in the Specter); they ended with 12 to 37% without aiming for it, so it is a question of the
-  build and stays as it is.
+  Divine Right 10.7 h. No bot did Ghost Protocol (40% crit in the Specter); they ended with 12 to 37% without aiming for it. A pilot who does needs
+  four Precision cards (the Specter starts at 15%, each card adds 6.6 points there), or three and the Targeting Lens. It stays as it is.
 - **Mastery:** the ship goals are done on the side, as a nudge to fly each ship. The evolutions of the Aegis Orbs, the Rail Beam and the Aegis Shield never came about
   by chance: they want the recipe from the combination guide. What was missing were goals for the maps, for Threat and for Endless: the seven far ones. Bots reach
   Every Ship Home after 10.7 h, Swarm Breaker after 11 h, Danger Pay after 13 h, Threat 10 not in 20 h. Wave 60 in Endless is fair too: of 18
