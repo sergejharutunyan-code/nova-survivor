@@ -164,4 +164,28 @@ clean run.
 Measured with 10 simulated players over 20 hours, on bot flights (`node tools/bot/pacing.js --lib … --goals`). The bots fly like a good pilot, so
 most people need longer.
 
-@@GOALS@@
+Measured are the hours of play until the last step, and how many steps needed only one flight once they were open.
+
+| Track | Done after | Steps done in one flight | Verdict |
+|---|---|---|---|
+| Purist | 1.3 h | 94% | fine: the short one, the first utility |
+| Survivor | 2.4 h | 100% | good: a step after every flight |
+| Slayer | 3.0 h | 100% | good, the same |
+| Ascendant | 3.1 h | 98% | good |
+| Tycoon | 3.8 h | 83% | good |
+| Boss Hunter | 6.7 h | 27% | good: the first one that takes several flights a step |
+| Veteran | 9.5 h | 20% | **was broken:** never done in 20 h until 3.4, and it paid for ending runs early. Corrected |
+
+- **Daily missions:** well set. The targets follow the pilot's own records and never grow by themselves; a usual flight can finish all three.
+- **The Board:** 13 of 22 feats in the first hour, 15 after two, 18 after five, 20 after ten, 21 after twenty. The first three tiers go by quickly for a
+  good pilot (14 of 17 feats within 1.5 hours; Threat Rising, Curator and Double Helix take longer). The last tier is a real goal: Red Alert 9.4 h,
+  Divine Right 10.7 h. No bot did Ghost Protocol (40% crit in the Specter); they ended with 12 to 37% without aiming for it, so it is a question of the
+  build and stays as it is.
+- **Mastery:** the ship goals are done on the side, as a nudge to fly each ship. The evolutions of the Aegis Orbs, the Rail Beam and the Aegis Shield never came about
+  by chance: they want the recipe from the combination guide. What was missing were goals for the maps, for Threat and for Endless: the seven far ones. Bots reach
+  Every Ship Home after 10.7 h, Swarm Breaker after 11 h, Danger Pay after 13 h, Threat 10 not in 20 h. Wave 60 in Endless is fair too: of 18
+  flights 17 got into Endless, a middle account as far as wave 54-64, a late one to 60-68, the strongest to 67-80.
+- **All unlocks together:** 52 in 20 hours, the first after 8 minutes, the longest wait for the next one 111 minutes (3.4: 57 and 211 minutes).
+  With all three maps flown: 54 and 109 minutes.
+- **What stays thin:** after about 16 hours there is little left to unlock but variants and paints. New content helps there, not another number: a fifth
+  tier of the Board is planned with the next content drop (roadmap 4.4).

@@ -1920,3 +1920,50 @@ Lessons for the next tests of this kind:
 | an older browser | without `requestIdleCallback`, `roundRect`, `letterSpacing`, `createConicGradient`, `Array.at`, `replaceAll`, `Object.fromEntries`: all weapons, forks, evolutions, ultimates and variants fly in three looks |
 | broken on purpose | 16 faults in copies of the game, all found (14 for `arms.js`, one for the bosses, one for the crowd) |
 | not checked | a real phone with its graphics chip, Safari |
+
+## Release 3.5 (2026-12-25): unlocks in order
+
+The list of everything that is unlocked, and how: `docs/unlocks.md`.
+
+```sh
+node tools/bot/saves.js --only kinds                          # 15 saves of 3.4 and their first two starts in 3.5
+node tools/bot/themes.js --only earn                          # the looks: old saves, locked tiles, a real clear on each map
+node tools/bot/pacing.js --lib g35,g35r,g35x --goals          # when each mission step, feat and mastery goal is reached
+node tools/bot/pacing.js --lib g35,g35r,g35x,g35veil,g35line --goals --maps 2,1,1    # the same with all three maps flown
+```
+
+`--goals` is new. For every step of a mission track it gives the hour (median of the simulated players), how many flights the step took, and the share
+of steps that needed only one. The model knows the two kinds of ultimate, Veteran's own rule and the looks. The library is the usual one (160 flights on
+the Frontier) with legal pairs of ultimates, plus 58 flights on each of the other maps.
+
+What the numbers said about the missions of 3.4 (library `g34`, 160 flights with the arms of 3.4):
+
+| | 3.4 | 3.5 | 3.5, all maps |
+|---|---|---|---|
+| unlocks in 20 h (45-56) | 57 | 52 | 54 |
+| longest time without one (150 min) | 211 min | 111 min | 109 min |
+| Veteran's last step, Cryo Nova | never (0 of 10) | 9.5 h | 9.3 h |
+
+Balance, old arms (3.4, up to three ultimates of any kind) against new ones (one weapon, one utility). Clear rate and median time of the finale:
+
+| Account and place | 3.4 | 3.5 |
+|---|---|---|
+| every account with one ultimate, or with one of each kind already (84 flights) | — | the same flights to the last digit |
+| late account, Frontier, Threat 0 (20 flights) | 100 %, 45 s | 100 %, 39 s |
+| late account, Frontier, Threat 1-4 (16) | 100 % | 94 % |
+| level-20 and level-30 accounts, Frontier (40) | 100 %, 58 and 37 s | 100 %, 63 and 36 s |
+| strongest account, Frontier, Threat 8 (10) | 90 %, 111 s | 80 %, 118 s |
+| late account, The Veil (10) | 100 %, 32 s | 100 %, 29 s |
+| late account, Last Line (10) | 100 %, 58 s | 100 %, 45 s |
+
+One flight in ten or sixteen is within chance, so no number was changed.
+
+Lessons:
+
+- **Ask of every goal when it is reached, not only whether it can be.** All tests of 3.4 were green while one ultimate of seven lay about 58 hours of play away (210 flights at 3.6 an hour). The unlock
+  count at 20 hours hid it, because the model gave a point for a third slot at the same time.
+- **A rule that pays for the number of flights pays for short flights.** Veteran counted every flight of four waves, so the best way was to end each one after
+  80 seconds. It counts flights of ten waves now.
+- **Old arms need the old tools.** `bot.js` can only carry legal pairs now. A comparison with 3.4 flies the exported build with its own `tools/bot`.
+- **A first start in the wrong order.** `theme.js` reads the save before the page is painted, long before the game decides what is owned. A save whose list
+  and whose worn look disagree showed the original at the first start and Comic at the second. The case came from the test's list of odd saves, not from play.

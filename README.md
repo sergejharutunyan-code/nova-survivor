@@ -302,7 +302,7 @@ gem-equivalents, **ge**, paid in coins since 2.2: about 100 coins per ge at a mi
   rewards how that ship actually plays: Vanguard lifetime kills, Reaper run-level, Bastion survival
   time, Specter lifetime kills, Sovereign total runs (15–18 ge each).
 - *Far* (3.5) — goals for the long run: 250,000 enemies, a clear of the Veil and of the Last Line, a clear in all five ships,
-  Threat 5, Threat 10, wave 60 in Endless (30–100 ge each).
+  Threat 5, Threat 10, wave 60 in Endless (40–100 ge each).
 
 Mastery progress is lifetime: evolutions record the instant they happen, per-ship stats commit at
 run-end (`commitRun`). The menu/pause badge counts claimable items across all tiers.
