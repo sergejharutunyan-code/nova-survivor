@@ -5292,7 +5292,9 @@ function rigDrop(keys) {                       // free them; they come back with
     rigQ = rigQ.filter(t => t.R !== R); if (rigT && rigT.R === R) rigT = null;
   }
 }
-function rigKick() { if (rigIdle || !(rigT || rigQ.length)) return; rigIdle = true; idle(d => { rigIdle = false; rigWork(d && d.timeRemaining ? Math.max(3, Math.min(9, d.timeRemaining())) : 5); rigKick(); }); }
+// a busy browser gives idle time only when the timeout ends: a short one, or a slow phone would wait minutes for the parts of a boss
+const rigSoon = typeof requestIdleCallback === 'function' ? f => requestIdleCallback(f, { timeout: 70 }) : f => setTimeout(f, 40);
+function rigKick() { if (rigIdle || !(rigT || rigQ.length)) return; rigIdle = true; rigSoon(d => { rigIdle = false; rigWork(d && d.timeRemaining && !d.didTimeout ? Math.max(4, Math.min(12, d.timeRemaining())) : 5); rigKick(); }); }
 function rigWork(ms) { const t = now(); let n = 0; while (rigStep()) { n++; if (now() - t >= ms) break; } return n; }
 // the whole still picture in slices, for a boss that bakes while the pilot flies: maps, light in bands, print; bakeKey does the rest
 function sliceKey(key) {
@@ -7237,7 +7239,7 @@ function draw(ctx, al) {
   if (r) {
     SP.rigDraw(ctx, r, M, TH, al);
     if (A.glow > 0.02) SP.rigDraw(ctx, r, M, TH, min(1, A.glow) * al, true);                         // it lights up by itself: a fuse
-    home(ctx);
+    home(ctx); ctx.globalAlpha = 1;
   } else { ctx.globalAlpha = al; still(ctx, (x, y) => SP.draw(ctx, KEY, x, y, SZ, ROT)); ctx.globalAlpha = 1; }
 }
 function mask(ctx, al) {
@@ -7473,7 +7475,7 @@ function boss(keys) { const o = known(keys); SP.rigDrop(bosses.filter((k) => o.i
 function clear() { FALLEN.length = 0; C.seq = 0; C.t = C.wt = 0; bosses = []; }
 
 for (const k in RIG) SP.rig(k, RIG[k]);
-window.Anim = { begin, pose, draw, mask, down, wrecks, show, want, only, boss, clear, RIG, POSE, _C: C, _F: FALLEN };
+window.Anim = { begin, pose, draw, mask, down, wrecks, show, want, only, boss, clear, RIG, POSE, _C: C, _B: B, _F: FALLEN, _CAP: { layers: BUDGET, fallen: F_CAP } };
 })();
 
 </script>

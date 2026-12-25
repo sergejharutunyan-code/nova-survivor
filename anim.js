@@ -159,7 +159,7 @@ function draw(ctx, al) {
   if (r) {
     SP.rigDraw(ctx, r, M, TH, al);
     if (A.glow > 0.02) SP.rigDraw(ctx, r, M, TH, min(1, A.glow) * al, true);                         // it lights up by itself: a fuse
-    home(ctx);
+    home(ctx); ctx.globalAlpha = 1;
   } else { ctx.globalAlpha = al; still(ctx, (x, y) => SP.draw(ctx, KEY, x, y, SZ, ROT)); ctx.globalAlpha = 1; }
 }
 function mask(ctx, al) {
@@ -395,5 +395,5 @@ function boss(keys) { const o = known(keys); SP.rigDrop(bosses.filter((k) => o.i
 function clear() { FALLEN.length = 0; C.seq = 0; C.t = C.wt = 0; bosses = []; }
 
 for (const k in RIG) SP.rig(k, RIG[k]);
-window.Anim = { begin, pose, draw, mask, down, wrecks, show, want, only, boss, clear, RIG, POSE, _C: C, _F: FALLEN };
+window.Anim = { begin, pose, draw, mask, down, wrecks, show, want, only, boss, clear, RIG, POSE, _C: C, _B: B, _F: FALLEN, _CAP: { layers: BUDGET, fallen: F_CAP } };
 })();

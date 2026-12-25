@@ -2156,7 +2156,9 @@ function rigDrop(keys) {                       // free them; they come back with
     rigQ = rigQ.filter(t => t.R !== R); if (rigT && rigT.R === R) rigT = null;
   }
 }
-function rigKick() { if (rigIdle || !(rigT || rigQ.length)) return; rigIdle = true; idle(d => { rigIdle = false; rigWork(d && d.timeRemaining ? Math.max(3, Math.min(9, d.timeRemaining())) : 5); rigKick(); }); }
+// a busy browser gives idle time only when the timeout ends: a short one, or a slow phone would wait minutes for the parts of a boss
+const rigSoon = typeof requestIdleCallback === 'function' ? f => requestIdleCallback(f, { timeout: 70 }) : f => setTimeout(f, 40);
+function rigKick() { if (rigIdle || !(rigT || rigQ.length)) return; rigIdle = true; rigSoon(d => { rigIdle = false; rigWork(d && d.timeRemaining && !d.didTimeout ? Math.max(4, Math.min(12, d.timeRemaining())) : 5); rigKick(); }); }
 function rigWork(ms) { const t = now(); let n = 0; while (rigStep()) { n++; if (now() - t >= ms) break; } return n; }
 // the whole still picture in slices, for a boss that bakes while the pilot flies: maps, light in bands, print; bakeKey does the rest
 function sliceKey(key) {
