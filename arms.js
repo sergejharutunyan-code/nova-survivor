@@ -65,11 +65,14 @@ function bake(D, a, b, c) {
   P.d = (p, al) => put1({ p: path(p), c: INK, w: 0, al: al == null ? 1 : al, o: 0, d: 1 }); P.ds = (p, w, al) => put1({ p: path(p), c: INK, w, al: al == null ? 1 : al, o: 0, d: 1 });
   P.i = (p, col, al) => put1({ p: path(p), c: col || b, w: 0, al: al == null ? 1 : al, o: 0 }); P.is = (p, w, col, al) => put1({ p: path(p), c: col || b, w, al: al == null ? 1 : al, o: 0 });   // inside: a colour without an outline
   D[5](P);
-  const w = D[2] - D[0], h = D[3] - D[1], cv = mk(w * S, h * S), g = cv.getContext('2d'); g.setTransform(S, 0, 0, S, -D[0] * S, -D[1] * S); g.lineJoin = g.lineCap = 'round';
+  const w = D[2] - D[0], h = D[3] - D[1], cv = mk(w * S, h * S), g = cv.getContext('2d', prn ? { willReadFrequently: true } : undefined); g.setTransform(S, 0, 0, S, -D[0] * S, -D[1] * S); g.lineJoin = g.lineCap = 'round';
   const lay = (q) => { g.globalAlpha = q.al; if (q.w) { g.strokeStyle = q.c; g.lineWidth = q.w; g.stroke(q.p); } else { g.fillStyle = q.c; g.fill(q.p); } };
   if (prn) {
     g.strokeStyle = INK; for (const q of L) if (q.o) { g.lineWidth = q.w + OL * 2; g.stroke(q.p); }
     for (const q of L) lay(q);
+    // print has no light round a picture: its empty margin goes, with one pixel to spare (a picture costs what it covers)
+    const W = cv.width, H = cv.height, d = g.getImageData(0, 0, W, H).data; let x0 = W, y0 = H, x1 = 0, y1 = 0; for (let y = 0, i = 3; y < H; y++) for (let x = 0; x < W; x++, i += 4) if (d[i]) { if (x < x0) x0 = x; if (x >= x1) x1 = x + 1; if (y < y0) y0 = y; y1 = y + 1; }
+    if (x1 > x0) { x0 = Math.max(0, x0 - 1); y0 = Math.max(0, y0 - 1); x1 = Math.min(W, x1 + 1); y1 = Math.min(H, y1 + 1); const c2 = mk(x1 - x0, y1 - y0); c2.getContext('2d').drawImage(cv, -x0, -y0); return { c: c2, x: -D[0] - x0 / S, y: -D[1] - y0 / S, w: (x1 - x0) / S, h: (y1 - y0) / S }; }
   } else {
     if (D[4]) { for (const q of L) if (q.o) { g.shadowColor = q.c; g.shadowBlur = D[4] * S * 1.5; lay(q); } g.shadowBlur = 0; g.shadowColor = 'rgba(0,0,0,0)'; }     // the light round it first, then the colours as they are: laid over each other they stay readable
     for (const q of L) if (!q.d) lay(q);
@@ -398,7 +401,7 @@ const PULSE = {
   },
   'nova.overpressure'(x, y, R, k) {                  // two heavy broken fronts, wedges flying ahead of them
     const r = dice() * TAU; ringP('fronts', x, y, R, 0.62, 5, k[0], 0.85, { b: k[1], rot: r, vr: 0.8, w: 14 }); const p = ringP('fronts', x, y, R * 0.8, 0.6, 5, k[1], 0.75, { b: '#fff6d0', rot: r + 0.6, vr: -0.8, w: 8 }); p.d = 0.05;
-    if (Q) { const q = pk('tooth2', 'nova.overpressure'), n = Q > 1 ? 10 : 5; for (let i = 0; i < n; i++) { const a = r + i * TAU / n; fly(pp(q, x + cos(a) * R * 0.2, y + sin(a) * R * 0.2, 0.5, 1.1, 1.7, a, 1), a, R * 2.4, 2.4); } }
+    if (Q) { const q = pk('tooth2', 'nova.overpressure'), n = Q > 1 ? 10 : 5; for (let i = 0; i < n; i++) { const a = r + i * TAU / n; fly(pp(q, x + cos(a) * R * 0.2, y + sin(a) * R * 0.2, 0.5, 1.1, 1.7, a, 1), a, R * 2.4, 2.4).u = 2; } }
   },
   'nova.sunder'(x, y, R, k) {                        // the ring is broken glass; it falls back in, and the space it crossed stays cracked
     const r = dice() * TAU; ringP('shards', x, y, R, 0.7, 15, k[0], 0.85, { back: 1, rot: r, vr: 0.9, w: 6 });
@@ -571,7 +574,7 @@ function dJudge(g, p, x, y, k) {                     // Annihilation: the star o
 }
 function dCoin(g, p, x, y, k) {                      // Midas Protocol: one great coin turns over the ship
   const s = k < 0.12 ? ease(k / 0.12) : k > 0.86 ? 1 - Math.pow((k - 0.86) / 0.14, 2) : 1, w = cos(p.t * 7.5), f = Math.max(0.10, Math.abs(w)); y -= 10 * ease(k); if (s < 0.05) return;
-  g.globalCompositeOperation = prn ? 'source-over' : 'lighter'; blot(g, ray(12, 0.3, 0.035, 0.7)(1), x, y, 82 * s, p.t * 1.1, p.c, prn ? 1 : 0.8, 0, 1, fadeOf(g, 'rays', 1, p.c, '')); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+  g.globalCompositeOperation = prn ? 'source-over' : 'lighter'; blot(g, ray(12, 0.3, 0.035, 0.7)(1), x, y, 82 * s, p.t * 1.1, p.c, prn ? 1 : 0.8, 0, 1, fadeOf(g, 'rays', 1, p.c, ''), 1); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
   g.save(); g.translate(x, y); g.scale(f, 1); window.Sprites.draw(g, 'a_crown', 0, 0, 62 * s, 0); g.restore();
 }
 function dEye(g, p, x, y, k) {                       // Insight Rush: an eye opens
@@ -597,9 +600,9 @@ const CAST = {
   cryoV(x, y, R, k) { const p = add(dGlass, x, y, 1.45, 1); p.u = 1; p.len = p.R = R; p.c = k[0]; p.b = k[1]; const q = pk('pillar', 'cryoV'); for (let i = 0; i < 6; i++) { const a = i * TAU / 6, z = add(dPillar, x + cos(a) * R * 0.94, y + sin(a) * R * 0.94, 1.3, 1); z.q = q; z.s0 = clamp(R / 150, 0.8, 1.5); z.d = 0.02 * i; } },
   chrono(x, y, R, k) { const p = web(dialP(), x, y, R, 0.7, k[0], 3, 0.9, 0.25, 1, 0, 1); p.vr = -1.6; circ(x, y, R, 0.6, k[0], 3, 0.8, 0.2, 1, 0, 1); },
   chronoV(x, y, R, k) { const q = pk('chev', 'chronoV'); for (let i = 0; i < 10; i++) { const a = i * TAU / 10; fly(pp(q, x + cos(a) * 26, y + sin(a) * 26, 0.5, 0.8, 1.7, a, 1), a, R * 3.6, 3.4); } circ(x, y, R * 0.6, 0.4, k[0], 2.4, 0.8, 0.2, 1, 0, 1); },
-  annihilate(x, y, R, k) { if (calm) { circ(x, y, R, 0.6, k[0], 4, 0.7, 0.1, 1, 0, 1); return; } const p = add(dJudge, x, y, 0.8, 1); p.len = R; p.R = 1e9; p.c = k[0]; p.b = k[1]; },
-  annihilateV(x, y, R, k) { const p = pp(pk('ret', 'annihilateV'), 0, 0, 0.5, 1.6, 2.6, 0, 1); p.fw = 1; p.vr = 3; },
-  goldrush(x, y, R, k) { const p = add(dCoin, 0, -72, 1.5, 1); p.fw = 1; p.o = 1; p.c = k[0]; circ(x, y, R, 0.5, k[0], 3, 0.8, 0.1, 1, 0, 1); },
+  annihilate(x, y, R, k) { if (calm) { circ(x, y, R, 0.6, k[0], 4, 0.7, 0.1, 1, 0, 1); return; } const p = add(dJudge, x, y, 0.8, 1); p.u = 2; p.len = R; p.R = 1e9; p.c = k[0]; p.b = k[1]; },
+  annihilateV(x, y, R, k) { const p = pp(pk('ret', 'annihilateV'), 0, 0, 0.5, 1.6, 2.6, 0, 1); p.u = 2; p.fw = 1; p.vr = 3; },
+  goldrush(x, y, R, k) { const p = add(dCoin, 0, -72, 1.5, 1); p.u = 2; p.fw = 1; p.o = 1; p.c = k[0]; circ(x, y, R, 0.5, k[0], 3, 0.8, 0.1, 1, 0, 1); },
   goldrushV(x, y, R, k) { const p = add(dEye, 0, -68, 1.6, 1); p.fw = 1; p.c = k[0]; circ(x, y, R, 0.5, k[0], 3, 0.8, 0.1, 1, 0, 1); },
   chain(x, y, R, k) { const p = add(dAtom, x, y, 0.42, 1); p.len = p.R = R; p.rot = dice() * TAU; p.c = k[0]; p.b = k[1]; },
 };

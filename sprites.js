@@ -1849,15 +1849,24 @@ for (const key in DEFS) { const d = bakeDims(DEFS[key], DEFS[key].S); if (d.S > 
 // A painted ship prints from the plain hull: the paint only changes the inks. The biggest ones bake larger: print has no soft pixels to hide behind.
 const prnSize = (def) => (def.S >= 208 ? Math.round(def.S * 1.5 / 16) * 16 : def.S);
 const baseDef = (key) => DEFS[String(key).split('@')[0]] || DEFS[key];
+// the part of a printed picture that is painted, with one empty pixel round it: [x, y, w, h]. Half of a square picture of a thin thing is empty, and a
+// picture costs what it covers. (The other look keeps its whole square: a halo of light reaches into the corners.)
+function boxOf(img) {
+  const S = img.width, d = img.data; let x0 = S, y0 = S, x1 = 0, y1 = 0;
+  for (let y = 0, i = 3; y < S; y++) for (let x = 0; x < S; x++, i += 4) if (d[i]) { if (x < x0) x0 = x; if (x >= x1) x1 = x + 1; if (y < y0) y0 = y; y1 = y + 1; }
+  if (x1 <= x0) return null; x0 = Math.max(0, x0 - 1); y0 = Math.max(0, y0 - 1); x1 = Math.min(S, x1 + 1); y1 = Math.min(S, y1 + 1);
+  return [x0, y0, x1 - x0, y1 - y0];
+}
 function bakePrinted(rec, P, pre) {
   const tk = now(), key = rec.key, def = baseDef(key), dims = bakeDims(def, prnSize(def));
   const c = outCanvas(dims.S), g = c.getContext('2d'); rec.S = dims.S; rec.pad = dims.S / dims.Sn; rec.frames = null; rec.M = null;
-  if (pre) { g.putImageData(pre.img, 0, 0); rec.mask = pre.M.mask; pre.M.mask = null; }
+  rec.bx = null;
+  if (pre) { g.putImageData(pre.img, 0, 0); rec.mask = pre.M.mask; pre.M.mask = null; rec.bx = boxOf(pre.img); }
   else if (P.art && P.art(key, g, dims.S, dims.Sn)) rec.mask = whiteOf(c);              // coin, gem: drawn by the theme
   else {
     const M = buildMaps(def, dims, { flat: 1 }), img = frameImage(M.S);
     shadeInto(M, lightSet(0, 0), img); P.printAll(M, img, key); g.putImageData(img, 0, 0);
-    rec.mask = M.mask; M.mask = null;
+    rec.mask = M.mask; M.mask = null; rec.bx = boxOf(img);
   }
   rec.base = c; BAKE_LOG[key] = [Math.round((now() - tk) * 10) / 10, 0];
   if (DEFER[key]) { deferMs += now() - tk; Object.defineProperty(cache, key, { value: c, enumerable: true, configurable: true, writable: true }); } else cache[key] = c;
@@ -1882,7 +1891,7 @@ function bakeKey(key, pre) {                   // pre: { M, img } made in slices
 }
 for (const key in DEFS) {
   const def = DEFS[key];
-  REC[key] = { key, def, S: 0, pad: 1, base: null, M: null, mask: null, shadowC: null, frames: null, sym: def.rot ? (def.rot.sym || 1) : 1 };
+  REC[key] = { key, def, S: 0, pad: 1, base: null, M: null, mask: null, shadowC: null, frames: null, bx: null, sym: def.rot ? (def.rot.sym || 1) : 1 };
   if (DEFER[key]) Object.defineProperty(cache, key, { get: () => bakeKey(key).base, enumerable: true, configurable: true });
   else cache[key] = bakeKey(key).base;
 }
@@ -1929,7 +1938,7 @@ function release(keys) {
 function reset() {
   const rigs = Object.keys(RIGS).filter(k => RIGS[k].want); rigDrop(rigs); RB = RIM = null; if (rigT) rigT.b = null;        // a still that was being baked starts again in the new look
   for (const k in REC) {
-    const r = REC[k]; r.base = r.mask = r.shadowC = r.M = null; r.frames = null; r.S = 0; r.pad = 1;
+    const r = REC[k]; r.base = r.mask = r.shadowC = r.M = r.bx = null; r.frames = null; r.S = 0; r.pad = 1;
     if (DEFER[k]) Object.defineProperty(cache, k, { get: () => bakeKey(k).base, enumerable: true, configurable: true }); else delete cache[k];
   }
   for (const k in HERO) { if (HERO[k].timer) clearTimeout(HERO[k].timer); delete HERO[k]; }
@@ -1970,7 +1979,10 @@ function draw(ctx, key, x, y, size, rot) {
   if (!rec.base) bakeKey(key);
   let c = rec.base, r = rot || 0;
   if (r && rec.frames) { c = frameOf(rec, r, 0); r = reducedRot(rec, r); }
-  blit(ctx, c, x, y, size * rec.pad, r);
+  const b = rec.bx, s = size * rec.pad; if (!b) return blit(ctx, c, x, y, s, r);
+  const k = s / rec.S, h = s / 2;             // a printed look: only the painted part
+  if (!r) { ctx.drawImage(c, b[0], b[1], b[2], b[3], x - h + b[0] * k, y - h + b[1] * k, b[2] * k, b[3] * k); return; }
+  ctx.save(); ctx.translate(x, y); ctx.rotate(r); ctx.drawImage(c, b[0], b[1], b[2], b[3], b[0] * k - h, b[1] * k - h, b[2] * k, b[3] * k); ctx.restore();
 }
 // white hit-flash silhouette (hull only, no bloom halo). Same geometry/transform as draw() for the same
 // (size, rot) — rotation frames differ only in lighting. `bank` (optional) matches drawShip's foreshortening.
