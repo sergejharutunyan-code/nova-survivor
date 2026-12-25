@@ -759,6 +759,7 @@ function spawnBoss() {
   b.hp = b.maxHp = E_DEF.boss.hp * difficultyScale(G.wave) * bossHpK(G.wave) * LPk().bossHpK;   // Phase 3 rung 8: ×1.25
   G.bossesAlive++;
   const bdef = initBossPattern(b, G.wave);                         // 1.2: telegraphed pattern per sector theme
+  if (!bdef.veil) { b.pk = bdef.sprite; b.color = bdef.color; }    // release 3.3: a body of its own (pk: a picture only; sk of the Veil's bosses also names them in the run log)
   if (bdef.veil) veilBossUp(b, bdef); if (bdef.line) { b.color = bdef.color; lineBossUp(b, bdef); }                              // release 3.0: its own sprite, body and way of moving
   const esc = p3BossEscorts(b); p3BossStart(b);                    // Phase 3: rung 3 Brute escorts, run-log boss record
   G.shake = 14; SFX.boss();
@@ -816,13 +817,13 @@ function clearForBoss() {
   const p = G.player, lim = spawnRange() * viewK() * 1.2, lim2 = lim * lim;
   let n = 0;
   for (const e of G.enemies) if (!e.dead && !e.boss && !e.elite && dist2(e.x, e.y, p.x, p.y) > lim2) {
-    e.dead = true; n++; if (inView(e, 0)) FX.explosion(e.x, e.y, e.color, 0.5);   // Wide view: the pilot sees them go
+    e.dead = true; n++; if (inView(e, 0)) { FX.explosion(e.x, e.y, e.color, 0.5); Anim.down(e); }   // Wide view: the pilot sees them go
   }
   return n;
 }
 function spawnBossEvent() {
   const w = G.wave;
-  clearForBoss();
+  clearForBoss(); Anim.boss(bossKeysFor(w));                     // (already baked during the wave before)
   if (isUltraWave(w)) {
     const u = w / (BOSS_EVERY * (NORMAL_PER_ULTIMATE + 1)) - 1;   // 0 at w40, 1 at w80, …
     let { keys, asc } = ultraComboFor(u);
@@ -887,12 +888,12 @@ function updateUltraAttack(e, p, dt, a) {
 //  - damage = boss base damage x dmgMult(w) x k, and one hit never exceeds a share of max HP (<= TUNE.blastCap)
 //  - cooldowns depend on the wave only (one step faster per 6-sector loop); difficulty stays a function of the wave
 const SECTOR_BOSSES = [
-  { key:'summon', name:'Rim Marauder', hint:'calls in escorts - thin them out',           color:'#b56bff', cd:7.0, tele:1.0 },
-  { key:'radial', name:'Ion Warden',   hint:'radial volleys - slip through the gap',      color:'#3df0ff', cd:3.4, tele:1.0 },
-  { key:'charge', name:'Crimson Ram',  hint:'charges down the red lane - sidestep',       color:'#ff4d5e', cd:3.6, tele:1.0 },
-  { key:'pull',   name:'Void Maw',     hint:'gravity pull - thrust away from it',         color:'#a77bff', cd:6.5, tele:1.0 },
-  { key:'mines',  name:'Forge Tyrant', hint:'mines around you - step out of the circles', color:'#ff9a3c', cd:6.5, tele:0.4 },
-  { key:'beam',   name:'Horizon Eye',  hint:'sweeping beam - get outside the arc',        color:'#ff4d8d', cd:5.5, tele:1.0 },
+  { key:'summon', name:'Rim Marauder', hint:'calls in escorts - thin them out',           color:'#b56bff', cd:7.0, tele:1.0, sprite:'f_marauder' },
+  { key:'radial', name:'Ion Warden',   hint:'radial volleys - slip through the gap',      color:'#3df0ff', cd:3.4, tele:1.0, sprite:'f_ion' },
+  { key:'charge', name:'Crimson Ram',  hint:'charges down the red lane - sidestep',       color:'#ff4d5e', cd:3.6, tele:1.0, sprite:'f_ram' },
+  { key:'pull',   name:'Void Maw',     hint:'gravity pull - thrust away from it',         color:'#a77bff', cd:6.5, tele:1.0, sprite:'f_maw' },
+  { key:'mines',  name:'Forge Tyrant', hint:'mines around you - step out of the circles', color:'#ff9a3c', cd:6.5, tele:0.4, sprite:'f_forge' },
+  { key:'beam',   name:'Horizon Eye',  hint:'sweeping beam - get outside the arc',        color:'#ff4d8d', cd:5.5, tele:1.0, sprite:'f_eye' },
 ];
 // mines: the boss's 0.4 s cast is followed by each mine's own 1.1 s fuse ring, so the warning is 1.1 s
 const BP_FIRST_CD = 2.2, BP_MINE_FUSE = 1.1, BP_MINE_R = 58, BP_PULL_R = 480, BP_BEAM_LEN = 600, BP_CHARGE_SPD = 600, BP_CHARGE_T = 0.45;
@@ -1159,6 +1160,7 @@ function mapById(id) { for (const m of MAPS) if (m.id === id) return m; return M
 function bossParts(defs) {                         // the sprite keys of bosses, bodies included (prewarming)
   const o = []; for (const d of defs) for (const k of [d.sprite, d.seg, d.tail]) if (k && o.indexOf(k) < 0) o.push(k); return o;
 }
+function mapHostiles(M) { const o = M.basics.concat(Object.keys(M.intro).sort((a, b) => M.intro[a][0] - M.intro[b][0])), i = o.indexOf('nautilus'); if (i >= 0) o.splice(i + 1, 0, 'hatch'); return o; }
 function mapPrewarm(w) {                           // announceWave: the frames of a hostile are ready before the wave it debuts in
   const M = MP(); if (!M.ix || !Sprites.prewarm) return;
   const o = []; if (w === 1) o.push(M.basics[1]);
@@ -1351,7 +1353,7 @@ function veilBodyMove(h, p, dt) {                  // after the head: each part 
   }
   if (hurt) { rlHit('contact', h); hurtPlayer(hurt * dt * 1.4, Math.atan2(hy - p.y, hx - p.x), true); }   // one contact stream for the whole body
 }
-function veilBodyDown(h) { let i = 0; for (const s of h.segs) { s.dead = true; if (i++ % 2 === 0) FX.explosion(s.x, s.y, h.color, 1.2); } }
+function veilBodyDown(h) { let i = 0; for (const s of h.segs) { s.dead = true; Anim.down(s); if (i++ % 2 === 0) FX.explosion(s.x, s.y, h.color, 1.2); } }
 function veilSegHit(s, dmg, crit) {                // dealDamage on a body part
   const h = s.host; if (h.dead) return;
   if (fxHitAng == null) { if (h.aoeT === G.time && h.aoeS === DSRC) return; h.aoeT = G.time; h.aoeS = DSRC; }
@@ -1736,7 +1738,7 @@ function lineDive(e, L, p, dt, mt) {
       if (L.t < T) { e.hd = a; if (L.k === 'dash') e.dashState = 'telegraph'; else { e.ms = 1; e.vis = 1; } L.hd = a; return; }
       e.dashState = 'dash'; if (L.k === 'lunge') { e.ms = 2; e.vis = 1; } e.hd = L.hd; swim(e, L.hd, 590 * Math.min(1.15, sm) * mt); return; }
     case 'bomb': {                                 // down to the pilot's height, a short fuse, a blast: it is gone without loot
-      if (L.fuse > 0) { L.fuse -= mt; if (L.fuse <= 0) { e.dead = true; lineLeave(e); } return; }
+      if (L.fuse > 0) { L.fuse -= mt; if (L.fuse <= 0) { e.dead = true; Anim.down(e); lineLeave(e); } return; }
       L.hd = L.hd == null ? Math.PI / 2 : angTo(L.hd, a, 1.7 * mt); swim(e, L.hd, 185 * sm * mt);
       if (e.y > LN.y0 && (dist2(e.x, e.y, p.x, p.y) < 80 * 80 || e.y > p.y - 12)) { L.fuse = 0.7; G.hazards.push({ type:'fuse', x:e.x, y:e.y, t:0, life:0.7, fuse:0.7, radius:92, color:e.color, dmg:Math.min(e.dmg * 1.4, p.maxHp * 0.24), src:e }); }
       return; }
@@ -2060,7 +2062,7 @@ function rollDamage(base) {
   return { dmg: base * (crit ? p.critMult + (K ? K.cm * Math.min(1, p.crit) : 0) : (lf ? 1 - 0.05*lf : 1) * (K ? K.non : 1)), crit };
 }
 function killEnemy(e) {
-  e.dead = true;
+  e.dead = true; Anim.down(e);
   G.kills++;
   // Midas Protocol gold rush: +base gold/kill. × the mutator's per-kill factor like every per-kill coin (e.coinV), so
   // Horde (1.6× kills, coinPerKillK 0.625) and Big Game (0.6×, 1.6) stay coin-neutral apart from their stated bonus
@@ -2625,13 +2627,13 @@ function fxHit(e, crit) {
 }
 // sprite keys of the boss(es) a boss wave will bring (for background prewarming)
 function bossKeysFor(w) {
-  if (!isUltraWave(w)) return MP().ix ? bossParts([sectorBossFor(w)]) : ['boss'];
+  if (!isUltraWave(w)) return bossParts([sectorBossFor(w)]);
   const u = w / (BOSS_EVERY * (NORMAL_PER_ULTIMATE + 1)) - 1;
   let keys = ultraComboFor(u).keys;
   const U = MP().ultras; if (u < U.length) keys = [(u + (G.runSeed || 0)) % U.length];
   return bossParts(p3TwinKeys(w, keys).map(i => U[i]));
 }
-function prewarmBossFor(w) { if (isBossWave(w + 1) && Sprites.prewarm) Sprites.prewarm(bossKeysFor(w + 1)); }
+function prewarmBossFor(w) { if (isBossWave(w + 1)) Anim.boss(bossKeysFor(w + 1)); }     // its moving parts bake during the wave before
 
 // ------------------------------------------------------------------ core update
 function update(dt) {
@@ -2940,7 +2942,8 @@ function rrectPath(c, x, y, w, h, r) {
   c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
   c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
 }
-const BIG_SHADOW = { tank:1, brute:1, splitter:1, boss:1, u_overlord:1, u_warden:1, u_colossus:1, u_leech:1,
+const AO = { t:0, p:null, view:[0, 0, 0, 0], slow:1, level:0, lite:false, prn:false, state:'' };      // what anim.js needs to know about a picture
+const BIG_SHADOW = { tank:1, brute:1, splitter:1, f_marauder:1, f_ion:1, f_ram:1, f_maw:1, f_forge:1, f_eye:1, u_overlord:1, u_warden:1, u_colossus:1, u_leech:1,
   urchin:1, shellback:1, nautilus:1, grasper:1, b_matron:1, b_tyrant:1, b_serpent:1, b_dread:1, b_brood:1, b_lantern:1, v_leviathan:1, v_kraken:1, v_queen:1 };
 // Menu hero: the equipped ship showcased inside #menuHero's rect, painted on the main canvas.
 var heroState = { rect: null, dirty: true, t: 0, key: null };
@@ -3010,7 +3013,9 @@ function render() {
 
   if (MP().ix) drawVeilWakes(ox, oy);
 
-  // enemies
+  // enemies (anim.js poses and draws them; what is left of the fallen lies under the living)
+  AO.t = G.time; AO.p = p; AO.view[0] = vx0; AO.view[1] = vx1; AO.view[2] = vy0; AO.view[3] = vy1; AO.slow = G.slowT > 0 ? 0.4 : 1; AO.level = QA.level; AO.lite = !!SET.reducedFx; AO.prn = !!TH.id; AO.state = G.state;
+  Anim.begin(ctx, AO); Anim.wrecks(ctx, ox, oy);
   const bosses = [];
   const sunderRims = FX.detail >= 0.6 ? [] : null;   // dashed Sunder rims, stroked as one path after the loop
   const bigShadows = G.enemies.length < 60;             // silhouette cast shadows only while the field is light
@@ -3018,23 +3023,22 @@ function render() {
     const ex = e.x+ox, ey = e.y+oy, m = e.r*2;
     if (ex < vx0 - m || ex > vx1 + m || ey < vy0 - m || ey > vy1 + m) continue;   // zoom-aware cull
     let rot = 0;
-    const key = e.sk || e.type, see = e.ai === 'lure' ? 0.10 + 0.90 * (e.vis || 0) : 1;   // sk: a Veil boss's own sprite; an angler is almost invisible far away
+    const key = e.sk || e.pk || e.type, see = e.ai === 'lure' ? 0.10 + 0.90 * (e.vis || 0) : 1;   // sk: a Veil boss's own sprite; an angler is almost invisible far away
     if (e.face && e.hd != null) rot = e.hd + Math.PI/2;   // the Veil: it looks where it swims
     else if (e.ultra) rot = G.time*0.12;                       // slow, heavy drift: lit frames keep the light world-fixed
     else if (e.boss) rot = G.time*0.22;
     else if (e.dash) rot = Math.atan2(p.y-e.y, p.x-e.x) + Math.PI/2;   // charger faces the player
     const sz = e.r*2.7, grow = uk > 1 && !e.boss && !e.ultra;
+    rot = Anim.pose(e, key, ex, ey, sz, rot, grow ? uk : 1);
     if (grow) { ctx.save(); ctx.translate(ex, ey); ctx.scale(uk, uk); ctx.translate(-ex, -ey); }
     if (BIG_SHADOW[key] && (e.boss || e.ultra || bigShadows)) Sprites.castShadow(ctx, key, ex, ey, sz, rot, 0.6);
     else Sprites.shadow(ctx, ex, ey + e.r*0.5, e.r*2.3, e.r*1.0, see);   // contact shadow grounds the enemy
     if (e.affix) drawAffixUnder(e, ex, ey, p, rt);
-    if (see < 1) ctx.globalAlpha = see;
-    Sprites.draw(ctx, key, ex, ey, sz, rot);
-    if (see < 1) ctx.globalAlpha = 1;
+    Anim.draw(ctx, see);
     if (e.ai) drawVeilMark(e, ex, ey);
-    if (e.hitFlash > 0) Sprites.drawMask(ctx, key, ex, ey, sz, rot, clamp(e.hitFlash/0.08,0,1)*0.85);
+    if (e.hitFlash > 0) Anim.mask(ctx, clamp(e.hitFlash/0.08,0,1)*0.85);
     if (e.frozen > 0) {                                   // frost: pale silhouette + thin ice rim
-      Sprites.drawMask(ctx, key, ex, ey, sz, rot, 0.38);
+      Anim.mask(ctx, 0.38);
       ctx.strokeStyle = 'rgba(200,245,255,.55)'; ctx.lineWidth = 1.5;
       ctx.beginPath(); ctx.arc(ex, ey, e.r*1.05, 0, TAU); ctx.stroke();
     }
@@ -3361,7 +3365,7 @@ function startRun() {
   });
   p3RunStart();                                    // Phase 3: rung, mutator, meta toggle, ship rule (G.lp frozen for the run)
   G.player = newPlayer();
-  FX.clear();
+  FX.clear(); Anim.clear(); Anim.only(mapHostiles(MP()));     // the moving parts of this map's hostiles, in the order they appear
   if (Sprites.prewarm) {
     const sk = G.player.sprite || 'player';
     Sprites.prewarm([sk, 'missile'].concat(MP().ix ? MP().basics : ['dasher']));
@@ -3430,7 +3434,7 @@ function doRevive() {                            // the ad revive (Phase 3.5: th
   const p = G.player; p.hp = p.maxHp; p.invuln = 2.5; LN.safe = G.time + 2.5;
   // clear nearby threats
   for (const e of G.enemies) {
-    if (dist2(e.x,e.y,p.x,p.y) < 320*320 && !e.boss) { e.dead = true; FX.explosion(e.x, e.y, e.color, 0.6); }
+    if (dist2(e.x,e.y,p.x,p.y) < 320*320 && !e.boss) { e.dead = true; Anim.down(e); FX.explosion(e.x, e.y, e.color, 0.6); }
   }
   FX.shockwave(p.x, p.y, 320, '#5fe3ff'); FX.levelUp(p.x, p.y); G.shake = 10;
   hide('gameover'); show('hud'); G.state = 'play'; SFX.level();
@@ -5608,7 +5612,7 @@ function expVictory() {
   p.invuln = Math.max(p.invuln || 0, 1e6);                 // nothing can hurt the ship during the freeze
   // the field is cleared: hostiles burst, shots and hazards vanish, the boss hoard is banked
   let fx = 0;
-  for (const e of G.enemies) if (!e.dead) { e.dead = true; if (fx++ < 24) FX.explosion(e.x, e.y, e.color, 0.7); }
+  for (const e of G.enemies) if (!e.dead) { e.dead = true; Anim.down(e); if (fx++ < 24) FX.explosion(e.x, e.y, e.color, 0.7); }
   G.enemies = []; G.ebullets = []; G.hazards = [];
   let hoard = 0; for (const c of G.coins) hoard += c.v * p.coinMult;
   G.coins = []; G.runCoins += hoard;
@@ -9869,7 +9873,7 @@ function mapFoes(M) {                              // [sprite, name, first wave,
   if (M.mode) return [];                           // every hostile of the other maps: a line says so
   const w0 = (t) => (M.basics[0] === t ? 1 : 2), o = M.basics.map(t => [t, THREAT_INFO[t] ? THREAT_INFO[t][0] : 'Grunt', w0(t), 0]);
   for (const t in M.intro) o.push([t, THREAT_INFO[t][0], M.intro[t][0], 0]);
-  for (const w of [10, 20, 30]) { const d = M.bosses[mapBossN(M, w) % M.bosses.length]; o.push([d.sprite || 'boss', d.name, w, 1]); }
+  for (const w of [10, 20, 30]) { const d = M.bosses[mapBossN(M, w) % M.bosses.length]; o.push([d.sprite, d.name, w, 1]); }
   for (const d of M.ultras) o.push([d.sprite, d.name, EXPEDITION_WAVES, 1]);
   return o;
 }

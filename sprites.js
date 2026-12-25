@@ -1049,29 +1049,6 @@ function drawBrute(P) {
   P.part(ellP(0, -0.22, 0.13, 0.03), { c: '#10050a', m: MAT.dark, e: hue }); P.hot(0, -0.22, 0.10, hue, core, 0.6);
 }
 
-// ---- BOSS — mothership, 6-fold (spins), red reactor
-function drawBoss(P) {
-  const hue = '#ff4d6d', core = '#fff1f3';
-  P.part(polyP(ngonPts(6, 0.80, Math.PI / 6 - Math.PI / 2 + Math.PI / 6)), { c: '#170e13', m: MAT.obsid, h: 0.14, seam: 0.02 });
-  for (let i = 0; i < 6; i++) {
-    const a = i * TAU / 6;
-    const pts = rotPts([[-0.18, -0.40], [-0.13, -0.90], [-0.05, -0.99], [0.05, -0.99], [0.13, -0.90], [0.18, -0.40], [0, -0.33]], a);
-    const p0 = rot2([-0.18, -0.66], a), p1 = rot2([0.18, -0.66], a);
-    P.part(polyP(pts), { c: lg(0, 0, rot2([0, -1], a)[0], rot2([0, -1], a)[1], [[0, '#2e1a22'], [1, '#43262f']]), m: MAT.obsid, h: { tube: [p0[0], p0[1], p1[0], p1[1], 0.24, 0.52] }, seam: 0.02 });
-    for (const r of [0.60, 0.78]) P.seam(lineP(rotPts([[-0.15, -r], [0.15, -r]], a)), 0.018);
-    vein(P, rotPts([[0, -0.44], [0, -0.92]], a), hue, 0.026);
-    const t = rot2([0, -0.94], a); P.hot(t[0], t[1], 0.09, hue, core, 0.9);
-    const v = rot2([0, -0.66], a + TAU / 12); P.part(circP(v[0], v[1], 0.035), { c: '#10060a', m: MAT.lens, e: hue }); P.hot(v[0], v[1], 0.08, hue, core, 0.7);
-  }
-  P.part(circP(0, 0, 0.47), { c: '#26161d', m: MAT.obsid, h: 0.50, seam: 0.02 });
-  for (let i = 0; i < 6; i++) P.seam(lineP(rotPts([[0, -0.30], [0, -0.47]], i * TAU / 6 + TAU / 12)), 0.02);
-  P.rivets(ngonPts(12, 0.40, 0).map(q => q), 0.018, 0.018);
-  P.part(circP(0, 0, 0.29), { c: '#3a2630', m: MAT.dark, h: 0.56, seam: 0.016 });
-  P.part(circP(0, 0, 0.24), { c: '#12060a', m: MAT.lens, h: 0.46, e: rg(0, 0, 0.24, [[0, core], [0.25, '#ffb0bd'], [0.55, hue], [1, '#4a0a18']]) });
-  for (let i = 0; i < 6; i++) { const bl = polyP(rotPts([[0.08, -0.24], [0.20, -0.14], [0.05, -0.09]], i * TAU / 6)); P.part(bl, { c: '#2a1820', m: MAT.dark, h: 0.52, e: 0 }); }
-  P.dome(0, 0, 0.24, 0.24, 0.12);
-}
-
 // ---- THE FRONTIER: sector bosses (release 3.3). Each has its own body, and the part that attacks is the part that moves.
 // a tapering horn along a centre line: bone tube with ridges
 function hornTube(P, pts, w0, w1, stops, ridges) {
@@ -1158,7 +1135,7 @@ function drawMaw(P) {
   P.on('bo').part(smoothP(rim), { c: rg(-0.26, -0.28, 1.2, [[0, '#6a4c98'], [0.5, '#33214e'], [1, '#150c22']]), m: MAT.flesh, h: { rad: [0, 0, 0.80, 0.60, 0.22] }, seam: 0.022 });
   for (let i = 0; i < 24; i++) P.seam(smoothP(rotPts([[0, -0.58], [0.025, -0.67], [0, -0.77]], i * TAU / 24), false), 0.018, 0.75); lights(P, ngonPts(12, 0.700, TAU / 24), 0.024, hue, core, 0.65);
   P.part(ringP(0, 0, 0.50, 0.60), { c: '#7a5aa8', m: MAT.flesh, h: 0.76, seam: 0.018 });
-  P.on('co').part(circP(0, 0, 0.525), { c: '#040108', m: MAT.lens, h: 0.10, e: rg(0, 0, 0.525, [[0, '#000000'], [0.30, '#05010c'], [0.40, '#ffe6ff'], [0.50, rose], [0.66, '#5a2a9a'], [1, '#160830']]) });
+  P.on('co').part(circP(0, 0, 0.525), { c: '#040108', m: MAT.lens, h: 0.10, e: rg(0, 0, 0.525, [[0, '#000000'], [0.38, '#05010c'], [0.48, '#d9a8e8'], [0.56, '#b0549a'], [0.72, '#3a1a66'], [1, '#0c0418']]) });
   for (const [id, n, r0, r1, w, c] of [['t2', 12, 0.38, 0.215, 0.050, '#cfc0de'], ['t1', 18, 0.535, 0.370, 0.056, '#efe6f6']]) { P.on(id); for (let i = 0; i < n; i++) { const a = i * TAU / n; P.part(polyP(rotPts([[-w, -r0], [w, -r0], [0.010, -r1]], a)), { c, m: MAT.bone, h: { lin: [...rot2([0, -r0], a), ...rot2([0, -r1], a), 0.62, 0.30] }, seam: 0.010, e: 0 }); } }
   P.on('ja'); const k = P.only ? 1 : 0.40, y = (v) => -0.67 + (v + 0.67) * k;           // the petals: shut in the rig (scaled about the hinge they open), ajar in the still picture
   for (let i = 0; i < P.few(6); i++) { const a = i * TAU / 6, b0 = rot2([0, -0.70], a), b1 = rot2([0, y(-0.10)], a);
@@ -1703,7 +1680,6 @@ const DEFS = {
   swarm:      { S: 96,  k: 0.82, draw: drawSwarm,    hs: 0.40, va: 0.16, vr: 0.14, eg: 2.2 },
   tank:       { S: 160, k: 0.82, draw: drawTank,     hs: 0.40, va: 0.20, vr: 0.18, eg: 1.7 },
   shooter:    { S: 128, k: 0.80, draw: drawShooter,  hs: 0.40, va: 0.18, vr: 0.16, eg: 1.8 },
-  boss:       { S: 224, k: 0.86, draw: drawBoss,     hs: 0.36, va: 0.12, vr: 0.12, eg: 1.8, rot: { n: 12, sym: 6 } },
   f_marauder: { S: 256, k: 0.86, draw: drawMarauder, hs: 0.38, va: 0.12, vr: 0.12, eg: 1.8, rot: { n: 24 } },      // the Frontier's sector bosses (release 3.3)
   f_ion:      { S: 256, k: 0.86, draw: drawIon,      hs: 0.36, va: 0.08, vr: 0.08, eg: 1.8, rot: { n: 12, sym: 6 } },
   f_ram:      { S: 256, k: 0.86, draw: drawRam,      hs: 0.40, va: 0.12, vr: 0.12, eg: 1.8, rot: { n: 24 } },
@@ -1755,9 +1731,9 @@ const DEFS = {
 // _cache still lists all 22 keys (deferred entries are getters that bake on access).
 const EAGER = { player: 1, grunt: 1, swarm: 1, coin: 1, gem: 1, missile: 1 };
 const DEFER_ORDER = ['ship_reaper', 'ship_bastion', 'ship_specter', 'ship_sovereign', 'tank', 'shooter', 'dasher', 'splitter',
-                     'bomber', 'healer', 'brute', 'boss', 'u_overlord', 'u_warden', 'u_colossus', 'u_leech'];
+                     'bomber', 'healer', 'brute', 'u_overlord', 'u_warden', 'u_colossus', 'u_leech'];
 // Hostiles of a later map (release 3.0) bake only for a player who can fly there: wake('veil') puts them in the idle queue; a first use bakes at once.
-const LAZY = { veil: ['drifter', 'needle', 'urchin', 'manta', 'spitter', 'eel', 'shellback', 'nautilus', 'hatch', 'grasper', 'angler', 'b_matron', 'b_tyrant', 'b_serpent', 'b_volt',
+const LAZY = { front: ['f_marauder', 'f_ion', 'f_ram', 'f_maw', 'f_forge', 'f_eye'], veil: ['drifter', 'needle', 'urchin', 'manta', 'spitter', 'eel', 'shellback', 'nautilus', 'hatch', 'grasper', 'angler', 'b_matron', 'b_tyrant', 'b_serpent', 'b_volt',
                       'v_leviathan', 'v_levseg', 'v_levtail', 'v_kraken', 'v_queen', 'b_dread', 'b_brood', 'b_lantern'] };
 const isLazy = (k) => Object.keys(LAZY).some(g => LAZY[g].indexOf(k) >= 0);
 const DEFER = {}; for (const k in DEFS) if (!EAGER[k]) DEFER[k] = 1;
@@ -2142,7 +2118,7 @@ function prewarm(keys, done) {
 // ================================================================ rigs (release 3.3): a creature in moving layers
 // rig(key, layers) names the layers of a sprite, back to front. A layer is one group (or several) of its painting, baked alone at the same scale and cropped:
 //   { id, g: 'a b' (groups; default: the id), n: phases of a part that bends (P.ph 0 … 1; lin: from one end to the other, not a cycle), rot: light steps for a part that turns (original look), sym: its symmetry,
-//     p: [x, y] pivot, x: how often it is placed round the centre (an arm painted once: P.few), off: the angle of the first one, mk: 0 = not in the hit flash }
+//     p: [x, y] pivot, x: how often it is placed round the centre (an arm painted once: P.few), off: the angle of the first one, at: [angles] instead of x and off, mk: 0 = not in the hit flash }
 // anim.js moves them (rigDraw). The bakes are queued and cut into slices (rigWork); until every layer has its first picture the still sprite is shown.
 const RIGS = {};
 let rigQ = [], rigT = null, RB = null, RIM = null, rigIdle = false, rigBytes = 0;
@@ -2151,9 +2127,9 @@ function rig(key, specs) {
   if (!DEFS[key]) return null;
   const R = RIGS[key] = { key, want: 0, left: specs.length, bytes: 0, k: DEFS[key].k || 0.84, L: [], Q: [], q: {} };
   R.L = specs.map(q => {
-    const g = {}, x = q.x || 1; (q.g || q.id).split(' ').forEach(k => { g[k] = 1; });
-    const at = R.Q.length, base = []; for (let i = 0; i < x; i++) { const t = (q.off || 0) + i * TAU / x; base.push([Math.cos(t), Math.sin(t), t]); R.Q.push(slot()); }
-    R.q[q.id] = q.x ? R.Q.slice(at) : R.Q[at];
+    const g = {}, x = q.at ? q.at.length : q.x || 1; (q.g || q.id).split(' ').forEach(k => { g[k] = 1; });
+    const at = R.Q.length, base = []; for (let i = 0; i < x; i++) { const t = q.at ? q.at[i] : (q.off || 0) + i * TAU / x; base.push([Math.cos(t), Math.sin(t), t]); R.Q.push(slot()); }
+    R.q[q.id] = q.x || q.at ? R.Q.slice(at) : R.Q[at];
     return { id: q.id, g, n: q.n || 1, lin: q.lin && q.n > 1 ? 1 : 0, rot: q.rot || 1, sym: q.sym || 1, px: q.p ? q.p[0] : 0, py: q.p ? q.p[1] : 0, mk: q.mk == null ? 1 : q.mk, x, at, base, pic: [], msk: [], cx: 0, cy: 0 };
   });
   return R;
@@ -2219,7 +2195,7 @@ function rigPut(T) {
     x0 = Math.max(0, x0 - 1); y0 = Math.max(0, y0 - 1); x1 = Math.min(S - 1, x1 + 1); y1 = Math.min(S - 1, y1 + 1);
     const W = x1 - x0 + 1, H = y1 - y0 + 1, n = T.P ? 1 : L.rot, cols = Math.max(1, Math.min(n, Math.round(Math.sqrt(n * H / W))));
     p = L.pic[i] = { c: rigCanvas(R, W * cols, H * Math.ceil(n / cols)), cols, n, have: 0, x: (x0 - S / 2) / u, y: (y0 - S / 2) / u, w: W / u, h: H / u, X: x0, Y: y0, W, H };
-    if (!L.pic.some(q => q && q !== p)) { L.cx = ((M.ab[0] + M.ab[2]) / 2 - S / 2) / u; L.cy = ((M.ab[1] + M.ab[3]) / 2 - S / 2) / u; R.left--; }
+    if (!L.pic.some(q => q && q !== p)) { const o = M.ab && M.ab[2] > M.ab[0] ? M.ab : [x0, y0, x1, y1]; L.cx = ((o[0] + o[2]) / 2 - S / 2) / u; L.cy = ((o[1] + o[3]) / 2 - S / 2) / u; R.left--; }
     if (M.mask) { const m = L.msk[i] = Object.assign({}, p, { c: rigCanvas(R, W, H), cols: 1, n: 1, have: 1 }); m.c.getContext('2d').drawImage(M.mask, -x0, -y0); canvasBytes -= S * S * 4; M.mask = null; }
   }
   const g = p.c.getContext('2d'), X = T.j % p.cols * p.W, Y = Math.floor(T.j / p.cols) * p.H;

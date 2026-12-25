@@ -61,7 +61,7 @@ const PAINTS = {                                   // by paint slot (game.js, P3
 const FOES = {
   grunt: 'violet a', swarm: 'green a', tank: 'amber w', shooter: 'cyan h', dasher: 'orange a', brute: 'red a', bomber: 'amber w s', splitter: 'lime w', healer: 'green w',
   f_marauder: 'violet a', f_ion: 'cyan w', f_ram: 'red a', f_maw: 'indigo a', f_forge: 'orange a', f_eye: 'pink a',
-  boss: 'red a', u_overlord: 'violet a', u_warden: 'cyan w', u_colossus: 'orange a', u_leech: 'teal a',
+  u_overlord: 'violet a', u_warden: 'cyan w', u_colossus: 'orange a', u_leech: 'teal a',
   drifter: 'pink w', needle: 'cyan w', urchin: 'violet a', manta: 'blue a', spitter: 'lime a', eel: 'yellow h', shellback: 'orange a', nautilus: 'pink w s', hatch: 'pink w', grasper: 'hot a', angler: 'teal a l',
   b_matron: 'pink a', b_tyrant: 'red a', b_serpent: 'indigo a s', b_volt: 'indigo a s', b_dread: 'blue a', b_brood: 'orange a s', b_lantern: 'teal a l',
   v_leviathan: 'magenta a', v_levseg: 'magenta a', v_levtail: 'magenta a', v_kraken: 'violet a', v_queen: 'violet a s',
