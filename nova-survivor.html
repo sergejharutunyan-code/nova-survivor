@@ -2862,7 +2862,7 @@ window.Theme = {
       <div id="ladderGrid" class="ladder-grid"></div>
       <p id="loadoutLiveNote" class="toggle-note" hidden>Change between runs: these switches apply from the next launch.</p>
       <label class="relic-toggle meta-toggle"><input type="checkbox" id="metaToggle" checked /> <span>Use coin upgrades, ultimates &amp; relics — switch off for a <b>★ PURE</b> run (a star on the ladder grid; also needs ×2 Coins off and no mutator)</span></label>
-      <label class="relic-toggle"><input type="checkbox" id="relicToggle" checked /> <span>Deploy premium relics (loot-crate gear) — switch off for a <b>CLEAN</b> run</span></label>
+      <label class="relic-toggle"><input type="checkbox" id="relicToggle" checked /> <span>Deploy crate relics — switch off for a <b>CLEAN</b> run</span></label>
       <label class="relic-toggle" hidden><input type="checkbox" id="coinDoublerToggle" checked /> <span>×2 Coins active — switch off for a <b>CLEAN</b> run</span></label>
       <h3 class="shop-section" id="recordSection"><span class="i" data-ico="trophy" data-size="15"></span> Records · Personal Bests</h3>
       <div id="recordGrid" class="stat-grid"></div>
@@ -8228,7 +8228,7 @@ function reink(e) { const t = e.textContent.replace(/\s+/g, ' ').trim(); if (e.d
 
 // ================================================================ sentence case: the original shouts, the printed looks do not
 const KEEP = { HP: 1, XP: 1, EVO: 1, DPS: 1, AD: 1, OK: 1, II: 1, III: 1, IV: 1, VI: 1, VII: 1, VIII: 1, IX: 1, XI: 1, XII: 1, JSON: 1, ID: 1, CSV: 1, PC: 1 }, shown = new WeakMap();
-const LOUDLY = /\b[A-Z]{2,}(?: [A-Z]{2,})+\b|\b(?:CLEAN|PLAY|FINALE)\b/g, ASIS = /\b(?:NOVA|HP|XP|DPS|[IVXLC]+)\b/;   // "FINALE BOSS: The Kraken": the shouted part of a sentence
+const LOUDLY = /\b[A-Z]{2,}(?: [A-Z]{2,})+\b|\b(?:CLEAN|BOOSTED|PLAY|FINALE)\b/g, ASIS = /\b(?:NOVA|HP|XP|DPS|[IVXLC]+)\b/;   // "FINALE BOSS: The Kraken": the shouted part of a sentence
 function say(s, title) {
   if (!/[A-Z]{2}/.test(s)) return s;
   if (/[a-z]/.test(s)) return s.replace(LOUDLY, (w) => (ASIS.test(w) ? w : w[0] + w.slice(1).toLowerCase()));
@@ -13403,7 +13403,7 @@ function renderWeaponCodex() {
     const status = owned ? `<span class="lvltag ult">${ico('trophy',12)} UNLOCKED</span>`
                          : `<span class="lvltag">${ico('lock',12)} LOCKED</span>`;
     const how = owned ? 'Equip it in Loadout → Ultimates.'
-              : q ? `Finish the <b>${q.name}</b> lifetime mission — ${q.verb} ${fmt(q.steps[q.steps.length-1].target)} ${q.unit}.`
+              : q ? questHow(q)
                   : 'Locked.';
     return `<div class="shop-item${owned?'':' locked-item'}"><div class="ic">${ico(d.icon,26)}</div>
       <div class="info"><h4>${d.name} ${status}</h4><p>${d.desc}</p><p class="qsub">${how}</p></div></div>`;
@@ -13641,17 +13641,17 @@ function renderStats(mode='base') {
 
   // premium-relic deploy toggle reflects the saved setting
   const rt = $('relicToggle'); if (rt) rt.checked = save.useRelics !== false; applyCleanRuleText();
-  // battle log — recent runs tagged CLEAN vs PREMIUM (loot-crate gear); SKIP marks an old run from before 2.5
+  // battle log — recent runs tagged CLEAN vs BOOSTED (crate relics or ×2 Coins on; until 3.4 the tag said PREMIUM, but nothing of it is sold); SKIP marks an old run from before 2.5
   const log = $('battleLog');
   if (log) {
     const rows = (save.battleLog || []).slice(0, 12);
     log.innerHTML = rows.length
       ? rows.map(r => {
-          const tag = r.premium ? `<span class="tag bl-prem">PREMIUM</span>` : `<span class="tag bl-clean">CLEAN</span>`;
+          const tag = r.premium ? `<span class="tag bl-prem">BOOSTED</span>` : `<span class="tag bl-clean">CLEAN</span>`;
           const skip = (r.skipped ? ` <span class="tag bl-skip">SKIP</span>` : '') + expLogTag(r);
           return `<div class="comp-row c-${r.premium?'p2w':'weapon'}"><span class="nm">Wave ${+r.wave||0} · ${mmss(r.time||0)} · ${fmt(r.kills||0)} kills</span>${tag}${skip}</div>`;
         }).join('')
-      : `<p class="empty-hint">No runs logged yet — finish a run and it'll appear here, tagged CLEAN (crate relics off, no paid boosts) or premium.</p>`;
+      : `<p class="empty-hint">No runs logged yet — finish a run and it'll appear here, tagged CLEAN (crate relics off) or BOOSTED.</p>`;
   }
 }
 
@@ -13793,12 +13793,12 @@ function renderReviveButtons() {
 const PAID_COMBAT_KEYS = ['megaDmg', 'vip', 'guardian', 'arsenal'];
 function paidCombatBoostsActive() { const p = save.p2w || {}; return PAID_COMBAT_KEYS.filter(k => (p[k] | 0) > 0); }
 function isCleanLoadout() { return !relicsActive() && !coinDoublerActive() && paidCombatBoostsActive().length === 0; }
-const CLEAN_RULE = 'crate relics off and ×2 Coins off (no paid boosts); every ship and Fast Forward are allowed';
+const cleanOff = () => 'crate relics ' + (save.p2w && save.p2w.coinDoubler ? 'and ×2 Coins ' : '') + 'off';     // ×2 Coins only for whoever still owns it
 function applyCleanRuleText() {
   const purist = QUEST_FIELDS.find(q => q.id === 'purist');
-  if (purist) purist.unit = 'in a clean run (crate relics off, no paid boosts)';
+  if (purist) purist.unit = 'in a clean run (' + cleanOff() + ')';
   const lbl = document.querySelector('#relicToggle + span') || document.querySelector('.relic-toggle > span');
-  if (lbl) lbl.innerHTML = 'Deploy crate relics — switch off for a <b>CLEAN</b> run. Clean = ' + CLEAN_RULE + '.';
+  if (lbl) lbl.innerHTML = 'Deploy crate relics — switch off for a <b>CLEAN</b> run. Clean = ' + cleanOff() + '; every ship and Fast Forward are allowed.';
   const ct = $('coinDoublerToggle'), row = ct && ct.closest('label');
   if (row) row.hidden = !(save.p2w && save.p2w.coinDoubler);
   if (ct) ct.checked = save.useCoinDoubler !== false;
@@ -13853,7 +13853,7 @@ const QUEST_FIELDS = [
   { id:'ascend',   icon:'starburst', name:'Ascendant',   stat:'bestLevel', agg:'max', verb:'Reach level', unit:'in one run',   unlockAt:6,  weapon:'singularity', steps:EXP_ASCEND_STEPS },
   { id:'boss',     icon:'boss', name:'Boss Hunter', stat:'bosses',    agg:'sum', verb:'Slay',        unit:'bosses',       unlockAt:9,  weapon:'annihilate',  steps:EXP_BOSS_STEPS },
   { id:'veteran',  icon:'medal', name:'Veteran',     stat:'runs',      agg:'sum', verb:'Fly',         unit:'runs of 10+ waves', unlockAt:12, weapon:'cryo',       steps:VET_STEPS, waves:VET_WAVES },
-  { id:'purist',   icon:'shield', name:'Purist',      stat:'cleanWave', agg:'max', verb:'Reach wave',  unit:'in a clean run (relics and ×2 Coins off)', unlockAt:3, weapon:'goldrush',
+  { id:'purist',   icon:'shield', name:'Purist',      stat:'cleanWave', agg:'max', verb:'Reach wave',  unit:'in a clean run (crate relics off)', unlockAt:3, weapon:'goldrush',
     steps:[{target:8,reward:22},{target:12,reward:20},{target:16,reward:18},{target:20,reward:16},{target:25,reward:30}] },
 ];
 function questRunContribution(f, earned) {
@@ -13974,6 +13974,10 @@ const challengeName  = (c) => p3Esc(`${c.verb} ${fmt(c.target)}${c.unit?' '+c.un
 const challengeEffProg = (c) => Math.max(c.prog, runValue(c.stat));
 const totalQuestsClaimed = () => Object.values(save.quests).reduce((a,b)=>a+b,0);
 const questProgressVal = (f) => save.questProg[f.id] || 0;
+function questHow(f) {                                 // how to get the ultimate at the end of a track: how far it is, or when it opens
+  const n = f.steps.length, t = totalQuestsClaimed();
+  return `Finish the <b>${f.name}</b> track in Missions: ` + (t < f.unlockAt ? `it opens after ${f.unlockAt} finished missions (${t} so far)` : `${Math.min(save.quests[f.id] | 0, n)} of ${n} done`) + '.';
+}
 // run end, split in two so the victory screen can store it (Phase 3 fix): runSummary() reads the finished run (G) into
 // plain data, commitSummary() writes it into the save. Collect does both at once (commitRun); expVictory keeps the
 // summary in pendingRun and the next boot commits it if the app died before Collect (expBankPending).
@@ -15436,7 +15440,7 @@ function expShowVictory() {
   set('vWeapons', p.weapons.map(w => { const d = WEAPONS[w.key] || {};
     return `<span class="v-wpn${w.evolved ? ' evo' : ''}" title="${d.name || w.key}">${ico(wIcon(w.key, w), 18)}<i>${w.evolved ? 'EVO' : 'L' + w.level}</i></span>`; }).join(''));
   const shipName = (SHIPS[p4RunShip()] || SHIPS.vanguard).name;
-  set('vTags', (G.premiumUsed ? '<span class="tag bl-prem">PREMIUM</span>' : '<span class="tag bl-clean">CLEAN</span>')
+  set('vTags', (G.premiumUsed ? '<span class="tag bl-prem">BOOSTED</span>' : '<span class="tag bl-clean">CLEAN</span>')
              + ' <span class="tag bl-ship">' + shipName + '</span>' + p3TagsHtml());
   p4WkVictory();                                           // Phase 4 · B: a weekly run: its tag, no Endless, the note
   const X = save.exp, rw = [];
@@ -15863,13 +15867,13 @@ function p3LogTag(r) {                             // battle-log tags through ex
        + (r.m ? ' <span class="tag bl-mut">' + p3Esc(p3MutName(r.m)).toUpperCase() + '</span>' : '')
        + (r.pu ? ' <span class="tag bl-pure">PURE</span>' : '');
 }
-function p3RecordCard() {                          // expRecordCards: "Highest Threat · R4 Bastion"
+function p3RecordCard() {                          // expRecordCards: "Best Threat · 4 Bastion"
   let best = 0, ship = '';
   for (const k in SHIPS) {
     const c = ((save.ladder || {})[k] || {}).c || [];
     for (let r = LADDER.MAX; r > best; r--) if (c[r] > 0) { best = r; ship = SHIPS[k].name; break; }
   }
-  return ['threat', 'Highest Threat', best ? 'R' + best + ' <small class="sc-sub">' + ship + '</small>' : '—'];
+  return ['threat', 'Best Threat', best ? best + ' <small class="sc-sub">' + ship + '</small>' : '—'];
 }
 
 // ---- run log v3 fields (7.1), written by rlFinish
@@ -15967,7 +15971,7 @@ function renderRunSetup() {
     : ps.on ? '<span class="rs-why">' + p3PureWhy(ps) + '</span> · the meta stays off either way' : 'Coin upgrades and relics apply. No star.');
 }
 
-// ---- 5.3 HUD #rungTag (inside the wave chip): "R3" + mutator icon + ★; hidden at rung 0 with no mutator
+// ---- 5.3 HUD #rungTag (inside the wave chip): the Threat sign and its level + mutator icon + ★; hidden at rung 0 with no mutator
 let p3HudLast = null;
 function p3HudTick() {                             // expHudTick (every HUD update; cached)
   const r = G.rung | 0, key = r + '|' + (G.mut || '') + '|' + (G.pure ? 1 : 0) + '|' + (G.wk ? G.wk.id : '');
@@ -15978,7 +15982,7 @@ function p3HudTick() {                             // expHudTick (every HUD upda
   el.classList.toggle('hidden', !on);
   if (!on) return;
   const mi = G.mut ? p3MutInfo(G.mut) : null;
-  el.innerHTML = (G.wk ? 'WK' : r > 0 ? 'R' + r : '') + (mi ? ico(mi.icon || 'skull', 12) : '') + (G.wk ? ico(P4W_TWISTS[G.wk.twist].icon, 12) : '') + (G.pure ? '<i>★</i>' : '');
+  el.innerHTML = (G.wk ? 'WK' : r > 0 ? ico('threat', 12) + r : '') + (mi ? ico(mi.icon || 'skull', 12) : '') + (G.wk ? ico(P4W_TWISTS[G.wk.twist].icon, 12) : '') + (G.pure ? '<i>★</i>' : '');
 }
 
 // ---- 5.6 Loadout: rule line, meta toggle state, the 5×10 ladder grid
@@ -16665,7 +16669,7 @@ function renderSpecialWeapons() {
     const has = !!V && isUnlocked('variant', k), on = has && !!(save.varSel || {})[k];
     const status = owned ? `<span class="lvltag ult">${ico('trophy', 12)} UNLOCKED</span>` : `<span class="lvltag">${ico('lock', 12)} LOCKED</span>`;
     const how = owned ? 'Equip it in Loadout → Ultimates.'
-      : q ? `Finish the <b>${q.name}</b> lifetime mission — ${q.verb} ${fmt(q.steps[q.steps.length - 1].target)} ${q.unit}.` : 'Locked.';
+      : q ? questHow(q) : 'Locked.';
     let vline = '', btn = '';
     if (V) {
       vline = `<p class="var-line${owned ? '' : ' dim'}"><b>Variant · ${V.name}:</b> ${V.desc}</p>`;
@@ -17169,7 +17173,7 @@ function p35LoadoutAbilities(live) {               // two tiles, weapon left and
   const on = p35Eq(), both = p35Slots() > 1, none = !P35_ABIL_KEYS.some(p35AbilUnlocked);
   const off = live ? G.metaOn === false : save.useMeta === false, dis = live ? ' disabled' : '';
   const tile = (kd, cls, go, ic, body) => `<button type="button" class="abil-tile ab-${kd}${cls}" data-abt="${go}"${dis}><i class="ab-kind">${P35_KIND_NAME[kd]}</i>${ic}${body}</button>`;
-  box.innerHTML = none ? `<button type="button" class="abil-tile first" data-abt="quest"${dis}>${ico('quests', 22)}<small>Finish a lifetime mission to unlock your first ultimate.</small></button>`
+  box.innerHTML = none ? `<button type="button" class="abil-tile first" data-abt="quest"${dis}>${ico('quests', 22)}<small>Finish a mission track to unlock your first ultimate.</small></button>`
     : P35_KINDS.map((kd, i) => {
       const k = on.find(x => P35_KIND[x] === kd), V = k && P3_VARIANTS[k], von = !!V && isUnlocked('variant', k) && !!(save.varSel || {})[k];
       if (k) return tile(kd, ' eq', i, ico(von ? V.icon : WEAPONS[k].icon, 24), `<b>${WEAPONS[k].name}</b><small>Lv ${p35AbilLv(k)}</small>${von ? `<small class="v">${V.short} ✓</small>` : ''}`);
@@ -17217,7 +17221,7 @@ function p35RenderPick() {                         // both slots: the ultimates 
     const btn = !own ? '' : at ? `<button type="button" data-pk="rm" data-pi="${p35KindIx(k)}">Remove</button>` : `<button type="button" class="coincost" data-pk="${k}">Equip</button>`;
     return `<div class="shop-item abil-row${own ? '' : ' locked-item'}${at ? ' here' : ''}"><div class="ic">${ico(wIcon(k), 24)}</div>`
       + `<div class="info"><h4>${d.name}${own ? ` <span class="lvltag ult">Lv ${L}</span>` : ''}${at ? ' <span class="lvltag">Equipped</span>' : ''}</h4>`
-      + `<p class="qsub">${own ? p35AbilStats(k, L) : `${ico('lock', 12)} ${src[k] ? 'Finish the ' + src[k].name + ' mission' : 'Locked'}`}</p></div>${btn}</div>`;
+      + `<p class="qsub">${own ? p35AbilStats(k, L) : `${ico('lock', 12)} ${src[k] ? questHow(src[k]) : 'Locked'}`}</p></div>${btn}</div>`;
   };
   list.innerHTML = (both ? [kd] : P35_KINDS).map(x => (both ? '' : `<p class="ab-group">${P35_KIND_NAME[x]}</p>`) + P35_ABIL_KEYS.filter(k => P35_KIND[k] === x).map(row).join('')).join('')
     + (both ? '' : `<p class="pane-sub ab-foot">You carry one ultimate. A Hardpoint (${commas(P35_SLOT_PRICE[1])} coins) lets you carry a weapon and a utility at once.</p>`);
@@ -17283,7 +17287,7 @@ function p35RenderAbilities() {
     const status = owned ? `<span class="lvltag ult">Lv ${L}/${P35_ABIL_MAX}</span>${at >= 0 ? ' <span class="lvltag">Equipped</span>' : ''}`
       : `<span class="lvltag">${ico('lock', 12)} LOCKED</span>`;
     const how = owned ? p35AbilStats(k, L)
-      : q ? `Finish the <b>${q.name}</b> lifetime mission — ${q.verb} ${fmt(q.steps[q.steps.length - 1].target)} ${q.unit}.` : 'Locked.';
+      : q ? questHow(q) : 'Locked.';
     let vline = '', vrow = '';                      // release fix (review F05): the toggle / buy button gets its own full-width row (.ab-var)
     if (V) {
       vline = `<p class="var-line${owned ? '' : ' dim'}">${ico(V.icon, 15)} <b>Variant · ${V.name}:</b> ${p35VarDesc(k, L)}</p>`;

@@ -337,7 +337,7 @@ Aegis Orbs also need Aegis Shield), and the evolution is offered in the next sec
 ### 📜 Records, battle log & the Purist run
 
 - **Records + Battle Log** (Loadout & Stats screen) — personal bests plus a history of recent runs,
-  each tagged **CLEAN** vs **PREMIUM** (loot-crate relics deployed), so scores compare.
+  each tagged **CLEAN** vs **BOOSTED** (crate relics or ×2 Coins on), so scores compare.
 - **Purist** — a lifetime mission to reach high waves with **no premium gear**. It unlocks **Midas Protocol**, a utility ultimate that periodically triggers a
   **gold rush** (bonus gold per kill).
 - **Ultimates** (2.2, two kinds since 3.5): the 7 ultimates are never dealt as cards. Each one is a **weapon** (Tempest, Meteor

@@ -49,7 +49,7 @@ function reink(e) { const t = e.textContent.replace(/\s+/g, ' ').trim(); if (e.d
 
 // ================================================================ sentence case: the original shouts, the printed looks do not
 const KEEP = { HP: 1, XP: 1, EVO: 1, DPS: 1, AD: 1, OK: 1, II: 1, III: 1, IV: 1, VI: 1, VII: 1, VIII: 1, IX: 1, XI: 1, XII: 1, JSON: 1, ID: 1, CSV: 1, PC: 1 }, shown = new WeakMap();
-const LOUDLY = /\b[A-Z]{2,}(?: [A-Z]{2,})+\b|\b(?:CLEAN|PLAY|FINALE)\b/g, ASIS = /\b(?:NOVA|HP|XP|DPS|[IVXLC]+)\b/;   // "FINALE BOSS: The Kraken": the shouted part of a sentence
+const LOUDLY = /\b[A-Z]{2,}(?: [A-Z]{2,})+\b|\b(?:CLEAN|BOOSTED|PLAY|FINALE)\b/g, ASIS = /\b(?:NOVA|HP|XP|DPS|[IVXLC]+)\b/;   // "FINALE BOSS: The Kraken": the shouted part of a sentence
 function say(s, title) {
   if (!/[A-Z]{2}/.test(s)) return s;
   if (/[a-z]/.test(s)) return s.replace(LOUDLY, (w) => (ASIS.test(w) ? w : w[0] + w.slice(1).toLowerCase()));
