@@ -1,6 +1,6 @@
 // Release 3.2: the looks (Original, Comic, Tarot).  node tools/bot/themes.js [--root DIR] [--file nova-survivor.html] [--only save,flight,switch,taps,hand,sizes,bars,line,words,inks,calm,frames,memory,css]
 // save     the field "theme": old, odd and hostile values, a reload, a transfer code
-// flight   the same seeded flight on every map gives the same ship, hostiles, coins and cards in every look: a look never changes the rules
+// flight   the same seeded flight on every map, pictures included, gives the same ship, hostiles, coins and cards in every look: a look never changes the rules
 // switch   the tiles in Settings with real taps, in the menu and in a paused run; after the way back the page is exactly the original again
 // taps     every button of both menus with real taps and all motion on: the right screen opens, the arrow leads back, no picture stays
 // hand     a menu card that rises under the mouse (or a finger) never slips away from it: every point of every card, at every moment of the way up
@@ -70,13 +70,13 @@ T.flight = async () => {                              // effects draw from a cha
     for (const map of ['frontier', 'veil', 'line']) {
       const p = await open(mk({ theme: th, map }));
       R[map] = R[map] || {}; R[map][th || 'original'] = await p.evaluate((map) => {
-        const N = NOVA, G = N.G, rng = (s) => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }, main = rng(77), side = rng(5);
-        window.requestAnimationFrame = () => 0; Math.random = main; const F = window.FX; for (const k in F) if (typeof F[k] === 'function') { const f = F[k]; F[k] = function () { const m = Math.random; Math.random = side; try { return f.apply(this, arguments); } finally { Math.random = m; } }; }
+        const N = NOVA, G = N.G, rng = (s) => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }, main = rng(77);
+        window.requestAnimationFrame = () => 0; Math.random = main;                    // since 3.4 no effect takes from it, neither when it starts nor when it is drawn
         N.p5.force(map); document.getElementById('playBtn').click(); const P = G.player; P.weapons = [['blaster', 4], ['missile', 3], ['nova', 2]].map(([key, level]) => ({ key, level })); P.damageMult = 2.4; P.maxHp = P.hp = 400; G.wave = 8; N.advanceWave();
         const K = ['d', 's', 'a', 'w'], key = (k, d) => window.dispatchEvent(new KeyboardEvent(d ? 'keydown' : 'keyup', { key: k, bubbles: true })), out = []; let held = '', t = 0, cards = 0;
         for (let i = 0; i < 4200; i++) { t += 1 / 60; const k = K[Math.floor(t / 1.7) % 4]; if (k !== held) { if (held) key(held, 0); key(k, 1); held = k; }
           for (let j = 0; j < 12 && (G.state === 'levelup' || G.state === 'cache'); j++) { const L = document.querySelectorAll((G.state === 'cache' ? '#cacheCards' : '#cards') + ' .card'); if (!L.length) break; cards++; L[cards % L.length].click(); }
-          if (G.state !== 'play') { out.push(G.state); break; } P.hp = Math.max(P.hp, 150); N.step(1 / 60, 1);
+          if (G.state !== 'play') { out.push(G.state); break; } P.hp = Math.max(P.hp, 150); N.step(1 / 60, 1); if (i % 10 === 0) N.render();
           if (i % 300 === 299) { let q = 0; for (const e of G.enemies) q += e.x * 1.3 + e.y * 0.7 + e.hp; out.push([P.x, P.y, P.hp, G.kills, G.runCoins, G.wave, G.level || P.level, G.enemies.length, q, G.bullets.length, cards, main()].map(v => typeof v === 'number' ? +v.toFixed(5) : v).join(' ')); } }
         out.push(P.weapons.map(w => w.key + w.level).join(',') + ' ' + JSON.stringify(P.statLvl || {})); return out; }, map); await p.done();
     } }));

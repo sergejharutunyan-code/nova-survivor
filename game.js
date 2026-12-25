@@ -2669,7 +2669,7 @@ function update(dt) {
       let nx = 0, ny = 0.42;
       if (en.length) { nx = 0; ny = 0; for (const n of en) { nx += n.x; ny += n.y; } nx /= en.length; ny /= en.length; }
       const c = Math.cos(rot), sn = Math.sin(rot), lx = nx*sz, ly = ny*sz;
-      FX.thruster(p.x + lx*c - ly*sn, p.y + lx*sn + ly*c, p.face + Math.PI, P4C.trail ? P4C.trail[(Math.random() * P4C.trail.length) | 0] : '#ff9a3c', 0.8);
+      FX.thruster(p.x + lx*c - ly*sn, p.y + lx*sn + ly*c, p.face + Math.PI, P4C.trail ? P4C.trail[(FX.dice() * P4C.trail.length) | 0] : '#ff9a3c', 0.8);
     } }
 
   // regen + invuln + ultimate timers
@@ -2973,7 +2973,7 @@ function render() {
   if (G.state === 'menu') { if (!TH.id) { Space.draw(ctx, W, H, rt); drawMenuHero(rt); } return; }   // a printed menu covers the canvas
 
   let sx = 0, sy = 0;
-  if (G.shake > 0 && !SET.reducedFx) { sx = rand(-G.shake,G.shake); sy = rand(-G.shake,G.shake); }
+  if (G.shake > 0 && !SET.reducedFx) { sx = FX.rnd(-G.shake,G.shake); sy = FX.rnd(-G.shake,G.shake); }
   const ox = -G.camX + sx, oy = -G.camY + sy;
   const line = lineOn();
   Space.drawPlay(ctx, W, H, G.camX, G.camY - (line ? LN.scroll : 0), rt, G.sector || 0);   // parallax sector backdrop (screen-space)
@@ -5653,7 +5653,7 @@ function expCelebrate() {
     const dt = Math.min(0.05, Math.max(0, (now - lastT) / 1000)); lastT = now; acc += dt;
     FX.update(dt);
     if (G.shake > 0) G.shake = Math.max(0, G.shake - dt * 30);
-    if (acc > 0.17 && n < 12) { acc = 0; n++; const a = Math.random() * TAU, r = 70 + Math.random() * 170;
+    if (acc > 0.17 && n < 12) { acc = 0; n++; const a = FX.dice() * TAU, r = 70 + FX.dice() * 170;
       FX.explosion(p.x + Math.cos(a) * r, p.y + Math.sin(a) * r, colors[n % colors.length], 1.2); }
     requestAnimationFrame(tick);
   };

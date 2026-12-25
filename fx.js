@@ -23,11 +23,16 @@ var TAU = Math.PI * 2;
 var CAP = 900, RESERVE = 70;          // normal emits stop at CAP-RESERVE; priority (flash/ring) may use the reserve
 var FX = {};
 FX.FONT = "Saira, 'Segoe UI', Arial, sans-serif";
+FX.dice = dice; FX.rnd = rnd;        // for the little chance game.js needs while drawing
 FX.detail = 1;                        // global emit multiplier (0.3..1) - lower on weak devices
 
 // ------------------------------------------------------------------ utils
 function mkCanvas(w, h) { var c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
-function rnd(a, b) { return a + Math.random() * (b - a); }
+// the effects' own chance (mulberry32), never Math.random(): that stream belongs to the flight, and a seeded flight must come out the same
+// in every look and at every level of detail
+var dseed = 20261225;
+function dice() { dseed = dseed + 0x6D2B79F5 | 0; var t = Math.imul(dseed ^ dseed >>> 15, 1 | dseed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }
+function rnd(a, b) { return a + dice() * (b - a); }
 function clamp01(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
 function seeded(s) {                  // mulberry32 - deterministic textures
   return function () { s |= 0; s = s + 0x6D2B79F5 | 0; var t = Math.imul(s ^ s >>> 15, 1 | s);
@@ -316,7 +321,7 @@ function quality() {
   var q = n < lo ? 1 : Math.max(0.15, 1 - (n - lo) / (CAP - lo));
   return q * FX.detail * autoQ;
 }
-function cnt(base, q) { return Math.floor(base * q + Math.random()); }
+function cnt(base, q) { return Math.floor(base * q + dice()); }
 function vel(p, ang, spd) { p.vx = Math.cos(ang) * spd; p.vy = Math.sin(ang) * spd; }
 
 FX.update = function (dt) {
@@ -495,31 +500,31 @@ function blast(x, y, e, s, delay, q, primary) {
   // fireball lobes (white-hot core -> tinted body), spinning and expanding
   var nF = Math.max(2, cnt(2 + 1.6 * s, q));
   for (i = 0; i < nF; i++) {
-    a = Math.random() * TAU;
+    a = dice() * TAU;
     p = spawn(K_FIRE, x + Math.cos(a) * rnd(0, 4 * s), y + Math.sin(a) * rnd(0, 4 * s), rnd(0.36, 0.6) * (0.85 + 0.12 * s), delay + i * 0.015);
     if (!p) break;
     vel(p, a, rnd(20, 70) * s); p.drag = 3.4;
     p.t1 = texFire(hotE, i % 3); p.t2 = texFire(e, (i + 1) % 3);
-    p.s0 = rnd(7, 11) * s; p.s1 = rnd(20, 28) * s; p.rot = Math.random() * TAU; p.vr = rnd(-2.5, 2.5); p.a = 0.7;
+    p.s0 = rnd(7, 11) * s; p.s1 = rnd(20, 28) * s; p.rot = dice() * TAU; p.vr = rnd(-2.5, 2.5); p.a = 0.7;
   }
   // embers / sparks: long hot streaks that cool
   var nS = cnt(6 + 4 * s, q);
   for (i = 0; i < nS; i++) {
-    pSpark(x, y, i & 1 ? hotE : e, Math.random() * TAU, rnd(200, 600) * rs, rnd(0.25, 0.65), rnd(1.6, 2.6) * Math.min(1.7, rs), 0.05, rnd(2.6, 4.2), delay);
+    pSpark(x, y, i & 1 ? hotE : e, dice() * TAU, rnd(200, 600) * rs, rnd(0.25, 0.65), rnd(1.6, 2.6) * Math.min(1.7, rs), 0.05, rnd(2.6, 4.2), delay);
   }
   // tumbling hull debris (hot edges cool down)
   if (primary) {
     var nD = cnt(2 + 1.5 * s, q), dt = texDebris();
     for (i = 0; i < nD; i++) {
       p = spawn(K_DEBRIS, x, y, rnd(0.6, 1.1) * (0.9 + 0.1 * s), delay); if (!p) break;
-      vel(p, Math.random() * TAU, rnd(90, 260) * rs); p.drag = 1.8; p.rot = Math.random() * TAU; p.vr = rnd(-12, 12);
+      vel(p, dice() * TAU, rnd(90, 260) * rs); p.drag = 1.8; p.rot = dice() * TAU; p.vr = rnd(-12, 12);
       p.s0 = rnd(6, 10) * Math.min(2.2, rs); p.v = i & 3; p.t2 = dt; p.t1 = texGlow(i & 1 ? hotE : e);
     }
   }
   // dissipating smoke (lit from upper-left)
   var nK = cnt(1.5 + 1.3 * s, q);
   for (i = 0; i < nK; i++) {
-    a = Math.random() * TAU;
+    a = dice() * TAU;
     p = spawn(K_SMOKE, x + Math.cos(a) * rnd(2, 10) * s, y + Math.sin(a) * rnd(2, 10) * s, rnd(0.9, 1.4) * (0.85 + 0.12 * s), delay + rnd(0.05, 0.12));
     if (!p) break;
     vel(p, a, rnd(14, 40) * s); p.drag = 1.3; p.t1 = texSmoke(i % 3);
@@ -532,14 +537,14 @@ FX.explosion = function (x, y, color, scale) {
   var s = scale > 0 ? scale : 1, e = entry(color || AMBER), q = quality();
   if (++expCount > EXP_FULL && s < 1.5) {           // over this frame's budget: tinted bloom + 2 sparks only
     pGlow(x, y, texGlow(e), 14 * s, 46 * s, 0.2 + 0.04 * s, 0.75, 0, 0, true);
-    for (var j = 0; j < 2; j++) pSpark(x, y, j ? entry(HOT) : e, Math.random() * TAU, rnd(200, 520) * Math.sqrt(s), rnd(0.25, 0.5), 2, 0.05, 3.4, 0);
+    for (var j = 0; j < 2; j++) pSpark(x, y, j ? entry(HOT) : e, dice() * TAU, rnd(200, 520) * Math.sqrt(s), rnd(0.25, 0.5), 2, 0.05, 3.4, 0);
     return;
   }
   blast(x, y, e, s, 0, q, true);
   if (s >= 2.4) {                                   // boss / mega: chained secondary detonations + lingering glow
     var m = s >= 3.5 ? 7 : 4, hot = entry(HOT);
     for (var i = 0; i < m; i++) {
-      var a = Math.random() * TAU, d = rnd(18, 46) * s;
+      var a = dice() * TAU, d = rnd(18, 46) * s;
       blast(x + Math.cos(a) * d, y + Math.sin(a) * d, i & 1 ? hot : e, s * rnd(0.32, 0.45), 0.1 + i * rnd(0.07, 0.11), q * 0.7, false);
     }
     pGlow(x, y, texGlow(e), 40 * s, 70 * s, 1.1 + 0.2 * s, 0.35, 1, 0.05, true);
@@ -549,9 +554,9 @@ FX.explosion = function (x, y, color, scale) {
 // Phase 4 · B (4.5): Flight Log kill effects: a small flourish on top of the explosion, at most 6 particles, at most 5 a frame
 var KFX_MAX = 5, kfxCount = 0;
 var KFX = {
-  sparks: function (x, y, s) { var e = entry('#ffd76a'), a = Math.random() * TAU; for (var i = 0; i < 6; i++) { var b = a + i * TAU / 6, p = pStar(x + Math.cos(b) * 10 * s, y + Math.sin(b) * 10 * s, e, (i & 1 ? 9 : 13) * s, i & 1 ? 0.5 : 0.62, 0, 0.04, false, false); if (p) { vel(p, b, 125 * s); p.drag = 2.4; } } },
+  sparks: function (x, y, s) { var e = entry('#ffd76a'), a = dice() * TAU; for (var i = 0; i < 6; i++) { var b = a + i * TAU / 6, p = pStar(x + Math.cos(b) * 10 * s, y + Math.sin(b) * 10 * s, e, (i & 1 ? 9 : 13) * s, i & 1 ? 0.5 : 0.62, 0, 0.04, false, false); if (p) { vel(p, b, 125 * s); p.drag = 2.4; } } },
   rings:  function (x, y, s) { var e = entry('#8fe9ff'); pRing(x, y, e, 6 * s, 38 * s, 0.34, 1.8, 0.75, 0.02, false); pRing(x, y, e, 4 * s, 24 * s, 0.34, 1.4, 0.6, 0.11, false); },
-  shards: function (x, y, s) { var e = entry('#a98bff'), a = Math.random() * TAU; for (var i = 0; i < 5; i++) { var b = a + i * TAU / 5; pSpark(x + Math.cos(b) * 12 * s, y + Math.sin(b) * 12 * s, e, b, 190 * s, 0.5, 5.5 * s, 0.15, 1.4, 0.05); } },
+  shards: function (x, y, s) { var e = entry('#a98bff'), a = dice() * TAU; for (var i = 0; i < 5; i++) { var b = a + i * TAU / 5; pSpark(x + Math.cos(b) * 12 * s, y + Math.sin(b) * 12 * s, e, b, 190 * s, 0.5, 5.5 * s, 0.15, 1.4, 0.05); } },
   halo:   function (x, y, s) { var e = entry('#ffd98a'); pGlow(x, y, texGlow(e), 16 * s, 26 * s, 0.4, 0.3, 0, 0, false); pRing(x, y, e, 20 * s, 23 * s, 0.46, 2.4, 0.85, 0, false); pStar(x, y, entry('#ffffff'), 13 * s, 0.3, 0, 0.04, false, false); }
 };
 FX.KILL_KINDS = Object.keys(KFX);
@@ -560,7 +565,7 @@ FX.killFx = function (kind, x, y, scale) {
   KFX[kind](x, y, scale > 0 ? Math.min(2.2, scale) : 1, quality());
 };
 FX.hit = function (x, y, color, angle) {
-  var e = entry(color || '#ffffff'), q = quality(), n = Math.max(1, cnt(4, q)), ang = angle == null ? Math.random() * TAU : angle;
+  var e = entry(color || '#ffffff'), q = quality(), n = Math.max(1, cnt(4, q)), ang = angle == null ? dice() * TAU : angle;
   pGlow(x, y, texGlow(entry('#ffffff')), 3, 8, 0.07, 1, 0, 0, false);
   pGlow(x, y, texGlow(e), 5, 18, 0.12, 0.8, 0, 0, false);
   for (var i = 0; i < n; i++) pSpark(x, y, i ? e : entry('#ffffff'), ang + rnd(-0.8, 0.8), rnd(220, 480), rnd(0.1, 0.22), rnd(1.4, 2), 0.045, 5, 0);
@@ -596,7 +601,7 @@ FX.levelUp = function (x, y) {
   pStar(x, y, iv, 90, 0.45, 0, 0.02, true, true);
   var n = cnt(18, q);
   for (i = 0; i < n; i++) {           // rising motes
-    var a = Math.random() * TAU, r = rnd(10, 46);
+    var a = dice() * TAU, r = rnd(10, 46);
     p = pGlow(x + Math.cos(a) * r, y + Math.sin(a) * r * 0.6, texGlow(i % 3 ? am : iv), rnd(3, 5), rnd(1, 2), rnd(0.7, 1.2), 0.9, 1, rnd(0, 0.25), false);
     if (p) { p.vy = -rnd(50, 120); p.vx = rnd(-15, 15); p.drag = 0.8; }
   }
@@ -614,15 +619,15 @@ FX.heal = function (x, y) {
 };
 FX.coinPop = function (x, y) {
   var e = entry(GOLD), q = quality();
-  if (q < 0.4 && Math.random() > q * 2) return;
+  if (q < 0.4 && dice() > q * 2) return;
   pStar(x, y, entry('#ffe7a0'), 10, 0.32, 0.4, 0, false, false);
-  for (var i = 0, n = cnt(3, q); i < n; i++) pSpark(x, y, e, Math.random() * TAU, rnd(60, 140), rnd(0.15, 0.3), 1, 0.03, 4, 0);
+  for (var i = 0, n = cnt(3, q); i < n; i++) pSpark(x, y, e, dice() * TAU, rnd(60, 140), rnd(0.15, 0.3), 1, 0.03, 4, 0);
 };
 FX.gemPop = function (x, y) {
   var e = entry('#59e0ff'), q = quality();
-  if (q < 0.4 && Math.random() > q * 2) return;
+  if (q < 0.4 && dice() > q * 2) return;
   pGlow(x, y, texGlow(e), 3, 12, 0.18, 0.7, 0, 0, false);
-  if (Math.random() < 0.5 * q) pStar(x, y, e, 8, 0.25, 0, 0, false, false);
+  if (dice() < 0.5 * q) pStar(x, y, e, 8, 0.25, 0, 0, false, false);
 };
 var thrLast = {}, thrAcc = {};
 FX.thruster = function (x, y, angle, color, intensity, key) {
@@ -636,7 +641,7 @@ FX.thruster = function (x, y, angle, color, intensity, key) {
   thrAcc[key] = acc - n; if (n > 10) n = 10;
   var ca = Math.cos(angle), sa = Math.sin(angle), gt = texGlow(e), wt = texGlow(entry(IVORY));
   for (var i = 0; i < n; i++) {
-    var back = Math.random() * el * 120, j = rnd(-2.5, 2.5) * I;
+    var back = dice() * el * 120, j = rnd(-2.5, 2.5) * I;
     var p = pGlow(x + ca * back - sa * j, y + sa * back + ca * j, (i % 3) ? gt : wt, rnd(6, 9) * I, rnd(2.5, 4), rnd(0.14, 0.24), (i % 3) ? 0.55 : 0.45, 2, 0, false);
     if (!p) break;
     var sp = rnd(60, 120); p.vx = ca * sp - sa * rnd(-18, 18); p.vy = sa * sp + ca * rnd(-18, 18); p.drag = 2.5;
