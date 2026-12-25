@@ -329,7 +329,10 @@ budget as in 2.4; old saves open with every record on the first map.
 - [x] 6.1 Every hostile moves: 19 hostiles, 12 sector bosses and 7 finales in 2-10 layers each, with a pose for walking, winding up, striking
       and being hit; wrecks in their own parts; all three looks, all three maps; the Maps sheet shows them alive. (3.3)
 - [x] 6.2 A body of its own for each of the Frontier's six sector bosses, which had shared one picture. (3.3)
-- [ ] 6.3 Weapons and hits: every weapon with its own muzzle, trail and impact, and evolutions that look like more than a bigger number.
+- [ ] 6.3 Weapons and hits: every weapon with its own muzzle, trail and impact, and evolutions that look like more than a bigger number. Found on
+      2026-12-25: all weapons share one muzzle flash (`FX.muzzle`) and one hit spark (`FX.hit`); Blaster and Scatter share one bolt (`FX.drawBolt`),
+      and the evolved Blaster ("astral lances that pierce everything") is that bolt with a radius of 8 instead of 6. As in 3.3: drawing only, three
+      looks, a budget that a slow device gives up first, flights equal to the last digit.
 - [ ] 6.4 Boss moments: an entrance per boss, a fall in stages, a sky that answers.
 - [ ] 6.5 The pilot's ship: moving parts, thrust that follows the stick, damage you can see.
 

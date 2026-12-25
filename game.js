@@ -3365,7 +3365,7 @@ function startRun() {
   });
   p3RunStart();                                    // Phase 3: rung, mutator, meta toggle, ship rule (G.lp frozen for the run)
   G.player = newPlayer();
-  FX.clear(); Anim.clear(); Anim.only(mapHostiles(MP()));     // the moving parts of this map's hostiles, in the order they appear
+  FX.clear(); Anim.clear(); Anim.only(mapHostiles(MP()), QA.anim);     // the moving parts of this map's hostiles, in the order they appear
   if (Sprites.prewarm) {
     const sk = G.player.sprite || 'player';
     Sprites.prewarm([sk, 'missile'].concat(MP().ix ? MP().basics : ['dasher']));
@@ -4476,7 +4476,7 @@ function dragUpdate(dt) {
 //   level 3 Minimal  + particle detail x0.3, particle cap 320
 // The touch alive-cap step at level 2+ is the ONLY gameplay-visible change (fewer simultaneous enemies on weak
 // phones); enemy stats stay pure functions of the wave. Settings: Auto (default) / High (0) / Medium (1) / Low (3).
-// Release 3.3: the hostiles' moving parts give way first. QA.anim 0 all, 1 fewer (anim.js BUDGET), 2 only bosses and elites, all others as before 3.3; from there
+// Release 3.3: the hostiles' moving parts give way first. QA.anim 0 all, 1 fewer (anim.js BUDGET), 2 only bosses, all others as before 3.3; from there
 // on it is the ladder above, so the animations never cost a device its effects or its hostiles. On the way up the levels come back first, then the parts.
 var QUALITY_LEVELS = [
   { name:'High',    fx:1,   cap:900, scale:1,    touchCap:Infinity },
@@ -9845,7 +9845,7 @@ function mapUnlock(id) {                           // the wave-20 boss of the Fr
 }
 function mapWake() { if (Sprites.wake && MAPS.some(m => m.ix > 0 && mapIsOpen(m.id))) Sprites.wake('veil'); }   // its hostiles bake in idle time, only for who can fly there
 let mapRigT = null;
-function mapRigs(ms) { clearTimeout(mapRigT); mapRigT = setTimeout(() => { if (G.state === 'menu') Anim.only(mapHostiles(mapSel())); }, ms); }     // the moving parts of the chosen map's hostiles bake while the menu is up
+function mapRigs(ms) { clearTimeout(mapRigT); mapRigT = setTimeout(() => { if (G.state === 'menu') Anim.only(mapHostiles(mapSel()), QA.anim); }, ms); }     // the moving parts of the chosen map's hostiles bake while the menu is up
 function mapSet(id) {
   if (!mapIsOpen(id) || G.state !== 'menu') return false;
   const M = mapById(id); save.map = M.id; if (save.maps[M.id].nu) save.maps[M.id].nu = 0; mapRigs(900);
@@ -9915,7 +9915,7 @@ let mapsLiveN = 0;
 function mapsLive() {
   const n = ++mapsLiveN, L = SET.reducedFx || QA.anim > 1 ? [] : Array.from(document.querySelectorAll('#mapsList .mc-foe canvas')).filter(c => c.dataset.met === '1').map(c => ({ c, k: c.dataset.k, x: c.getContext('2d'), S: {} }));
   if (!L.length || !p3Vis('mapsSheet')) { if (G.state === 'menu') Anim.boss([]); return; }
-  Anim.only(mapHostiles(mapSel())); Anim.boss(L.map(o => o.k).filter(k => k.indexOf('_') === 1)); const dpr = Math.min(2, window.devicePixelRatio || 1); let odd = 0;
+  Anim.only(mapHostiles(mapSel()), QA.anim); Anim.boss(L.map(o => o.k).filter(k => k.indexOf('_') === 1)); const dpr = Math.min(2, window.devicePixelRatio || 1); let odd = 0;
   (function tick() {
     if (n !== mapsLiveN) return; if (!p3Vis('mapsSheet') || G.state !== 'menu') { if (G.state === 'menu') Anim.boss([]); return; }
     requestAnimationFrame(tick); if (odd++ & 1) return;                                            // every second picture is enough here

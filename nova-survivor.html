@@ -7086,12 +7086,12 @@ window.FX = FX;
 //
 // Looks only: nothing here changes a rule, a number or a hit box, and nothing takes from Math.random(): a seeded flight is the same with and without it.
 //
-//   Anim.begin(ctx, o)                       once per picture, before the hostiles. o: t (game time), p (the pilot), view [x0, x1, y0, y1], slow, level (0 all parts, 1 fewer, 2 only bosses and elites), lite (Reduced effects)
+//   Anim.begin(ctx, o)                       once per picture, before the hostiles. o: t (game time), p (the pilot), view [x0, x1, y0, y1], slow, level (0 all parts, 1 fewer, 2 only bosses), lite (Reduced effects)
 //   rot = Anim.pose(e, key, x, y, size, rot, grow)   its clock goes on, its pose is worked out; back: the angle it is drawn at (its shadow needs it)
 //   Anim.draw(ctx, alpha) · Anim.mask(ctx, alpha)    the hostile just posed, and its silhouette (a hit, frost). Without its rig (still baking, or too many of them) the still picture moves as a whole
 //   Anim.down(e) · Anim.wrecks(ctx, ox, oy)          it falls apart; what is left of the fallen, under the living
 //   Anim.show(ctx, state, key, x, y, size, t)        one on its own, moving, for a picture in a sheet
-//   Anim.want(keys) · Anim.only(keys) · Anim.boss(keys) · Anim.clear()   which rigs are kept baked; a run starts
+//   Anim.want(keys) · Anim.only(keys, level) · Anim.boss(keys) · Anim.clear()   which rigs are kept baked; a run starts
 (function () { 'use strict';
 const SP = window.Sprites, TAU = Math.PI * 2, PI = Math.PI, sin = Math.sin, cos = Math.cos, abs = Math.abs, min = Math.min, max = Math.max;
 if (!SP || !SP.rig) return;
@@ -7159,7 +7159,7 @@ const RIG = {
 const TURN = { grunt: [5, 1], swarm: [8, 1], brute: [2.6, 1], tank: [1.5, 4], f_marauder: [1.5, 1], f_ram: [2.4, 1], f_forge: [1.1, 1] };
 const CD = { shooter: ['shootCD', 0.55], healer: ['healCD', 0.6], spitter: ['aCD', 0.6], nautilus: ['aCD', 1.0], u_overlord: ['atkCD', 0.9], u_warden: ['atkCD', 0.8], u_colossus: ['atkCD', 0.55], u_leech: ['atkCD', 0.8] };
 const GHOST = { dasher: 1, manta: 1, angler: 1, f_ram: 1, u_colossus: 1, b_dread: 1 };          // after-images while it dashes
-const BUDGET = [620, 160, 0];                                                                // layers in one picture, by level (game.js QA.anim: a slow device); bosses and elites always move
+const BUDGET = [620, 160, 0], ELITE = 1.5;                                                   // layers in one picture, by level (game.js QA.anim: a slow device); elites may go beyond it by half, bosses always move
 const phase = (e) => (e.bp ? (e.bp.phase === 'tele' ? 1 : e.bp.phase === 'act' ? 2 : 0) : e.ai === 'manta' ? (e.ms === 2 ? 1 : e.ms === 3 ? 2 : 0) : e.ai === 'grasp' ? e.gs | 0 : e.ai === 'lure' ? e.ms | 0
   : e.dash ? (e.dashState === 'telegraph' ? 1 : e.dashState === 'dash' ? 2 : 0) : e.chargeT > 0 ? 2 : e.type === 'u_colossus' && e.atkCD < 0.55 ? 1 : 0);
 
@@ -7172,7 +7172,7 @@ function begin(ctx, o) {
   const m = ctx.getTransform ? ctx.getTransform() : null, now = performance.now(), dg = o.t - C.t;
   if (m) { C.m[0] = m.a; C.m[1] = m.b; C.m[2] = m.c; C.m[3] = m.d; C.m[4] = m.e; C.m[5] = m.f; }
   C.wt += o.state === 'victory' ? min(0.05, (now - C.real) / 1000) : dg > 0 ? min(0.1, dg) : 0;      // the wrecks' clock goes on over the last picture of a won run
-  C.real = now; C.t = o.t; C.px = o.p.x; C.py = o.p.y; C.pr = o.p.r || 14; C.view = o.view; C.slow = o.slow || 1; C.level = clamp(o.level | 0, 0, 2); C.lite = !!o.lite; C.prn = !!o.prn;
+  C.real = now; C.t = o.t; C.px = o.p.x; C.py = o.p.y; C.pr = o.p.r || 14; C.view = o.view; C.slow = o.slow || 1; C.lite = !!o.lite; C.prn = !!o.prn; const lv = clamp(o.level | 0, 0, 2); if (lv !== C.level) { C.level = lv; bake(); }
   C.cap = BUDGET[C.level] * (C.lite ? 0.6 : 1); C.used = 0;
 }
 function born(e, x, y) {
@@ -7182,7 +7182,7 @@ function born(e, x, y) {
 }
 function pose(e, key, x, y, size, rot, grow) {
   const a = e.an || (e.an = born(e, x, y)), H = POSE[key], face = TURN[key], T = C.t; let dt = T - a.T; a.T = T;
-  if (C.level > 1 && !e.boss && !e.elite) {                                                      // the slowest devices: its one picture, as the game turns it. Upright pictures cost software painting a third of turned ones
+  if (C.level > 1 && !e.boss) {                                                                  // the slowest devices: its one picture, as the game turns it. Upright pictures cost software painting a third of turned ones
     a.x = e.x; a.y = e.y; a.v = 0; a.b = -9; a.on = 0; E = e; A = a; KEY = a.key = key; R = null; X = x; Y = y; SZ = a.sz = size; ROT = a.rot = rot; UK = a.uk = grow || 1; a.glow = 0; B.r = B.x = B.y = 0; B.sx = B.sy = 1; matrix(); return rot;
   }
   if (dt < 0 || dt > 0.3) { a.x = e.x; a.y = e.y; a.v = 0; dt = 0; if (face) a.hd = null; }      // it comes back into view
@@ -7229,7 +7229,7 @@ const home = (ctx) => ctx.setTransform(N[0], N[1], N[2], N[3], N[4], N[5]);
 // in layers while the picture's budget lasts; whoever has them keeps them a little longer, so nobody flickers between the two
 function rigged() {
   const r = R && SP.rigReady(KEY); if (!r) { A.on = 0; return null; }
-  const n = r.Q.length; A.on = E.boss || E.elite || C.used + n <= C.cap * (A.on ? 1.12 : 0.92) ? 1 : 0; if (A.on) C.used += n; return A.on ? r : null;
+  const n = r.Q.length; A.on = E.boss || C.used + n <= C.cap * (E.elite ? ELITE : 1) * (A.on ? 1.12 : 0.92) ? 1 : 0; if (A.on) C.used += n; return A.on ? r : null;
 }
 function still(ctx, fn) {                            // the whole picture, turned and squashed as its body
   if (B.r || B.x || B.y || B.sx !== 1 || B.sy !== 1) {
@@ -7473,12 +7473,13 @@ function show(ctx, S, key, x, y, size, t) {          // S: an object of the call
 let run = [], bosses = [];
 const known = (keys) => keys.filter((k) => RIG[k]);
 const want = (keys, first) => SP.rigWant(known(keys), first);
-function only(keys) { run = known(keys); SP.rigDrop(Object.keys(RIG).filter((k) => run.indexOf(k) < 0 && bosses.indexOf(k) < 0)); want(run); }     // the hostiles of this run; the others are freed
+function only(keys, level) { run = known(keys); if (level != null) C.level = clamp(level | 0, 0, 2); SP.rigDrop(Object.keys(RIG).filter((k) => run.indexOf(k) < 0 && bosses.indexOf(k) < 0)); bake(); }     // the hostiles of this run; the others are freed
+function bake() { if (C.level < 2) want(run); else SP.rigDrop(run.filter((k) => !SP.rigReady(k) && bosses.indexOf(k) < 0)); }     // where they stay still pictures nothing is baked for them; what is ready stays, for the way back up
 function boss(keys) { const o = known(keys); SP.rigDrop(bosses.filter((k) => o.indexOf(k) < 0 && run.indexOf(k) < 0)); bosses = o; want(o, true); }     // the boss that comes next, before everything else
 function clear() { FALLEN.length = 0; C.seq = 0; C.t = C.wt = 0; bosses = []; }
 
 for (const k in RIG) SP.rig(k, RIG[k]);
-window.Anim = { begin, pose, draw, mask, down, wrecks, show, want, only, boss, clear, RIG, POSE, _C: C, _B: B, _F: FALLEN, _CAP: { layers: BUDGET, fallen: F_CAP } };
+window.Anim = { begin, pose, draw, mask, down, wrecks, show, want, only, boss, clear, RIG, POSE, _C: C, _B: B, _F: FALLEN, _CAP: { layers: BUDGET, elite: ELITE, fallen: F_CAP } };
 })();
 
 </script>
@@ -12154,7 +12155,7 @@ function startRun() {
   });
   p3RunStart();                                    // Phase 3: rung, mutator, meta toggle, ship rule (G.lp frozen for the run)
   G.player = newPlayer();
-  FX.clear(); Anim.clear(); Anim.only(mapHostiles(MP()));     // the moving parts of this map's hostiles, in the order they appear
+  FX.clear(); Anim.clear(); Anim.only(mapHostiles(MP()), QA.anim);     // the moving parts of this map's hostiles, in the order they appear
   if (Sprites.prewarm) {
     const sk = G.player.sprite || 'player';
     Sprites.prewarm([sk, 'missile'].concat(MP().ix ? MP().basics : ['dasher']));
@@ -13265,7 +13266,7 @@ function dragUpdate(dt) {
 //   level 3 Minimal  + particle detail x0.3, particle cap 320
 // The touch alive-cap step at level 2+ is the ONLY gameplay-visible change (fewer simultaneous enemies on weak
 // phones); enemy stats stay pure functions of the wave. Settings: Auto (default) / High (0) / Medium (1) / Low (3).
-// Release 3.3: the hostiles' moving parts give way first. QA.anim 0 all, 1 fewer (anim.js BUDGET), 2 only bosses and elites, all others as before 3.3; from there
+// Release 3.3: the hostiles' moving parts give way first. QA.anim 0 all, 1 fewer (anim.js BUDGET), 2 only bosses, all others as before 3.3; from there
 // on it is the ladder above, so the animations never cost a device its effects or its hostiles. On the way up the levels come back first, then the parts.
 var QUALITY_LEVELS = [
   { name:'High',    fx:1,   cap:900, scale:1,    touchCap:Infinity },
@@ -18634,7 +18635,7 @@ function mapUnlock(id) {                           // the wave-20 boss of the Fr
 }
 function mapWake() { if (Sprites.wake && MAPS.some(m => m.ix > 0 && mapIsOpen(m.id))) Sprites.wake('veil'); }   // its hostiles bake in idle time, only for who can fly there
 let mapRigT = null;
-function mapRigs(ms) { clearTimeout(mapRigT); mapRigT = setTimeout(() => { if (G.state === 'menu') Anim.only(mapHostiles(mapSel())); }, ms); }     // the moving parts of the chosen map's hostiles bake while the menu is up
+function mapRigs(ms) { clearTimeout(mapRigT); mapRigT = setTimeout(() => { if (G.state === 'menu') Anim.only(mapHostiles(mapSel()), QA.anim); }, ms); }     // the moving parts of the chosen map's hostiles bake while the menu is up
 function mapSet(id) {
   if (!mapIsOpen(id) || G.state !== 'menu') return false;
   const M = mapById(id); save.map = M.id; if (save.maps[M.id].nu) save.maps[M.id].nu = 0; mapRigs(900);
@@ -18704,7 +18705,7 @@ let mapsLiveN = 0;
 function mapsLive() {
   const n = ++mapsLiveN, L = SET.reducedFx || QA.anim > 1 ? [] : Array.from(document.querySelectorAll('#mapsList .mc-foe canvas')).filter(c => c.dataset.met === '1').map(c => ({ c, k: c.dataset.k, x: c.getContext('2d'), S: {} }));
   if (!L.length || !p3Vis('mapsSheet')) { if (G.state === 'menu') Anim.boss([]); return; }
-  Anim.only(mapHostiles(mapSel())); Anim.boss(L.map(o => o.k).filter(k => k.indexOf('_') === 1)); const dpr = Math.min(2, window.devicePixelRatio || 1); let odd = 0;
+  Anim.only(mapHostiles(mapSel()), QA.anim); Anim.boss(L.map(o => o.k).filter(k => k.indexOf('_') === 1)); const dpr = Math.min(2, window.devicePixelRatio || 1); let odd = 0;
   (function tick() {
     if (n !== mapsLiveN) return; if (!p3Vis('mapsSheet') || G.state !== 'menu') { if (G.state === 'menu') Anim.boss([]); return; }
     requestAnimationFrame(tick); if (odd++ & 1) return;                                            // every second picture is enough here

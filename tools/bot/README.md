@@ -45,7 +45,7 @@ conditions of earlier sweeps (all 7 weapons, 6 weapon and 6 passive slots once B
 | `view.js` | release 2.5: Normal and Wide at four screen sizes: zoom, ring, arrival time of newcomers, stragglers, button and key, the saved choice | 15 s |
 | `perf.js` | release 2.5: what a frame of a late wave costs in both views (run it alone); fails above 1.35 × (same range) or 1.6 × (full range). `--look comic` does the same in a look; `--looks comic,tarot --maps frontier,veil,line` sets each look against the original | 30 s |
 | `themes.js` | release 3.2, the Comic and Tarot looks (docs/themes.md): the choice in the save and in a transfer code, the same seeded flight in every look, the live switch and the exact way back, taps under the pictures between screens, menu cards that stay under the finger while they rise, sprite sizes, wording, inks, reduced effects, a run that goes on whatever happens to one picture (a frame older than the last tap, a drawing error, a tiny window), memory, the style sheet. `--only save,flight,switch,taps,hand,sizes,bars,line,words,inks,calm,frames,memory,css --file nova-survivor.html` | 5-60 s a part |
-| `anim.js` | release 3.3, the moving hostiles (docs/animation.md): layers and a pose for every creature, no two bosses alike in the table and in the real game at every boss wave to 120, 36,000 poses with odd values, wind-ups that can be seen, seeded flights with and without the animations, bakes in slices equal to whole ones, a real run with a pause and a change of the look in it, the layer budget, wrecks, memory, the Maps sheet. `--only bodies,waves,poses,flight,slices,run,crowd,falls,memory,maps --file nova-survivor.html` | 5-50 s a part |
+| `anim.js` | release 3.3, the moving hostiles (docs/animation.md): layers and a pose for every creature, no two bosses alike in the table and in the real game at every boss wave to 120, 36,000 poses with odd values, wind-ups that can be seen, seeded flights with and without the animations, bakes in slices equal to whole ones, a real run with a pause and a change of the look in it, the layer budget, what a slow device gives up and in which order, wrecks, memory, the Maps sheet. `--only bodies,waves,poses,flight,slices,run,crowd,levels,falls,memory,maps --file nova-survivor.html` | 5-50 s a part |
 | `../regress.js` | every release check side by side, split into independent parts (`--list`); a rerun skips what already passed for exactly this build. `--lanes 3 --only net,shot-phone --list --minutes 9` | 25-30 min |
 
 ### One run
@@ -1821,3 +1821,28 @@ with the Frontier's crowd of the same moment: ×0.74 to ×1.18 for the Veil in 3
 | `flightlog.js --perf` | PASS: every ship look on changes the frame time by 0.4% |
 | `pacing.js --lib pc6,pc6r,pc6x --weekly 90` | PACING PASS |
 | the Frontier and the Veil against 3.0 | six full runs: equal in every recorded value (about 3,150 each), except for the Veil's finale. A run now draws one number out of 84 instead of 12, so the same seed can meet another of the three; each still comes in a third of the runs |
+
+## Release 3.3 (2026-12-25): the hostiles move
+
+How it works, rules for new hostiles, memory and time per picture: `docs/animation.md`.
+
+```sh
+node tools/bot/anim.js                                                         # all eleven parts, about four minutes
+node tools/bot/anim.js --only bodies,waves                                     # no two bosses alike: the table, the pictures, the real game to wave 120
+node tools/bot/anim.js --only levels,crowd                                     # what a slow device gives up, and in which order
+node tools/previews.js                                                         # the pictures of the README, drawn by the game
+```
+
+Lessons for the next tests of this kind:
+
+- **Seeded flights need their own clock.** Some effects read the real time to keep to their budget and then ask `Math.random()` less often. On a busy
+  machine three of eighteen flights "differed" from 3.2 although nothing had changed. With `performance.now` and `Date.now` in the hands of the
+  test all 54 were equal.
+- **A test that can fly zero seconds passes.** Called without a duration, the first comparison said "equal" about empty flights. It now fails on them.
+- **Bake before measuring.** A run stepped in one go has no idle time, so the moving parts never came and `perf.js` measured still pictures.
+  It bakes first now and prints how many layers it painted.
+- **Compare builds in turn, with the same crowd.** Whoever runs second is faster on this machine, and a page that is stepped more often has more
+  hostiles on it.
+- **Measure the exception, not only the rule.** "At the lowest level only bosses and elites move" cost nothing in a crowd with four elites. The real
+  director puts 58 to 67 elites into a full field of 200 at Threat Level 10, and there a picture took 1.4 times as long as in 3.2. The part `crowd`
+  has a field of nothing but elites now.

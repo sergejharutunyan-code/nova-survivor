@@ -237,8 +237,8 @@ Every hostile, sector boss and finale moves in parts: legs walk by the way cover
   ![The twelve sector bosses and the seven finales](boss-preview.png)
 
 - The Maps sheet shows the hostiles you have met alive.
-- Looks only: the same flight gives the same numbers with and without it, in all three looks. A slow device gives up the crowd's moving parts first,
-  before effects or resolution; bosses and elites always move. Reduced effects takes the wrecks and after-images away and keeps the warnings.
+- Looks only: the same flight gives the same numbers with and without it, in all three looks. A slow device gives up the moving parts first,
+  before effects or resolution; bosses always keep them. Reduced effects takes the wrecks and after-images away and keeps the warnings.
 - How it works, and what a new hostile needs: `docs/animation.md`.
 
 ### ⏩ Game speed
@@ -700,7 +700,7 @@ device: it is never in a transfer code, and Undo last import keeps the latest on
 | The Veil's hostiles and bosses (3.0) | `VL` (all numbers), `VEIL_INTRO`, `veilMove()`, `VEIL_BOSSES`, `VEIL_ULTRAS`, `VEIL_ATK` |
 | Last Line, the bonus map (3.1) | `LNQ` (all numbers), `LINE_SQUAD`, `LINE_INTRO`, `lineSpawn()`, `lineDive()`, `LINE_BOSSES`, `LINE_ULTRAS`, `LINE_ATK`, `LINE_OPEN_WAVE` |
 | Looks: Original, Comic, Tarot (3.2) | `theme.js` (`IDS`, ink tables, print), `themes.css`, `themeart.js` (`SKY`, `FX`), `themeui.js` (`PAGES`, `POPS`), `thememenu.js`, `themepics.js`; `setTheme()`, `save.theme` |
-| Moving hostiles (3.3) | `anim.js`: `RIG` (layers), `POSE` (one function per creature), `CD` and `TURN`, `BUDGET` (layers per picture) and `F_CAP` (wrecks) by level, `QA.anim` in `game.js` (the level: what a slow device gives up first); `sprites.js`: `P.on('group')` in the painters, `rig…()`; `SECTOR_BOSSES` `sprite` |
+| Moving hostiles (3.3) | `anim.js`: `RIG` (layers), `POSE` (one function per creature), `CD` and `TURN`, `BUDGET` (layers per picture), `ELITE` (how far elites may go beyond it) and `F_CAP` (wrecks) by level, `QA.anim` in `game.js` (the level: what a slow device gives up first); `sprites.js`: `P.on('group')` in the painters, `rig…()`; `SECTOR_BOSSES` `sprite` |
 | Normal / Wide view (2.5) | `VIEW_STEP`, `VIEW_MIN`, `VIEW_RUSH_T`, `zoomNormal()`, `zoomWide()`, `toggleView()`, `save.view` |
 | Difficulty (Sector Director) | `TUNE`, `hpMult()`, `dmgMult()`, `threatRate()`, `aliveCap()`, `spawnWave()`, `sectorOf()`, `SECTOR_NAMES`, `BREATHER_TIME` |
 | Elite affixes | `AFFIXES`, `eliteChance()`, `rollAffix()`, `dealDamage()` |

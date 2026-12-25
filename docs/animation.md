@@ -45,13 +45,15 @@ their own. Now every row of `SECTOR_BOSSES` names a body:
 - **Baking.** The parts of the chosen map's hostiles bake while the menu is open, those of a boss during the wave before it, in slices of about
   half a millisecond (at most 12 ms of idle time at once, and a steady 5 ms where the browser has none). Until a creature's parts are ready,
   its still picture moves as a whole. The parts of a boss that is gone are freed.
-- **Budget.** `BUDGET` limits the layers in one picture: 620 at level 0, 160 at level 1, none at level 2; 40% less with Reduced effects. Bosses
-  and elites always move. Whoever finds no room is drawn as its still picture that turns and sways as a whole. A creature that has its layers
-  keeps them a little longer, so nobody flickers between the two.
+- **Budget.** `BUDGET` limits the layers in one picture: 620 at level 0, 160 at level 1, none at level 2; 40% less with Reduced effects. Elites may
+  go beyond it by half (`ELITE`), bosses always move. Whoever finds no room is drawn as its still picture that turns and sways as a whole. A
+  creature that has its layers keeps them a little longer, so nobody flickers between the two.
 - **A slow device gives up the moving parts first** (`QA.anim` in `game.js`). Only when that is not enough do the quality levels take effects,
-  resolution and hostiles away, as before 3.3. At level 2 everyone but bosses and elites is painted exactly as in 3.2, pixel for pixel, and a
-  picture costs what it cost then. A device that is far too slow (more than 36 ms a picture) goes there in one step. On the way up the parts
-  come back last. The settings High, Medium and Low fix the levels 0, 1 and 2.
+  resolution and hostiles away, as before 3.3. At level 2 everyone but the boss is painted exactly as in 3.2, pixel for pixel, a picture costs
+  what it cost then, and no parts are baked for hostiles that stay still. A device that is far too slow (more than 36 ms a picture) goes there
+  in one step. On the way up the parts come back last. The settings High, Medium and Low fix the levels 0, 1 and 2.
+- **Why elites have a limit too.** With their affixes they can be a third of a full field at a high Threat Level: 58 to 67 of 200 hostiles, up to
+  223 layers. While they always moved, that field cost 1.4 times as much as in 3.2 even at level 2.
 - **Reduced effects:** no wrecks, no after-images, no trembling, nothing moves in the Maps sheet. The poses stay, because they warn.
 
 ## Rules for changes
@@ -79,15 +81,17 @@ the three levels of 3.3, in turn, median of 144 pictures each. A phone paints wi
 
 | Look, map | 3.2 | Level 0 | Level 1 | Level 2 |
 |---|---|---|---|---|
-| Original, Frontier | 10 / 15 ms | 25 / 35 ms | 19 / 28 ms | 11 / 15 ms |
-| Original, Veil | 20 / 42 ms | 27 / 52 ms | 26 / 50 ms | 23 / 48 ms |
-| Comic, Frontier | 8 / 13 ms | 18 / 32 ms | 16 / 21 ms | 10 / 13 ms |
-| Comic, Veil | 16 / 27 ms | 20 / 35 ms | 19 / 32 ms | 16 / 27 ms |
-| Tarot, Frontier | 8 / 16 ms | 13 / 23 ms | 12 / 20 ms | 7 / 12 ms |
-| Tarot, Veil | 19 / 33 ms | 18 / 34 ms | 18 / 41 ms | 16 / 37 ms |
+| Original, Frontier | 8 / 14 ms | 16 / 29 ms | 15 / 24 ms | 8 / 14 ms |
+| Original, Veil | 22 / 42 ms | 32 / 57 ms | 29 / 45 ms | 18 / 35 ms |
+| Comic, Frontier | 8 / 13 ms | 14 / 23 ms | 16 / 20 ms | 9 / 12 ms |
+| Comic, Veil | 13 / 25 ms | 17 / 34 ms | 16 / 30 ms | 14 / 26 ms |
+| Tarot, Frontier | 7 / 11 ms | 12 / 22 ms | 11 / 19 ms | 7 / 12 ms |
+| Tarot, Veil | 13 / 25 ms | 16 / 35 ms | 15 / 28 ms | 13 / 25 ms |
+| Original, Frontier: 200 hostiles, a third of them elites | 22 ms | 45 ms | 38 ms | as in 3.2 |
 
-- One value moves by up to a fifth from run to run. At level 2 the ratio to 3.2 lies between 0.7 and 1.2 and at 1.0 in the middle.
-- The script's share grows from 0.4-1.3 ms to 0.8-1.9 ms a picture. The rest is painting: a turned picture costs software painting about twice
+- One value moves by up to a third from run to run, in both builds. All parts moving cost 1.2 to 2.2 times as much as 3.2, level 2 between 0.8 and
+  1.2 times and 1.0 in the middle. The last row's level 2 was measured on its own page against 3.2, seven runs: 0.90 to 1.12, 1.00 in the middle.
+- The script's share grows from 0.3-1.1 ms to 0.7-2.4 ms a picture. The rest is painting: a turned picture costs software painting about twice
   as much as an upright one, and one in parts about as much as a turned one. Until 3.2 grunts, swarms, brutes and tanks were always upright, so
   the Frontier pays more than the Veil, whose creatures always turned.
 
