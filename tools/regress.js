@@ -21,7 +21,7 @@ add('net-sink', 60, 'bot/net.js', '--only', 'sink', '--kinds', path.join(out, 'k
 for (const [i, t] of [[6, 'comic'], [7, 'tarot']]) add('net-tour-' + t, 75, 'bot/net.js', '--only', 'tour', '--look', t, '--kinds', path.join(out, `kinds-${i}.json`));
 for (const [g, w] of [['round', 40], ['mutate', 90], ['hostile,cross', 40], ['self,boot,undo', 60], ['keep,ent,consent', 60], ['ui', 60]]) { add('xfer-' + g.replace(/,/g, '-'), w, 'bot/xfer.js', '--only', g); if (/round|ui|self/.test(g)) add('xfer-file-' + g.replace(/,/g, '-'), w, 'bot/xfer.js', '--file', F, '--only', g); }
 for (const [g, w] of [['outcomes', 50], ['flows', 60], ['restore,revoke,ads', 60]]) add('billing-' + g.replace(/,/g, '-'), w, 'bot/billing.js', '--only', g);
-for (const [g, w] of [['fresh,p2mid,p1a,v1', 40], ['sovereign,veteran,sup', 40], ['actionsB,fail', 40], ['downgrade,rollback,shapes', 50], ['skip,fail4,consent,log', 50], ['kinds', 25]]) add('saves-' + g.split(',')[0], w, 'bot/saves.js', '--only', g);
+for (const [g, w] of [['fresh,p2mid,p1a,v1', 40], ['sovereign,veteran,sup', 40], ['actionsB,fail', 40], ['downgrade,rollback,shapes', 50], ['skip,fail4,consent,log', 50], ['kinds', 25], ['endings', 20]]) add('saves-' + g.split(',')[0], w, 'bot/saves.js', '--only', g);
 for (const [g, w] of [['gen,week', 20], ['deals,fair', 25], ['iso,pay,boot', 25], ['codes,ui', 30]]) for (const f of [null, F]) add('weekly-' + (f ? 'file-' : '') + g.replace(/,/g, '-'), w, 'bot/weekly.js', '--only', g, ...(f ? ['--file', f] : []));
 for (const [g, w] of [['marks,points', 25], ['looks,colours', 25], ['ui,draws', 45]]) for (const f of [null, F]) add('flightlog-' + (f ? 'file-' : '') + g.replace(/,/g, '-'), w, 'bot/flightlog.js', '--only', g, ...(f ? ['--file', f] : []));
 add('soak-vanguard', 15, 'bot/soak.js', '--ship', 'vanguard', '--waves', 60, '--seed', 5, '--looks');
@@ -35,6 +35,7 @@ for (const [g, w] of [['save', 20], ['flight', 10], ['earn', 25], ['switch', 15]
 for (const [g, w, f] of [['bodies,waves', 20, 1], ['poses', 20], ['flight', 50], ['slices,falls', 20], ['crowd,levels', 14, 1], ['memory', 15], ['run', 40], ['run', 40, 2], ['maps', 20], ['maps', 20, 2]]) for (const F1 of f === 1 ? [null, F] : [f === 2 ? F : null]) add('anim-' + (F1 ? 'file-' : '') + g.replace(/,/g, '-'), w, 'bot/anim.js', '--only', g, ...(F1 ? ['--file', F1] : []));
 for (const [g, w, f] of [['kinds,shapes,levels', 14], ['odd', 16], ['memory', 27], ['ready,cut', 14], ['seen', 10], ['play', 25], ['kinds,ready', 14, 1], ['play', 25, 1]]) add('arms-' + (f ? 'file-' : '') + g.replace(/,/g, '-'), w, 'bot/arms.js', '--only', g, ...(f ? ['--file', F] : []));
 for (const [n, k] of [['base', 'base,forkA,forkB'], ['evolved', 'evoA,evoB,evoC']]) add('arms-flight-' + n, 45, 'bot/arms.js', '--only', 'flight', '--kits', k);
+for (const [g, w] of [['saves', 40], ['once', 25], ['run,book', 15], ['fits', 35]]) for (const f of [null, F]) add('guide-' + (f ? 'file-' : '') + g.replace(/,/g, '-'), w, 'bot/guide.js', '--only', g, ...(f ? ['--file', f] : []));
 add('dailies', 80, 'bot/dailies.js');
 add('dpsbench', 30, 'bot/dpsbench.js');
 for (const f of [null, F]) { add('shipstats' + (f ? '-file' : ''), 10, 'bot/shipstats.js', ...(f ? ['--file', f] : [])); add('view' + (f ? '-file' : ''), 15, 'bot/view.js', ...(f ? ['--file', f] : [])); }

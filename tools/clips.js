@@ -21,7 +21,7 @@ add('laser-1', 'laser', 1, 0, 0, 3.9); add('laser-lance', 'laser', 7, 0, 'lance'
 add('laser-e-lance', 'laser', 7, 1, 'lance', 4.875); add('laser-e-chain', 'laser', 7, 1, 'chain', 4.16);
 add('shield-1', 'shield', 1, 0, 0, 6.5, { shots: 2 }); add('shield-7', 'shield', 7, 0, 0, 6.5, { shots: 2 }); add('shield-e', 'shield', 7, 1, 0, 6.5, { shots: 2 });
 const D = new Date(), TODAY = D.getFullYear() + '-' + String(D.getMonth() + 1).padStart(2, '0') + '-' + String(D.getDate()).padStart(2, '0');
-const SAVE = { login: { last: TODAY, streak: 2 }, saveVer: 2, coins: 0, muted: 1, ships: ['vanguard'], ship: 'vanguard', p3v: 1, p3bv: 1, p35v: 1, p4v: 1, p35: { k2: 1, n35: { shown: 1 } }, skipV: 3, viewHint: 1, exp: { clears: 1 }, maps: { frontier: { w: 40, c: 4, open: 1 } } };
+const SAVE = { login: { last: TODAY, streak: 2 }, saveVer: 2, coins: 0, muted: 1, ships: ['vanguard'], ship: 'vanguard', p3v: 1, p3bv: 1, p35v: 1, p4v: 1, guide: { n40: 1 }, p35: { k2: 1, n35: { shown: 1 } }, skipV: 3, viewHint: 1, exp: { clears: 1 }, maps: { frontier: { w: 40, c: 4, open: 1 } } };
 const SHIP = { blaster: 'vanguard', spread: 'reaper', missile: 'specter', orbit: 'bastion', nova: 'vanguard', laser: 'sovereign', shield: 'vanguard' };
 (async () => {
   const b = await chromium.launch();

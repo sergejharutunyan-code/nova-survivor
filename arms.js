@@ -3,7 +3,7 @@
    three looks. fx.js keeps what belongs to nobody (explosions, smoke, hostile shots, numbers); the solid pieces (a_dragon, a_rock ...) are painted in
    sprites.js and placed here. Drawing only: the rules read nothing of this, and no chance is taken from Math.random (that stream is the flight's).
    The original look adds up light. A printed look (theme.js) lays flat ink with a dark line round it, and where light would fade the shape gets thinner.
-   A kind is '<weapon>', '<weapon>.<form>', '<weapon>E.<form>' (the evolution of that form) or '<ultimate>[V = its variant]'. */
+   A kind is the weapon's key, with its form ('orbit.twin'), with the evolution of that form ('orbitE.twin'), or the ultimate's key ('meteor', its variant 'meteorV'). */
 (function () {
 'use strict';
 const TAU = Math.PI * 2, HP = Math.PI / 2, T = window.Theme || null, FX = window.FX, cos = Math.cos, sin = Math.sin;

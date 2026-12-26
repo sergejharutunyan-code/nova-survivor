@@ -95,7 +95,7 @@ const SIDE = (d) => '<svg viewBox="0 0 24 24" width="22" height="22" fill="none"
 const PAGES = {
   hangar: { bar: 1 }, flightLog: { pic: ['c_flag', '#FFE21F', 't_stars'] }, metashop: { pic: ['c_engine', '#0C0810', 't_wheel'], box: 'afford' }, stats: { pic: ['c_gun', '#FF2E63', 't_swords'], box: 'chip' },
   abilPick: { pic: ['c_gun', '#FF2E63', 't_swords'] }, goals: { pic: ['c_flag', '#FFE21F', 't_stars'], box: 'claims' }, premiumshop: { pic: ['c_chest', '#12D67E', 't_chest'], box: 'chip' },
-  buildView: { bar: 1, name: 'Build' }, settings: { bar: 1 }, p4Data: { bar: 1 }, runSetup: { bar: 1 }, mapsSheet: { bar: 1 },
+  buildView: { bar: 1, name: 'Build' }, settings: { bar: 1 }, p4Data: { bar: 1 }, guide: { bar: 1 }, runSetup: { bar: 1 }, mapsSheet: { bar: 1 },
 };
 const POPS = ['pause', 'daily', 'p35Notice', 'p4Consent', 'adOverlay'];
 const closer = (s) => s.querySelector('[data-close="' + s.id + '"]:not(.th-own)');

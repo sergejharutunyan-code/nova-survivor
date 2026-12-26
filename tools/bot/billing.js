@@ -28,7 +28,7 @@ const TXT = {   // 4.1.5 / 4.1.6 / 4.1.7, exact
   adClosed: 'Ad closed early — no reward.', adNone: 'No ad available right now. Try again in a minute.', revive: 'Free revive!',
   gate: 'Restart NOVA to finish the 2.3 update first',
 };
-const DISCLAIMER = 'Purchases and ads are simulated in this build. NOVA has no premium currency and sells no coins: coins are earned by playing. Money buys only the passes above and the speeds above real time.';
+const DISCLAIMER = 'Purchases and ads are simulated in this build. Coins, ships, weapons and power are never sold.';
 const ALL_TXT = (n) => [TXT.ok(n), TXT.granted(n), TXT.pending(n), TXT.unavailable, TXT.error];
 // The four SKUs on sale (4.1.3): Store row index, the row's data-p35buy key, the name, the price, what owning it derives
 const SKUS = [
@@ -203,7 +203,7 @@ async function flowUpgrade(browser) {              // Ad-Free, then the $0.99 up
   await store(P);
   await P.page.evaluate(() => NOVA.p4.buy('nova.adfree'));
   let a = await st(P);
-  if (a.rows[1].b !== '$0.99' || !/upgrade/i.test(a.rows[1].d)) f('the Supporter row for an Ad-Free owner ' + JSON.stringify(a.rows[1]));
+  if (a.rows[1].b !== '$0.99' || !/^Adds .* to your Ad-Free Pass/.test(a.rows[1].d)) f('the Supporter row for an Ad-Free owner ' + JSON.stringify(a.rows[1]));
   await clearT(P);
   await P.page.click('#iapList [data-p35buy="supporter"]'); await P.page.waitForTimeout(700);
   a = await st(P);

@@ -96,7 +96,6 @@
           </div>
           <button id="premiumBtn" class="btn gold store-bar"><span class="i" data-ico="store" data-size="20"></span><span class="sb-text"><span class="sb-label">Store</span><span class="sb-sub">Crates · Speed · Passes</span></span><span class="sb-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 6l6 6-6 6"/></svg></span></button>
         </div>
-        <p class="hint"><span class="hint-touch">Touch &amp; drag anywhere to steer</span><span class="hint-keys">WASD / arrow keys to steer</span> · weapons fire automatically</p>
       </div>
       <p class="version">v3.5</p>
     </div>
@@ -105,7 +104,7 @@
     <div id="levelup" class="screen overlay hidden">
       <p class="eyebrow">Systems upgrade</p>
       <h2 id="luTitle">LEVEL UP!</h2>
-      <p class="sub" id="luSub">Choose your power</p>
+      <p class="sub" id="luSub"></p>
       <div id="cards" class="cards"></div>
       <div id="luActions" class="lu-actions">
         <button id="banishBtn" class="lu-act" data-act="banish"><span class="i" data-ico="ban" data-size="18"></span><b>Banish</b><em id="banishN">1</em></button>
@@ -121,6 +120,7 @@
       <p class="eyebrow" id="cacheSrc">Sector cache</p>
       <h2 class="cache-h"><span class="i" data-ico="chest" data-size="30"></span> CACHE</h2>
       <h2 class="evo-h">EVOLUTION</h2>
+      <p id="cacheHint" class="sub hidden"></p>
       <p id="cacheFloor" class="cache-floor">★ RARE+ GUARANTEED</p>
       <div id="cacheCards" class="cards cache-cards"></div>
       <p id="cacheBonus" class="cache-bonus">+1 Banish · +1 Lock · +1 Skip · +1 Reroll</p>
@@ -162,9 +162,8 @@
       <ul id="vRewards" class="v-rewards"></ul>
       <div class="v-actions">
         <button id="vExtract" class="btn primary big"><span class="i" data-ico="flag" data-size="18"></span> EXTRACT <small>bank everything</small></button>
-        <button id="vEndless" class="btn v-endless"><span class="i" data-ico="fastforward" data-size="18"></span> CONTINUE INTO ENDLESS</button>
+        <button id="vEndless" class="btn v-endless"><span class="i" data-ico="fastforward" data-size="18"></span> ENDLESS <small>fly on, keep everything</small></button>
       </div>
-      <p class="v-note">Endless: enemies keep getting tougher, with a finale boss every 40 waves. Your coins are banked when the run ends.</p>
       </div>
     </div>
 
@@ -177,7 +176,6 @@
         </span>
       </div>
       <section id="p4LogPanel" class="fl-panel hidden"></section>
-      <p class="pane-sub">Each ship starts with its own weapon and flies differently. Its bonuses and penalties are base stats: every upgrade in a run grows or shrinks with them.</p>
       <div id="shipList" class="shop-list"></div>
       <button class="btn close" data-close="hangar"><span class="i" data-ico="back" data-size="16"></span> Back</button>
     </div>
@@ -194,7 +192,7 @@
     <div id="daily" class="screen overlay hidden">
       <div class="modal-card daily-card">
       <h2><span class="i" data-ico="chest"></span> Daily Reward</h2>
-      <p class="sub" id="dailySub">Log in every day for bigger rewards</p>
+      <p class="sub" id="dailySub"></p>
       <div id="dailyGrid" class="daily-grid"></div>
       <button id="dailyClaim" class="btn gold big">Claim</button>
       <button class="btn small ghost" data-close="daily">Later</button>
@@ -220,13 +218,13 @@
       <div id="metaQty" class="qty-row"></div>
       <div id="metaList" class="shop-list"></div>
 
-      <h3 class="shop-section" id="hpHead"><span class="i" data-ico="nut" data-size="15"></span> Hardpoints · bigger builds in every run</h3>
+      <h3 class="shop-section" id="hpHead"><span class="i" data-ico="nut" data-size="15"></span> Hardpoints</h3>
       <div id="hpList" class="shop-list"></div>
 
-      <h3 class="shop-section" id="rackHead"><span class="i" data-ico="chest" data-size="15"></span> Charge Rack · +1 starting charge per slot</h3>
+      <h3 class="shop-section" id="rackHead"><span class="i" data-ico="chest" data-size="15"></span> Charge Rack</h3>
       <div id="rackList" class="shop-list"></div>
 
-      <h3 class="shop-section" id="abilHead"><span class="i" data-ico="tempest" data-size="15"></span> Ultimates · unlock via Missions, level up with coins</h3>
+      <h3 class="shop-section" id="abilHead"><span class="i" data-ico="tempest" data-size="15"></span> Ultimates</h3>
       <div id="weaponCodex" class="shop-list"></div>
 
       <h3 class="shop-section"><span class="i" data-ico="starburst" data-size="15"></span> Evolutions&nbsp;<b id="evoCount"></b></h3>
@@ -245,25 +243,25 @@
       <div id="statGrid" class="stat-grid"></div>
       <p id="capLine" class="toggle-note cap-line" hidden></p>
       <div id="abilSection" class="abil-section">
-        <h3 class="shop-section"><span class="i" data-ico="tempest" data-size="15"></span> Ultimates · one weapon, one utility</h3>
+        <h3 class="shop-section"><span class="i" data-ico="tempest" data-size="15"></span> Ultimates</h3>
         <div id="abilSlots" class="abil-slots"></div>
-        <p id="abilNote" class="toggle-note abil-note">Tap a tile to change it. Upgrades → Ultimates levels them.</p>
+        <p id="abilNote" class="toggle-note abil-note" hidden></p>
       </div>
       <h3 class="shop-section" id="compSection">Active Components</h3>
       <div id="compList" class="comp-list"></div>
       <h3 class="shop-section" id="ladderHead"><span class="i" data-ico="threat" data-size="15"></span> Threat Ladder</h3>
       <div id="ladderGrid" class="ladder-grid"></div>
-      <p id="loadoutLiveNote" class="toggle-note" hidden>Change between runs: these switches apply from the next launch.</p>
-      <label class="relic-toggle meta-toggle"><input type="checkbox" id="metaToggle" checked /> <span>Use coin upgrades, ultimates &amp; relics — switch off for a <b>★ PURE</b> run (a star on the ladder grid; also needs <span class="x2-own" hidden>×2 Coins off and </span>no mutator)</span></label>
-      <label class="relic-toggle"><input type="checkbox" id="relicToggle" checked /> <span>Deploy crate relics — switch off for a <b>CLEAN</b> run</span></label>
-      <label class="relic-toggle" hidden><input type="checkbox" id="coinDoublerToggle" checked /> <span>×2 Coins active — switch off for a <b>CLEAN</b> run</span></label>
+      <p id="loadoutLiveNote" class="toggle-note" hidden>These switches count from the next run.</p>
+      <label class="relic-toggle meta-toggle"><input type="checkbox" id="metaToggle" checked /> <span>Coin upgrades, ultimates, relics<small>Off: a <b>★ PURE</b> run</small></span></label>
+      <label class="relic-toggle"><input type="checkbox" id="relicToggle" checked /> <span>Crate relics<small>Off: a <b>CLEAN</b> run</small></span></label>
+      <label class="relic-toggle" hidden><input type="checkbox" id="coinDoublerToggle" checked /> <span>×2 Coins</span></label>
       <h3 class="shop-section" id="recordSection"><span class="i" data-ico="trophy" data-size="15"></span> Records · Personal Bests</h3>
       <div id="recordGrid" class="stat-grid"></div>
       <h3 class="shop-section"><span class="i" data-ico="book" data-size="15"></span> Battle Log</h3>
       <div id="battleLog" class="comp-list"></div>
       <h3 class="shop-section"><span class="i" data-ico="graph" data-size="15"></span> Run Log · For Testers</h3>
       <div class="runlog-box">
-        <p id="runLogInfo" class="runlog-info">No runs recorded yet. Finish a run first.</p>
+        <p id="runLogInfo" class="runlog-info">No runs yet</p>
         <button id="runLogExport" class="btn small"><span class="i" data-ico="book" data-size="15"></span> Export run log</button>
         <textarea id="runLogText" class="runlog-text hidden" readonly spellcheck="false" aria-label="Run log JSON"></textarea>
       </div>
@@ -275,7 +273,6 @@
       <div class="shop-head">
         <h2 id="abilPickTitle"><span class="i" data-ico="tempest"></span> Equip</h2>
       </div>
-      <p class="pane-sub">Changes apply from your next run.</p>
       <div id="abilPickList" class="shop-list"></div>
       <button class="btn close" data-close="abilPick"><span class="i" data-ico="back" data-size="16"></span> Back</button>
     </div>
@@ -294,20 +291,17 @@
         <button class="tab" data-tab="board">Board <span class="badge tab-badge hidden" id="tabBadgeBoard"></span></button>
       </div>
       <div id="chalPane" class="goal-pane">
-        <p class="pane-sub"><span class="i" data-ico="refresh" data-size="14"></span> New set every day · resets in <b id="chalReset">…</b></p>
+        <p class="pane-sub"><span class="i" data-ico="refresh" data-size="14"></span> New goals in <b id="chalReset">…</b></p>
         <div id="chalList" class="goal-list"></div>
       </div>
       <div id="weekPane" class="goal-pane hidden"></div>
       <div id="questPane" class="goal-pane hidden">
-        <p class="pane-sub">Every track ends with an ultimate. A new mission starts counting when you claim the one before it.</p>
         <div id="questList" class="goal-list"></div>
       </div>
       <div id="masteryPane" class="goal-pane hidden">
-        <p class="pane-sub">One-time goals: every weapon, every ship and the far end of the game.</p>
         <div id="masteryList" class="goal-list"></div>
       </div>
       <div id="boardPane" class="goal-pane hidden">
-        <p class="pane-sub">Feats unlock new content: modules, cards, mutators and paints. A tier opens once 3 feats of the tier before it are done; its feats start counting then. Feats never expire.</p>
         <div id="boardList" class="board-list"></div>
       </div>
       <button class="btn close" data-close="goals"><span class="i" data-ico="back" data-size="16"></span> Back</button>
@@ -323,17 +317,16 @@
         </span>
       </div>
 
-      <h3 class="shop-section"><span class="i" data-ico="chest" data-size="15"></span> Supply Crate · earn-only</h3>
+      <h3 class="shop-section"><span class="i" data-ico="chest" data-size="15"></span> Supply Crate</h3>
       <div class="gacha">
         <div class="gacha-art"><span class="i" data-ico="chest" data-size="40"></span></div>
         <p class="crate-keys"><span class="i" data-ico="cratekey" data-size="18"></span> <b id="crateKeyBal">0</b> Crate Keys</p>
-        <p class="gacha-desc">Each key opens one crate holding <b>one permanent stat relic</b> (damage, hull, move speed, fire rate, magnet, XP gain or crit). No weapons. Keys are <b>earned in play only</b>: 1 per sector boss, 3 per finale boss, 3 for the first clear of each map, 1 for each new Threat level a ship clears, 1 on login day 7 and 1 for every 2nd step of a mission track. They are never sold.</p>
-        <div id="crateOdds" class="crate-odds"></div>
         <div class="gacha-btns">
           <button id="pull1" class="btn gold">Open ×1 <span class="cost"><span class="i" data-ico="cratekey" data-size="13"></span> 1</span></button>
           <button id="pull10" class="btn gold">Open ×10 <span class="cost"><span class="i" data-ico="cratekey" data-size="13"></span> 10</span></button>
         </div>
-        <p class="crate-note">Relics apply while "Deploy crate relics" is on (Loadout). Switch it off for a clean run.</p>
+        <p id="crateOff" class="crate-note" hidden>Relics are switched off in the Loadout.</p>
+        <details class="gd odds"><summary><b>Odds</b></summary><div id="crateOdds" class="crate-odds"></div></details>
       </div>
 
       <h3 class="shop-section"><span class="i" data-ico="fastforward" data-size="15"></span> Fast Forward</h3>
@@ -342,7 +335,7 @@
       <h3 class="shop-section"><span class="i" data-ico="store" data-size="15"></span> Passes &amp; packs</h3>
       <div id="iapList" class="shop-list"></div>
       <div class="p4-restore"><button type="button" class="p35-link" data-p4restore>Restore purchases ›</button></div>
-      <p class="disclaimer"><span id="p4SimNote">Purchases and ads are <b>simulated</b> in this build. </span>NOVA has <b>no premium currency</b> and sells no coins: coins are earned by playing. Money buys only the passes above and the speeds above real time.</p>
+      <p class="disclaimer"><span id="p4SimNote">Purchases and ads are <b>simulated</b> in this build. </span>Coins, ships, weapons and power are <b>never sold</b>.</p>
 
       <button class="btn close" data-close="premiumshop"><span class="i" data-ico="back" data-size="16"></span> Back</button>
     </div>
@@ -361,7 +354,7 @@
     <!-- ===== Phase 3.5: the one-time 2.2 notice (gems became coins; abilities, ship-bound weapons), filled by p35ShowNotice ===== -->
     <div id="p35Notice" class="screen overlay hidden" role="dialog" aria-modal="true" aria-labelledby="p35NoticeTitle">
       <div class="modal-card p35n-card">
-        <h2 id="p35NoticeTitle">Build identity update</h2>
+        <h2 id="p35NoticeTitle">News</h2>
         <div id="p35NoticeBody" class="store-notice p35n"></div>
         <button class="btn primary" id="p35NoticeOk" data-close="p35Notice">Got it</button>
       </div>
@@ -420,16 +413,28 @@
         <button type="button" role="radio" class="thm" data-thm="tarot"><span class="thm-pic" data-pic="t_tile"></span><span class="thm-lk" aria-hidden="true"><span class="i" data-ico="lock" data-size="15"></span></span><span class="thm-txt"><b>Tarot</b><small>A hand of printed cards</small></span></button>
       </div>
       <div class="set-list">
-        <label class="set-row"><span class="set-txt"><b>Sound effects</b><small>Shots, hits and pickups</small></span><input type="checkbox" id="setSfx" class="set-switch" /></label>
+        <label class="set-row"><span class="set-txt"><b>Sound effects</b></span><input type="checkbox" id="setSfx" class="set-switch" /></label>
         <label class="set-row set-range"><span class="set-txt"><b>Effects volume</b></span><input type="range" id="setSfxVol" min="0" max="100" step="5" /><output id="setSfxVolOut">80%</output></label>
-        <label class="set-row set-range" id="setMusicRow"><span class="set-txt"><b>Music volume</b><small>Procedural soundtrack · 0% turns it off</small></span><input type="range" id="setMusicVol" min="0" max="100" step="5" /><output id="setMusicVolOut">70%</output></label>
+        <label class="set-row set-range" id="setMusicRow"><span class="set-txt"><b>Music volume</b></span><input type="range" id="setMusicVol" min="0" max="100" step="5" /><output id="setMusicVolOut">70%</output></label>
         <label class="set-row"><span class="set-txt"><b>Reduced effects</b><small>Fewer particles, no screen shake, softer flashes</small></span><input type="checkbox" id="setReduced" class="set-switch" /></label>
-        <label class="set-row"><span class="set-txt"><b>Damage numbers</b><small>Floating numbers when you hit enemies</small></span><input type="checkbox" id="setDmg" class="set-switch" /></label>
+        <label class="set-row"><span class="set-txt"><b>Damage numbers</b></span><input type="checkbox" id="setDmg" class="set-switch" /></label>
         <div class="set-row set-gfx" id="setGfxRow"><span class="set-txt"><b>Graphics quality</b><small id="setGfxNote">Adapts to your device</small></span><div class="gfx-seg" role="radiogroup" aria-label="Graphics quality"><button type="button" role="radio" data-gfx="auto">Auto</button><button type="button" role="radio" data-gfx="high">High</button><button type="button" role="radio" data-gfx="medium">Medium</button><button type="button" role="radio" data-gfx="low">Low</button></div></div>
+        <button type="button" class="set-row set-link" id="setGuide"><span class="set-txt"><b>Guide</b><small>How everything works, and the hostiles you met</small></span><span class="set-chev" aria-hidden="true">&#x203A;</span></button>
         <button type="button" class="set-row set-link" id="setData"><span class="set-txt"><b>Data &amp; privacy</b><small>Transfer code, purchases, analytics</small></span><span class="set-chev" aria-hidden="true">&#x203A;</span></button>
       </div>
       <p id="setAbout" class="set-about">NOVA SURVIVOR v3.5</p>
       <button class="btn primary" data-close="settings">Done</button>
+      </div>
+    </div>
+
+    <!-- ===== release 4.0: the Guide. Every introduction again, the numbers behind it and the hostiles met (renderGuide). Opens over Settings ===== -->
+    <div id="guide" class="screen overlay hidden">
+      <div class="modal-card settings-card gd-card">
+      <p class="eyebrow">Settings</p>
+      <h2>Guide</h2>
+      <div id="guideList" class="gd-list"></div>
+      <button type="button" class="p35-link" id="guideAgain">Show the introductions again &#x203A;</button>
+      <button class="btn primary" data-close="guide">Done</button>
       </div>
     </div>
 
@@ -476,14 +481,13 @@
     <div id="runSetup" class="screen overlay hidden">
       <div class="modal-card rs-card">
         <div class="rs-head"><h2 id="rsTitle">Run Setup</h2><button class="ws-btn rs-x" data-close="runSetup" aria-label="Close">&#x2715;</button></div>
-        <p id="rsRule" class="ship-rule"></p>
         <h3 class="shop-section">Threat</h3>
         <div id="rsRungs" class="rs-rungs"></div>
-        <h3 class="shop-section">Mutator · does not advance the ladder</h3>
+        <h3 class="shop-section">Mutator</h3>
         <div id="rsMuts" class="rs-muts"></div>
         <p id="rsMutDesc" class="rs-mutdesc" aria-live="polite"></p>
         <h3 class="shop-section">Pure run</h3>
-        <label class="relic-toggle"><input type="checkbox" id="rsMeta" checked /> <span>Use coin upgrades, ultimates &amp; relics — off = <b>★ PURE</b> (also needs <span class="x2-own" hidden>×2 Coins off and </span>no mutator)</span></label>
+        <label class="relic-toggle"><input type="checkbox" id="rsMeta" checked /> <span>Coin upgrades, ultimates, relics<small>Off: a <b>★ PURE</b> run</small></span></label>
         <p id="rsPureNote" class="rs-note rs-purenote"></p>
         <button class="btn primary" data-close="runSetup">Done</button>
       </div>

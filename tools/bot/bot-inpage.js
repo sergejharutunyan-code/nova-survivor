@@ -375,7 +375,9 @@
   // release 4.0: which form a weapon takes. window.NOVA_AIM = 'orbit.bulwark' plans one; otherwise seed and weapon decide, so that the forms of the weapons of one
   // flight are mixed. A form that is locked (Bulwark Ring without the Shield): "Not yet" as long as the Shield can still come (it is then worth more), else the other one
   const WK7 = ['blaster', 'spread', 'missile', 'orbit', 'nova', 'laser', 'shield'];
-  const formBit = (k) => (((SEED * 2654435761) >>> 0) >>> (3 + 2 * WK7.indexOf(k))) & 1;
+  const FORM_M = [[1, 0], [2, 0], [3, 0], [1, 1], [2, 2], [3, 1], [2, 1]], SHIP5 = ['vanguard', 'reaper', 'bastion', 'specter', 'sovereign'];      // [mask of the seed, mask of the ship]: four seeds in a row fly both forms twice
+  const odd = (n) => { let b = 0; for (; n; n >>= 1) b ^= n & 1; return b; };
+  const formBit = (k) => { const m = FORM_M[WK7.indexOf(k)], s = SEED + 3, G = NOVA.G, ship = Math.max(0, SHIP5.indexOf((G && G.wk && G.wk.ship) || NOVA.save.ship)); return odd(s & m[0]) ^ odd((s >> 2) & (m[0] ^ m[1])) ^ odd(ship & m[1]); };
   function formPick(cards) {
     const F = cards.filter(c => c.fork), k = cards[0].key, A = (window.NOVA_AIM || '').split('.'), want = (A[0] === k && A[1] && F.find(c => c.fork === A[1])) || F[formBit(k) % F.length];
     if (!want.off) return want; const later = cards.find(c => c.later);

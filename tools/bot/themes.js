@@ -21,7 +21,7 @@ const { chromium } = require('playwright'), path = require('path'), fs = require
 const args = {}; for (let i = 2; i < process.argv.length; i++) if (process.argv[i].startsWith('--')) args[process.argv[i].slice(2)] = process.argv[++i];
 const root = path.resolve(args.root || path.join(__dirname, '..', '..')), url = 'file://' + path.join(root, args.file || 'index.html'), LOOKS = ['', 'comic', 'tarot'], SKINS = ['comic', 'tarot'];
 const D = new Date(), TODAY = D.getFullYear() + '-' + String(D.getMonth() + 1).padStart(2, '0') + '-' + String(D.getDate()).padStart(2, '0');
-const SAVE = { login: { last: TODAY, streak: 2 }, saveVer: 2, coins: 36000, muted: 1, ships: ['vanguard'], ship: 'vanguard', p3v: 1, p3bv: 1, p35v: 1, p4v: 1, skipV: 3, viewHint: 1, exp: { clears: 4 }, unlocks: { look: ['comic', 'tarot'] }, p35: { k2: 1, n35: { shown: 1 } }, rung: { max: 3 }, lifeStats: { runs: 4 }, fs: { boss: 1, death: 1, hint: 1, dot: 0 } };
+const SAVE = { login: { last: TODAY, streak: 2 }, saveVer: 2, coins: 36000, muted: 1, ships: ['vanguard'], ship: 'vanguard', p3v: 1, p3bv: 1, p35v: 1, p4v: 1, skipV: 3, viewHint: 1, exp: { clears: 4 }, unlocks: { look: ['comic', 'tarot'] }, guide: { n40: 1 }, p35: { k2: 1, n35: { shown: 1 } }, rung: { max: 3 }, lifeStats: { runs: 4 }, fs: { boss: 1, death: 1, hint: 1, dot: 0 } };
 const mk = (o) => Object.assign(JSON.parse(JSON.stringify(SAVE)), o), bad = [], fail = (m) => bad.push(m), only = args.only ? String(args.only).split(',') : null;
 const at = (e) => { const m = /([a-z]+\.js|nova-survivor\.html):(\d+)/.exec(String(e.stack || '')); return m ? ' (' + m[1] + ':' + m[2] + ')' : ''; };
 let browser;

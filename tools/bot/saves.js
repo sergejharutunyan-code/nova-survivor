@@ -604,7 +604,7 @@ async function kinds(browser) {
       if (!eq(x.look, W.look || []) || x.theme !== (W.theme || '')) bad(n + ' looks ' + JSON.stringify([x.look, x.theme]));
       if ('six' in W && (x.six !== W.six || (W.six && x.evoAll[0] < x.evoAll[1]))) bad(n + ' mastery ' + JSON.stringify([x.six, x.evoAll])); if (!x.check.ok) bad(n + ' check ' + x.check.problems.join('; '));
     }
-    if (!r.vis || !/New in 3\.5/i.test(r.title) || r.shown !== 1 || /\+40,000/.test(r.body) !== (W.coins > 40000)) bad('the note: ' + JSON.stringify([r.vis, r.title, r.shown, r.body.slice(0, 160)]));
+    if (!r.vis || !/New in 4\.0/i.test(r.title) || r.shown !== 1 || /\+40,000/.test(r.body) !== (W.coins > 40000)) bad('the note: ' + JSON.stringify([r.vis, r.title, r.shown, r.body.slice(0, 160)]));
     if (q.vis) bad('the note came twice'); for (const e of a.errors.concat(z.errors)) bad(e);
   };
   for (let i = 0; i < CASES.length; i += 4) await Promise.all(CASES.slice(i, i + 4).map(one));

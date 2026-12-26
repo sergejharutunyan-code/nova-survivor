@@ -1,6 +1,7 @@
 { "gen": 2,
   "fields": ["week", "ship", "ability", "mutator", "twist", "setup hash", "finale seed"],
   "weeks": [
+    ["2026-W52","specter","cryo","horde","overstock",46166,0],
     ["2026-W53","vanguard","chrono",null,"drought",44060,3],
     ["2027-W01","bastion","annihilate","wilddraft","blitz",9286,3],
     ["2027-W02","sovereign","tempest","elitehunt","surge",13457,2],

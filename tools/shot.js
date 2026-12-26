@@ -26,8 +26,7 @@
 // Owner decision 2026-12-18 (no coins sold): the coin-offer check runs on every Store and end-of-run screen (the new save's Store,
 // the fixture's Store, victory, results and a death): no offer (a button or a Store row) pays coins for an ad or for money, and
 // no text there promises free, doubled or bonus coins. The Store lists exactly the Ad-Free Pass, the Supporter Pack and the Fast
-// Forward Pack for money, no Free Coins row, and its retired note tells ×2 Coins owners they keep it; a death offers only the
-// ad revive.
+// Forward Pack for money and no Free Coins row; a death offers only the ad revive.
 // Phase 4 · A screens (spec 4.1.5 / 4.1.7, <mode>-p4a-1-store-pending … p4a-4-revive-ad) on the Phase 3 fixture: the Store with a
 // pending Fast Forward Pack (PENDING, ··· disabled), the Restore row and the disclaimer; the pack granted 5 s later; a refunded
 // Ad-Free Pass and its one-time notice; the revive ad over the results (game audio muted), with the layout, gem and coin-offer checks.
@@ -100,7 +99,7 @@ async function mainShots(browser, errors) {   // a brand-new save
     if (await page.evaluate((i) => document.getElementById(i).classList.contains('hidden'), id)) mainFail.push('new-' + name.slice(2) + ': a tap on ' + btn + ' did not open the screen');
     await shot(name);
     await gemCheck(page, mainFail, 'new-' + name.slice(2));
-    if (btn === '#premiumBtn') { await coinOfferCheck(page, mainFail, 'new-store'); await storeLineup(page, mainFail, 'new-store', false); }
+    if (btn === '#premiumBtn') { await coinOfferCheck(page, mainFail, 'new-store'); await storeLineup(page, mainFail, 'new-store'); }
     await closeOverlays(); await page.waitForTimeout(300);
   }
 
@@ -160,7 +159,7 @@ function p3Fixture() {
     // Phase 3.5 (13.4): no gems; three ships = a pool of 5 weapons; Hardpoints 1/1/1 (both ultimates carried)
     ships: ['vanguard', 'reaper', 'bastion'], ship: 'vanguard', maxWave: 40,
     unlockedWeapons: ['tempest', 'chrono'], p35v: 1,
-    p35: { v: 1, k2: 1, n35: { shown: 1 }, ref: 1200, pool: [], hp: { w: 1, p: 1, a: 1 }, abil: { eq: ['tempest', 'chrono'], lv: { tempest: 3, chrono: 2 } },
+    guide: { n40: 1 }, p35: { v: 1, k2: 1, n35: { shown: 1 }, ref: 1200, pool: [], hp: { w: 1, p: 1, a: 1 }, abil: { eq: ['tempest', 'chrono'], lv: { tempest: 3, chrono: 2 } },
            ad: { date: '', n: 0 }, gf: {}, late: [],
            notice: { gems: 85, ships: {}, credit: 10200, kept: [], earlier: 0, shown: 1, gf: {} } },   // shown: the A page opens it on purpose
     lifeStats: { kills: 52000, coins: 91000, bosses: 64, runs: 41, bestTime: 900, bestLevel: 52, bestWeapons: 6, bestWave: 40, totalXp: 0, wavesPlayed: 0 },
@@ -313,18 +312,17 @@ async function coinOfferCheck(page, fail, name) {
   for (const x of hits.slice(0, 6)) fail.push(name + ': ' + x);
 }
 // The Store's line-up since 2026-12-18: money buys only the Ad-Free Pass, the Supporter Pack and the Fast Forward Pack, no Free
-// Coins row, and the retired note says ×2 Coins is no longer sold (owner: "you keep yours"; anyone else: "owners keep it").
-async function storeLineup(page, fail, name, owner) {
+// Coins row, and not a word on ×2 Coins, which is no longer sold (since 4.0 the Guide tells its owners that they keep it).
+async function storeLineup(page, fail, name) {
   const r = await page.evaluate(() => {
     const items = [...document.querySelectorAll('#iapList .shop-item h4')].map(h => h.textContent.replace(/\s+/g, ' ').trim());
-    const note = (document.querySelector('#p2wList .retired-note') || {}).textContent || '';
-    return { items, note: note.replace(/\s+/g, ' ').trim(), free: !!document.getElementById('p35Free'), sub: (document.querySelector('#premiumBtn .sb-sub') || {}).textContent || '',
+    return { items, x2: /×2 Coins/.test(document.getElementById('premiumshop').textContent), free: !!document.getElementById('p35Free'), sub: (document.querySelector('#premiumBtn .sb-sub') || {}).textContent || '',
       money: [...document.querySelectorAll('#premiumshop button')].filter(b => /\$\s?\d/.test(b.textContent)).length };
   });
   const want = (ok, what) => { if (!ok) fail.push(name + ': store line-up ' + what + ' ' + JSON.stringify(r)); };
   want(r.items.length === 3 && /^Ad-Free Pass/.test(r.items[0]) && /^Supporter Pack/.test(r.items[1]) && /^Fast Forward Pack/.test(r.items[2]), '(want Ad-Free, Supporter, Fast Forward Pack)');
   want(!r.free && !/free coins/i.test(r.sub), '(no Free Coins row or store-bar line)');
-  want(/×2 Coins is no longer sold/.test(r.note) && (owner ? /you keep yours/.test(r.note) : /owners keep it/.test(r.note)), '(retired note for ' + (owner ? 'an owner' : 'a non-owner') + ')');
+  want(!r.x2, '(×2 Coins named)');
 }
 async function phase3Shots(browser, errors) {
   const page = await browser.newPage({ viewport: { width: VIEW.width, height: VIEW.height }, deviceScaleFactor: 1, hasTouch: mode !== 'desktop' });
@@ -539,8 +537,8 @@ async function phase35AShots(browser, errors) {
   await shot('08-hangar'); await check('hangar');
   const br = await page.evaluate(() => [...document.querySelectorAll('#shipList .shop-item')].filter(r => r.querySelector('canvas[data-ship]'))
     .map(r => r.querySelector('canvas').dataset.ship + ': ' + r.querySelector('.ship-wpn').textContent.replace(/\s+/g, ' ').trim()));
-  want('hangar brings lines (owned: "Brings:", for sale: "Brings to every ship:")', br.length === 5 && br.filter(l => /^(vanguard|reaper|bastion): Brings: \S/.test(l)).length === 3
-    && /^vanguard: Brings: [^·]+ · [^·]+ · [^·]+$/.test(br[0]) && br.filter(l => /^(specter|sovereign): Brings to every ship: \S/.test(l)).length === 2, br);
+  want('hangar brings lines ("Brings:" and the names of the weapons)', br.length === 5 && br.filter(l => /^(vanguard|reaper|bastion): Brings: \S/.test(l)).length === 3
+    && /^vanguard: Brings: Plasma Blaster +Nova Pulse +Aegis Shield$/.test(br[0]) && br.filter(l => /^(specter|sovereign): Brings: \S/.test(l)).length === 2, br);
   await page.evaluate(() => document.querySelector('#shipList canvas[data-ship="specter"]').closest('.shop-item').querySelector('button').click());
   await page.waitForTimeout(450);
   await page.evaluate(() => document.querySelector('#shipList canvas[data-ship="specter"]').closest('.shop-item').scrollIntoView({ block: 'center' }));
@@ -550,14 +548,14 @@ async function phase35AShots(browser, errors) {
   await shot('09-hangar-armed'); await check('hangar-armed');
   want('hangar arm (want the Specter armed "Tap again · 35,000", not bought)', sp.armed && /Tap again/.test(sp.txt) && /35,000/.test(sp.txt) && !sp.own && sp.coins === 36000, sp);
   await tap('#hangar [data-close]'); await page.waitForTimeout(200);
-  // the Store (top, then the passes at the bottom): no coins for ads or money (2026-12-18), the line-up, the retired note
+  // the Store (top, then the passes at the bottom): no coins for ads or money (2026-12-18), the line-up
   await tap('#premiumBtn'); await page.waitForTimeout(500);
-  await shot('10-store'); await check('store'); await coinOfferCheck(page, fail, 'store'); await storeLineup(page, fail, 'store', false);
+  await shot('10-store'); await check('store'); await coinOfferCheck(page, fail, 'store'); await storeLineup(page, fail, 'store');
   await page.evaluate(() => { const s = document.getElementById('premiumshop'); s.scrollTop = s.scrollHeight; }); await page.waitForTimeout(200);
   await shot('11-store-passes'); await coinOfferCheck(page, fail, 'store-passes');
   await page.evaluate(() => { NOVA.save.p2w.coinDoubler = 1; NOVA.save.adFree = 1; NOVA.save.supporter = 1; NOVA.p35.renderStore(); });   // an owner of ×2 Coins, Ad-Free and Supporter
   await page.waitForTimeout(150);
-  await coinOfferCheck(page, fail, 'store-owner'); await storeLineup(page, fail, 'store-owner', true);
+  await coinOfferCheck(page, fail, 'store-owner'); await storeLineup(page, fail, 'store-owner');
   const own = await page.evaluate(() => [...document.querySelectorAll('#iapList .shop-item')].map(r => r.querySelector('h4').textContent.replace(/\s+/g, ' ').trim() + ' | ' + r.querySelector('button').textContent.trim()));
   want('store for an owner (Ad-Free and Supporter OWNED, the pack for sale)', own.length === 3 && /OWNED$/.test(alike(own[0])) && /OWNED$/.test(alike(own[1])) && /\$2\.99$/.test(own[2]), own);
   await page.evaluate(() => { NOVA.save.p2w.coinDoubler = 0; NOVA.save.adFree = 0; NOVA.save.supporter = 0; NOVA.p35.renderStore(); });
@@ -639,7 +637,7 @@ async function phase35BShots(browser, errors) {
   const t1 = await tags();
   want('level-up dealt (want state levelup, a pool of 5, caps 5/5 holding 4/2)', lu.dealt && lu.pool === 5 && lu.caps.w === 5 && lu.caps.p === 5 && lu.caps.wHeld === 4 && lu.caps.pHeld === 2, lu);
   want('slot line (want "Weapons 4/5 · Passives 2/5", no full cap)', lu.sub === 'Weapons 4/5 · Passives 2/5' && !lu.full, lu.sub);
-  want('NEW PASSIVE / LAST SLOT tags', t1.length === 3 && /^NEW PASSIVE · UPGRADE 1\/\d+$/.test(alike(t1[0].tag)) && alike(t1[2].tag) === 'NEW WEAPON · LAST SLOT' && !/^NEW/.test(alike(t1[1].tag)), t1);
+  want('NEW PASSIVE / LAST SLOT tags', t1.length === 3 && alike(t1[0].tag) === 'NEW PASSIVE' && alike(t1[2].tag) === 'NEW WEAPON · LAST SLOT' && !/^NEW/.test(alike(t1[1].tag)), t1);
   await shot('01-levelup'); await check('levelup');
   // 2. a late hand: every slot full and maxed (forceLate), the hand the game deals is Overflow / Ability Tune only; then a fixed one
   const lt = await page.evaluate(() => {
@@ -679,7 +677,7 @@ async function phase35BShots(browser, errors) {
       cols: [B, C].map(e => Math.round(e.getBoundingClientRect().width)), sheet: Math.round(document.querySelector('.bv-sheet').getBoundingClientRect().height) }; });
   want('build view open over the pause card, run paused', bv.open && bv.state === 'pause' && bv.z[0] > bv.z[1], bv);
   want('build eyebrow (want "Run build · Wave N · Lv L")', /^Run build · Wave \d+ · Lv \d+$/i.test(bv.eyebrow), bv.eyebrow);
-  want('build rows (want the 5 weapons first, then the passives and abilities)', bv.rows.length >= 12 && bv.rows.slice(0, 5).every(n => bv.wnames.includes(n)) && !bv.wnames.includes(bv.rows[5]), bv.rows);
+  want('build rows (want the 5 weapons first, then the passives and abilities)', bv.rows.length >= 12 && bv.rows.slice(0, 5).every(n => bv.wnames.includes(n.split(' · ')[0])) && !bv.wnames.includes(bv.rows[5]), bv.rows);
   delete bv.wnames;
   if (wide) want('desktop: two 440 px columns, no tabs, sheet <= 720', bv.b && bv.c && !bv.tabs && bv.cols[0] === 440 && bv.cols[1] === 440 && bv.sheet <= 720, bv);
   else want('phone: the Build tab (aria-selected), Combos hidden', bv.tabs && bv.b && !bv.c && bv.sel === 'true,false', bv);
@@ -730,7 +728,7 @@ async function phase4AShots(browser, errors) {
   const st = await row();
   want('pending row (want "Fast Forward Pack PENDING", ··· disabled)', alike(st.h) === alike('Fast Forward Pack PENDING') && st.b === '···' && st.dis, st);
   want('Restore row', st.restore === 'Restore purchases ›', st.restore);
-  want('disclaimer (4.1.5)', st.disc === 'Purchases and ads are simulated in this build. NOVA has no premium currency and sells no coins: coins are earned by playing. Money buys only the passes above and the speeds above real time.', st.disc);
+  want('disclaimer (4.1.5)', st.disc === 'Purchases and ads are simulated in this build. Coins, ships, weapons and power are never sold.', st.disc);
   want('pending toast', (await toastNow()) === 'Payment pending. Fast Forward Pack unlocks when the store confirms it.', await toastNow());
   await shot('1-store-pending'); await check('store-pending');
   await page.waitForFunction(() => NOVA.p4.pending().length === 0, null, { timeout: 8000 }).catch(() => {});   // the store confirms after 5 s
@@ -810,7 +808,7 @@ async function phase4XShots(browser, errors) {
 }
 
 // ---- Phase 4 · B (4.3.9): the Weekly tab with and without rivals, the first banner, the results and the victory screen of a weekly run.
-// The clock stands in 2027-W45, the week with the longest rules (Elite Hunt + Ironclad); weekly.js measures all 261 weeks at 320 px.
+// The clock stands in 2028-W13, one of the weeks with the longest rules (Elite Hunt + Ironclad); weekly.js measures all 261 weeks at 320 px.
 async function phase4WShots(browser, errors) {
   const page = await browser.newPage({ viewport: { width: VIEW.width, height: VIEW.height }, deviceScaleFactor: 1, hasTouch: mode !== 'desktop' });
   page.on('pageerror', e => errors.push('pageerror (p4w): ' + e.message));
@@ -818,7 +816,7 @@ async function phase4WShots(browser, errors) {
   await page.addInitScript(([sv, at]) => {
     const RD = Date, off = at - RD.now(); window.Date = class extends RD { constructor(...a) { if (a.length) super(...a); else super(RD.now() + off); } static now() { return RD.now() + off; } };
     try { if (location.protocol === 'file:' && window.name !== 'p4wfix') { localStorage.clear(); localStorage.setItem('nova_survivor_save_v2', sv); window.name = 'p4wfix'; } } catch (_) {}
-  }, [JSON.stringify(Object.assign(p3Fixture(), { login: { last: '2027-11-11', streak: 3 } })), new Date(2027, 10, 11, 12).getTime()]);
+  }, [JSON.stringify(Object.assign(p3Fixture(), { login: { last: '2028-03-30', streak: 3 } })), new Date(2028, 2, 30, 12).getTime()]);
   const fail = [], shots = [];
   const shot = async (n) => { await page.screenshot({ path: path.join(outDir, `${mode}-p4w-${n}.png`) }); shots.push(n); };
   const want = (name, ok, got) => { if (!ok) fail.push(name + ': ' + JSON.stringify(got)); };
@@ -834,20 +832,20 @@ async function phase4WShots(browser, errors) {
   await page.click('#goalsBtn'); await page.waitForTimeout(350); const d = await page.evaluate(() => !document.getElementById('tabBadgeWeek').classList.contains('hidden')); want('dot on the Weekly tab', d, d); await check('daily-tab');
   await page.click('#weekTab'); await page.waitForTimeout(350);
   const t1 = await page.evaluate(() => { const f = document.querySelector('#weekPane [data-wk=fly]').getBoundingClientRect(); return { text: document.getElementById('weekPane').innerText.replace(/\s+/g, ' '), fly: Math.round(f.bottom), h: innerHeight, dot: !document.getElementById('tabBadgeWeek').classList.contains('hidden') }; });
-  for (const x of ['WEEK 45 · NOV 8 – NOV 14', 'VANGUARD', 'LENT', 'Meteor', 'Elite Hunt:', 'Ironclad:', 'FLY THIS WEEK', 'Bronze', 'Clear it', 'RIVALS THIS WEEK', 'Callsign']) want('Weekly tab "' + x + '"', t1.text.toLowerCase().indexOf(x.toLowerCase()) >= 0, t1.text.slice(0, 160));
+  for (const x of ['WEEK 13 · MAR 27 – APR 2', 'VANGUARD', 'LENT', 'Cryo Nova', 'Elite Hunt:', 'Ironclad:', 'FLY THIS WEEK', 'Bronze', 'Clear it', 'RIVALS THIS WEEK', 'Callsign']) want('Weekly tab "' + x + '"', t1.text.toLowerCase().indexOf(x.toLowerCase()) >= 0, t1.text.slice(0, 160));
   want('FLY THIS WEEK is on the first screen', mode === 'landscape' || t1.fly <= t1.h, t1); want('the dot is gone', !t1.dot, t1.dot);
   await shot('1-tab'); await check('weekly-tab');
   // 2. a run: the first banner, a fall in wave 28, the results card
   await page.click('#weekPane [data-wk=fly]'); await page.waitForTimeout(500);
   const bn = await page.evaluate(() => { const b = document.querySelector('.wave-banner .wb-sub'); const r = b && b.getBoundingClientRect(); return { t: b && b.textContent, in: !!r && r.left >= 0 && r.right <= innerWidth }; });
-  want('first banner', /^Week 45 · Elite Hunt · Ironclad$/i.test(bn.t || '') && bn.in, bn); await shot('2-banner');
+  want('first banner', /^Week 13 · Elite Hunt · Ironclad$/i.test(bn.t || '') && bn.in, bn); await shot('2-banner');
   await page.evaluate(() => { const G = NOVA.G; G.enemies.length = 0; G.wave = 28; G.bestWave = 28; G.runWaves = 27; G.kills = 4180; G.time = 566; G.runCoins = 1240; G.player.phoenixUsed = true; for (let i = 0; i < 40 && G.state !== 'gameover'; i++) { G.player.invuln = 0; G.player.shield = 0; NOVA.hurtPlayer(1e9); } });
   await page.waitForTimeout(700); const r1 = await page.evaluate(() => { const e = document.getElementById('gameover'), s = document.querySelector('.wk-score b'); return { t: e.innerText.replace(/\s+/g, ' '), s: s && s.textContent, lit: document.querySelectorAll('#goWeek .wk-medal.got').length }; });
-  want('results of a fall', r1.s === '27,418' && r1.lit === 2 && /WEEKLY · WEEK 45 · VANGUARD/i.test(r1.t) && /Next: Gold · reach wave 31/.test(r1.t) && !/revive/i.test(r1.t), r1); await shot('3-results'); await check('weekly results');
+  want('results of a fall', r1.s === '27,418' && r1.lit === 2 && /WEEKLY · WEEK 13 · VANGUARD/i.test(r1.t) && /Next: Gold · reach wave 31/.test(r1.t) && !/revive/i.test(r1.t), r1); await shot('3-results'); await check('weekly results');
   // 3. back in the tab, with rivals and a past week
   await page.click('#claimBtn'); await page.waitForTimeout(500);
   await page.evaluate(() => { const W = NOVA.p4.weekly, mk = (id, cs, w, t, k, cleared) => { const s = W.setup(id); return W.encode({ id, gen: s.gen, setup: s.hash, ship: s.ship, cleared, w, t, k, cs, wpn: [{ key: 'missile', lv: 7, evo: true }, { key: 'nova', lv: 6, fork: 'sunder' }, { key: 'orbit', lv: 5, fork: 'twin' }, { key: 'laser', lv: 7, fork: 'chain' }, { key: 'shield', lv: 7 }] }); };
-    W.add(mk('2027-W45', 'WWWWWWWWWW', 40, 812, 9120, true)); W.add(mk('2027-W45', 'MAX-10-AB', 22, 455, 3911, false)); W.add(mk('2027-W44', 'ORION_99', 33, 600, 5200, false)); W.tab(); document.querySelector('#weekPane [data-wk=riv]').click(); document.querySelector('.wk-past').open = true; });
+    W.add(mk('2028-W13', 'WWWWWWWWWW', 40, 812, 9120, true)); W.add(mk('2028-W13', 'MAX-10-AB', 22, 455, 3911, false)); W.add(mk('2028-W12', 'ORION_99', 33, 600, 5200, false)); W.tab(); document.querySelector('#weekPane [data-wk=riv]').click(); document.querySelector('.wk-past').open = true; });
   await page.waitForTimeout(250); await shot('4-tab-flown');
   const t2 = await page.evaluate(() => { const g = document.getElementById('goals'); document.querySelector('#weekPane .wk-list').scrollIntoView({ block: 'start' }); return { rows: document.querySelectorAll('#weekPane > .wk-list > .wk-riv').length, best: document.querySelector('.wk-best b').textContent, cut: [...document.querySelectorAll('.wk-riv .cs, .wk-riv b')].filter(x => x.scrollWidth > x.clientWidth + 1 && !/^W+$/.test(x.textContent)).map(x => x.textContent) }; });   // ten Ws may end in dots
   want('the tab after the run', t2.rows === 3 && t2.best === '27,418' && !t2.cut.length, t2); await page.waitForTimeout(150); await shot('5-rivals'); await check('weekly-tab with rivals');
@@ -858,7 +856,7 @@ async function phase4WShots(browser, errors) {
   await page.evaluate(() => { const G = NOVA.G; G.enemies.length = 0; G.wave = 39; G.bestWave = 39; G.runWaves = 38; G.time = 700; G.kills = 6100; G.runCoins = 1500; G.waveT = 1e9; G.player.damageMult = 1e6;
     for (let i = 0; i < 9000 && G.state !== 'victory'; i++) { G.player.invuln = 5; if (G.state === 'levelup') NOVA.applyCard(G.pendingCards[0]); else if (G.state === 'cache') NOVA.p2.pickCache(-1); else { NOVA.step(1 / 60, 1); for (const e of G.enemies.slice()) if (!e.dead && e.boss) NOVA.dealDamage(e, 1e12); } } });
   await page.waitForTimeout(3000); const v = await page.evaluate(() => { const e = document.getElementById('victory'); return { on: !e.classList.contains('hidden'), t: e.innerText.replace(/\s+/g, ' '), end: getComputedStyle(document.getElementById('vEndless')).display }; });
-  want('weekly victory', v.on && /WEEKLY · WEEK 45/i.test(v.t) && /Weekly score/i.test(v.t) && /Platinum medal/i.test(v.t) && v.end === 'none' && !/Expeditions cleared/i.test(v.t), v); await shot('7-victory'); await check('weekly victory');
+  want('weekly victory', v.on && /WEEKLY · WEEK 13/i.test(v.t) && /Weekly score/i.test(v.t) && /Platinum medal/i.test(v.t) && v.end === 'none' && !/Expeditions cleared/i.test(v.t), v); await shot('7-victory'); await check('weekly victory');
   await page.evaluate(() => { const g = document.getElementById('victory'); document.getElementById('vExtract').click(); }); await page.waitForTimeout(450); await shot('8-extracted'); await check('weekly clear results');
   await page.close();
   return { shots, fail };
@@ -883,7 +881,7 @@ async function phase4LShots(browser, errors) {
   // 2. the panel over the ships; the first ship is still on the first screen (not on a phone on its side)
   await page.click('#hangarBtn'); await page.waitForTimeout(300);
   const p = await page.evaluate(() => { const e = document.getElementById('p4LogPanel'), s = document.querySelector('#hangar .upgrade-item, #hangar .ship-card, #shipList > *'); return { t: e.innerText.replace(/\s+/g, ' '), bottom: Math.round(e.getBoundingClientRect().bottom), ship: s ? Math.round(s.getBoundingClientRect().top) : null, h: innerHeight }; });
-  want('the panel', /FLIGHT LOG · VOLUME 1 ?MARK 5 OF 24/i.test(p.t) && /2 new rewards/.test(p.t) && /Open the log/i.test(p.t) && (mode === 'landscape' || (p.ship != null && p.ship < p.h * 0.6)), p); await shot('2-hangar'); await check('Hangar with the log panel');
+  want('the panel', /FLIGHT LOG ?MARK 5 OF 24/i.test(p.t) && /2 new rewards/.test(p.t) && /Open the log/i.test(p.t) && (mode === 'landscape' || (p.ship != null && p.ship < p.h * 0.6)), p); await shot('2-hangar'); await check('Hangar with the log panel');
   // 3. the sheet: 24 rows, nothing cut, the dot is gone; equipping one of each kind that mark 5 has
   await page.click('#p4LogBtn'); await page.waitForTimeout(300); const c1 = await cut('#flightLog .fl-row *, #flHead *'), rows = await page.evaluate(() => [document.querySelectorAll('.fl-row').length, document.querySelectorAll('.fl-row.new').length, document.querySelectorAll('.fl-row.locked').length]);
   want('24 rows, 2 new, 19 locked, no text cut', JSON.stringify(rows) === '[24,2,19]' && !c1.length, [rows, c1]); await shot('3-log'); await check('Flight Log');

@@ -51,7 +51,7 @@ Both forms of a weapon ask for the same passive, so the second ending of a weapo
 | Swarm | **Hunter-Killer** | half as many missiles, heavier and faster, at the strongest foe | **Wyvern Pair** | two wyverns that never burn out; they turn and strike again |
 | | **Cluster Warheads** | every missile breaks into three | Dragonfire Swarm | two more missiles, each bursts into fire and embers |
 | Orbs | Bulwark Ring (needs the Shield) | orbs stop shots and hit harder | **Citadel** | a closed ring that swallows every shot and pays them back as a shockwave |
-| | Twin Orbit | one more orb, a second ring the other way round | Halo of Ruin | three more blades on two burning rings, kept on the screen |
+| | Twin Orbit | one more orb, a second ring the other way round | Halo of Ruin | three more blades on two golden rings that swing through each other, kept on the screen |
 | Nova | Overpressure | bigger, stronger, slower rings | Solar Flare | rings of fire, every seventh fills the screen |
 | | Sunder Pulse | faster rings that crack foes | **Faultline** | cracked foes burst when they fall and crack their neighbours |
 | Rail | Piercing Lance | a wide beam through everything in line | Prism Array | three beams at three foes |
@@ -73,3 +73,43 @@ are, and the question comes back when the Shield comes aboard, with every furthe
 - **The result code** stays version 1: a form is its place (1 or 2) in the list, in the two bits it always had.
 - **Looks.** Every form and evolution has a shot, a mark, a blow and an icon of its own in all three looks.
 - **As hard as before.** The clear rates of 3.5 are the band.
+
+## 6. How soon
+
+A passive a player needs must turn up. As soon as a weapon has its form, its passive weighs two more on every hand until its third stack (`EVO_CALL`). Nothing is
+said about it on the card: the Guide mentions it, the card stays what it is. The goal is an evolution in eight of ten ordinary flights and the first one after five
+to six minutes.
+
+## 7. Few words
+
+The owner: "There is also too much explanation on all the screens and prompts - one onboarding per screen or a tutorial is enough. Info to revisit in settings if a
+player forgets."
+
+1. **A screen shows what is there, what it costs and what it does.** How something works is not written there.
+2. **One introduction per screen.** On the first visit a card with one or two short sentences stands under the head of the screen. "Got it" or leaving the screen
+   removes it for good. Tabs that are screens of their own (Weekly, Board, Combos) have their own.
+3. **In a flight** there is the steering hint of the first start, and one line each at the first level-up, the first fork and the first cache. A new hostile and a boss
+   are called out once: from then on the call-out holds only the name.
+4. **Settings → Guide** has everything to read again: the introductions, the numbers behind them, the hostiles met so far with what they do, and the marks of elites.
+   It also opens from the pause, and it can bring the introductions back.
+5. **Nothing is given away.** The Guide tells that a weapon needs three of the right passive, not which. Hostiles are silhouettes until their wave was reached.
+
+| Screen | its introduction |
+|---|---|
+| Hangar | Every ship brings a weapon and one rule of its own. The weapons of all your ships can turn up in any run. |
+| Upgrades | Coins buy power that stays. Respec gives them back. |
+| Loadout | An ultimate fires on its own. One flies with you, and a Hardpoint makes room for a second. |
+| Missions | Goals pay coins. Every lifetime track ends with an ultimate. |
+| Board | Feats unlock modules, cards, mutators and paints. Three feats open the next tier. |
+| Weekly | One ship and one set of rules for everyone, new every Monday. Your best score counts. |
+| Store | A key opens a crate with one relic, a small bonus that stays. Keys are earned, never sold. |
+| Run Setup | Each Threat level is harder and pays more coins. Clear one to open the next. |
+| Maps | Every map has its own hostiles and bosses. A boss on one map opens the next. |
+| Flight Log | Every flight adds points, and every mark brings a new look. Nothing expires. |
+| Combos | A weapon evolves at level 7 with three of the right passive. Its riddle tells you which one. |
+| First level-up | Pick one card. At level 4 a weapon takes a form. |
+| First fork | Choose its form. It stays for the whole run. |
+| First cache | Pick one module, or salvage the cache for coins. |
+
+In the code: the region GUIDE in `game.js` (`INTRO`, `introAt`, `introLine`, `guideBook`). `save.guide.seen` holds the introductions shown, `save.guide.n40` the note "New in
+4.0". Whoever flew before 4.0 gets only what is new: the fork and the combos. `node tools/bot/guide.js` checks all of it in the three looks and on eight screens.

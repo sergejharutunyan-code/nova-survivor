@@ -32,8 +32,22 @@ function report(re) {
   const c4 = [], c7 = [], fk = [], ev = [], pick = {};
   for (const x of R) { const lv = {}; let a, b; lv[FIRST[x.ship]] = 1; for (const l of x.r.lu || []) { const O = l[1].split('|'), id = typeof l[2] === 'number' ? O[l[2]] : ''; for (const o of O) if (o.slice(0, 3) === 'st.') { const q = pick[o.slice(3)] = pick[o.slice(3)] || [0, 0]; q[0]++; if (o === id) q[1]++; } const [t, k] = id.split('.'); if (t === 'wn') lv[k] = 1; else if (t === 'wl') { lv[k] = (lv[k] || 1) + 1; if (lv[k] === 4 && a == null) a = l[4] / 60; if (lv[k] === 7 && b == null) b = l[4] / 60; } }
     if (!x.won) continue; if (a != null) c4.push(a); if (b != null) c7.push(b); if ((x.r.fork || []).length) fk.push(Math.min(...x.r.fork.map(g => g[3])) / 60); if (evo(x).length) ev.push(evo(x)[0].t); }
+  forms(R); clock(R);
   console.log('\nclock of the won flights (median minutes): first Lv 4 ' + f1(med(c4)) + ', first fork ' + f1(med(fk)) + ', first Lv 7 ' + f1(med(c7)) + ', first evolution ' + f1(med(ev)) + ', end ' + f1(med(won.map(x => x.r.dur / 60))));
   console.log('\npassives taken when offered (the pilot\'s taste): ' + Object.keys(pick).sort((a, b) => pick[b][1] / pick[b][0] - pick[a][1] / pick[a][0]).map(k => k + ' ' + pc(pick[k][1], pick[k][0])).join(', '));
+}
+
+// 4.0: every form with its own ending: how often taken, won, evolved, when, and its share of the damage without and with the ending
+function forms(R) {
+  const T = {}; for (const x of R) for (const g of x.r.fork || []) { const id = g[0] + ' ' + g[1], h = held(x, g[0]); if (!h) continue; const e = evo(x).find(v => v.k === g[0]), q = T[id] = T[id] || { n: 0, won: 0, t: [], w: [], s: [], f: [] };
+    q.n++; q.won += x.won; q.f.push(g[3] / 60); (/E$/.test(h[1]) ? q.s : q.w).push(share(x, g[0])); if (e) q.t.push(e.t); }
+  console.log('\nform                  flights   won  forked  evolved      min   share before / after'); for (const id of Object.keys(T).sort()) { const q = T[id]; console.log('  ' + id.padEnd(20), L(q.n, 6), L(pc(q.won, q.n), 6), L(f1(med(q.f)), 6), L(q.s.length + ' = ' + pc(q.s.length, q.n), 11), L(f1(med(q.t)), 7), L(pc(med(q.w), 1), 9) + ' / ' + pc(med(q.s), 1)); }
+}
+// the first evolution by account: when, and what it waited for (the last level or the last stack of the passive), and how many a flight holds
+function clock(R) {
+  const P = {}; for (const x of R) (P[x.prof] = P[x.prof] || []).push(x); console.log('\naccount       flights  won  evolved   first at (quarter, median, three quarters)   evolutions   it waited for');
+  for (const pf of Object.keys(P)) { const Q = P[pf], T = [], W = { level: 0, passive: 0 }, N = []; for (const x of Q) { const e = evo(x); N.push(e.length); if (!e.length) continue; T.push(e[0].t); const k = e[0].k, [stat, n] = (/g35|aim/.test(x.f) ? REC35 : REC40)[k]; let lv = 0, st = 0; for (const l of x.r.lu || []) { if (l[4] / 60 > e[0].t || typeof l[2] !== 'number') continue; const id = l[1].split('|')[l[2]]; if (id === 'st.' + stat && ++st === n) st = n + l[4] / 1e6; if (id === 'wl.' + k) lv = l[4]; } W[lv / 1e6 + n > st ? 'level' : 'passive']++; }
+    T.sort((a, b) => a - b); console.log('  ' + pf.padEnd(10), L(Q.length, 7), L(pc(Q.filter(x => x.won).length, Q.length), 6), L(pc(T.length, Q.length), 7), L(f1(T[T.length >> 2]), 12), L(f1(med(T)), 6), L(f1(T[T.length * 3 >> 2]), 6), L(f1(N.reduce((a, b) => a + b, 0) / Q.length), 24), '        level ' + W.level + ', passive ' + W.passive); }
 }
 
 function plan(re) {
