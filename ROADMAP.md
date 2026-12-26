@@ -40,6 +40,9 @@ analytics.
 | 2026-12-25 | **Owner: two kinds of ultimate** | An ultimate is a weapon or a utility, and a player carries at most one of each: two in all. The third slot is gone; whoever had bought it got the 40,000 coins back. Release 3.5. |
 | 2026-12-25 | **Owner: the looks are earned** | Comic opens with a clear of wave 40 on The Frontier, Tarot with a clear of wave 40 on The Veil (the owner wrote "400 on the veil"; an expedition has 40 waves). Whoever wore a look when 3.5 came keeps it. |
 | 2026-12-26 | **Owner: weapons first, then bosses, a ship and two years** | Forks and evolutions are looked at and reworked **together with the owner** before anything else. The boss entrances (6.4) are taken up again after that. A new ship and a plan of two years with a release every quarter are wanted. All of it stands on a private page for the owner, with every weapon filmed in the running game, the figures of 276 + 80 test flights, and a question for each decision. Drafts: `docs/weapons-rework.md`, `docs/new-ship.md`, `docs/boss-moments.md`, "Two-year plan" below. Nothing is built until the owner has answered. |
+| 2026-12-26 | **Owner: the arsenal** | All seven weapons fork, and each form has its own evolution (14 endings, the seven of 3.5 stay). Every recipe is one passive with three stacks, nothing that belongs to another ship. The first evolution comes after five to six minutes. A card says what the next level adds; a recipe stays a riddle until it was solved once. All seven at once. Aegis Orbs as proposed, with one more rule: **Bulwark Ring can only be taken with the Aegis Shield on board**. The other six weapons were left open and are built from the ideas on the page, to be judged by playing. Rules: `docs/arsenal.md`. |
+| 2026-12-26 | **Owner: far less explaining** | "There is also too much explanation on all the screens and prompts": one short introduction per screen or a tutorial is enough, and Settings keeps it all for whoever forgets. Part of 4.0. |
+| 2026-12-26 | **Owner: the two-year plan is approved** | "Good, start with it." The sixth ship is still open and only needed for 4.1. |
 | — | Kept unchanged | #1 boss every 10th wave · #3 gradual specials · #6 minimal mega-boss gems · #10 short opening range · #11 near-zero base knockback · #14 relic toggle · #16 gold rush / Midas · #18 tiered red dots · #20 v2.0 visuals and Sector Director |
 
 > **How #15 is implemented.** ×2 Coins is no longer sold, but owners keep it, so it keeps an on/off switch in
@@ -355,7 +358,7 @@ cost before them; nothing new moves with Reduced effects except warnings.
 
 **Exit tests (bot):** 45-56 unlocks in 20 hours and no gap over 150 minutes (`pacing.js`: 52 and 111; with the rules of 3.4: 57 and 211).
 
-## Two-year plan 2027-2028  `[ ]`  (draft of 2026-12-26; the owner decides)
+## Two-year plan 2027-2028  `[~]`  (approved by the owner on 2026-12-26)
 
 Eight releases, one per quarter. Each has one theme, something new to earn, one step in the store and one job that only the owner can do. The numbers behind
 "done when" are proposals.

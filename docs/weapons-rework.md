@@ -2,7 +2,7 @@
 
 Owner, 2026-12-26: "Weapons fork and evolutions, visualise for me how it currently works so that we can rework this together". The visual part is a private
 page for the owner (claude.ai artifact "Nova Survivor weapon workshop"): every state recorded from the running game, the figures below, and the questions of
-section 4 with a field for each answer. **Nothing of sections 4 and 5 is built or decided.** Sections 1 to 3 describe release 3.5.
+section 4 with a field for each answer. Sections 1 to 3 describe release 3.5. **The owner answered on 2026-12-26; what 4.0 makes of it stands in `docs/arsenal.md`.**
 
 ## 1. The rules today
 
