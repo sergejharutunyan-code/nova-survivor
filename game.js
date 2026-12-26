@@ -51,8 +51,8 @@ const DEFAULT_SAVE = {
   login:  { last:'', streak:0 },
   // mastery tier — lifetime weapon-evolution + per-ship piloting achievements
   mastery: { evolved:[], shipKills:{}, shipRuns:{}, shipBestTime:{}, shipBestLevel:{}, claimed:{} },
-  // Phase 2: module keys taken, fork ids taken ('nova.sunder'), weapon keys ever maxed (codex hints)
-  codex: { mods:[], forks:[], maxed:[] },
+  // Phase 2: module keys taken, fork ids taken ('nova.sunder'), weapon keys ever maxed; release 4.0: evolutions found, by the fork that leads to them
+  codex: { mods:[], forks:[], maxed:[], evos:[] },
   pity:   0, muted:0, useRelics:true, battleLog:[],
 };
 if (typeof p4xBootGuard === 'function') p4xBootGuard();   // Phase 4 · A (4.1.8): a boot after an import counts; an import that crashed a boot is undone before the save loads
@@ -89,7 +89,8 @@ function load() {
       unlockedWeapons: Array.isArray(s.unlockedWeapons) ? s.unlockedWeapons : [],
       codex:     { mods:  Array.isArray(s.codex&&s.codex.mods)   ? s.codex.mods   : [],      // Phase 2 (old saves: empty)
                    forks: Array.isArray(s.codex&&s.codex.forks)  ? s.codex.forks  : [],
-                   maxed: Array.isArray(s.codex&&s.codex.maxed)  ? s.codex.maxed  : [] },
+                   maxed: Array.isArray(s.codex&&s.codex.maxed)  ? s.codex.maxed  : [],
+                   evos:  Array.isArray(s.codex&&s.codex.evos)   ? s.codex.evos   : [] },   // release 4.0 (codexNorm)
       ships: Array.isArray(s.ships) && s.ships.length ? s.ships : ['vanguard'],
       ship:  typeof s.ship === 'string' ? s.ship : 'vanguard',
     });
@@ -182,38 +183,23 @@ if (typeof FX !== 'undefined') FX.FONT = UI_FONT;
 try { if (document.fonts && document.fonts.load) { document.fonts.load('800 16px Saira'); document.fonts.load('700 12px Saira'); } } catch (_) {}
 
 // ------------------------------------------------------------------ definitions
-// Every normal weapon EVOLVES (the survivors-like signature mechanic): max its
-// level, own its recipe's catalyst stacks (EVO_RECIPES: x3/x4, some need a partner
-// weapon), and the evolution is offered in a sector or finale cache (Phase 2).
+// Seven normal weapons. Each takes one of two forms at level 4 and ends in the evolution of that form (region ARSENAL, docs/arsenal.md): every number
+// of a form or an evolution stands in PHASE2_FORKS, the recipes in EVO_RECIPES.
 const WEAPONS = {
-  blaster: { name:'Plasma Blaster', icon:'gun', desc:'Fires a fan of bolts ahead — snaps onto enemies in your sights. More bolts as it levels.',
-             cd:0.55, dmg:12, speed:520, pierce:0, color:'#3df0ff', max:7, normal:true, kb:1,
-             evolve:{ name:'Astral Railstorm', icon:'railstorm', stat:'proj', statName:'Multishot', dmgMul:1.5,
-                      desc:'Bolts become astral lances that pierce through everything, forever.' } },
-  spread:  { name:'Scatter Cannon', icon:'scatter', desc:'Point-blank shotgun — a wide spray of pellets that knocks enemies back. Crowd shredder.',
-             cd:0.95, dmg:7, speed:460, pierce:0, color:'#ffcf3a', max:7, normal:true, kb:1.3,
-             evolve:{ name:'Supernova Burst', icon:'supernova', stat:'dmg', statName:'Amplify', dmgMul:1.6,
-                      desc:'Every pellet detonates on impact, blasting everything nearby.' } },
-  missile: { name:'Homing Swarm', icon:'rocket', desc:'Launches seeking micro-missiles that fan out, then chase enemies down.',
-             cd:1.15, dmg:13, speed:300, pierce:0, color:'#ff8a5b', max:7, normal:true, kb:0,   // dmg 18 -> 14 in the Phase 2 tuning, 14 -> 13 in the Phase 3 tuning (top kill share when owned)
-             evolve:{ name:'Dragonfire Swarm', icon:'dragon', stat:'fire', statName:'Rapid Fire', dmgMul:1.7,
-                      desc:'+2 missiles with explosive warheads that erupt on impact.' } },
-  orbit:   { name:'Aegis Orbs', icon:'orbit', desc:'Energy orbs circle you, smashing anything they touch.',
-             cd:0, dmg:18, color:'#8a5bff', max:7, kb:0.2,
-             evolve:{ name:'Halo of Ruin', icon:'halo', stat:'speed', statName:'Thrusters', dmgMul:2.0,
-                      desc:'+3 golden blades on a wider, faster, far deadlier halo.' } },
-  nova:    { name:'Nova Pulse', icon:'nova', desc:'Periodic shockwave damaging everything around you.',
-             cd:2.2, dmg:33, color:'#ff4d6d', max:7, kb:2,
-             evolve:{ name:'Solar Flare', icon:'solarflare', stat:'hp', statName:'Reinforce', dmgMul:1.7,
-                      desc:'A wider shockwave that sets every enemy it touches ablaze.' } },
-  laser:   { name:'Rail Beam', icon:'beam', desc:'Instant piercing beam through a whole line of enemies.',
-             cd:1.3, dmg:34, color:'#34e07a', max:7, kb:0.1,
-             evolve:{ name:'Prism Array', icon:'prism', stat:'range', statName:'Targeting Array', dmgMul:1.6,
-                      desc:'Splits into three beams, lancing three targets at once.' } },
-  shield:  { name:'Aegis Shield', icon:'shield', desc:'A barrier that blocks one incoming hit (projectile or contact), then recharges over time — faster with Fire Rate.',
-             cd:0, dmg:0, color:'#39e3ff', max:7, kb:0,
-             evolve:{ name:'Riposte Field', icon:'riposte', stat:'regen', statName:'Nanobots', dmgMul:1,
-                      desc:'A blocked hit fires a retaliating arc back where the shot came from — damaging foes, 25% chance to delete projectiles in its path.' } },
+  blaster: { name:'Plasma Blaster', icon:'gun', desc:'Fires bolts at the foe ahead.',
+             cd:0.55, dmg:12, speed:520, color:'#3df0ff', max:7, normal:true, kb:1 },
+  spread:  { name:'Scatter Cannon', icon:'scatter', desc:'A blast of pellets that throws foes back.',
+             cd:0.95, dmg:7, speed:460, color:'#ffcf3a', max:7, normal:true, kb:1.3 },
+  missile: { name:'Homing Swarm', icon:'rocket', desc:'Small missiles that hunt on their own.',
+             cd:1.15, dmg:13, speed:300, color:'#ff8a5b', max:7, normal:true, kb:0 },   // dmg 18 -> 14 in the Phase 2 tuning, 14 -> 13 in the Phase 3 tuning (top kill share when owned)
+  orbit:   { name:'Aegis Orbs', icon:'orbit', desc:'Orbs circle the ship and smash what they touch.',
+             cd:0, dmg:18, color:'#8a5bff', max:7, kb:0.2 },
+  nova:    { name:'Nova Pulse', icon:'nova', desc:'A shockwave all around the ship.',
+             cd:2.2, dmg:33, color:'#ff4d6d', max:7, kb:2 },
+  laser:   { name:'Rail Beam', icon:'beam', desc:'A beam through everything in line.',
+             cd:1.3, dmg:34, color:'#34e07a', max:7, kb:0.1 },
+  shield:  { name:'Aegis Shield', icon:'shield', desc:'A charge blocks one hit, then builds up again.',
+             cd:0, dmg:0, color:'#39e3ff', max:7, kb:0 },
 
   // ===== ULTIMATES — unlocked at the end of quest trails. Cooldown-based, each
   // has its OWN mechanic & scaling (they ignore the standard per-level/fire-rate rules). =====
@@ -235,8 +221,7 @@ const WEAPONS = {
 const WEAPON_KEYS = Object.keys(WEAPONS);
 function wIcon(k, w) {                              // the icon of a weapon as it stands (release 3.4): its evolution, its fork, the variant of an ability, else its own
   const d = WEAPONS[k]; if (!d) return 'gun';
-  if (w && w.evolved && d.evolve) return d.evolve.icon;
-  const f = phase2Fork(w), V = P3_VARIANTS[k]; if (f) return f.icon;
+  const f = phase2Fork(w), V = P3_VARIANTS[k]; if (f) return w.evolved ? f.evolve.icon : f.icon;
   return V && (G.state === 'menu' ? isUnlocked('variant', k) && (save.varSel || {})[k] : (G.var || {})[k]) ? V.icon : d.icon;
 }
 const KB_BASE = 80;   // reference knockback impulse; each weapon's `kb` scales it (then ×player.knockback ÷ enemy mass)
@@ -2129,6 +2114,7 @@ function killEnemy(e) {
   }
   p2OnKill(e);                                                        // Phase 2: Chain Reactor module
   p3bOnKill(e);                                                       // Phase 3 · B: Scrap Converter, Insight Rush
+  faultKill(e);                                                       // release 4.0: Faultline
   SFX.hit();
 }
 
@@ -2149,14 +2135,16 @@ function fireBullet(x, y, ang, def, dmgBase, extra={}) {
   const mt = muzzleT[def.name];
   if (mt == null || G.time - mt > 0.07 || G.time < mt) {
     muzzleT[def.name] = G.time;
-    Arms.muzzle(extra.k, G.player, ang, extra.tint);
+    if (!extra.mute) Arms.muzzle(extra.k, G.player, ang, extra.tint);
   }
   G.bullets.push({
     x, y, vx:Math.cos(ang)*sp, vy:Math.sin(ang)*sp,
     dmg, crit, r: extra.r||6, pierce: extra.pierce||0, life: extra.life||1.6,
     color: col, homing: extra.homing||false, emoji: extra.emoji,
-    blast: extra.blast||0, kb: (def.kb != null ? def.kb : 1), twirl: extra.twirl || 0, spin: extra.spin || 0,
+    blast: extra.blast||0, kb: (def.kb != null ? def.kb : 1) * (extra.kbMul || 1), twirl: extra.twirl || 0, spin: extra.spin || 0,
     src: DSRC, k: extra.k, tint: extra.tint, l0: extra.life||1.6,
+    tgt: extra.tgt || null, turn: extra.turn || 6, hunt: extra.hunt || false,            // release 4.0: whom it hunts, how sharply it turns (seek)
+    near: extra.near || 0, nearK: extra.nearK || 1, leaps: extra.leaps || 0, split: extra.split || 0, subs: extra.subs || 0, burn: extra.burn || 0,
   });
 }
 function updateWeapons(dt) {
@@ -2168,11 +2156,11 @@ function updateWeapons(dt) {
     w._cd -= dt;
     if (w._cd > 0) continue;
     // Ultimates ignore fire-rate scaling; their cooldown shrinks with their OWN level instead.
-    w._cd = def.unique ? def.cd * Math.max(0.5, 1 - (w.level-1)*0.08) : def.cd / (p.fireRateMult * (G.hasteT > 0 ? 1.35 : 1));   // Phase 3 · B Haste Field
+    w._cd = def.unique ? def.cd * Math.max(0.5, 1 - (w.level-1)*0.08) : wCd(w, p);
     DSRC = w.key; fireWeapon(w, def, p); DSRC = null;   // attribution (spec §6.2)
   }
   if (typeof p35AbilityTick === 'function') p35AbilityTick(dt);   // Phase 3.5 · A3: equipped abilities fire on their own cooldowns
-  updateOrbs(dt); updateShield(dt);
+  updateOrbs(dt); updateShield(dt); arsenalTick(dt);
 }
 // base projectile count per normal weapon, before multishot + overcharge multiplier
 function baseProj(key, lvl) {
@@ -2187,54 +2175,43 @@ function projCount(w, p) {
 }
 function fireWeapon(w, def, p) {
   if (def.unique) { uniqueFire(w, def, p); return; }
-  const lvl = w.level, evo = w.evolved ? def.evolve.dmgMul : 1;
-  // normal weapons scale damage GENTLY (projectile count already grows w/ level + overcharge);
-  // single-instance weapons (orbit/nova/laser) keep the steeper curve.
-  const ndmg = def.dmg * (1 + (lvl-1)*0.16) * p.damageMult * evo;
-  const dmg  = def.dmg * (1 + (lvl-1)*0.35) * p.damageMult * evo;
+  const S = wStats(w, p), f = phase2Fork(w), E = evoOf(w), k = Arms.kindOf(w);
   switch (w.key) {
-    case 'blaster': {                               // fan of bolts ahead, with semi-autoaim
-      // snaps onto the nearest enemy inside a cone in front of you; otherwise fires straight
-      const target = aimAssist(p, lineOn() ? LNQ.aim : 0.6, firingRange(p));
-      const aim = target ? Math.atan2(target.y - p.y, target.x - p.x) : p.face;
-      const count = projCount(w, p);
-      const step = count > 1 ? Math.min(0.11, 0.9/(count-1)) : 0;
-      for (let i = 0; i < count; i++) {
-        const off = (i - (count-1)/2) * step;
-        // evolved: lances pierce everything and fly faster
-        fireBullet(p.x, p.y, aim+off, def, ndmg,
-          { pierce: w.evolved ? 999 : Math.floor((lvl-1)/3), r: w.evolved?8:6, life: firingRange(p)/def.speed, speedMul: w.evolved?1.3:1, color: P4C.tint, tint: P4C.tint, k: Arms.kindOf(w) });
-      }
+    case 'blaster': {                               // snaps onto the nearest enemy inside a cone in front of the ship; otherwise fires straight
+      const target = aimAssist(p, lineOn() ? LNQ.aim : 0.6, S.reach), aim = target ? Math.atan2(target.y - p.y, target.x - p.x) : p.face;
+      const sp = (E && E.speedMul) || (f && f.speedMul) || 1, x = { pierce: S.pierce, r: S.r, life: S.reach / (def.speed * sp), speedMul: sp, color: P4C.tint, tint: P4C.tint, k };
+      const n = S.n, v = w._v = (w._v | 0) + 1, side = v & 1 ? 1 : -1;
+      if (f && f.id === 'lancer') {                 // one lance; Astral Railstorm: every fourth shot is a storm of five
+        if (E && v % E.every === 0) for (let i = 0; i < E.storm; i++) fireBullet(p.x, p.y, aim + (i / (E.storm - 1) - 0.5) * E.arc, def, S.dmg * E.stormK, x);
+        else fireBullet(p.x, p.y, aim, def, S.dmg, x);
+      } else if (E) for (let i = 0; i < n; i++) fireBullet(p.x, p.y, aim + (i + (v % 3) / 3) * TAU / n, def, S.dmg, x);      // Corona: a full circle that turns by a third of a gap
+      else if (f) { const step = Math.min(f.step, f.arc / (n - 1)); for (let i = 0; i < n; i++) fireBullet(p.x, p.y, aim + (i - (n - 1) / 2 + side * 0.25) * step, def, S.dmg, x); }     // Storm Fan: a volley fills the gaps of the last
+      else { const step = n > 1 ? Math.min(0.11, 0.9 / (n - 1)) : 0; for (let i = 0; i < n; i++) fireBullet(p.x, p.y, aim + Math.ceil(i / 2) * (i & 1 ? side : -side) * step, def, S.dmg, x); }   // one bolt always goes down the middle
       SFX.shoot(); break;
     }
-    case 'spread': {                                // shotgun: a wide, jittery spray with real punch
-      const pellets = projCount(w, p) + 2;          // always a thicker spread than the blaster's fan
-      const arc = 1.2;                               // wider cone than the blaster
-      for (let i = 0; i < pellets; i++) {
-        const base = pellets > 1 ? (i/(pellets-1) - 0.5) * arc : 0;
-        const off = base + rand(-0.06, 0.06);        // organic scatter, not a neat fan
-        // shares the blaster's range (the ring); pellets knock enemies back
-        fireBullet(p.x, p.y, p.face+off, def, ndmg, { r:5, life: firingRange(p)/def.speed, blast: w.evolved?70*(p.areaMult||1):0, k: Arms.kindOf(w) });
-      }
+    case 'spread': {                                // shotgun: a jittery spray with real punch
+      const target = aimAssist(p, lineOn() ? LNQ.aim : (f && f.aim) || 0.6, S.reach), aim = target ? Math.atan2(target.y - p.y, target.x - p.x) : p.face;
+      const x = { r:5, life: S.reach / def.speed, pierce: S.pierce, blast: S.blast, near: S.near, nearK: S.nearK, leaps: S.leaps, split: (E && E.split) || 0, kbMul: (f && f.kbMul) || 1, k };
+      for (let i = 0; i < S.n; i++) fireBullet(p.x, p.y, aim + (S.n > 1 ? (i / (S.n - 1) - 0.5) * S.arc : 0) + rand(-0.06, 0.06), def, S.dmg, x);
       SFX.shoot(); break;
     }
     case 'missile': {                               // burst out to the sides & back, twirl, then hunt
-      const want = projCount(w, p) + (w.evolved ? 2 : 0);
-      const cap = 12 + w.level*4 + (w.evolved ? 12 : 0) + p.projBonus*4;   // max missiles out at once (doubled)
-      let active = 0; for (const b of G.bullets) if (b.homing && !b.dead) active++;
-      const launch = Math.max(0, Math.min(want, cap - active));
+      if (E && f.id === 'hunter') return;           // Wyvern Pair: updateWyverns
+      let active = 0; for (const b of G.bullets) if (b.homing && !b.sub && !b.dead) active++;
+      const launch = Math.max(0, Math.min(S.n, 12 + w.level*4 + (E ? 12 : 0) + p.projBonus*4 - active));   // no more than this many in the air at once
       const arc = Math.PI * 1.5;                    // spread across the rear ~270° (sides + back, not straight ahead)
       for (let i = 0; i < launch; i++) {
         const a = (p.face + Math.PI) + (launch > 1 ? (i/(launch-1) - 0.5) * arc : 0) + rand(-0.1, 0.1);
         const spin = (Math.random() < 0.5 ? -1 : 1) * rand(3.5, 5.5);   // twirl direction
-        fireBullet(p.x, p.y, a, def, ndmg*1.1,
-          { homing:true, r:7, life:3.8*p.rangeMult, pierce:1, emoji:'missile', blast: w.evolved?90*(p.areaMult||1):0, twirl: rand(0.5, 0.9), spin, k: Arms.kindOf(w) });
+        fireBullet(p.x, p.y, a, def, S.dmg,
+          { homing:true, r: S.r, life:3.8*p.rangeMult, pierce: S.pierce, emoji:'missile', blast: S.blast, twirl: rand(0.5, 0.9) * ((f && f.twirl) || 1), spin, speedMul: (f && f.speedMul) || 1, turn: (f && f.turn) || 6,
+            hunt: !!(f && f.hunt), subs: S.subs, burn: (E && E.burn) || 0, k });
       }
       if (launch > 0) SFX.shoot();
       break;
     }
-    case 'nova': phase2NovaFire(w, def, p, dmg); break;     // forks + amplifier: PHASE 2 · B region
-    case 'laser': phase2LaserFire(w, def, p, dmg); break;   // forks + amplifier: PHASE 2 · B region
+    case 'nova': phase2NovaFire(w, def, p, S, f, E, k); break;
+    case 'laser': phase2LaserFire(w, def, p, S, f, E, k); break;
   }
 }
 // nearest living enemy within a cone (±maxAng radians) of the facing direction
@@ -2250,123 +2227,155 @@ function aimAssist(p, maxAng, maxR) {
   }
   return best;
 }
-// the n nearest living enemies (for Prism Array)
+// the n nearest living enemies (Prism Array)
 function nearestEnemies(x, y, n) {
   const arr = [];
   for (const e of G.enemies) { if (!e.dead) arr.push([dist2(x,y,e.x,e.y), e]); }
   arr.sort((a,b) => a[0]-b[0]);
   return arr.slice(0, n).map(a => a[1]);
 }
-function updateOrbs(dt) {
-  const p = G.player, w = getW(p, 'orbit');
-  if (!w) { G.orbs.length = 0; return; }
-  // evolved Halo of Ruin: +3 orbs, wider ring, faster spin, double damage. Forks / Orb Lattice: PHASE 2 · B region
-  const f = phase2Fork(w), count = phase2OrbCount(w, p);
-  const radius = firingRange(p) * 0.6 * (p.areaMult || 1) * (1 + 0.06 * phase2Amp(p, 'ampOrbit')) * (w.evolved ? (2 + Math.sin(G.time * 1.2)) : 1);   // 0.6 of range (0.5 before the Phase 2 tuning); Halo of Ruin breathes 1×→3×
-  if (G.orbs.length !== count || G.orbs._fork !== (w.fork || '')) G.orbs = phase2OrbLayout(w, count);
-  const dmg = WEAPONS.orbit.dmg * (1+(w.level-1)*0.3) * p.damageMult * (w.evolved ? 2 : 1)
-            * (1 + 0.12 * phase2Amp(p, 'ampOrbit')) * (f && f.dmgMul ? f.dmgMul : 1)
-            * (G.orbHpK ? 1 + G.orbHpK * p.maxHp / 100 : 1);                  // Phase 3 Bulwark Core (Bastion): +10% per 100 max HP
-  const spin = (w.evolved ? 3.4 : 2.4) * p.fireRateMult * (f && f.spinMul ? f.spinMul : 1);   // Fire Rate spins the orbs faster
-  for (const o of G.orbs) {
-    o.a += dt * spin * (o.outer ? -f.outerSpin : 1);       // Twin Orbit: outer ring counter-rotates at 0.8×
-    const r = o.outer ? radius * f.outerR : radius;
-    o.x = p.x + Math.cos(o.a)*r;
-    o.y = p.y + Math.sin(o.a)*r;
-    if (f && f.id === 'bulwark') phase2OrbBlock(o, f, dt, w);
-  }
-  for (const e of G.enemies) {
-    if (e.dead) continue;
-    e.orbCD -= dt;
-    if (e.orbCD > 0) continue;
-    for (const o of G.orbs) {
-      if (dist2(o.x,o.y,e.x,e.y) < (18+e.r)*(18+e.r)) {
-        const a = Math.atan2(e.y-p.y, e.x-p.x);
-        const { dmg:d, crit } = rollDamage(dmg);
-        DSRC = 'orbit'; fxHitAng = Math.atan2(o.y-e.y, o.x-e.x); dealDamage(e, d, Math.cos(a)*KB_BASE*WEAPONS.orbit.kb, Math.sin(a)*KB_BASE*WEAPONS.orbit.kb, crit); DSRC = fxHitAng = null;
-        e.orbCD = 0.28; break;
-      }
-    }
-  }
+// the living enemy with the most health (Hunter-Killer, Wyvern Pair); skip: a Set of those already struck
+function strongestEnemy(x, y, maxR, skip) {
+  let best = null, bh = 0; const m = maxR * maxR;
+  for (const e of G.enemies) { if (e.dead || e.host || e.hp <= bh || dist2(x, y, e.x, e.y) > m || (skip && skip.has(e))) continue; bh = e.hp; best = e; }
+  return best;
 }
-function shieldRegenInterval(p) { return Math.max(2.5, 6 / (p.fireRateMult || 1)); }   // capped: never recharges too fast
-function updateShield(dt) {
-  const p = G.player, w = getW(p, 'shield');
-  if (!w) { p.shieldMax = 0; p.shield = 0; return; }
-  p.shieldMax = 1 + Math.floor(w.level / 2) + (w.evolved ? 2 : 0);   // L1:1 … L7:4 (+2 evolved)
-  if (p.shield == null || p.shield > p.shieldMax) p.shield = p.shieldMax;
-  if (p.shield < p.shieldMax) {
-    p.shieldCD = (p.shieldCD || shieldRegenInterval(p)) - dt;
-    if (p.shieldCD <= 0) { p.shield++; p.shieldCD = shieldRegenInterval(p); Arms.charge(p, w); }
-  } else p.shieldCD = shieldRegenInterval(p);
-}
-function shieldArc(p, ang) {                                  // evolved Riposte Field: retaliating arc toward the shot's source
-  const len = firingRange(p) * 1.5;
-  const ex = p.x + Math.cos(ang)*len, ey = p.y + Math.sin(ang)*len;
-  G.beams.push({ x1:p.x, y1:p.y, x2:ex, y2:ey, life:0.16, color:'#39e3ff', k:'shieldE' });
-  const admg = 60 * p.damageMult;
-  for (const e of G.enemies) {
-    if (e.dead) continue;
-    if (pointSegDist2(e.x, e.y, p.x, p.y, ex, ey) < (20 + e.r)*(20 + e.r)) {
-      const { dmg:d, crit } = rollDamage(admg); DSRC = 'shield'; dealDamage(e, d, 0, 0, crit); DSRC = null;
-    }
-  }
-  for (const b of G.ebullets) {                              // 25% chance to delete enemy shots in the arc's path
-    if (pointSegDist2(b.x, b.y, p.x, p.y, ex, ey) < (b.r + 24)*(b.r + 24) && Math.random() < 0.25) b.dead = true;
-  }
-}
-// ===== PHASE 2 · B =====  forks, amplifiers and the crit card (roadmap 2.3, docs/phase2-weighted-picks.md §3)
-// Forks: at weapon level FORK_LEVEL, Nova Pulse / Aegis Orbs / Rail Beam pick 1 of 2 permanent behaviours
-// (w.fork = fork id). Every multiplier stacks multiplicatively with level, damageMult, amplifier and evolution.
-// Builder A's level-up flow calls phase2ForkOffers / applyForkCard / phase2AmpCards (guarded by typeof).
+// ===== ARSENAL =====  release 4.0 (docs/arsenal.md): seven weapons, each with two forms from level FORK_LEVEL on and an evolution for each form.
+// PHASE2_FORKS holds every number of a form, f.evolve those of its evolution (a number of the evolution stands in for the form's; dmgMul multiplies).
+// wStats() turns them into what a weapon does at its level with the pilot's passives. The firing code, the cards and the pause guide all read it, so a
+// card cannot promise what the weapon does not do.
 const FORK_LEVEL = 4;
-const PHASE2_FORKS = {
-  nova: [
-    { id:'overpressure', title:'Overpressure', icon:'overpressure', tags:['AREA'], color:'#ff7a3d',
-      desc:'Bigger, slower blasts: +35% radius, +60% damage, 40% longer cooldown.',
-      radiusMul:1.35, dmgMul:1.6, cdMul:1.40, kbMul:1.5 },
-    { id:'sunder', title:'Sunder Pulse', icon:'sunder', tags:['SUPPORT','BOSS'], color:'#b06bff',
-      desc:'20% faster pulses. Hit enemies take +20% damage from everything and slow 25% for 2 s.',
-      sunderT:2.0, sunderAmp:1.2, sunderSlow:0.75, cdMul:0.8 },
+const PHASE2_FORKS = {                                       // the order is part of the result code: append only, three forms at most
+  blaster: [
+    { id:'lancer', title:'Lancer', icon:'lancer', tags:['BOSS'], color:'#9fe0ff', desc:'All bolts melt into one heavy lance.',
+      dmgMul:0.7, pierce:2, reach:1.25, speedMul:1.4, r:9,
+      evolve:{ name:'Astral Railstorm', icon:'railstorm', desc:'The lance pierces everything. Every fourth shot is a storm of five.',
+               dmgMul:1.35, reach:1.7, speedMul:1.6, r:11, every:4, storm:5, arc:0.5, stormK:0.6 } },
+    { id:'fan', title:'Storm Fan', icon:'stormfan', tags:['AREA'], color:'#7dc8ff', desc:'Two more bolts in a fan twice as wide.',
+      dmgMul:1.1, extra:2, step:0.2, arc:1.6,
+      evolve:{ name:'Corona', icon:'corona', desc:'Piercing bolts burst out all around the ship.', dmgMul:1.4, extra:8, r:7 } },
+  ],
+  spread: [
+    { id:'breacher', title:'Breacher', icon:'breacher', tags:['BOSS'], color:'#ffb02e', desc:'A narrow cone, twice as hard up close.',
+      arc:0.6, aim:1.0, near:0.5, nearK:2, pierce:1, kbMul:1.4,
+      evolve:{ name:'Supernova Burst', icon:'supernova', desc:'Every pellet explodes.', dmgMul:1.5, blast:76 } },
+    { id:'ricochet', title:'Ricochet', icon:'ricochet', tags:['AREA'], color:'#ffe27a', desc:'Pellets leap on to two more foes.',
+      leaps:2, leapR:180,
+      evolve:{ name:'Shrapnel Storm', icon:'shrapnel', desc:'Every leap splits a pellet in two.', dmgMul:1.3, leaps:3, split:0.7, cap:150 } },
+  ],
+  missile: [
+    { id:'hunter', title:'Hunter-Killer', icon:'hunter', tags:['BOSS'], color:'#ffb27a', desc:'Fewer, heavier missiles that pick the strongest foe.',
+      hunt:true, share:0.5, dmgMul:2.5, speedMul:1.45, turn:9, twirl:0.35, r:10, pierce:1,
+      evolve:{ name:'Wyvern Pair', icon:'wyvern', desc:'Two wyverns that never burn out. They turn and strike again.',
+               dmgMul:0.3, wyvern:2, speed:430, turn:5.5, again:0.35, r:14 } },
+    { id:'cluster', title:'Cluster Warheads', icon:'cluster', tags:['AREA'], color:'#ffd08a', desc:'Every missile breaks into three.',
+      subs:3, subK:0.8, subR:230, subLife:0.8, subSpeed:1.25, pierce:0,
+      evolve:{ name:'Dragonfire Swarm', icon:'dragon', desc:'Two more missiles. Each bursts into fire and embers.', dmgMul:1.4, extra:2, blast:90, burn:0.3 } },
   ],
   orbit: [
-    { id:'bulwark', title:'Bulwark Ring', icon:'bulwark', tags:['GUARD'], color:'#7fe8ff',
-      desc:'Orbs block enemy shots they touch. +50% orb damage, slower spin.',
-      dmgMul:1.5, spinMul:0.85, blockCD:0.5 },
-    { id:'twin', title:'Twin Orbit', icon:'twinorbit', tags:['AREA'], color:'#ff5bd8',
-      desc:'+1 orb. Half your orbs ride a counter-spinning outer ring. Orb damage −10%.',
-      extraOrbs:1, outerR:1.8, outerSpin:0.8, dmgMul:0.9 },   // dmgMul: 1.0 spec, 0.72 after the §3.3 bench, 0.9 after the Phase 2 kill-share tuning
+    { id:'bulwark', title:'Bulwark Ring', icon:'bulwark', tags:['GUARD'], color:'#7fe8ff', needs:'shield', desc:'Orbs stop shots and hit harder, but turn slower.',
+      dmgMul:1.5, spinMul:0.85, blockCD:0.5,
+      evolve:{ name:'Citadel', icon:'citadel', desc:'A closed ring swallows shots and pays them back as a shockwave.',
+               dmgMul:1.5, extra:3, spinMul:1.2, full:12, beat:5, open:1.2, wave:1.7, waveK:1.5, shotK:0.35, kb:3 } },
+    { id:'twin', title:'Twin Orbit', icon:'twinorbit', tags:['AREA'], color:'#ff5bd8', desc:'One more orb and a second ring that turns the other way.',
+      dmgMul:0.9, extra:1, innerR:0.85, outerR:1.4, outerSpin:0.8,
+      evolve:{ name:'Halo of Ruin', icon:'halo', desc:'Three more golden blades. The two rings swing through each other.', dmgMul:1.7, extra:3, spinMul:1.4, innerR:0.5, outerR:1.6, weave:1.2 } },
+  ],
+  nova: [
+    { id:'overpressure', title:'Overpressure', icon:'overpressure', tags:['AREA'], color:'#ff7a3d', desc:'Bigger and far stronger rings, but slower.',
+      reach:1.35, dmgMul:1.6, cdMul:1.40, kbMul:1.5,
+      evolve:{ name:'Solar Flare', icon:'solarflare', desc:'Rings of fire. Every seventh fills the screen.', dmgMul:1.5, burn:0.25, every:7, far:3 } },
+    { id:'sunder', title:'Sunder Pulse', icon:'sunder', tags:['SUPPORT','BOSS'], color:'#b06bff', desc:'Faster rings that crack foes: slower, and +20% damage from everything.',
+      sunderT:2.0, sunderAmp:1.2, sunderSlow:0.75, cdMul:0.8,
+      evolve:{ name:'Faultline', icon:'faultline', desc:'Cracked foes burst when they fall and crack their neighbours.', dmgMul:1.4, fault:0.6, faultR:95 } },
   ],
   laser: [
-    { id:'lance', title:'Piercing Lance', icon:'lance', tags:['AREA','BEAM'], color:'#c6ff4a',
-      desc:'A 60% wider beam with +15% damage, 25% longer cooldown.',
-      widthMul:1.6, dmgMul:1.15, cdMul:1.25 },                  // dmgMul tuned from 1.30 by the §3.3 bench (crowd ×1.53 measured)
-    { id:'chain', title:'Chain Arc', icon:'chainarc', tags:['BOSS'], color:'#3df0ff',
-      desc:'Hits the nearest foe for +60% damage, then arcs to 6 more (60% each). 20% faster.',
-      dmgMul:1.6, arcs:6, arcsPrism:3, arcFrac:0.6, arcRange:160, cdMul:0.80 },   // arcFrac 0.7 -> 0.6 in the Phase 2 tuning (laser 40% pooled kills on strong)
+    { id:'lance', title:'Piercing Lance', icon:'lance', tags:['AREA','BEAM'], color:'#c6ff4a', desc:'A much wider beam, but slower.',
+      widthMul:1.6, dmgMul:1.15, cdMul:1.25,                   // dmgMul tuned from 1.30 by the §3.3 bench (crowd ×1.53 measured)
+      evolve:{ name:'Prism Array', icon:'prism', desc:'Three beams at three foes.', dmgMul:1.35, beams:3 } },
+    { id:'chain', title:'Chain Arc', icon:'chainarc', tags:['BOSS'], color:'#3df0ff', desc:'Hits one foe hard, then leaps to six more.',
+      dmgMul:1.6, arcs:6, arcFrac:0.6, arcRange:160, cdMul:0.80,      // arcFrac 0.7 -> 0.6 in the Phase 2 tuning (laser 40% pooled kills on strong)
+      evolve:{ name:'Live Grid', icon:'livegrid', desc:'The arcs stay as a net that burns what touches it.', dmgMul:1.35, arcs:9, arcRange:190, net:1.3, netK:0.2 } },
+  ],
+  shield: [
+    { id:'mirror', title:'Mirror Plate', icon:'mirror', tags:['GUARD'], color:'#a8f0ff', desc:'A blocked shot flies back.',
+      hit:60,
+      evolve:{ name:'Riposte Field', icon:'riposte', desc:'Every blocked hit strikes back, and all shots around the ship turn.', dmgMul:1.4, extra:2, turnR:170 } },
+    { id:'ram', title:'Ram Plate', icon:'ram', tags:['GUARD','AREA'], color:'#6fc3ff', desc:'Touch a foe and a plate bursts in its face.',
+      hit:55, blast:115, kb:3, safe:0.5,
+      evolve:{ name:'Comet Hull', icon:'comethull', desc:'With full charges the ship breaks through its foes like a comet.', dmgMul:1.4, extra:2, comet:1.6, cost:2, tick:0.25, r:46 } },
   ],
 };
-function phase2Fork(w) {                                    // the fork def a weapon picked, or null
-  if (!w || !w.fork) return null;
-  const list = PHASE2_FORKS[w.key];
-  return (list && list.find(f => f.id === w.fork)) || null;
-}
+const FORK0 = { blaster:'lancer', spread:'breacher', missile:'cluster', orbit:'twin', nova:'overpressure', laser:'lance', shield:'mirror' };   // the form that leads to the evolution a weapon had until 3.5
+const formOf = (k, id) => (PHASE2_FORKS[k] || []).find(f => f.id === id) || null;
+function phase2Fork(w) { return !w ? null : w.fork ? formOf(w.key, w.fork) : w.evolved ? formOf(w.key, FORK0[w.key]) : null; }     // the form a weapon took, or null
+function evoOf(w) { const f = w && w.evolved ? phase2Fork(w) : null; return f ? f.evolve : null; }                                  // what it has become, or null
 function phase2Amp(p, key) { return (p && p.statLvl && p.statLvl[key]) || 0; }   // amplifier stacks
+
+// What a weapon does at its level, in its form, with the pilot's passives
+function wStats(w, p) {
+  const k = w.key, d = WEAPONS[k], f = phase2Fork(w), E = evoOf(w), l = w.level, R = firingRange(p), area = p.areaMult || 1;
+  const v = (q, z) => (E && E[q] != null ? E[q] : f && f[q] != null ? f[q] : z), more = ((f && f.extra) || 0) + ((E && E.extra) || 0);
+  const mul = p.damageMult * ((f && f.dmgMul) || 1) * ((E && E.dmgMul) || 1);
+  const gun = d.dmg * (1 + (l - 1) * 0.16) * mul, one = d.dmg * (1 + (l - 1) * 0.35) * mul;      // the guns also gain shots by level, the others only force
+  switch (k) {
+    case 'blaster': { const n = projCount(w, p), L = f && f.id === 'lancer';
+      return { dmg: L ? gun * n : gun, n: L ? 1 : n + more, pierce: E ? 999 : Math.floor((l - 1) / 3) + v('pierce', 0), reach: R * v('reach', 1), r: v('r', 6) }; }
+    case 'spread': return { dmg: gun, n: projCount(w, p) + 2, pierce: v('pierce', 0), arc: v('arc', 1.2), near: R * v('near', 0), nearK: v('nearK', 1), blast: v('blast', 0) * area, leaps: v('leaps', 0), reach: R };
+    case 'missile': { const n = projCount(w, p) + more, m = f && f.hunt ? Math.max(1, Math.ceil(n * f.share)) : n;      // Hunter-Killer: the whole force of the swarm in fewer missiles
+      return E && E.wyvern ? { dmg: gun * 1.1 * n, n: E.wyvern } : { dmg: gun * 1.1 * (f && f.hunt ? n * f.share / m : 1), n: m, pierce: v('pierce', 1), blast: v('blast', 0) * area, subs: v('subs', 0), r: v('r', 7) }; }
+    case 'orbit': { const a = phase2Amp(p, 'ampOrbit');
+      return { dmg: d.dmg * (1 + (l - 1) * 0.3) * mul * (1 + 0.12 * a) * (G.orbHpK ? 1 + G.orbHpK * p.maxHp / 100 : 1),       // Phase 3 Bulwark Core (Bastion): +10% per 100 max HP
+               n: 2 + Math.floor(l * 0.8) + (a >= 4 ? 2 : a >= 2 ? 1 : 0) + more }; }
+    case 'nova': { const a = phase2Amp(p, 'ampNova'); return { dmg: one * (1 + 0.12 * a), reach: R * 0.75 * area * v('reach', 1) * (1 + 0.06 * a) }; }        // 3/4 of the blaster's range
+    case 'laser': { const a = phase2Amp(p, 'ampLaser'); return { dmg: one * 1.2 * (1 + 0.12 * a), width: (16 + l * 3 + 2 * a) * v('widthMul', 1), n: v('beams', 1), arcs: v('arcs', 0), reach: R * 3 }; }
+    case 'shield': return { n: 1 + Math.floor(l / 2) + more, dmg: f ? f.hit * (1 + (l - 1) * 0.35) * mul : 0,
+      cd: Math.max(2.5, 6 * Math.pow(0.88, Math.floor((l - 1) / 2)) * Math.pow(0.9, phase2Amp(p, 'regen')) / (p.fireRateMult || 1)) };       // odd levels and Nanobots recharge faster; never below 2.5 s
+  }
+  return { dmg: one, n: 1 };
+}
+function wCd(w, p) { const f = phase2Fork(w); return WEAPONS[w.key].cd * ((f && f.cdMul) || 1) / (p.fireRateMult * (G.hasteT > 0 ? 1.35 : 1)); }     // seconds between two shots (Phase 3 · B Haste Field)
+// the same as rows for a card or the guide: [name, value]
+const wNum = (x) => (x >= 1e4 ? fmt(x) : String(x < 10 ? +x.toFixed(1) : Math.round(x)));
+function wRows(w, p) {
+  const S = wStats(w, p), D = ['Damage', wNum(S.dmg)];
+  switch (w.key) {
+    case 'blaster': return [D].concat(S.n > 1 || !w.fork ? [['Bolts', S.n]] : [], S.pierce < 99 ? [['Pierces', S.pierce]] : []);
+    case 'spread':  return [D, ['Pellets', S.n]];
+    case 'missile': return S.n > 0 && evoOf(w) && evoOf(w).wyvern ? [D] : [D, ['Missiles', S.n]];
+    case 'orbit':   return [D, ['Orbs', S.n]];
+    case 'laser':   return [D, ['Width', Math.round(S.width)]];
+    case 'shield':  return [['Charges', S.n], ['Recharge', S.cd.toFixed(1) + ' s']].concat(S.dmg ? [D] : []);
+  }
+  return [D];
+}
+function wNext(w, p) {                                        // what the next level adds: 'Damage 18 → 21 · Bolts 3 → 4'
+  const a = wRows(w, p), b = wRows({ key: w.key, level: w.level + 1, fork: w.fork }, p);
+  return b.map((q, i) => (a[i] && String(a[i][1]) !== String(q[1]) ? `${q[0]} <b class="nx">${a[i][1]} → ${q[1]}</b>` : '')).filter(Boolean).join(' · ');
+}
+
+// ---- the choice at level FORK_LEVEL. Bulwark Ring asks for the Aegis Shield (owner, 2026-12-26): without it that form is shown locked, and as long as the Shield can
+// still come aboard the pilot may answer "Not yet". The question then returns with the Shield, with every level of the weapon and when its recipe is complete.
+function forkOpen(p, w) {
+  if (!PHASE2_FORKS[w.key] || w.fork || w.evolved || w.level < FORK_LEVEL) return false;
+  const q = w.later; return !q || w.level > q.lv || (!q.met && recipeStacks(p, w.key)) || PHASE2_FORKS[w.key].some(f => f.needs && !q.had && getW(p, f.needs));
+}
 function phase2ForkOffers(p) {
-  if (!p || !p.weapons) return [];
-  const w = p.weapons.find(x => PHASE2_FORKS[x.key] && x.level >= FORK_LEVEL && !x.fork);
-  if (!w) return [];
-  return PHASE2_FORKS[w.key].map((f, i) => ({
-    kind:'fork', key:w.key, fork:f.id, icon:f.icon, title:f.title, desc:f.desc,
-    tag:'FORK · ' + (i + 1) + ' OF 2', tags:f.tags.slice(), weight:0,
-  }));
+  const w = p && p.weapons ? p.weapons.find(x => forkOpen(p, x)) : null; if (!w) return [];
+  let wait = false;
+  const L = PHASE2_FORKS[w.key].map((f, i) => {
+    const off = !!f.needs && !getW(p, f.needs); if (off && p.weapons.length < (p.slotCap || 6) && !(G.banished && G.banished.has('wn.' + f.needs))) wait = true;
+    return { kind:'fork', key:w.key, fork:f.id, icon:f.icon, title:f.title, desc: off ? 'Needs the ' + WEAPONS[f.needs].name + '.' : f.desc, tag: off ? 'LOCKED' : 'FORK ' + (i + 1) + ' OF 2', tags: off ? [] : f.tags.slice(), weight:0, off };
+  });
+  if (wait) L.push({ kind:'fork', key:w.key, fork:'', later:true, icon:'clock', title:'Not yet', desc:'Choose later.', tag:'WAIT', tags:[], weight:0 });
+  return L;
 }
 function applyForkCard(card) {
   const p = G.player, w = card && p ? getW(p, card.key) : null;
   if (!w || w.fork) return;
-  const f = (PHASE2_FORKS[w.key] || []).find(x => x.id === card.fork);
-  if (!f) return;
-  w.fork = f.id;
+  if (card.later) { w.later = { lv: w.level, had: PHASE2_FORKS[w.key].some(f => f.needs && getW(p, f.needs)), met: recipeStacks(p, w.key) }; return; }
+  const f = formOf(w.key, card.fork); if (!f || (f.needs && !getW(p, f.needs))) return;
+  w.fork = f.id; delete w.later;
   if (w.key === 'orbit') G.orbs.length = 0;                // rebuild the ring layout on the next tick
   Arms.evolve(Arms.kindOf(w), p.x, p.y); FX.levelUp(p.x, p.y);
   spawnText(p.x, p.y - p.r - 18, f.title.toUpperCase(), f.color, true);
@@ -2383,96 +2392,188 @@ function phase2AmpCards() {                                 // STAT_UPS-shaped; 
       req:p=>p.crit >= 0.15 - 1e-9, weight:2, tags:['CRIT'] },
   ];
 }
-// Nova Pulse (fireWeapon 'nova' case): forks + Pulse Capacitor
-function phase2NovaFire(w, def, p, dmg) {
-  const f = phase2Fork(w), op = f && f.id === 'overpressure', sun = f && f.id === 'sunder';
-  const base = firingRange(p) * 0.75 * (p.areaMult || 1);    // 3/4 of the blaster's range
-  let radius = base * (op ? f.radiusMul : 1) * (1 + 0.06 * phase2Amp(p, 'ampNova'));
-  // Solar Flare: no permanent widen — instead every 7th pulse erupts at 3× the distance
-  let big = false; if (w.evolved) { w._pulse = (w._pulse || 0) + 1; if (w._pulse % 7 === 0) { radius *= 3; big = true; } }
-  dmg *= (1 + 0.12 * phase2Amp(p, 'ampNova')) * (op ? f.dmgMul : 1);
-  const kb = def.kb * (op ? f.kbMul : 1);
-  if (f && f.cdMul) w._cd *= f.cdMul;
-  Arms.pulse(Arms.kindOf(w), p.x, p.y, radius, big);
+
+// ---- bullets with a will of their own
+const NEWB = [];                                             // born while the bullets are being moved; they join them afterwards
+function steer(b, t, rate, dt) {
+  const sp = Math.hypot(b.vx, b.vy), cur = Math.atan2(b.vy, b.vx); let da = Math.atan2(t.y - b.y, t.x - b.x) - cur;
+  while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU;
+  const na = cur + clamp(da, -rate * dt, rate * dt); b.vx = Math.cos(na) * sp; b.vy = Math.sin(na) * sp;
+}
+function seek(b, p, dt) {                                    // a missile hunts: the nearest foe, the strongest (hunt) or the one it was sent to (tgt)
+  let t = b.tgt && !b.tgt.dead && !(b.hitSet && b.hitSet.has(b.tgt)) ? b.tgt : null; const R = firingRange(p) * 3;
+  if (!t && b.homing) { t = b.hunt ? strongestEnemy(b.x, b.y, R, b.hitSet) : nearestEnemy(b.x, b.y, R); if (b.hunt) b.tgt = t; }
+  if (t) steer(b, t, b.turn, dt); else b.tgt = null;
+}
+function leap(b, e) {                                        // Ricochet: on to the nearest other foe. Shrapnel Storm: and a second pellet to the next one
+  const F = formOf('spread', 'ricochet'); let a = null, z = null, da = F.leapR * F.leapR, dz = da;
+  for (const o of G.enemies) { if (o.dead || o === e) continue; const d = dist2(b.x, b.y, o.x, o.y); if (d < da) { z = a; dz = da; a = o; da = d; } else if (d < dz) { z = o; dz = d; } }
+  if (!a) return false;
+  const sp = Math.hypot(b.vx, b.vy), go = (q, t, d) => { const g = Math.atan2(t.y - q.y, t.x - q.x); q.vx = Math.cos(g) * sp; q.vy = Math.sin(g) * sp; q.tgt = t; q.turn = 14; q.life = q.l0 = Math.sqrt(d) / sp + 0.2; q.near = 0; q.hitSet = new Set([e]); };
+  b.leaps--; if (b.split) b.dmg *= b.split;
+  if (b.split && z && G.bullets.length + NEWB.length < F.evolve.cap) { const c = Object.assign({}, b); go(c, z, dz); NEWB.push(c); }
+  go(b, a, da); return true;
+}
+function breakUp(b, e) {                                     // Cluster Warheads, Dragonfire Swarm: small ones that seek the foes around
+  const F = formOf('missile', 'cluster'), L = [], a0 = Math.atan2(b.vy, b.vx), sp = WEAPONS.missile.speed * F.subSpeed;
+  for (const o of G.enemies) { if (o.dead || o === e) continue; const d = dist2(b.x, b.y, o.x, o.y); if (d < F.subR * F.subR) L.push([d, o]); }
+  L.sort((x, y) => x[0] - y[0]);
+  for (let i = 0; i < b.subs; i++) {
+    const t = L.length ? L[i % L.length][1] : null, a = t ? Math.atan2(t.y - b.y, t.x - b.x) + (i - 1) * 0.3 : a0 + (i - (b.subs - 1) / 2) * 0.9;
+    NEWB.push(Object.assign({}, b, { vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, dmg: b.dmg * F.subK, r: 5, pierce: 0, blast: 0, subs: 0, sub: 1, twirl: 0, turn: 12, life: F.subLife, l0: F.subLife, tgt: t, hunt: false, hitSet: new Set([e]), dead: false }));
+  }
+}
+function ignite(e, dps, src) { e.burnT = 3; e.burnDps = dps; e.burnTick = 0.5; e.burnBy = src; }
+// everything within r of x, y takes dmg; k: the look, src: the weapon it is booked to, then: what else happens to a foe that stands
+function areaHit(k, src, x, y, r, dmg, kb, then) {
+  Arms.burst(k, x, y, r); DSRC = src; AKIND = k;
   for (const e of G.enemies) {
-    if (e.dead) continue;
-    if (dist2(p.x,p.y,e.x,e.y) < radius*radius) {
-      const a = Math.atan2(e.y-p.y, e.x-p.x);
-      const { dmg:d, crit } = rollDamage(dmg);
-      dealDamage(e, d, Math.cos(a)*KB_BASE*kb, Math.sin(a)*KB_BASE*kb, crit);
-      // evolved: Solar Flare ignites everything it touches
-      if (w.evolved && !e.dead) { e.burnT = 3; e.burnDps = dmg*0.25; e.burnTick = 0.5; }
-      if (sun && !e.dead) e.sunderT = f.sunderT;             // applied after the hit: the next pulse benefits
+    if (e.dead || dist2(x, y, e.x, e.y) > r * r) continue;
+    const q = rollDamage(dmg), a = Math.atan2(e.y - y, e.x - x); dealDamage(e, q.dmg, Math.cos(a) * kb, Math.sin(a) * kb, q.crit); if (then && !e.dead) then(e);
+  }
+  DSRC = AKIND = null;
+}
+
+// ---- Wyvern Pair: two great missiles that never burn out. They go for the strongest foe, fly through it, turn and strike again
+function updateWyverns(dt) {
+  const p = G.player, w = getW(p, 'missile'), E = evoOf(w);
+  if (!E || !E.wyvern) { if (G.wyv && G.wyv.length) G.wyv = []; return; }
+  const L = G.wyv || (G.wyv = []), S = wStats(w, p), hf = 0.7 + 0.3 * p.fireRateMult * (G.hasteT > 0 ? 1.35 : 1), far = Math.max(W, H) * 0.6 / (G.zoom || 1);     // Rapid Fire makes them quicker
+  while (L.length < E.wyvern) { const a = p.face + (L.length & 1 ? 2.2 : -2.2), sp = E.speed; L.push({ x: p.x, y: p.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, tgt: null, look: 0, past: 0.3, i: L.length }); }
+  DSRC = 'missile'; AKIND = Arms.kindOf(w);
+  for (const v of L) {
+    v.look -= dt; v.past -= dt;
+    if (!v.tgt || v.tgt.dead || v.look <= 0) {              // the pair shares a boss and splits on everything else
+      const o = L[v.i ? 0 : 1], q = strongestEnemy(p.x, p.y, far); v.look = 0.6;
+      v.tgt = q && !q.boss && v.i && o && o.tgt === q ? strongestEnemy(p.x, p.y, far, new Set([q])) || q : q;
+    }
+    const sp = E.speed * hf, m = Math.hypot(v.vx, v.vy) || 1; v.vx *= sp / m; v.vy *= sp / m;
+    if (v.tgt) { if (v.past <= 0) steer(v, v.tgt, E.turn * hf, dt); if (dist2(v.x, v.y, v.tgt.x, v.tgt.y) < 1600) v.past = 0.22; }
+    else steer(v, { x: p.x + Math.cos(G.time * 2 + v.i * Math.PI) * 90, y: p.y + Math.sin(G.time * 2 + v.i * Math.PI) * 90 }, 7, dt);
+    v.x += v.vx * dt; v.y += v.vy * dt;
+    if (dist2(v.x, v.y, p.x, p.y) > far * far * 2.6) { v.x = p.x; v.y = p.y; }      // left far behind (a jump of the ship)
+    const key = v.i ? 'wyB' : 'wyA';
+    for (const e of G.enemies) {
+      if (e.dead || e[key] > G.time) continue; const r = E.r + e.r; if (dist2(v.x, v.y, e.x, e.y) > r * r) continue;
+      e[key] = G.time + E.again / hf; const q = rollDamage(S.dmg); fxHitAng = Math.atan2(-v.vy, -v.vx); fxHitCol = '#ff9a3c'; dealDamage(e, q.dmg, v.vx / sp * 30, v.vy / sp * 30, q.crit); fxHitAng = fxHitCol = null;
     }
   }
-  G.shake = Math.max(G.shake, op ? 6 : 4);
+  DSRC = AKIND = null;
 }
-// Rail Beam (fireWeapon 'laser' case): forks + Rail Coil
-function phase2LaserFire(w, def, p, dmg) {
-  const f = phase2Fork(w), lance = f && f.id === 'lance', chain = f && f.id === 'chain';
-  const lr = firingRange(p) * 3;                            // Rail Beam reaches 3x the plasma range
-  // evolved: Prism Array lances the 3 nearest targets at once
-  const targets = w.evolved
-    ? nearestEnemies(p.x, p.y, 3).filter(e => dist2(p.x, p.y, e.x, e.y) <= lr*lr)
-    : [nearestEnemy(p.x, p.y, lr)].filter(Boolean);
+
+// ---- Nova Pulse
+function phase2NovaFire(w, def, p, S, f, E, k) {
+  let r = S.reach, big = false; const kb = KB_BASE * def.kb * ((f && f.kbMul) || 1);
+  if (E && E.every) { w._v = (w._v | 0) + 1; if (w._v % E.every === 0) { r *= E.far; big = true; } }      // Solar Flare: every seventh ring reaches three times as far
+  if (E && E.fault) G.fault = { dmg: S.dmg * E.fault, r: E.faultR * (p.areaMult || 1), k, t: f.sunderT };
+  Arms.pulse(k, p.x, p.y, r, big);
+  for (const e of G.enemies) {
+    if (e.dead || dist2(p.x, p.y, e.x, e.y) >= r * r) continue;
+    const a = Math.atan2(e.y-p.y, e.x-p.x), { dmg:d, crit } = rollDamage(S.dmg);
+    dealDamage(e, d, Math.cos(a)*kb, Math.sin(a)*kb, crit); if (e.dead) continue;
+    if (E && E.burn) ignite(e, S.dmg * E.burn, 'nova');
+    if (f && f.sunderT) e.sunderT = f.sunderT;             // applied after the hit: the next pulse benefits
+  }
+  G.shake = Math.max(G.shake, f && f.id === 'overpressure' ? 6 : 4);
+}
+function phase2SunderAmp(e) { return e.sunderT > 0 ? PHASE2_FORKS.nova[1].sunderAmp : 1; }                     // cracked: +20% damage taken from every source
+function phase2SunderSlow(e) { return e.sunderT > 0 && !e.boss ? PHASE2_FORKS.nova[1].sunderSlow : 1; }        // and slower (not a boss)
+function faultKill(e) { if (e.sunderT > 0 && G.fault && G.fq && G.fq.length < 40) G.fq.push({ x: e.x, y: e.y }); }     // killEnemy hook: Faultline. The burst comes a moment later, so that a crack is seen to run through a crowd
+
+// ---- Rail Beam
+function phase2LaserFire(w, def, p, S, f, E, k) {
+  const chain = f && f.id === 'chain', kb = KB_BASE * def.kb, lr = S.reach;
+  const targets = S.n > 1 ? nearestEnemies(p.x, p.y, S.n).filter(e => dist2(p.x, p.y, e.x, e.y) <= lr*lr) : [nearestEnemy(p.x, p.y, lr)].filter(Boolean);
   if (!targets.length) { w._cd = 0.2; return; }
-  if (f) w._cd *= f.cdMul;
-  const amp = phase2Amp(p, 'ampLaser');
-  const hitDmg = dmg * 1.2 * (1 + 0.12 * amp) * (f ? f.dmgMul : 1);
-  const thick = (16 + w.level*3 + 2*amp) * (lance ? f.widthMul : 1);
-  if (chain) {                                              // stop at the target, then arc through the crowd
-    const hit = new Set(), arcs = w.evolved ? f.arcsPrism : f.arcs;
-    let ti = -1; for (const target of targets) {
-      ti++; if (hit.has(target)) continue;
-      hit.add(target);
-      const ang = Math.atan2(target.y-p.y, target.x-p.x);
-      G.beams.push({ x1:p.x, y1:p.y, x2:target.x, y2:target.y, life:0.14, color:def.color, w:7, k:Arms.kindOf(w), i:ti });
-      const r0 = rollDamage(hitDmg);
-      dealDamage(target, r0.dmg, Math.cos(ang)*KB_BASE*def.kb, Math.sin(ang)*KB_BASE*def.kb, r0.crit);
-      let from = target;
-      for (let i = 0; i < arcs; i++) {
-        let best = null, bd = f.arcRange * f.arcRange;
-        for (const e of G.enemies) { if (e.dead || hit.has(e)) continue;
-          const d = dist2(from.x, from.y, e.x, e.y); if (d < bd) { bd = d; best = e; } }
-        if (!best) break;
-        hit.add(best);
-        G.beams.push({ x1:from.x, y1:from.y, x2:best.x, y2:best.y, life:0.18, color:f.color, k:Arms.kindOf(w), i:ti, arc:1 });
-        const r = rollDamage(hitDmg * f.arcFrac);
-        dealDamage(best, r.dmg, 0, 0, r.crit);
-        from = best;
-      }
+  if (chain) {                                              // stop at the target, then leap through the crowd; Live Grid leaves the arcs standing as a net
+    const t = targets[0], hit = new Set([t]), ang = Math.atan2(t.y-p.y, t.x-p.x), reach = (E && E.arcRange) || f.arcRange;
+    G.beams.push({ x1:p.x, y1:p.y, x2:t.x, y2:t.y, life:0.14, color:def.color, w:7, k, i:0 });
+    const r0 = rollDamage(S.dmg); dealDamage(t, r0.dmg, Math.cos(ang)*kb, Math.sin(ang)*kb, r0.crit);
+    let from = t;
+    for (let i = 0; i < S.arcs; i++) {
+      let best = null, bd = reach * reach;
+      for (const e of G.enemies) { if (e.dead || hit.has(e)) continue; const d = dist2(from.x, from.y, e.x, e.y); if (d < bd) { bd = d; best = e; } }
+      if (!best) break;
+      hit.add(best);
+      G.beams.push(E ? { x1:from.x, y1:from.y, x2:best.x, y2:best.y, life:E.net, l0:E.net, color:f.color, k, i, arc:1, net:S.dmg * E.netK } : { x1:from.x, y1:from.y, x2:best.x, y2:best.y, life:0.18, color:f.color, k, i:0, arc:1 });
+      const r = rollDamage(S.dmg * f.arcFrac); dealDamage(best, r.dmg, 0, 0, r.crit);
+      from = best;
     }
     SFX.shoot(); return;
   }
-  let ti = -1; for (const target of targets) {
-    const ang = Math.atan2(target.y-p.y, target.x-p.x); ti++;
-    const ex = p.x+Math.cos(ang)*lr, ey = p.y+Math.sin(ang)*lr;
-    G.beams.push({ x1:p.x, y1:p.y, x2:ex, y2:ey, life:lance ? 0.16 : 0.12, color:lance ? f.color : def.color, w:lance ? 11 : 0, k:Arms.kindOf(w), i:ti });
+  const lance = f && f.id === 'lance'; let ti = -1;
+  for (const target of targets) {
+    const ang = Math.atan2(target.y-p.y, target.x-p.x), ex = p.x+Math.cos(ang)*lr, ey = p.y+Math.sin(ang)*lr; ti++;
+    G.beams.push({ x1:p.x, y1:p.y, x2:ex, y2:ey, life:lance ? 0.16 : 0.12, color:lance ? f.color : def.color, w:lance ? 11 : 0, k, i:ti });
     for (const e of G.enemies) {
-      if (e.dead) continue;
-      if (pointSegDist2(e.x, e.y, p.x, p.y, ex, ey) < (thick+e.r)*(thick+e.r)) {
-        const { dmg:d, crit } = rollDamage(hitDmg);
-        dealDamage(e, d, Math.cos(ang)*KB_BASE*def.kb, Math.sin(ang)*KB_BASE*def.kb, crit);
-      }
+      if (e.dead || pointSegDist2(e.x, e.y, p.x, p.y, ex, ey) >= (S.width+e.r)*(S.width+e.r)) continue;
+      const { dmg:d, crit } = rollDamage(S.dmg); dealDamage(e, d, Math.cos(ang)*kb, Math.sin(ang)*kb, crit);
     }
   }
   SFX.shoot();
 }
-// Aegis Orbs layout: count, per-orb ring and colour (called from updateOrbs)
-function phase2OrbCount(w, p) {
-  const f = phase2Fork(w), lat = phase2Amp(p, 'ampOrbit');
-  return 2 + Math.floor(w.level*0.8) + (w.evolved ? 3 : 0) + (lat >= 4 ? 2 : lat >= 2 ? 1 : 0) + (f && f.id === 'twin' ? f.extraOrbs : 0);
+
+// ---- what goes on between the shots: wyverns, the net of Live Grid, the bursts of Faultline
+function arsenalTick(dt) {
+  updateWyverns(dt);
+  G.netT = (G.netT || 0) - dt;
+  if (G.netT <= 0) {
+    G.netT = 0.25; const N = G.beams.filter(b => b.net && b.life > 0);
+    if (N.length) { DSRC = 'laser'; AKIND = N[0].k;
+      for (const e of G.enemies) { if (e.dead) continue; let d = 0; const r = (9 + e.r) * (9 + e.r); for (const b of N) if (b.net > d && pointSegDist2(e.x, e.y, b.x1, b.y1, b.x2, b.y2) < r) d = b.net; if (d) { const q = rollDamage(d); dealDamage(e, q.dmg, 0, 0, q.crit); } }
+      DSRC = AKIND = null; }
+  }
+  if (G.fq && G.fq.length && G.fault) {
+    const F = G.fault; G.fqN = Math.min(4, (G.fqN || 0) + dt * 30);       // at most thirty bursts a second
+    while (G.fq.length && G.fqN >= 1) { G.fqN--; const q = G.fq.shift(); areaHit(F.k, 'nova', q.x, q.y, F.r, F.dmg, KB_BASE * 0.6, e => { e.sunderT = Math.max(e.sunderT || 0, F.t); }); }
+  }
 }
-function phase2OrbLayout(w, count) {
+
+// ---- Aegis Orbs
+function orbRings(w, p) {                                    // [inner, outer] radius
+  const f = phase2Fork(w), E = evoOf(w), base = firingRange(p) * 0.6 * (p.areaMult || 1) * (1 + 0.06 * phase2Amp(p, 'ampOrbit'));    // 0.6 of range (0.5 before the Phase 2 tuning)
+  const lim = lineOn() ? 1e9 : Math.min(W, H) / 2 / zoomNormal(p) - 20;       // release 4.0: a ring never leaves the screen of the Normal view
+  if (!f || !f.outerR) { const r = Math.min(base, lim); return [r, r]; }
+  const out = Math.min(base * ((E && E.outerR) || f.outerR), lim), inn = Math.min(base * ((E && E.innerR) || f.innerR), out * 0.64);
+  if (!E) return [inn, out];
+  const m = (inn + out) / 2, h = (out - inn) / 2 * Math.cos(G.time * E.weave); return [m - h, m + h];     // Halo of Ruin: the rings swing through each other
+}
+function updateOrbs(dt) {
+  const p = G.player, w = getW(p, 'orbit');
+  if (!w) { G.orbs.length = 0; G.ring = 0; return; }
+  const f = phase2Fork(w), E = evoOf(w), S = wStats(w, p), R = orbRings(w, p), kb = KB_BASE * WEAPONS.orbit.kb, id = (w.fork || '') + (E ? 'E' : '');
+  if (G.orbs.length !== S.n || G.orbs._fork !== id) { G.orbs = phase2OrbLayout(w, S.n); G.orbs._fork = id; }
+  const spin = 2.4 * p.fireRateMult * ((E && E.spinMul) || (f && f.spinMul) || 1);   // Fire Rate spins the orbs faster
+  for (const o of G.orbs) {
+    o.a += dt * spin * (o.outer ? -f.outerSpin : 1);       // Twin Orbit: the outer ring turns the other way at 0.8×
+    const r = o.outer ? R[1] : R[0];
+    o.x = p.x + Math.cos(o.a)*r;
+    o.y = p.y + Math.sin(o.a)*r;
+    if (f && f.blockCD && !E) phase2OrbBlock(o, f, dt, w);
+  }
+  G.ring = E && E.full ? R[0] : 0;                          // the Citadel's closed ring
+  if (G.ring) citadelTick(w, p, S, E, dt);
+  for (const e of G.enemies) {
+    if (e.dead) continue;
+    e.orbCD -= dt;
+    if (e.orbCD > 0) continue;
+    let hx = 0, hy = 0, hit = false; const a = Math.atan2(e.y-p.y, e.x-p.x);
+    if (G.ring) { if (Math.abs(Math.hypot(e.x - p.x, e.y - p.y) - G.ring) < 15 + e.r) { hit = true; hx = p.x + Math.cos(a) * G.ring; hy = p.y + Math.sin(a) * G.ring; } }
+    else for (const o of G.orbs) if (dist2(o.x,o.y,e.x,e.y) < (18+e.r)*(18+e.r)) { hit = true; hx = o.x; hy = o.y; break; }
+    if (!hit) continue;
+    const { dmg:d, crit } = rollDamage(S.dmg);
+    DSRC = 'orbit'; fxHitAng = Math.atan2(hy-e.y, hx-e.x); dealDamage(e, d, Math.cos(a)*kb, Math.sin(a)*kb, crit); DSRC = fxHitAng = null;
+    e.orbCD = 0.28;
+  }
+}
+function phase2OrbLayout(w, count) {                          // count orbs: ring, colour and size of each
   const f = phase2Fork(w), twin = f && f.id === 'twin', bul = f && f.id === 'bulwark';
   const inner = twin ? Math.ceil(count / 2) : count, outer = count - inner;
-  const orbs = Array.from({length:count}, (_, i) => {
+  return Array.from({length:count}, (_, i) => {
     const out = twin && (i % 2 === 1), j = twin ? Math.floor(i / 2) : i, n = out ? outer : inner;
     const col = w.evolved ? (out ? '#ff9a3c' : bul ? '#fff1a8' : '#ffcf3a') : (out ? f.color : bul ? f.color : '#8a5bff');
     return { a:(j / n) * TAU + (out ? Math.PI / n : 0), outer:out, blockCD:0, col, sz:bul ? (w.evolved ? 15 : 13) : (w.evolved ? 14 : 11) };
   });
-  orbs._fork = w.fork || '';
-  return orbs;
 }
 function phase2OrbBlock(o, f, dt, w) {                       // Bulwark Ring: each orb deletes 1 enemy shot per 0.5 s
   o.blockCD -= dt;
@@ -2486,10 +2587,68 @@ function phase2OrbBlock(o, f, dt, w) {                       // Bulwark Ring: ea
     }
   }
 }
-// Sunder Pulse debuff: +20% damage taken from every source, move ×0.75 (non-boss)
-function phase2SunderAmp(e) { return e.sunderT > 0 ? PHASE2_FORKS.nova[1].sunderAmp : 1; }
-function phase2SunderSlow(e) { return e.sunderT > 0 && !e.boss ? PHASE2_FORKS.nova[1].sunderSlow : 1; }
-// ===== end PHASE 2 · B =====
+function citadelTick(w, p, S, E, dt) {                       // swallows shots until it is full, pays them back as a shockwave and then stands open for a moment
+  const C = G.cit || (G.cit = { n: 0, t: 0, open: 0 }), k = Arms.kindOf(w); C.t += dt;
+  if (C.open > 0) C.open -= dt;
+  else for (const b of G.ebullets) {
+    if (b.dead || Math.abs(Math.hypot(b.x - p.x, b.y - p.y) - G.ring) > b.r + 13) continue;
+    b.dead = true; C.n++; Arms.hit(k, b.x, b.y, Math.atan2(b.y - p.y, b.x - p.x), false, 14); if (C.n >= E.full) break;
+  }
+  if (C.n < E.full && C.t < E.beat) return;
+  const dmg = S.dmg * (E.waveK + E.shotK * C.n); if (C.n >= E.full) C.open = E.open; C.n = C.t = 0;
+  areaHit(k, 'orbit', p.x, p.y, G.ring * E.wave, dmg, KB_BASE * E.kb);
+}
+
+// ---- Aegis Shield: a charge blocks one hit whole; its form decides what a blocked hit sets off
+let HBY = null;                                               // whoever deals the hit that hurtPlayer is told of: a foe or its shot
+const MIRROR = { name:'mirror', speed:520, color:'#39e3ff', kb:0.5 };
+function shieldRegenInterval(p) { const w = getW(p, 'shield'); return w ? wStats(w, p).cd : 6; }
+function updateShield(dt) {
+  const p = G.player, w = getW(p, 'shield');
+  if (!w) { p.shieldMax = 0; p.shield = 0; return; }
+  const S = wStats(w, p); p.shieldMax = S.n;
+  if (p.shield == null || p.shield > p.shieldMax) p.shield = p.shieldMax;
+  if (p.shield < p.shieldMax) {
+    p.shieldCD = (p.shieldCD || S.cd) - dt;
+    if (p.shieldCD <= 0) { p.shield++; p.shieldCD = S.cd; Arms.charge(p, w); }
+  } else p.shieldCD = S.cd;
+  if (p.comet > 0) cometTick(p, w, S, dt);
+}
+function mirrorShot(b, p, dmg, k) {                           // a hostile shot turns round and flies at whoever fired it
+  const s = b.src && !b.src.dead && b.src.hp > 0 ? b.src : nearestEnemy(b.x, b.y, 700), a = s ? Math.atan2(s.y - b.y, s.x - b.x) : Math.atan2(-b.vy, -b.vx);
+  b.dead = true; DSRC = 'shield'; fireBullet(b.x, b.y, a, MIRROR, dmg, { r:8, pierce:1, life:1.8, tgt:s, turn:9, k, mute:true }); DSRC = null;
+}
+function shieldForm(p, w, ang, by, full) {                    // a hit was blocked. ang: where it came from, by: the foe or the shot, full: were all charges up?
+  const f = phase2Fork(w), foe = by && by.maxHp != null, shot = by && !foe; if (!f || ang == null) return;
+  const E = evoOf(w), S = wStats(w, p), k = Arms.kindOf(w);
+  if (f.id === 'mirror') {
+    if (shot) mirrorShot(by, p, S.dmg, k);
+    if (E) { shieldArc(p, ang, S.dmg, k); for (const b of G.ebullets) if (!b.dead && b !== by && dist2(b.x, b.y, p.x, p.y) < E.turnR * E.turnR) mirrorShot(b, p, S.dmg, k); }
+    else if (foe && !by.dead) { const q = rollDamage(S.dmg); DSRC = 'shield'; AKIND = k; dealDamage(by, q.dmg, Math.cos(ang) * KB_BASE * 2, Math.sin(ang) * KB_BASE * 2, q.crit); DSRC = AKIND = null; }
+  } else if (foe) {
+    if (E && full && !(p.comet > 0)) { p.comet = E.comet; p.shield = Math.max(0, p.shield - (E.cost - 1)); G.shake = Math.max(G.shake, 8); SFX.legend(); }
+    p.invuln = f.safe; areaHit(k, 'shield', p.x + Math.cos(ang) * p.r, p.y + Math.sin(ang) * p.r, f.blast * (p.areaMult || 1), S.dmg, KB_BASE * f.kb);
+  }
+}
+function cometTick(p, w, S, dt) {                             // Comet Hull: untouchable, faster, and whatever is in the way is thrown aside
+  const E = evoOf(w); if (!E || !E.comet) { p.comet = 0; return; }
+  p.comet -= dt; p.invuln = Math.max(p.invuln, 0.12); DSRC = 'shield'; AKIND = Arms.kindOf(w);
+  for (const e of G.enemies) {
+    if (e.dead || e.cmT > G.time) continue; const r = E.r + e.r; if (dist2(p.x, p.y, e.x, e.y) > r * r) continue;
+    e.cmT = G.time + E.tick; const a = Math.atan2(e.y - p.y, e.x - p.x), q = rollDamage(S.dmg); dealDamage(e, q.dmg, Math.cos(a) * KB_BASE * 3, Math.sin(a) * KB_BASE * 3, q.crit);
+  }
+  DSRC = AKIND = null;
+}
+function shieldArc(p, ang, dmg, k) {                          // Riposte Field: an arc back to where the hit came from; it deletes one in four hostile shots in its path
+  const len = firingRange(p) * 1.5, ex = p.x + Math.cos(ang)*len, ey = p.y + Math.sin(ang)*len;
+  G.beams.push({ x1:p.x, y1:p.y, x2:ex, y2:ey, life:0.16, color:'#39e3ff', k });
+  for (const e of G.enemies) {
+    if (e.dead || pointSegDist2(e.x, e.y, p.x, p.y, ex, ey) >= (20 + e.r)*(20 + e.r)) continue;
+    const { dmg:d, crit } = rollDamage(dmg); DSRC = 'shield'; dealDamage(e, d, 0, 0, crit); DSRC = null;
+  }
+  for (const b of G.ebullets) if (pointSegDist2(b.x, b.y, p.x, p.y, ex, ey) < (b.r + 24)*(b.r + 24) && Math.random() < 0.25) b.dead = true;
+}
+// ===== end ARSENAL =====
 function pointSegDist2(px,py,ax,ay,bx,by){
   const dx=bx-ax, dy=by-ay; const l2=dx*dx+dy*dy;
   let t = l2 ? ((px-ax)*dx+(py-ay)*dy)/l2 : 0; t=clamp(t,0,1);
@@ -2658,7 +2817,7 @@ function update(dt) {
     p.face += Math.abs(d) <= step ? d : Math.sign(d) * step;
     if (p.face >  Math.PI) p.face -= TAU; else if (p.face < -Math.PI) p.face += TAU;
   }
-  const hasteK = G.hasteT > 0 ? 1.20 : 1;          // Phase 3 · B Haste Field
+  const hasteK = (G.hasteT > 0 ? 1.20 : 1) * (p.comet > 0 ? 1.35 : 1);          // Phase 3 · B Haste Field; Comet Hull
   p.x += mv.x * p.moveSpeed * hasteK * dt;
   p.y += mv.y * p.moveSpeed * hasteK * dt;
   const line = lineOn(); if (line) { lineTick(p, mv, dt); linePilot(p); }   // release 3.1: the bonus map's fixed field
@@ -2707,7 +2866,7 @@ function update(dt) {
     // burn DoT (Solar Flare) — ticks every half second
     if (e.burnT > 0) {
       e.burnT -= dt; e.burnTick -= dt;
-      if (e.burnTick <= 0) { e.burnTick = 0.5; DSRC = 'nova'; AKIND = 'burn'; dealDamage(e, e.burnDps*0.5); DSRC = AKIND = null; if (e.dead) continue; }
+      if (e.burnTick <= 0) { e.burnTick = 0.5; DSRC = e.burnBy || 'nova'; AKIND = 'burn'; dealDamage(e, e.burnDps*0.5); DSRC = AKIND = null; if (e.dead) continue; }
     }
     if (e.affix) {                                           // elite affix upkeep
       e.sinceHit = (e.sinceHit || 0) + dt;
@@ -2777,7 +2936,7 @@ function update(dt) {
     if (dist2(e.x,e.y,p.x,p.y) < (e.r+p.r)*(e.r+p.r)) {
       if (line && (!e.boss || lineMoves(e))) { if (!e.boss) lineTouch(e, p, a); continue; }
       const cm = (e.dashState==='dash' ? 2.4 : 1) * ((e.spdMul||1) > 1 ? 1.8 : 1);
-      rlHit('contact', e); hurtPlayer(e.dmg*dt*1.4 * cm, Math.atan2(e.y - p.y, e.x - p.x), true);   // contact = damage stream
+      rlHit('contact', e); HBY = e; hurtPlayer(e.dmg*dt*1.4 * cm, Math.atan2(e.y - p.y, e.x - p.x), true); HBY = null;   // contact = damage stream
     }
   }
 
@@ -2791,18 +2950,8 @@ function update(dt) {
         const sp = Math.hypot(b.vx, b.vy);
         const na = Math.atan2(b.vy, b.vx) + b.spin * dt;
         b.vx = Math.cos(na)*sp; b.vy = Math.sin(na)*sp;
-      } else {
-        const t = nearestEnemy(b.x, b.y, firingRange(p) * 3);   // finds targets at 3x plasma range
-        if (t) {
-          const want = Math.atan2(t.y-b.y, t.x-b.x);
-          const cur = Math.atan2(b.vy, b.vx);
-          let da = want - cur; while(da>Math.PI)da-=TAU; while(da<-Math.PI)da+=TAU;
-          const na = cur + clamp(da, -6*dt, 6*dt);
-          const sp = Math.hypot(b.vx,b.vy);
-          b.vx = Math.cos(na)*sp; b.vy = Math.sin(na)*sp;
-        }
-      }
-    }
+      } else seek(b, p, dt);                         // finds targets at 3x plasma range
+    } else if (b.tgt) seek(b, p, dt);                // a pellet that leapt, a shot sent back
     b.x += b.vx*dt; b.y += b.vy*dt; b.life -= dt;
     if (b.life <= 0) { b.dead = true; continue; }
     for (const e of G.enemies) {
@@ -2813,28 +2962,35 @@ function update(dt) {
         DSRC = b.src || null;
         const _m = Math.hypot(b.vx, b.vy) || 1, _ki = KB_BASE * (b.kb || 0), kx = b.vx/_m*_ki, ky = b.vy/_m*_ki;
         fxHitAng = Math.atan2(-b.vy, -b.vx); fxHitCol = b.emoji ? '#ff9a3c' : b.color; AKIND = b.k || null;
-        dealDamage(e, b.dmg, kx, ky, b.crit);
+        const dmg = b.near && (b.l0 - b.life) * _m < b.near ? b.dmg * b.nearK : b.dmg;      // Breacher: twice as hard up close
+        dealDamage(e, dmg, kx, ky, b.crit);
         fxHitAng = null; fxHitCol = null;
-        // evolved explosive rounds: detonate on first impact, splashing 60% damage
+        if (b.burn && !e.dead) ignite(e, b.dmg * b.burn, b.src);
+        // explosive rounds: detonate on first impact, splashing 60% damage
         if (b.blast) {
           Arms.burst(b.k, b.x, b.y, b.blast);
           for (const o of G.enemies) {
             if (o.dead || o === e) continue;
-            if (dist2(b.x,b.y,o.x,o.y) < b.blast*b.blast) dealDamage(o, b.dmg*0.6);
+            if (dist2(b.x,b.y,o.x,o.y) < b.blast*b.blast) { dealDamage(o, dmg*0.6); if (b.burn && !o.dead) ignite(o, b.dmg * b.burn, b.src); }
           }
+          if (b.subs) breakUp(b, e);
           DSRC = AKIND = null; b.dead = true; break;
         }
         DSRC = AKIND = null;
+        if (b.subs) { breakUp(b, e); b.dead = true; break; }
+        if (b.leaps > 0 && leap(b, e)) break;        // on to the next foe
         if (b.pierce > 0) { b.pierce--; } else { b.dead = true; break; }
       }
     }
   }
+  if (NEWB.length) { for (const b of NEWB) G.bullets.push(b); NEWB.length = 0; }
 
   // enemy bullets
   for (const b of G.ebullets) {
+    if (b.dead) continue;                             // stopped by a ring or a shield in this very moment
     b.x += b.vx*dt; b.y += b.vy*dt; b.life -= dt;
     if (b.life <= 0) { b.dead = true; continue; }
-    if (dist2(b.x,b.y,p.x,p.y) < (b.r+p.r)*(b.r+p.r)) { rlHit('bullet', b.src); hurtPlayer(b.dmg, Math.atan2(-b.vy, -b.vx)); b.dead = true; }
+    if (dist2(b.x,b.y,p.x,p.y) < (b.r+p.r)*(b.r+p.r)) { rlHit('bullet', b.src); HBY = b; hurtPlayer(b.dmg, Math.atan2(-b.vy, -b.vx)); HBY = null; b.dead = true; }
   }
 
   // beams fade
@@ -2888,9 +3044,10 @@ function hurtPlayer(amount, srcAng, dot) {
   if (p.invuln > 0) return;
   // Aegis Shield: a charge fully blocks the hit (projectile or contact), then a brief grace window
   if (p.shield > 0) {
+    const full = p.shield >= p.shieldMax, sw = getW(p, 'shield');
     p.shield--; p.shieldCD = shieldRegenInterval(p); p.invuln = 0.35;
-    const sw = getW(p, 'shield'); Arms.block(p, sw, srcAng); SFX.hit();
-    if (sw && sw.evolved && srcAng != null) shieldArc(p, srcAng);
+    Arms.block(p, sw, srcAng); SFX.hit();
+    if (sw) shieldForm(p, sw, srcAng, HBY, full);
     return;
   }
   amount *= MP().dmgK || 1;              // release 3.0: a map's own factor (none on the Frontier)
@@ -3322,7 +3479,7 @@ function startRun() {
     time:0, kills:0, dmgBy:{}, killBy:{}, runCoins:0, runXp:0, runWaves:0, spawnT:0, threat:3, nextType:null, sector:0, relocT:0,
     runSeed:(Math.random() * 4) | 0, nextN:0, dark:0, bossesKilled:0, bossesAlive:0, bossEvent:0, ultraIndex:0, revives:0, finalized:false, pendingLevels:0,
     wave:1, waveT:0, bossWave:false, bestWave:1,
-    slowT:0, flash:0, zoom:1, adRevived:false,
+    slowT:0, flash:0, zoom:1, adRevived:false, wyv:[], fq:[], fault:null, cit:null, ring:0, netT:0,   // release 4.0: wyverns, bursts of Faultline, the Citadel
     endless:false, cleared:false, extracted:false, clearTime:null, clearBonus:0, outcome:null,   // 1.1 expedition
   });
   p3RunStart();                                    // Phase 3: rung, mutator, meta toggle, ship rule (G.lp frozen for the run)
@@ -3482,14 +3639,11 @@ function p2DealHand0() {
   hand.unshift(lk);
   return typeof p35bHand === 'function' ? p35bHand(hand, lk) : hand;   // Phase 3.5 · C1 (the locked card is never swapped)
 }
-// "MAX LEVEL" tag of the card that maxes a weapon: hints the evolution only once it has been discovered
-function p2MaxTag(key) {
-  const d = WEAPONS[key];
-  if (!d.evolve || !EVO_RECIPES[key]) return 'MAX LEVEL';
-  const r = EVO_RECIPES[key], st = STAT_UPS.find(s => s.key === r.stat);
-  return save.mastery.evolved.includes(key)
-    ? 'MAX · EVOLVE: ' + (st ? st.title : d.evolve.statName).toUpperCase() + ' ×' + r.n + (r.partner && WEAPONS[r.partner] ? ' + ' + WEAPONS[r.partner].name.toUpperCase() : '') + ' · CACHE'
-    : 'MAX LEVEL · EVOLUTION ???';
+// the tag of a weapon's card: a level that opens a form or an evolution says so; the recipe itself only once it was solved (owner, 2026-12-26: "Levels yes, recipes no")
+function p2LvTag(w) {
+  const d = WEAPONS[w.key], r = EVO_RECIPES[w.key], n = w.level + 1;
+  if (n < d.max) return 'LV ' + w.level + ' → ' + n + (n === FORK_LEVEL ? ' · FORK' : '');
+  return r && recipeKnown(w.key) ? 'MAX LEVEL · ' + STAT_UPS.find(s => s.key === r.stat).title.toUpperCase() + ' ×' + r.n : 'MAX LEVEL';
 }
 function renderCards() {
   const wrap = $('cards'); if (!wrap) return;
@@ -3503,8 +3657,7 @@ function renderCards() {
       if (c.kind === 'fork') kind = 'fork';
     }
     else if (c.kind === 'wnew') { const d=WEAPONS[c.key]; icon=d.icon; title=d.name; desc=d.desc; tag=d.unique?'★ ULTIMATE':'NEW WEAPON'; kind=d.unique?'ult':'new'; }
-    else if (c.kind === 'evolve') { const d=WEAPONS[c.key]; icon=d.evolve.icon; title=d.evolve.name; desc=d.evolve.desc; tag='⤴ EVOLVE'; kind='evolve'; }
-    else if (c.kind === 'wlvl') { const d=WEAPONS[c.key], w=getW(p,c.key); icon=wIcon(c.key,w); title=d.name; desc=d.desc; tag=(d.unique?'★ ':'')+'LV '+w.level+' → '+(w.level+1); if(w.level+1===d.max) tag=p2MaxTag(c.key); }
+    else if (c.kind === 'wlvl') { const d=WEAPONS[c.key], w=getW(p,c.key); icon=wIcon(c.key,w); title=d.name; desc=wNext(w,p); tag=p2LvTag(w); }
     else if (c.kind === 'overcharge') { const nv=Math.min(2.5,p.projMult+0.3); icon='power'; title='Overcharge'; desc=`Gun projectiles ×${nv.toFixed(2)} (now ×${p.projMult.toFixed(2)})`; tag='OVERCHARGE'; }
     else if (c.kind === 'heal')  { icon='heartplus'; title='Repair Kit'; desc='Instantly restore 35% HP'; tag='RECOVER'; }
     else if (c.kind === 'coins') { icon='coin'; title='Windfall'; desc='+' + p2CoinUnit() + ' coins for this run'; tag='BONUS'; }
@@ -3514,7 +3667,7 @@ function renderCards() {
     const lockedNext = G.locked && cardId(G.locked) === cardId(c);
     const chips = chipK + (c.tags || []).map(t => `<i class="tag-chip">${t}</i>`).join('') + (lockedNext ? `<i class="tag-chip lock-chip">${ico('lock',10)} NEXT LEVEL-UP</i>` : '');
     const el = document.createElement('div');
-    el.className = 'card' + (G.luMode === 'banish' && p2Banishable(c) ? ' pick-banish' : '') + (G.luMode === 'lock' && p2Lockable(c) ? ' pick-lock' : '') + (lockedNext ? ' is-locked' : '');
+    el.className = 'card' + (c.off ? ' is-off' : '') + (G.luMode === 'banish' && p2Banishable(c) ? ' pick-banish' : '') + (G.luMode === 'lock' && p2Lockable(c) ? ' pick-lock' : '') + (lockedNext ? ' is-locked' : '');
     if (kind) el.dataset.kind = kind;
     el.innerHTML = `<div class="ic">${ico(icon,38)}</div><span class="lvl">${tag}</span><h3>${title}</h3><p>${desc}${chips ? '<span class="chips">' + chips + '</span>' : ''}</p>`;
     if (TH.id && TH.card) TH.card(el, c, tag, desc);   // a printed look: the big number of the card
@@ -3538,8 +3691,8 @@ function applyCardEffect(c) {
     if (p.mods && p.mods.includes('resonance')) p.damageMult += 0.08 * gk(p, 'dmg');   // Resonance Core: +8% per later weapon
   }
   else if (c.kind === 'evolve') {
-    getW(p, c.key).evolved = true;
-    if (!G.wk && !save.mastery.evolved.includes(c.key)) save.mastery.evolved.push(c.key);   // Phase 4 · B: no mastery from a weekly run
+    const w = getW(p, c.key), id = c.key + '.' + (w.fork || FORK0[c.key]); w.evolved = true;
+    if (!G.wk) { if (!save.mastery.evolved.includes(c.key)) save.mastery.evolved.push(c.key); if (!save.codex.evos.includes(id)) save.codex.evos.push(id); }   // Phase 4 · B: no mastery from a weekly run
   }
   else if (c.kind === 'wlvl') { const w = getW(p, c.key); w.level++; if (w.level >= WEAPONS[c.key].max) p2NoteMaxed(c.key); }
   else if (c.kind === 'overcharge') p.projMult = Math.min(2.5, p.projMult + 0.3);
@@ -3553,8 +3706,9 @@ function applyCardEffect(c) {
 function applyCard(c) {
   if (!c) return;
   if (c.kind === 'fork') {             // a fork pick does NOT consume a pending level
-    applyCardEffect(c); p2RecordFork(c); SFX.buy();
-    G.pickMode = 'level';
+    if (c.off) return;
+    applyCardEffect(c); if (!c.later) p2RecordFork(c); SFX.buy();
+    G.pickMode = 'level'; p2CheckRecipes(true);
     p2Advance(); return;
   }
   rlCard(c);
@@ -3838,8 +3992,8 @@ function renderStats(mode='base') {
   comps.push(['rocket', 'Ship · '+sh.name, WEAPONS[sh.weapon].name, 'p2w']);
   if (live) {
     for (const w of pl.weapons) {
-      const d = WEAPONS[w.key], evoName = w.evolved && d.evolve;
-      comps.push([wIcon(w.key, w), evoName ? d.evolve.name : d.name, evoName ? '★ EVO' : 'Lv '+w.level, 'weapon']);
+      const d = WEAPONS[w.key], V = evoOf(w), f = phase2Fork(w);
+      comps.push([wIcon(w.key, w), V ? V.name : d.name + (f ? ' · ' + f.title : ''), V ? '★ EVO' : 'Lv '+w.level, 'weapon']);
     }
     if (pl.projBonus > 0) comps.push(['plus','Multishot','+'+pl.projBonus,'weapon']);
     if (pl.projMult > 1)  comps.push(['power','Overcharge','×'+pl.projMult.toFixed(2),'weapon']);
@@ -4135,17 +4289,12 @@ function shTime(s)  { return save.mastery.shipBestTime[s]  || 0; }
 function shLevel(s) { return save.mastery.shipBestLevel[s] || 0; }
 function shCleared() { const S = (save.exp && save.exp.ship) || {}; return Object.keys(SHIPS).filter(k => S[k] && S[k].clears > 0).length; }
 function topThreat() { let t = 0; for (const k in save.ladder || {}) { const c = (save.ladder[k] || {}).c || []; for (let r = c.length - 1; r > t; r--) if (c[r] > 0) t = r; } return t; }   // the highest level cleared in any ship
-const EVO = (k, name, desc) => ({ id:'evo_' + k, tier:'weapon', icon:WEAPONS[k].evolve.icon, name, desc, reward:12, prog:()=>[evHas(k),1] });
+const EVO = (k) => ({ id:'evo_' + k, tier:'weapon', icon:WEAPONS[k].icon, name:WEAPONS[k].name, desc:'Evolve it once', reward:12, prog:()=>[evHas(k),1] });      // release 4.0: either ending counts
 const MASTERY_DEFS = [
   // ---- weapon mastery: evolve each weapon (lifetime) ----
-  EVO('blaster', 'Astral Railstorm', 'Evolve the Plasma Blaster'),
-  EVO('spread',  'Supernova Burst',  'Evolve the Scatter Cannon'),
-  EVO('missile', 'Dragonfire Swarm', 'Evolve the Homing Swarm'),
-  EVO('orbit',   'Halo of Ruin',     'Evolve the Aegis Orbs'),
-  EVO('nova',    'Solar Flare',      'Evolve the Nova Pulse'),
-  EVO('laser',   'Prism Array',      'Evolve the Rail Beam'),
-  EVO('shield',  'Riposte Field',    'Evolve the Aegis Shield'),                             // release 3.5: the seventh evolution had no entry
+  ...EV_KEYS.map(EVO),
   { id:'evo_all',     tier:'weapon', icon:'trophy',  name:'Master of Arms',   desc:'Evolve all 7 weapons',      reward:60, prog:()=>[save.mastery.six ? 7 : evCount(),7] },   // six: ready under the old rule (6)
+  { id:'evo_ends',    tier:'weapon', icon:'corona',  name:'Full Arsenal',     desc:'Find all 14 evolutions',    reward:100, prog:()=>[save.codex.evos.length,EVO_TOTAL] },   // release 4.0
   // ---- hangar mastery: own & pilot each ship ----
   { id:'ship_all',    tier:'hangar', icon:'rocket',  name:'Full Hangar',        desc:'Unlock all 5 ships',                   reward:50, prog:()=>[save.ships.length,5] },
   { id:'m_vanguard',  tier:'hangar', icon:'medal',   name:'Old Reliable',       desc:'2,000 lifetime kills in the Vanguard', reward:15, prog:()=>[shKills('vanguard'),2000] },
@@ -4164,6 +4313,9 @@ const MASTERY_DEFS = [
 ];
 // once, at the first start of 3.5: who had Master of Arms ready to claim with the six weapons of the old rule keeps it ready
 function masteryNorm() { const M = save.mastery; if (M.v35 === 1) return; M.v35 = 1; if (!M.claimed.evo_all && EV_KEYS.slice(0, 6).every(k => evHas(k))) M.six = 1; }
+// release 4.0: a weapon evolved before there were two endings has found the one there was
+function codexNorm() { const L = save.codex.evos, ok = new Set(); for (const k in PHASE2_FORKS) for (const f of PHASE2_FORKS[k]) ok.add(k + '.' + f.id);
+  save.codex.evos = L.filter((x, i) => ok.has(x) && L.indexOf(x) === i); for (const k of EV_KEYS) if (evHas(k) && !save.codex.evos.some(x => x.indexOf(k + '.') === 0)) save.codex.evos.push(k + '.' + FORK0[k]); }
 const masteryDone      = (d) => { const [c,t]=d.prog(); return c>=t; };
 const masteryClaimable = (d) => !save.mastery.claimed[d.id] && masteryDone(d);
 
@@ -4702,7 +4854,7 @@ TH.game = {                                      // what themeui.js may ask the 
   ship: (k) => p3bShipSprite(k || save.ship), sel: () => save.ship, shipName: () => (SHIPS[save.ship] || SHIPS.vanguard).name, calm: () => !!SET.reducedFx || prefersReducedMotion(),
   power: () => { const s = baseStats(); p3KeenStats(s, p3Rule(save.ship)); return powerRating(s); }, keys: () => save.crateKeys | 0, coins: () => save.coins | 0, claims: () => claimableCount(),
   afford: () => META_DEFS.filter(d => save.coins >= metaCost(d)).length, state: () => G.state,
-  names: () => ['NOVA SURVIVOR'].concat(...MAPS.map(m => [m.name].concat(m.sectors, m.bosses.map(b => b.name), m.ultras.map(b => b.name)))).concat(...[SHIPS, WEAPONS, P3_MUTATORS, PHASE2_FORKS].map(T => Object.keys(T).map(k => T[k].name || T[k].title)), Object.keys(WEAPONS).map(k => WEAPONS[k].evolve && WEAPONS[k].evolve.name), STAT_UPS.map(s => s.title || s.name)).filter(n => typeof n === 'string'),
+  names: () => ['NOVA SURVIVOR'].concat(...MAPS.map(m => [m.name].concat(m.sectors, m.bosses.map(b => b.name), m.ultras.map(b => b.name)))).concat(...[SHIPS, WEAPONS, P3_MUTATORS, PHASE2_FORKS].map(T => Object.keys(T).map(k => T[k].name || T[k].title)), ...Object.keys(PHASE2_FORKS).map(k => [].concat(...PHASE2_FORKS[k].map(f => [f.title, f.evolve.name]))), STAT_UPS.map(s => s.title || s.name)).filter(n => typeof n === 'string'),
 };
 function applyTheme() {                                // sprites, space, effects and screens follow TH.id
   Sprites.reset(); if (TH.canvasLook) TH.canvasLook(ctx); if (TH.undress) TH.undress(); hydrateIcons(); if (TH.dress) TH.dress(); heroState.dirty = true; if (G.state === 'menu') mapRigs(900);
@@ -4967,7 +5119,7 @@ function novaPhase0Exports() {
 // ================================================================== PHASE 2 · A · WEIGHTED PICKS (roadmap 2.1-2.2)
 // Spec: docs/phase2-weighted-picks.md. Charges (Banish / Lock / Skip / Reroll), coin rerolls (never gems, #13),
 // caches (sector cache at boss clears, supply pods at w15/25/35, the finale cache on Continue) with run-only
-// MODULES, cache-only evolutions with harder recipes (EVO_RECIPES) and the codex hints. Hooks elsewhere:
+// MODULES, the evolution recipes (EVO_RECIPES) and the codex. Hooks elsewhere:
 // openLevelUp / rollCards / renderCards / applyCard (level-up flow) · startRun → p2RunStart · updateWaves →
 // p2BossWaveCleared / p2WaveStarted · expContinue → p2OnContinue · killEnemy → p2OnKill (+ Bounty, boss point) ·
 // hurtPlayer → p2Phoenix · update → p2UpdateCaches · render → p2DrawCaches / p2DrawCacheArrows · pauseGame →
@@ -5020,6 +5172,7 @@ function p2CardTap(i) {
   const c = G.pendingCards[i]; if (!c) return;
   if (G.luMode === 'banish') { if (!p2Banish(i)) toast('That card cannot be banished', 1100); return; }
   if (G.luMode === 'lock')   { if (!p2Lock(i)) toast('That card cannot be locked', 1100); return; }
+  if (c.off) { toast(ico('lock', 14) + ' ' + c.desc, 1300); return; }     // Bulwark Ring without the Aegis Shield
   applyCard(c);
 }
 function p2DrawOne(exclude) {            // one fresh weighted card that is not on screen (banish refill); null = nothing distinct left
@@ -5085,7 +5238,7 @@ function p2UpdateLuUi() {
   if (fork) {
     const w = hand[0] && WEAPONS[hand[0].key];
     if (tt) tt.textContent = 'FORK';
-    if (sub) sub.textContent = (w ? w.name : 'Your weapon') + ' reached Lv 4. Choose how it fights.';
+    if (sub) sub.textContent = w ? w.name : 'Your weapon';
   } else {
     if (tt) tt.textContent = TH.id && G.player ? 'Level ' + (G.player.level - Math.max(0, G.pendingLevels - 1)) + (TH.id === 'comic' ? '!' : '') : 'LEVEL UP!';
     if (sub) sub.textContent = G.pendingLevels > 1 ? 'Choose your power · ' + G.pendingLevels + ' upgrades queued' : 'Choose your power';
@@ -5124,36 +5277,39 @@ function p2RecordFork(c) {
   if (save.codex && !save.codex.forks.includes(fid)) { save.codex.forks.push(fid); persist(); }
   if (RL) RL.fork.push([c.key, c.fork, G.wave, Math.round(G.time)]);
   const p = G.player; if (p) FX.levelUp(p.x, p.y);
-  toast(ico(c.icon || 'starburst', 15) + ' ' + (c.title || 'Fork') + ' locked in', 1400);
 }
 
-// ---- evolutions: cache-only, harder recipes (weapon at max + 3-4 catalyst stacks [+ a partner weapon])
+// ---- evolutions (release 4.0): level 7 and three stacks of one passive, the same for both forms of a weapon. A complete recipe drops a pod beside the ship at once.
+// The recipe is a riddle until the weapon evolved once (recipeKnown)
 const EVO_RECIPES = {
-  blaster: { stat:'proj',  n:3, partner:'laser',  clue:'A storm of bolts wants many barrels, and a rail to ride.' },
-  spread:  { stat:'dmg',   n:4,                   clue:'Enough raw force turns pellets into suns.' },
-  missile: { stat:'fire',  n:4,                   clue:'Feed the swarm faster and it learns to breathe fire.' },
-  orbit:   { stat:'speed', n:3, partner:'shield', clue:'Two aegis systems, flown fast, become a halo.' },
-  nova:    { stat:'hp',    n:4,                   clue:'A sturdier hull lets the pulse burn hotter.' },
-  laser:   { stat:'range', n:3,                   clue:'Look farther, and the beam splits into a prism.' },
-  shield:  { stat:'regen', n:3,                   clue:'A barrier that heals itself learns to strike back.' },
+  blaster: { stat:'proj',     n:3, clue:'Give it more barrels, and it outshines the stars.' },
+  spread:  { stat:'dmg',      n:3, clue:'Enough raw force turns pellets into suns.' },
+  missile: { stat:'fire',     n:3, clue:'Feed the swarm faster, and something with wings wakes up.' },
+  orbit:   { stat:'ampOrbit', n:3, clue:'Weave the orbs tighter, until they are one.' },
+  nova:    { stat:'ampNova',  n:3, clue:'Store more between two beats, and the next one breaks worlds.' },
+  laser:   { stat:'ampLaser', n:3, clue:'Wind the coil again. One beam will not be enough.' },
+  shield:  { stat:'regen',    n:3, clue:'A barrier that heals itself learns to strike back.' },
 };
-function recipeMet(p, k) {
-  const r = EVO_RECIPES[k], w = p && getW(p, k);
-  return !!(r && w && !w.evolved && WEAPONS[k].evolve && w.level >= WEAPONS[k].max && ((p.statLvl[r.stat] || 0) >= r.n) && (!r.partner || getW(p, r.partner)));
-}
+const EVO_TOTAL = Object.keys(PHASE2_FORKS).reduce((n, k) => n + PHASE2_FORKS[k].length, 0);      // 14
+const recipeKnown = (k) => save.mastery.evolved.includes(k);
+const evoFound = (k, id) => save.codex.evos.includes(k + '.' + id);
+function recipeStacks(p, k) { const r = EVO_RECIPES[k]; return !!r && ((p.statLvl && p.statLvl[r.stat]) || 0) >= r.n; }
+function recipeMet(p, k) { const w = p && getW(p, k); return !!(w && EVO_RECIPES[k] && !w.evolved && w.fork && w.level >= WEAPONS[k].max && recipeStacks(p, k)); }
 function p2NoteMaxed(k) { if (save.codex && !save.codex.maxed.includes(k)) save.codex.maxed.push(k); }
-function p2CheckRecipes(announce) {      // "★ <Weapon> can evolve. Open a cache." once per weapon per run
+function p2CheckRecipes(announce) {      // a complete recipe: its evolution pod, once per weapon and run
   const p = G.player; if (!p || !G.p2Met) return;
   for (const k in EVO_RECIPES) if (recipeMet(p, k) && !G.p2Met.has(k)) {
-    G.p2Met.add(k);
-    if (announce) toast(ico(WEAPONS[k].icon, 15) + ' ★ <b>' + WEAPONS[k].name + '</b> can evolve. Open a cache.', 2600, true);
+    const n = G.caches.filter(c => c.src === 'E').length, a = p.face + (n & 1 ? -0.7 : 0.7) * Math.ceil(n / 2), line = lineOn();      // ahead of the ship, a second one beside it
+    G.p2Met.add(k); G.caches.push({ x: p.x + (line ? (n & 1 ? -70 : 70) : Math.cos(a) * 170), y: p.y + (line ? 0 : Math.sin(a) * 170), src: 'E', key: k, t: 0 });
+    if (announce) { SFX.level(); toast(ico(evoNext(p, k).icon, 16) + ' <b>' + WEAPONS[k].name + '</b> is ready to evolve', 2000, true); }
   }
 }
+function evoNext(p, k) { const f = phase2Fork(getW(p, k)) || formOf(k, FORK0[k]); return f.evolve; }     // what weapon k will become (or has become)
 function p2EvolveFx(k) {
-  const p = G.player, d = WEAPONS[k];
+  const p = G.player;
   persist(); updateBadges();            // mastery progress recorded in applyCardEffect
   Arms.evolve(Arms.kindOf(getW(p, k) || { key: k, evolved: true }), p.x, p.y); FX.levelUp(p.x, p.y); G.shake = Math.max(G.shake, 8); SFX.evolve();
-  toast(ico(d.evolve.icon,16)+' '+d.name+' evolved into <b>'+d.evolve.name+'</b>!', 2400);
+  spawnText(p.x, p.y - p.r - 18, evoNext(p, k).name.toUpperCase(), '#ffd75a', true); p.invuln = Math.max(p.invuln, 1);
 }
 
 // ---- modules: unique run-only items from caches (no slot cap). Effects apply once, on pick.
@@ -5213,17 +5369,17 @@ function p2OnKill(e) {                   // killEnemy hook: Chain Reactor queues
 
 // ---- caches: world pickups → the cache screen
 const CACHE_SRC = {
-  S: { name:'Sector cache', charges:{ banish:1, lock:1, skip:1, reroll:1 }, evos:2, floor:'rare', drift:2 },
-  P: { name:'Supply pod',   charges:{ reroll:1 },                           evos:1, floor:null,   drift:8 },
-  U: { name:'Finale cache', charges:{ banish:2, lock:2, skip:2, reroll:2 }, evos:2, floor:'epic', drift:2 },
+  S: { name:'Sector cache', charges:{ banish:1, lock:1, skip:1, reroll:1 }, floor:'rare', drift:2 },
+  P: { name:'Supply pod',   charges:{ reroll:1 },                           floor:null,   drift:8 },
+  U: { name:'Finale cache', charges:{ banish:2, lock:2, skip:2, reroll:2 }, floor:'epic', drift:2 },
+  E: { name:'Evolution',    charges:{},                                     floor:null,   drift:1.5 },      // release 4.0: one weapon's evolution (p2CheckRecipes); the other three hold modules only
 };
 const RAR_W = { S:{ common:55, rare:33, epic:12 }, P:{ common:70, rare:25, epic:5 }, U:{ common:30, rare:45, epic:25 } };
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; const t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
 function rollCache(src) {
   const p = G.player, cfg = CACHE_SRC[src] || CACHE_SRC.S, W = RAR_W[src] || RAR_W.S;
   const elig = MODULE_KEYS.map(k => MODULES[k]).filter(m => !(p.mods || []).includes(m.key) && (!m.req || m.req(p)) && p4ModOk(m.key));   // Phase 3 · B gating (Phase 4 · B: a weekly run lends every module of its generation)
-  const offer = shuffle(Object.keys(EVO_RECIPES).filter(k => recipeMet(p, k))).slice(0, cfg.evos).map(k => ({ kind:'evolve', key:k }));
-  const used = new Set();
+  const offer = [], used = new Set();
   while (offer.length < 3) {
     let r = Math.random() * (W.common + W.rare + W.epic);
     const rar = (r -= W.common) < 0 ? 'common' : (r -= W.rare) < 0 ? 'rare' : 'epic';
@@ -5233,15 +5389,15 @@ function rollCache(src) {
     const have = new Set(offer.map(cardId));   // nothing eligible left: Supply Cache, then Windfall, then Repair Kit
     offer.push([FILLERS()[1], { kind:'coins' }, { kind:'heal' }].find(f => !have.has(cardId(f))) || { kind:'coins' });
   }
-  // guaranteed floor (sector: rare+, finale: epic); an evolution counts as epic
+  // guaranteed floor (sector: rare+, finale: epic)
   const fr = cfg.floor ? RAR_RANK[cfg.floor] : null;
-  if (fr != null && !offer.some(c => c.kind === 'evolve' || (c.kind === 'module' && RAR_RANK[c.rar] >= fr))) {
+  if (fr != null && !offer.some(c => c.kind === 'module' && RAR_RANK[c.rar] >= fr)) {
     let li = -1; for (let i = offer.length - 1; i >= 0; i--) if (offer[i].kind === 'module') { li = i; break; }
     const opts = elig.filter(m => RAR_RANK[m.rar] >= fr && !used.has(m.key));
     if (opts.length) { if (li < 0) li = offer.length - 1; offer[li] = moduleCard(pick(opts)); }
   }
   // the badge promises the floor only when the hand actually meets it (all floor-rarity modules may be owned)
-  offer.floorMet = fr == null || offer.some(c => c.kind === 'evolve' || (c.kind === 'module' && RAR_RANK[c.rar] >= fr));
+  offer.floorMet = fr == null || offer.some(c => c.kind === 'module' && RAR_RANK[c.rar] >= fr);
   return offer;
 }
 function p2SalvageValue() { const p = G.player; return Math.max(1, Math.round(60 * lootMult(G.wave) * (p ? p.coinMult : 1) * COIN_YIELD)); }
@@ -5280,7 +5436,7 @@ function p2UpdateCaches(dt) {
     c.t += dt;
     const dx = p.x - c.x, dy = p.y - c.y, d = Math.hypot(dx, dy);
     if (c.t > cfg.drift && d > 1) { const s = Math.min(d, 160 * dt) / d; c.x += dx * s; c.y += dy * s; }   // never lost
-    if (G.state === 'play' && d < 40 + p.r) { cs.splice(i, 1); openCache(c.src); return; }
+    if (G.state === 'play' && d < 40 + p.r) { cs.splice(i, 1); openCache(c.src, c.key); return; }
   }
 }
 function p2DrawChest(x, y, s, rt, a) {
@@ -5297,9 +5453,10 @@ function p2DrawChest(x, y, s, rt, a) {
   ctx.fillStyle = '#ffd36a'; ctx.fillRect(-3, -h * 0.35, 6, h * 0.42);                           // latch
   ctx.restore();
 }
+function p2DrawPod(c, x, y, rt) { Arms.pod(ctx, Arms.kindOf(Object.assign({}, getW(G.player, c.key), { evolved: true })), x, y, c.t, rt); }     // release 4.0: an evolution pod wears the colours of what is in it
 function p2DrawCaches(ox, oy, rt) {
   const cs = G.caches; if (!cs || !cs.length) return;
-  for (const c of cs) p2DrawChest(c.x + ox, c.y + oy, c.src === 'P' ? 15 : 19, rt, 1);
+  for (const c of cs) if (c.src === 'E') p2DrawPod(c, c.x + ox, c.y + oy, rt); else p2DrawChest(c.x + ox, c.y + oy, c.src === 'P' ? 15 : 19, rt, 1);
 }
 function p2DrawCacheArrows(ox, oy, rt) {  // screen space: an edge chevron points at each off-screen cache
   const cs = G.caches; if (!cs || !cs.length) return;
@@ -5317,9 +5474,9 @@ function p2DrawCacheArrows(ox, oy, rt) {  // screen space: an edge chevron point
     ctx.restore();
   }
 }
-function openCache(src) {
-  if (!G.player || !CACHE_SRC[src]) return;
-  G.state = 'cache'; G.cacheSrc = src; G.cacheCards = p4DealCache(src, () => rollCache(src)); G.luMode = null;   // Phase 4 · B: seeded in a weekly run
+function openCache(src, key) {
+  if (!G.player || !CACHE_SRC[src] || (src === 'E' && !recipeMet(G.player, key))) return;
+  G.state = 'cache'; G.cacheSrc = src; G.cacheCards = src === 'E' ? [{ kind:'evolve', key }] : p4DealCache(src, () => rollCache(src)); G.luMode = null;   // Phase 4 · B: seeded in a weekly run
   p2Dec();
   renderCache();
   hide('levelup'); hide('hud'); show('cache'); SFX.level();
@@ -5335,10 +5492,11 @@ function renderCache() {
   set('cacheBonus', CHARGE_KEYS.filter(k => chg[k]).map(k => '+' + chg[k] + ' ' + CHARGE_NAME[k] + ((ch[k] || 0) >= cap ? ' (MAX)' : '')).join(' · '));
   set('cacheSalvageVal', fmt(p2SalvageValue()));
   const wrap = $('cacheCards'); if (!wrap) return;
+  const scr = $('cache'); if (scr) scr.classList.toggle('is-evo', src === 'E');       // an evolution: one big card, nothing to salvage
   wrap.innerHTML = '';
   (G.cacheCards || []).forEach((c, i) => {
     let icon = c.icon || 'chest', title = c.title || '', desc = c.desc || '', tag = c.tag || '', rar = '', kind = '';
-    if (c.kind === 'evolve') { const d = WEAPONS[c.key]; icon = d.evolve.icon; title = d.evolve.name; desc = d.name + ' evolves: ' + d.evolve.desc; tag = '⤴ EVOLVE'; kind = 'evolve'; }
+    if (c.kind === 'evolve') { const V = evoNext(G.player, c.key); icon = V.icon; title = V.name; desc = V.desc; tag = WEAPONS[c.key].name; kind = 'evolve'; }
     else if (c.kind === 'module') { rar = c.rar; tag = (RAR_LABEL[c.rar] || c.rar) + ' module'; }
     else if (c.kind === 'coins') { icon = 'coin'; title = 'Windfall'; desc = '+' + p2CoinUnit() + ' coins for this run'; tag = 'BONUS'; }
     else if (c.kind === 'heal') { icon = 'heartplus'; title = 'Repair Kit'; desc = 'Instantly restore 35% HP'; tag = 'RECOVER'; }
@@ -5356,6 +5514,7 @@ function renderCache() {
 function pickCache(i) {
   if (G.state !== 'cache') return false;
   const src = G.cacheSrc, cards = G.cacheCards || [], cfg = CACHE_SRC[src] || CACHE_SRC.S;
+  if (src === 'E') i = 0;                          // there is one card, and it is not for sale
   let taken;
   if (i === -1) {
     const v = p2SalvageValue(); G.runCoins += v; taken = 'salvage';
@@ -5388,29 +5547,28 @@ function p2RenderPause() {
   if (typeof p35bRenderPause === 'function') p35bRenderPause();   // Phase 3.5 · B8: the build strip (#pauseBuild)
 }
 
-// ---- codex (Upgrades screen): evolution recipes in three hint tiers, modules found, forks tried
+// ---- codex (Upgrades screen): both ways of every weapon as far as they were found, and the modules. A tap on a picture says what it does ([data-tip], codexTip)
+function recipeLine(k, p) {                                  // "Lv 7 + [icon] Multishot x3" once the recipe was solved, before that its riddle. p: with the counts of this run
+  const r = EVO_RECIPES[k], st = STAT_UPS.find(s => s.key === r.stat);
+  return recipeKnown(k) ? `Lv ${WEAPONS[k].max} + <span class="evo-cat">${ico(st.icon, 14)}</span> ${st.title} ${p ? Math.min(p.statLvl[r.stat] | 0, r.n) + '/' + r.n : '×' + r.n}` : `“${r.clue}”`;
+}
+const p2Esc = (t) => String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+function codexPic(icon, on, name, desc, sz) { return `<span class="codex-mod${on ? '' : ' evo-sil'}"${on ? ` role="button" tabindex="0" data-tip="${p2Esc('<b>' + name + '</b> · ' + desc)}"` : ''} title="${on ? name : '???'}">${ico(icon, sz || 18)}</span>`; }
+function evoWays(k) {                                        // fork -> evolution, twice
+  return PHASE2_FORKS[k].map(f => { const a = save.codex.forks.includes(k + '.' + f.id), b = evoFound(k, f.id);
+    return `<div class="evo-way">${codexPic(f.icon, a, f.title, f.desc)}<b>${a ? f.title : '???'}</b><span class="evo-arrow">→</span>${codexPic(f.evolve.icon, b, f.evolve.name, f.evolve.desc)}<b>${b ? f.evolve.name : '???'}</b></div>`; }).join('');
+}
 function renderEvoCodex() {
   const list = $('evoCodex'); if (!list) return;
-  const cx = save.codex || { mods:[], forks:[], maxed:[] }, ev = save.mastery.evolved || [];
-  const rows = Object.keys(EVO_RECIPES).filter(k => WEAPONS[k] && WEAPONS[k].evolve).map(k => {
-    const d = WEAPONS[k], r = EVO_RECIPES[k], st = STAT_UPS.find(s => s.key === r.stat) || { icon:'plus', title:r.stat };
-    const tier = ev.includes(k) ? 2 : cx.maxed.includes(k) ? 1 : 0;
-    const evoIc = `<span class="evo-ic${tier < 2 ? ' evo-sil' : ''}">${ico(d.evolve.icon, 26)}</span>`;
-    let info;
-    if (tier === 2) info = `<h4>${d.evolve.name} <span class="lvltag ult">${ico('trophy', 12)} FOUND</span></h4><p>${d.evolve.desc}</p>
-      <p class="qsub">${d.name} at Lv ${d.max} + ${st.title} ×${r.n}${r.partner ? ' + own ' + WEAPONS[r.partner].name : ''} · from a cache</p>`;
-    else info = `<h4>??? <span class="lvltag">${ico(d.icon, 12)} ${d.name}</span></h4><p class="evo-clue">“${r.clue}”</p>`
-      + (tier === 1 ? `<p class="qsub evo-hint">Catalyst: <span class="evo-cat">${ico(st.icon, 15)}</span> <b>${st.title}</b> ×${r.n}${r.partner ? ' · needs a partner weapon' : ''}</p>` : '<p class="qsub">Max this weapon to learn more.</p>');
-    const pn = typeof p35CodexPoolNote === 'function' ? p35CodexPoolNote(k) : '';   // Phase 3.5 · A13: weapon or partner outside the ship pool → dimmed + the ship to buy
-    return `<div class="shop-item evo-row t${tier}${pn ? ' p35-out' : ''}"><div class="ic">${ico(d.icon, 26)}</div><span class="evo-arrow">→</span>${evoIc}<div class="info">${info}${pn}</div></div>`;
+  const cx = save.codex, rows = Object.keys(EVO_RECIPES).map(k => {
+    const d = WEAPONS[k], pn = typeof p35CodexPoolNote === 'function' ? p35CodexPoolNote(k) : '';   // Phase 3.5 · A13: a weapon outside the ship pool is dimmed and names the ship
+    return `<div class="shop-item evo-row t${recipeKnown(k) ? 2 : 0}${pn ? ' p35-out' : ''}"><div class="ic">${ico(d.icon, 26)}</div><div class="info"><h4>${d.name}</h4>${evoWays(k)}<p class="${recipeKnown(k) ? 'qsub' : 'evo-clue'}">${recipeLine(k)}</p>${pn}</div></div>`;
   });
   const modsHave = MODULE_KEYS.filter(k => cx.mods.includes(k)).length;
-  const modIcons = MODULE_KEYS.map(k => p3bCodexMod(k, cx)).join('');   // Phase 3 · B: locked modules show a lock and their Board feat
-  const forkIcons = Object.keys(PHASE2_FORKS).map(k => PHASE2_FORKS[k].map(f => { const had = cx.forks.includes(k + '.' + f.id); return `<span class="codex-mod${had ? '' : ' evo-sil'}" title="${had ? WEAPONS[k].name + ' · ' + f.title : '???'}">${ico(f.icon, 18)}</span>`; }).join('')).join('');
-  list.innerHTML = rows.join('')
-    + `<div class="codex-count"><b>Modules found ${modsHave}/${MODULE_KEYS.length}</b><div class="codex-mods">${modIcons}</div>${p3bCodexNote()}</div>`
-    + `<div class="codex-count"><b>Forks tried ${Math.min(FORK_TOTAL, cx.forks.length)}/${FORK_TOTAL}</b><div class="codex-mods">${forkIcons}</div></div>`;
+  list.innerHTML = rows.join('') + `<div class="codex-count"><b>Modules ${modsHave}/${MODULE_KEYS.length}</b><div class="codex-mods">${MODULE_KEYS.map(k => p3bCodexMod(k, cx)).join('')}</div></div>`;   // Phase 3 · B: locked modules show a lock and their Board feat
+  const n = $('evoCount'); if (n) n.textContent = cx.evos.length + '/' + EVO_TOTAL;
 }
+document.addEventListener('click', (e) => { const t = e.target && e.target.closest ? e.target.closest('[data-tip]') : null; if (t) toast(t.dataset.tip, 2600); });      // the codex and the pause guide: a tap on a picture tells what it is
 
 // ---- run log v2 helpers (exit test 8.1: real decisions and the gaps between them)
 function p2Dec() { if (RL && RL.decT) RL.decT.push(G.time); }
@@ -5462,8 +5620,7 @@ function novaPhase2AExports() {
                     cache: G.state === 'cache' ? { src: G.cacheSrc, cards: G.cacheCards } : null,
                     rerollCost: G.charges && G.charges.reroll > 0 ? 0 : rerollCoinCost() }),
     banish: (i) => p2Banish(i), lock: (i) => p2Lock(i), skip: () => p2Skip(), reroll: () => p2Reroll(),
-    pickCache: (i) => pickCache(i), openCache: (src) => openCache(src || 'S'), grantCharges,
-    EVO_RECIPES,
+    pickCache: (i) => pickCache(i), openCache: (src, key) => openCache(src || 'S', key), grantCharges,
     recipeMet, rollCache, rerollCoinCost, renderEvoCodex, MODULES, EVO_RECIPES, CHARGE_START, CHARGE_CAP,
   };
 }
@@ -6933,7 +7090,7 @@ function p3bShopRefresh() { renderMeta(); renderSpecialWeapons(); }
 function p3bCodexMod(k, cx) {                      // renderEvoCodex: found / unseen / locked behind a Board feat
   const m = MODULES[k];
   if (!isUnlocked('module', k)) { const f = p3bFeatFor('module', k); return `<span class="codex-mod locked" data-lockmod="${k}" title="Locked · Board: ${f ? f.name : '?'}">${ico('lock', 14)}</span>`; }
-  return `<span class="codex-mod${cx.mods.includes(k) ? '' : ' evo-sil'}" title="${cx.mods.includes(k) ? m.title : '???'}">${ico(m.icon, 18)}</span>`;
+  return codexPic(m.icon, cx.mods.includes(k), m.title, m.desc);
 }
 function p3bCodexNote() {
   const n = MODULE_KEYS.filter(k => !isUnlocked('module', k)).length;
@@ -7290,12 +7447,9 @@ function p35ShipBrings(key) {                      // Hangar .ship-wpn line (A12
   if (!fresh.length) return lead('Brings:') + names(ws) + also;   // grandfathered: the purchase never claims a weapon it does not add
   return lead('Brings to every ship:') + names(fresh) + (had.length ? ' · ' + names(had) + also : '');
 }
-function p35CodexPoolNote(k) {                     // evolution codex row (A13, 5.4): '' when the weapon and its partner are in the pool
-  const r = EVO_RECIPES[k] || {};
-  return [k, r.partner].filter(w => w && WEAPONS[w] && !p35OwnPool(w)).map(w => {
-    const s = p35ShipOf(w);
-    return s ? `<p class="qsub p35-pool">${ico('rocket', 12)} Needs the <b>${SHIPS[s].name}</b>: buy it in the Hangar to add the ${WEAPONS[w].name}.</p>` : '';
-  }).join('');
+function p35CodexPoolNote(k) {                     // evolution codex row (A13, 5.4): '' when the weapon is in the pool, else the ship that brings it
+  const s = p35OwnPool(k) ? '' : p35ShipOf(k);
+  return s ? `<p class="qsub p35-pool">${ico('rocket', 12)} Comes with the <b>${SHIPS[s].name}</b>.</p>` : '';
 }
 function p35FeatHint(f, done) {                    // Board (4.6): Full Rack needs a 4th weapon in the pool
   return f.id === 't1_arsenal' && !done && p35PoolKeys().length < 4 ? ' <i class="p35-hint">(a 4th weapon comes with your first new ship)</i>' : '';
@@ -8011,7 +8165,7 @@ function p35bForceLate() {                         // NOVA.p35b.forceLate (tests
   const p = G.player; if (!p || G.state === 'menu') return null;   // so the regular pool is empty and the next hand is late
   for (const k of P35_WEAPONS) if (p.weapons.length < (p.slotCap || 6) && p35InPool(k) && !getW(p, k)) p.weapons.push({ key: k, level: 1 });
   for (const w of p.weapons) w.level = Math.max(w.level, WEAPONS[w.key].max);
-  for (let i = 0; i < 8 && typeof phase2ForkOffers === 'function'; i++) { const f = phase2ForkOffers(p); if (!f.length) break; applyForkCard(f[0]); }
+  for (let i = 0; i < 8; i++) { const f = phase2ForkOffers(p); if (!f.length) break; applyForkCard(f.find(c => !c.off)); }
   if (p.weapons.some(w => GUN_KEYS.includes(w.key))) p.projMult = Math.max(p.projMult, 2.5);   // no Overcharge left
   const keys = p35bPassives(p);
   for (const k of ['dmg', 'fire', 'hp', 'regen', 'speed', 'range', 'magnet', 'xp', 'knock', 'haste2']) if (keys.length < p.pCap && !keys.includes(k)) keys.push(k);
@@ -8023,7 +8177,7 @@ function p35bForceLate() {                         // NOVA.p35b.forceLate (tests
 }
 
 // ---- 8: the pause strip (B8), the Build view (B10, B11) and the combination guide (Combos). Read-only views of the run:
-// texts reuse EVO_RECIPES clues, STAT_UPS titles, WEAPONS evolve names and PHASE2_FORKS, at the codex's discovery tier.
+// what a weapon can become stands here as far as the codex knows it (evoWays, recipeLine).
 function p35bEsc(t) { return String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); }
 function p35bChips(p) {                            // "Weapons 3/4 · Passives 4/4 · Abilities 2/2" (a full weapon / passive cap in the accent)
   const c = p35bCapsInfo(p), off = G.metaOn === false && !G.p4Lend, aCap = G.p4Lend ? 1 : p35Slots();
@@ -8046,12 +8200,8 @@ function p35bBuildHtml(p) {                        // the Build tab (8.2)
   const c = p35bCapsInfo(p), h = [`<h3 class="bv-colh">Build</h3><div class="bv-chips">${p35bChips(p)}</div>`];
   h.push('<p class="bv-sec">Weapons</p>');
   for (const w of p.weapons) {
-    const d = WEAPONS[w.key], f = phase2Fork(w), notes = [];
-    if (w.evolved && d.evolve) notes.push('★ Evolved · ' + d.evolve.name);
-    else if (recipeMet(p, w.key)) notes.push('Evolution ready · open a cache');
-    if (f) notes.push('Fork · ' + f.title);
-    else if (PHASE2_FORKS[w.key] && w.level < FORK_LEVEL) notes.push('Fork at Lv ' + FORK_LEVEL);
-    h.push(p35bRow(wIcon(w.key, w), d.name, notes.join(' · '), 'Lv ' + w.level + '/' + d.max, w.evolved ? 'evo' : ''));
+    const d = WEAPONS[w.key], f = phase2Fork(w), V = evoOf(w), notes = [V ? V.desc : f ? f.desc : d.desc];
+    h.push(p35bRow(wIcon(w.key, w), V ? V.name : d.name + (f ? ' · ' + f.title : ''), notes[0], V ? '★' : 'Lv ' + w.level + '/' + d.max, V ? 'evo' : ''));
   }
   const free = (p.slotCap || 6) - p.weapons.length;
   if (free > 0) h.push(`<p class="bv-free">⊕ ${free} free slot${free > 1 ? 's' : ''}${c.poolLeft ? '' : ' · buy a ship to add weapons'}</p>`);
@@ -8081,76 +8231,24 @@ function p35bBuildHtml(p) {                        // the Build tab (8.2)
   }
   return h.join('');
 }
-function p35bGuide(p) {                            // NOVA.p35b.guide: one entry per evolution recipe, at the codex's discovery tier
-  const cx = save.codex || { maxed: [], forks: [] }, ev = (save.mastery && save.mastery.evolved) || [];
-  return Object.keys(EVO_RECIPES).filter(k => WEAPONS[k] && WEAPONS[k].evolve).map(k => {
-    const d = WEAPONS[k], r = EVO_RECIPES[k], st = STAT_UPS.find(x => x.key === r.stat) || { title: r.stat };
-    const tier = ev.includes(k) ? 2 : (cx.maxed || []).includes(k) ? 1 : 0, w = p ? getW(p, k) : null;
-    const parts = [{ name: d.name, have: w ? w.level : 0, need: d.max },
-                   { name: tier >= 1 ? st.title : '???', have: p ? (p.statLvl[r.stat] | 0) : 0, need: r.n }];
-    if (r.partner) parts.push({ name: tier >= 2 ? WEAPONS[r.partner].name : 'partner weapon', have: p && getW(p, r.partner) ? 1 : 0, need: 1 });
-    const inPool = p35InPool(k) && (!r.partner || p35InPool(r.partner));
-    const state = w && w.evolved ? 'evolved' : p && recipeMet(p, k) ? 'ready' : !inPool ? 'outpool' : w ? 'held' : 'notheld';
-    const prog = parts.reduce((a, x) => a + Math.min(1, x.have / x.need), 0) / parts.length;
-    const block = [];                              // release fix (review F07): a held recipe this run can't finish as things stand
-    if (p && state === 'held') {
-      if (!parts[1].have && p35bPassCount(p) >= (p.pCap || 99)) block.push('passives');   // catalyst not held, passive slots full
-      if (r.partner && !parts[2].have && p.weapons.length >= (p.slotCap || 6)) block.push('weapons');   // partner not held, weapon slots full
-    }
-    return { k, tier, state, parts, prog: Math.round(prog * 1000) / 1000, block };
+function p35bGuide(p) {                            // NOVA.p35b.guide: one entry per weapon. tier 2: its recipe was solved once
+  return Object.keys(EVO_RECIPES).map(k => {
+    const d = WEAPONS[k], r = EVO_RECIPES[k], st = STAT_UPS.find(x => x.key === r.stat), w = p ? getW(p, k) : null, tier = recipeKnown(k) ? 2 : 0;
+    const parts = [{ name: d.name, have: w ? w.level : 0, need: d.max }, { name: tier ? st.title : '???', have: p ? (p.statLvl[r.stat] | 0) : 0, need: r.n }];
+    const state = w && w.evolved ? 'evolved' : p && recipeMet(p, k) ? 'ready' : w ? 'held' : p35InPool(k) ? 'notheld' : 'outpool';
+    const block = p && state === 'held' && !parts[1].have && p35bPassCount(p) >= (p.pCap || 99) ? ['passives'] : [];     // review F07: the passive is not aboard and every passive slot is taken
+    return { k, tier, state, parts, prog: Math.round(parts.reduce((a, x) => a + Math.min(1, x.have / x.need), 0) / 2 * 1000) / 1000, block };
   });
 }
-function p35bComboRow(g, p) {                      // one recipe as the Combos tab draws it (8.3)
-  const d = WEAPONS[g.k], r = EVO_RECIPES[g.k], st = STAT_UPS.find(x => x.key === r.stat) || { title: r.stat }, P = g.parts;
-  const ok = (x) => x.have >= x.need ? ' ✓' : '', clue = `<small class="bv-clue">“${r.clue}”</small>`;
-  const B = g.block || [], pf = B.includes('passives') ? ' · passives full' : '', wf = B.includes('weapons') ? ' · weapons full' : '';
-  const anon = `??? · ${d.name}`;
-  let title, lines = '';
-  if (g.state === 'evolved') title = `★ ${d.evolve.name} · evolved`;
-  else if (g.state === 'ready') { title = g.tier >= 2 ? `★ ${d.evolve.name} · ready` : `${anon} · ready`; lines = '<small>Open a cache to evolve.</small>'; }
-  else {
-    title = g.tier >= 2 ? d.evolve.name : anon;
-    if (g.tier < 2) lines += clue;
-    if (g.state === 'held') {
-      const lv = `Lv ${P[0].have}/${P[0].need}${ok(P[0])}`, cat = `${st.title} ${Math.min(P[1].have, P[1].need)}/${P[1].need}${ok(P[1])}${pf}`;
-      if (g.tier >= 2) lines += `<small>${d.name} ${lv} · ${cat}${r.partner ? ` · ${P[2].name} ${P[2].have ? '✓' : '✗'}${wf}` : ''}</small>`;
-      else if (g.tier === 1) lines += `<small>${lv} · Catalyst: ${cat}${r.partner ? ` · needs a partner weapon${P[2].have ? ' ✓' : ''}${wf}` : ''}</small>`;
-      else lines += `<small>${lv} · Max this weapon to learn more${pf}${wf}.</small>`;
-    } else if (g.state === 'notheld') lines += '<small>Not in this build</small>';
-    else lines += [g.k, r.partner].filter(x => x && WEAPONS[x] && !p35InPool(x)).map(x => {
-      const sh = p35ShipOf(x); return sh ? `<small class="p35-pool">Needs the <b>${SHIPS[sh].name}</b>: buy it in the Hangar to add the ${WEAPONS[x].name}.</small>` : '';
-    }).join('');
-  }
-  const cls = 'bv-combo s-' + g.state + (g.state === 'notheld' || g.state === 'outpool' || B.length ? ' dim' : '') + (B.length ? ' blocked' : '');
-  return `<div class="${cls}"><span class="bv-ic${g.tier < 2 && g.state !== 'evolved' ? ' evo-sil' : ''}">${ico(d.evolve.icon, 20)}</span><span class="bv-t"><b>${title}</b>${lines}</span></div>`;
+function p35bComboRow(g, p) {                      // one weapon as the Combos tab draws it: its two ways, then the recipe as far as it is known
+  const d = WEAPONS[g.k], w = p ? getW(p, g.k) : null, V = evoOf(w), full = g.block.length ? ' · passive slots full' : '';
+  const line = g.state === 'evolved' ? '★ ' + V.name : g.state === 'ready' ? 'Fetch the evolution pod' : (w && g.tier ? 'Lv ' + w.level + ' · ' : '') + recipeLine(g.k, w ? p : null) + (g.tier ? full : '');
+  return `<div class="bv-combo s-${g.state}${g.state === 'notheld' || g.block.length ? ' dim' : ''}${g.block.length ? ' blocked' : ''}"><span class="bv-ic">${ico(d.icon, 20)}</span><span class="bv-t"><b>${d.name}</b>${evoWays(g.k)}<small${g.tier || g.state === 'ready' || g.state === 'evolved' ? '' : ' class="bv-clue"'}>${line}</small></span></div>`;
 }
-function p35bCombosHtml(p) {                       // the Combos tab: evolutions (ready → held by progress → in pool → not in pool), then forks / Overcharge / amps
-  const G2 = p35bGuide(p), rank = { ready: 0, evolved: 1, held: 2, notheld: 3, outpool: 4 };
-  const rk = (g) => g.block && g.block.length ? rank.notheld : rank[g.state];   // review F07: out of reach ranks with "not in this build"
-  G2.sort((a, b) => (rk(a) - rk(b)) || (b.prog - a.prog));
-  const main = G2.filter(g => g.state !== 'outpool'), out = G2.filter(g => g.state === 'outpool');
-  const h = ['<h3 class="bv-colh">Combos</h3><p class="bv-sec">Evolutions · this run</p>'];
-  h.push(main.map(g => p35bComboRow(g, p)).join(''));
-  if (out.length) h.push(`<details class="bv-out"><summary>Not in your pool (${out.length})</summary>${out.map(g => p35bComboRow(g, p)).join('')}</details>`);
-  h.push('<p class="bv-sec">Also in this run</p>');
-  const cx = save.codex || { forks: [] }, forks = p.weapons.filter(w => PHASE2_FORKS[w.key]);
-  const fk = forks.map(w => {
-    const d = WEAPONS[w.key], f = phase2Fork(w);
-    if (f) return `${d.name} ✓ ${f.title}`;
-    const known = PHASE2_FORKS[w.key].map(x => (cx.forks || []).includes(w.key + '.' + x.id) ? x.title : '???');
-    return `${d.name} (Lv ${w.level}${known.some(x => x !== '???') ? ': ' + known.join(' or ') : ''})`;
-  });
-  h.push(`<p class="bv-also">${ico('swirl', 14)} Forks at Lv ${FORK_LEVEL}: ${fk.length ? fk.join(' · ') : 'none in this build'}</p>`);
-  const guns = p.weapons.filter(w => GUN_KEYS.includes(w.key)).sort((a, b) => b.level / WEAPONS[b.key].max - a.level / WEAPONS[a.key].max);
-  const oc = p.projMult > 1.001 ? `Overcharge ×${p.projMult.toFixed(2)} taken${p.projMult >= 2.5 - 1e-9 ? ' · max' : ''}`
-    : guns.length ? `Overcharge: max a gun (${WEAPONS[guns[0].key].name} Lv ${guns[0].level}/${WEAPONS[guns[0].key].max}${guns[0].level >= WEAPONS[guns[0].key].max ? ' ✓' : ''})`
-    : 'Overcharge: max a gun (no gun in this build)';
-  h.push(`<p class="bv-also">${ico('power', 14)} ${oc}</p>`);
-  const full = p35bPassCount(p) >= (p.pCap || 99);
-  const amps = forks.map(w => { const s2 = STAT_UPS.find(x => x.amp === w.key); if (!s2) return '';
-    const n = p.statLvl[s2.key] | 0; return `${s2.title} boosts ${WEAPONS[w.key].name} (${n}/${s2.max}${!n && full ? ' · passives full' : ''})`; }).filter(Boolean);
-  h.push(`<p class="bv-also">${ico('nova', 14)} Amplifiers: ${amps.length ? amps.join(' · ') : 'none in this build'}</p>`);
-  return h.join('');
+function p35bCombosHtml(p) {                       // the Combos tab: the weapons aboard, then those whose recipe is known
+  const L = p35bGuide(p), rk = { ready: 0, held: 1, evolved: 2 }, on = L.filter(g => rk[g.state] != null).sort((a, b) => rk[a.state] - rk[b.state] || b.prog - a.prog), off = L.filter(g => rk[g.state] == null && g.tier);
+  return '<h3 class="bv-colh">Combos</h3><p class="bv-sec">On board</p>' + on.map(g => p35bComboRow(g, p)).join('') + (off.length ? '<p class="bv-sec">Also known</p>' + off.map(g => p35bComboRow(g, p)).join('') : '') +
+    `<p class="bv-sec">Evolutions found ${save.codex.evos.length}/${EVO_TOTAL}</p>`;
 }
 function p35bSetTab(t) {                           // Build | Combos (≥ 900 px wide: both columns, the tabs hide)
   G.p35bTab = t === 'combos' ? 'combos' : 'build';
@@ -9992,7 +10090,7 @@ function novaPhase5Exports() {
   NOVA.theme = { ids: TH.IDS || [], get: () => TH.id || '', set: (id) => { if (TH.norm && TH.norm(id)) grantUnlock('look', id, 'debug'); return setTheme(id, true); }, turning: () => !!(TH.turning && TH.turning()),   // release 3.2 (a test may wear every look)
     open: lookOpen, how: lookHow, WAY: LOOK_WAY, norm: lookNorm, wear: (id) => setTheme(id, true) };                                                                          // release 3.5
 }
-mapNorm(); lookNorm(); masteryNorm(); persist();
+mapNorm(); lookNorm(); masteryNorm(); codexNorm(); persist();
 // ===== end MAPS =====
 
 // ================================================================== wire up
@@ -10145,8 +10243,8 @@ Object.assign(window.NOVA, {
   qualitySample, QUALITY_LEVELS, SECTOR_BOSSES, sectorBossFor, initBossPattern, bossAtkDmg, audioTick,
 });
 // Phase 2 B handles (forks, amplifiers, crit card) - separate assignment on purpose
-window.NOVA.p2b = { FORKS: PHASE2_FORKS, FORK_LEVEL, dmgBy: () => G.dmgBy, killBy: () => G.killBy,
-  phase2ForkOffers, applyForkCard, phase2AmpCards };
+window.NOVA.p2b = { FORKS: PHASE2_FORKS, FORK_LEVEL, FORK0, dmgBy: () => G.dmgBy, killBy: () => G.killBy,
+  phase2ForkOffers, applyForkCard, phase2AmpCards, wStats, wNext, wCd, evoOf, formOf, recipeStacks };
 setTimeout(() => { try { FX.prewarm(); } catch (_) {} }, 700);
 console.log('%cNOVA SURVIVOR loaded ⭐','color:#3df0ff;font-weight:bold');
 if (typeof p4BootDone === 'function') p4BootDone();   // Phase 4 · A (5): the last line of the wire-up (provider init, app_open)

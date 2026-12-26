@@ -717,13 +717,20 @@ function begin(o) {                                  // o: { rt: real time, p: t
 function under(g, ox, oy) { pass(g, ox, oy, 1); fields(g, O, CX + ox, CY + oy, O.uk, O.rt, 1); }
 function over(g, ox, oy) { for (const h of O.hz) if (h.k) falling(g, h, h.x + ox, h.y + oy, O.rt); fields(g, O, CX + ox, CY + oy, O.uk, O.rt, 0); pass(g, ox, oy, 0); }
 function evolve(kind, x, y) { const k = K(kind); if (FORMS[kind]) window.Sprites.prewarm([FORMS[kind]]); raysP(ray(16, 0.2, 0.03, 0.66), x, y, 190, 0.6, k[0], 0.7, dice() * TAU, { vr: 0.6 }); circ(x, y, 210, 0.6, k[1], 4, 0.95, 0.1, 1, 1, 1); circ(x, y, 150, 0.6, k[0], 3, 0.8, 0.1, 1, 0, 1).d = 0.1; }   // a weapon has taken its last form, or a fork
+// an evolution pod: a seed of light in the two inks of what is in it, rays turning behind it. t: how long it has been there
+PD.seed = [-20, -27, 20, 27, 6, (P) => { const d = 'M0 -21C10 -13 14 -4 14 4C14 13 8 19 0 21C-8 19 -14 13 -14 4C-14 -4 -10 -13 0 -21Z'; P.f(d, P.a, P.prn ? 1 : 0.45); P.s(d, 2.2, P.a); P.i('M0 -13C6 -7 8 -1 8 5C8 10 5 13 0 14C-5 13 -8 10 -8 5C-8 -1 -6 -7 0 -13Z', P.b, P.prn ? 1 : 0.8); P.h(star(4, 9, 2.6, HP)); P.hs('M-9.5 -4C-8 -9 -5 -13 -2 -16', 1.6); }];
+function pod(g, kind, x, y, t, rt) {
+  look(); const k = K(kind), s = (t < 0.35 ? ease(t / 0.35) : 1) * (1 + 0.06 * sin(rt * 5)); y -= 4 * sin(rt * 2.6); g.save(); g.globalCompositeOperation = prn ? 'source-over' : 'lighter';
+  if (Q) blot(g, ray(12, 0.24, 0.05, 0.62)(1), x, y, 62 * s, rt * 0.9, k[1], prn ? 0.9 : 0.55, 0, 1, fadeOf(g, 'rays', 1, k[1], ''), 1); if (!prn && Q) FX.glow(g, x, y, 44 * s, k[0], 0.4);
+  g.globalAlpha = 1; put(g, pk('seed', kind), x, y, 1, 0, s * 1.15, s * 1.15); g.restore();
+}
 // the solid pieces a weapon or an ultimate may come to need, baked in slices before that: at the menu, when a run starts, when a weapon is picked
 const SOLID = { missile: ['a_dragon'], orbit: ['a_plate', 'a_moon', 'a_blade', 'a_goldplate', 'a_glaive'], laser: ['a_prism'], meteor: ['a_rock'], meteorV: ['a_iron'], goldrush: ['a_crown'] };
 const FORMS = { missileE: 'a_dragon', 'orbit.bulwark': 'a_plate', 'orbitE.bulwark': 'a_goldplate', laserE: 'a_prism', 'laserE.lance': 'a_prism', 'laserE.chain': 'a_prism' };       // these turn with the light: their steps as well, once the form is taken
 function want(kinds) { const L = []; WANT = kinds.slice(); for (const k of kinds) for (const s of SOLID[k] || []) if (L.indexOf(s) < 0) L.push(s); if (L.length) window.Sprites.stills(L); }
 const stats = () => { let b = 0; PICS.forEach(q => { b += q.c.width * q.c.height * 4; }); return { pieces: N.length, pooled: POOL.length, pictures: PICS.size, shapes: SHP.size, kb: Math.round(b / 1024), level: Q }; };
 window.Arms = {
-  KINDS, kindOf, begin, muzzle, hit, burst, pulse, cast, land, block, charge, thaw, evolve, want, update, clear, stats, ink: (kind) => { look(); return K(kind); },
+  KINDS, kindOf, begin, muzzle, hit, burst, pulse, cast, land, block, charge, thaw, evolve, pod, want, update, clear, stats, ink: (kind) => { look(); return K(kind); },
   under: raw(under), over: raw(over), shots: raw(shots), missiles: raw(missiles), beams: raw(beams), orbs: raw(orbs), shield: raw(shield), gear: raw(gear), hazard: raw(hazard), frost: raw(frost), burn: raw(burn), sunder: raw(sunder),
   _PD: PD, _pic: (name, kind) => { look(); return pk(name, kind); }, _HIT: HIT, _PAL: PAL, _N: () => N,
 };

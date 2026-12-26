@@ -2,11 +2,13 @@
 // How the seven weapons grow: levels, forks and evolutions, from real flights and from a bench. Made for the rework of 4.0 (docs/weapons-rework.md).
 //   node tools/bot/weapons.js report [regex]     what the run files say (default: the 276 flights of 3.5, tags g35…): had, level 7, evolved, when, what was missing, forks, clock
 //   node tools/bot/weapons.js plan [regex]       planned flights (default: tags aim…), made with  batch.js aim-nova late35 1,2,3,4,5,6,7,8 40 --ships vanguard --aim nova
-//   node tools/bot/weapons.js bench              damage per second of every level, fork and evolution, bare numbers: 127 grunts within 450 px, and one at 150 px (10 s)
-const fs = require('fs'), path = require('path'), RUNS = path.join(__dirname, 'runs'), ROOT = path.join(__dirname, '..', '..');
+//   node tools/bot/weapons.js bench [regex]      damage per second of every level, form and evolution (regex: "nova", "Lv 7", "evolved" ...), bare numbers, 60 s each: 127 grunts
+//                                                within 450 px that never fall, one at 150 px, and a horde: 120 with 200 health each walk in from the rim, the ship faces the nearest. The Shield: grunts touching the ship. NOVA_ROOT=folder: another build
+const fs = require('fs'), path = require('path'), RUNS = path.join(__dirname, 'runs'), ROOT = process.env.NOVA_ROOT || path.join(__dirname, '..', '..');
 const KEYS = ['blaster', 'spread', 'missile', 'orbit', 'nova', 'laser', 'shield'], NAME = { blaster: 'Blaster', spread: 'Scatter', missile: 'Swarm', orbit: 'Orbs', nova: 'Nova', laser: 'Rail', shield: 'Shield' };
 const FIRST = { vanguard: 'blaster', reaper: 'spread', bastion: 'orbit', specter: 'missile', sovereign: 'laser' };
-const REC = { blaster: ['proj', 3, 'laser'], spread: ['dmg', 4], missile: ['fire', 4], orbit: ['speed', 3, 'shield'], nova: ['hp', 4], laser: ['range', 3], shield: ['regen', 3] };   // EVO_RECIPES of 3.5
+const REC35 = { blaster: ['proj', 3, 'laser'], spread: ['dmg', 4], missile: ['fire', 4], orbit: ['speed', 3, 'shield'], nova: ['hp', 4], laser: ['range', 3], shield: ['regen', 3] };   // the recipes of 3.5 (run files g35…, aim…)
+const REC40 = { blaster: ['proj', 3], spread: ['dmg', 3], missile: ['fire', 3], orbit: ['ampOrbit', 3], nova: ['ampNova', 3], laser: ['ampLaser', 3], shield: ['regen', 3] };
 const med = a => { if (!a.length) return NaN; const s = a.slice().sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 const f1 = v => isNaN(v) ? '-' : v.toFixed(1), pc = (a, b) => b ? Math.round(100 * a / b) + '%' : '-', L = (s, n) => String(s).padStart(n);
 
@@ -19,7 +21,7 @@ const share = (x, k) => (x.by[k] || 0) / (Object.values(x.by).reduce((a, b) => a
 const held = (x, k) => (x.r.wpn || []).map(w => w.split(':')).find(w => w[0] === k);
 
 function report(re) {
-  const R = read(re), won = R.filter(x => x.won); console.log(R.length + ' flights, ' + won.length + ' won\n\nweapon    had  Lv 7  evolved      min  share   not evolved at Lv 7: passive partner both no cache');
+  const R = read(re), REC = /g35|aim/.test(R[0].f) ? REC35 : REC40, won = R.filter(x => x.won); console.log(R.length + ' flights, ' + won.length + ' won\n\nweapon    had  Lv 7  evolved      min  share   not evolved at Lv 7: passive partner both no cache');
   for (const k of KEYS) {
     const had = R.filter(x => held(x, k)), top = had.filter(x => /^7/.test(held(x, k)[1])), ev = had.filter(x => /E$/.test(held(x, k)[1])), miss = [0, 0, 0, 0], [stat, n, partner] = REC[k];
     for (const x of top) { if (/E$/.test(held(x, k)[1])) continue; let st = 0; for (const l of x.r.lu || []) if (typeof l[2] === 'number' && l[1].split('|')[l[2]] === 'st.' + stat) st++; const a = st < n, b = partner && !held(x, partner); miss[a && b ? 2 : a ? 0 : b ? 1 : 3]++; }
@@ -40,21 +42,26 @@ function plan(re) {
   console.log('all: ' + n + ' of ' + all + ' evolved, median ' + f1(med(T)) + ' min');
 }
 
-async function bench() {
-  const { chromium } = require('playwright'), b = await chromium.launch(), p = await b.newPage({ viewport: { width: 800, height: 600 } }), errs = []; p.on('pageerror', e => errs.push(String(e)));
-  await p.goto('file://' + path.join(ROOT, 'index.html') + '#seed=7'); await p.waitForFunction(() => window.NOVA && NOVA.step); const forks = await p.evaluate(() => Object.fromEntries(Object.entries((NOVA.p2 && NOVA.p2.FORKS) || {}).map(([k, v]) => [k, Array.isArray(v) ? v.map(f => f.id) : Object.keys(v)])));
-  const F = Object.keys(forks).length ? forks : { nova: ['overpressure', 'sunder'], orbit: ['bulwark', 'twin'], laser: ['lance', 'chain'] };
-  for (const k of KEYS.slice(0, 6)) for (const [lv, e] of [1, 2, 3, 4, 5, 6, 7].map(l => [l, false]).concat([[7, true]])) for (const f of F[k] && lv >= 4 ? F[k] : [null]) {
-    const r = await p.evaluate(s => { const N = NOVA, run = one => { document.getElementById('playBtn').click(); const G = N.G, P = G.player, D = [];
-        Object.assign(P, { weapons: [{ key: s.k, level: s.lv, evolved: s.e, fork: s.f || undefined }], abil: [], mods: [], damageMult: 1, fireRateMult: 1, crit: 0, critMult: 2.1, rangeMult: 1, projBonus: 0, projMult: 1, areaMult: 1, statLvl: {}, invuln: 1e9, maxHp: 1e9, hp: 1e9, x: 0, y: 0, face: 0 }); if (P.k) for (const q in P.k) P.k[q] = 1;
-        G.enemies.length = G.bullets.length = 0; if (G.orbs) G.orbs.length = 0;
-        const mk = (x, y) => { const e = N.spawnEnemy(25, 'grunt'); Object.assign(e, { x, y, x0: x, y0: y, spd: 0, hp: 1e12, maxHp: 1e12, mass: 1e9, dummy: true, dmg: 0, shoots: false }); D.push(e); };
-        if (one) mk(150, 0); else { const R = 450, n = Math.round(Math.PI * R * R / 5000); let q = 12345; const rnd = () => (q = q * 16807 % 2147483647) / 2147483647; for (let i = 0; i < n; i++) { const a = rnd() * Math.PI * 2, rr = Math.sqrt(rnd()) * R; if (rr < 30) { i--; continue; } mk(Math.cos(a) * rr, Math.sin(a) * rr); } }
-        for (let i = 0; i < 3600; i++) { G.waveT = 0; G.state = 'play'; P.x = P.y = P.face = 0; P.hp = P.maxHp; for (let j = G.enemies.length - 1; j >= 0; j--) if (!G.enemies[j].dummy) G.enemies.splice(j, 1); for (const e of D) { e.x = e.x0; e.y = e.y0; if (e.knock) e.knock.x = e.knock.y = 0; } N.step(1 / 60, 1); for (const e of D) e.spd = 0; }
-        return Math.round(D.reduce((a, e) => a + e.maxHp - e.hp, 0) / 60); }; return [run(false), run(true)]; }, { k, lv, e, f });
-    console.log((NAME[k] + (e ? ' evolved' : ' Lv ' + lv) + (f ? ' ' + f : '')).padEnd(28), 'crowd', L(r[0], 6), '  one foe', L(r[1], 5)); }
-  console.log(errs.length ? 'PAGE ERRORS ' + errs.slice(0, 3).join(' | ') : 'no page errors'); await b.close(); if (errs.length) process.exit(1);
+async function bench(re) {
+  const { chromium } = require('playwright'), jobs = [], out = {}, errs = [], open = async () => { const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 800, height: 600 } }); p.on('pageerror', e => errs.push(String(e))); await p.goto('file://' + path.join(ROOT, 'index.html') + '#seed=7'); await p.waitForFunction(() => window.NOVA && NOVA.step); return [b, p]; };
+  const first = await open(), F = await first[1].evaluate(() => Object.fromEntries(Object.entries(NOVA.p2b.FORKS).map(([k, v]) => [k, v.map(f => f.id)])));
+  for (const k of KEYS) for (const [lv, e] of [1, 2, 3, 4, 5, 6, 7].map(l => [l, false]).concat([[7, true]])) for (const f of lv >= 4 && F[k] ? F[k] : [null]) { const name = NAME[k] + (e ? ' evolved' : ' Lv ' + lv) + (f ? ' ' + f : ''); if (!re || re.test(name) || re.test(k)) jobs.push({ k, lv, e, f, name }); }
+  const order = jobs.map(j => j.name), lane = async ([b, p]) => { for (let s; (s = jobs.shift());) out[s.name] = await p.evaluate(s => {
+      const N = NOVA, run = mode => { document.getElementById('playBtn').click(); const G = N.G, P = G.player, D = []; let sum = 0;
+        Object.assign(P, { weapons: [{ key: s.k, level: s.lv, evolved: s.e, fork: s.f || undefined }], abil: [], mods: [], damageMult: 1, fireRateMult: 1, crit: 0, critMult: 2.1, rangeMult: 1, projBonus: 0, projMult: 1, areaMult: 1, statLvl: {}, invuln: s.k === 'shield' ? 0 : 1e9, maxHp: 1e9, hp: 1e9, x: 0, y: 0, face: 0 }); if (P.k) for (const q in P.k) P.k[q] = 1;
+        G.enemies.length = G.bullets.length = 0; G.orbs.length = 0; let q = 12345; const rnd = () => (q = q * 16807 % 2147483647) / 2147483647, LIVE = mode === 'horde', HP = LIVE ? 200 : 1e12;
+        const mk = (x, y) => { const e = N.spawnEnemy(25, 'grunt'); Object.assign(e, { x, y, x0: x, y0: y, hp: HP, maxHp: HP, dummy: true, dmg: s.k === 'shield' ? 1 : 0, shoots: false }, LIVE ? {} : { spd: 0, mass: 1e9 }); return e; }, rim = r => { const a = rnd() * Math.PI * 2; return mk(Math.cos(a) * r, Math.sin(a) * r); };
+        if (LIVE) for (let i = 0; i < 120; i++) D.push(rim(120 + 360 * rnd())); else if (s.k === 'shield') for (let i = 0; i < 4; i++) D.push(mk(mode === 'one' && i ? 9000 : Math.cos(i * 1.57) * 26, Math.sin(i * 1.57) * 26)); else if (mode === 'one') D.push(mk(150, 0));
+        else for (let i = 0; i < 127; i++) { const a = rnd() * Math.PI * 2, r = Math.sqrt(rnd()) * 450; if (r < 30) { i--; continue; } D.push(mk(Math.cos(a) * r, Math.sin(a) * r)); }
+        for (let i = 0; i < 3600; i++) {
+          G.waveT = 0; G.state = 'play'; P.x = P.y = P.face = 0; P.hp = P.maxHp; G.pendingLevels = 0; P.xp = 0; for (let j = G.enemies.length - 1; j >= 0; j--) if (!G.enemies[j].dummy) G.enemies.splice(j, 1);
+          let m = 1e9; for (let j = 0; j < D.length; j++) { let e = D[j]; if (LIVE) { if (e.dead || e.hp <= 0) { sum += e.maxHp; e = D[j] = rim(480); } const d = e.x * e.x + e.y * e.y; if (d < m) { m = d; P.face = Math.atan2(e.y, e.x); } } else { e.x = e.x0; e.y = e.y0; e.spd = 0; if (e.knock) e.knock.x = e.knock.y = 0; } } G.gems.length = 0; N.step(1 / 60, 1); }
+        return Math.round((sum + D.reduce((a, e) => a + e.maxHp - Math.max(0, e.hp), 0)) / 60); };
+      return [run('crowd'), run('one'), run('horde')]; }, s); await b.close(); };
+  await Promise.all([lane(first), open().then(lane), open().then(lane)]);
+  for (const n of order) console.log(n.padEnd(28), 'crowd', L(out[n][0], 6), '  one foe', L(out[n][1], 5), '  horde', L(out[n][2], 6));
+  console.log(errs.length ? 'PAGE ERRORS ' + errs.slice(0, 3).join(' | ') : 'no page errors'); if (errs.length) process.exit(1);
 }
 
 const [what, re] = process.argv.slice(2);
-if (what === 'report') report(new RegExp(re || '^g35')); else if (what === 'plan') plan(new RegExp(re || '^aim')); else if (what === 'bench') bench().catch(e => { console.error(e); process.exit(1); }); else console.log(fs.readFileSync(__filename, 'utf8').split('\n').slice(1, 5).map(s => s.slice(3)).join('\n'));
+if (what === 'report') report(new RegExp(re || '^g35')); else if (what === 'plan') plan(new RegExp(re || '^aim')); else if (what === 'bench') bench(re && new RegExp(re)).catch(e => { console.error(e); process.exit(1); }); else console.log(fs.readFileSync(__filename, 'utf8').split('\n').slice(1, 6).map(s => s.slice(3)).join('\n'));
