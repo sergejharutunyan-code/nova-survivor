@@ -39,6 +39,7 @@ analytics.
 | 2026-12-25 | **Owner: weapons with a face of their own** | Every weapon, evolution, fork, ultimate and variant gets its own shot, mark, blow and icon (release 3.4). Looks only. |
 | 2026-12-25 | **Owner: two kinds of ultimate** | An ultimate is a weapon or a utility, and a player carries at most one of each: two in all. The third slot is gone; whoever had bought it got the 40,000 coins back. Release 3.5. |
 | 2026-12-25 | **Owner: the looks are earned** | Comic opens with a clear of wave 40 on The Frontier, Tarot with a clear of wave 40 on The Veil (the owner wrote "400 on the veil"; an expedition has 40 waves). Whoever wore a look when 3.5 came keeps it. |
+| 2026-12-26 | **Owner: weapons first, then bosses, a ship and two years** | Forks and evolutions are looked at and reworked **together with the owner** before anything else. The boss entrances (6.4) are taken up again after that. A new ship and a plan of two years with a release every quarter are wanted. All of it stands on a private page for the owner, with every weapon filmed in the running game, the figures of 276 + 80 test flights, and a question for each decision. Drafts: `docs/weapons-rework.md`, `docs/new-ship.md`, `docs/boss-moments.md`, "Two-year plan" below. Nothing is built until the owner has answered. |
 | — | Kept unchanged | #1 boss every 10th wave · #3 gradual specials · #6 minimal mega-boss gems · #10 short opening range · #11 near-zero base knockback · #14 relic toggle · #16 gold rush / Midas · #18 tiered red dots · #20 v2.0 visuals and Sector Director |
 
 > **How #15 is implemented.** ×2 Coins is no longer sold, but owners keep it, so it keeps an on/off switch in
@@ -290,6 +291,7 @@ fixture migrates exactly once with exact credits; no screen mentions gems (bot, 
       damage per wave after wave 20. Silver sits near its upper limit: the first 48 runs had 85.4%.
 - [ ] 4.4 Drop 1 "Salvage Rights": the Corsair (40,000 coins) with Harpoon and Mine Layer, Blaster and Homing Swarm forks,
       salvage beacons with a module bank, cache carriers, Board tier 5. Drops 2-3 about 8 weeks apart. (after 3.1)
+      The draft of the two-year plan (2026-12-26) spreads these over the quarters: forks in 4.0, ship and Board tier in 4.1.
 - [x] 4.5 The Flight Log: 24 cosmetic marks per volume from play, never expiring, no paid track. (2.4)
       Results (pacing model, 10 players): mark 1 after 17 min, 10 marks at 5 h, mark 24 at 19.8 h (band 16-24 h). All looks
       together add 2.5% draw calls to a wave-36 fight with 150 enemies.
@@ -336,7 +338,7 @@ budget as in 2.4; old saves open with every record on the first map.
       outline and not only by the colour; ten new solid sprites, twenty new icons; hostile shots drawn over all of it. (3.4) Owner, 2026-12-25: "make
       sure that ultimates and weapons all alike have unique effects and sprites". Until 3.3 all weapons had shared one muzzle flash, one hit spark, one
       bolt, one ring and one beam. Design and rules: `docs/arms.md`.
-- [ ] 6.4 Boss moments: an entrance per boss, a fall in stages, a sky that answers.
+- [ ] 6.4 Boss moments: an entrance per boss, a fall in stages, a sky that answers. (after the weapons, owner 2026-12-26; notes: `docs/boss-moments.md`)
 - [ ] 6.5 The pilot's ship: moving parts, thrust that follows the stick, damage you can see.
 
 **Exit tests (bot):** the same seeded flight gives the same numbers as before; a slow device gives up the new pictures first and then costs what it
@@ -352,6 +354,33 @@ cost before them; nothing new moves with Reduced effects except warnings.
 - [ ] 7.5 Something new to unlock after the first 16 hours: a fifth tier of the Board, with 4.4 "Salvage Rights".
 
 **Exit tests (bot):** 45-56 unlocks in 20 hours and no gap over 150 minutes (`pacing.js`: 52 and 111; with the rules of 3.4: 57 and 211).
+
+## Two-year plan 2027-2028  `[ ]`  (draft of 2026-12-26; the owner decides)
+
+Eight releases, one per quarter. Each has one theme, something new to earn, one step in the store and one job that only the owner can do. The numbers behind
+"done when" are proposals.
+
+| Quarter | Release | For the player | Store and technology | Only the owner | Done when |
+|---|---|---|---|---|---|
+| 2027 Q1 | **4.0 Arsenal** | all seven weapons fork, every form has its own evolution (`docs/weapons-rework.md`) · cards say what the next level adds · generation 2 of the weekly challenge | Play account, privacy policy (D25), start of the closed test | decides the weapons · finds 12 people with Android phones | the test pilot evolves a weapon in 8 of 10 flights, by minute 7 |
+| 2027 Q2 | **4.1 Raiders** | the sixth ship with two weapons (`docs/new-ship.md`) · an entrance and a fall for every boss (`docs/boss-moments.md`) · a fifth tier of the Board (7.5) | soft launch in one or two small countries with real payments (D20, D26) | chooses the ship and the providers (D24) | at least 1 of 4 new players comes back the next day |
+| 2027 Q3 | **4.2 Deep Field** | a third map: an asteroid field with its own foes, six bosses and a finale (D3) · a refit stop between sectors (D9) · Flight Log, volume 2 | worldwide launch · the yearly Android update, probably in August | store page and a 15-second clip (D21) | rated 4.4 or better, 99.5 % of sessions without a crash |
+| 2027 Q4 | **4.3 High Stakes** | risk beacons: call danger, win better loot (D3) · super modules (D7) · a fourth look to earn | first update for the holidays, new store pictures | designs the look | 4 to 7 of 10 flights take a risk |
+| 2028 Q1 | **5.0 Second Wing** | the seventh ship · fusions: two evolved weapons become one · the next generation of the weekly challenge | saves in the cloud through Play Games (D27) | chooses the second ship | the ships win about equally often, at most 15 points apart |
+| 2028 Q2 | **5.1 Gauntlet** | all bosses in a row, with medals for time · the ghost of the best flight · a boss of the week | medals in Play Games | picks the order of the bosses | 3 of 10 regular players try it every week |
+| 2028 Q3 | **5.2 Far Side** | a fourth map · tablets, big screens and controllers · a fifth look to earn | the yearly Android update · a version for the PC, if it pays off | chooses the theme of the map | flights on tablets and with controllers are won as often as on phones |
+| 2028 Q4 | **5.3 Last Light** | a last chapter across all maps with a real ending · new game plus · a hall that shows everything earned | a birthday update for everyone who stayed | decides how the story ends | 1 of 10 players sees the ending |
+
+- **A quarter:** the first month to decide and try things out, the second to build, the third to test with people and release in its last full week. One small release in
+  between for repairs.
+- **Two points to turn.** End of June 2027: if fewer than 1 in 5 new players come back the next day, Deep Field waits and the first hour of the game gets the quarter. End of
+  2027: the real numbers decide which half of 2028 comes first.
+- **The rules stay:** drops are permanent, no countdowns, breadth and not power is sold, coins are earned in play only.
+- **Not placed yet:** salvage beacons with the module bank (D10) and cache carriers (D6), once part of 4.4, and the pilot's ship with moving parts (6.5). They fit 4.2 or 4.3.
+- **What Google sets** (looked up on 2026-12-26): a personal Play account opened after 13 November 2023 needs a closed test with at least 12 people over 14 days in a row
+  ([Play help](https://support.google.com/googleplay/android-developer/answer/14151465)). Developers get verified, in four countries since 30 September 2026, worldwide from 2027
+  ([Android Developers](https://developer.android.com/blog/posts/android-developer-verification-rolling-out-to-all-developers-on-play-console-and-android-developer-console)). New apps and updates
+  have had to aim at API level 36 since 31 August 2026, and the step for 2027 has no date yet ([Play help](https://support.google.com/googleplay/android-developer/answer/11926878)).
 
 ## Launch track (runs in parallel)
 
@@ -371,7 +400,7 @@ Phase 0 has no open items. Every other unfinished line, open note and owner-only
 | D2 | 5-10 moderated first-session playtests at 1.0× and 0.67×, then lock the default speed | 1b | owner + playtesters | after 3.5 ships (also validates the 3-weapon, 4 + 4 first session) |
 | D3 | A signature hazard or objective per sector (asteroid field, salvage, risk beacons) | 1a Later | open | salvage beacons in drop 1; asteroid field drop 2; risk beacons drop 3 |
 | D4 | Playtester run logs for the Phase 2 exit tests | 2 | needs playtesters (D19) | ongoing; required before soft launch |
-| D5 | Forks for all 7 weapons | 2 Later | 3 of 7 done (Nova, Orbs, Rail) | drop 1: Blaster, Homing Swarm; drop 2: Scatter Cannon, Aegis Shield |
+| D5 | Forks for all 7 weapons | 2 Later | 3 of 7 done (Nova, Orbs, Rail) | 4.0 in the draft of the two-year plan: all four at once (`docs/weapons-rework.md`) |
 | D6 | Elites that carry caches | 2 Later | open | drop 1 (cache carriers) |
 | D7 | "Super modules" from card pairs | 2 Later | open | drop 3 |
 | D8 | Trade-off cards, including crit damage | 2 Later | **done** in Phase 3 (Overdrive, Heavy Rounds, Salvager, Lethal Focus) | close the line |

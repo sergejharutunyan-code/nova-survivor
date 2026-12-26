@@ -18,6 +18,8 @@
 //   the solo base (mid35) with no ability equipped: the "no ability" arm of the 12.3 Chrono / Cryo Nova and Midas gates.
 //   [--wpnFill five|cap] (Phase 3.5 tuning): five (default) = the Phase 2 rule, new weapons up to 5 even with a 6th slot; cap = new
 //   weapons up to the run's weapon cap (fills Hardpoint W2's 6th slot). See README "Phase 3.5 tuning".
+//   [--aim blaster|spread|missile|orbit|nova|laser|shield] (2026-12-26): the pilot plans this one evolution: the weapon, its levels, its partner
+//   and its passive come before every other card. Without it the pilot picks as always. See weapons.js.
 //   [--overflow off] (2026-12-20, spec 18.4): no Overflow card is dealt (NOVA.p35b.ofOff), for the Threat 10 with / without test.
 //   Phase 4 · B (spec 4.3.9): --profile weekly --weekly 2026-W52 flies that week's challenge (a new player's save; the week lends its ship,
 //   coin tracks, weapons and ability; the loadout flags do nothing). batch.js --weeks a,b,c sweeps weeks; analyze.js --wk sums up the medals.
@@ -92,6 +94,7 @@ const onVictory = args.onVictory === 'continue' ? 'continue' : 'extract';   // w
   page.on('pageerror', e => errors.push('pageerror: ' + e.message));
   page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
   if (args.tune) await page.addInitScript((t) => { window.NOVA_TUNE = JSON.parse(t); }, args.tune);
+  if (args.aim) await page.addInitScript((a) => { window.NOVA_AIM = a; }, args.aim);
   await page.addInitScript({ path: path.join(__dirname, 'bot-inpage.js') });
   await page.goto('file://' + root + '/index.html#seed=' + seed);
   await page.waitForTimeout(2200);
@@ -169,7 +172,7 @@ const onVictory = args.onVictory === 'continue' ? 'continue' : 'extract';   // w
   const p3 = { rung: p3state ? p3state.rung : rung, mut: p3state ? p3state.mut : mutator, pure: p3state ? p3state.pure : pure,
                lv: LV, pool, rack: rackN, variants, ults, ultPolicy, wpnFill, rule: p3state ? p3state.rule : null, hand: p3state ? p3state.hand : null };
   const p35out = Object.assign({}, p35, { got: p35got, run: p35run });   // asked (fleet, wpool, hp, abil), set, and live at the start
-  const result = { map: map || 'frontier', weekly: weekly ? ((p2.rec || {}).wk || { id: weekly }) : null, onVictory, expedition, p2, p3, p35: p35out, build, tune: args.tune || null, overflow: overflowOff ? 'off' : 'on', policy: +(args.policy || 4), root, profile, LV, seed, dt, view: wide ? 1 : 0, ship, start, dead, stalled, deathWave: dead ? waves[waves.length - 1].wave : null,
+  const result = { map: map || 'frontier', weekly: weekly ? ((p2.rec || {}).wk || { id: weekly }) : null, onVictory, expedition, p2, p3, p35: p35out, build, tune: args.tune || null, aim: args.aim || undefined, overflow: overflowOff ? 'off' : 'on', policy: +(args.policy || 4), root, profile, LV, seed, dt, view: wide ? 1 : 0, ship, start, dead, stalled, deathWave: dead ? waves[waves.length - 1].wave : null,
                    lastWave: waves[waves.length - 1].wave, cleared: waves.some(w => w.victory), clearTime: (waves.find(w => w.victory) || {}).clearTime || null, gameTime: waves[waves.length - 1].time, wallSec: (Date.now() - t0) / 1000, errors, waves };
   fs.writeFileSync(out, JSON.stringify(result, null, 1));
   console.log(`EXPEDITION ${profile} s${seed}${p3.rung ? ' r' + p3.rung : ''}${p3.mut ? ' ' + p3.mut : ''}${p3.pure ? ' pure' : ''} pool ${pool}${p35run ? ' · weapons ' + p35run.pool.length + ' · hp ' + p35.hp.join('/') + ' · abil ' + (p35run.abil.join(',') || '-') : ''}: ${expedition.outcome} at wave ${expedition.endWave} after ${(expedition.time / 60).toFixed(2)} min, coins ${Math.round(expedition.coins)}, first level-up ${expedition.firstLvlT == null ? '-' : expedition.firstLvlT.toFixed(1) + 's'}, bosses ${expedition.bossFights.map(b => 'w' + b.wave + ':' + b.dur.toFixed(0) + 's' + (b.killed ? '' : '!')).join(' ')}`);

@@ -394,6 +394,14 @@
   // spreads the run's level-ups over 6 weapons and clears less (vet35 -12.5 pp), so five stays the yardstick of the 12.2 bands.
   function newWpnMax(p) { return S.wpnFill === 'cap' ? Math.max(5, p.slotCap || 6) : 5; }
   function scoreCard(c, p) {
+    const AIM = window.NOVA_AIM, RR = AIM && NOVA.p2 && NOVA.p2.EVO_RECIPES[AIM];      // the planner: this one evolution before everything else
+    if (RR) { const aw = p.weapons.find(x => x.key === AIM);
+      if (c.kind === 'wnew' && c.key === AIM) return 95;
+      if (aw && !aw.evolved) {
+        if (c.kind === 'wlvl' && c.key === AIM) return 92;
+        if (c.kind === 'wnew' && c.key === RR.partner) return 91;
+        if (c.kind === 'stat' && c.key === RR.stat && ((p.statLvl && p.statLvl[RR.stat]) || 0) < RR.n) return 90;
+      } }
     const hpPct = p.hp / p.maxHp;
     const valued = S.ultPolicy === 'normal' || S.ultPolicy === 'sixth';
     if (c.kind === 'wnew' && isUlt(c.key)) {
