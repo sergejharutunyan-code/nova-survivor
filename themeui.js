@@ -127,7 +127,7 @@ function pages() {
   const stage = () => '<canvas width="8" height="8"></canvas>', nova = () => cm() ? stage() : '<div class="th-nova">' + pic('t_play', '', 'none') + stage() + '<b>The Nova</b></div>';
   const go = $('gameover'), gc = go && go.querySelector('.modal-card'); if (gc) { const st = put(gc, el('div', 'th-stage', nova()), gc.firstChild); T._fell = st.querySelector('canvas'); move(gc.querySelector('h2'), st); move($('goRung'), st); }
   const vi = $('victory'), vc = vi && vi.querySelector('.modal-card'); if (vc) { const st = put(vc, el('div', 'th-stage won', nova()), vc.firstChild); T._won = st.querySelector('canvas'); move(vc.querySelector('h2'), st); }
-  ink($('luTitle')); document.querySelectorAll('#cache .cache-h,#gachaTitle,#gameover h2,#victory h2,#pause h2,#daily h2').forEach(ink);
+  ink($('luTitle')); document.querySelectorAll('#cache .cache-h,#cache .evo-h,#gachaTitle,#gameover h2,#victory h2,#pause h2,#daily h2').forEach(ink);
 }
 function post(id) {                                // after the game has written into a screen
   if (id === 'gameover' && T._fell) { const st = T._fell.closest('.th-stage'); st.classList.toggle('won', st.querySelector('h2').classList.contains('win')); portrait(T._fell, '', 520); }
@@ -176,13 +176,15 @@ const shipOpen = () => { T._shipNew = 1; };                // the hangar was ask
 
 // ---------------------------------------------------------------- the level-up cards: the number first
 function bigOf(c, tag, desc) {
-  if (c.kind === 'fork') return 'Fork'; if (c.kind === 'evolve') return 'Evolve'; if (c.kind === 'wnew') return 'New';
+   if (c.kind === 'wnew') return 'New';
   if (c.kind === 'wlvl') { const m = /(\d+)\D*$/.exec(tag); return m && /\u2192/.test(tag) ? 'Level ' + m[1] : 'Max'; }
   const t = String(desc || c.desc || '').replace(/<[^>]*>/g, ''), m = /[+\u2212\u00d7-]\s?\d+(?:[.,]\d+)?\s?%?/.exec(t); return m ? m[0].replace(/\s/g, '') : /MAX/.test(tag) ? 'Max' : 'New';
 }
 function card(e, c, tag, desc) {
-  const b = document.createElement('b'); b.className = 'th-num'; b.textContent = bigOf(c, tag, desc) + (cm() && /^(New|Evolve|Fork|Max)$/.test(bigOf(c, tag, desc)) ? '!' : ''); e.insertBefore(b, e.children[1]);
-  const l = e.querySelector('.lvl'), q = l && !l.children.length ? l.textContent.split(' \u00b7 ') : []; if (q.length === 2) { l.textContent = ''; q.forEach((t, i) => { const s = document.createElement('span'); s.className = 'th-tg'; s.textContent = t + (i ? '' : ' \u00b7'); if (i) l.appendChild(document.createTextNode(' ')); l.appendChild(s); }); }   // "New passive /  Upgrade 1/10": breaks only at the dot
+  if (c.kind === 'fork') { e.classList.add('th-big'); return; }        // a fork: the name of the form is the big word, its tag says what it is for
+  const b = document.createElement('b'); b.className = 'th-num'; b.textContent = bigOf(c, tag, desc) + (cm() && /^(New|Max)$/.test(bigOf(c, tag, desc)) ? '!' : ''); e.insertBefore(b, e.children[1]);
+  const l = e.querySelector('.lvl'); if (l && c.kind === 'wlvl') { const r = l.textContent.split(' \u00b7 ').slice(1).join(' \u00b7 '); if (r) l.textContent = r; else l.style.display = 'none'; }        // the big word says the level already
+  const q = l && !l.children.length ? l.textContent.split(' \u00b7 ') : []; if (q.length === 2) { l.textContent = ''; q.forEach((t, i) => { const s = document.createElement('span'); s.className = 'th-tg'; s.textContent = t + (i ? '' : ' \u00b7'); if (i) l.appendChild(document.createTextNode(' ')); l.appendChild(s); }); }   // "New passive /  Upgrade 1/10": breaks only at the dot
 }
 
 // ================================================================ the HUD

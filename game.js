@@ -2351,7 +2351,7 @@ function wRows(w, p) {
 }
 function wNext(w, p) {                                        // what the next level adds: 'Damage 18 → 21 · Bolts 3 → 4'
   const a = wRows(w, p), b = wRows({ key: w.key, level: w.level + 1, fork: w.fork }, p);
-  return b.map((q, i) => (a[i] && String(a[i][1]) !== String(q[1]) ? `${q[0]} <b class="nx">${a[i][1]} → ${q[1]}</b>` : '')).filter(Boolean).join(' · ');
+  return b.map((q, i) => (a[i] && String(a[i][1]) !== String(q[1]) ? `<span class="nr">${q[0]} <b class="nx">${a[i][1]} → ${q[1]}</b></span>` : '')).filter(Boolean).join('\u00a0· ');
 }
 
 // ---- the choice at level FORK_LEVEL. Bulwark Ring asks for the Aegis Shield (owner, 2026-12-26): without it that form is shown locked, and as long as the Shield can
@@ -2363,9 +2363,9 @@ function forkOpen(p, w) {
 function phase2ForkOffers(p) {
   const w = p && p.weapons ? p.weapons.find(x => forkOpen(p, x)) : null; if (!w) return [];
   let wait = false;
-  const L = PHASE2_FORKS[w.key].map((f, i) => {
+  const L = PHASE2_FORKS[w.key].map(f => {
     const off = !!f.needs && !getW(p, f.needs); if (off && p.weapons.length < (p.slotCap || 6) && !(G.banished && G.banished.has('wn.' + f.needs))) wait = true;
-    return { kind:'fork', key:w.key, fork:f.id, icon:f.icon, title:f.title, desc: off ? 'Needs the ' + WEAPONS[f.needs].name + '.' : f.desc, tag: off ? 'LOCKED' : 'FORK ' + (i + 1) + ' OF 2', tags: off ? [] : f.tags.slice(), weight:0, off };
+    return { kind:'fork', key:w.key, fork:f.id, icon:f.icon, title:f.title, desc: off ? 'Needs the ' + WEAPONS[f.needs].name + '.' : f.desc, tag: off ? 'LOCKED' : f.tags.join(' · '), tags: [], weight:0, off };
   });
   if (wait) L.push({ kind:'fork', key:w.key, fork:'', later:true, icon:'clock', title:'Not yet', desc:'Choose later.', tag:'WAIT', tags:[], weight:0 });
   return L;
@@ -3125,7 +3125,7 @@ function drawMenuHero(t) {
   Sprites.drawHero(ctx, key, r.x + r.w / 2, r.y + r.h * 0.45, size, t);
 }
 
-const AR = { rt: 0, p: null, uk: 1, calm: false, view: [0, 0, 0, 0], slow: 0, haste: 0, rush: 0, v: null, hz: null };     // what arms.js is told for a picture
+const AR = { rt: 0, p: null, uk: 1, calm: false, view: [0, 0, 0, 0], slow: 0, haste: 0, rush: 0, v: null, hz: null, ring: 0, cit: null };     // what arms.js is told for a picture
 const SEEN = [];                                    // the hostile shots of this picture
 function render() {
   ctx.clearRect(0,0,W,H);
@@ -3162,7 +3162,7 @@ function render() {
 
   if (line) drawLineField(ox, oy);
   FX.draw(ctx, ox, oy, 'under');                        // scorch decals + floor light
-  AR.rt = rt; AR.p = p; AR.uk = uk; AR.calm = !!SET.reducedFx; AR.view[0] = vx0; AR.view[1] = vx1; AR.view[2] = vy0; AR.view[3] = vy1; AR.slow = G.slowT; AR.haste = G.hasteT || 0; AR.rush = G.goldRush || 0; AR.v = G.var || null; AR.hz = G.hazards;
+  AR.rt = rt; AR.p = p; AR.uk = uk; AR.calm = !!SET.reducedFx; AR.view[0] = vx0; AR.view[1] = vx1; AR.view[2] = vy0; AR.view[3] = vy1; AR.slow = G.slowT; AR.haste = G.hasteT || 0; AR.rush = G.goldRush || 0; AR.v = G.var || null; AR.hz = G.hazards; AR.ring = G.ring || 0; AR.cit = G.cit || null;
   Arms.begin(AR); Arms.under(ctx, ox, oy);              // the arms (arms.js): craters, ice, the clock
 
   // pickups (culled)
@@ -3214,8 +3214,9 @@ function render() {
     else if (e.elite && e.hp < e.maxHp) drawMiniBar(e, ex, ey - (uk - 1)*e.r, tk);
   }
 
-  // the pilot's arms (arms.js): bolts, beams, orbs, missiles
+  // the pilot's arms (arms.js): bolts, missiles, wyverns, beams, orbs
   if (Arms.shots(ctx, G.bullets, ox, oy, uk, rt)) Arms.missiles(ctx, G.bullets, ox, oy, uk, rt);
+  Arms.wyverns(ctx, G.wyv, ox, oy, uk, rt);
   Arms.beams(ctx, G.beams, ox, oy, rt);
   Arms.orbs(ctx, G.orbs, getW(p, 'orbit'), ox, oy, uk, rt);
 
@@ -5492,7 +5493,8 @@ function renderCache() {
   set('cacheBonus', CHARGE_KEYS.filter(k => chg[k]).map(k => '+' + chg[k] + ' ' + CHARGE_NAME[k] + ((ch[k] || 0) >= cap ? ' (MAX)' : '')).join(' · '));
   set('cacheSalvageVal', fmt(p2SalvageValue()));
   const wrap = $('cacheCards'); if (!wrap) return;
-  const scr = $('cache'); if (scr) scr.classList.toggle('is-evo', src === 'E');       // an evolution: one big card, nothing to salvage
+  const scr = $('cache'), W0 = src === 'E' && G.cacheCards && G.cacheCards[0] ? getW(G.player, G.cacheCards[0].key) : null;
+  if (scr) { scr.classList.toggle('is-evo', src === 'E'); if (W0) scr.style.setProperty('--evc', Arms.ink(Arms.kindOf({ key: W0.key, fork: W0.fork, evolved: true }))[0]); }       // an evolution: one big card in its own light, nothing to salvage
   wrap.innerHTML = '';
   (G.cacheCards || []).forEach((c, i) => {
     let icon = c.icon || 'chest', title = c.title || '', desc = c.desc || '', tag = c.tag || '', rar = '', kind = '';
@@ -5506,7 +5508,7 @@ function renderCache() {
     if (rar) el.dataset.rar = rar;
     if (kind) el.dataset.kind = kind;
     el.style.animationDelay = (i * 0.25) + 's';
-    el.innerHTML = `<div class="ic">${ico(icon, 38)}</div><span class="lvl">${tag}</span><h3>${title}</h3><p>${desc}${c.trade ? ' <em class="trade">' + c.trade + '</em>' : ''}${chips ? '<span class="chips">' + chips + '</span>' : ''}</p>`;
+    el.innerHTML = `<div class="ic">${ico(icon, kind === 'evolve' ? 74 : 38)}</div><span class="lvl">${tag}</span><h3>${title}</h3><p>${desc}${c.trade ? ' <em class="trade">' + c.trade + '</em>' : ''}${chips ? '<span class="chips">' + chips + '</span>' : ''}</p>`;
     el.onclick = () => pickCache(i);
     wrap.appendChild(el);
   });
@@ -5550,13 +5552,14 @@ function p2RenderPause() {
 // ---- codex (Upgrades screen): both ways of every weapon as far as they were found, and the modules. A tap on a picture says what it does ([data-tip], codexTip)
 function recipeLine(k, p) {                                  // "Lv 7 + [icon] Multishot x3" once the recipe was solved, before that its riddle. p: with the counts of this run
   const r = EVO_RECIPES[k], st = STAT_UPS.find(s => s.key === r.stat);
-  return recipeKnown(k) ? `Lv ${WEAPONS[k].max} + <span class="evo-cat">${ico(st.icon, 14)}</span> ${st.title} ${p ? Math.min(p.statLvl[r.stat] | 0, r.n) + '/' + r.n : '×' + r.n}` : `“${r.clue}”`;
+  const w = p && getW(p, k);
+  return recipeKnown(k) ? `Lv ${w ? w.level + '/' : ''}${WEAPONS[k].max} + <span class="evo-cat">${ico(st.icon, 14)}</span> ${st.title} ${p ? Math.min(p.statLvl[r.stat] | 0, r.n) + '/' + r.n : '×' + r.n}` : `“${r.clue}”`;
 }
 const p2Esc = (t) => String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
 function codexPic(icon, on, name, desc, sz) { return `<span class="codex-mod${on ? '' : ' evo-sil'}"${on ? ` role="button" tabindex="0" data-tip="${p2Esc('<b>' + name + '</b> · ' + desc)}"` : ''} title="${on ? name : '???'}">${ico(icon, sz || 18)}</span>`; }
-function evoWays(k) {                                        // fork -> evolution, twice
+function evoWays(k, w) {                                     // fork -> evolution, twice. w: the weapon of this run, the way it took stands out
   return PHASE2_FORKS[k].map(f => { const a = save.codex.forks.includes(k + '.' + f.id), b = evoFound(k, f.id);
-    return `<div class="evo-way">${codexPic(f.icon, a, f.title, f.desc)}<b>${a ? f.title : '???'}</b><span class="evo-arrow">→</span>${codexPic(f.evolve.icon, b, f.evolve.name, f.evolve.desc)}<b>${b ? f.evolve.name : '???'}</b></div>`; }).join('');
+    return `<div class="evo-way${w && w.fork ? w.fork === f.id ? ' on' : ' off' : ''}">${codexPic(f.icon, a, f.title, f.desc)}<b>${a ? f.title : '???'}</b><span class="evo-arrow">→</span>${codexPic(f.evolve.icon, b, f.evolve.name, f.evolve.desc)}<b>${b ? f.evolve.name : '???'}</b></div>`; }).join('');
 }
 function renderEvoCodex() {
   const list = $('evoCodex'); if (!list) return;
@@ -5611,6 +5614,7 @@ function p2RunLogFields() {
   });
   on('rerollBtn', () => { if (G.state === 'levelup' && !p2Reroll()) toast('Not enough coins ' + ico('coin', 13), 1100); });
   on('cacheSalvage', () => pickCache(-1));
+  on('cache', () => { if (G.state === 'cache' && G.cacheSrc === 'E') pickCache(0); });       // an evolution: a tap anywhere takes it
 })();
 function novaPhase2AExports() {
   if (!window.NOVA) return;
@@ -8011,7 +8015,7 @@ function p35bSlotLine(queued) {                    // #luSub during a run: "Weap
 }
 function p35bTag(c, tag) {                         // the slot a card takes: a new passive, or a new weapon into the last free slot
   const p = G.player; if (!c || !p || !p.pCap) return tag;
-  if (c.kind === 'stat' && !((p.statLvl[c.key] | 0) > 0)) return 'NEW\u00a0PASSIVE · ' + tag.replace(/ /g, '\u00a0');   // wraps only after the prefix
+  if (c.kind === 'stat' && !((p.statLvl[c.key] | 0) > 0)) return 'NEW\u00a0PASSIVE' + (/ · ×/.test(tag) ? tag.slice(tag.indexOf(' · ×')) : '');
   if (c.kind === 'wnew' && WEAPONS[c.key] && !WEAPONS[c.key].unique && p.weapons.length + 1 >= (p.slotCap || 6)) return 'NEW WEAPON · LAST SLOT';
   return tag;
 }
@@ -8241,14 +8245,14 @@ function p35bGuide(p) {                            // NOVA.p35b.guide: one entry
   });
 }
 function p35bComboRow(g, p) {                      // one weapon as the Combos tab draws it: its two ways, then the recipe as far as it is known
-  const d = WEAPONS[g.k], w = p ? getW(p, g.k) : null, V = evoOf(w), full = g.block.length ? ' · passive slots full' : '';
-  const line = g.state === 'evolved' ? '★ ' + V.name : g.state === 'ready' ? 'Fetch the evolution pod' : (w && g.tier ? 'Lv ' + w.level + ' · ' : '') + recipeLine(g.k, w ? p : null) + (g.tier ? full : '');
-  return `<div class="bv-combo s-${g.state}${g.state === 'notheld' || g.block.length ? ' dim' : ''}${g.block.length ? ' blocked' : ''}"><span class="bv-ic">${ico(d.icon, 20)}</span><span class="bv-t"><b>${d.name}</b>${evoWays(g.k)}<small${g.tier || g.state === 'ready' || g.state === 'evolved' ? '' : ' class="bv-clue"'}>${line}</small></span></div>`;
+  const d = WEAPONS[g.k], w = p ? getW(p, g.k) : null, full = g.block.length ? ' · passive slots full' : '';
+  const line = g.state === 'evolved' ? '' : g.state === 'ready' ? 'Fetch the evolution pod' : recipeLine(g.k, w ? p : null) + (g.tier ? full : '');
+  return `<div class="bv-combo s-${g.state}${g.state === 'notheld' || g.block.length ? ' dim' : ''}${g.block.length ? ' blocked' : ''}"><span class="bv-ic">${ico(d.icon, 20)}</span><span class="bv-t"><b>${d.name}</b>${evoWays(g.k, w)}${line ? `<small${g.tier || g.state === 'ready' ? '' : ' class="bv-clue"'}>${line}</small>` : ''}</span></div>`;
 }
 function p35bCombosHtml(p) {                       // the Combos tab: the weapons aboard, then those whose recipe is known
   const L = p35bGuide(p), rk = { ready: 0, held: 1, evolved: 2 }, on = L.filter(g => rk[g.state] != null).sort((a, b) => rk[a.state] - rk[b.state] || b.prog - a.prog), off = L.filter(g => rk[g.state] == null && g.tier);
   return '<h3 class="bv-colh">Combos</h3><p class="bv-sec">On board</p>' + on.map(g => p35bComboRow(g, p)).join('') + (off.length ? '<p class="bv-sec">Also known</p>' + off.map(g => p35bComboRow(g, p)).join('') : '') +
-    `<p class="bv-sec">Evolutions found ${save.codex.evos.length}/${EVO_TOTAL}</p>`;
+    `<p class="bv-sec">Evolutions ${save.codex.evos.length}/${EVO_TOTAL}</p>`;
 }
 function p35bSetTab(t) {                           // Build | Combos (≥ 900 px wide: both columns, the tabs hide)
   G.p35bTab = t === 'combos' ? 'combos' : 'build';

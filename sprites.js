@@ -1682,7 +1682,40 @@ function drawDragon(P) {                       // Dragonfire Swarm: a dragon's h
   for (const sx of [-1, 1]) { P.part(polyP([[sx * 0.08, -0.62], [sx * 0.23, -0.56], [sx * 0.16, -0.48]]), { c: '#2a0a06', m: MAT.dark, e: '#ffd23f' }); P.hot(sx * 0.15, -0.56, 0.12, '#ffb52e', '#fff6d0', 0.9); }
   nozzle(P, 0, 0.74, 0.12, 1.6); P.hot(0, 0.90, 0.20, NOVA.amber, NOVA.core, 1);
 }
-function drawBlade(P) {                        // Halo of Ruin: a moon blade - a broad golden edge, white-hot outside, on a grip with a burning core
+function drawHunter(P) {                       // Hunter-Killer: a heavy missile, an eye for a nose, four blades for fins
+  P.part(bothP([[0.12, 0.10], [0.50, 0.60], [0.54, 0.98], [0.32, 0.74], [0.12, 0.78]]), { c: '#5a6272', m: MAT.gun, h: { lin: [0.12, 0, 0.54, 0, 0.34, 0.06] }, seam: 0.035 });
+  P.part(bothP([[0.34, 0.39], [0.50, 0.60], [0.54, 0.98], [0.42, 0.70]]), { c: '#ffa51f', m: MAT.paint, e: 'rgba(255,150,40,0.35)' });
+  P.part(bothP([[0.14, -0.56], [0.36, -0.36], [0.34, -0.18], [0.14, -0.30]]), { c: '#ffa51f', m: MAT.paint, h: { lin: [0.14, 0, 0.36, 0, 0.36, 0.10] }, seam: 0.03 });
+  P.part(rrectP(-0.19, -0.66, 0.38, 1.36, 0.10), { c: '#c6cfdd', m: MAT.ti, h: { tube: [-0.19, 0, 0.19, 0, 0.26, 0.66] }, seam: 0.035 });
+  P.part(symP([[0, -0.36], [0.075, -0.30], [0.075, 0.46], [0, 0.54]]), { c: '#39425a', m: MAT.dark, h: 0.60 });
+  for (const y of [-0.12, 0.10, 0.32]) P.part(polyP([[-0.19, y - 0.045], [0, y - 0.13], [0.19, y - 0.045], [0.19, y + 0.035], [0, y - 0.05], [-0.19, y + 0.035]]), { c: '#ffa51f', m: MAT.paint });
+  P.part(symP([[0, -1.0], [0.12, -0.92], [0.20, -0.74], [0.20, -0.60], [0, -0.56]]), { c: '#262d3c', m: MAT.lens, h: { rad: [0, -0.68, 0.34, 0.72, 0.36, 'dome'] }, seam: 0.03 });
+  P.part(circP(0, -0.76, 0.105), { c: '#ffe08a', m: MAT.lens, e: '#ffcf3a', h: 0.74 }); P.hot(0, -0.76, 0.17, '#ffb02e', '#fff6d0', 0.95);
+  nozzle(P, 0, 0.76, 0.14, 1.6); P.hot(0, 0.92, 0.22, NOVA.amber, NOVA.core, 1);
+}
+function drawCluster(P) {                      // Cluster Warheads: a fat pod with three warheads in its mouth
+  P.part(bothP([[0.30, 0.22], [0.78, 0.50], [0.80, 0.86], [0.30, 0.74]]), { c: '#6d5434', m: MAT.gun, h: { lin: [0.30, 0, 0.80, 0, 0.34, 0.08] }, seam: 0.035 });
+  for (const q of [[-0.30, -0.56], [0.30, -0.56], [0, -0.70]]) { P.part(rrectP(q[0] - 0.19, q[1] - 0.04, 0.38, 0.40, 0.04), { c: '#8b93a4', m: MAT.ti, h: { tube: [q[0] - 0.19, 0, q[0] + 0.19, 0, 0.20, 0.50] }, seam: 0.03 }); P.part(circP(q[0], q[1], 0.215), { c: '#ff9a2e', m: MAT.paint, h: 0.52, seam: 0.03 }); P.dome(q[0], q[1], 0.215, 0.215, 0.24); P.hot(q[0], q[1] - 0.07, 0.13, '#ffcf6a', '#fff6d8', 0.75); }
+  P.part(symP([[0.20, -0.40], [0.50, -0.34], [0.54, 0.10], [0.46, 0.60], [0.28, 0.76]]), { c: '#e8d6b0', m: MAT.ivory, h: { tube: [-0.54, 0, 0.54, 0, 0.24, 0.64] }, seam: 0.035 });
+  P.part(rrectP(-0.525, -0.10, 1.05, 0.16, 0.03), { c: '#ff9a2e', m: MAT.paint }); P.seam(lineP([[-0.50, 0.30], [0.50, 0.30]]), 0.03);
+  for (const x of [-0.26, 0, 0.26]) P.seam(lineP([[x, -0.36], [x * 1.05, -0.12]]), 0.03);
+  P.rivets([[-0.36, 0.18], [0, 0.18], [0.36, 0.18]], 0.035, 0.03);
+  nozzle(P, 0, 0.78, 0.17, 1.6); P.hot(0, 0.94, 0.24, NOVA.amber, NOVA.core, 1);
+}
+function drawWyvern(P) {                       // Wyvern Pair: seen from above, wide leather wings on three fingers, a long neck, a barbed tail
+  const W = [[0.08, -0.26], [0.30, -0.52], [0.60, -0.60], [0.99, -0.30], [0.86, -0.10], [0.90, 0.22], [0.64, 0.02], [0.56, 0.36], [0.36, 0.12], [0.24, 0.40], [0.08, 0.26]];
+  P.part(bothP(W), { c: '#1c8f86', m: MAT.paint, h: { lin: [0.08, 0, 0.98, 0, 0.36, 0.05] }, seam: 0.03 });
+  P.glow(bothP(W), rg(0, 0.10, 0.95, [[0, 'rgba(255,190,70,0.85)'], [0.55, 'rgba(120,240,200,0.30)'], [1, 'rgba(20,120,110,0)']]), 0.8);
+  P.part(bothP([[0.10, -0.30], [0.30, -0.54], [0.60, -0.62], [0.99, -0.30], [0.58, -0.50], [0.32, -0.42], [0.12, -0.16]]), { c: '#ffd58a', m: MAT.bone, h: 0.52, seam: 0.02 });
+  for (const q of [[0.90, 0.22], [0.56, 0.36], [0.24, 0.40]]) P.seam(bothLine([[0.54, -0.50], q]), 0.045);
+  P.part(symP([[0, -0.66], [0.10, -0.56], [0.09, -0.36], [0.17, -0.14], [0.16, 0.12], [0.08, 0.36], [0.05, 0.72], [0, 0.80]]), { c: '#12635f', m: MAT.paint, h: { tube: [-0.17, 0, 0.17, 0, 0.30, 0.66] }, seam: 0.03 });
+  P.part(polyP([[0, 0.64], [0.15, 0.82], [0.045, 0.84], [0, 0.99], [-0.045, 0.84], [-0.15, 0.82]]), { c: '#ffd58a', m: MAT.bone, h: 0.40, seam: 0.02 });
+  for (const y of [-0.40, -0.22, -0.04, 0.14, 0.32]) P.part(polyP([[0, y - 0.09], [0.05, y + 0.05], [-0.05, y + 0.05]]), { c: '#ffd58a', m: MAT.bone, h: 0.72 });
+  P.part(bothP([[0.06, -0.80], [0.16, -0.76], [0.30, -0.50], [0.13, -0.62]]), { c: '#ffe9bd', m: MAT.bone, h: 0.60, seam: 0.02 });
+  P.part(symP([[0, -1.0], [0.07, -0.95], [0.13, -0.80], [0.12, -0.64], [0, -0.56]]), { c: '#1c8f86', m: MAT.paint, h: { rad: [0, -0.76, 0.26, 0.80, 0.42, 'dome'] }, seam: 0.03 });
+  for (const sx of [-1, 1]) P.hot(sx * 0.075, -0.76, 0.075, '#ffb52e', '#fff6d0', 1);
+}
+function drawBlade(P) {                        // Halo of Ruin, the inner ring: a moon blade - a broad golden edge, white-hot outside, on a grip with a burning core
   const c = new Path2D(CRESCENT);
   P.part(rrectP(-0.15, -0.74, 0.13, 1.48, 0.05), { c: '#6b4416', m: MAT.gold, h: { tube: [-0.15, 0, -0.02, 0, 0.16, 0.40] }, seam: 0.03 });
   for (const y of [-0.50, -0.36, 0.36, 0.50]) P.seam(lineP([[-0.15, y], [-0.02, y]]), 0.03);
@@ -1692,7 +1725,7 @@ function drawBlade(P) {                        // Halo of Ruin: a moon blade - a
   P.glowStroke(new Path2D('M-0.381 -0.859A0.94 0.94 0 1 1 -0.381 0.859'), '#ffb52e', 0.045, 0.85);
   P.part(circP(-0.085, 0, 0.21), { c: '#8a5a14', m: MAT.gold, h: 0.52, seam: 0.035 }); P.part(circP(-0.085, 0, 0.12), { c: '#fff1d6', m: MAT.lens, e: '#ffcf6a', h: 0.58 }); P.hot(-0.085, 0, 0.22, '#ff9a3c', '#fff6e0', 0.8);
 }
-function drawGlaive(P) {                       // Halo of Ruin with Twin Orbit, the outer ring: two crimson hooks round a hub
+function drawGlaive(P) {                       // Halo of Ruin, the outer ring: two crimson hooks round a hub
   const hook = [[0.10, -0.16], [0.52, -0.26], [0.84, -0.02], [0.90, 0.42], [0.62, 0.78], [0.70, 0.40], [0.52, 0.18], [0.12, 0.18]];
   P.part(radialP(hook, 2, 0, true), { c: '#c23a18', m: MAT.paint, h: { rad: [0, 0, 1, 0.56, 0.16, 'cone'] }, seam: 0.03 });
   const e = [[0.52, -0.26], [0.84, -0.02], [0.90, 0.42], [0.62, 0.78], [0.80, 0.42], [0.72, 0.08], [0.50, -0.12]];
@@ -1706,7 +1739,7 @@ function drawPlate(P) {                        // Bulwark Ring: a shield plate, 
   for (let i = 0; i < 3; i++) { const a = -Math.PI / 6 + i * TAU / 3 + Math.PI / 3, c = Math.cos(a), n = Math.sin(a); P.occlude(lineP([[0, 0], [c * 0.62, n * 0.62]]), 0.09); P.part(polyP([[-n * 0.045, c * 0.045], [c * 0.62 - n * 0.045, n * 0.62 + c * 0.045], [c * 0.62 + n * 0.045, n * 0.62 - c * 0.045], [n * 0.045, -c * 0.045]]), { c: HULL.a, m: MAT.ti, h: 0.44 }); }
   P.part(polyP([[-0.52, -0.92], [0.52, -0.92], [0.62, -0.72], [-0.62, -0.72]]), { c: '#e8f1fb', m: MAT.ti, h: 0.66, seam: 0.03 });
 }
-function drawGoldPlate(P) {                    // Halo of Ruin with Bulwark Ring: the plate in gold, a blade on each side
+function drawGoldPlate(P) {                    // Citadel: the plate in gold, a blade on each side
   const w = [[0.42, -0.62], [0.74, -0.66], [0.98, -0.28], [0.96, 0.24], [0.70, 0.74], [0.78, 0.22], [0.62, -0.06], [0.44, 0.10]];
   P.part(smoothP(w), { c: '#f0b433', m: MAT.gold, h: { lin: [0.42, 0, 0.98, 0, 0.42, 0.10] }, seam: 0.03 }); P.part(smoothP(mirX(w)), { c: '#f0b433', m: MAT.gold, h: { lin: [-0.42, 0, -0.98, 0, 0.42, 0.10] }, seam: 0.03 });
   P.part(hexP(0.70), { c: '#f7c64a', m: MAT.gold, h: { rad: [0, 0, 0.72, 0.62, 0.24, 'cone'] }, seam: 0.035 });
@@ -1814,6 +1847,9 @@ const DEFS = {
   missile:    { S: 64,  k: 0.84, draw: drawMissile,  hs: 0.40, va: 0.06, vr: 0.08, eg: 1.9, rot: { n: 24 }, eng: [[0, 0.56, 0.12]] },
   // the pilot's arms (release 3.4)
   a_dragon:   { S: 96,  k: 0.86, draw: drawDragon,   hs: 0.40, va: 0.08, vr: 0.10, eg: 1.9, rot: { n: 24 }, eng: [[0, 0.74, 0.12]] },
+  a_hunter:   { S: 96,  k: 0.86, draw: drawHunter,   hs: 0.40, va: 0.06, vr: 0.08, eg: 1.9, rot: { n: 24 }, eng: [[0, 0.76, 0.14]] },       // release 4.0
+  a_cluster:  { S: 96,  k: 0.86, draw: drawCluster,  hs: 0.40, va: 0.08, vr: 0.10, eg: 1.8, rot: { n: 24 }, eng: [[0, 0.78, 0.17]] },
+  a_wyvern:   { S: 128, k: 0.90, draw: drawWyvern,   hs: 0.38, va: 0.08, vr: 0.10, eg: 1.8, rot: { n: 24 } },
   a_blade:    { S: 96,  k: 0.90, draw: drawBlade,    hs: 0.36, va: 0.10, vr: 0.10, eg: 1.8 },
   a_glaive:   { S: 96,  k: 0.90, draw: drawGlaive,   hs: 0.36, va: 0.08, vr: 0.08, eg: 1.8 },
   a_plate:    { S: 96,  k: 0.86, draw: drawPlate,    hs: 0.36, va: 0.06, vr: 0.08, eg: 1.7, rot: { n: 12 } },
@@ -1834,7 +1870,7 @@ const EAGER = { player: 1, grunt: 1, swarm: 1, coin: 1, gem: 1, missile: 1 };
 const DEFER_ORDER = ['ship_reaper', 'ship_bastion', 'ship_specter', 'ship_sovereign', 'tank', 'shooter', 'dasher', 'splitter',
                      'bomber', 'healer', 'brute', 'u_overlord', 'u_warden', 'u_colossus', 'u_leech'];
 // Hostiles of a later map (release 3.0) bake only for a player who can fly there: wake('veil') puts them in the idle queue; a first use bakes at once.
-const LAZY = { arms: ['a_dragon', 'a_blade', 'a_glaive', 'a_plate', 'a_goldplate', 'a_moon', 'a_prism', 'a_rock', 'a_iron', 'a_crown'],
+const LAZY = { arms: ['a_hunter', 'a_cluster', 'a_dragon', 'a_wyvern', 'a_blade', 'a_glaive', 'a_plate', 'a_goldplate', 'a_moon', 'a_prism', 'a_rock', 'a_iron', 'a_crown'],
                front: ['f_marauder', 'f_ion', 'f_ram', 'f_maw', 'f_forge', 'f_eye'], veil: ['drifter', 'needle', 'urchin', 'manta', 'spitter', 'eel', 'shellback', 'nautilus', 'hatch', 'grasper', 'angler', 'b_matron', 'b_tyrant', 'b_serpent', 'b_volt',
                       'v_leviathan', 'v_levseg', 'v_levtail', 'v_kraken', 'v_queen', 'b_dread', 'b_brood', 'b_lantern'] };
 const isLazy = (k) => Object.keys(LAZY).some(g => LAZY[g].indexOf(k) >= 0);

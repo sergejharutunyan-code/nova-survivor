@@ -1,9 +1,9 @@
-/* arms.js - NOVA SURVIVOR: what the pilot's weapons and ultimates look like (release 3.4, docs/arms.md)  ->  window.Arms
-   Every weapon, fork, evolution, ultimate and variant has a shot, a mark and a blow of its own, told by its outline and not only by its colour, in all
+/* arms.js - NOVA SURVIVOR: what the pilot's weapons and ultimates look like (releases 3.4 and 4.0, docs/arms.md)  ->  window.Arms
+   Every weapon, each of its two forms, the evolution of each form, every ultimate and variant has a shot, a mark and a blow of its own, told by its outline and not only by its colour, in all
    three looks. fx.js keeps what belongs to nobody (explosions, smoke, hostile shots, numbers); the solid pieces (a_dragon, a_rock ...) are painted in
    sprites.js and placed here. Drawing only: the rules read nothing of this, and no chance is taken from Math.random (that stream is the flight's).
    The original look adds up light. A printed look (theme.js) lays flat ink with a dark line round it, and where light would fade the shape gets thinner.
-   A kind is '<weapon>[E = evolved][.<fork>]' or '<ultimate>[V = its variant]'. */
+   A kind is '<weapon>', '<weapon>.<form>', '<weapon>E.<form>' (the evolution of that form) or '<ultimate>[V = its variant]'. */
 (function () {
 'use strict';
 const TAU = Math.PI * 2, HP = Math.PI / 2, T = window.Theme || null, FX = window.FX, cos = Math.cos, sin = Math.sin;
@@ -16,18 +16,27 @@ const raw = T && T.raw ? T.raw : (f) => f;           // printed looks: our colou
 
 // ================================================================ inks. kind: [original, comic, tarot], each 'body second [third]'. None is red: red is the hostile fire
 const PAL = {
-  blaster:  ['#3df0ff #2f8dff', '#FFE21F #FF8A1E', '#FFF3DC #E2B03A'],            blasterE: ['#3df0ff #a58bff', '#FFE21F #1FA8FF', '#FFF3DC #6CB0C8'],
-  spread:   ['#ffcf3a #ffab2e', '#FF9A1E #FFE21F', '#E9BE5C #DF8A33'],            spreadE:  ['#ffcf3a #fff0b0', '#FFE21F #FF8A1E', '#E5BC45 #DF8A33'],
-  missile:  ['#ffa24a #8fa2cc', '#FF8A1E #F4F1FA', '#DF8A33 #EFE3CE'],            missileE: ['#ff8420 #ffe05a', '#FF6A1E #FFE21F', '#DF7A2B #F0C75A'],
-  orbit:    ['#8a5bff #d9c8ff', '#A84FFF #FFFFFF', '#8F76B8 #FFF3DC'],            orbitE:   ['#ffcf3a #fff1a8', '#FFD21F #FFFFFF', '#E5BC45 #FFF3DC'],
+  blaster:  ['#3df0ff #2f8dff', '#FFE21F #FF8A1E', '#FFF3DC #E2B03A'],
+  'blaster.lancer': ['#9fe0ff #4f9dff', '#FFFFFF #1FA8FF', '#FFF3DC #5C93C6'],    'blasterE.lancer': ['#3df0ff #a58bff', '#FFE21F #1FA8FF', '#FFF3DC #6CB0C8'],
+  'blaster.fan': ['#6fb4ff #e2f3ff', '#18C8F8 #FFFFFF', '#6CB0C8 #FFF3DC'],       'blasterE.fan': ['#7df5ff #fff0b0', '#FFE21F #FFFFFF', '#FFE29A #FFF3DC'],
+  spread:   ['#ffcf3a #ffab2e', '#FF9A1E #FFE21F', '#E9BE5C #DF8A33'],
+  'spread.breacher': ['#ffa62b #fff0c8', '#FF8A1E #FFFFFF', '#DF8A33 #FFF3DC'],   'spreadE.breacher': ['#ffcf3a #fff0b0', '#FFE21F #FF8A1E', '#E5BC45 #DF8A33'],
+  'spread.ricochet': ['#ffe27a #ffffff', '#FFE21F #FFFFFF', '#FFE29A #FFF3DC'],   'spreadE.ricochet': ['#dfe9fb #ffc23a', '#FFFFFF #FFA814', '#DDF0F5 #E29F33'],
+  missile:  ['#ffa24a #8fa2cc', '#FF8A1E #F4F1FA', '#DF8A33 #EFE3CE'],
+  'missile.hunter': ['#ffb23a #dfe6f2', '#FFA814 #FFFFFF', '#E29F33 #FFF3DC'],    'missileE.hunter': ['#ffb84a #4fe8c8', '#FFE21F #12D67E', '#FFE29A #5AAE86'],
+  'missile.cluster': ['#ffc46a #d8c8a4', '#FFE21F #7CE638', '#FFE29A #A6B64C'],   'missileE.cluster': ['#ff8420 #ffe05a', '#FF6A1E #FFE21F', '#DF7A2B #F0C75A'],
+  orbit:    ['#8a5bff #d9c8ff', '#A84FFF #FFFFFF', '#8F76B8 #FFF3DC'],
   'orbit.bulwark': ['#7fe8ff #ffffff', '#1FA8FF #FFFFFF', '#6CB0C8 #FFF3DC'],     'orbitE.bulwark': ['#ffe08a #ffffff', '#FFA814 #FFFFFF', '#E29F33 #FFF3DC'],
-  'orbit.twin': ['#ff5bd8 #ffc4f0', '#F048E0 #FFFFFF', '#B76CAE #FFF3DC'],        'orbitE.twin': ['#ff8a2b #ffcf3a', '#FF8A1E #FFD21F', '#DF8A33 #E5BC45'],
-  nova:     ['#ff4d6d #ffd0d8', '#FF5CB8 #FFFFFF', '#DB8AA6 #FFF3DC'],            novaE:    ['#ff8a2b #ffe27a', '#FF8A1E #FFE21F', '#DF8A33 #FFE29A'],
+  'orbit.twin': ['#ff5bd8 #ffc4f0', '#F048E0 #FFFFFF', '#B76CAE #FFF3DC'],        'orbitE.twin': ['#ffcf3a #fff1a8 #ff8a2b', '#FFD21F #FFFFFF #FF8A1E', '#E5BC45 #FFF3DC #DF8A33'],
+  nova:     ['#ff4d6d #ffd0d8', '#FF5CB8 #FFFFFF', '#DB8AA6 #FFF3DC'],
   'nova.overpressure': ['#ff8030 #ffcf3a', '#FF6A1E #FFE21F', '#DF7A2B #E5BC45'], 'novaE.overpressure': ['#ff7a24 #ffd23f', '#FF6A1E #FFE21F', '#DF7A2B #FFE29A'],
-  'nova.sunder': ['#b06bff #e0b8ff', '#A84FFF #FFFFFF', '#8F76B8 #FFF3DC'],       'novaE.sunder': ['#d46bff #ffb35c', '#F048E0 #FFD21F', '#B76CAE #E5BC45'],
-  laser:    ['#34e07a #c8ffdf', '#12D67E #FFFFFF', '#5AAE86 #FFF3DC'],            laserE:   ['#ff5f8f #ffe14d #5fd0ff', '#FF5CB8 #FFE21F #18C8F8', '#DB8AA6 #E5BC45 #6CB0C8'],
-  'laser.lance': ['#c6ff4a #f6ffd8', '#7CE638 #FFFFFF', '#A6B64C #FFF3DC'],       'laser.chain': ['#2ee6c8 #d8fff7', '#10D0A0 #FFFFFF', '#4FA39A #FFF3DC'],
-  shield:   ['#39e3ff #d7f8ff', '#1FA8FF #FFFFFF', '#6CB0C8 #FFF3DC'],            shieldE:  ['#39e3ff #ffd36a', '#1FA8FF #FFD21F', '#6CB0C8 #E5BC45'],
+  'nova.sunder': ['#b06bff #e0b8ff', '#A84FFF #FFFFFF', '#8F76B8 #FFF3DC'],       'novaE.sunder': ['#d46bff #ffc46a', '#F048E0 #FFD21F', '#B76CAE #E5BC45'],
+  laser:    ['#34e07a #c8ffdf', '#12D67E #FFFFFF', '#5AAE86 #FFF3DC'],
+  'laser.lance': ['#c6ff4a #f6ffd8', '#7CE638 #FFFFFF', '#A6B64C #FFF3DC'],       'laserE.lance': ['#ff5f8f #ffe14d #5fd0ff', '#FF5CB8 #FFE21F #18C8F8', '#DB8AA6 #E5BC45 #6CB0C8'],
+  'laser.chain': ['#2ee6c8 #d8fff7', '#10D0A0 #FFFFFF', '#4FA39A #FFF3DC'],       'laserE.chain': ['#3dffc8 #fff2a0', '#10D0A0 #FFE21F', '#4FA39A #FFE29A'],
+  shield:   ['#39e3ff #d7f8ff', '#1FA8FF #FFFFFF', '#6CB0C8 #FFF3DC'],
+  'shield.mirror': ['#a8f0ff #ffffff', '#C9F1FF #1FA8FF', '#DDF0F5 #6CB0C8'],     'shieldE.mirror': ['#39e3ff #ffd36a', '#1FA8FF #FFD21F', '#6CB0C8 #E5BC45'],
+  'shield.ram': ['#5fb4ff #dcefff', '#1FA8FF #FFE21F', '#5C93C6 #FFE29A'],        'shieldE.ram': ['#6fc3ff #ffb35c', '#18C8F8 #FF9A1E', '#6CB0C8 #DF8A33'],
   tempest:  ['#6fa8ff #d2c4ff', '#6A6BFF #FFE21F', '#7C86C4 #FFE29A'],            tempestV: ['#b58cff #ffffff', '#A84FFF #FFE21F', '#8F76B8 #E2B03A'],
   meteor:   ['#ff8a3c #ffd98a', '#FF8A1E #FFE21F', '#DF8A33 #E2B03A'],            meteorV:  ['#7fc4ff #ffffff', '#1FA8FF #FFFFFF', '#5C93C6 #FFF3DC'],
   singularity: ['#b56bff #ffc07a', '#A84FFF #FF9A1E', '#8F76B8 #E2B03A'],         singularityV: ['#9fd4ff #ffffff', '#18C8F8 #FFFFFF', '#6CB0C8 #FFF3DC'],
@@ -37,7 +46,6 @@ const PAL = {
   goldrush: ['#ffd166 #fff3c4', '#FFD21F #FFFFFF', '#E5BC45 #FFF3DC'],            goldrushV: ['#7cf2a8 #e8fff0', '#12D67E #FFFFFF', '#5AAE86 #FFF3DC'],
   gravwell: ['#7b6bff #d5ceff', '#6A6BFF #FFFFFF', '#7C86C4 #FFF3DC'],            chain:    ['#ffb347 #fff1d6', '#FFA814 #FFFFFF', '#E29F33 #FFF3DC'],
 };
-PAL['laserE.lance'] = PAL['laserE.chain'] = PAL.laserE;
 const KINDS = Object.keys(PAL), CRIT = ['#ffd75a #ff9a3c', '#FFFFFF #FF8A1E', '#FFE29A #DF7A2B'];
 let LK = null, prn = false, cm = false, INK = '#000000', PAPER = '#ffffff', OL = 0, KC = {}, STAMP = 0;      // the look; its ink, its paper, the width of its outline; STAMP grows with every change
 const PICS = new Map(); let WANT = [];
@@ -151,6 +159,17 @@ const ell = (x, y, rx, ry) => 'M' + (x + rx) + ' ' + y + 'A' + rx + ' ' + ry + '
 // ---- shots
 PD.dart = [-31, -12, 21, 12, 4, (P) => {                                          // Plasma Blaster: a dart with a swallow's tail
   P.f('M16 0L0 -4L-14 -2.6L-26 -7.2L-20.5 0L-26 7.2L-14 2.6L0 4Z'); P.i('M-13 -2.8L-26 -7.2L-20.5 0L-26 7.2L-13 2.8L-16 0Z', P.b, prn ? 1 : 0.85); P.h('M13.5 0L0 -1.5L-15 0L0 1.5Z'); P.fade = [-31, -14]; }];
+const ZIG = [[21, 1.4], [-4, -7.4], [-3, -2], [-21, -2.2], [2, 7.4], [2.4, 2]], zigP = (a, z, p) => { const c = cos(a) * z, n = sin(a) * z; return poly(ZIG.map(q => [q[0] * c - q[1] * n, q[0] * n + q[1] * c]), p); };      // a stroke of lightning, lying down
+PD.zig = [-27, -11, 25, 11, 4, (P) => { P.f(zigP(0, 1)); P.h('M15 1L-1 -4L0 -0.8L-14 -1.4L0 3.8L0.6 1Z'); P.fade = [-26, -12]; }];                                                                                       // Storm Fan
+PD.halberd = [-58, -17, 44, 17, 5, (P) => {                                       // Lancer: one heavy lance, a guard behind its head
+  P.f('M40 0L17 -9L20 -2.6L-44 -1.8L-52 0L-44 1.8L20 2.6L17 9Z'); P.f('M9 -13L13 -3L13 3L9 13L3.4 3L3.4 -3Z', P.b); P.h('M35 0L20.6 -4.4L22.4 -1.2L-34 -0.8L-34 0.8L22.4 1.2L20.6 4.4Z'); P.fade = [-58, -30]; }];
+PD.flare = [-38, -13, 27, 13, 5, (P) => { P.f('M25 0L10.5 -2.7L5 -10.5L0.6 -2.6L-34 0L0.6 2.6L5 10.5L10.5 2.7Z'); P.h('M19 0L8.6 -1.4L5 -5.6L2 -1.3L-14 0L2 1.3L5 5.6L8.6 1.4Z'); P.fade = [-38, -18]; }];                                     // Corona: a star drawn out into a ray
+PD.slug = [-24, -11, 12, 11, 3, (P) => { P.f('M8 -6.4L8 6.4L2.6 9L-4 3.8L-4 -3.8L2.6 -9Z', P.c || P.a); P.i('M6 -4.8L6 4.8L2.4 5.6L-1 2.6L-1 -2.6L2.4 -5.6Z', P.b); P.f('M-6 -5.4L-21 -4.4L-6 -2.4ZM-6 5.4L-21 4.4L-6 2.4Z', P.a); if (!P.c) P.h('M4.8 -3.4L4.8 3.4L2 3.6L2 -3.6Z'); }];      // Breacher: a blunt hammer of metal, wider than it is long
+PD.shuri = [-14, -14, 14, 14, 4, (P) => { const a = []; for (let i = 0; i < 4; i++) { const t = i * HP; a.push([cos(t) * 11, sin(t) * 11], [cos(t + 0.42) * 4.2, sin(t + 0.42) * 4.2], [cos(t + 1.05) * 4.6, sin(t + 1.05) * 4.6]); } P.f(poly(a)); P.d(circle(1.9), 0.9); P.hs('M4 0L8.6 0M-4 0L-8.6 0M0 4L0 8.6M0 -4L0 -8.6', 1); }];           // Ricochet: a throwing star
+PD.shard = [-15, -11, 16, 11, 3, (P) => { P.f('M14 -3L2 -8.6L-3 -4.4L-13 -6.6L-7.4 0.4L-10 8.6L0.6 3.6L5 5.4Z', P.a, P.prn ? 1 : 0.7); P.i('M14 -3L2 -8.6L-1.4 -0.6Z', P.b); P.s('M-13 -6.6L-1.4 -0.6L14 -3M-1.4 -0.6L-10 8.6', 1.1, P.prn ? P.b : '#ffffff'); }];                                                              // Shrapnel Storm: a splinter of steel
+PD.glint = [-17, -11, 19, 11, 5, (P) => { P.f('M16 0L2 -7.6L-12 0L2 7.6Z', P.a, P.prn ? 1 : 0.6); P.s('M16 0L2 -7.6L-12 0L2 7.6Z', 1.6, P.a); P.i('M16 0L2 -7.6L-3.4 -4.6L7 1.2L2.6 3.4L5.4 5.8Z', P.b, 0.9); P.hs('M-7 0L2 -4.8', 1.4); P.fade = [-17, -8]; }];     // Mirror Plate: the shot flies back as a chip of glass
+PD.bomblet = [-20, -10, 12, 10, 4, (P) => { P.f('M10.5 0L3.4 -3.6L-4.6 -9L-5.4 -3L-5.4 3L-4.6 9L3.4 3.6Z'); P.f('M-7 -1.8L-18 0L-7 1.8Z', P.b, P.prn ? 1 : 0.8); P.h('M7.6 0L2.6 -1.9L-3 -2L-3 2L2.6 1.9Z'); }];                                                              // what a cluster breaks into: little darts with fins
+PD.ember = [-22, -10, 12, 10, 5, (P) => { P.f('M9.6 0C8.4 -4.6 4 -6 -1 -4.4C-7 -2.8 -11 -8 -20 -7C-14 -4 -12 -1.4 -7 0C-12 1.4 -14 4 -20 7C-11 8 -7 2.8 -1 4.4C4 6 8.4 4.6 9.6 0Z'); P.i('M7.4 0C6 -2.6 3 -3.2 -0.6 -1.6L-5 0L-0.6 1.6C3 3.2 6 2.6 7.4 0Z', P.b); }];      // Dragonfire: a flame with a swallow's tail
 PD.lance = [-60, -13, 34, 13, 4, (P) => {                                         // Astral Railstorm: an arrow on two rails, coiled
   P.s('M-54 0L18 0', 2.4, P.a); P.s(ell(-27, 0, 2.6, 7.4) + ell(-9, 0, 2.6, 7.4), 1.7, P.b); P.f('M30 0L8 -8.4L13 0L8 8.4Z', P.a); P.hs('M-40 0L15 0', 0.9); P.h('M27 0L14 -3L16 0L14 3Z'); P.fade = [-60, -28]; }];
 PD.pel = [-23, -10, 12, 10, 5, (P) => { P.f('M1 -5.3A5.3 5.3 0 0 1 1 5.3C-5 5.3 -9 2 -18 0C-9 -2 -5 -5.3 1 -5.3Z'); P.h(ell(2, 0, 2.8, 2.8)); P.fade = [-22, -4]; }];      // Scatter Cannon: a round pellet that cools as it flies
@@ -159,6 +178,7 @@ PD.sun = [-18, -18, 18, 18, 5, (P) => {                                         
   P.f(d, P.a); P.f(ell(0, 0, 7.4, 7.4), P.prn ? P.b : '#ff9a1f'); P.i(ell(0, 0, 5.2, 5.2), P.prn ? P.a : P.b); }];
 PD.jet = [-26, -8, 5, 8, 4, (P) => { P.f('M0 -2.6C-5 -3.4 -11 -1.6 -21 0C-11 1.6 -5 3.4 0 2.6Z'); P.h('M0 -1.3C-4 -1.7 -7 -.8 -12 0C-7 .8 -4 1.7 0 1.3Z'); P.fade = [-26, -7]; }];     // the flame behind a homing missile
 PD.jetD = [-44, -15, 8, 15, 6, (P) => { P.f('M1 -5C-8 -9 -13 -3 -20 -7.5C-18 -2 -27 -2.6 -39 2C-27 4 -20 3 -17 7.5C-12 4 -7 8 1 5Z'); P.i('M1 -2.8C-8 -4.6 -13 0 -25 1C-13 3 -7 4.6 1 2.8Z', P.b); P.h('M1 -1.4C-5 -2 -8 0 -13 .4C-8 1.6 -4 2 1 1.4Z'); }];
+PD.jetH = [-40, -9, 5, 9, 5, (P) => { P.f('M1 -3.4L-9 -2.6L-34 -5.4L-14 0L-34 5.4L-9 2.6L1 3.4Z'); P.h('M1 -1.6L-8 -1.2L-18 -1.4L-10 0L-18 1.4L-8 1.2L1 1.6Z'); P.fade = [-40, -12]; }];                                                          // Hunter-Killer: a forked afterburner
 PD.spark = [-15, -6, 13, 6, 3, (P) => { P.f('M10 0L0 -2L-12 0L0 2Z'); if (!P.cm) P.h('M8 0L0 -0.8L-6 0L0 0.8Z'); P.fade = [-15, -2]; }];
 PD.puff = [-18, -17, 18, 17, 4, (P) => { const s = P.prn ? 1 : 0.32; P.f(ell(0, 0, 8, 8) + ell(7, -4, 6, 6) + ell(-7, -4, 6, 6) + ell(-5, 6, 6, 6) + ell(6, 6, 5, 5), P.b, s); }];
 // ---- at the gun
@@ -167,9 +187,32 @@ PD.mzRing = [-10, -20, 34, 20, 5, (P) => { P.s(ell(0, 0, 4.4, 14), 2.2, P.a); P.
 PD.mzFan = [-6, -24, 34, 24, 5, (P) => { const a = [[0, 0]]; for (let i = 0; i < 11; i++) { const t = -0.68 + i * 0.136, r = i & 1 ? 28 : 16; a.push([cos(t) * r, sin(t) * r]); } P.f(poly(a)); const b = [[2, 0]]; for (let i = 0; i < 7; i++) { const t = -0.44 + i * 0.147, r = i & 1 ? 17 : 10; b.push([cos(t) * r, sin(t) * r]); } P.h(poly(b)); }];
 PD.mzSun = [-10, -30, 34, 30, 5, (P) => { const p = new Path2D(); for (let i = 0; i < 7; i++) spear(-1.2 + i * 0.4, 13, i & 1 ? 21 : 29, 2.4, p); P.f(p, P.b); P.s('M3.6 -10.4A11 11 0 0 1 3.6 10.4', 3.2, P.a); P.hs('M4 -9A10 10 0 0 1 4 9', 1.2); }];
 PD.mzClaw = [-6, -24, 36, 24, 5, (P) => { for (const s of [-1, 1]) { const m = (y) => (y * s).toFixed(1); P.f('M0 0C8 ' + m(-3) + ' 14 ' + m(-9) + ' 12 ' + m(-20) + 'C24 ' + m(-13) + ' 26 ' + m(-3) + ' 14 0Z'); } P.i('M0 0C9 -4 18 -4 30 0C18 4 9 4 0 0Z', P.b); }];
+PD.mzLance = [-8, -19, 44, 19, 5, (P) => { P.f(spear(0, 0, 40, 4.6)); P.f('M6 -3L3 -17L12 -12L13 -3ZM6 3L3 17L12 12L13 3Z', P.b); P.h(spear(0, 0, 26, 2)); }];
+PD.mzStorm = [-6, -30, 34, 30, 5, (P) => { const p = new Path2D(); for (const a of [-1.05, -0.35, 0.35, 1.05]) poly(ZIG.map(q => [(q[0] * 0.5 + 18) * cos(a) - q[1] * 0.6 * sin(a), (q[0] * 0.5 + 18) * sin(a) + q[1] * 0.6 * cos(a)]), p); P.f(p, P.a); P.h(ell(3, 0, 4.4, 4.4)); }];
+PD.mzBreach = [-6, -24, 38, 24, 5, (P) => { P.f('M-2 -5L16 -20L31 -14L22 0L31 14L16 20L-2 5Z'); P.f('M27 -4L35 -9L34 0L35 9L27 4Z', P.b); P.h('M2 -3L14 -10L19 -7L14 0L19 7L14 10L2 3Z'); }];
+PD.mzRic = [-6, -20, 32, 20, 5, (P) => { for (const q of [[9, 2.6, 0.75], [17, 2.4, 0.62], [25, 2, 0.5]]) P.s('M' + cos(q[2]) * q[0] + ' ' + -sin(q[2]) * q[0] + 'A' + q[0] + ' ' + q[0] + ' 0 0 1 ' + cos(q[2]) * q[0] + ' ' + sin(q[2]) * q[0], q[1], P.a); P.h(ell(3, 0, 3, 3)); }];
+PD.mzShrap = [-8, -26, 38, 26, 5, (P) => { P.f('M4 -3L18 -5L10 1ZM14 -9L26 -20L19 -5ZM20 0L35 -4L27 4ZM13 7L20 21L22 6ZM3 -9L6 -21L10 -10ZM3 8L4 19L9 10Z'); P.h('M0 -3L12 0L0 3Z'); }];
+PD.mzKick = [-8, -18, 34, 18, 4, (P) => { P.f('M30 -15L10 -4L10 4L30 15L20 0Z', P.b); P.f('M22 0L6 -5L-3 0L6 5Z', P.a); }];
+PD.mzPop = [-18, -22, 26, 22, 4, (P) => { const z = P.prn ? 1 : 0.5; P.f(ell(2, -11, 8, 8) + ell(2, 11, 8, 8) + ell(13, 0, 8.6, 8.6), P.b, z); P.f(ell(3, 0, 6, 6), P.a, P.prn ? 1 : 0.8); }];
 // ---- where a hit lands. +x looks back at the gun
 PD.cross = [-16, -13, 22, 13, 5, (P) => { const p = spear(0, 0, 18, 2.6); spear(Math.PI, 0, 12, 2.4, p); spear(HP, 0, 10, 2.2, p); spear(-HP, 0, 10, 2.2, p); P.f(p); P.h(ell(0, 0, 2.6, 2.6)); }];
 PD.needle = [-38, -13, 38, 13, 5, (P) => { P.s('M0 -9.5L11.5 0L0 9.5L-11.5 0Z', 1.9, P.b); P.f('M34 0L2 -2.5L-34 0L2 2.5Z'); P.hs('M-22 0L22 0', 1); }];
+PD.rift = [-34, -19, 30, 19, 5, (P) => { P.f('M-30 -2.4Q-6 -21 26 -5Q0 -9.6 -30 -2.4Z'); P.f('M-30 2.4Q-6 21 26 5Q0 9.6 -30 2.4Z'); P.f('M22 0L-4 -2.2L-24 0L-4 2.2Z', P.b); }];                                                              // Lancer: the wound it opens
+PD.zap = [-20, -20, 20, 20, 5, (P) => { P.f(zigP(0.8, 0.86)); P.f(zigP(-0.8, 0.86), P.b); P.h(ell(0, 0, 2.4, 2.4)); }];                                                                                                                              // Storm Fan: two strokes that cross
+PD.nimbus = [-27, -21, 13, 21, 5, (P) => { const p = new Path2D(); for (let i = -2; i <= 2; i++) spear(Math.PI + i * 0.5, 10, 25 - Math.abs(i) * 3, 2.2, p); P.f(p); P.s(circle(6.6), 2.3, P.b); }];                                                      // Corona: a ring with rays behind it
+PD.breach = [-24, -22, 15, 22, 4, (P) => { P.f('M2 -20L9 -18L8 -6L1 -5ZM2 20L9 18L8 6L1 5Z'); P.f('M-20 0L-4 -5L4 0L-4 5Z', P.b); P.f('M-9 -14L-3 -12L-7 -8ZM-9 14L-3 12L-7 8Z'); }];                                                                    // Breacher: a wall with a hole in it
+PD.bounce = [-22, -19, 25, 16, 4, (P) => { P.s('M22 -11L1 4L-12 -8', 2.8, P.a); P.f('M-19 -14L-8.6 -11.6L-15 -4.6Z', P.a); P.s('M-9 12L13 10.6', 2.4, P.b); }];                                                                                    // Ricochet: in, and out again
+PD.burr = [-22, -22, 22, 22, 4, (P) => { P.f('M3 -2L18 -7L10 2ZM-1 -4L4 -19L-6 -9ZM-4 0L-19 -5L-10 5ZM-1 4L-8 18L4 9Z'); P.f('M4 3L16 12L5 11Z', P.b); P.h('M3 0L-1 -3L-3 1L0 3Z'); }];                                                           // Shrapnel Storm
+PD.pow = [-25, -21, 27, 21, 5, (P) => { P.f('M25 -1L11 -5L13 -17L3 -8L-7 -19L-8 -7L-23 -7L-12 0L-21 11L-8 7L-5 18L4 8L15 14L11 5Z'); P.h('M13 -1L5 -3L3 -6L-2 -4L-8 -3L-5 0L-7 4L-1 4L4 5L6 2Z'); }];                                                 // Hunter-Killer: one heavy blow
+PD.tri = [-21, -19, 20, 19, 4, (P) => { let d = ''; for (let i = 0; i < 3; i++) { const a = i * TAU / 3, f = (r, o) => (cos(a + o) * r).toFixed(1) + ' ' + (sin(a + o) * r).toFixed(1); d += 'M' + f(4, 0) + 'L' + f(12, -0.36) + 'Q' + f(21, -0.2) + ' ' + f(18, 0) + 'Q' + f(21, 0.2) + ' ' + f(12, 0.36) + 'Z'; } P.f(d); P.h(ell(0, 0, 2.4, 2.4)); }];     // Cluster Warheads: it breaks into three
+PD.jaws = [-21, -20, 21, 20, 5, (P) => { for (const e of [-1, 1]) { const y = (v) => (v * e).toFixed(1); P.f('M-18 ' + y(-4) + 'Q0 ' + y(-28) + ' 18 ' + y(-4) + 'L13 ' + y(-8) + 'L10 ' + y(-1) + 'L5.6 ' + y(-9.6) + 'L1.6 ' + y(-1) + 'L-3 ' + y(-9.6) + 'L-7 ' + y(-1) + 'L-11.6 ' + y(-8) + 'Z', e < 0 ? P.a : P.b); } }];                         // Wyvern Pair: a bite
+PD.fault = [-25, -20, 25, 20, 4, (P) => { P.f('M-23 -3L-15 -7L-9 -2.6L-1 -8L7 -3.6A15 15 0 0 0 -23 -3Z'); P.f('M23 3L15 7L9 2.6L1 8L-7 3.6A15 15 0 0 0 23 3Z', P.b); }];                                                                             // Faultline: a disc that has slipped along its crack
+PD.mesh = [-22, -22, 22, 22, 4, (P) => { P.s('M-19 -4.4L19 -4.4M-19 4.4L19 4.4M-4.4 -19L-4.4 19M4.4 -19L4.4 19', 1.9, P.a); P.h('M-2.4 -2.4L2.4 -2.4L2.4 2.4L-2.4 2.4Z'); }];                                                                                    // Live Grid
+PD.post = [-9, -9, 9, 9, 4, (P) => { P.f('M0 -6.4L6.4 0L0 6.4L-6.4 0Z', P.a); P.i('M0 -3.4L3.4 0L0 3.4L-3.4 0Z', P.b); }];                                                                                                                                 // ... and what its wires hold on to
+PD.glass = [-15, -20, 20, 20, 5, (P) => { P.s('M0 -16L9 0L0 16L-9 0Z', 2, P.a); P.f('M0 -16L9 0L0 16Z', P.a, P.prn ? 1 : 0.75); P.f('M11 -11L17 -15L15 -8ZM11 11L17 15L15 8Z', P.b); P.hs('M2.4 -8L5.8 -2', 1.6); }];                               // Mirror Plate
+PD.thud = [-24, -19, 11, 19, 4, (P) => { P.f('M2 -7.4A7.4 7.4 0 0 0 2 7.4Z'); P.s('M-6.6 -9.6A12.6 12.6 0 0 0 -6.6 9.6', 3, P.a); P.s('M-12.4 -13.6A19 19 0 0 0 -12.4 13.6', 2.4, P.b); }];                                                          // Ram Plate: a dull blow
+PD.fling = [-28, -17, 24, 17, 5, (P) => { P.f('M-25 0L-8 -13L-11 -4L6 -4L6 4L-11 4L-8 13Z'); P.f('M9 -3.4L21 -2.2L9 3.4ZM2 -8L16 -11L4 -5.4ZM2 8L16 11L4 5.4Z', P.b); }];                                                                             // Comet Hull: thrown aside
+PD.lock = [-27, -27, 27, 27, 3, (P) => { const p = new Path2D(); for (let i = 0; i < 4; i++) { const a = i * HP, c = cos(a), n = sin(a), q = (r, o) => [c * r - n * o, n * r + c * o]; poly([q(16, 0), q(25, -4.6), q(22.6, 0), q(25, 4.6)], p); } P.f(p, P.a); }];      // Hunter-Killer: whom they want
 PD.splint = [-8, -20, 24, 20, 4, (P) => { P.f('M5 -1.6L19 -3L12 2.6Z'); P.f('M4 4L15 12L6 10Z', P.b); P.f('M4 -5L12 -15L9 -5Z', P.b); P.h('M8 -.8L15 -1.8L11 1Z'); }];
 PD.brk = [-4, -17, 20, 17, 5, (P) => { P.f('M5 -12.6A14 14 0 0 1 5 12.6A34 34 0 0 0 5 -12.6Z'); P.hs('M9.5 -7.6A12 12 0 0 1 9.5 7.6', 1.3); }];
 PD.slash = [-52, -14, 52, 11, 5, (P) => { P.f('M-46 4Q0 -13 46 4Q0 -3.5 -46 4Z'); P.h('M-30 0Q0 -9.6 30 0Q0 -5 -30 0Z'); }];
@@ -212,6 +255,9 @@ PD.ret = [-24, -24, 24, 24, 4, (P) => { let d = ''; for (let i = 0; i < 4; i++) 
 // ---- the plates of the shield
 PD.plate = [-9, -16, 10, 16, 4, (P) => { const d = 'M5 -9L5 9L0 12.6L-5 9L-5 -9L0 -12.6Z'; P.f(d, P.a, P.prn ? 1 : 0.38); P.s(d, 1.7, P.a, P.prn ? 0.01 : 1); P.hs('M4.4 -8L4.4 8', 1.5); if (P.prn) P.i('M-2 -7L1.6 -7L1.6 7L-2 7Z', P.b, 0.55); }];
 PD.plateE = [-10, -21, 25, 21, 4, (P) => { P.f('M21 0L7.5 -5L4 -17L-4.5 -9L-6 0L-4.5 9L4 17L7.5 5Z', P.b, P.prn ? 1 : 0.8); P.i('M5.5 0L1.4 -9L-2.6 -5.4L-3 0L-2.6 5.4L1.4 9Z', P.a); P.hs('M8 -3.6L18.5 0L8 3.6', 1.2); }];      // Riposte Field: they have become blades
+PD.plateM = [-11, -9, 23, 9, 4, (P) => { const d = 'M21 0L2 -6.4L-8 0L2 6.4Z'; P.f(d, P.a, P.prn ? 1 : 0.5); P.s(d, 1.6, P.a, P.prn ? 0.01 : 1); P.i('M21 0L2 6.4L-8 0Z', P.b, P.prn ? 0.9 : 0.6); P.hs('M-3 -1.6L8 -3', 1.4); }];                                                                 // Mirror Plate: long crystals, cut and polished
+PD.plateR = [-12, -18, 17, 18, 4, (P) => { P.f('M15 0L-1.6 -15L-9 -13L2.6 0L-9 13L-1.6 15Z', P.a, P.prn ? 1 : 0.85); P.i('M11.6 0L-1.8 -11.6L-4.4 -11L6 0L-4.4 11L-1.8 11.6Z', P.b); }];                                                                                       // Ram Plate: a ploughshare
+PD.plateC = [-13, -13, 17, 27, 4, (P) => { P.f('M9 4C10 12 6 16 5 25C2 19 1 20 -2 14C-4 11 -7 9 -7 3Z', P.b, P.prn ? 1 : 0.85); P.f('M14 -3L6 -11L-6 -9L-9 1L-6 6L9 6Z', P.a); P.i('M14 -3L6 -11L3 -4L9 6Z', P.prn ? PAPER : '#ffffff', 0.75); P.i('M7 7.5C7 12 4.6 14 4 19C2.4 15 -1 13 -2 8Z', P.prn ? PAPER : '#fff6d8', 0.9); }];   // Comet Hull: a heavy prow plate, its flame streams behind it as it turns
 PD.slot = [-9, -16, 10, 16, 2, (P) => { P.s('M4 -9L4 9L0 12L-4 9L-4 -9L0 -12Z', 1, P.a, P.prn ? 0.7 : 0.35); }];
 PD.sliver = [-9, -9, 11, 9, 4, (P) => { P.f('M8 0L-3 -6L-6 3Z', P.a, P.prn ? 1 : 0.7); P.hs('M8 0L-3 -6', 1.1); }];
 
@@ -278,94 +324,118 @@ function dRays(g, p, x, y, k) { const e = ease(k); blot(g, p.path(step(1 - k * k
 function raysP(path, x, y, R, life, c, a, rot, o) { const p = add(dRays, x, y, life, 1); p.u = 2; p.k = 'rays'; p.path = path; p.len = p.R = R; p.c = c; p.a = a; p.rot = rot || 0; p.s0 = 0.25; p.w = 8; if (o) for (const k in o) p[k] = o[k]; return p; }
 
 // ================================================================ the gun: muzzle flashes ride with the ship
-const MZ = {
-  blaster: ['mzFork', 0.075, 1], blasterE: ['mzRing', 0.10, 1], spread: ['mzFan', 0.085, 1.05], spreadE: ['mzSun', 0.12, 1.1], missileE: ['mzClaw', 0.14, 1],
+const MZ = {                                         // picture, how long, how large
+  blaster: ['mzFork', 0.075, 1], 'blaster.lancer': ['mzLance', 0.11, 1.05], 'blaster.fan': ['mzStorm', 0.085, 1], 'blasterE.lancer': ['mzRing', 0.10, 1],
+  spread: ['mzFan', 0.085, 1.05], 'spread.breacher': ['mzBreach', 0.10, 1.1], 'spread.ricochet': ['mzRic', 0.10, 1], 'spreadE.breacher': ['mzSun', 0.12, 1.1], 'spreadE.ricochet': ['mzShrap', 0.10, 1.05],
+  'missile.hunter': ['mzKick', 0.14, 1], 'missile.cluster': ['mzPop', 0.16, 1], 'missileE.cluster': ['mzClaw', 0.14, 1],
 };
 function muzzle(kind, ship, ang, tint) {
   look(); const k = shotInks(kind, tint, 0), m = MZ[kind], o = ship.r * 1.05, dx = cos(ang) * o, dy = sin(ang) * o, x = ship.x + dx, y = ship.y + dy; let p;
-  if (m) { p = pp(pic(m[0], k[0], k[1], k[2]), dx, dy, m[1], 0.7 * m[2], 1.12 * m[2], ang, 1); p.fw = 1; if (kind === 'spreadE' && Q > 1) sparks(kind, x, y, ang, 3, 0.9, 260, 0.7); return; }
+  if (m) { p = pp(pic(m[0], k[0], k[1], k[2]), dx, dy, m[1], 0.7 * m[2], 1.12 * m[2], ang, 1); p.fw = 1; if (kind === 'spreadE.breacher' && Q > 1) sparks(kind, x, y, ang, 3, 0.9, 260, 0.7); return; }
+  if (kind === 'blasterE.fan') { p = raysP(ray(16, 0.52, 0.07, 0.72), 0, 0, ship.r + 34, 0.16, k[0], 0.9, ang, { s0: 0.7, vr: 1.5, w: 5 }); p.fw = 1; return; }      // Corona: the ship herself flares up
   for (let i = 0; i < 2; i++) { p = fly(pp(pk('puff', 'missile'), x, y, rr(0.32, 0.46), 0.35, 1.05, dice() * TAU), ang + rr(-0.6, 0.6), rr(30, 70), 3, rr(-2, 2)); if (!prn) p.a = 0.8; if (Q < 2) return; }     // the swarm leaves in a puff of smoke
 }
 
 // ================================================================ shots
 const shotInks = (kind, tint, crit) => (crit ? inks(CRIT) : tint ? [flat(tint), K(kind)[1], K(kind)[2]] : K(kind));
+const SHOT = { blaster: 'dart', 'blaster.lancer': 'halberd', 'blasterE.lancer': 'lance', 'blaster.fan': 'zig', 'blasterE.fan': 'flare', 'spread.ricochet': 'shuri', 'spreadE.breacher': 'sun', 'spreadE.ricochet': 'shard', 'shield.mirror': 'glint', 'shieldE.mirror': 'cres' };
+const SIZE = { 'blaster.lancer': 9.4, 'blasterE.lancer': 11, 'blasterE.fan': 7, 'spread.ricochet': 6.2, 'spreadE.breacher': 6.8, 'spreadE.ricochet': 6, 'shield.mirror': 7, 'shieldE.mirror': 22 }, SPIN = { 'spread.ricochet': 15, 'spreadE.breacher': 9, 'spreadE.ricochet': 21 };      // the radius a picture is drawn for; what turns in flight
 function shotPic(b) {                                // b.tint: a colour of the Flight Log
   const k = shotInks(b.k, b.tint, b.crit), q = (n, x, y) => pic(n, x || k[0], y || k[1], k[2]);
-  if (b.k === 'blasterE') return q('lance'); if (b.k === 'spreadE') return q('sun');
   if (b.k === 'spread') { const h = K('spread'); return [q('pel', prn ? PAPER : '#fff0b8'), q('pel', cm ? h[1] : ''), q('pel', cm ? '' : h[1])]; }       // three heats: white, yellow, amber
-  return q('dart');
+  if (b.k === 'spread.breacher') { const h = K(b.k); return [q('slug'), pic('slug', h[0], prn ? h[0] : '#7a3f08', prn ? INK : '#b8640f')]; }                      // white-hot as long as it strikes twice as hard, then it cools
+  return q(SHOT[b.k] || 'dart');
 }
 function shots(g, L, ox, oy, uk, t) {                // every bolt; the missiles come later, over the beams. -> true if there are any
   pass(g, ox, oy, 2);                                // first the blows: over the foes, under what flies and under the ship, so that she is always seen
-  let far = false; g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+  let far = false, legs = null; g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
   for (let i = 0; i < L.length; i++) {
     const b = L[i]; if (b.emoji) { far = true; continue; }
     const x = b.x + ox, y = b.y + oy; if (x < V0 - 40 || x > V1 + 40 || y < V2 - 40 || y > V3 + 40) continue;
     if (b.qs !== STAMP) { b.qs = STAMP; b.q = shotPic(b); }
-    const m = Math.sqrt(b.vx * b.vx + b.vy * b.vy), ca = m ? b.vx / m : 1, sa = m ? b.vy / m : 0, age = b.l0 - b.life, c = b.crit ? 1.26 : 1; let s = b.r * uk * c;
-    if (b.k === 'spread') { const h = age / b.l0; s /= 5; put(g, b.q[h < 0.2 ? 0 : h < 0.55 ? 1 : 2], x, y, ca, sa, s * (h < 0.12 ? 1.5 : 1.05 - 0.2 * h), s * (1.08 - 0.25 * h)); }
-    else if (b.k === 'spreadE') { s /= 6.8; const a = t * 9 + i; put(g, b.q, x, y, cos(a), sin(a), s, s); }
-    else if (b.k === 'blasterE') { s /= 8; const n = age < 0.10 ? 0.4 + 6 * age : 1; put(g, b.q, x, y, ca, sa, s * n, s * (1.25 - 0.25 * n)); }
-    else { s /= 6; const n = age < 0.08 ? 0.45 + 6.9 * age : 1; put(g, b.q, x, y, ca, sa, s * n * 1.05, s * (1.4 - 0.4 * n)); }        // the dart is squeezed out of the barrel and stretches
+    const m = Math.sqrt(b.vx * b.vx + b.vy * b.vy), ca = m ? b.vx / m : 1, sa = m ? b.vy / m : 0, age = b.l0 - b.life, c = b.crit ? 1.26 : 1, w = SPIN[b.k]; let s = b.r * uk * c / (SIZE[b.k] || 6);
+    if (b.k === 'spread') { const h = age / b.l0; s *= 1.2; put(g, b.q[h < 0.2 ? 0 : h < 0.55 ? 1 : 2], x, y, ca, sa, s * (h < 0.12 ? 1.5 : 1.05 - 0.2 * h), s * (1.08 - 0.25 * h)); }
+    else if (b.k === 'spread.breacher') { const h = age * m < b.near; s *= h ? 1.35 : 0.95; put(g, b.q[h ? 0 : 1], x, y, ca, sa, s * (h ? 1.15 : 0.95), s); }
+    else if (w) { if (b.sd == null) b.sd = dice() * TAU; const a = t * w + b.sd; put(g, b.q, x, y, cos(a), sin(a), s, s); if (b.leaps != null && Q > 1 && !calm && w !== 9) { const d = Math.min(age * m, 64); (legs || (legs = [])).push(b.k, x, y, x - ca * d, y - sa * d); } }
+    else { const n = age < 0.10 ? 0.45 + 5.5 * age : 1; put(g, b.q, x, y, ca, sa, s * n * 1.05, s * (1.3 - 0.3 * n)); }        // squeezed out of the barrel, then it stretches
   }
+  if (legs) { g.beginPath(); for (let i = 0; i < legs.length; i += 5) { g.moveTo(legs[i + 1], legs[i + 2]); g.lineTo(legs[i + 3], legs[i + 4]); } g.strokeStyle = K(legs[0])[0]; g.lineWidth = (prn ? 1.4 : 2) * uk; g.globalAlpha = prn ? 0.8 : 0.32; g.lineCap = 'butt'; g.stroke(); g.globalAlpha = 1; }     // where a pellet leapt from
   return far;
 }
-// missiles: a ribbon that keeps the curve they flew (all of one kind in one path per band), the flame, the sprite
-function missiles(g, L, ox, oy, uk, t) {
-  const S = window.Sprites, G1 = [], G2 = [];
-  for (const b of L) {
-    if (!b.emoji) continue; const D = b.k === 'missileE';
-    if (Q > 1 && !calm) {
-      const h = b.h || (b.h = [b.x, b.y, b.x, b.y]), n = h.length, dx = b.x - (b.hx == null ? b.x : b.hx), dy = b.y - (b.hy == null ? b.y : b.hy), d = dx * dx + dy * dy;
-      if (b.hx == null || d > 100) { b.hx = b.x; b.hy = b.y; const m = Math.sqrt(d) || 1, w = D ? 3.4 * sin((b.hn = (b.hn || 0) + 1) * 2.1) : 0; h.push(b.x - dy / m * w, b.y + dx / m * w); if (n > 13) h.splice(0, 2); }
-    }
-    const x = b.x + ox, y = b.y + oy; if (x < V0 - 60 || x > V1 + 60 || y < V2 - 60 || y > V3 + 60) continue; (D ? G2 : G1).push(b);
-  }
-  if (Q > 1 && !calm) for (const A of [G1, G2]) if (A.length) ribbon(g, A, ox, oy, uk, A === G2);
-  g.globalAlpha = 1;
-  for (const A of [G1, G2]) for (const b of A) {
-    const D = A === G2, m = Math.sqrt(b.vx * b.vx + b.vy * b.vy), ca = m ? b.vx / m : 1, sa = m ? b.vy / m : 0, x = b.x + ox, y = b.y + oy, s = b.r * uk / 7, f = 0.85 + 0.3 * fract(sin(t * 53 + b.l0 * 9 + b.spin) * 91.7), o = (D ? 11 : 9.5) * s;
-    if (!prn || !D || Q < 2 || calm) { g.globalCompositeOperation = prn ? 'source-over' : 'lighter'; put(g, pk(D ? 'jetD' : 'jet', b.k), x - ca * o, y - sa * o, ca, sa, s * f * (D ? 0.92 : 1), s); g.globalCompositeOperation = 'source-over'; }       // a printed dragon breathes its ribbon, that is fire enough
-    S.draw(g, D ? 'a_dragon' : 'missile', x, y, b.r * (D ? 5 : 3.5) * uk, Math.atan2(b.vy, b.vx) + HP);
-  }
+// missiles: a ribbon that keeps the curve they flew (all of one kind in one path per band), the flame, the sprite. [sprite, its size, the flame, how far behind, its length]
+const MSL = { missile: ['missile', 3.5, 'jet', 9.5, 1], 'missile.hunter': ['a_hunter', 4.5, 'jetH', 13, 0.72], 'missile.cluster': ['a_cluster', 4.9, 'jet', 13, 1.1], 'missileE.cluster': ['a_dragon', 5.8, 'jetD', 13, 0.92] };
+function trail(b, most, wave) {                      // the points it came by
+  const h = b.h || (b.h = [b.x, b.y, b.x, b.y]), n = h.length, dx = b.x - (b.hx == null ? b.x : b.hx), dy = b.y - (b.hy == null ? b.y : b.hy), d = dx * dx + dy * dy;
+  if (b.hx == null || d > 100) { b.hx = b.x; b.hy = b.y; const m = Math.sqrt(d) || 1, w = wave ? wave * sin((b.hn = (b.hn || 0) + 1) * 2.1) : 0; h.push(b.x - dy / m * w, b.y + dx / m * w); if (n > most) h.splice(0, 2); }
 }
-function ribbon(g, A, ox, oy, uk, D) {
-  const k = K(D ? 'missileE' : 'missile'), draw = (i0, i1, c, w, a) => {             // points i0 ... i1 counted from the missile backwards
+function missiles(g, L, ox, oy, uk, t) {
+  const S = window.Sprites, by = {}, subs = [];
+  for (const b of L) {
+    if (!b.emoji) continue; const k = MSL[b.k] ? b.k : 'missile', x = b.x + ox, y = b.y + oy, seen = !(x < V0 - 60 || x > V1 + 60 || y < V2 - 60 || y > V3 + 60);
+    if (b.sub) { if (seen) subs.push(b); continue; }
+    if (Q > 1 && !calm) trail(b, 13, k === 'missileE.cluster' ? 3.4 : 0); if (seen) (by[k] || (by[k] = [])).push(b);
+  }
+  if (Q > 1 && !calm) for (const k in by) ribbon(g, by[k], ox, oy, uk, k);
+  const H = by['missile.hunter']; if (H) { const q = pk('lock', 'missile.hunter'), T = []; g.globalAlpha = prn ? 1 : 0.8; for (const b of H) { const e = b.tgt; if (!e || e.dead || T.indexOf(e) >= 0) continue; T.push(e); const z = (e.r + 11) / 20, a = t * 1.5; put(g, q, e.x + ox, e.y + oy, cos(a), sin(a), z, z); } }
+  g.globalAlpha = 1;
+  for (const k in by) { const q = MSL[k], D = k === 'missileE.cluster', j = pk(q[2], k); for (const b of by[k]) {
+    const m = Math.sqrt(b.vx * b.vx + b.vy * b.vy), ca = m ? b.vx / m : 1, sa = m ? b.vy / m : 0, x = b.x + ox, y = b.y + oy, s = b.r * uk / 7, f = 0.85 + 0.3 * fract(sin(t * 53 + b.l0 * 9 + b.spin) * 91.7), o = q[3] * s;
+    if (!prn || !D || Q < 2 || calm) { g.globalCompositeOperation = prn ? 'source-over' : 'lighter'; put(g, j, x - ca * o, y - sa * o, ca, sa, s * f * q[4], s); g.globalCompositeOperation = 'source-over'; }       // a printed dragon breathes its ribbon, that is fire enough
+    S.draw(g, q[0], x, y, b.r * q[1] * uk, Math.atan2(b.vy, b.vx) + HP);
+  } }
+  if (!subs.length) return; g.globalCompositeOperation = prn ? 'source-over' : 'lighter';
+  for (const b of subs) { const m = Math.sqrt(b.vx * b.vx + b.vy * b.vy), z = b.r * uk / 5 * (1 + 0.12 * sin(t * 40 + b.x)); put(g, pk(b.k === 'missileE.cluster' ? 'ember' : 'bomblet', b.k), b.x + ox, b.y + oy, m ? b.vx / m : 1, m ? b.vy / m : 0, z, z); }
+  g.globalCompositeOperation = 'source-over';
+}
+function ribbon(g, A, ox, oy, uk, kind) {
+  const k = K(kind), draw = (i0, i1, c, w, a) => {             // points i0 ... i1 counted from the missile backwards
     g.beginPath(); for (const b of A) { const h = b.h, n = h.length / 2; if (n <= i0) continue; let q = n - 1 - i0; if (i0) g.moveTo(h[q * 2] + ox, h[q * 2 + 1] + oy); else g.moveTo(b.x + ox, b.y + oy); for (let i = i0 ? i0 + 1 : 0; i <= i1; i++) { q = n - 1 - i; if (q < 0) break; g.lineTo(h[q * 2] + ox, h[q * 2 + 1] + oy); } }
     if (a < 0) { g.strokeStyle = INK; g.lineWidth = w + OL * 2; g.stroke(); return; } g.globalAlpha = a; g.strokeStyle = c; g.lineWidth = w; g.stroke();
   };
   g.save(); g.lineCap = g.lineJoin = 'round'; g.globalCompositeOperation = prn ? 'source-over' : 'lighter';
-  if (prn) { const w = D ? 7.5 : 4.4, v = D ? 4.6 : 3.2; draw(3, 6, '', 2 * uk, -1); draw(1, 3, '', v * uk, -1); draw(0, 1, '', w * uk, -1); draw(3, 6, D ? k[0] : k[1], 2 * uk, 1); draw(1, 3, D ? k[0] : k[1], v * uk, 1); draw(0, 1, D ? k[0] : k[1], w * uk, 1); if (D) draw(0, 2, k[1], 3.2 * uk, 1); }
-  else if (D) { draw(3, 6, k[0], 4 * uk, 0.16); draw(1, 4, k[0], 5.4 * uk, 0.28); draw(0, 2, k[0], 6.6 * uk, 0.4); draw(0, 3, k[1], 2.4 * uk, 0.6); }
+  if (kind === 'missile.cluster') { g.setLineDash([0.1, 9 * uk]); g.lineDashOffset = 0; if (prn) { draw(0, 6, '', 5 * uk, -1); draw(0, 6, k[1], 5 * uk, 1); } else { draw(2, 6, k[1], 9 * uk, 0.16); draw(0, 3, k[1], 6.4 * uk, 0.34); } }     // puffs of smoke on a string
+  else if (kind === 'missile.hunter') { g.lineCap = 'butt'; if (prn) { draw(0, 6, '', 2.6 * uk, -1); draw(0, 6, k[0], 2.6 * uk, 1); } else { draw(0, 6, k[0], 6 * uk, 0.14); draw(0, 6, k[0], 2 * uk, 0.5); draw(0, 3, k[1], 1.6 * uk, 0.8); } }                         // one sharp line
+  else if (kind === 'missileE.hunter') { if (prn) { draw(5, 11, '', 2.4 * uk, -1); draw(1, 6, '', 5 * uk, -1); draw(5, 11, k[1], 2.4 * uk, 1); draw(1, 6, k[1], 5 * uk, 1); draw(1, 4, k[0], 2.6 * uk, 1); } else { draw(5, 12, k[1], 5 * uk, 0.16); draw(1, 8, k[1], 8 * uk, 0.26); draw(1, 6, k[1], 4 * uk, 0.4); draw(1, 5, k[0], 2.4 * uk, 0.85); } }
+  else if (kind === 'missileE.cluster') { if (prn) { draw(3, 6, '', 2 * uk, -1); draw(1, 3, '', 4.6 * uk, -1); draw(0, 1, '', 7.5 * uk, -1); draw(3, 6, k[0], 2 * uk, 1); draw(1, 3, k[0], 4.6 * uk, 1); draw(0, 1, k[0], 7.5 * uk, 1); draw(0, 2, k[1], 3.2 * uk, 1); } else { draw(3, 6, k[0], 4 * uk, 0.16); draw(1, 4, k[0], 5.4 * uk, 0.28); draw(0, 2, k[0], 6.6 * uk, 0.4); draw(0, 3, k[1], 2.4 * uk, 0.6); } }
+  else if (prn) { draw(3, 6, '', 2 * uk, -1); draw(1, 3, '', 3.2 * uk, -1); draw(0, 1, '', 4.4 * uk, -1); draw(3, 6, k[1], 2 * uk, 1); draw(1, 3, k[1], 3.2 * uk, 1); draw(0, 1, k[1], 4.4 * uk, 1); }
   else { draw(3, 6, k[1], 5.4 * uk, 0.10); draw(1, 5, k[1], 4 * uk, 0.15); draw(0, 2, k[1], 3 * uk, 0.24); draw(0, 1, k[0], 2.6 * uk, 0.5); }
   g.restore();
+}
+function wyverns(g, L, ox, oy, uk, t) {               // Wyvern Pair: their wings beat, their fire keeps the way they came
+  if (!L || !L.length) return; const S = window.Sprites, kind = 'missileE.hunter', k = K(kind); if (Q > 1 && !calm) { for (const v of L) trail(v, 25, 0); ribbon(g, L, ox, oy, uk, kind); }
+  for (const v of L) {
+    const x = v.x + ox, y = v.y + oy; if (x < V0 - 60 || x > V1 + 60 || y < V2 - 60 || y > V3 + 60) continue; const a = Math.atan2(v.vy, v.vx) + HP, f = 0.80 + 0.20 * sin(t * 12 + v.i * 2);
+    if (!prn && Q > 1) { g.globalCompositeOperation = 'lighter'; FX.glow(g, x, y, 38 * uk, k[1], 0.3); g.globalCompositeOperation = 'source-over'; }
+    g.save(); g.translate(x, y); g.rotate(a); g.scale(f, 1.06 - 0.06 * f); g.rotate(-a); g.globalAlpha = 1; S.draw(g, 'a_wyvern', 0, 0, 72 * uk, a); g.restore();
+  }
 }
 
 // ================================================================ where something is struck: one mark per kind. a looks back at the gun, r: the foe's radius
 const HIT = {
   blaster: (x, y, a, c, r, k) => { pp(pk('cross', k), x, y, 0.15, 0.5, c ? 1.45 : 1.05, a); sparks(k, x, y, a, 2, 0.6, 300, 0.8); },
-  blasterE: (x, y, a, c, r, k) => { pp(pk('needle', k), x, y, 0.17, 0.7, c ? 1.35 : 1.05, a); },
+  'blaster.lancer': (x, y, a, c, r, k) => { pp(pk('rift', k), x, y, 0.2, 0.55, c ? 1.35 : 1.05, a); }, 'blasterE.lancer': (x, y, a, c, r, k) => { pp(pk('needle', k), x, y, 0.17, 0.7, c ? 1.35 : 1.05, a); },
+  'blaster.fan': (x, y, a, c, r, k) => { pp(pk('zap', k), x, y, 0.16, 0.5, c ? 1.35 : 0.95, a); }, 'blasterE.fan': (x, y, a, c, r, k) => { pp(pk('nimbus', k), x, y, 0.18, 0.5, c ? 1.35 : 1, a); },
   spread: (x, y, a, c, r, k) => { pp(pk('splint', k), x, y, 0.17, 0.5, c ? 1.4 : 1.05, a + rr(-0.3, 0.3)); },
-  spreadE: () => {},                                 // its burst says it all
+  'spread.breacher': (x, y, a, c, r, k) => { pp(pk('breach', k), x, y, 0.19, 0.55, c ? 1.35 : 1.05, a); }, 'spreadE.breacher': () => {},           // its burst says it all
+  'spread.ricochet': (x, y, a, c, r, k) => { pp(pk('bounce', k), x, y, 0.18, 0.55, c ? 1.3 : 1, a).sx = dice() < 0.5 ? 1 : 1.12; }, 'spreadE.ricochet': (x, y, a, c, r, k) => { const p = pp(pk('burr', k), x, y, 0.2, 0.45, c ? 1.3 : 1, dice() * TAU); p.vr = 4; },
   missile: (x, y, a, c, r, k) => { const p = pp(pk('puff', k), x, y, 0.34, 0.45, 1.15, dice() * TAU); p.vr = 1.5; pp(pk('splint', k), x, y, 0.2, 0.5, 1.15, a); },
-  missileE: () => {},
+  'missile.hunter': (x, y, a, c, r, k) => { pp(pk('pow', k), x, y, 0.2, 0.55, c ? 1.5 : 1.25, a); sparks(k, x, y, a + Math.PI, 3, 0.5, 320, 1); }, 'missileE.hunter': (x, y, a, c, r, k) => { pp(pk('jaws', k), x, y, 0.2, 1.25, 0.8 + r / 60, a + HP); },
+  'missile.cluster': (x, y, a, c, r, k) => { const p = pp(pk('tri', k), x, y, 0.24, 0.5, c ? 1.45 : 1.15, a); p.vr = 2; }, 'missileE.cluster': () => {},
   orbit: (x, y, a, c, r, k) => { pp(pk('brk', k), x, y, 0.16, 0.8, 1.35, a); },
   'orbit.bulwark': (x, y, a, c, r, k) => { pp(pk('hexw', k), x, y, 0.2, 0.5, 1.15, dice()); },
   'orbit.twin': (x, y, a, c, r, k) => { const p = pp(pk('brk', k), x, y, 0.18, 0.8, 1.2, a - 0.5); p.sx = 1.1; pp(pk('brk', k), x, y, 0.18, 0.8, 1.2, a + Math.PI - 0.5); },
-  orbitE: (x, y, a, c, r, k) => { pp(pk('slash', k), x, y, 0.19, 0.55, 0.95 + r / 60, a + HP + rr(-0.4, 0.4)); },
   'orbitE.bulwark': (x, y, a, c, r, k) => { pp(pk('hexw', k), x, y, 0.2, 0.6, 1.3, 0); pp(pk('slash', k), x, y, 0.17, 0.5, 0.8, a + HP); },
   'orbitE.twin': (x, y, a, c, r, k) => { pp(pk('slash2', k), x, y, 0.19, 0.5, 0.75 + r / 70, a); },
   nova: (x, y, a, c, r, k) => { fly(pp(pk('tooth', k), x, y, 0.22, 0.7, 1.15, a + Math.PI), a + Math.PI, 90, 4); },
   'nova.overpressure': (x, y, a, c, r, k) => { fly(pp(pk('tooth2', k), x, y, 0.26, 0.8, 1.3, a + Math.PI), a + Math.PI, 150, 4); },
   'nova.sunder': (x, y, a, c, r, k) => { pp(pk('crk', k), x, y, 0.3, 0.7, 1.1, dice() * TAU); },
-  novaE: (x, y, a, c, r, k) => { fly(pp(pk('tong', k), x, y, 0.3, 0.7, 1.3, a - HP), a + Math.PI, 60, 3); },
   laser: (x, y, a, c, r, k) => { pp(pk('coil', k), x, y, 0.2, 0.45, c ? 1.4 : 1.1, a); },
   'laser.lance': (x, y, a, c, r, k) => { pp(pk('diam', k), x, y, 0.2, 0.6, c ? 1.5 : 1.2, a); },
   'laser.chain': (x, y, a, c, r, k) => { const p = pp(pk('knot', k), x, y, 0.26, 0.6, 1.25, a); p.vr = 5; },
-  laserE: (x, y, a, c, r, k) => { pp(pk('fan3', k), x, y, 0.2, 0.6, 1.2, a + Math.PI); },
   'laserE.lance': (x, y, a, c, r, k) => { pp(pk('spect', k), x, y, 0.22, 0.6, 1.4, a); },
-  'laserE.chain': (x, y, a, c, r, k) => { pp(pk('spect', k), x, y, 0.24, 0.5, 1.1, a + HP); },
-  shieldE: (x, y, a, c, r, k) => { pp(pk('cres', k), x, y, 0.2, 0.35, 0.6, a + Math.PI); },
+  'laserE.chain': (x, y, a, c, r, k) => { pp(pk('mesh', k), x, y, 0.2, 0.6, c ? 1.3 : 1.05, a + 0.4); },
+  'shield.mirror': (x, y, a, c, r, k) => { pp(pk('glass', k), x, y, 0.2, 0.6, c ? 1.35 : 1.1, a); }, 'shieldE.mirror': (x, y, a, c, r, k) => { pp(pk('cres', k), x, y, 0.2, 0.35, 0.6, a + Math.PI); },
+  'shield.ram': (x, y, a, c, r, k) => { fly(pp(pk('thud', k), x, y, 0.24, 0.6, 1.1, a), a + Math.PI, 120, 4); }, 'shieldE.ram': (x, y, a, c, r, k) => { fly(pp(pk('fling', k), x, y, 0.26, 0.6, 1.15, a), a + Math.PI, 260, 4); },
   tempest: (x, y, a, c, r, k) => { pp(pk('fork', k), x, y - r * 0.4, 0.3, 0.8, 1.25, rr(-0.2, 0.2)); }, tempestV: (x, y, a, c, r, k) => { pp(pk('trid', k), x, y - r * 0.4, 0.4, 0.8, 1.3, 0); },
   meteor: (x, y, a, c, r, k) => { fly(pp(pk('chip', k), x, y, 0.4, 0.9, 0.7, dice() * TAU), a + Math.PI, 180, 3, 8).o = 1; }, meteorV: (x, y, a, c, r, k) => { fly(pp(pk('nail', k), x, y, 0.35, 0.9, 0.7, a + Math.PI), a + Math.PI, 200, 3).o = 1; },
   singularity: (x, y, a, c, r, k) => { sparks(k, x, y, a, 2, 0.4, 160, 0.9); }, singularityV: (x, y, a, c, r, k) => { fly(pp(pk('chev', k), x, y, 0.24, 0.5, 0.9, a + Math.PI), a + Math.PI, 120, 3); },
@@ -374,9 +444,9 @@ const HIT = {
   gravwell: (x, y, a, c, r, k) => { sparks(k, x, y, a, 1, 0.3, 120, 0.7); }, chain: () => {},
 };
 HIT['novaE.overpressure'] = (x, y, a, c, r, k) => { fly(pp(pk('fleur', k), x, y, 0.3, 0.75, 1.3, a + Math.PI), a + Math.PI, 150, 4); };
-HIT['novaE.sunder'] = (x, y, a, c, r, k) => { HIT['nova.sunder'](x, y, a, c, r, k); HIT.novaE(x, y, a, c, r, k); };
+HIT['novaE.sunder'] = (x, y, a, c, r, k) => { pp(pk('fault', k), x, y, 0.3, 0.6, c ? 1.35 : 1.1, a + rr(-0.5, 0.5)); };
 HIT.burn = () => {};                                 // the flames on the foe say it
-const MID = { orbitE: 0.5, 'orbitE.twin': 0.9, 'laser.lance': 1, 'laser.chain': 1, 'laserE.lance': 1, 'laserE.chain': 1, 'nova.sunder': 1, tempest: 1, tempestV: 1, cryo: 1, cryoV: 1, annihilate: 1 };      // marks that lie on the foe, not on its rim
+const MID = { 'orbitE.twin': 0.9, 'laser.lance': 1, 'laser.chain': 1, 'laserE.lance': 1, 'laserE.chain': 1, 'nova.sunder': 1, 'novaE.sunder': 1, 'missileE.hunter': 1, tempest: 1, tempestV: 1, cryo: 1, cryoV: 1, annihilate: 1 };      // marks that lie on the foe, not on its rim
 function hit(kind, x, y, a, crit, r) { const f = HIT[kind], m = MID[kind]; if (!f) return false; r = r || 14; if (m) { x -= cos(a) * r * 0.7 * m; y -= sin(a) * r * 0.7 * m; } f(x, y, a, crit ? 1 : 0, r, kind); return true; }
 
 // ================================================================ blows: what bursts, and the rings of Nova Pulse
@@ -387,14 +457,28 @@ function dWeb(g, p, x, y, k) {
   rim(g, p.path, x, y, p.len * (p.s0 + (p.s1 - p.s0) * ease(k)), p.rot, p.c, p.w * (1 - 0.5 * k), p.a * (1 - k), prn ? 0 : p.n);
 }
 function web(path, x, y, R, life, c, w, a, s0, s1, rot, heart) { const p = add(dWeb, x, y, life, 1); p.u = 2; p.path = path; p.len = p.R = R; p.c = c; p.w = w; p.a = a; p.s0 = s0; p.s1 = s1; p.rot = rot || 0; p.n = heart ? 1 : 0; p.bare = 0; return p; }
-function burst(kind, x, y, R) {
-  if (!PAL[kind]) return; const k = K(kind), full = ++bursts <= 5 && Q > 0;
-  if (kind === 'spreadE') {                          // a small sun bursts: its corona runs out to the edge of the blast
+const bashP = (th) => shp('bash' + th, () => { const p = new Path2D(), w = 1.05, i = 1 - 0.30 * th; p.arc(0, 0, 1, -w, w); p.lineTo(cos(w) * i, sin(w) * i); for (let j = 4; j >= -4; j--) { const a = j * w / 4.4, r = j & 1 ? i + 0.13 * th : i; p.lineTo(cos(a) * r, sin(a) * r); } p.closePath(); return p; });     // a front with a toothed back
+const BLOW = {
+  'spreadE.breacher'(x, y, R, k, full, kind) {       // a small sun bursts: its corona runs out to the edge of the blast
     ringP('tongue2', x, y, R, prn ? 0.28 : 0.34, prn ? 10 : 14, k[0], 0.95, { b: k[1], s0: 0.22, rot: dice() * TAU, vr: 2.6, w: 8 }); const p = pp(pk('sun', kind), x, y, 0.2, 0.9, 2.3, dice() * TAU, full); p.u = 2; p.vr = 6; if (full) sparks(kind, x, y, 0, 4, 3.2, 330, 0.9, 2);
-  } else {                                           // a dragon's bite: three claws of fire tear outwards
+  },
+  'missileE.cluster'(x, y, R, k, full, kind) {       // a dragon's bite: three claws of fire tear outwards
     const a = dice() * TAU, p = add(dClaw, x, y, 0.36, 1); p.u = 2; p.rot = a; p.len = R * 0.98; p.R = R * 1.2; p.c = k[0]; p.b = k[1]; p.o = 1; if (full) { if (!prn) FX.explosion(x, y, '#ff7a2b', 0.75); sparks(kind, x, y, a, 3, 0.4, 340, 1.1, 2); sparks(kind, x, y, a + Math.PI, 3, 0.4, 340, 1.1, 2); } else circ(x, y, R, 0.3, k[0], 3, 0.8, 0.2, 1, 0, 1);
-  }
+  },
+  'orbitE.bulwark'(x, y, R, k) {                     // the wall flies outwards, stone by stone
+    const r = dice() * TAU; ringP('fronts', x, y, R, 0.55, 12, k[0], 0.95, { b: k[1], s0: 0.55, rot: r, vr: 0.5, w: 14 }); const p = ringP('fronts', x, y, R * 0.84, 0.5, 12, k[1], 0.75, { b: k[0], s0: 0.6, rot: r + 0.26, vr: 0.5, w: 8 }); p.d = 0.05; circ(x, y, R, 0.5, k[1], 4, 0.9, 0.5, 1, 1, 1);
+  },
+  'novaE.sunder'(x, y, R, k, full, kind) {           // the ground breaks where a cracked foe fell
+    const r = dice() * TAU; web(shp('crack6', () => cracks(6, 0.06, 0.97)), x, y, R, 0.5, k[1], prn ? 2.6 : 3.4, 1, 0.3, 1, r, 1); ringP('shards', x, y, R * 0.92, 0.42, 8, k[0], 0.9, { rot: r, vr: 1.2, w: 5, s0: 0.3 }); if (full) sparks(kind, x, y, r, 4, 3.2, 300, 1, 2);
+  },
+  'shield.ram'(x, y, R, k, full) { bash(x, y, R, k, full ? 5 : 3); },
+  'shieldE.ram'(x, y, R, k, full) { const a = Math.atan2(y - CY, x - CX); bash(x, y, R, k, full ? 7 : 3); raysP(ray(10, 0.3, 0.07, 0.6), x, y, R * 0.94, 0.4, k[1], 0.9, a, { s0: 0.3, vr: 0.4 }); },
+};
+function bash(x, y, R, k, n) {                       // a plate bursts in a foe's face: a toothed front ahead of the ship, its pieces fly on; the thin circle is how far it reaches
+  const a = Math.atan2(y - CY, x - CX), q = pic('sliver', k[0], k[1]); raysP(bashP, x, y, R, 0.36, k[0], 0.95, a, { s0: 0.2, k: 'bash', w: 8 }); circ(x, y, R, 0.34, k[1], 3, 0.85, 0.25, 1, 0, 1);
+  for (let i = 0; i < n; i++) { const b = a + (i - (n - 1) / 2) * 1.7 / n + rr(-0.1, 0.1); fly(pp(q, x, y, rr(0.3, 0.45), 1.5, 0.8, b, 1), b, rr(240, 420), 3, rr(-8, 8)).u = 2; }
 }
+function burst(kind, x, y, R) { const f = BLOW[kind]; if (f) f(x, y, R, K(kind), ++bursts <= 5 && Q > 0, kind); }
 const PULSE = {
   nova(x, y, R, k) {                                 // a cog of light
     ringP('teeth', x, y, R, 0.46, nOf(R, 13, 18, 44), k[0], 0.9, { b: k[1], rot: dice(), vr: 0.7 }); circ(x, y, R * 0.89, 0.44, k[0], 3.2, 1, 0.12, 1, 1, 1);
@@ -407,19 +491,17 @@ const PULSE = {
     const r = dice() * TAU; ringP('shards', x, y, R, 0.7, 15, k[0], 0.85, { back: 1, rot: r, vr: 0.9, w: 6 });
     web(shp('crack9', () => cracks(9, 0.18, 0.97)), x, y, R, 0.55, k[0], 2, 0.75, 0.5, 1, r, 1);
   },
-  novaE(x, y, R, k, big) {                           // tongues of flame; the seventh throws rays as well
-    const r = dice() * TAU; ringP('tongues', x, y, R, big ? 0.72 : 0.5, nOf(R, 17, 18, 46), k[0], 0.95, { b: k[1], rot: r, vr: 0.9 }); if (prn || big) { const p = ringP('tongue2', x, y, R * 0.94, big ? 0.7 : 0.48, nOf(R, 17, 18, 46), k[1], 0.8, { b: '#ffffff', rot: r + 0.1, vr: 0.9, w: 6, bare: 1 }); }
-    if (big) { raysP(ray(14, 0.10, 0.020, 0.62), x, y, R * 0.96, 0.46, k[1], 0.9, r, { s0: 0.3, vr: 0.25 }); circ(x, y, R, 0.5, k[1], 4, 0.9, 0.1, 1, 1, 1); }
-  },
 };
 PULSE['novaE.overpressure'] = (x, y, R, k, big) => { const r = dice() * TAU, n = nOf(R, 20, 16, 40); ringP('fronts', x, y, R * 0.9, 0.62, 5, k[0], 0.8, { b: k[1], rot: r, vr: 0.8, w: 14 }); ringP('tongues', x, y, R, 0.62, n, k[0], 0.9, { b: k[1], rot: r, vr: 0.8 }); const p = ringP('tongues', x, y, R * 0.72, 0.6, n, k[1], 0.85, { b: '#fff6d0', rot: r, vr: -0.9 }); p.d = 0.05; if (big) raysP(ray(14, 0.10, 0.020, 0.62), x, y, R * 0.96, 0.46, k[1], 0.9, r, { s0: 0.3 }); };
-PULSE['novaE.sunder'] = (x, y, R, k, big) => { const r = dice() * TAU; ringP('tongue2', x, y, R, 0.72, nOf(R, 17, 18, 46), k[1], 0.9, { b: '#ffe9b0', back: 1, rot: r, vr: -0.6 }); ringP('shards', x, y, R * 0.90, 0.72, 15, k[0], 0.9, { back: 1, rot: r, vr: 0.9, w: 6 }); web(shp('crack9', () => cracks(9, 0.18, 0.97)), x, y, R, 0.55, k[1], 2, 0.75, 0.5, 1, r, 1); if (big) raysP(ray(14, 0.10, 0.020, 0.62), x, y, R * 0.96, 0.46, k[1], 0.9, r, { s0: 0.3 }); };
+PULSE['novaE.sunder'] = (x, y, R, k) => {            // Faultline: the ground opens in long cracks that glow on; a ring of slabs rides over them
+  const r = dice() * TAU; web(shp('crack13', () => cracks(13, 0.14, 0.98)), x, y, R, 0.95, k[1], prn ? 2.4 : 3, 0.95, 0.4, 1, r, 1); ringP('shards', x, y, R, 0.62, 18, k[0], 0.95, { rot: r, vr: 0.5, w: 8 }); const p = ringP('thin', x, y, R * 0.80, 0.6, 9, k[0], 0.7, { b: k[1], rot: r, vr: -0.4, w: 8 }); p.d = 0.06;
+};
 function pulse(kind, x, y, R, big) { (PULSE[kind] || PULSE.nova)(x, y, R, K(kind), big); }
 
 // ================================================================ beams
 const AIM = { on: 0, a: 0, to: 0, t: 0, dx: 0, dy: 0, rt: 0 };      // the prism of the Prism Array: where it hangs beside the ship, where it looks
 function aim(p, uk, rt) {
-  const w = p.weapons.find(q => q.key === 'laser' && q.evolved), dt = clamp(rt - AIM.rt, 0, 0.1); AIM.rt = rt; if (!w) { AIM.on = 0; return; }
+  const w = p.weapons.find(q => q.evolved && kindOf(q) === 'laserE.lance'), dt = clamp(rt - AIM.rt, 0, 0.1); AIM.rt = rt; if (!w) { AIM.on = 0; return; }
   if (!AIM.on) { AIM.on = 1; AIM.a = p.face; } if (AIM.t > 0) AIM.t -= dt; else AIM.to = p.face;
   AIM.a += wrap(AIM.to - AIM.a) * Math.min(1, dt * 14); const d = (p.r + 19) * uk; AIM.dx = cos(AIM.a) * d; AIM.dy = sin(AIM.a) * d;
 }
@@ -448,8 +530,17 @@ function facets(g, x, y, ang, L, a, c) {             // Prism Array with Piercin
   g.fillStyle = PAPER; g.globalAlpha = prn ? 1 : 0.8 * a; g.fill(); g.globalAlpha = 1;
 }
 function dGlass2(g, p, x, y, k) { g.beginPath(); splinters(g, x, y, p.ang, p.len, 8 + 15 * ease(k), 34 + 26 * ease(k)); line(g, p.c, 1.6, 1 - k, 0); }      // what is left of them: their edges drift apart
-function links(g, x1, y1, x2, y2, h, ph) {           // Prism Array with Chain Arc: small prisms on a string, running to the foe
-  const dx = x2 - x1, dy = y2 - y1, L = Math.sqrt(dx * dx + dy * dy) || 1, c = dx / L, s = dy / L; for (let d = 7 + 19 * fract(ph); d < L - 5; d += 19) { const b = d - 6, e = d + 7.5; g.moveTo(x1 + c * e, y1 + s * e); g.lineTo(x1 + c * b - s * h, y1 + s * b + c * h); g.lineTo(x1 + c * b + s * h, y1 + s * b - c * h); g.closePath(); }
+function truss(g, x1, y1, x2, y2, h, ph) {           // Live Grid: two wires and a zigzag that runs between them
+  const dx = x2 - x1, dy = y2 - y1, L = Math.sqrt(dx * dx + dy * dy) || 1, c = dx / L, s = dy / L, at = (d, o) => [x1 + c * d - s * o, y1 + s * d + c * o]; let a = at(0, h); g.moveTo(a[0], a[1]); a = at(L, h); g.lineTo(a[0], a[1]); a = at(0, -h); g.moveTo(a[0], a[1]); a = at(L, -h); g.lineTo(a[0], a[1]);
+  const p = Math.max(11, L / 40); let e = Math.floor(ph) & 1 ? 1 : -1; for (let d = p * fract(ph), i = 0; d < L; d += p, i++, e = -e) { a = at(d, e * h); if (i) g.lineTo(a[0], a[1]); else g.moveTo(a[0], a[1]); }
+}
+function grid(g, L, ox, oy, t) {                     // the arcs of one shot stand for a while, with a post at every foe they held on to; bright when they are born, thinner when they go
+  const k = K('laserE.chain'), q = pk('post', 'laserE.chain'); g.lineJoin = 'bevel';
+  for (let i = 0; i < L.length;) {
+    const b = L[i]; if (!b.arc || b.k !== 'laserE.chain') { i++; continue; } const a = clamp(b.life / Math.min(0.3, b.ml), 0, 1), f = clamp(1 - (b.ml - b.life) / 0.2, 0, 1), P = [b.x1 + ox, b.y1 + oy]; let j = i; g.beginPath();
+    for (; j < L.length && L[j].arc && L[j].k === b.k && L[j].life === b.life; j++) { const e = L[j]; truss(g, e.x1 + ox, e.y1 + oy, e.x2 + ox, e.y2 + oy, 4.6 + 3 * f, t * 5); P.push(e.x2 + ox, e.y2 + oy); }
+    line(g, k[0], 1.5 + 1.8 * f, a * (0.7 + 0.12 * sin(t * 23 + i) + 0.18 * f), f > 0.3); g.globalAlpha = prn ? 1 : a; const z = (prn ? a : 1) * (1.1 + 0.6 * f); for (let n = 0; n < P.length; n += 2) put(g, q, P[n], P[n + 1], cos(t * 2), sin(t * 2), z, z); g.globalAlpha = 1; i = j;
+  }
 }
 function twist(g, x1, y1, x2, y2, amp, ph) {         // Chain Arc: two strands wound round each other
   const dx = x2 - x1, dy = y2 - y1, L = Math.sqrt(dx * dx + dy * dy) || 1, nx = -dy / L, ny = dx / L, n = clamp(Math.round(L / 7), 6, Q > 1 ? 30 : 14);
@@ -464,38 +555,36 @@ function dJag(g, p, x, y, k) { const st = Math.floor(p.t * 22); g.save(); g.line
 function dCresc(g, p, x, y, k) { const d = p.len * (0.06 + 0.94 * k), s = 0.7 + 1.6 * k; if (!prn) g.globalAlpha = 1 - k * k; put(g, p.q, x + cos(p.ang) * d, y + sin(p.ang) * d, cos(p.ang), sin(p.ang), s, s * (prn && k > 0.7 ? 1 - (k - 0.7) * 2 : 1)); }
 // the first time a beam is drawn it leaves what outlasts it
 function beamBorn(b, k) {
-  let a = Math.atan2(b.y2 - b.y1, b.x2 - b.x1), L = Math.hypot(b.x2 - b.x1, b.y2 - b.y1); const c = K(k)[b.i | 0]; b.sd = 1 + (dice() * 1e6 | 0); let X = b.x1, Y = b.y1;
-  if (AIM.on && k.slice(0, 6) === 'laserE' && !b.arc) {
+  let a = Math.atan2(b.y2 - b.y1, b.x2 - b.x1), L = Math.hypot(b.x2 - b.x1, b.y2 - b.y1); const c = K(k)[b.i | 0] || K(k)[0]; b.sd = 1 + (dice() * 1e6 | 0); let X = b.x1, Y = b.y1;
+  if (AIM.on && k === 'laserE.lance') {
     if (!b.i) { AIM.a = AIM.to = a; AIM.t = 0.45; const d = Math.hypot(AIM.dx, AIM.dy); AIM.dx = cos(a) * d; AIM.dy = sin(a) * d; }
     b.far = Math.abs(wrap(a - AIM.a)) > 1.7 ? 1 : 0; if (!b.far) { X += AIM.dx; Y += AIM.dy; a = Math.atan2(b.y2 - Y, b.x2 - X); L = Math.hypot(b.x2 - X, b.y2 - Y); }
   }
 
   if (k === 'laser') { const p = add(dCoils, b.x1, b.y1, 0.34, 1); p.ang = a; p.len = L; p.c = c; p.R = 1e9; }
   else if (k === 'laser.lance' || k === 'laserE.lance') { if (Q) { const p = add(k === 'laser.lance' ? dSplit : dGlass2, X, Y, 0.32, 1); p.ang = a; p.len = L; p.c = c; p.R = 1e9; } }
-  else if (k === 'shieldE') { const p = add(dCresc, b.x1, b.y1, 0.30, 1); p.q = pk('cres', k); p.ang = a; p.len = L; p.R = 1e9; const w = add(dCresc, b.x1, b.y1, 0.30, 1); w.q = p.q; w.ang = a; w.len = L * 0.8; w.R = 1e9; w.d = 0.05; }
+  else if (k === 'shieldE.mirror') { const p = add(dCresc, b.x1, b.y1, 0.30, 1); p.q = pk('cres', k); p.ang = a; p.len = L; p.R = 1e9; const w = add(dCresc, b.x1, b.y1, 0.30, 1); w.q = p.q; w.ang = a; w.len = L * 0.8; w.R = 1e9; w.d = 0.05; }
   else if (k === 'annihilateV') { const p = pp(pk('ret', k), b.x2, b.y2, 0.5, 2.6, 0.95, 0.8, 1); p.vr = -2.4; p.hold = 0.5; pp(pk('needle', k), b.x2, b.y2, 0.3, 0.6, 1.3, a, 1); }
 }
 const wrap = (a) => { while (a > Math.PI) a -= TAU; while (a < -Math.PI) a += TAU; return a; };
 function beams(g, L, ox, oy, t) {
-  if (!L.length) return; g.save(); g.globalCompositeOperation = prn ? 'source-over' : 'lighter'; g.lineCap = g.lineJoin = 'round'; let arcs = null;
+  if (!L.length) return; g.save(); g.globalCompositeOperation = prn ? 'source-over' : 'lighter'; g.lineCap = g.lineJoin = 'round'; let arcs = null, net = 0;
   for (const b of L) {
     const born = !b.ml; if (born) b.ml = Math.max(0.05, b.life); const a = clamp(b.life / b.ml, 0, 1), k = b.k;
     if (!k || !PAL[k]) { FX.drawBeam(g, b.x1 + ox, b.y1 + oy, b.x2 + ox, b.y2 + oy, b.color, a, b.w || (b.ml > 0.17 ? 4 : 6)); g.globalCompositeOperation = prn ? 'source-over' : 'lighter'; continue; }
-    if (born) beamBorn(b, k); if (b.arc) { (arcs || (arcs = {}))[k + (b.i | 0)] = 1; continue; }
-    const c = K(k)[b.i | 0], E = k.slice(0, 6) === 'laserE'; let x1 = b.x1 + ox, y1 = b.y1 + oy; const x2 = b.x2 + ox, y2 = b.y2 + oy; if (E && AIM.on && !b.far) { x1 = CX + ox + AIM.dx; y1 = CY + oy + AIM.dy; }
+    if (born) beamBorn(b, k); if (b.arc) { if (k === 'laserE.chain') net = 1; else (arcs || (arcs = {}))[k + (b.i | 0)] = 1; continue; }
+    const c = K(k)[b.i | 0] || K(k)[0], E = k === 'laserE.lance'; let x1 = b.x1 + ox, y1 = b.y1 + oy; const x2 = b.x2 + ox, y2 = b.y2 + oy; if (E && AIM.on && !b.far) { x1 = CX + ox + AIM.dx; y1 = CY + oy + AIM.dy; }
     const ang = Math.atan2(y2 - y1, x2 - x1), D = Math.hypot(x2 - x1, y2 - y1);
     if (k === 'laser') { g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); line(g, c, 4.4, a, 1); }
     else if (k === 'laser.lance') lanceAt(g, x1, y1, ang, D, a, c); else if (k === 'laserE.lance') facets(g, x1, y1, ang, D, a, c);
-    else if (k === 'laserE') {                       // a cone of one colour that widens from the glass
-      const s = sin(ang), q = cos(ang), w = 9 * (0.4 + 0.6 * a); g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2 - s * w, y2 + q * w); g.lineTo(x2 + s * w, y2 - q * w); g.closePath();
-      if (prn) { g.strokeStyle = INK; g.lineWidth = OL * 2; g.stroke(); g.fillStyle = c; g.fill(); } else { g.globalAlpha = 0.42 * a; g.fillStyle = c; g.fill(); g.globalAlpha = 1; } g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); if (prn) { g.strokeStyle = PAPER; g.lineWidth = 1.6; g.stroke(); } else line(g, c, 2.2, a, 1);
-    } else if (k === 'laser.chain') { g.beginPath(); twist(g, x1, y1, x2, y2, 6, t * 30); line(g, c, 2.6, a, 1); } else if (k === 'laserE.chain') { g.beginPath(); links(g, x1, y1, x2, y2, 8, t * 6); line(g, c, 2.2, a, 1); }
+    else if (k === 'laser.chain') { g.beginPath(); twist(g, x1, y1, x2, y2, 6, t * 30); line(g, c, 2.6, a, 1); } else if (k === 'laserE.chain') { g.beginPath(); truss(g, x1, y1, x2, y2, 8, t * 9); line(g, c, 2.6, a, 1); }
     else if (k === 'annihilateV') { g.save(); g.translate(x1, y1); g.rotate(ang); g.beginPath(); g.moveTo(24, 0); g.lineTo(D * 0.82, -3.4 * a); g.lineTo(D, 0); g.lineTo(D * 0.82, 3.4 * a); g.closePath(); if (prn) { g.strokeStyle = INK; g.lineWidth = OL * 2; g.stroke(); } g.fillStyle = c; g.globalAlpha = prn ? 1 : a; g.fill(); g.restore(); }
   }
+  if (net) grid(g, L, ox, oy, t);
   if (arcs) for (const key in arcs) {                // all arcs of a kind (and colour) in one path
     const i = +key.slice(-1), k = key.slice(0, -1), c = K(k)[i]; let a = 0; g.beginPath(); g.lineJoin = 'bevel';
     for (const b of L) { if (b.k !== k || !b.arc || (b.i | 0) !== i) continue; a = Math.max(a, clamp(b.life / b.ml, 0, 1)); const x1 = b.x1 + ox, y1 = b.y1 + oy, x2 = b.x2 + ox, y2 = b.y2 + oy;
-      if (k === 'tempest') jag(g, x1, y1, x2, y2, b.sd + Math.floor(t * 24) * 977, 17, Q > 1 ? 2 : 0); else if (k === 'tempestV') { const s = b.sd + Math.floor(t * 20) * 977; jag(g, x1, y1, x2, y2, s, 20, 0); jag(g, x1, y1, x2, y2, s + 5, 9, 0); } else if (k === 'laserE.chain') links(g, x1, y1, x2, y2, 7, t * 6); else twist(g, x1, y1, x2, y2, 5.5, t * 30 + b.sd); }
+      if (k === 'tempest') jag(g, x1, y1, x2, y2, b.sd + Math.floor(t * 24) * 977, 17, Q > 1 ? 2 : 0); else if (k === 'tempestV') { const s = b.sd + Math.floor(t * 20) * 977; jag(g, x1, y1, x2, y2, s, 20, 0); jag(g, x1, y1, x2, y2, s + 5, 9, 0); } else twist(g, x1, y1, x2, y2, 5.5, t * 30 + b.sd); }
     line(g, c, k === 'tempestV' ? 3.4 : k === 'tempest' ? 2.8 : 2, a, 1);
   }
   g.restore();
@@ -503,29 +592,41 @@ function beams(g, L, ox, oy, t) {
 
 // ================================================================ what circles the ship
 function orbs(g, L, w, ox, oy, uk, t) {
-  if (!L.length || !w) return; const E = !!w.evolved, S = window.Sprites, kind = kindOf(w), k = K(kind), k0 = K(E ? 'orbitE' : 'orbit'), bul = w.fork === 'bulwark', twin = w.fork === 'twin', x0 = CX + ox, y0 = CY + oy;
+  if (!L.length || !w) return; const E = !!w.evolved, S = window.Sprites, kind = kindOf(w), k = K(kind), twin = kind.slice(-5) === '.twin', bul = kind.slice(-8) === '.bulwark', k1 = twin && !E ? K('orbit') : k, x0 = CX + ox, y0 = CY + oy;      // k1: the inks of the inner ring
   const hal = Q > 1 && !prn;                         // a halo of light; in print the ink line sets them off (ten screens of dots cost as much as the ten blades)
   let r0 = 0, r1 = 0; for (const o of L) { const r = Math.hypot(o.x - CX, o.y - CY); if (o.outer) r1 = r; else r0 = r; }
+  const C = E && bul ? (O && O.cit) || { n: 0, open: 0 } : null, open = C && C.open > 0;
   g.save(); g.lineCap = 'round'; g.globalCompositeOperation = prn ? 'source-over' : 'lighter';
-  if (E) { g.beginPath(); g.arc(x0, y0, r0, 0, TAU); if (prn) { g.strokeStyle = k0[0]; g.lineWidth = 1.2; g.globalAlpha = 0.6; g.stroke(); g.globalAlpha = 1; } else line(g, k0[0], 1.3, 0.34, 0); }
-  if (twin && r1) { g.beginPath(); g.arc(x0, y0, r1, 0, TAU); g.setLineDash([2, 9]); g.strokeStyle = k[0]; g.globalAlpha = prn ? 0.8 : 0.4; g.lineWidth = 1.6; g.stroke(); g.setLineDash([]); g.globalAlpha = 1; }
+  if (C) wall(g, x0, y0, (O && O.ring) || r0, L[0].a, L.length, C, k, uk, t);
+  if (E && twin) for (const q of [[r0, k[0]], [r1, k[2]]]) if (q[0]) { g.beginPath(); g.arc(x0, y0, q[0], 0, TAU); if (prn) { g.strokeStyle = q[1]; g.lineWidth = 1.4; g.globalAlpha = 0.7; g.stroke(); g.globalAlpha = 1; } else line(g, q[1], 1.5, 0.4, 0); }     // Halo of Ruin: two rings of light that swing through each other
+  if (twin && !E && r1) { g.beginPath(); g.arc(x0, y0, r1, 0, TAU); g.setLineDash([2, 9]); g.strokeStyle = k[0]; g.globalAlpha = prn ? 0.8 : 0.4; g.lineWidth = 1.6; g.stroke(); g.setLineDash([]); g.globalAlpha = 1; }
   if (Q > 1 && !calm && !bul) for (const out of [0, 1]) { // the wakes: one path for a ring
-    const r = out ? r1 : r0; if (!r) continue; const n = (E ? 46 : 30) / r, dir = out ? 1 : -1; for (const q of [[n, E ? 2.2 : 2.6, 0.3], [n * 0.55, E ? 4.4 : 5.4, 0.3]]) { g.beginPath(); for (const o of L) if (!!o.outer === !!out) { const a0 = o.a + dir * n * 0.18, a1 = o.a + dir * q[0]; g.moveTo(x0 + cos(a0) * r, y0 + sin(a0) * r); g.arc(x0, y0, r, a0, a1, dir < 0); } g.strokeStyle = out ? k[0] : k0[prn ? 1 : 0]; g.globalAlpha = prn ? 0.75 : q[2]; g.lineWidth = q[1]; g.stroke(); if (prn) break; }
+    const r = out ? r1 : r0; if (!r) continue; const n = (E ? 46 : 30) / r, dir = out ? 1 : -1, c = out ? (E ? k[2] : k[0]) : k1[prn ? 1 : 0]; for (const q of [[n, E ? 2.2 : 2.6, 0.3], [n * 0.55, E ? 4.4 : 5.4, 0.3]]) { g.beginPath(); for (const o of L) if (!!o.outer === !!out) { const a0 = o.a + dir * n * 0.18, a1 = o.a + dir * q[0]; g.moveTo(x0 + cos(a0) * r, y0 + sin(a0) * r); g.arc(x0, y0, r, a0, a1, dir < 0); } g.strokeStyle = c; g.globalAlpha = prn ? 0.75 : q[2]; g.lineWidth = q[1]; g.stroke(); if (prn) break; }
     g.globalAlpha = 1;
   }
   g.restore();
   for (let i = 0; i < L.length; i++) {
     const o = L[i], x = o.x + ox, y = o.y + oy; if (x < V0 - 40 || x > V1 + 40 || y < V2 - 40 || y > V3 + 40) continue;
-    if (bul) { if (hal) FX.glow(g, x, y, 25 * uk, k[0], o.blockCD > 0 ? 0.12 : 0.3); g.globalAlpha = o.blockCD > 0 ? 0.55 : 1; S.draw(g, E ? 'a_goldplate' : 'a_plate', x, y, (E ? 44 : 37) * uk, o.a + HP); g.globalAlpha = 1; }
-    else if (E) { if (hal) FX.glow(g, x, y, 27 * uk, o.outer ? k[0] : k0[0], 0.28); S.draw(g, o.outer ? 'a_glaive' : 'a_blade', x, y, 44 * uk, (o.outer ? -10 : 9) * t + i * 1.3); }
+    if (bul) { const off = E ? open : o.blockCD > 0; if (hal) FX.glow(g, x, y, 25 * uk, k[0], off ? 0.12 : 0.3); g.globalAlpha = off ? 0.55 : 1; S.draw(g, E ? 'a_goldplate' : 'a_plate', x, y, (E ? 42 : 37) * uk, o.a + HP); g.globalAlpha = 1; }
+    else if (E) { if (hal) FX.glow(g, x, y, 27 * uk, o.outer ? k[2] : k[0], 0.28); S.draw(g, o.outer ? 'a_glaive' : 'a_blade', x, y, 44 * uk, (o.outer ? -10 : 9) * t + i * 1.3); }
     else if (o.outer) { if (hal) FX.glow(g, x, y, 24 * uk, k[0], 0.26); S.draw(g, 'a_moon', x, y, 38 * uk, 0.35 * sin(t * 1.3 + i)); }
-    else FX.drawOrb(g, x, y, (o.sz || 11) * uk, prn ? '#8a5bff' : k0[0], t);
+    else FX.drawOrb(g, x, y, (o.sz || 11) * uk, prn ? '#8a5bff' : k1[0], t);
   }
+}
+function wall(g, x, y, R, a, n, C, k, uk, t) {        // Citadel: a wall from plate to plate. Every shot it swallows lights a twelfth of it; when it has paid them back it stands open for a moment
+  if (R < 1) return; const open = C.open > 0, d = TAU / n, gap = Math.min(d * 0.4, 13 * uk / R), lit = clamp((C.n | 0) / 12, 0, 1) * TAU, w = 9 * uk;
+  const st = (to, c, v, al) => { g.beginPath(); for (let i = 0; i < n; i++) { const b = i * d + gap, e = Math.min((i + 1) * d - gap, to); if (e <= b) break; g.moveTo(x + cos(a + b) * R, y + sin(a + b) * R); g.arc(x, y, R, a + b, a + e); } g.globalAlpha = al; g.strokeStyle = c; g.lineWidth = v; g.stroke(); };
+  g.save(); g.lineCap = 'butt';
+  if (open) { if (prn) st(TAU, INK, 2.4 + OL, 0.8); st(TAU, k[0], 2, prn ? 0.9 : 0.4); }
+  else if (prn) { st(TAU, INK, w + OL * 2, 1); st(TAU, PAPER, w, 1); st(TAU, k[0], w * 0.42, 1); if (lit) st(lit, k[0], w, 1); }
+  else { if (Q > 1) st(TAU, k[0], w * 2.3, 0.10); st(TAU, k[0], w, 0.34); st(TAU, k[1], 1.6, 0.55); if (lit) { st(lit, k[0], w, 0.85); st(lit, '#ffffff', w * 0.36, 0.9 + 0.1 * sin(t * 9)); } }
+  g.restore();
 }
 
 // ================================================================ what the ship wears: the shield, the prism, Nova Pulse drawing breath
+const PLATE = { shield: 'plate', 'shield.mirror': 'plateM', 'shield.ram': 'plateR', 'shieldE.mirror': 'plateE', 'shieldE.ram': 'plateC' }, plateOf = (w) => (w ? kindOf(w) : 'shield');
 function shield(g, p, w, x, y, uk, t) {
-  const n = p.shield, max = p.shieldMax || n; if (!w || !max) return; const E = !!w.evolved, kind = E ? 'shieldE' : 'shield', k = K(kind), R = (p.r + 15) * uk, a0 = t * (E ? -0.9 : 0.6), q = pk(E ? 'plateE' : 'plate', kind), sl = pk('slot', kind);
+  const n = p.shield, max = p.shieldMax || n; if (!w || !max) return; const kind = kindOf(w), k = K(kind), R = (p.r + 15) * uk, a0 = t * (w.evolved ? -0.9 : 0.6), q = pk(PLATE[kind] || 'plate', kind), sl = pk('slot', kind);
   if (n > 0 && Q > 0) FX.glow(g, x, y, R * 1.45, k[0], prn ? 0.10 + 0.04 * n : 0.07 + 0.03 * n);
   g.save(); g.globalCompositeOperation = prn ? 'source-over' : 'lighter';
   if (n > 0 && !prn) { g.beginPath(); g.arc(x, y, R, 0, TAU); line(g, k[0], 1.1, 0.22 + 0.06 * n, 0); }
@@ -533,11 +634,11 @@ function shield(g, p, w, x, y, uk, t) {
   g.restore();
 }
 function block(p, w, ang) {                          // a charge is spent: the plate breaks where the blow came from
-  const kind = w && w.evolved ? 'shieldE' : 'shield', a = ang == null ? dice() * TAU : ang, R = p.r + 15, q = pk('sliver', kind), x = cos(a) * R, y = sin(a) * R;
+  const kind = plateOf(w), a = ang == null ? dice() * TAU : ang, R = p.r + 15, q = pk('sliver', kind), x = cos(a) * R, y = sin(a) * R;
   for (let i = Q > 1 ? 7 : 4; i > 0; i--) { const b = a + rr(-1.1, 1.1); fly(pp(q, p.x + x, p.y + y, rr(0.3, 0.5), rr(0.7, 1.2), 0.5, dice() * TAU, 1), b, rr(90, 260), 3, rr(-9, 9)); }
   const h = web(HEXP, x, y, 34, 0.32, K(kind)[0], 3, 1, 0.3, 1, a, 1); h.fw = 1; const c = raysP((th) => shp('flash' + th, () => { const o = new Path2D(), d = 0.35 + 0.55 * (1 - th), x = cos(0.8), y = sin(0.8), r = Math.hypot(x + d, y), t = Math.atan2(y, x + d); o.arc(0, 0, 1, -0.8, 0.8); o.arc(-d, 0, r, t, -t, true); o.closePath(); return o; }), 0, 0, (R + 6) * 1.25, 0.3, K(kind)[1], 1, a, { s0: 0.72, k: 'flash', w: 6 }); c.fw = 1;      // the flash of the plate, a sickle
 }
-function charge(p, w) { const kind = w && w.evolved ? 'shieldE' : 'shield', q = add(dHome, 0, 0, 0.34, 1); q.fw = 1; q.q = pk(w && w.evolved ? 'plateE' : 'plate', kind); q.ang = dice() * TAU; q.len = p.r + 15; }   // a plate flies home
+function charge(p, w) { const kind = plateOf(w), q = add(dHome, 0, 0, 0.34, 1); q.fw = 1; q.q = pk(PLATE[kind] || 'plate', kind); q.ang = dice() * TAU; q.len = p.r + 15; }   // a plate flies home
 function dHome(g, p, x, y, k) { const d = p.len * (1 + 2.2 * (1 - ease(k))), a = p.ang + 1.2 * (1 - k); if (!prn) g.globalAlpha = k; put(g, p.q, x + cos(a) * d, y + sin(a) * d, cos(a), sin(a), 1.4 - 0.4 * k, 1.4 - 0.4 * k); }
 function gear(g, p, x, y, uk, t) {
   g.save();
@@ -545,14 +646,23 @@ function gear(g, p, x, y, uk, t) {
     if (w.key === 'nova') {
       const kind = kindOf(w), k = K(kind); g.globalCompositeOperation = prn ? 'source-over' : 'lighter';
       if (Q > 1 && w._cd > 0 && w._cd < 0.2) { const e = 1 - w._cd / 0.2, q = pk('spark', kind); for (let i = 0; i < 8; i++) { const a = i * TAU / 8 + 0.3, d = p.r + 8 + 44 * (1 - e); if (!prn) g.globalAlpha = e; put(g, q, x + cos(a) * d, y + sin(a) * d, -cos(a), -sin(a), 0.9, 0.9); } g.globalAlpha = 1; }
-      if (w.evolved) { const n = (w._pulse || 0) % 7, q = pk('tong', kind); for (let i = 0; i < n; i++) { const a = -HP + (i - (n - 1) / 2) * 0.62, f = (n === 6 ? 1.15 + 0.15 * sin(t * 16) : 0.8 + 0.08 * sin(t * 11 + i * 2)) * uk, d = (p.r + 30) * uk; put(g, q, x + cos(a) * d, y + sin(a) * d, cos(a + HP), sin(a + HP), f, f); } }      // one flame for every pulse on the way to the great one
-    } else if (w.key === 'laser' && w.evolved) {
+      if (kind === 'novaE.overpressure') { const n = (w._v || 0) % 7, q = pk('tong', kind); for (let i = 0; i < n; i++) { const a = -HP + (i - (n - 1) / 2) * 0.62, f = (n === 6 ? 1.15 + 0.15 * sin(t * 16) : 0.8 + 0.08 * sin(t * 11 + i * 2)) * uk, d = (p.r + 30) * uk; put(g, q, x + cos(a) * d, y + sin(a) * d, cos(a + HP), sin(a + HP), f, f); } }      // one flame for every pulse on the way to the great one
+    } else if (w.key === 'laser' && kindOf(w) === 'laserE.lance') {
       g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; window.Sprites.draw(g, 'a_prism', x + AIM.dx, y + AIM.dy, 27 * uk * (1 + 0.24 * Math.max(0, AIM.t)), AIM.a + HP);
     }
   }
+  if (p.comet > 0) comet(g, p, x, y, uk, t);
   g.restore();
 }
-const kindOf = (w) => w.key + (w.evolved ? 'E' : '') + (w.fork ? '.' + w.fork : '');
+const tailsP = (q) => shp('tails' + q, () => { const p = new Path2D(); for (let i = -2; i <= 2; i++) spear(Math.PI + i * 0.30, 0.62, 0.9 + (1.9 - 0.3 * Math.abs(i)) * q, 0.17 - 0.02 * Math.abs(i), p, 0.16); return p; });
+const bowP = () => shp('bow', () => { const p = new Path2D(), w = 1.3, d = 0.34, x = cos(w), y = sin(w), r = Math.hypot(x + d, y), t = Math.atan2(y, x + d); p.arc(0, 0, 1, -w, w); p.arc(-d, 0, r, t, -t, true); p.closePath(); return p; });
+function comet(g, p, x, y, uk, t) {                   // Comet Hull: a bow wave ahead of the ship, five tails behind her, shorter as the time runs out
+  const k = K('shieldE.ram'), q = step(clamp(p.comet / 1.6, 0.15, 1)), R = 44 * uk, a = p.face, f = 1 + 0.06 * sin(t * 37); g.globalCompositeOperation = prn ? 'source-over' : 'lighter'; g.globalAlpha = 1;
+  blot(g, tailsP(q), x, y, R * f, a + 0.05 * sin(t * 23), k[1], 0.85, 9, 1, prn || Q < 2 ? null : fade(g, 'tails' + k[1], [[0.6, '#fff6d8', 1], [1.3, k[1], 0.9], [2.8, k[1], 0]]));
+  for (const e of [1.12, 0.92]) blot(g, bowP(), x, y, R * e * (2 - f), a, e > 1 ? k[0] : prn ? PAPER : '#ffffff', e > 1 ? 0.9 : 0.75, 9);
+}
+const F0 = { blaster: 'lancer', spread: 'breacher', missile: 'cluster', orbit: 'twin', nova: 'overpressure', laser: 'lance', shield: 'mirror' };      // FORK0 of the game: an evolution that names no form is the one its weapon had until 3.5
+const kindOf = (w) => { const f = w.fork || (w.evolved && F0[w.key]); return w.key + (w.evolved ? 'E' : '') + (f ? '.' + f : ''); };
 
 // ================================================================ ULTIMATES: the call. x, y: where; R: how far
 const flakeP = () => shp('flake', () => { const p = new Path2D(); for (let i = 0; i < 6; i++) { const a = i * TAU / 6, c = cos(a), s = sin(a); p.moveTo(0, 0); p.lineTo(c, s); for (const q of [[0.30, 0.24], [0.52, 0.24], [0.74, 0.17]]) for (const e of [1.02, -1.02]) { p.moveTo(c * q[0], s * q[0]); p.lineTo(c * q[0] + cos(a + e) * q[1], s * q[0] + sin(a + e) * q[1]); } } return p; });
@@ -675,7 +785,7 @@ function frost(g, e, x, y, r) {
   g.restore();
 }
 function burn(g, e, x, y, r, t) {
-  const q = pk('tong', 'novaE'), n = Q > 1 ? r > 34 ? 4 : 2 : 1, s = clamp(r / 20, 0.6, 2.2); g.save(); g.globalCompositeOperation = prn ? 'source-over' : 'lighter';
+  const q = pk('tong', 'novaE.overpressure'), n = Q > 1 ? r > 34 ? 4 : 2 : 1, s = clamp(r / 20, 0.6, 2.2); g.save(); g.globalCompositeOperation = prn ? 'source-over' : 'lighter';
   for (let i = 0; i < n; i++) { const f = 0.8 + 0.3 * sin(t * 17 + e.x * 0.3 + i * 2.2), X = n < 2 ? 0 : (i / (n - 1) - 0.5) * 1.1 * r; put(g, q, x + X, y - r * (0.15 + 0.2 * (i & 1)), 1, 0, s * 0.9, s * f); } g.restore();
 }
 PD.sund = [-26, -26, 26, 26, 4, (P) => { const p = shards(7, 1.5), m = new Path2D(); m.addPath(p, new DOMMatrix([22, 0, 0, 22, 0, 0])); P.f(m, P.a, P.prn ? 1 : 0.8); P.hs('M-5 -9L0 -2L-3 3L4 9M0 -2L7 -5', 1.4); if (!P.prn) P.s('M-5 -9L0 -2L-3 3L4 9M0 -2L7 -5', 2.4, P.a, 0.7); }];
@@ -711,7 +821,7 @@ function fields(g, o, x, y, uk, t, under) {
 
 // ================================================================ the picture, from below to above
 let O = null;
-function begin(o) {                                  // o: { rt: real time, p: the ship, uk: draw scale of the wide view, calm, view, slow, haste, rush, v: variants, hz: hazards }
+function begin(o) {                                  // o: { rt: real time, p: the ship, uk: draw scale of the wide view, calm, view, slow, haste, rush, v: variants, hz: hazards, ring, cit: the wall of the Citadel }
   look(); O = o; calm = !!o.calm; VAR = o.v || {}; const d = FX.detail == null ? 1 : FX.detail; Q = d >= 0.9 ? 3 : d >= 0.5 ? 2 : d >= 0.35 ? 1 : 0; CX = o.p.x; CY = o.p.y; V0 = o.view[0]; V1 = o.view[1]; V2 = o.view[2]; V3 = o.view[3]; bursts = 0; aim(o.p, o.uk, o.rt);
 }
 function under(g, ox, oy) { pass(g, ox, oy, 1); fields(g, O, CX + ox, CY + oy, O.uk, O.rt, 1); }
@@ -725,13 +835,13 @@ function pod(g, kind, x, y, t, rt) {
   g.globalAlpha = 1; put(g, pk('seed', kind), x, y, 1, 0, s * 1.15, s * 1.15); g.restore();
 }
 // the solid pieces a weapon or an ultimate may come to need, baked in slices before that: at the menu, when a run starts, when a weapon is picked
-const SOLID = { missile: ['a_dragon'], orbit: ['a_plate', 'a_moon', 'a_blade', 'a_goldplate', 'a_glaive'], laser: ['a_prism'], meteor: ['a_rock'], meteorV: ['a_iron'], goldrush: ['a_crown'] };
-const FORMS = { missileE: 'a_dragon', 'orbit.bulwark': 'a_plate', 'orbitE.bulwark': 'a_goldplate', laserE: 'a_prism', 'laserE.lance': 'a_prism', 'laserE.chain': 'a_prism' };       // these turn with the light: their steps as well, once the form is taken
+const SOLID = { missile: ['a_hunter', 'a_cluster', 'a_dragon', 'a_wyvern'], orbit: ['a_plate', 'a_moon', 'a_blade', 'a_goldplate', 'a_glaive'], laser: ['a_prism'], meteor: ['a_rock'], meteorV: ['a_iron'], goldrush: ['a_crown'] };
+const FORMS = { 'missile.hunter': 'a_hunter', 'missile.cluster': 'a_cluster', 'missileE.hunter': 'a_wyvern', 'missileE.cluster': 'a_dragon', 'orbit.bulwark': 'a_plate', 'orbitE.bulwark': 'a_goldplate', 'laserE.lance': 'a_prism' };       // these turn with the light: their steps as well, once the form is taken
 function want(kinds) { const L = []; WANT = kinds.slice(); for (const k of kinds) for (const s of SOLID[k] || []) if (L.indexOf(s) < 0) L.push(s); if (L.length) window.Sprites.stills(L); }
 const stats = () => { let b = 0; PICS.forEach(q => { b += q.c.width * q.c.height * 4; }); return { pieces: N.length, pooled: POOL.length, pictures: PICS.size, shapes: SHP.size, kb: Math.round(b / 1024), level: Q }; };
 window.Arms = {
   KINDS, kindOf, begin, muzzle, hit, burst, pulse, cast, land, block, charge, thaw, evolve, pod, want, update, clear, stats, ink: (kind) => { look(); return K(kind); },
-  under: raw(under), over: raw(over), shots: raw(shots), missiles: raw(missiles), beams: raw(beams), orbs: raw(orbs), shield: raw(shield), gear: raw(gear), hazard: raw(hazard), frost: raw(frost), burn: raw(burn), sunder: raw(sunder),
+  under: raw(under), over: raw(over), shots: raw(shots), missiles: raw(missiles), wyverns: raw(wyverns), beams: raw(beams), orbs: raw(orbs), shield: raw(shield), gear: raw(gear), hazard: raw(hazard), frost: raw(frost), burn: raw(burn), sunder: raw(sunder),
   _PD: PD, _pic: (name, kind) => { look(); return pk(name, kind); }, _HIT: HIT, _PAL: PAL, _N: () => N,
 };
 })();
