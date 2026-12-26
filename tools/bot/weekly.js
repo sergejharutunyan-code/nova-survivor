@@ -1,7 +1,8 @@
 // The weekly challenge harness (Phase 4 spec 4.3.9). Everything runs in the real game; the generator, the ISO weeks and the result
 // code are also written here a second time, straight from the spec, so the game is checked against something that is not itself.
 //   node tools/bot/weekly.js [--root DIR] [--file nova-survivor.html] [--only gen,week,deals,fair,iso,pay,boot,codes,ui] [--write-golden]
-//   gen    generation 1 is frozen: the 261 setups of 2026-W01 … 2030-W52 equal weekly-gen1.json, in 3 time zones
+//   gen    frozen setups in 3 time zones: 2026-W01 to W52 (generation 1) equal weekly-gen1.json, 2026-W53 to 2030-W52 (generation 2, the
+//          weapons of release 4.0) equal weekly-gen2.json; a week of generation 1 cannot be flown any more
 //   week   every calendar day of 2026-2030 belongs to its ISO week, in 3 time zones, at 00:00 and at 23:59
 //   deals  the same choices see the same offers: 10 weeks × 2 different random streams, 8 hands with a reroll and a banish, the first cache
 //   fair   the run starts the same for a new player and for a veteran with everything, ★ PURE selected or not: 6 weeks × 3 saves
@@ -10,7 +11,7 @@
 //   boot   a weekly clear whose Collect never came is paid once at the next boot
 //   codes  10,000 results survive the trip through a code, 2,000 damaged codes are refused; pasted messages, old and newer codes
 //   ui     the Weekly tab, the results, callsign, rivals and past weeks; no countdown and no "missed" anywhere
-// weekly-gen1.json is written once (--write-golden, from the generator below) and never changes: a difference is a bug in the game.
+// weekly-gen1.json and weekly-gen2.json are written once (--write-golden, from the generator below) and never change: a difference is a bug in the game.
 'use strict';
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
@@ -22,7 +23,7 @@ for (let i = 2; i < process.argv.length; i++) {
 const root = path.resolve(args.root || path.join(__dirname, '..', '..'));
 const URL = 'file://' + path.join(root, args.file || 'index.html');
 const only = args.only ? String(args.only).split(',') : null, want = (g) => !only || only.includes(g);
-const GOLD = path.join(__dirname, 'weekly-gen1.json'), KEY = 'nova_survivor_save_v2';
+const GOLD1 = path.join(__dirname, 'weekly-gen1.json'), GOLD = path.join(__dirname, 'weekly-gen2.json'), CUT = '2026-W53', KEY = 'nova_survivor_save_v2';
 
 // ---- the spec, a second time (4.3.2, 4.3.3, 4.3.7)
 const fnv = (s) => { let h = 0x811c9dc5; for (const c of s) { h ^= c.codePointAt(0); h = Math.imul(h, 0x01000193) >>> 0; } return h >>> 0; };
@@ -35,16 +36,20 @@ function isoOf(ms) {                               // a UTC midnight → its ISO
 }
 const SHIPS = ['vanguard', 'reaper', 'bastion', 'specter', 'sovereign'], ABIL = ['tempest', 'meteor', 'singularity', 'cryo', 'chrono', 'annihilate'];
 const MUTS = ['horde', 'glass', 'elitehunt', 'biggame', 'wilddraft'], TWISTS = ['blitz', 'escort', 'surge', 'drought', 'overstock', 'wide', 'ironclad', 'hair'];
-function gen1(id, idx) {
-  const seed = fnv('nova-weekly|1|' + id), R = mulberry(seed), ship = SHIPS[(idx * 2 + 1) % 5], abil = ABIL[idx % 6];
+const genOf = (id) => (id >= CUT ? 2 : 1);
+function setupOf(id, idx) {
+  const gen = genOf(id), seed = fnv('nova-weekly|' + gen + '|' + id), R = mulberry(seed), ship = SHIPS[(idx * 2 + 1) % 5], abil = ABIL[idx % 6];
   const mut = R() < 0.6 ? MUTS[Math.floor(R() * 5)] : null;
   let twist = TWISTS[Math.floor(R() * 8)];
   while (twist === 'wide' && (mut === 'wilddraft' || ship === 'sovereign')) twist = TWISTS[Math.floor(R() * 8)];
-  return [id, ship, abil, mut, twist, fnv(JSON.stringify([1, ship, abil, mut, twist])) % 65536, seed % 4];
+  return [id, ship, abil, mut, twist, fnv(JSON.stringify([gen, ship, abil, mut, twist])) % 65536, seed % 4];
 }
 const WEEKS = []; for (let ms = MON0; isoOf(ms).id <= '2030-W52'; ms += 7 * DAY) { const k = isoOf(ms); WEEKS.push([k.id, k.idx]); }
 const B32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ', CS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 -_.';
-const WPN = ['blaster', 'spread', 'missile', 'orbit', 'nova', 'laser', 'shield'], FORKS = { nova: ['overpressure', 'sunder'], orbit: ['bulwark', 'twin'], laser: ['lance', 'chain'] };
+const WPN = ['blaster', 'spread', 'missile', 'orbit', 'nova', 'laser', 'shield'], FORKS = { nova: ['overpressure', 'sunder'], orbit: ['bulwark', 'twin'], laser: ['lance', 'chain'],
+  blaster: ['lancer', 'fan'], spread: ['breacher', 'ricochet'], missile: ['hunter', 'cluster'], shield: ['mirror', 'ram'] };       // the last four came with 4.0
+const NAME = { vanguard: 'Vanguard', reaper: 'Reaper', bastion: 'Bastion', specter: 'Specter', sovereign: 'Sovereign', horde: 'Horde', glass: 'Glass Hull', elitehunt: 'Elite Hunt', biggame: 'Big Game', wilddraft: 'Wild Draft',
+  blitz: 'Blitz', escort: 'Escorts', surge: 'Elite Surge', drought: 'Drought', overstock: 'Overstock', wide: 'Wide Draft', ironclad: 'Ironclad', hair: 'Hair Trigger' };
 function encode(r) {                               // BigInt instead of the game's bit strings
   let v = 0n, n = 0; const put = (x, b) => { v = (v << BigInt(b)) | BigInt(x); n += b; };
   put(1, 4); put(+r.id.slice(0, 4) - 2026, 7); put(+r.id.slice(6), 6); put(r.gen, 3); put(r.setup, 16); put(SHIPS.indexOf(r.ship), 4); put(r.cleared ? 1 : 0, 2);
@@ -59,19 +64,20 @@ function encode(r) {                               // BigInt instead of the game
 }
 const score = (r) => r.cleared ? 50000 + Math.max(0, 1500 - r.t) * 10 : (r.w - 1) * 1000 + Math.min(999, Math.floor(r.k / 10));
 function randResult(R) {
-  const g = gen1(...WEEKS[Math.floor(R() * WEEKS.length)]), n = 1 + Math.floor(R() * 7), keys = WPN.slice(), wpn = [];
+  const g = setupOf(...WEEKS[Math.floor(R() * WEEKS.length)]), n = 1 + Math.floor(R() * 7), keys = WPN.slice(), wpn = [];
   for (let i = 0; i < n; i++) { const key = keys.splice(Math.floor(R() * keys.length), 1)[0], lv = 1 + Math.floor(R() * 7); wpn.push({ key, lv, evo: lv === 7 && R() < 0.5, fork: FORKS[key] && lv >= 4 ? FORKS[key][R() < 0.5 ? 0 : 1] : null }); }
   let cs = ''; for (let i = 1 + Math.floor(R() * 10); i > 0; i--) cs += CS[Math.floor(R() * CS.length)];
   cs = cs.replace(/ +/g, ' ').trim() || 'A';
   const cleared = R() < 0.3;
-  return { id: g[0], gen: 1, setup: g[5], ship: g[1], cleared, w: cleared ? 40 : 1 + Math.floor(R() * 40), t: Math.floor(R() * 4096), k: Math.floor(R() * 65536), wpn, cs, cc: Math.floor(R() * 4) };
+  return { id: g[0], gen: genOf(g[0]), setup: g[5], ship: g[1], cleared, w: cleared ? 40 : 1 + Math.floor(R() * 40), t: Math.floor(R() * 4096), k: Math.floor(R() * 65536), wpn, cs, cc: Math.floor(R() * 4) };
 }
 if (args['write-golden']) {
-  if (fs.existsSync(GOLD)) { console.error(GOLD + ' exists. Generation 1 is frozen: it is never written again.'); process.exit(1); }
-  const R = mulberry(20260101), codes = Array.from({ length: 24 }, () => { const r = randResult(R); return [encode(r), r, score(r)]; });
-  fs.writeFileSync(GOLD, '{ "gen": 1,\n  "fields": ["week", "ship", "ability", "mutator", "twist", "setup hash", "finale seed"],\n  "weeks": [\n'
-    + WEEKS.map(w => '    ' + JSON.stringify(gen1(...w))).join(',\n') + '\n  ],\n  "codes": [\n' + codes.map(c => '    ' + JSON.stringify(c)).join(',\n') + '\n  ]\n}\n');
-  console.log('wrote ' + WEEKS.length + ' weeks and ' + codes.length + ' codes to ' + GOLD); process.exit(0);
+  if (fs.existsSync(GOLD)) { console.error(GOLD + ' exists. A generation is frozen: it is never written again.'); process.exit(1); }
+  const R = mulberry(20270104), codes = []; while (codes.length < 24) { const r = randResult(R); if (r.gen === 2) codes.push([encode(r), r, score(r)]); }
+  const own = WEEKS.filter(w => genOf(w[0]) === 2);
+  fs.writeFileSync(GOLD, '{ "gen": 2,\n  "fields": ["week", "ship", "ability", "mutator", "twist", "setup hash", "finale seed"],\n  "weeks": [\n'
+    + own.map(w => '    ' + JSON.stringify(setupOf(...w))).join(',\n') + '\n  ],\n  "codes": [\n' + codes.map(c => '    ' + JSON.stringify(c)).join(',\n') + '\n  ]\n}\n');
+  console.log('wrote ' + own.length + ' weeks and ' + codes.length + ' codes to ' + GOLD); process.exit(0);
 }
 
 // ---- harness
@@ -134,10 +140,11 @@ const GROUPS = {
     for (const tz of TZ) {
       const page = await open({ tz }), got = await page.evaluate((ids) => ids.map(id => { const s = NOVA.p4.weekly.setup(id); return s && [s.id, s.ship, s.abil, s.mut, s.twist, s.hash, s.seed % 4]; }), gold.weeks.map(w => w[0]));
       const diff = got.filter((g, i) => !eq(g, gold.weeks[i]));
-      line(!diff.length && got.length === 261, `gen ${tz}: ${got.length} setups equal weekly-gen1.json`, diff.length ? diff.length + ' differ, e.g. ' + JSON.stringify(diff[0]) : '');
+      line(!diff.length && got.length === 261, `gen ${tz}: ${got.length} setups equal weekly-gen1.json and weekly-gen2.json`, diff.length ? diff.length + ' differ, e.g. ' + JSON.stringify(diff[0]) : '');
       await done(page);
     }
-    const own = WEEKS.map(w => gen1(...w)); line(eq(own, gold.weeks), 'gen the spec written a second time gives the same 261 setups');
+    const own = WEEKS.map(w => setupOf(...w)); line(eq(own, gold.weeks), 'gen the spec written a second time gives the same 261 setups');
+    const pg = await open({ now: NOW }), fly = await pg.evaluate((ids) => ids.map(id => { const ok = NOVA.p4.weekly.start(id); if (ok) { T.die(); T.collect(); } return ok; }), ['2026-W01', '2026-W52', CUT, '2027-W02']); line(eq(fly, [false, false, true, true]), 'gen a week of the old weapons is not flown any more, the first week of the new ones is', JSON.stringify(fly)); await done(pg);
     const n = (i) => gold.weeks.reduce((m, w) => { m[w[i]] = (m[w[i]] || 0) + 1; return m; }, {});
     let rep = 0, dull = 0; gold.weeks.forEach((w, i) => { if (i && gold.weeks[i - 1][1] === w[1]) rep++; if (w[4] === 'wide' && (w[3] === 'wilddraft' || w[1] === 'sovereign')) dull++; });
     line(!rep && !dull, 'gen no ship twice in a row, no Wide Draft that does nothing', 'mutators ' + JSON.stringify(n(3)) + ' twists ' + JSON.stringify(n(4)));
@@ -157,7 +164,7 @@ const GROUPS = {
     }
   },
   async deals(gold) {
-    const weeks = Array.from({ length: 10 }, (_, i) => gold.weeks[50 + i][0]); let same = 0, tails = 0; const notes = [], rand = new Set();
+    const weeks = Array.from({ length: 10 }, (_, i) => gold.weeks[60 + i][0]); let same = 0, tails = 0; const notes = [], rand = new Set();
     const run = async (id, seed) => { const page = await open({ save: newbie });
       const r = await page.evaluate(([id, seed]) => {
         Math.random = T.rng(seed); const G = NOVA.G, out = { hands: [], cache: null, spawn: [] };
@@ -189,7 +196,7 @@ const GROUPS = {
   async fair(gold) {
     const pg = await open({ save: newbie }), nb = await pg.evaluate(() => ({ caps: NOVA.p35b.caps(), mods: ['optics', 'chain', 'gravwell'].filter(k => NOVA.p3b.isUnlocked('module', k)), cards: ['heavy', 'overdrive'].filter(k => NOVA.p3b.isUnlocked('card', k)) }));
     line(nb.caps.w === 4 && nb.caps.p === 4 && nb.caps.pool < 7 && !nb.mods.length && !nb.cards.length, 'fair the new player of this test owns 1 ship, 4 + 4 slots and no Board unlock', JSON.stringify(nb)); await done(pg);
-    const weeks = [50, 51, 52, 53, 54, 58].map(i => gold.weeks[i][0]), res = [];
+    const weeks = [60, 61, 62, 63, 64, 68].map(i => gold.weeks[i][0]), res = [];
     for (const save of [newbie, rich, pure]) { const page = await open({ save });
       res.push(await page.evaluate((weeks) => weeks.map(id => { const G = NOVA.G, W = NOVA.p4.weekly; Math.random = T.rng(5); if (!W.start(id)) return null;
         const p = G.player, num = {}; for (const k in p) if (typeof p[k] === 'number' || typeof p[k] === 'boolean') num[k] = p[k];
@@ -215,7 +222,7 @@ const GROUPS = {
     line(ships === 6, `fair ${ships}/6 weeks: the week's ship, mutator, ability Lv 5 and finale, Threat 0, Wave 1, clean, no revive; the loan ends on Collect`, ships === 6 ? '' : note.join(' | ').slice(0, 300));
   },
   async iso(gold) {
-    const page = await open({ save: newbie }), ids = Array.from({ length: 12 }, (_, i) => gold.weeks[40 + i][0]);
+    const page = await open({ save: newbie }), ids = Array.from({ length: 12 }, (_, i) => gold.weeks[60 + i][0]);
     const r = await page.evaluate((ids) => { const out = [], G = NOVA.G;
       const own = () => { const s = NOVA.save, L = s.lifeStats, P = s.p35; return JSON.parse(JSON.stringify({ exp: s.exp, ladder: s.ladder, rungSel: s.rungSel, board: s.board, mastery: s.mastery, unlocks: s.unlocks, unlockLog: s.unlockLog, unlockedWeapons: s.unlockedWeapons,
         ref: P.ref, hp: P.hp, abil: P.abil, pool: P.pool, best: s.best, L: [L.bestTime, L.bestLevel, L.bestWeapons, L.bestWave, L.bestRunWaves], maxWave: s.maxWave, meta: s.meta, relics: s.relics, ships: s.ships, ship: s.ship,
@@ -239,7 +246,7 @@ const GROUPS = {
     line(n[0] === null && n[1] === 15 && n[2] === 1 && n[3] === undefined && n[4] === 15, 'iso the next normal run counts as always', JSON.stringify(n)); await done(page);
   },
   async pay(gold) {
-    const id = gold.weeks[51][0], id2 = gold.weeks[52][0];
+    const id = gold.weeks[61][0], id2 = gold.weeks[62][0];
     for (const [who, save, ref] of [['a new player', newbie, 400], ['a veteran', rich, 24000]]) {
       const page = await open({ save }), k = Math.max(8, 0.0125 * ref), c = (ge) => Math.max(ge * 10, Math.round(ge * k / 10) * 10), GE = [25, 25, 40, 60].map(c);
       const r = await page.evaluate(([id, id2]) => { const G = NOVA.G, out = [];
@@ -252,11 +259,11 @@ const GROUPS = {
       const best = r.out.slice(0, 8).every((x, i) => x.best === Math.max(...r.out.slice(0, i + 1).map(y => y.s))), sc = [r.out[1].s, r.out[2].s, r.out[8].s];
       line(best && eq(sc, [11080, 11070, 21123]) && r.ref === ref && eq(r.wk, [id, id2]), `pay ${who}: the best result stays, the score is waves × 1,000 + kills / 10, medals leave the reference income alone`, JSON.stringify(sc)); await done(page);
     }
-    const page = await open({ save: newbie }), n = await page.evaluate((ids) => { for (const id of ids) { NOVA.p4.weekly.start(id); T.toWave(3); T.die(); T.collect(); } const S = NOVA.p4.weekly.state(); return [Object.keys(S.best), Object.keys(S.paid).length]; }, gold.weeks.slice(30, 46).map(w => w[0]));
-    line(eq(n[0], gold.weeks.slice(34, 46).map(w => w[0])), 'pay the last 12 weeks flown are kept', JSON.stringify(n)); await done(page);
+    const page = await open({ save: newbie }), n = await page.evaluate((ids) => { for (const id of ids) { NOVA.p4.weekly.start(id); T.toWave(3); T.die(); T.collect(); } const S = NOVA.p4.weekly.state(); return [Object.keys(S.best), Object.keys(S.paid).length]; }, gold.weeks.slice(60, 76).map(w => w[0]));
+    line(eq(n[0], gold.weeks.slice(64, 76).map(w => w[0])), 'pay the last 12 weeks flown are kept', JSON.stringify(n)); await done(page);
   },
   async boot(gold) {
-    const id = gold.weeks[51][0]; let page = await open({ save: newbie });
+    const id = gold.weeks[61][0]; let page = await open({ save: newbie });
     const a = await page.evaluate((id) => { const c0 = NOVA.save.coins; NOVA.p4.weekly.start(id); T.clear(); const pr = NOVA.save.pendingRun; return { c0, coins: pr.coins, wk: pr.rec.wk, state: NOVA.G.state, best: NOVA.p4.weekly.state().best }; }, id);
     const read = () => page.evaluate(() => ({ coins: NOVA.save.coins, st: NOVA.p4.weekly.state(), pr: NOVA.save.pendingRun, runs: NOVA.runLog().length, X: [NOVA.save.exp.clears, NOVA.save.exp.firstClear], maxWave: NOVA.save.maxWave, bt: NOVA.save.best.time, pays: NOVA.p4.weekly.pays() }));
     const again = async () => { page = await restart(page); return read(); };
@@ -273,8 +280,10 @@ const GROUPS = {
     line(back === 10000 && sc === 10000, `codes ${back}/10,000 results come back equal, with the same score`); line(same === 10000, `codes ${same}/10,000 equal the encoder written from the spec`, same === 10000 ? 'e.g. ' + got[0][0] : got[0][0] + ' vs ' + encode(rs[0]));
     const mut = []; for (let i = 0; i < 2000; i++) { const c = got[i][0], at = []; for (let j = 4; j < c.length; j++) if (c[j] !== '-') at.push(j); const j = at[Math.floor(R() * at.length)]; let x; do x = B32[Math.floor(R() * 32)]; while (x === c[j]); mut.push(c.slice(0, j) + x + c.slice(j + 1)); }
     const acc = await page.evaluate((m) => m.filter(c => NOVA.p4.weekly.decode(c).ok).length, mut); line(acc <= 1, `codes 2,000 codes with one wrong character: ${acc} accepted (at most 1 allowed)`);
-    const g = await page.evaluate((codes) => codes.filter(([c, r, s]) => { const d = NOVA.p4.weekly.decode(c); return !d.ok || d.r.s !== s || NOVA.p4.weekly.encode(r) !== c; }).length, gold.codes); line(!g, `codes the ${gold.codes.length} codes in weekly-gen1.json still read and write the same`);
-    const c0 = got[3][0], L = 'NOVA SURVIVOR · Week 51 · Reaper · GOLD · 33,412 · ' + c0, newer = encode(Object.assign({}, rs[3], { gen: 2 })), wrong = encode(Object.assign({}, rs[3], { setup: (rs[3].setup + 1) % 65536 }));
+    const g = await page.evaluate((codes) => codes.filter(([c, r, s]) => { const d = NOVA.p4.weekly.decode(c); return !d.ok || d.r.s !== s || NOVA.p4.weekly.encode(r) !== c; }).length, gold.codes); line(!g, `codes the ${gold.codes.length} codes in weekly-gen2.json still read and write the same`);
+    const h = await page.evaluate((codes) => codes.map(([c, r, s]) => { const d = NOVA.p4.weekly.decode(c); return d.ok ? d.r.s === s && NOVA.p4.weekly.encode(r) === c ? 'same' : 'other' : d.err; }), gold.old.codes), hx = gold.old.codes.map(c => (c[1].id < CUT ? 'same' : 'old'));
+    line(eq(h, hx) && hx.includes('same') && hx.includes('old'), 'codes flown with the old weapons: those of their own weeks read as before, those of later weeks are told apart', JSON.stringify([hx.filter(x => x === 'same').length, hx.filter(x => x === 'old').length]));
+    const c0 = got[3][0], L = 'NOVA SURVIVOR · Week 51 · Reaper · GOLD · 33,412 · ' + c0, newer = encode(Object.assign({}, rs[3], { gen: 3 })), wrong = encode(Object.assign({}, rs[3], { setup: (rs[3].setup + 1) % 65536 }));
     const cases = { line: L, lower: L.toLowerCase(), wrapped: L.replace(/-/g, '-\n '), after: L + ' beat that, 100% clean! NW1', dashes: c0.replace(/-/g, '–'), invisible: c0.split('').join('\u200b'), confused: c0.replace(/0/g, 'O').replace(/1(?!-)/g, 'I').replace('NWI', 'NW1'),
       none: 'hello', empty: '', nul: null, num: 12, xfer: 'NVT1.123.abc.def', newer, nw2: c0.replace('NW1', 'NW2'), wrong, cut: c0.slice(0, -6), short: 'NW1-', huge: 'NW1-' + 'Z'.repeat(100000) };
     const o = await page.evaluate((cs) => Object.fromEntries(Object.entries(cs).map(([k, v]) => { const d = NOVA.p4.weekly.decode(v); return [k, d.ok ? 'ok' : d.err]; })), cases);
@@ -283,11 +292,12 @@ const GROUPS = {
     await done(page);
   },
 };
-// ---- ui: everything the player sees of it (4.3.6, 4.3.7). now = Thursday of 2026-W52
-const NOW = Date.UTC(2026, 11, 24, 12), HURRY = /\bmiss(ed|ing)?\b|count ?down|hurry|expire|last chance|ends? in\b|resets? in\b|time left|(hours?|days?) left|\b\d+ ?[hd] \d+ ?m|don['’]t lose|streak/i;
+// ---- ui: everything the player sees of it (4.3.6, 4.3.7). now = Thursday of 2027-W02
+const WK = '2027-W02', NOW = Date.UTC(2027, 0, 14, 12), HURRY = /\bmiss(ed|ing)?\b|count ?down|hurry|expire|last chance|ends? in\b|resets? in\b|time left|(hours?|days?) left|\b\d+ ?[hd] \d+ ?m|don['’]t lose|streak/i;
 const vet = Object.assign(clone(newbie), { coins: 4200, ships: ['vanguard', 'reaper'], maxWave: 24, lifeStats: Object.assign({}, newbie.lifeStats, { bosses: 5, bestWave: 24 }) });
-const mk = (id, o) => { const g = gen1(...WEEKS.find(w => w[0] === id)); return encode(Object.assign({ id, gen: 1, setup: g[5], ship: g[1], cleared: false, w: 20, t: 400, k: 3000, wpn: [{ key: 'blaster', lv: 5, evo: false, fork: null }], cs: 'ORION' }, o)); };
+const mk = (id, o) => { const g = setupOf(...WEEKS.find(w => w[0] === id)); return encode(Object.assign({ id, gen: genOf(id), setup: g[5], ship: g[1], cleared: false, w: 20, t: 400, k: 3000, wpn: [{ key: 'blaster', lv: 5, evo: false, fork: null }], cs: 'ORION' }, o)); };
 GROUPS.ui = async () => {
+  const SU = setupOf(...WEEKS.find(w => w[0] === WK)), SHIP = NAME[SU[1]], RULES = 'Week 2 · ' + (SU[3] ? NAME[SU[3]] + ' · ' : '') + NAME[SU[4]];
   // who sees the tab, and the dot
   let page = await open({ now: NOW, save: Object.assign(clone(newbie), { lifeStats: Object.assign({}, newbie.lifeStats, { bosses: 0, bestWave: 8 }) }) });
   const seen = () => page.evaluate(() => { const on = (id) => { const e = document.getElementById(id); return !!e && !e.classList.contains('hidden'); };
@@ -300,7 +310,7 @@ GROUPS.ui = async () => {
   page = await restart(page, { now: NOW }); const a4 = await seen();
   const a5 = await page.evaluate((t) => { window.__now(t); document.getElementById('goalsBtn').click(); return NOVA.p4.weekly.due(); }, NOW + 7 * DAY);
   line(!a0.tab && !a0.dot && !a0.tile && a0.sub === 'Daily · Board' && a1, 'ui   before the first sector boss there is no Weekly tab, no dot and no word of it', JSON.stringify(a0));
-  line(a2.tab && a2.dot && a2.tile && a2.sub === 'Daily · Weekly · Board' && a3.tab && !a3.dot && !a3.tile && !a4.dot && !a4.tile && a5 && head === 'Week 52 · DEC 21 – DEC 27',
+  line(a2.tab && a2.dot && a2.tile && a2.sub === 'Daily · Weekly · Board' && a3.tab && !a3.dot && !a3.tile && !a4.dot && !a4.tile && a5 && head === 'Week 2 · JAN 11 – JAN 17',
     'ui   the dot waits until the tab was opened, stays away after a restart and comes back with the next week', JSON.stringify({ a2, a3, a4, a5, head }));
   await done(page);
 
@@ -333,48 +343,48 @@ GROUPS.ui = async () => {
   await wk('fly'); const st = await page.evaluate(() => { const r = NOVA.p4.weekly.run(); return { id: r && r.wk.id, s: NOVA.G.state, goals: document.getElementById('goals').classList.contains('hidden') }; });
   const inRun = await page.evaluate(() => { document.getElementById('pauseBtn').click(); document.getElementById('pauseGoalsBtn').click(); document.getElementById('weekTab').click(); const f = document.querySelector('#weekPane [data-wk=fly]'), r = [f.disabled, NOVA.p4.weekly.start(), document.getElementById('weekPane').innerText.indexOf('Finish this run first') >= 0,
     document.getElementById('p2PauseInfo') ? 1 : 0, (document.querySelector('.wk-pause') || {}).textContent]; document.querySelector('[data-close=goals]').click(); document.getElementById('resumeBtn').click(); return r; });
-  line(st.id === '2026-W52' && st.s === 'play' && st.goals && inRun[0] === true && !inRun[1] && inRun[2] && inRun[4] === 'Week 52 · Elite Hunt · Elite Surge', 'ui   FLY THIS WEEK starts it; no second one from inside a run; Pause names the week', JSON.stringify([st, inRun]));
+  line(st.id === WK && st.s === 'play' && st.goals && inRun[0] === true && !inRun[1] && inRun[2] && inRun[4] === RULES, 'ui   FLY THIS WEEK starts it; no second one from inside a run; Pause names the week', JSON.stringify([st, inRun]));
   const res = await page.evaluate(() => { const G = NOVA.G; T.toWave(33); G.kills = 4321; G.time = 611; T.die(); const go = document.getElementById('gameover'), t = go.innerText, before = NOVA.save.coins, pays = NOVA.p4.weekly.pays();
     const lit = [...document.querySelectorAll('#goWeek .wk-medal')].map(m => m.classList.contains('got')), won = (document.querySelector('.wk-won') || {}).textContent, sc = document.querySelector('.wk-score b').textContent, rev = getComputedStyle(document.getElementById('adReviveBtn')).display, run = G.runCoins;
     document.getElementById('goShare').click(); return { t, before, pays, lit, won, sc, rev, run, r: NOVA.p4.weekly.result() }; });
   await page.waitForTimeout(50); const copied = await page.evaluate(() => window.__copied[0]), back = await page.evaluate((c) => NOVA.p4.weekly.decode(c), copied);
   const three = res.pays[0] + res.pays[1] + res.pays[2];
-  line(res.sc === '32,432' && eq(res.lit, [true, true, true, false]) && res.won.replace(/\D/g, '') === String(three) && !HURRY.test(res.t) && /WEEKLY · WEEK 52 · SPECTER/i.test(res.t),
+  line(res.sc === '32,432' && eq(res.lit, [true, true, true, false]) && res.won.replace(/\D/g, '') === String(three) && !HURRY.test(res.t) && res.t.toUpperCase().indexOf('WEEKLY · WEEK 2 · ' + SHIP.toUpperCase()) >= 0,
     'ui   the results card: score, medals reached, their coins', JSON.stringify([res.sc, res.lit, res.won, three]));
-  line(/^NOVA SURVIVOR · Week 52 · Specter · GOLD · 32,432 · NW1-[0-9A-Z-]+$/.test(copied) && back.ok && back.r.cs === 'KESTREL7' && back.r.s === 32432 && back.r.w === 33 && back.r.k === 4321, 'ui   Share copies one line whose code holds the result', copied);
-  const col = await page.evaluate(() => { const c0 = NOVA.save.coins; T.collect(); const s = NOVA.p4.weekly.state(); return { d: NOVA.save.coins - c0, best: s.best['2026-W52'], paid: s.paid['2026-W52'], tab: !document.getElementById('goals').classList.contains('hidden') && document.getElementById('weekTab').classList.contains('active'),
+  line(copied.indexOf('NOVA SURVIVOR · Week 2 · ' + SHIP + ' · GOLD · 32,432 · NW1-') === 0 && /NW1-[0-9A-Z-]+$/.test(copied) && back.ok && back.r.cs === 'KESTREL7' && back.r.s === 32432 && back.r.w === 33 && back.r.k === 4321, 'ui   Share copies one line whose code holds the result', copied);
+  const col = await page.evaluate(() => { const c0 = NOVA.save.coins; T.collect(); const s = NOVA.p4.weekly.state(); return { d: NOVA.save.coins - c0, best: s.best['2027-W02'], paid: s.paid['2027-W02'], tab: !document.getElementById('goals').classList.contains('hidden') && document.getElementById('weekTab').classList.contains('active'),
     ticks: [...document.querySelectorAll('#weekPane .wk-medal span')].map(x => x.textContent.trim() === '✓'), txt: document.getElementById('weekPane').innerText }; });
   line(col.d >= three && col.best && col.best.s === 32432 && col.paid === 3 && col.tab && eq(col.ticks, [true, true, true, false]) && col.txt.indexOf('32,432') >= 0 && !HURRY.test(col.txt), 'ui   Collect pays them and comes back to the tab with the new best', JSON.stringify([col.d, three, col.paid, col.ticks]));
   // Share with no clipboard at all: the text itself
   const hand = await page.evaluate(() => { Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined }); document.execCommand = () => false; document.querySelector('#weekPane [data-wk=share]').click(); const o = document.querySelector('#weekPane .wk-out'); return o && o.value; });
-  line(/^NOVA SURVIVOR · Week 52 · Specter · GOLD · 32,432 · NW1-/.test(hand || ''), 'ui   without a clipboard the text is shown to select');
+  line((hand || '').indexOf('NOVA SURVIVOR · Week 2 · ' + SHIP + ' · GOLD · 32,432 · NW1-') === 0, 'ui   without a clipboard the text is shown to select');
 
   // rivals: typed and pasted, all the answers, the order, one row per name, removing
   const add = async (t) => { if (!await page.$('#p4wIn')) await wk('paste'); await page.fill('#p4wIn', t); await page.keyboard.press('Enter'); return page.evaluate(() => { const e = document.querySelector('#weekPane .p4d-err'); return e ? e.textContent : (document.getElementById('toast') || {}).textContent; }); };
   const rows = () => page.evaluate(() => [...document.querySelectorAll('#weekPane > .wk-list .wk-riv')].map(l => l.querySelector('.cs').textContent + ' ' + l.querySelector('b').textContent));
-  const R1 = mk('2026-W52', { cs: 'ORION', w: 30, k: 5000 }), R2 = mk('2026-W52', { cs: 'ORION', w: 36, k: 6000 }), R3 = mk('2026-W52', { cs: 'VEGA-1', cleared: true, w: 40, t: 800, k: 9000 }), R4 = mk('2026-W51', { cs: 'LYRA', w: 25 }), R5 = mk('2027-W02', { cs: 'ATLAS', w: 12 });
-  const an = []; for (const t of ['hello', R1.slice(0, -1) + (R1.slice(-1) === '7' ? '8' : '7'), copied, R1, R1, R2, R1, 'look: ' + R3.toLowerCase(), R4, R5]) an.push(await add(t));
-  const exp = ["That isn't a NOVA weekly result.", 'The result code is damaged. Copy it again.', "That's your own result.", 'ORION · 29,500 added.', 'ORION is already here with 29,500.', 'ORION · 35,600 added.', 'ORION is already here with 35,600.', 'VEGA-1 · 57,000 added.', 'Saved under Past weeks (Week 51).', 'Saved for Week 2.'];
-  const rw = await rows(); await page.evaluate(() => { document.querySelector('#weekPane > .wk-list [data-wk=riv]').click(); }); const det = await page.evaluate(() => (document.querySelector('.wk-riv-d') || {}).innerText);
-  line(eq(an.map(x => (x || '').trim()), exp), 'ui   Paste result answers in 10 cases', JSON.stringify(an.map((x, i) => (x || '').trim() === exp[i] ? '' : x).filter(Boolean)));
+  const R1 = mk(WK, { cs: 'ORION', w: 30, k: 5000 }), R2 = mk(WK, { cs: 'ORION', w: 36, k: 6000 }), R3 = mk(WK, { cs: 'VEGA-1', cleared: true, w: 40, t: 800, k: 9000 }), R4 = mk('2026-W51', { cs: 'LYRA', w: 25 }), R5 = mk('2027-W04', { cs: 'ATLAS', w: 12 }), R6 = encode(Object.assign({}, { id: WK, gen: 1, setup: SU[5], ship: SU[1], cleared: false, w: 20, t: 400, k: 3000, wpn: [], cs: 'OLD' }));
+  const an = []; for (const t of ['hello', R1.slice(0, -1) + (R1.slice(-1) === '7' ? '8' : '7'), copied, R1, R1, R2, R1, 'look: ' + R3.toLowerCase(), R4, R5, R6]) an.push(await add(t));
+  const exp = ["That isn't a NOVA weekly result.", 'The result code is damaged. Copy it again.', "That's your own result.", 'ORION · 29,500 added.', 'ORION is already here with 29,500.', 'ORION · 35,600 added.', 'ORION is already here with 35,600.', 'VEGA-1 · 57,000 added.', 'Saved under Past weeks (Week 51).', 'Saved for Week 4.', 'This result was flown with the old weapons.'];
+  const rw = await rows(); await wk('no'); await page.evaluate(() => { document.querySelector('#weekPane > .wk-list [data-wk=riv]').click(); }); const det = await page.evaluate(() => (document.querySelector('.wk-riv-d') || {}).innerText);
+  line(eq(an.map(x => (x || '').trim()), exp), 'ui   Paste result answers in 11 cases', JSON.stringify(an.map((x, i) => (x || '').trim() === exp[i] ? '' : x).filter(Boolean)));
   line(eq(rw, ['VEGA-1 57,000', 'ORION 35,600', 'You 32,432']) && /cleared in 13:20 · 9,000 kills/i.test(det || ''), 'ui   rivals and the own best in one list, best first; a tap shows the run', JSON.stringify([rw, det]));
   const past = await page.evaluate(() => { const d = document.querySelector('.wk-past'); d.open = true; return d.innerText.replace(/\s+/g, ' '); }), del = await page.evaluate(() => { document.querySelector('#weekPane > .wk-list [data-wk=del]').click(); return NOVA.p4.weekly.rivals().length; });
-  line(/Week 2 · 2027 · \w+ 1 ATLAS/i.test(past) && /Week 51 · 2026 · \w+ 1 LYRA/i.test(past) && del === 3 && eq(await rows(), ['ORION 35,600', 'You 32,432']), 'ui   other weeks are listed below, newest first; × removes one rival', past);
-  const paste = await page.evaluate((c) => new Promise(res => { document.querySelector('#weekPane [data-wk=paste]').click(); const i = document.getElementById('p4wIn'); i.value = c; i.dispatchEvent(new Event('paste', { bubbles: true })); setTimeout(() => res(NOVA.p4.weekly.rivals().length), 80); }), mk('2026-W52', { cs: 'PASTED', w: 14 }));
-  const many = await page.evaluate((cs) => { cs.forEach(c => NOVA.p4.weekly.add(c)); const r = NOVA.p4.weekly.rivals(); return [r.length, r.filter(x => x.id !== '2026-W52').length]; }, Array.from({ length: 34 }, (_, i) => mk('2026-W52', { cs: 'P' + i, w: 5 + i, k: 100 + i })));
+  line(/Week 4 · 2027 · \w+ 1 ATLAS/i.test(past) && /Week 51 · 2026 · \w+ 1 LYRA/i.test(past) && del === 3 && eq(await rows(), ['ORION 35,600', 'You 32,432']), 'ui   other weeks are listed below, newest first; × removes one rival', past);
+  const paste = await page.evaluate((c) => new Promise(res => { document.querySelector('#weekPane [data-wk=paste]').click(); const i = document.getElementById('p4wIn'); i.value = c; i.dispatchEvent(new Event('paste', { bubbles: true })); setTimeout(() => res(NOVA.p4.weekly.rivals().length), 80); }), mk(WK, { cs: 'PASTED', w: 14 }));
+  const many = await page.evaluate((cs) => { cs.forEach(c => NOVA.p4.weekly.add(c)); const r = NOVA.p4.weekly.rivals(); return [r.length, r.filter(x => x.id !== '2027-W02').length]; }, Array.from({ length: 34 }, (_, i) => mk(WK, { cs: 'P' + i, w: 5 + i, k: 100 + i })));
   line(paste === 4 && many[0] === 30 && many[1] === 0, 'ui   a paste adds at once; 30 rivals are kept, this week\'s first', JSON.stringify([paste, many]));
 
   // the tab left open over Sunday midnight
-  const mid = await page.evaluate((t) => { NOVA.p4.weekly.tab(); window.__now(t); document.querySelector('#weekPane [data-wk=fly]').click(); return [NOVA.G.state, document.querySelector('.wk-head').textContent, document.getElementById('toast').textContent.trim(), !!NOVA.p4.weekly.run()]; }, Date.UTC(2026, 11, 28, 0, 1));
-  line(mid[0] === 'menu' && /^Week 53/.test(mid[1]) && mid[2] === 'A new weekly has started.' && !mid[3], 'ui   the tab open over Sunday midnight shows the new week before it flies', JSON.stringify(mid));
+  const mid = await page.evaluate((t) => { NOVA.p4.weekly.tab(); window.__now(t); document.querySelector('#weekPane [data-wk=fly]').click(); return [NOVA.G.state, document.querySelector('.wk-head').textContent, document.getElementById('toast').textContent.trim(), !!NOVA.p4.weekly.run()]; }, Date.UTC(2027, 0, 18, 0, 1));
+  line(mid[0] === 'menu' && /^Week 3/.test(mid[1]) && mid[2] === 'A new weekly has started.' && !mid[3], 'ui   the tab open over Sunday midnight shows the new week before it flies', JSON.stringify(mid));
   await done(page);
 
   // a crafted save: markup in every text of the block, codes that are not codes, a name that fits nobody
   const X = '<img src=x onerror="window.__xss=1">', evil = Object.assign(clone(vet), { p4: { wk: { cs: X, best: { '2026-W51': { s: 9e9, m: 9, w: X, t: X, k: X, code: X }, [X]: { s: 5, code: R1 }, '2026-W50': { s: 31000, m: 3, w: 32, t: 500, k: 10, code: mk('2026-W50', { w: 32 }) } },
-    paid: { '2026-W52': 99, [X]: 4, '2026-W51': X }, riv: [{ wk: X, code: R1, at: X }, { wk: '2026-W52', code: X, at: 1 }, { wk: '2026-W51', code: R2, at: 1 }, { wk: '2026-W52', code: R3, at: 'x' }, null, 7, X], seen: X } } });
+    paid: { [WK]: 99, [X]: 4, '2026-W51': X }, riv: [{ wk: X, code: R1, at: X }, { wk: WK, code: X, at: 1 }, { wk: '2026-W51', code: R2, at: 1 }, { wk: WK, code: R3, at: 'x' }, null, 7, X], seen: X } } });
   page = await open({ now: NOW, save: evil }); const ev = await page.evaluate(async () => { NOVA.p4.weekly.tab(); const d = document.querySelector('.wk-past'); if (d) d.open = true; await new Promise(r => setTimeout(r, 200)); const el = document.getElementById('weekPane');
     return { xss: window.__xss | 0, img: el.querySelectorAll('img').length, lt: /[<>"]/.test(JSON.stringify(NOVA.p4.weekly.state()).replace(/"/g, '')), st: NOVA.p4.weekly.state(), bad: /NaN|undefined|Infinity/.test(el.innerText) }; });
-  line(!ev.xss && !ev.img && !ev.lt && !ev.bad && (ev.st.paid['2026-W52'] | 0) <= 4 && ev.st.riv.every(r => r.code === R3 || r.wk === '2026-W52'), 'ui   a crafted save runs no script and shows no broken value', JSON.stringify(ev).slice(0, 400));
+  line(!ev.xss && !ev.img && !ev.lt && !ev.bad && (ev.st.paid[WK] | 0) <= 4 && ev.st.riv.every(r => r.code === R3 || r.wk === WK), 'ui   a crafted save runs no script and shows no broken value', JSON.stringify(ev).slice(0, 400));
   await done(page);
   // the texts themselves
   const src = fs.readFileSync(path.join(root, 'game.js'), 'utf8'), reg = src.slice(src.indexOf('// ===== PHASE 4 · B ====='), src.indexOf('// ===== end PHASE 4 · B =====')).replace(/^\s*\/\/.*$/gm, '').replace(/\s\/\/ .*$/gm, '');
@@ -391,4 +401,4 @@ async function runGroups(groups, title, arg) {      // every group (or --only), 
   process.exit(bad ? 1 : 0);
 }
 module.exports = { open, restart, done, line, runGroups, newbie, rich, clone, eq, root };   // tools/bot/flightlog.js uses the same harness
-if (require.main === module) runGroups(GROUPS, 'WEEKLY', JSON.parse(fs.readFileSync(GOLD, 'utf8')));
+if (require.main === module) { const old = JSON.parse(fs.readFileSync(GOLD1, 'utf8')), now = JSON.parse(fs.readFileSync(GOLD, 'utf8')); runGroups(GROUPS, 'WEEKLY', { weeks: old.weeks.filter(w => w[0] < CUT).concat(now.weeks), codes: now.codes, old }); }

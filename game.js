@@ -7096,10 +7096,6 @@ function p3bCodexMod(k, cx) {                      // renderEvoCodex: found / un
   if (!isUnlocked('module', k)) { const f = p3bFeatFor('module', k); return `<span class="codex-mod locked" data-lockmod="${k}" title="Locked · Board: ${f ? f.name : '?'}">${ico('lock', 14)}</span>`; }
   return codexPic(m.icon, cx.mods.includes(k), m.title, m.desc);
 }
-function p3bCodexNote() {
-  const n = MODULE_KEYS.filter(k => !isUnlocked('module', k)).length;
-  return n ? `<p class="qsub codex-lock">${ico('lock', 12)} ${n} module${n > 1 ? 's' : ''} locked · unlock them with Board feats (Missions)</p>` : '';
-}
 
 // ---- 5.9 Hangar: a paint row (5 swatches; 6 with Phase 3.5's Starlight) under every owned ship
 function p3bPaintSource(P) {
@@ -9465,7 +9461,9 @@ function p4wSpan(k) {                              // 'DEC 14 – DEC 20'
 // ---- 4.3.3 generation 1, FROZEN: tools/bot/weekly-gen1.json holds its 261 setups of 2026-2030. New content (ships, weapons, abilities,
 // mutators, modules, cards) enters only a later generation (4.3.10), with its own lists and a first week at least 4 weeks after the
 // release that ships it; these lists never change.
-const P4W_GEN = 1;                                 // the highest generation this build knows
+const P4W_GEN = 2;                                 // the highest generation this build knows
+const P4W_FROM2 = '2026-W53';                      // generation 2: the weapons of release 4.0, flown from this week on. Older weeks keep their setups, results and medals, but cannot be flown any more
+const p4wGen = (id) => (id >= P4W_FROM2 ? 2 : 1);
 const P4W_SHIPS = ['vanguard', 'reaper', 'bastion', 'specter', 'sovereign'];
 const P4W_ABIL  = ['tempest', 'meteor', 'singularity', 'cryo', 'chrono', 'annihilate'];   // not Midas Protocol: it earns coins, not score
 const P4W_MUTS  = ['horde', 'glass', 'elitehunt', 'biggame', 'wilddraft'];
@@ -9502,12 +9500,12 @@ const P4W_KEEP = 12, P4W_RIVALS = 30;              // weeks of own results and r
 
 function p4WkSetup(week) {                         // a week (or its id; default: this week) → the setup every player gets, or null
   const k = typeof week === 'string' ? p4WeekById(week) : week || p4Week(); if (!k) return null;
-  const seed = hashStr('nova-weekly|1|' + k.id), R = seededRng(seed);
+  const gen = p4wGen(k.id), seed = hashStr('nova-weekly|' + gen + '|' + k.id), R = seededRng(seed);
   const ship = P4W_SHIPS[(k.idx * 2 + 1) % P4W_SHIPS.length], abil = P4W_ABIL[k.idx % P4W_ABIL.length];   // every ship once in 5 weeks, never twice in a row
   const mut = R() < 0.6 ? P4W_MUTS[Math.floor(R() * P4W_MUTS.length)] : null;
   let twist; do twist = P4W_TWIST_IDS[Math.floor(R() * P4W_TWIST_IDS.length)];
   while (twist === 'wide' && (mut === 'wilddraft' || ship === 'sovereign'));   // the hand is at its maximum of 4 already
-  return { id: k.id, y: k.y, w: k.w, idx: k.idx, mon: k.mon, gen: 1, seed, ship, abil, mut, twist, hash: hashStr(JSON.stringify([1, ship, abil, mut, twist])) & 0xffff };
+  return { id: k.id, y: k.y, w: k.w, idx: k.idx, mon: k.mon, gen, seed, ship, abil, mut, twist, hash: hashStr(JSON.stringify([gen, ship, abil, mut, twist])) & 0xffff };
 }
 function p4WeekParams(W) {                          // Threat 0 + the week's mutator + its twist + the late ramp
   const L = p3MergeParams(ladderParams(0, W.mut), P4W_TWISTS[W.twist].params); L.lateStep = P4_WK_LATE; return L;
@@ -9527,7 +9525,7 @@ function p4WkArm() {                               // startRun's first line, for
 }
 function p4WkDone() { G.wk = null; G.p4Lend = null; G.p4Ship = null; }   // Collect: the loan ends with the run
 function p4WkFly(id) {                             // FLY THIS WEEK, NOVA.p4.weekly.start(id): a weekly run from the menu
-  const W = G.state === 'menu' && p4Wk() ? p4WkSetup(id) : null; if (!W) return false;
+  const W = G.state === 'menu' && p4Wk() ? p4WkSetup(id) : null; if (!W || W.gen !== P4W_GEN) return false;
   hideToast(); P4W_NEXT = W; startRun(); return true;
 }
 function p4CardOk(s) { return p4Lent() ? P4W_CARDS.includes(s.key) : !s.gated || isUnlocked('card', s.key); }   // cardPool: may this stat card be dealt?
@@ -9622,6 +9620,7 @@ function p4RcDecode(text) {                        // a code, or a whole message
   if (short || chk !== p4RcCheck(b.slice(0, end)) || /1/.test(b.slice(at, Math.ceil(at / 5) * 5))) return no('bad');
   if (ver !== 1 || gen > P4W_GEN) return no('new');   // an intact code of a generation this build does not know
   const id = y + '-W' + (w < 10 ? '0' : '') + w, W = p4WkSetup(id);
+  if (W && gen && gen < W.gen) return no('old');      // flown in the week of the change, before it
   if (!W || gen !== W.gen || setup !== W.hash || ship !== W.ship || out > 1 || wave < 1 || wave > EXPEDITION_WAVES || (out && wave !== EXPEDITION_WAVES)
     || wpn.some(x => !x.key || x.lv > WEAPONS[x.key].max || x.fork === '?') || p4Cs(cs) !== cs) return no('bad');
   const r = { id, gen, setup, ship, cleared: out === 1, w: wave, t: sec, k, wpn, cs, cc };
@@ -9648,6 +9647,7 @@ const P4W_TXT = {
   none: "That isn't a NOVA weekly result.",
   bad: 'The result code is damaged. Copy it again.',
   new: 'This result is from a newer weekly. Update the game to compare.',
+  old: 'This result was flown with the old weapons.',
   own: "That's your own result.",
   copied: 'Result copied.',
 };
@@ -9683,7 +9683,7 @@ function p4wList(list, week) {                   // rivals of a week + the playe
     const r = x.r, on = !x.you && P4W_UI.open === x.code;
     return `<li class="wk-riv${x.you ? ' you' : ''}"><button type="button" class="wk-riv-b" ${x.you ? 'disabled' : `data-wk="riv" data-c="${x.code}" aria-expanded="${on}"`}><span class="n">${i + 1}</span><span class="cs"${p4CcStyle(r.cc)}>${p3Esc(r.cs)}</span>${p4wMd(r.m)}<b>${commas(r.s)}</b></button>`
       + (x.you ? '<span class="wk-x"></span>' : `<button type="button" class="wk-x" data-wk="del" data-c="${x.code}" aria-label="Remove ${p3Esc(r.cs)}">×</button>`)
-      + (on ? `<div class="wk-riv-d"><span>${r.cleared ? 'Expedition cleared in ' + mmss(r.t) : 'Wave ' + r.w + ' · ' + mmss(r.t)} · ${commas(r.k)} kills</span><span class="v-weapons">${r.wpn.map(w => `<span class="v-wpn${w.evo ? ' evo' : ''}" title="${WEAPONS[w.key].name}">${ico(wIcon(w.key, { evolved: w.evo }), 16)}<i>${w.evo ? 'EVO' : 'L' + w.lv}</i></span>`).join('')}</span></div>` : '') + '</li>';
+      + (on ? `<div class="wk-riv-d"><span>${r.cleared ? 'Expedition cleared in ' + mmss(r.t) : 'Wave ' + r.w + ' · ' + mmss(r.t)} · ${commas(r.k)} kills</span><span class="v-weapons">${r.wpn.map(w => `<span class="v-wpn${w.evo ? ' evo' : ''}" title="${WEAPONS[w.key].name}">${ico(wIcon(w.key, { key: w.key, evolved: w.evo, fork: r.gen > 1 ? w.fork : null }), 16)}<i>${w.evo ? 'EVO' : 'L' + w.lv}</i></span>`).join('')}</span></div>` : '') + '</li>';
   }).join('');
 }
 function p4WkRender() {
@@ -9699,7 +9699,7 @@ function p4WkRender() {
         <div class="info"><h4>${S.name} <span class="ship-role">Lent</span></h4><p><b>${R.name}</b> · ${R.desc} <i>${R.trade.replace(/ \([^)]*\)/g, '')}</i></p></div></div>
       <ul class="wk-set">${li(WEAPONS[W.abil].icon, WEAPONS[W.abil].name, 'Lv ' + P4_WK_ABIL_LV + ' ultimate')}${M ? li(M.icon, M.name + ':', M.desc) : ''}${li(T.icon, T.name + ':', T.desc)}${li('gun', cap.w + ' weapon + ' + cap.p + ' passive slots,', 'all ' + P4W_GUNS.length + ' classic weapons, no revive')}</ul>
       ${b ? `<div class="wk-best"><span>Your best</span><b>${commas(b.s)}</b>${p4wMd(b.m)}<button type="button" class="btn small" data-wk="share">Share</button></div>${U.out ? p4wOut(U.out) : ''}` : ''}
-      <button type="button" class="btn primary big" data-wk="fly"${run ? ' disabled' : ''}>FLY THIS WEEK</button>${run ? '<p class="wk-small">Finish this run first: the weekly starts from the main menu.</p>' : ''}
+      <button type="button" class="btn primary big" data-wk="fly"${run || W.gen !== P4W_GEN ? ' disabled' : ''}>FLY THIS WEEK</button>${run ? '<p class="wk-small">Finish this run first: the weekly starts from the main menu.</p>' : ''}
     </section>
     ${p4WkMedals(B.paid[W.id] | 0)}
     <p class="pane-sub wk-note">${P4W_TXT.note}</p>

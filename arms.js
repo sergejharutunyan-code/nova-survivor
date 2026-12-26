@@ -332,7 +332,7 @@ const MZ = {                                         // picture, how long, how l
 function muzzle(kind, ship, ang, tint) {
   look(); const k = shotInks(kind, tint, 0), m = MZ[kind], o = ship.r * 1.05, dx = cos(ang) * o, dy = sin(ang) * o, x = ship.x + dx, y = ship.y + dy; let p;
   if (m) { p = pp(pic(m[0], k[0], k[1], k[2]), dx, dy, m[1], 0.7 * m[2], 1.12 * m[2], ang, 1); p.fw = 1; if (kind === 'spreadE.breacher' && Q > 1) sparks(kind, x, y, ang, 3, 0.9, 260, 0.7); return; }
-  if (kind === 'blasterE.fan') { p = raysP(ray(16, 0.52, 0.07, 0.72), 0, 0, ship.r + 34, 0.16, k[0], 0.9, ang, { s0: 0.7, vr: 1.5, w: 5 }); p.fw = 1; return; }      // Corona: the ship herself flares up
+  if (kind === 'blasterE.fan') { if (Q) p = raysP(ray(16, 0.52, 0.07, 0.72), 0, 0, ship.r + 34, 0.16, k[0], 0.9, ang, { s0: 0.7, vr: 1.5, w: 5 }); if (p) p.fw = 1; return; }      // Corona: the ship herself flares up
   for (let i = 0; i < 2; i++) { p = fly(pp(pk('puff', 'missile'), x, y, rr(0.32, 0.46), 0.35, 1.05, dice() * TAU), ang + rr(-0.6, 0.6), rr(30, 70), 3, rr(-2, 2)); if (!prn) p.a = 0.8; if (Q < 2) return; }     // the swarm leaves in a puff of smoke
 }
 
@@ -531,7 +531,7 @@ function facets(g, x, y, ang, L, a, c) {             // Prism Array with Piercin
 }
 function dGlass2(g, p, x, y, k) { g.beginPath(); splinters(g, x, y, p.ang, p.len, 8 + 15 * ease(k), 34 + 26 * ease(k)); line(g, p.c, 1.6, 1 - k, 0); }      // what is left of them: their edges drift apart
 function truss(g, x1, y1, x2, y2, h, ph) {           // Live Grid: two wires and a zigzag that runs between them
-  const dx = x2 - x1, dy = y2 - y1, L = Math.sqrt(dx * dx + dy * dy) || 1, c = dx / L, s = dy / L, at = (d, o) => [x1 + c * d - s * o, y1 + s * d + c * o]; let a = at(0, h); g.moveTo(a[0], a[1]); a = at(L, h); g.lineTo(a[0], a[1]); a = at(0, -h); g.moveTo(a[0], a[1]); a = at(L, -h); g.lineTo(a[0], a[1]);
+  const dx = x2 - x1, dy = y2 - y1, L = Math.sqrt(dx * dx + dy * dy) || 1, c = dx / L, s = dy / L, at = (d, o) => [x1 + c * d - s * o, y1 + s * d + c * o]; let a = at(0, h); g.moveTo(a[0], a[1]); a = at(L, h); g.lineTo(a[0], a[1]); a = at(0, -h); g.moveTo(a[0], a[1]); a = at(L, -h); g.lineTo(a[0], a[1]); if (!Q) return;      // at the low level the two wires say it
   const p = Math.max(11, L / 40); let e = Math.floor(ph) & 1 ? 1 : -1; for (let d = p * fract(ph), i = 0; d < L; d += p, i++, e = -e) { a = at(d, e * h); if (i) g.lineTo(a[0], a[1]); else g.moveTo(a[0], a[1]); }
 }
 function grid(g, L, ox, oy, t) {                     // the arcs of one shot stand for a while, with a post at every foe they held on to; bright when they are born, thinner when they go
@@ -593,15 +593,15 @@ function beams(g, L, ox, oy, t) {
 // ================================================================ what circles the ship
 function orbs(g, L, w, ox, oy, uk, t) {
   if (!L.length || !w) return; const E = !!w.evolved, S = window.Sprites, kind = kindOf(w), k = K(kind), twin = kind.slice(-5) === '.twin', bul = kind.slice(-8) === '.bulwark', k1 = twin && !E ? K('orbit') : k, x0 = CX + ox, y0 = CY + oy;      // k1: the inks of the inner ring
-  const hal = Q > 1 && !prn;                         // a halo of light; in print the ink line sets them off (ten screens of dots cost as much as the ten blades)
+  const hal = Q > 1 && !prn && !E;                   // a halo of light; the endings glow by their rings (ten halos cost as much as the ten blades), in print the ink line sets them off
   let r0 = 0, r1 = 0; for (const o of L) { const r = Math.hypot(o.x - CX, o.y - CY); if (o.outer) r1 = r; else r0 = r; }
   const C = E && bul ? (O && O.cit) || { n: 0, open: 0 } : null, open = C && C.open > 0;
   g.save(); g.lineCap = 'round'; g.globalCompositeOperation = prn ? 'source-over' : 'lighter';
   if (C) wall(g, x0, y0, (O && O.ring) || r0, L[0].a, L.length, C, k, uk, t);
-  if (E && twin) for (const q of [[r0, k[0]], [r1, k[2]]]) if (q[0]) { g.beginPath(); g.arc(x0, y0, q[0], 0, TAU); if (prn) { g.strokeStyle = q[1]; g.lineWidth = 1.4; g.globalAlpha = 0.7; g.stroke(); g.globalAlpha = 1; } else line(g, q[1], 1.5, 0.4, 0); }     // Halo of Ruin: two rings of light that swing through each other
+  if (E && twin && Q) for (const q of [[r0, k[0]], [r1, k[2]]]) if (q[0]) { g.beginPath(); g.arc(x0, y0, q[0], 0, TAU); if (prn) { g.strokeStyle = q[1]; g.lineWidth = 1.4; g.globalAlpha = 0.7; g.stroke(); g.globalAlpha = 1; } else line(g, q[1], 1.5, 0.4, 0); }     // Halo of Ruin: two rings of light that swing through each other
   if (twin && !E && r1) { g.beginPath(); g.arc(x0, y0, r1, 0, TAU); g.setLineDash([2, 9]); g.strokeStyle = k[0]; g.globalAlpha = prn ? 0.8 : 0.4; g.lineWidth = 1.6; g.stroke(); g.setLineDash([]); g.globalAlpha = 1; }
   if (Q > 1 && !calm && !bul) for (const out of [0, 1]) { // the wakes: one path for a ring
-    const r = out ? r1 : r0; if (!r) continue; const n = (E ? 46 : 30) / r, dir = out ? 1 : -1, c = out ? (E ? k[2] : k[0]) : k1[prn ? 1 : 0]; for (const q of [[n, E ? 2.2 : 2.6, 0.3], [n * 0.55, E ? 4.4 : 5.4, 0.3]]) { g.beginPath(); for (const o of L) if (!!o.outer === !!out) { const a0 = o.a + dir * n * 0.18, a1 = o.a + dir * q[0]; g.moveTo(x0 + cos(a0) * r, y0 + sin(a0) * r); g.arc(x0, y0, r, a0, a1, dir < 0); } g.strokeStyle = c; g.globalAlpha = prn ? 0.75 : q[2]; g.lineWidth = q[1]; g.stroke(); if (prn) break; }
+    const r = out ? r1 : r0; if (!r) continue; const n = (E ? 46 : 30) / r, dir = out ? 1 : -1, c = out ? (E ? k[2] : k[0]) : k1[prn ? 1 : 0]; for (const q of [[n, E ? 3.4 : 2.6, E ? 0.42 : 0.3], [n * 0.55, 5.4, 0.3]]) { g.beginPath(); for (const o of L) if (!!o.outer === !!out) { const a0 = o.a + dir * n * 0.18, a1 = o.a + dir * q[0]; g.moveTo(x0 + cos(a0) * r, y0 + sin(a0) * r); g.arc(x0, y0, r, a0, a1, dir < 0); } g.strokeStyle = c; g.globalAlpha = prn ? 0.75 : q[2]; g.lineWidth = q[1]; g.stroke(); if (prn || E) break; }
     g.globalAlpha = 1;
   }
   g.restore();
@@ -619,7 +619,7 @@ function wall(g, x, y, R, a, n, C, k, uk, t) {        // Citadel: a wall from pl
   g.save(); g.lineCap = 'butt';
   if (open) { if (prn) st(TAU, INK, 2.4 + OL, 0.8); st(TAU, k[0], 2, prn ? 0.9 : 0.4); }
   else if (prn) { st(TAU, INK, w + OL * 2, 1); st(TAU, PAPER, w, 1); st(TAU, k[0], w * 0.42, 1); if (lit) st(lit, k[0], w, 1); }
-  else { if (Q > 1) st(TAU, k[0], w * 2.3, 0.10); st(TAU, k[0], w, 0.34); st(TAU, k[1], 1.6, 0.55); if (lit) { st(lit, k[0], w, 0.85); st(lit, '#ffffff', w * 0.36, 0.9 + 0.1 * sin(t * 9)); } }
+  else { if (Q > 1) st(TAU, k[0], w * 2.3, 0.10); st(TAU, k[0], w, 0.34); if (Q) st(TAU, k[1], 1.6, 0.55); if (lit) { st(lit, k[0], w, 0.85); st(lit, '#ffffff', w * 0.36, 0.9 + 0.1 * sin(t * 9)); } }
   g.restore();
 }
 

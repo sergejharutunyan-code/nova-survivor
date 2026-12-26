@@ -18,8 +18,9 @@
 //   the solo base (mid35) with no ability equipped: the "no ability" arm of the 12.3 Chrono / Cryo Nova and Midas gates.
 //   [--wpnFill five|cap] (Phase 3.5 tuning): five (default) = the Phase 2 rule, new weapons up to 5 even with a 6th slot; cap = new
 //   weapons up to the run's weapon cap (fills Hardpoint W2's 6th slot). See README "Phase 3.5 tuning".
-//   [--aim blaster|spread|missile|orbit|nova|laser|shield] (2026-12-26): the pilot plans this one evolution: the weapon, its levels, its partner
-//   and its passive come before every other card. Without it the pilot picks as always. See weapons.js.
+//   [--aim blaster|spread|missile|orbit|nova|laser|shield] (2026-12-26): the pilot plans this one evolution: the weapon, its levels and its
+//   passive come before every other card; with a form (--aim orbit.bulwark, release 4.0) that form as well. Without it the pilot picks as always. See weapons.js.
+//   [--know off] (release 4.0): a pilot who has not solved a recipe yet: no card is worth more because a recipe asks for it.
 //   [--overflow off] (2026-12-20, spec 18.4): no Overflow card is dealt (NOVA.p35b.ofOff), for the Threat 10 with / without test.
 //   Phase 4 · B (spec 4.3.9): --profile weekly --weekly 2026-W52 flies that week's challenge (a new player's save; the week lends its ship,
 //   coin tracks, weapons and ability; the loadout flags do nothing). batch.js --weeks a,b,c sweeps weeks; analyze.js --wk sums up the medals.
@@ -50,6 +51,7 @@ const ULT_ALL = ['tempest', 'meteor', 'singularity', 'cryo', 'chrono', 'annihila
 const ults = typeof args.ults === 'string' ? (args.ults === 'all' ? ULT_ALL.slice() : args.ults.split(',').filter(Boolean)) : null;   // owned ultimates (special weapons)
 const ultPolicy = ['normal', 'eager', 'decline', 'fit', 'sixth'].includes(args.ultPolicy) ? args.ultPolicy : 'normal';   // bot policy for ultimates
 const overflowOff = args.overflow === 'off';   // 2026-12-20 (spec 18.4): --overflow off = no Overflow card is dealt (NOVA.p35b.ofOff)
+const know = args.know === 'off' ? 'off' : 'on';
 const wpnFill = args.wpnFill === 'cap' ? 'cap' : 'five';   // Phase 3.5 tuning: new weapons up to 5 (five, the Phase 2 rule) or up to the run's weapon cap (cap)
 const out = args.out || path.join(__dirname, 'runs', `run-${profile}-s${seed}${rung != null ? '-r' + rung : ''}${mutator ? '-' + mutator : ''}.json`);
 fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true });
@@ -135,7 +137,7 @@ const onVictory = args.onVictory === 'continue' ? 'continue' : 'extract';   // w
   const start = await page.evaluate(() => ({ wave: NOVA.G.wave, level: NOVA.G.player.level, hp: NOVA.G.player.maxHp,
     dmg: NOVA.G.player.damageMult, fire: NOVA.G.player.fireRateMult, weapons: NOVA.G.player.weapons.map(w => w.key + w.level).join(' ') }));
   while (true) {
-    const r = await page.evaluate((o) => window.__BOT.runWave(o), { dt, maxWaveTime, policy: +(args.policy || 4), onVictory, ultPolicy, wpnFill });
+    const r = await page.evaluate((o) => window.__BOT.runWave(o), { dt, maxWaveTime, policy: +(args.policy || 4), onVictory, ultPolicy, wpnFill, know });
     waves.push(r);
     const line = `[${profile} s${seed}] w${r.wave}${r.boss ? 'B' : ''} dur=${r.dur.toFixed(1)} kills=${r.kills} k/s=${r.killsPerSec.toFixed(2)} spawn/s=${r.spawnsPerSec.toFixed(2)} inHP/s=${r.incomingHpPerSec.toFixed(0)} effDPS=${r.effDps.toFixed(0)} sheet=${r.sheetSt.toFixed(0)}/${r.sheetCrowd.toFixed(0)} alive=${r.aliveAvg.toFixed(0)}/${r.aliveMax} hp=${(r.endHpPct*100).toFixed(0)}% min=${(r.minHpPct*100).toFixed(0)}% lvl=${r.level} coins=${r.coins.toFixed(0)} gruntTTK=${r.gruntTtk == null ? '-' : r.gruntTtk.toFixed(2)} [${r.weapons}] dmgSrc=${Object.entries(r.src).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([k,v])=>k+':'+Math.round(v)).join(',')} big=${r.bigHits} modes=${Object.entries(r.modes).map(([k,v])=>k+':'+Math.round(v/r.dur*dt*100)).join(',')} ${Math.round((Date.now() - t0) / 1000)}s`;
     console.log(line);
@@ -170,7 +172,7 @@ const onVictory = args.onVictory === 'continue' ? 'continue' : 'extract';   // w
   }).catch(e => ({ err: String(e.message) }));
   // Phase 3 block (B adds pool / mutator options): rung, mutator, pure, meta level, module pool, the run's p3 state at start
   const p3 = { rung: p3state ? p3state.rung : rung, mut: p3state ? p3state.mut : mutator, pure: p3state ? p3state.pure : pure,
-               lv: LV, pool, rack: rackN, variants, ults, ultPolicy, wpnFill, rule: p3state ? p3state.rule : null, hand: p3state ? p3state.hand : null };
+               lv: LV, pool, rack: rackN, variants, ults, ultPolicy, wpnFill, know, rule: p3state ? p3state.rule : null, hand: p3state ? p3state.hand : null };
   const p35out = Object.assign({}, p35, { got: p35got, run: p35run });   // asked (fleet, wpool, hp, abil), set, and live at the start
   const result = { map: map || 'frontier', weekly: weekly ? ((p2.rec || {}).wk || { id: weekly }) : null, onVictory, expedition, p2, p3, p35: p35out, build, tune: args.tune || null, aim: args.aim || undefined, overflow: overflowOff ? 'off' : 'on', policy: +(args.policy || 4), root, profile, LV, seed, dt, view: wide ? 1 : 0, ship, start, dead, stalled, deathWave: dead ? waves[waves.length - 1].wave : null,
                    lastWave: waves[waves.length - 1].wave, cleared: waves.some(w => w.victory), clearTime: (waves.find(w => w.victory) || {}).clearTime || null, gameTime: waves[waves.length - 1].time, wallSec: (Date.now() - t0) / 1000, errors, waves };

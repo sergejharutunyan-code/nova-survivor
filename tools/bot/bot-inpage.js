@@ -8,7 +8,7 @@
   const bpCharge = (e) => !!(e.charging || (e.bp && e.bp.key === 'charge' && e.bp.phase === 'tele'));
   // ---- seeded Math.random (mulberry32) so runs are reproducible; seed from location.hash (#seed=N)
   const m = /seed=(\d+)/.exec(location.hash || '');
-  const SEED = m ? +m[1] : 0;                    // Phase 2: fork choice = seed % 2, so a sweep exercises both forks
+  const SEED = m ? +m[1] : 0;                    // the form a weapon takes: by seed and weapon (formPick), so a sweep flies all of them
   if (m) {
     let a = (+m[1]) >>> 0;
     Math.random = function () { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -19,7 +19,7 @@
   // DIRS: (1,0) (1,1) (0,1) (-1,1) (-1,0) (-1,-1) (0,-1) (1,-1)
   const S = { down: {}, moveX: 0, moveY: 0, mode: 'idle', decideEvery: 6, tick: 0, hardBase: 20, hardK: 0.35, roomK: 1, aggrBase: 0.55, aggrK: 0.9,
               cards: [], lastHp: new Map(), seen: new WeakSet(), coinSeen: new WeakSet(), firstHit: new WeakMap(), born: new WeakMap(),
-              ultPolicy: 'normal', wpnFill: 'five', luLog: [], forcedUlt: 0 };   // luLog: [level, t, every card id dealt (rerolls, banishes), taken]
+              ultPolicy: 'normal', wpnFill: 'five', know: 'on', luLog: [], forcedUlt: 0 };   // luLog: [level, t, every card id dealt (rerolls, banishes), taken]
   function key(k, on) {
     if (!!S.down[k] === on) return;
     S.down[k] = on;
@@ -362,16 +362,26 @@
   const STAT_PRI = { proj: 44, dmg: 42, fire: 40, haste2: 34, crit: 31, hp: 30, range: 27, regen: 24, speed: 18, xp: 16, magnet: 14, knock: 6 };
   const WPN_PRI = { blaster: 52, spread: 50, missile: 50, laser: 49, nova: 47, orbit: 47, shield: 36 };
   const AMP_W = { ampNova: 'nova', ampOrbit: 'orbit', ampLaser: 'laser' };
-  // follows the codex: near-max weapons pull their recipe stat (until r.n stacks) and their partner weapon
+  // follows the codex: a weapon from two levels below its last on pulls the passive of its recipe, until it has the three stacks (release 4.0: one
+  // passive for every weapon). --know off: a pilot who has not solved a recipe yet picks as if there were none
   function recipeBonus(c, p) {
-    const R = (NOVA.p2 && NOVA.p2.EVO_RECIPES) || {}; let b = 0;
+    const R = (NOVA.p2 && NOVA.p2.EVO_RECIPES) || {}; let b = 0; if (S.know === 'off') return 0;
     for (const w of p.weapons) {
       const r = R[w.key], def = NOVA.WEAPONS[w.key]; if (!r || w.evolved || !def || w.level < def.max - 2) continue;
       if (c.kind === 'stat' && c.key === r.stat && ((p.statLvl && p.statLvl[r.stat]) || 0) < r.n) b += 15;
-      if (c.kind === 'wnew' && c.key === r.partner) b += 25;
     }
     return b;
   }
+  // release 4.0: which form a weapon takes. window.NOVA_AIM = 'orbit.bulwark' plans one; otherwise seed and weapon decide, so that the forms of the weapons of one
+  // flight are mixed. A form that is locked (Bulwark Ring without the Shield): "Not yet" as long as the Shield can still come (it is then worth more), else the other one
+  const WK7 = ['blaster', 'spread', 'missile', 'orbit', 'nova', 'laser', 'shield'];
+  const formBit = (k) => (((SEED * 2654435761) >>> 0) >>> (3 + 2 * WK7.indexOf(k))) & 1;
+  function formPick(cards) {
+    const F = cards.filter(c => c.fork), k = cards[0].key, A = (window.NOVA_AIM || '').split('.'), want = (A[0] === k && A[1] && F.find(c => c.fork === A[1])) || F[formBit(k) % F.length];
+    if (!want.off) return want; const later = cards.find(c => c.later);
+    return later && (A[1] || SEED % 3) ? later : F.find(c => !c.off) || cards[0];          // two flights in three wait for the Shield
+  }
+  const waits = (p) => p.weapons.some(w => w.later && !w.fork);
   function ruleBonus(key) {
     const r = NOVA.G && NOVA.G.rule ? NOVA.G.rule.id : '';
     return r === 'keenedge' && key === 'crit' ? 12 : r === 'bulwarkcore' && key === 'hp' ? 8 : 0;
@@ -394,12 +404,12 @@
   // spreads the run's level-ups over 6 weapons and clears less (vet35 -12.5 pp), so five stays the yardstick of the 12.2 bands.
   function newWpnMax(p) { return S.wpnFill === 'cap' ? Math.max(5, p.slotCap || 6) : 5; }
   function scoreCard(c, p) {
-    const AIM = window.NOVA_AIM, RR = AIM && NOVA.p2 && NOVA.p2.EVO_RECIPES[AIM];      // the planner: this one evolution before everything else
+    const PLAN = (window.NOVA_AIM || '').split('.'), AIM = PLAN[0], RR = AIM && NOVA.p2 && NOVA.p2.EVO_RECIPES[AIM];      // the planner: this one evolution before everything else
     if (RR) { const aw = p.weapons.find(x => x.key === AIM);
       if (c.kind === 'wnew' && c.key === AIM) return 95;
       if (aw && !aw.evolved) {
         if (c.kind === 'wlvl' && c.key === AIM) return 92;
-        if (c.kind === 'wnew' && c.key === RR.partner) return 91;
+        if (c.kind === 'wnew' && c.key === 'shield' && PLAN[1] === 'bulwark') return 91;
         if (c.kind === 'stat' && c.key === RR.stat && ((p.statLvl && p.statLvl[RR.stat]) || 0) < RR.n) return 90;
       } }
     const hpPct = p.hp / p.maxHp;
@@ -415,7 +425,7 @@
       case 'fork': return 90;
       case 'overcharge': return 58;
       case 'wlvl': return (WPN_PRI[c.key] || 45) + (NOVA.WEAPONS[c.key].unique ? 4 : 0);
-      case 'wnew': return (p.weapons.length < newWpnMax(p) ? (p.weapons.length < 3 ? 53 : 48) + (NOVA.WEAPONS[c.key].unique ? 6 : 0) - (c.key === 'shield' || (c.key === 'chrono' && valued) ? 14 : 0) : 12) + recipeBonus(c, p);
+      case 'wnew': return (p.weapons.length < newWpnMax(p) ? (p.weapons.length < 3 ? 53 : 48) + (NOVA.WEAPONS[c.key].unique ? 6 : 0) - (c.key === 'shield' && !waits(p) || (c.key === 'chrono' && valued) ? 14 : 0) : 12);
       case 'stat': {
         if (AMP_W[c.key]) { const w = p.weapons.find(x => x.key === AMP_W[c.key]); return 46 + (w && w.level >= 4 ? 6 : 0); }
         if (c.key === 'critdmg') return p.crit >= 0.3 ? 38 : 8;
@@ -454,7 +464,7 @@
   // skip hopeless hands, lock a strong runner-up, forks by seed parity
   function resolveLevelup(log) {
     const G = NOVA.G, P2 = NOVA.p2, p = G.player;
-    if (G.pickMode === 'fork') { const c = G.pendingCards[Math.min(G.pendingCards.length - 1, SEED % 2)]; log.push('fork:' + c.key + '.' + c.fork); NOVA.applyCard(c); return; }
+    if (G.pickMode === 'fork') { const c = formPick(G.pendingCards); log.push('fork:' + c.key + '.' + (c.fork || 'later')); NOVA.applyCard(c); return; }
     if (!P2) { const sc = G.pendingCards.map(c => scoreCard(c, p)); const b = G.pendingCards[argmax(sc)]; log.push(cid(b)); NOVA.applyCard(b); return; }
     const seen = new Set(), see = () => { for (const c of G.pendingCards) seen.add(cid(c)); };   // every card dealt in this level-up
     const luRec = (taken) => S.luLog.push([p.level, Math.round(G.time), [...seen].join('|'), taken]);
@@ -526,21 +536,19 @@
     }
   }
 
-  function sheetDps(p) {
-    const W = NOVA.WEAPONS; let st = 0, crowd = 0;
+  function sheetDps(p) {                         // what the build should deal on paper; the numbers of a form and an evolution come from the game (wStats)
+    const W = NOVA.WEAPONS, A = NOVA.p2b; let st = 0, crowd = 0;
     const critF = 1 + Math.min(1, p.crit) * (p.critMult - 1);
     for (const w of p.weapons) {
-      const def = W[w.key], lvl = w.level, evo = w.evolved && def.evolve ? def.evolve.dmgMul : 1;
-      const ndmg = def.dmg * (1 + (lvl - 1) * 0.16) * p.damageMult * evo, dmg = def.dmg * (1 + (lvl - 1) * 0.35) * p.damageMult * evo;
-      const rate = p.fireRateMult / (def.cd || 1);
-      const pc = def.unique ? 1 : NOVA.projCount(w, p);
+      if (!W[w.key] || W[w.key].unique || !A || !A.wStats) continue;
+      const S1 = A.wStats(w, p), n = S1.n || 1, rate = 1 / A.wCd(w, p);
       switch (w.key) {
-        case 'blaster': crowd += pc * ndmg * rate; st += Math.min(pc, 3) * ndmg * rate; break;
-        case 'spread': crowd += (pc + 2) * ndmg * rate; st += Math.min(pc + 2, 4) * ndmg * rate; break;
-        case 'missile': { const want = pc + (w.evolved ? 2 : 0); crowd += want * ndmg * 1.1 * rate; st += want * ndmg * 1.1 * rate; break; }
-        case 'orbit': { const n = 2 + Math.floor(lvl * 0.8) + (w.evolved ? 3 : 0); const d = 18 * (1 + (lvl - 1) * 0.3) * p.damageMult * (w.evolved ? 2 : 1); crowd += n * d * 1.2; st += d * 1.2; break; }
-        case 'nova': crowd += dmg * rate * 5; st += dmg * rate; break;
-        case 'laser': crowd += dmg * 1.2 * rate * 4 * (w.evolved ? 3 : 1); st += dmg * 1.2 * rate; break;
+        case 'blaster': crowd += n * S1.dmg * rate; st += Math.min(n, 3) * S1.dmg * rate; break;
+        case 'spread': crowd += n * S1.dmg * rate; st += Math.min(n, 4) * S1.dmg * rate; break;
+        case 'missile': crowd += n * S1.dmg * rate; st += n * S1.dmg * rate; break;
+        case 'orbit': crowd += n * S1.dmg * 1.2; st += S1.dmg * 1.2; break;
+        case 'nova': crowd += S1.dmg * rate * 5; st += S1.dmg * rate; break;
+        case 'laser': crowd += S1.dmg * rate * 4 * n; st += S1.dmg * rate; break;
       }
     }
     return { st: st * critF, crowd: crowd * critF };
@@ -560,6 +568,7 @@
     const maxTicks = Math.round((opts.maxWaveTime || 240) / dt);
     if (opts.ultPolicy) S.ultPolicy = opts.ultPolicy;
     if (opts.wpnFill) S.wpnFill = opts.wpnFill;
+    if (opts.know) S.know = opts.know;
     while (rec.ticks < maxTicks) {
       if (S.tick % S.decideEvery === 0) { S.policy = opts.policy; if (opts.policy >= 2) decide2(); else decide(); }
       S.modeCount = S.modeCount || {};
