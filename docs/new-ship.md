@@ -1,11 +1,12 @@
-# The sixth ship: three ideas (draft)
+# The sixth ship: the Shepherd (three ideas, one chosen)
 
 Owner, 2026-12-26: "I also want to create a new ship". Three ideas stand on the owner's private weapon page, each with a picture and a small sketch that can be flown.
-**Nothing is built or decided.** In the draft of the two-year plan the ship comes with release 4.1, and one of the other two ideas as the seventh ship with 5.0.
+**The owner marked the Shepherd on that page (2026-12-26).** Nothing is built yet. By the two-year plan the ship comes with release 4.1, and one of the other two ideas as the
+seventh ship with 5.0. The first step of 4.1 is a playable Herd on the trial page, so that "close to the Homing Swarm" (below) is settled by feel before anything is drawn.
 
 ![From the left: the Vanguard for comparison, Corsair, Weaver, Shepherd, one of the Shepherd's drones](ships-draft.jpg)
 
-| | Corsair, the raider (proposed) | Weaver, the spinner | Shepherd, the carrier |
+| | Corsair, the raider (my proposal) | Weaver, the spinner | Shepherd, the carrier (**chosen**) |
 |---|---|---|---|
 | In one line | hooks a foe from afar, drags it through the crowd and into its mines | draws a wake of light; close a loop, and everything inside bursts | sends drones where the bow points; hold still, and they come back as a guard |
 | First weapon | **Harpoon:** takes the toughest foe in reach and pulls it in, whatever stands in the way gets hurt | **Light Wake:** the path you fly burns foes that touch it | **Herd:** three drones that hunt, return to the deck and start again |

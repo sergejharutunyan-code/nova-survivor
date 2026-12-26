@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Firing range · Nova Survivor</title>
+<!-- The firing range (release 4.0): every weapon, form and evolution to try at once, in the real game with its real controls.
+       range.html                          the Plasma Blaster as it comes
+       range.html#missile.hunter           a form at level 7              range.html#missile.hunter.e   its evolution
+       range.html#missile.hunter.e/comic   the same in a look (or /tarot)
+     This page loads the game's own index.html and plays it on a store that lives only as long as the page: the player's save is neither read nor written.
+     The game itself does not know this page. It needs a web server (GitHub Pages, or "python3 -m http.server"): a file:// page may not read its neighbour. -->
+<style>body{margin:0;background:#05070d;color:#d5deef;font:16px/1.5 system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;text-align:center;padding:24px;box-sizing:border-box}</style>
+</head>
+<body>
+<p id="note">Loading the range …</p>
+
+<script type="text/plain" id="range-css">
+.hud-top,#speedBtn,#pauseBtn,#waveBanner,#ctrlHint,#toast,.th-tally{display:none!important}
+#range{position:fixed;z-index:60;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 8px) 8px 8px;max-width:460px;box-sizing:border-box;margin:0 auto;font:600 14px/1.25 Manrope,system-ui,sans-serif;color:#e8eefc;pointer-events:none;-webkit-user-select:none;user-select:none}
+#range *{box-sizing:border-box;margin:0}
+#rgBody,#rgFold{pointer-events:auto}
+#rgBody{background:rgba(6,9,18,.82);border:1px solid rgba(140,160,205,.28);border-radius:14px;padding:8px}
+#range.shut #rgBody{display:none}
+#range button{font:inherit;color:inherit;background:rgba(150,170,215,.12);border:1px solid rgba(150,170,215,.22);border-radius:9px;min-height:38px;padding:4px 6px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#range button[aria-pressed=true]{background:#2f6bff;border-color:#8fb2ff;color:#fff}
+#range button:focus{outline:none}
+#range button:focus-visible{outline:2px solid #fff;outline-offset:1px}
+.rg-arms{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+#range .rg-arms button{display:grid;place-items:center;padding:0;min-width:0}
+html.th #range .rg-arms button{background:rgba(255,255,255,.86)}
+html.th #range .rg-arms button[aria-pressed=true]{background:#ffd21f;border-color:#fff}
+.rg-forms{display:grid;grid-template-columns:.8fr 1.1fr 1.35fr;gap:4px;margin-top:6px!important}
+#range .rg-forms button{font-size:13px;line-height:1.15;min-width:0}
+.rg-forms #rgBase{grid-row:span 2}
+.rg-foes{display:flex;gap:4px;margin-top:6px!important}
+#range .rg-foes button{flex:1 1 0;min-width:0;min-height:32px;padding:2px;font-size:12.5px;white-space:nowrap}
+.rg-say{margin-top:6px!important;font-weight:500;font-size:13px;color:#b9c5e2;min-height:2.5em}
+.rg-say b{color:#fff;white-space:nowrap}
+.rg-row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px!important;pointer-events:auto}
+.rg-row b{font-size:15px;text-shadow:0 1px 4px #000}
+.rg-row span{display:flex;gap:4px}
+#range .rg-row button,#range .rg-row a{min-height:32px;padding:4px 10px;font-size:12.5px;background:rgba(6,9,18,.82)}
+#range .rg-row a{display:inline-flex;align-items:center;color:inherit;text-decoration:none;border:1px solid rgba(150,170,215,.22);border-radius:9px}
+@media (orientation:landscape) and (max-height:520px){#range{right:auto;margin:0;width:286px;padding-left:calc(env(safe-area-inset-left) + 8px)}#range button,#range .rg-arms button{min-height:30px}#range .rg-forms button{font-size:11.5px;padding:2px}#range .rg-foes button{font-size:10.5px}.rg-say{font-size:12px}.rg-row b{font-size:13px}#range .rg-row button,#range .rg-row a{padding:4px 7px;font-size:11.5px}}
+@media (min-width:900px) and (min-height:521px){#range{right:auto;margin:0;width:400px;padding-left:14px;padding-top:14px}}
+</script>
+
+<script type="text/plain" id="range-html">
+<div class="rg-row"><b id="rgName">Firing range</b><span><button id="rgLook" type="button">Look</button><button id="rgFold" type="button" aria-expanded="true" aria-controls="rgBody">Hide</button><a href="index.html">Game</a></span></div>
+<div id="rgBody">
+  <div id="rgArms" class="rg-arms" role="group" aria-label="Weapon"></div>
+  <div id="rgForms" class="rg-forms" role="group" aria-label="Form"></div>
+  <div id="rgFoes" class="rg-foes" role="group" aria-label="Foes"></div>
+  <p id="rgSay" class="rg-say"></p>
+</div>
+</script>
+
+<script type="text/plain" id="range-run">
+(function () {
+  'use strict';
+  if (!window.RANGE || window.localStorage !== RANGE.store) return;                    // never on a real save
+  var el = function (id) { return document.getElementById(id); };
+  (function wait() { if (window.NOVA && NOVA.p5 && NOVA.p2b && !el('splash')) go(); else setTimeout(wait, 60); })();
+  function go() {
+    var N = window.NOVA, W = N.WEAPONS, F = N.p2b.FORKS, REC = N.p2.EVO_RECIPES, KEYS = Object.keys(F), LOOKS = ['', 'comic', 'tarot'], LN = { '': 'Original', comic: 'Comic', tarot: 'Tarot' };
+    var HOME = { blaster: 'vanguard', spread: 'reaper', missile: 'specter', orbit: 'bastion', nova: 'vanguard', laser: 'sovereign', shield: 'vanguard' }, WAVES = [5, 15, 25, 35];
+    var S = { k: 'blaster', f: '', e: false, w: 5, own: false }, ring = [], again = 0, busy = false;           // w: the wave whose foes come, 0 = a sector boss alone; own: chosen by hand
+    function read() { var a = location.hash.slice(1).split('/')[0].split('.'), k = KEYS.indexOf(a[0]) >= 0 ? a[0] : 'blaster', f = F[k].filter(function (x) { return x.id === a[1]; })[0]; S.k = k; S.f = f ? f.id : ''; S.e = !!(f && a[2] === 'e'); }
+    function form() { return F[S.k].filter(function (x) { return x.id === S.f; })[0] || null; }
+    function write() { try { history.replaceState(null, '', '#' + S.k + (S.f ? '.' + S.f + (S.e ? '.e' : '') : '') + (RANGE.look ? '/' + RANGE.look : '')); } catch (_) {} }
+    function hideAll() { ['levelup', 'cache', 'gameover', 'victory', 'pause', 'paused'].forEach(function (id) { var x = el(id); if (x) x.classList.add('hidden'); }); }
+    function start() {                                                                             // a fresh flight with this one weapon (Bulwark Ring brings the Shield it asks for)
+      busy = true; hideAll(); if (!S.own) S.w = S.e ? 25 : S.f ? 15 : 5; var G = N.G; G.state = 'menu'; N.save.ship = HOME[S.k]; el('playBtn').click(); G = N.G; var P = G.player, f = form(), i;
+      P.weapons = f && f.needs ? [{ key: f.needs, level: 1 }] : []; P.weapons.push({ key: S.k, level: f ? 7 : 1, fork: S.f || undefined, evolved: S.e || undefined, _cd: 0 }); P.abil = []; P.mods = []; Object.defineProperty(P, 'hp', { configurable: true, get: function () { return P.maxHp; }, set: function () {} });      // hits count, but cost nothing
+      for (i = 0; i < (f ? (S.e ? 3 : 2) : 0); i++) N.applyCard({ kind: 'stat', key: REC[S.k].stat });       // the passive of its recipe, as in a flight: two stacks before, three after
+      if (window.Arms && Arms.want) Arms.want(P.weapons.map(function (w) { return w.key; }));
+      G.bossWave = false; G.wave = S.w || 20; G.waveT = 1; ring = []; again = 0; if (!S.w) boss(); else crowd(P); busy = false; paint(); write();
+    }
+    function crowd(P) { for (var i = 0; i < 16; i++) { var e = N.spawnEnemy(S.w, N.enemyTypeFor(S.w)), a = i * 2.39996, r = 190 + (i * 37) % 170; if (e) { e.x = P.x + Math.cos(a) * r; e.y = P.y + Math.sin(a) * r; e.inb = 0; } } }
+    function boss() { var G = N.G; G.wave = 20; N.spawnBossEvent(); G.bossWave = false; }
+    function guard() {                                                                             // the flight stands still where it is: no levels, no waves, no end
+      requestAnimationFrame(guard); if (!busy) hold();
+    }
+    function hold() {
+      var G = N.G, P = G.player; if (!P || G.state !== 'play') { if (!document.hidden) { RANGE.again = (RANGE.again | 0) + 1; start(); } return; }
+      G.waveT = 1; G.bossWave = false; G.pendingLevels = 0; P.xp = 0; P.xpNext = 1e12; if (G.caches) G.caches.length = 0;
+      if (!S.w) { G.threat = -1e9; if (G.bossesAlive > 0) again = 0; else if (!again) again = G.time + 1.5; else if (G.time > again) { again = 0; boss(); } }
+    }
+    function btn(html, on, act, id, name) { var b = document.createElement('button'); b.type = 'button'; b.innerHTML = html; if (id) b.id = id; if (name) b.setAttribute('aria-label', name); b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.onclick = function () { b.blur(); act(); }; return b; }
+    function paint() {
+      var A = el('rgArms'), B = el('rgForms'), C = el('rgFoes'), f = form(); A.textContent = B.textContent = C.textContent = '';
+      KEYS.forEach(function (k) { A.appendChild(btn(ico(W[k].icon, 22), k === S.k, function () { S.k = k; S.f = ''; S.e = false; start(); }, '', W[k].name)); });
+      B.appendChild(btn('Level 1', !S.f, function () { S.f = ''; S.e = false; start(); }, 'rgBase'));
+      F[S.k].forEach(function (x) { B.appendChild(btn(x.title, S.f === x.id && !S.e, function () { S.f = x.id; S.e = false; start(); })); B.appendChild(btn(x.evolve.name, S.f === x.id && S.e, function () { S.f = x.id; S.e = true; start(); })); });
+      WAVES.forEach(function (w) { C.appendChild(btn('Wave ' + w, S.w === w, function () { S.w = w; S.own = true; start(); })); }); C.appendChild(btn('Boss', !S.w, function () { S.w = 0; S.own = true; start(); }));
+      el('rgName').textContent = S.e ? f.evolve.name : f ? f.title : W[S.k].name; el('rgLook').textContent = LN[RANGE.look]; say();
+    }
+    function say() { var G = N.G, f = form(), t = S.e ? f.evolve.desc : f ? f.desc : W[S.k].desc, d = 0; if (ring.length > 1) { var a = ring[0], b = ring[ring.length - 1]; d = b[0] > a[0] ? (b[1] - a[1]) / (b[0] - a[0]) : 0; }
+      el('rgSay').innerHTML = t + ' <b>' + Math.round(d).toLocaleString('en') + ' damage a second</b>'; }
+    setInterval(function () { var G = N.G; if (!G.player || G.state !== 'play' || busy) return; ring.push([G.time, (G.dmgBy || {})[S.k] || 0]); if (ring.length > 11) ring.shift(); say(); }, 500);
+    ['pointerdown', 'mousedown', 'touchstart'].forEach(function (t) { el('range').addEventListener(t, function (e) { if (e.target.closest('#rgBody, .rg-row')) e.stopPropagation(); }); });     // the panel does not steer
+    function fold(shut) { el('range').classList.toggle('shut', shut); el('rgFold').textContent = shut ? 'Weapons' : 'Hide'; el('rgFold').setAttribute('aria-expanded', shut ? 'false' : 'true'); }
+    el('rgFold').onclick = function () { fold(!el('range').classList.contains('shut')); this.blur(); };
+    el('game').addEventListener('pointerdown', function () { if (innerWidth < 900) fold(true); });                                   // pick, then fly: a small screen is free as soon as the ship is steered
+    el('rgLook').onclick = function () { RANGE.look = LOOKS[(LOOKS.indexOf(RANGE.look) + 1) % 3]; write(); location.reload(); };
+    addEventListener('hashchange', function () { if ((location.hash.split('/')[1] || '') !== RANGE.look) location.reload(); else { read(); start(); } });
+    RANGE.hold = hold; read(); start(); requestAnimationFrame(guard);
+  }
+})();
+</script>
+
+<script>
+(function () {
+  'use strict';
+  var el = function (id) { return document.getElementById(id); }, note = el('note'), look = (location.hash.split('/')[1] || ''); if (look !== 'comic' && look !== 'tarot') look = '';
+  var box = {}, now = new Date(), two = function (n) { return ('0' + n).slice(-2); }, has = function (k) { return Object.prototype.hasOwnProperty.call(box, k); };
+  var store = { getItem: function (k) { return has(k) ? box[k] : null; }, setItem: function (k, v) { box[k] = String(v); }, removeItem: function (k) { delete box[k]; }, clear: function () { box = {}; }, key: function (i) { return Object.keys(box)[i] || null; } };
+  Object.defineProperty(store, 'length', { get: function () { return Object.keys(box).length; } });
+  try { Object.defineProperty(window, 'localStorage', { configurable: true, get: function () { return store; } }); } catch (_) {}
+  if (window.localStorage !== store) { note.textContent = 'This browser gives the range no store of its own, so it does not start here. Your saved game stays untouched.'; return; }
+  box.nova_survivor_save_v2 = JSON.stringify({ saveVer: 2, p3v: 1, p3bv: 1, p35v: 1, p4v: 1, coins: 0, ships: ['vanguard', 'reaper', 'bastion', 'specter', 'sovereign'], ship: 'vanguard', theme: look, unlocks: { look: ['comic', 'tarot'] },
+    login: { last: now.getFullYear() + '-' + two(now.getMonth() + 1) + '-' + two(now.getDate()), streak: 2 }, skipV: 3, viewHint: 1, guide: { n40: 1 }, p35: { k2: 1, n35: { shown: 1 } }, exp: { clears: 1 }, maps: { frontier: { w: 40, c: 4, open: 1 } } });
+  var css = el('range-css').textContent, html = el('range-html').textContent, code = el('range-run').textContent; window.RANGE = { store: store, look: look };
+  fetch('index.html').then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); }).then(function (t) {
+    var put = function (o, n) { if (t.indexOf(o) < 0) throw new Error('unknown page'); t = t.replace(o, function () { return n; }); };
+    put('</head>', '<style>' + css + '</style></head>'); put('</body>', '<div id="range">' + html + '</div><script>' + code + '<\/script></body>'); t = t.replace(/<title>[^<]*/, '<title>Firing range · Nova Survivor');
+    document.open(); document.write(t); document.close();
+  }).catch(function (e) { note.textContent = 'The range could not be loaded (' + (e && e.message || e) + ').'; });
+})();
+</script>
+</body>
+</html>

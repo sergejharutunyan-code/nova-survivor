@@ -1,5 +1,7 @@
 # Arsenal: the weapons of release 4.0
 
+To try all of it at once: the firing range, `range.html` (web version), one button for each form and evolution.
+
 Decided by the owner on 2026-12-26 (the analysis before it: `docs/weapons-rework.md`). The code is the region ARSENAL in `game.js`; the looks are in `arms.js`
 (`docs/arms.md`). Numbers in this file are the ones in the game. The last section says how they were measured.
 

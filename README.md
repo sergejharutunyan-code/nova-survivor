@@ -26,13 +26,14 @@ platform/
 ├── space.js              # cinematic menu backdrop + twelve sector backgrounds (six per map)
 ├── fx.js                 # pooled VFX library (explosions, smoke, hostile shots, damage numbers)
 ├── anim.js               # the hostiles move: their layers, poses and wrecks (docs/animation.md)
-├── arms.js               # what every weapon, fork, evolution and ultimate looks like (docs/arms.md)
+├── arms.js               # what every weapon, form, evolution and ultimate looks like (docs/arms.md)
 ├── audio.js              # procedural WebAudio soundtrack + reward SFX (no audio files)
 ├── theme.js, themes.css, themepics.js, themeart.js, themeui.js, thememenu.js   # the Comic and Tarot looks (docs/themes.md)
 ├── tools/bot/            # headless real-game bot: balance runs, dailies, soak, saves, purchases, network check
 ├── game.js               # the entire engine + game + economy + Sector Director
 ├── build-standalone.py   # bundles everything into one offline nova-survivor.html
 ├── nova-survivor.html    # generated single-file build (open anywhere, no server)
+├── range.html            # the firing range: every weapon, form and evolution to try at once (web only)
 ├── .github/workflows/    # GitHub Pages auto-deploy on push to main
 ├── manifest.json         # PWA manifest
 ├── assets/               # app icon, splash, favicon; fonts/ (Saira + Manrope, and five for the looks: woff2, OFL)
@@ -116,6 +117,10 @@ under a stable origin, and so audio unlocks cleanly.)
 **Play online** — every push to `main` auto-deploys to GitHub Pages via
 `.github/workflows/deploy-pages.yml`: <https://sergejharutunyan-code.github.io/nova-survivor/>
 
+**Firing range** — <https://sergejharutunyan-code.github.io/nova-survivor/range.html> starts the real game with one weapon in the state you
+pick: as it comes, either form at level 7, or its evolution, against the foes of wave 5, 15, 25, 35 or a sector boss. A link can name the
+state, `range.html#missile.hunter.e`. It plays on a store of its own: a saved game is neither read nor written.
+
 **Single-file build** — `npm run build:standalone` (or `python3 build-standalone.py`) inlines all
 JS/CSS into **`nova-survivor.html`**, one fully-offline file you can open directly or host anywhere.
 
@@ -130,11 +135,11 @@ JS/CSS into **`nova-survivor.html`**, one fully-offline file you can open direct
 1. **Easy to start, impossible to stop** — one input (move), instant action, numbers fly everywhere.
 2. **Level-up every few seconds** — pick 1 of 3 roguelite cards (new weapons / stat boosts).
    Every pick can cost something: earned **Banish**, **Lock** and **Skip** charges, and **Rerolls**
-   paid with a reroll charge or run coins (escalating within a level-up, never money). Aegis Orbs,
-   Nova Pulse and Rail Beam **fork** at Lv 4 into one of two branches.
-3. **Weapon EVOLUTIONS** — max a weapon, own 3-4 stacks of its catalyst stat (some recipes also need
-   a partner weapon), and the evolution shows up in a **sector or finale cache** (the codex tracks
-   recipes as you discover them). It transforms the weapon into a far stronger form.
+   paid with a reroll charge or run coins (escalating within a level-up, never money). At Lv 4 every
+   weapon **forks** into one of two forms for the rest of the flight (4.0).
+3. **Weapon EVOLUTIONS** — bring a weapon to Lv 7 with three stacks of the right passive and an **evolution
+   pod** drops beside the ship. Which passive is a riddle until you solved it once. Each form ends in an
+   evolution of its own: 14 in all (4.0, `docs/arsenal.md`).
 4. **Death is progress** — every run banks 🪙 coins → permanent **Upgrades** (meta shop).
 5. **The wall** — difficulty escalates sector by sector (see the Sector Director above); a **boss every 10th wave**, plus a rare **mega-boss** on every 4th boss wave. You push further with coins you earn: upgrades, ships, ability levels and Hardpoints.
 6. **A fair store with no premium currency** (v2.0 store pivot, v2.2). Coins are the only currency and
@@ -246,12 +251,13 @@ Every hostile, sector boss and finale moves in parts: legs walk by the way cover
 
 ### 💥 Weapons and ultimates with a face of their own (3.4)
 
-![Every weapon, evolution, fork, ultimate and variant in a fight](docs/arms.jpg)
+![Every weapon, form, evolution, ultimate and variant in a fight](docs/arms.jpg)
 
-Every weapon, evolution, fork, ultimate and variant has its own shot, its own mark where it strikes, its own blow and its own icon: 42 kinds,
+Every weapon, form, evolution, ultimate and variant has its own shot, its own mark where it strikes, its own blow and its own icon: 51 kinds,
 told by their outline and not only by their colour. Until 3.3 they shared one bolt, one ring, one beam and one hit spark.
 
-- Evolutions change shape: pellets become small suns, missiles become dragons, orbs become crescent blades, the shield's plates become blades.
+- Forms and evolutions change shape: pellets become throwing stars or small suns, missiles become wyverns or dragons, orbs become crescent blades or a
+  closed golden wall, the ship behind a full shield becomes a comet.
 - Ultimates have a call of their own: a storm cloud, a falling rock with a crater, a black hole with a glowing disc, a snow crystal, a clock
   whose hand runs backwards, a star of judgement, a great coin. Their variants have another one.
 - **Hostile shots lie over everything you fire**, nothing of yours is red, and your own blows never hide your ship.
@@ -307,20 +313,27 @@ gem-equivalents, **ge**, paid in coins since 2.2: about 100 coins per ge at a mi
 Mastery progress is lifetime: evolutions record the instant they happen, per-ship stats commit at
 run-end (`commitRun`). The menu/pause badge counts claimable items across all tiers.
 
-### ⤴ Weapon evolutions (v1.1)
+### ⤴ Forms and evolutions (4.0)
 
-| Base weapon | Catalyst stat | Evolves into |
-|-------------|---------------|--------------|
-| Plasma Blaster | Multishot | **Astral Railstorm** — infinite-pierce lances |
-| Scatter Cannon | Amplify | **Supernova Burst** — pellets explode on impact |
-| Homing Swarm | Rapid Fire | **Dragonfire Swarm** — +2 missiles, explosive warheads |
-| Aegis Orbs | Thrusters | **Halo of Ruin** — +3 orbs on a ring that *breathes* 1×→3×, Fire-Rate-driven spin, 2× damage |
-| Nova Pulse | Reinforce | **Solar Flare** — every **7th** pulse erupts at **3× range** + burn DoT |
-| Rail Beam | Targeting Array | **Prism Array** — three beams, three targets |
-| Aegis Shield | Nanobots | **Riposte Field** — a block fires a retaliating arc (25% to delete projectiles in its path) |
+At level 4 a weapon takes one of two forms. At level 7 with **three stacks of its passive** an evolution pod drops beside the ship: fly to it, and the
+weapon becomes the evolution of its form. Both forms of a weapon ask for the same passive.
 
-Max the weapon's level, hold the recipe's catalyst stacks (×3 or ×4; Plasma Blaster also needs Rail Beam,
-Aegis Orbs also need Aegis Shield), and the evolution is offered in the next sector or finale cache.
+| Weapon | its passive ×3 | Form → evolution | Form → evolution |
+|---|---|---|---|
+| Plasma Blaster | Multishot | Lancer → **Astral Railstorm** | Storm Fan → **Corona** |
+| Scatter Cannon | Amplify | Breacher → **Supernova Burst** | Ricochet → **Shrapnel Storm** |
+| Homing Swarm | Rapid Fire | Hunter-Killer → **Wyvern Pair** | Cluster Warheads → **Dragonfire Swarm** |
+| Aegis Orbs | Orb Lattice | Bulwark Ring (needs the Aegis Shield) → **Citadel** | Twin Orbit → **Halo of Ruin** |
+| Nova Pulse | Pulse Capacitor | Overpressure → **Solar Flare** | Sunder Pulse → **Faultline** |
+| Rail Beam | Rail Coil | Piercing Lance → **Prism Array** | Chain Arc → **Live Grid** |
+| Aegis Shield | Nanobots | Mirror Plate → **Riposte Field** | Ram Plate → **Comet Hull** |
+
+What each of them does, and how the numbers were found: `docs/arsenal.md`.
+
+### 📖 Few words (4.0)
+
+A screen says what is there, what it costs and what it does. How it works stands in one short introduction on the first visit and, for good, in
+**Settings → Guide**: the numbers behind everything, the hostiles met so far with what they do, the marks of elites. The rules: `docs/arsenal.md` section 7.
 
 ### 🛡 Combat depth — ranges, knockback & the Shield
 
@@ -366,7 +379,7 @@ Aegis Orbs also need Aegis Shield), and the evolution is offered in the next sec
   one kind (three stat cards, say) swaps one of them for another kind: a card the draw passed over,
   else an Ability Tune. Late cards can be locked and skipped, not banished.
 - **Build & Combos** (2.2, pause): the pause card shows your slots and weapons at a glance. **Build &
-  Combos** opens the run's build (weapons with forks and evolutions, passives with Overflow, modules,
+  Combos** opens the run's build (weapons with forms and evolutions, passives with Overflow, modules,
   abilities with Tune) and a combination guide: this run's evolutions with their parts and what is
   missing, at the tier you have discovered, and the recipes that need a ship you don't own yet. On a
   wide screen both sit side by side; Escape or Android back closes it before resuming.
@@ -710,7 +723,9 @@ device: it is never in a transfer code, and Undo last import keeps the latest on
 | What | Where |
 |------|-------|
 | Weapon stats / unlocks | `WEAPONS` |
-| Weapon evolutions (pairings, multipliers) | `WEAPONS` `evolve:{…}`, `rollCards()`, `fireWeapon()` |
+| Forms and evolutions: every number | `PHASE2_FORKS` (`evolve:{…}`), read by `wStats()`; firing in `fireWeapon()` and the functions after it |
+| Recipes, and how much sooner their passive turns up | `EVO_RECIPES`, `EVO_CALL`, `cardPool()` |
+| The Guide and the introductions | region GUIDE: `INTRO`, `INTRO_AT`, `guideBook()` |
 | Pilot ships (roster, costs, perks) | `SHIPS`, `baseStats()`, sprite palettes in [sprites.js](sprites.js) `SHIP_PALS` |
 | Daily login rewards | `LOGIN_REWARDS`, `loginDayIndex()` |
 | Rewarded-ad placement (the free revive only; no ad pays coins) | `P4_AD_PLACEMENTS`, `p4AdShow()`, `p4Revive()` (`#adReviveBtn`), `REVIVE_CAP`; provider `window.P4Ads` |

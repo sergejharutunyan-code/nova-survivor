@@ -409,6 +409,10 @@
     const PLAN = (window.NOVA_AIM || '').split('.'), AIM = PLAN[0], RR = AIM && NOVA.p2 && NOVA.p2.EVO_RECIPES[AIM];      // the planner: this one evolution before everything else
     if (RR) { const aw = p.weapons.find(x => x.key === AIM);
       if (c.kind === 'wnew' && c.key === AIM) return 95;
+      if (c.kind === 'wnew' && !isUlt(c.key)) {                 // a slot stays free for the planned weapon, and for the Shield that Bulwark Ring asks for
+        const sh = PLAN[1] === 'bulwark' && c.key !== 'shield' && !p.weapons.some(x => x.key === 'shield');
+        if ((p.slotCap || 6) - p.weapons.length <= (aw ? 0 : 1) + (sh ? 1 : 0)) return 1;
+      }
       if (aw && !aw.evolved) {
         if (c.kind === 'wlvl' && c.key === AIM) return 92;
         if (c.kind === 'wnew' && c.key === 'shield' && PLAN[1] === 'bulwark') return 91;

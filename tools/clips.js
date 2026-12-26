@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Films weapons in the running game, alone and without upgrades, as loops of 480 x 480 without a visible joint (made for the owner's weapon page, 2026-12-26):
 //   node tools/clips.js <folder> [nova-1,nova-sunder]     every state or only these -> <name>.mp4 (H.264), .webm (VP9), .webp (the frame that shows most)
-//   --keep leaves the single frames beside them. Needs ffmpeg. About 16 s per state; run two or three lists side by side for all 27.
+//   --keep leaves the single frames beside them. Needs ffmpeg. About 16 s per state; run two or three lists side by side for all 35.
 // A new form or evolution is one more add(...) line: name, weapon, level, evolved, form, seconds (whole numbers of volleys, so that the loop joins).
 'use strict';
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), run = require('child_process').execFileSync;
@@ -10,16 +10,21 @@ if (!OUT) { console.log(fs.readFileSync(__filename, 'utf8').split('\n').slice(1,
 const L = [];                                         // name, weapon, seconds of a loop (whole numbers of volleys, so that the loop joins)
 const FAR = { blaster: 0.9, spread: 0.9, missile: 1, orbit: 1.2, nova: 1.1, laser: 1, shield: 0.74 }, EXTRA = 8;   // EXTRA frames: the end of the loop fades into its beginning
 const add = (n, k, level, evolved, fork, secs, o) => L.push(Object.assign({ n, w: { key: k, level, evolved: !!evolved, fork: fork || undefined }, secs, far: FAR[k] }, o));
-add('blaster-1', 'blaster', 1, 0, 0, 4.4); add('blaster-7', 'blaster', 7, 0, 0, 4.4); add('blaster-e', 'blaster', 7, 1, 0, 4.4);
-add('spread-1', 'spread', 1, 0, 0, 3.8); add('spread-7', 'spread', 7, 0, 0, 3.8); add('spread-e', 'spread', 7, 1, 0, 3.8);
-add('missile-1', 'missile', 1, 0, 0, 4.6); add('missile-7', 'missile', 7, 0, 0, 4.6); add('missile-e', 'missile', 7, 1, 0, 4.6);
+// each weapon as it comes, then its two forms at level 7 and what each of them becomes: <weapon>-1, <weapon>-<form>, <weapon>-e-<form>
+add('blaster-1', 'blaster', 1, 0, 0, 4.4); add('blaster-lancer', 'blaster', 7, 0, 'lancer', 4.4); add('blaster-fan', 'blaster', 7, 0, 'fan', 4.4);
+add('blaster-e-lancer', 'blaster', 7, 1, 'lancer', 4.4, { far: 1.1 }); add('blaster-e-fan', 'blaster', 7, 1, 'fan', 4.95, { far: 1.1 });      // every fourth shot a storm; the circle turns by a third
+add('spread-1', 'spread', 1, 0, 0, 3.8); add('spread-breacher', 'spread', 7, 0, 'breacher', 3.8); add('spread-ricochet', 'spread', 7, 0, 'ricochet', 3.8);
+add('spread-e-breacher', 'spread', 7, 1, 'breacher', 3.8); add('spread-e-ricochet', 'spread', 7, 1, 'ricochet', 3.8, { far: 1 });
+add('missile-1', 'missile', 1, 0, 0, 4.6); add('missile-hunter', 'missile', 7, 0, 'hunter', 4.6); add('missile-cluster', 'missile', 7, 0, 'cluster', 4.6);
+add('missile-e-hunter', 'missile', 7, 1, 'hunter', 4.6); add('missile-e-cluster', 'missile', 7, 1, 'cluster', 4.6);
 add('orbit-1', 'orbit', 1, 0, 0, 4); add('orbit-bulwark', 'orbit', 7, 0, 'bulwark', 4, { shots: 1 }); add('orbit-twin', 'orbit', 7, 0, 'twin', 4);
-add('orbit-e-bulwark', 'orbit', 7, 1, 'bulwark', 5.233, { shots: 1, far: 1.9 }); add('orbit-e-twin', 'orbit', 7, 1, 'twin', 5.233, { far: 1.9 });
+add('orbit-e-bulwark', 'orbit', 7, 1, 'bulwark', 5, { shots: 1, far: 1.5 }); add('orbit-e-twin', 'orbit', 7, 1, 'twin', 5.236, { far: 1.6 });                     // a shockwave every five seconds; one breath of the rings
 add('nova-1', 'nova', 1, 0, 0, 4.4); add('nova-overpressure', 'nova', 7, 0, 'overpressure', 6.16); add('nova-sunder', 'nova', 7, 0, 'sunder', 5.28);
-add('nova-e-overpressure', 'nova', 7, 1, 'overpressure', 6.16, { pulse: 5, far: 1.35 }); add('nova-e-sunder', 'nova', 7, 1, 'sunder', 5.28, { pulse: 4, far: 1.35 });
+add('nova-e-overpressure', 'nova', 7, 1, 'overpressure', 6.16, { v: 5, far: 1.35 }); add('nova-e-sunder', 'nova', 7, 1, 'sunder', 5.28);      // v: the volleys before the film, so that the great seventh ring is in it
 add('laser-1', 'laser', 1, 0, 0, 3.9); add('laser-lance', 'laser', 7, 0, 'lance', 4.875); add('laser-chain', 'laser', 7, 0, 'chain', 4.16);
 add('laser-e-lance', 'laser', 7, 1, 'lance', 4.875); add('laser-e-chain', 'laser', 7, 1, 'chain', 4.16);
-add('shield-1', 'shield', 1, 0, 0, 6.5, { shots: 2 }); add('shield-7', 'shield', 7, 0, 0, 6.5, { shots: 2 }); add('shield-e', 'shield', 7, 1, 0, 6.5, { shots: 2 });
+add('shield-1', 'shield', 1, 0, 0, 6.5, { shots: 2 }); add('shield-mirror', 'shield', 7, 0, 'mirror', 6.5, { shots: 2 }); add('shield-ram', 'shield', 7, 0, 'ram', 6.5, { touch: 1 });
+add('shield-e-mirror', 'shield', 7, 1, 'mirror', 6.5, { shots: 2 }); add('shield-e-ram', 'shield', 7, 1, 'ram', 6.5, { touch: 1 });
 const D = new Date(), TODAY = D.getFullYear() + '-' + String(D.getMonth() + 1).padStart(2, '0') + '-' + String(D.getDate()).padStart(2, '0');
 const SAVE = { login: { last: TODAY, streak: 2 }, saveVer: 2, coins: 0, muted: 1, ships: ['vanguard'], ship: 'vanguard', p3v: 1, p3bv: 1, p35v: 1, p4v: 1, guide: { n40: 1 }, p35: { k2: 1, n35: { shown: 1 } }, skipV: 3, viewHint: 1, exp: { clears: 1 }, maps: { frontier: { w: 40, c: 4, open: 1 } } };
 const SHIP = { blaster: 'vanguard', spread: 'reaper', missile: 'specter', orbit: 'bastion', nova: 'vanguard', laser: 'sovereign', shield: 'vanguard' };
@@ -34,19 +39,21 @@ const SHIP = { blaster: 'vanguard', spread: 'reaper', missile: 'specter', orbit:
     const dir = path.join(OUT, s.n + '-frames'); fs.mkdirSync(dir, { recursive: true });
     await p.evaluate((s) => { const N = NOVA, G = N.G; let q = 4711; Math.random = () => { q = q + 0x6D2B79F5 | 0; let t = Math.imul(q ^ q >>> 15, 1 | q); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
       let clk = 1e6; performance.now = () => clk; N.p5.force('frontier'); G.state = 'menu'; document.getElementById('playBtn').click(); const P = G.player; P.maxHp = P.hp = 1e9; P.weapons = [Object.assign({ _cd: 0 }, s.w)]; P.abil = []; P.mods = [];
-      P.damageMult = 1; P.fireRateMult = 1; P.crit = 0; P.rangeMult = 1; P.projBonus = 0; P.projMult = 1; P.areaMult = 1; P.statLvl = {}; if (P.k) for (const z in P.k) P.k[z] = 1; if (s.pulse != null) P.weapons[0]._pulse = s.pulse;
+      P.damageMult = 1; P.fireRateMult = 1; P.crit = 0; P.rangeMult = 1; P.projBonus = 0; P.projMult = 1; P.areaMult = 1; P.statLvl = {}; if (P.k) for (const z in P.k) P.k[z] = 1; if (s.v) P.weapons[0]._v = s.v;
       while (Sprites.stats().rigQueue) Sprites.rigWork(1e9); for (const k of Sprites.group('arms')) Sprites._cache[k];
       const far = s.far || 1, R = 265 * far, foes = []; let n = 0; const shield = s.w.key === 'shield';
       const TYPE = ['grunt', 'grunt', 'swarm', 'grunt', 'dasher', 'swarm', 'grunt', 'tank'];
       const put = (e, a, r) => { e.x = Math.cos(a) * r; e.y = Math.sin(a) * r; };
       const born = (first) => { const i = n++, t = TYPE[i % TYPE.length], e = N.spawnEnemy(4, t), a = (i * 2.39996) % 6.28318; const h = Math.abs(Math.sin(i * 12.9898 + 4.1) * 43758.5453) % 1; e.r0 = shield ? 105 + 70 * h : 74 * Math.sqrt(far) + (R - 82) * Math.pow(h, 0.86); e.w0 = (t === 'swarm' ? 46 : t === 'tank' ? 16 : 28) * (i % 5 === 3 ? -1 : 1);
-        put(e, a, first ? e.r0 : R * 1.12 + 26); e.hp = e.maxHp = t === 'tank' ? 260 : t === 'swarm' ? 34 : 70; e.shoots = false; e.dash = false; e.xp = e.coin = 0; e.dmg = 0; e.affix = null; e.elite = false; e.spd = 0; e.inb = 0; foes.push(e); return e; };
-      const M = shield ? 7 : Math.round(27 * (far > 1 ? far * 1.25 : 1)); for (let i = 0; i < M; i++) born(true);
+        put(e, a, first ? e.r0 : R * 1.12 + 26); if (s.touch) { e.mid = foes.filter(q => q.mid).length < 5; e.x = e.mid ? ((i * 7) % 5 - 2) * 9 : (((i * 0.618) % 1) * 2 - 1) * R * 0.95; e.y = first ? (((i * 0.382) % 1) * 2 - 1) * R * 1.2 : -R * 1.2; }      // touch: foes stream down the picture, five of the fifteen towards the ship
+        e.hp = e.maxHp = t === 'tank' ? 260 : t === 'swarm' ? 34 : 70; e.shoots = false; e.dash = false; e.xp = e.coin = 0; e.dmg = 0; e.affix = null; e.elite = false; e.spd = 0; e.inb = 0; if (s.touch) e.dmg = 1; foes.push(e); return e; };
+      const M = s.touch ? 15 : shield ? 7 : Math.round(27 * (far > 1 ? far * 1.25 : 1)); for (let i = 0; i < M; i++) born(true);
       const gun = []; if (s.shots) for (let i = 0; i < 3; i++) { const e = N.spawnEnemy(4, 'shooter'); put(e, [-0.9, 2.3, 0.5][i], (shield ? 142 + 8 * i : 178 + 10 * i) * (far > 1.3 ? 1.25 : 1)); e.hp = e.maxHp = 1e9; e.spd = 0; e.shoots = false; e.dmg = 0; e.xp = e.coin = 0; e.inb = 0; e.ax = e.x; e.ay = e.y; gun.push(e); }
       let T = 0; window.TICK = () => { clk += 1000 / 60; T++;
         const t = T / 60; P.face = shield ? -Math.PI / 2 : -Math.PI / 2 + 0.9 * Math.sin(t * Math.PI * 2 / s.secs);
         for (let i = foes.length - 1; i >= 0; i--) if (foes[i].dead) foes.splice(i, 1); if (foes.length < M && T % 5 === 0) born(false);
-        for (const e of foes) { const d = Math.hypot(e.x, e.y) || 1, ux = e.x / d, uy = e.y / d, vr = Math.max(-120, Math.min(120, (e.r0 - d) * 1.6)); e.x += (ux * vr - uy * e.w0) / 60; e.y += (uy * vr + ux * e.w0) / 60; e.spd = 0; }
+        if (s.touch) { if (!(P.invuln > 0)) P.shield = P.shieldMax; for (const e of foes) { e.y += (P.comet > 0 ? 430 : 100) / 60; if (e.y > R * 1.25) e.y = -R * 1.25; e.spd = 0; } }
+        else for (const e of foes) { const d = Math.hypot(e.x, e.y) || 1, ux = e.x / d, uy = e.y / d, vr = Math.max(-120, Math.min(120, (e.r0 - d) * 1.6)); e.x += (ux * vr - uy * e.w0) / 60; e.y += (uy * vr + ux * e.w0) / 60; e.spd = 0; }
         for (const e of gun) { e.x = e.ax; e.y = e.ay; if (e.knock) e.knock.x = e.knock.y = 0; e.hp = e.maxHp; }
         if (gun.length) { const per = s.shots === 2 ? 78 : 40; if (T % per === 20) { const e = gun[(T / per | 0) % gun.length], g = Math.atan2(-e.y, -e.x); G.ebullets.push({ x: e.x, y: e.y, vx: Math.cos(g) * 220, vy: Math.sin(g) * 220, r: 7, dmg: 1, life: 4, src: e }); } }
         G.enemies = foes.concat(gun); G.gems.length = G.coins.length = 0; if (G.items) G.items.length = 0; G.texts.length = 0; G.waveT = 5; G.threat = -1e9; G.pendingLevels = 0; G.state = 'play'; P.hp = P.maxHp; P.x = 0; P.y = 0; if (!shield) P.invuln = 9; else if (P.invuln > 0.5) P.invuln = 0;

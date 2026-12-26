@@ -42,7 +42,8 @@ analytics.
 | 2026-12-26 | **Owner: weapons first, then bosses, a ship and two years** | Forks and evolutions are looked at and reworked **together with the owner** before anything else. The boss entrances (6.4) are taken up again after that. A new ship and a plan of two years with a release every quarter are wanted. All of it stands on a private page for the owner, with every weapon filmed in the running game, the figures of 276 + 80 test flights, and a question for each decision. Drafts: `docs/weapons-rework.md`, `docs/new-ship.md`, `docs/boss-moments.md`, "Two-year plan" below. Nothing is built until the owner has answered. |
 | 2026-12-26 | **Owner: the arsenal** | All seven weapons fork, and each form has its own evolution (14 endings, the seven of 3.5 stay). Every recipe is one passive with three stacks, nothing that belongs to another ship. The first evolution comes after five to six minutes. A card says what the next level adds; a recipe stays a riddle until it was solved once. All seven at once. Aegis Orbs as proposed, with one more rule: **Bulwark Ring can only be taken with the Aegis Shield on board**. The other six weapons were left open and are built from the ideas on the page, to be judged by playing. Rules: `docs/arsenal.md`. |
 | 2026-12-26 | **Owner: far less explaining** | "There is also too much explanation on all the screens and prompts": one short introduction per screen or a tutorial is enough, and Settings keeps it all for whoever forgets. Part of 4.0. |
-| 2026-12-26 | **Owner: the two-year plan is approved** | "Good, start with it." The sixth ship is still open and only needed for 4.1. |
+| 2026-12-26 | **Owner: the two-year plan is approved** | "Good, start with it." |
+| 2026-12-26 | **Owner: the Shepherd** | Marked on the weapon page as the sixth ship (4.1): drones that hunt where the bow points and come back as a guard. Notes: `docs/new-ship.md`. |
 | — | Kept unchanged | #1 boss every 10th wave · #3 gradual specials · #6 minimal mega-boss gems · #10 short opening range · #11 near-zero base knockback · #14 relic toggle · #16 gold rush / Midas · #18 tiered red dots · #20 v2.0 visuals and Sector Director |
 
 > **How #15 is implemented.** ×2 Coins is no longer sold, but owners keep it, so it keeps an on/off switch in
@@ -358,6 +359,18 @@ cost before them; nothing new moves with Reduced effects except warnings.
 
 **Exit tests (bot):** 45-56 unlocks in 20 hours and no gap over 150 minutes (`pacing.js`: 52 and 111; with the rules of 3.4: 57 and 211).
 
+## Phase 8 — Arsenal  `[x]`  (owner request 2026-12-26, release 4.0; rules, looks and measurements: `docs/arsenal.md`)
+
+- [x] 8.1 All seven weapons fork at level 4 (14 forms), and each form has an evolution of its own (14, the seven of 3.5 among them).
+- [x] 8.2 One recipe for all: level 7 and three stacks of one passive. An evolution pod drops at once, no waiting for a cache.
+- [x] 8.3 Bulwark Ring asks for the Aegis Shield on board. Without it the form is shown locked, with "Not yet" as an answer.
+- [x] 8.4 A shot, a mark, a blow and an icon for each of the 15 new kinds, in all three looks (51 kinds in all).
+- [x] 8.5 Cards say what the next level adds ("Damage 18 → 21"). A recipe stays "???" in the Combo Guide until it was solved once.
+- [x] 8.6 Few words: one short introduction per screen, the first time only. Settings → GUIDE keeps all of it, with the tutorial.
+- [x] 8.7 Generation 2 of the weekly challenge, with the weapons of 4.0. Medals and old results stay.
+
+**Exit tests (bot):** @@EXIT@@
+
 ## Two-year plan 2027-2028  `[~]`  (approved by the owner on 2026-12-26)
 
 Eight releases, one per quarter. Each has one theme, something new to earn, one step in the store and one job that only the owner can do. The numbers behind
@@ -365,8 +378,8 @@ Eight releases, one per quarter. Each has one theme, something new to earn, one 
 
 | Quarter | Release | For the player | Store and technology | Only the owner | Done when |
 |---|---|---|---|---|---|
-| 2027 Q1 | **4.0 Arsenal** | all seven weapons fork, every form has its own evolution (`docs/weapons-rework.md`) · cards say what the next level adds · generation 2 of the weekly challenge | Play account, privacy policy (D25), start of the closed test | decides the weapons · finds 12 people with Android phones | the test pilot evolves a weapon in 8 of 10 flights, by minute 7 |
-| 2027 Q2 | **4.1 Raiders** | the sixth ship with two weapons (`docs/new-ship.md`) · an entrance and a fall for every boss (`docs/boss-moments.md`) · a fifth tier of the Board (7.5) | soft launch in one or two small countries with real payments (D20, D26) | chooses the ship and the providers (D24) | at least 1 of 4 new players comes back the next day |
+| 2027 Q1 | **4.0 Arsenal** (@@DATE@@) | all seven weapons fork, every form has its own evolution (`docs/arsenal.md`) · cards say what the next level adds · few words · generation 2 of the weekly challenge | Play account, privacy policy (D25), start of the closed test | tries the weapons and says what should change · finds 12 people with Android phones | the test pilot evolves a weapon in 8 of 10 flights, by minute 7 |
+| 2027 Q2 | **4.1 Raiders** | the sixth ship, the Shepherd, with two weapons (`docs/new-ship.md`) · an entrance and a fall for every boss (`docs/boss-moments.md`) · a fifth tier of the Board (7.5) | soft launch in one or two small countries with real payments (D20, D26) | chooses the ship and the providers (D24) | at least 1 of 4 new players comes back the next day |
 | 2027 Q3 | **4.2 Deep Field** | a third map: an asteroid field with its own foes, six bosses and a finale (D3) · a refit stop between sectors (D9) · Flight Log, volume 2 | worldwide launch · the yearly Android update, probably in August | store page and a 15-second clip (D21) | rated 4.4 or better, 99.5 % of sessions without a crash |
 | 2027 Q4 | **4.3 High Stakes** | risk beacons: call danger, win better loot (D3) · super modules (D7) · a fourth look to earn | first update for the holidays, new store pictures | designs the look | 4 to 7 of 10 flights take a risk |
 | 2028 Q1 | **5.0 Second Wing** | the seventh ship · fusions: two evolved weapons become one · the next generation of the weekly challenge | saves in the cloud through Play Games (D27) | chooses the second ship | the ships win about equally often, at most 15 points apart |
@@ -403,7 +416,7 @@ Phase 0 has no open items. Every other unfinished line, open note and owner-only
 | D2 | 5-10 moderated first-session playtests at 1.0× and 0.67×, then lock the default speed | 1b | owner + playtesters | after 3.5 ships (also validates the 3-weapon, 4 + 4 first session) |
 | D3 | A signature hazard or objective per sector (asteroid field, salvage, risk beacons) | 1a Later | open | salvage beacons in drop 1; asteroid field drop 2; risk beacons drop 3 |
 | D4 | Playtester run logs for the Phase 2 exit tests | 2 | needs playtesters (D19) | ongoing; required before soft launch |
-| D5 | Forks for all 7 weapons | 2 Later | 3 of 7 done (Nova, Orbs, Rail) | 4.0 in the draft of the two-year plan: all four at once (`docs/weapons-rework.md`) |
+| D5 | Forks for all 7 weapons | 2 Later | **done** in 4.0 (`docs/arsenal.md`) | close the line |
 | D6 | Elites that carry caches | 2 Later | open | drop 1 (cache carriers) |
 | D7 | "Super modules" from card pairs | 2 Later | open | drop 3 |
 | D8 | Trade-off cards, including crit damage | 2 Later | **done** in Phase 3 (Overdrive, Heavy Rounds, Salvager, Lethal Focus) | close the line |

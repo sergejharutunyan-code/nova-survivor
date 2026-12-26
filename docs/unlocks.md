@@ -1,4 +1,4 @@
-# How everything is unlocked (release 3.5)
+# How everything is unlocked (releases 3.5 and 4.0)
 
 Owner request of 2026-12-25: "could you list how everything is currently unlocked?" Every number was printed from the running game.
 What changed with release 3.5 is marked **3.5**, with the older rule beside it.
@@ -23,18 +23,20 @@ There are five ways to get something:
 | Specter | 35,000 coins | Homing Swarm |
 | Sovereign | 80,000 coins | Rail Beam |
 
-- **Forks:** free. Offered in a run once a weapon has level 4.
-- **Evolutions:** in a run. The weapon at its highest level plus the passive below, then open a cache.
+- **Forms (4.0):** free. At level 4 every weapon takes one of two forms for the rest of the run. Until 3.5 only the Aegis Orbs, Nova Pulse and the Rail Beam
+  had them. Bulwark Ring asks for the Aegis Shield on board.
+- **Evolutions (4.0):** in a run. The weapon at level 7 with three stacks of its passive: an evolution pod drops at once. Until 3.5 a recipe asked for three or
+  four stacks and sometimes for a second weapon, and the evolution lay in a cache. Both forms of a weapon ask for the same passive, 14 evolutions in all.
 
-| Weapon | Needs | Becomes |
+| Weapon | Passive ×3 | Becomes |
 |---|---|---|
-| Plasma Blaster | Multishot ×3 and the Rail Beam on board | Astral Railstorm |
-| Scatter Cannon | Amplify ×4 | Supernova Burst |
-| Homing Swarm | Rapid Fire ×4 | Dragonfire Swarm |
-| Aegis Orbs | Thrusters ×3 and a shield | Halo of Ruin |
-| Nova Pulse | Reinforce ×4 | Solar Flare |
-| Rail Beam | Targeting Array ×3 | Prism Array |
-| Aegis Shield | Nanobots ×3 | Riposte Field |
+| Plasma Blaster | Multishot | Astral Railstorm (Lancer) · Corona (Storm Fan) |
+| Scatter Cannon | Amplify | Supernova Burst (Breacher) · Shrapnel Storm (Ricochet) |
+| Homing Swarm | Rapid Fire | Wyvern Pair (Hunter-Killer) · Dragonfire Swarm (Cluster Warheads) |
+| Aegis Orbs | Orb Lattice | Citadel (Bulwark Ring) · Halo of Ruin (Twin Orbit) |
+| Nova Pulse | Pulse Capacitor | Solar Flare (Overpressure) · Faultline (Sunder Pulse) |
+| Rail Beam | Rail Coil | Prism Array (Piercing Lance) · Live Grid (Chain Arc) |
+| Aegis Shield | Nanobots | Riposte Field (Mirror Plate) · Comet Hull (Ram Plate) |
 
 ## Slots (Upgrades → Hardpoints)
 
@@ -158,7 +160,7 @@ clean run.
 
 | Group | Goals |
 |---|---|
-| Weapons | evolve each of the seven weapons; Master of Arms for all seven (**3.5:** it was six, Riposte Field was missing) |
+| Weapons | evolve each of the seven weapons, in either form; Master of Arms for all seven (**3.5:** it was six, Riposte Field was missing) |
 | Hangar | own all five ships; one small goal for each ship |
 | Far (**3.5**, new) | Swarm Breaker (250,000 enemies), Through the Veil, Hold the Line (clear wave 40 there), Every Ship Home (clear in all 5 ships), Danger Pay (Threat 5), Nothing Left to Fear (Threat 10), Past the Edge (wave 60 in Endless) |
 
