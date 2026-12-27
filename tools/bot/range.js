@@ -49,7 +49,7 @@ T.states = async () => {
   await p.done(); return n + ' states, 20 s each';
 };
 T.use = async () => {
-  const p = await open('#missile.cluster.e', { phone: 1 }); let s = await now(p); if (s.arms[0].join() !== 'missile,7,cluster,true' || s.wave !== 25) fail('the link opened ' + J(s));
+  const p = await open('#missile.cluster.e', { phone: 1 }); let s = await now(p); if (s.arms.map(a => a.join()).join('/') !== 'spread,1,,false/missile,7,cluster,true' || s.wave !== 25 || !/Scatter Cannon/.test(s.say)) fail('the link opened ' + J(s));   // with its partner, and the panel says so
   await p.evaluate(() => { location.hash = '#laser.lance'; }); await p.waitForTimeout(120); s = await now(p); if (s.arms[0].join() !== 'laser,7,lance,false' || s.wave !== 15) fail('a changed link opened ' + J(s));
   await p.evaluate(() => { location.hash = '#nothing.here.e'; }); await p.waitForTimeout(120); s = await now(p); if (s.arms[0].join() !== 'blaster,1,,false') fail('a wrong link opened ' + J(s));
   await p.tap('#rgArms button:nth-child(4)'); await p.tap('#rgForms button:nth-child(2)'); s = await now(p); if (s.arms.map(a => a.join()).join('/') !== 'shield,1,,false/orbit,7,bulwark,false' || s.hash !== '#orbit.bulwark') fail('the buttons gave ' + J(s));
@@ -62,7 +62,7 @@ T.use = async () => {
 };
 T.looks = async () => {
   let n = 0; for (const look of ['', '/comic', '/tarot']) for (const [w, h] of [[390, 844], [360, 640], [320, 568], [640, 360], [1280, 800]]) {
-    const p = await open('#missile.hunter.e' + look, { w, h }); n++; if ((await p.evaluate(() => document.documentElement.getAttribute('data-theme') || '')) !== look.slice(1) && (await p.evaluate(() => (window.NOVA.save.theme || ''))) !== look.slice(1)) fail(look + ': another look');
+    const p = await open('#missile.cluster.e' + look, { w, h }); n++; if ((await p.evaluate(() => document.documentElement.getAttribute('data-theme') || '')) !== look.slice(1) && (await p.evaluate(() => (window.NOVA.save.theme || ''))) !== look.slice(1)) fail(look + ': another look');
     const r = await p.evaluate(() => { const out = [], R = document.getElementById('range').getBoundingClientRect(), L = Array.from(document.querySelectorAll('#range button, #range a')); if (R.left < -0.5 || R.right > innerWidth + 0.5) out.push('the panel is wider than the screen');
       L.forEach(b => { const q = b.getBoundingClientRect(), t = (b.textContent || b.getAttribute('aria-label')).trim(); if (q.left < 0 || q.top < 0 || q.right > innerWidth || q.bottom > innerHeight) out.push('“' + t + '” is outside'); if (q.width < 30 || q.height < 28) out.push('“' + t + '” is ' + Math.round(q.width) + '×' + Math.round(q.height)); if (b.scrollWidth > b.clientWidth + 1) out.push('“' + t + '” is cut off');
         const e = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); if (!e || !(b === e || b.contains(e))) out.push('“' + t + '” lies under something'); }); return out; });

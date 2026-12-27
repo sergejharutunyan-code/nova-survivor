@@ -17,7 +17,7 @@ Decided by the owner on 2026-12-26 and 27 (the analysis before it: `docs/weapons
 | In which order? | all seven at once |
 | Aegis Orbs | Bulwark Ring leads to the Citadel, Twin Orbit to the Halo of Ruin, both kept on the screen. **Bulwark Ring can only be taken with the Aegis Shield on board** |
 | Partner weapons (2026-12-27) | "same as the Bulwark suggestion: some forks depend on a partner weapon". Built for one form of every weapon that comes with a later ship (section 4) |
-| Texts | far too much explanation: one short introduction per screen, everything to be read again in Settings (section 7) |
+| Texts | far too much explanation: one short introduction per screen, everything to be read again in Settings (section 8) |
 | The other six weapons | left open: built from the ideas of the workshop page, to be judged by playing |
 
 ## 2. One rule for everything
@@ -91,15 +91,28 @@ partner is a small badge on the picture of the form, even while the form itself 
   longer be flown, so nobody is compared with a flight under other rules.
 - **The result code** stays version 1: a form is its place (1 or 2) in the list, in the two bits it always had.
 - **Looks.** Every form and evolution has a shot, a mark, a blow and an icon of its own in all three looks.
-- **As hard as before.** The clear rates of 3.5 are the band.
+- **As hard as before.** The clear rates of 3.5 are the band (section 7).
 
 ## 6. How soon
 
-A passive a player needs must turn up. As soon as a weapon has its form, its passive weighs two more on every hand until its third stack (`EVO_CALL`). Nothing is
-said about it on the card: the Guide mentions it, the card stays what it is. The goal is an evolution in eight of ten ordinary flights and the first one after five
-to six minutes.
+A passive a player needs must turn up. As soon as a weapon has its form, its passive weighs two more on every hand until its third stack (`EVO_CALL`). That lasts until the
+first evolution pod of the flight has dropped: the first ending is helped along, the second and third are earned. Nothing is said about it on the card: the Guide mentions
+it, the card stays what it is. The goal is an evolution in eight of ten ordinary flights and the first one after five to six minutes.
 
-## 7. Few words
+## 7. As hard as before
+
+An evolution for everyone at minute five is a lot of power, so the foes grew with it (`TUNE` in `game.js`):
+
+| Wave | 5 | 10 | 15 | 20 | 25 | 30 | 35 | 40 |
+|---|---|---|---|---|---|---|---|---|
+| Health of foes against 3.5 | ×1.11 | ×1.27 | ×1.43 | ×1.57 | ×1.67 | ×1.71 | ×1.70 | ×1.68 |
+| Health of bosses against 3.5 | | ×1.11 | | ×1.48 | | ×1.64 | | ×1.76 |
+
+Damage, speed and numbers of the foes stay. Two other curves were flown. One that rose late (×1.16 at wave 10, ×2.3 at wave 40) took flights from returning pilots that
+they used to win. One that rose early (×1.7 at wave 15, ×1.5 at wave 40) built a wall: a third of the small accounts' flights ended between waves 16 and 20, and
+after that it became easier. This one asks a little more in every sector.
+
+## 8. Few words
 
 The owner: "There is also too much explanation on all the screens and prompts - one onboarding per screen or a tutorial is enough. Info to revisit in settings if a
 player forgets."

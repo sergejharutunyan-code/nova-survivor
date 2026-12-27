@@ -1614,7 +1614,7 @@ button.set-row{font:inherit;color:inherit;}
 .mc-note.prize b { color: var(--txt); } .mc-note.prize .sic { color: var(--coin); vertical-align: -1px; }
 
 /* =====================================================================
-   RELEASE 4.0 — one introduction per screen, and Settings → Guide (docs/arsenal.md, section 7)
+   RELEASE 4.0 — one introduction per screen, and Settings → Guide (docs/arsenal.md, section 8)
    ===================================================================== */
 .intro{width:var(--content);display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px 12px;padding:11px 12px 11px 13px;border-radius:14px;text-align:left;
   border:1px solid rgba(255,154,60,.45);background:linear-gradient(180deg,rgba(46,33,21,.94),rgba(21,17,20,.95));}
@@ -2817,7 +2817,7 @@ window.Theme = {
           <button id="premiumBtn" class="btn gold store-bar"><span class="i" data-ico="store" data-size="20"></span><span class="sb-text"><span class="sb-label">Store</span><span class="sb-sub">Crates · Speed · Passes</span></span><span class="sb-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 6l6 6-6 6"/></svg></span></button>
         </div>
       </div>
-      <p class="version">v3.5</p>
+      <p class="version">v4.0</p>
     </div>
 
     <!-- ===== Level-up card picker ===== -->
@@ -3142,7 +3142,7 @@ window.Theme = {
         <button type="button" class="set-row set-link" id="setGuide"><span class="set-txt"><b>Guide</b><small>How everything works, and the hostiles you met</small></span><span class="set-chev" aria-hidden="true">&#x203A;</span></button>
         <button type="button" class="set-row set-link" id="setData"><span class="set-txt"><b>Data &amp; privacy</b><small>Transfer code, purchases, analytics</small></span><span class="set-chev" aria-hidden="true">&#x203A;</span></button>
       </div>
-      <p id="setAbout" class="set-about">NOVA SURVIVOR v3.5</p>
+      <p id="setAbout" class="set-about">NOVA SURVIVOR v4.0</p>
       <button class="btn primary" data-close="settings">Done</button>
       </div>
     </div>
@@ -10233,7 +10233,7 @@ const WEAPONS = {
   blaster: { name:'Plasma Blaster', icon:'gun', desc:'Fires bolts at the foe ahead.',
              cd:0.55, dmg:12, speed:520, color:'#3df0ff', max:7, normal:true, kb:1 },
   spread:  { name:'Scatter Cannon', icon:'scatter', desc:'A blast of pellets that throws foes back.',
-             cd:0.95, dmg:7, speed:460, color:'#ffcf3a', max:7, normal:true, kb:1.3 },
+             cd:0.95, dmg:9, speed:460, color:'#ffcf3a', max:7, normal:true, kb:1.3 },
   missile: { name:'Homing Swarm', icon:'rocket', desc:'Small missiles that hunt on their own.',
              cd:1.15, dmg:13, speed:300, color:'#ff8a5b', max:7, normal:true, kb:0 },   // dmg 18 -> 14 in the Phase 2 tuning, 14 -> 13 in the Phase 3 tuning (top kill share when owned)
   orbit:   { name:'Aegis Orbs', icon:'orbit', desc:'Orbs circle the ship and smash what they touch.',
@@ -10470,13 +10470,15 @@ window.addEventListener('keyup',   e=>{ keys[e.key.toLowerCase()] = false; });
 const TUNE = Object.assign({
   // Phase 2 retune (after the pierce fix, spec §10; bot-measured at dt 1/60, mid 70% clear): was hpEarly 0.13, hpLate
   // 0.058, bossHp 5.5, ultraHp 1.7. hpEndless restores the old ~6%/wave growth past the wave-40 finale only.
-  hpEarly: 0.125, hpLate: 0.01, hpEndless: 0.048, hpEndFrom: 40, hpKnee: 22, hpSoft: 5, hpGrace: 0.30, hpGraceTau: 3,
+  // Release 4.0 (every weapon evolves, the first one after about five minutes): foes grow faster until wave 25 and slower after it. Against 3.5
+  // (0.125 / 0.01) they have 1.1 times the health at wave 5, 1.4 at wave 15 and 1.7 from wave 25 on (docs/arsenal.md, section 7).
+  hpEarly: 0.1525, hpLate: 0.005, hpEndless: 0.048, hpEndFrom: 40, hpKnee: 22, hpSoft: 5, hpGrace: 0.30, hpGraceTau: 3,
   dmgA: 0.12, dmgB: 0.0008,
   r0: 0.75, rMax: 49, rHalf: 28, rP: 1.9,
   capBase: 60, capPerWave: 8, capMax: 200, capMaxTouch: 200,   // one gameplay cap on every device (FX scale separately)
   // boss HP (Phase 1a tuning, bot-measured at 1.0x for a mid save): sector bosses ~30-70 s, the wave-40 finale ~60-120 s
-  // (was 2.2 / 0.6 / 1.0: 10-20 s fights). bossHpK(w) stays a pure function of the wave.
-  bossHp: 3.0, bossEase: 0.7, ultraHp: 1.1, eliteHp: 2.2, eliteDmg: 1.2, bossAddsFill: 0.35,
+  // (was 2.2 / 0.6 / 1.0: 10-20 s fights). bossHpK(w) stays a pure function of the wave. 4.0: was 3.0 / 0.7 / 1.1; the fights last as long as before.
+  bossHp: 2.9, bossEase: 0.73, ultraHp: 1.2, eliteHp: 2.2, eliteDmg: 1.2, bossAddsFill: 0.35,
   lootW: 0.12, lootW0: 9, lootWCap: 30, lootW2: 0.05, lootW2From: 40, xpW: 0.08, xpW0: 10, xpCap: 2.6,
   blastCap: 0.45,                       // a death blast (bomber / volatile) never takes more than 45% max HP
   relocEvery: 0.5, relocMax: 8,
@@ -12291,54 +12293,54 @@ const FORK_LEVEL = 4;
 const PHASE2_FORKS = {                                       // the order is part of the result code: append only, three forms at most
   blaster: [
     { id:'lancer', title:'Lancer', icon:'lancer', tags:['BOSS'], color:'#9fe0ff', desc:'All bolts melt into one heavy lance.',
-      dmgMul:0.7, pierce:2, reach:1.25, speedMul:1.4, r:9,
+      dmgMul:0.95, pierce:2, reach:1.25, speedMul:1.4, r:9,
       evolve:{ name:'Astral Railstorm', icon:'railstorm', desc:'The lance pierces everything. Every fourth shot is a storm of five.',
                dmgMul:1.35, reach:1.7, speedMul:1.6, r:11, every:4, storm:5, arc:0.5, stormK:0.6 } },
     { id:'fan', title:'Storm Fan', icon:'stormfan', tags:['AREA'], color:'#7dc8ff', desc:'Two more bolts in a fan twice as wide.',
       dmgMul:1.1, extra:2, step:0.2, arc:1.6,
-      evolve:{ name:'Corona', icon:'corona', desc:'Piercing bolts burst out all around the ship.', dmgMul:1.4, extra:8, r:7 } },
+      evolve:{ name:'Corona', icon:'corona', desc:'Piercing bolts burst out all around the ship.', dmgMul:1.7, extra:8, reach:1.2, r:7 } },
   ],
   spread: [
     { id:'breacher', title:'Breacher', icon:'breacher', tags:['BOSS'], color:'#ffb02e', needs:'shield', desc:'A narrow cone, twice as hard up close.',
-      arc:0.6, aim:1.0, near:0.5, nearK:2, pierce:1, kbMul:1.4,
-      evolve:{ name:'Supernova Burst', icon:'supernova', desc:'Every pellet explodes.', dmgMul:1.5, blast:76 } },
+      arc:0.55, aim:1.0, near:0.6, nearK:2, pierce:1, kbMul:1.4,
+      evolve:{ name:'Supernova Burst', icon:'supernova', desc:'Every pellet explodes.', dmgMul:1.9, blast:80 } },
     { id:'ricochet', title:'Ricochet', icon:'ricochet', tags:['AREA'], color:'#ffe27a', desc:'Pellets leap on to two more foes.',
       leaps:2, leapR:180,
-      evolve:{ name:'Shrapnel Storm', icon:'shrapnel', desc:'Every leap splits a pellet in two.', dmgMul:1.3, leaps:3, split:0.7, cap:150 } },
+      evolve:{ name:'Shrapnel Storm', icon:'shrapnel', desc:'Every leap splits a pellet in two.', dmgMul:1.7, leaps:3, split:0.7, cap:150 } },
   ],
   missile: [
     { id:'hunter', title:'Hunter-Killer', icon:'hunter', tags:['BOSS'], color:'#ffb27a', desc:'Fewer, heavier missiles that pick the strongest foe.',
-      hunt:true, share:0.5, dmgMul:2.5, speedMul:1.45, turn:9, twirl:0.35, r:10, pierce:1,
+      hunt:true, share:0.5, dmgMul:2.8, speedMul:1.45, turn:9, twirl:0.35, r:10, pierce:1,
       evolve:{ name:'Wyvern Pair', icon:'wyvern', desc:'Two wyverns that never burn out. They turn and strike again.',
-               dmgMul:0.3, wyvern:2, speed:430, turn:5.5, again:0.35, r:14 } },
+               dmgMul:0.9, wyvern:2, speed:430, turn:5.5, again:0.35, r:14 } },
     { id:'cluster', title:'Cluster Warheads', icon:'cluster', tags:['AREA'], color:'#ffd08a', needs:'spread', desc:'Every missile breaks into three.',
-      subs:3, subK:0.8, subR:230, subLife:0.8, subSpeed:1.25, pierce:0,
-      evolve:{ name:'Dragonfire Swarm', icon:'dragon', desc:'Two more missiles. Each bursts into fire and embers.', dmgMul:1.4, extra:2, blast:90, burn:0.3 } },
+      subs:3, subK:0.7, subR:230, subLife:0.8, subSpeed:1.25, pierce:0,
+      evolve:{ name:'Dragonfire Swarm', icon:'dragon', desc:'Two more missiles. Each bursts into fire and embers.', dmgMul:1.2, extra:2, blast:90, burn:0.25 } },
   ],
   orbit: [
     { id:'bulwark', title:'Bulwark Ring', icon:'bulwark', tags:['GUARD'], color:'#7fe8ff', needs:'shield', desc:'Orbs stop shots and hit harder, but turn slower.',
       dmgMul:1.5, spinMul:0.85, blockCD:0.5,
       evolve:{ name:'Citadel', icon:'citadel', desc:'A closed ring swallows shots and pays them back as a shockwave.',
-               dmgMul:1.5, extra:3, spinMul:1.2, full:12, beat:5, open:1.2, wave:1.7, waveK:1.5, shotK:0.35, kb:3 } },
+               dmgMul:1.3, extra:3, spinMul:1.2, full:12, beat:5, open:1.2, wave:1.7, waveK:1.2, shotK:0.35, kb:3 } },
     { id:'twin', title:'Twin Orbit', icon:'twinorbit', tags:['AREA'], color:'#ff5bd8', desc:'One more orb and a second ring that turns the other way.',
-      dmgMul:0.9, extra:1, innerR:0.85, outerR:1.4, outerSpin:0.8,
-      evolve:{ name:'Halo of Ruin', icon:'halo', desc:'Three more golden blades. The two rings swing through each other.', dmgMul:1.7, extra:3, spinMul:1.4, innerR:0.5, outerR:1.6, weave:1.2 } },
+      dmgMul:1.15, extra:1, innerR:0.85, outerR:1.4, outerSpin:0.8,
+      evolve:{ name:'Halo of Ruin', icon:'halo', desc:'Three more golden blades. The two rings swing through each other.', dmgMul:2.0, extra:3, spinMul:1.4, innerR:0.5, outerR:1.6, weave:1.2 } },
   ],
   nova: [
     { id:'overpressure', title:'Overpressure', icon:'overpressure', tags:['AREA'], color:'#ff7a3d', desc:'Bigger and far stronger rings, but slower.',
       reach:1.35, dmgMul:1.6, cdMul:1.40, kbMul:1.5,
-      evolve:{ name:'Solar Flare', icon:'solarflare', desc:'Rings of fire. Every seventh fills the screen.', dmgMul:1.5, burn:0.25, every:7, far:3 } },
+      evolve:{ name:'Solar Flare', icon:'solarflare', desc:'Rings of fire. Every seventh fills the screen.', dmgMul:1.2, burn:0.2, every:7, far:3 } },
     { id:'sunder', title:'Sunder Pulse', icon:'sunder', tags:['SUPPORT','BOSS'], color:'#b06bff', desc:'Faster rings that crack foes: slower, and +20% damage from everything.',
       sunderT:2.0, sunderAmp:1.2, sunderSlow:0.75, cdMul:0.8,
-      evolve:{ name:'Faultline', icon:'faultline', desc:'Cracked foes burst when they fall and crack their neighbours.', dmgMul:1.4, fault:0.6, faultR:95 } },
+      evolve:{ name:'Faultline', icon:'faultline', desc:'Cracked foes burst when they fall and crack their neighbours.', dmgMul:1.35, fault:0.5, faultR:95 } },
   ],
   laser: [
     { id:'lance', title:'Piercing Lance', icon:'lance', tags:['AREA','BEAM'], color:'#c6ff4a', desc:'A much wider beam, but slower.',
-      widthMul:1.6, dmgMul:1.15, cdMul:1.25,                   // dmgMul tuned from 1.30 by the §3.3 bench (crowd ×1.53 measured)
-      evolve:{ name:'Prism Array', icon:'prism', desc:'Three beams at three foes.', dmgMul:1.35, beams:3 } },
+      widthMul:1.6, dmgMul:1.05, cdMul:1.25,                   // dmgMul tuned from 1.30 by the §3.3 bench (crowd ×1.53 measured)
+      evolve:{ name:'Prism Array', icon:'prism', desc:'Three beams at three foes.', dmgMul:1.2, beams:3 } },
     { id:'chain', title:'Chain Arc', icon:'chainarc', tags:['BOSS'], color:'#3df0ff', needs:'nova', desc:'Hits one foe hard, then leaps to six more.',
-      dmgMul:1.6, arcs:6, arcFrac:0.6, arcRange:160, cdMul:0.80,      // arcFrac 0.7 -> 0.6 in the Phase 2 tuning (laser 40% pooled kills on strong)
-      evolve:{ name:'Live Grid', icon:'livegrid', desc:'The arcs stay as a net that burns what touches it.', dmgMul:1.35, arcs:9, arcRange:190, net:1.3, netK:0.2 } },
+      dmgMul:1.3, arcs:6, arcFrac:0.6, arcRange:160, cdMul:0.80,      // arcFrac 0.7 -> 0.6 in the Phase 2 tuning (laser 40% pooled kills on strong)
+      evolve:{ name:'Live Grid', icon:'livegrid', desc:'The arcs stay as a net that burns what touches it.', dmgMul:1.2, arcs:9, arcRange:190, net:1.3, netK:0.17 } },
   ],
   shield: [
     { id:'mirror', title:'Mirror Plate', icon:'mirror', tags:['GUARD'], color:'#a8f0ff', desc:'A blocked shot flies back.',
@@ -12364,7 +12366,7 @@ function wStats(w, p) {
   switch (k) {
     case 'blaster': { const n = projCount(w, p), L = f && f.id === 'lancer';
       return { dmg: L ? gun * n : gun, n: L ? 1 : n + more, pierce: E ? 999 : Math.floor((l - 1) / 3) + v('pierce', 0), reach: R * v('reach', 1), r: v('r', 6) }; }
-    case 'spread': return { dmg: gun, n: projCount(w, p) + 2, pierce: v('pierce', 0), arc: v('arc', 1.2), near: R * v('near', 0), nearK: v('nearK', 1), blast: v('blast', 0) * area, leaps: v('leaps', 0), reach: R };
+    case 'spread': return { dmg: gun, n: projCount(w, p) + 2, pierce: v('pierce', 0), arc: v('arc', 1.2), near: R * v('near', 0), nearK: v('nearK', 1), blast: v('blast', 0) * area, leaps: v('leaps', 0), reach: R * 1.15 };
     case 'missile': { const n = projCount(w, p) + more, m = f && f.hunt ? Math.max(1, Math.ceil(n * f.share)) : n;      // Hunter-Killer: the whole force of the swarm in fewer missiles
       return E && E.wyvern ? { dmg: gun * 1.1 * n, n: E.wyvern } : { dmg: gun * 1.1 * (f && f.hunt ? n * f.share / m : 1), n: m, pierce: v('pierce', 1), blast: v('blast', 0) * area, subs: v('subs', 0), r: v('r', 7) }; }
     case 'orbit': { const a = phase2Amp(p, 'ampOrbit');
@@ -13646,8 +13648,8 @@ function cardPool(p) {
     }
   }
   // stats (amplifiers and Lethal Focus included) — only offered until their natural cap, and when eligible. Release 4.0: the passive a weapon with a form
-  // evolves with turns up about twice as often until it is there (a silent clue, and the first evolution comes around minute five)
-  const call = p.weapons.filter(w => w.fork && !w.evolved && EVO_RECIPES[w.key]).map(w => EVO_RECIPES[w.key].stat);
+  // evolves with turns up about twice as often until it is there (a silent clue, and the first evolution comes around minute five). It ends with the first evolution pod
+  const call = G.p2Met && G.p2Met.size ? [] : p.weapons.filter(w => w.fork && !w.evolved && EVO_RECIPES[w.key]).map(w => EVO_RECIPES[w.key].stat);
   for (const s of STAT_UPS) {
     if ((p.statLvl[s.key]||0) < s.max && (!s.req || s.req(p)) && p4CardOk(s) && !B.has('st.' + s.key) && (typeof p35bPassOk !== 'function' || p35bPassOk(p, s.key))) pool.push({ kind:'stat', key:s.key, weight: (s.weight || 2) + (call.includes(s.key) && (p.statLvl[s.key]||0) < EVO_CALL.n ? EVO_CALL.w : 0) });
   }
@@ -14633,7 +14635,7 @@ function switchGoalTab(tab) {
 // Settings, record-scaled daily targets + local-clock migration, qualifying runs, time-based drag
 // and the local run log. Hooks elsewhere: update() → dragUpdate/rlTick, startRun → rlStart,
 // gameOver → rlDeath, finalizeRun → rlFinish, applyCard → rlCard, hurtPlayer call sites → rlHit.
-const GAME_VERSION = '3.5';
+const GAME_VERSION = '4.0';
 const RUNLOG_KEY = 'nova_runlog_v1', RUNLOG_MAX = 100, RL_MAX_LEVELUPS = 150;   // 0.6 run log (below)
 // 0.3 — a run counts for the Veteran quest (and per-ship run mastery) only after 4 waves were actually
 // PLAYED: that is "reach wave 5" from a normal start. Wave-based (not minutes) so it means the same
@@ -20140,7 +20142,7 @@ function novaPhase5Exports() {
 mapNorm(); lookNorm(); masteryNorm(); codexNorm(); persist();
 // ===== end MAPS =====
 
-// ================================================================== GUIDE (release 4.0, docs/arsenal.md section 7)
+// ================================================================== GUIDE (release 4.0, docs/arsenal.md section 8)
 // Owner, 2026-12-26: "too much explanation on all the screens and prompts, one onboarding per screen is enough, info to revisit in settings". So a screen
 // shows what is there, what it costs and what it does. How it works is said once, by the introduction of the first visit, and stands in Settings → Guide,
 // with the numbers behind it and the hostiles met. save.guide = { seen: { key: 1 }, n40: 1 }: the introductions shown, and the note "New in 4.0" read.
@@ -20201,7 +20203,7 @@ function guideBook() {                             // [id, icon, title, first li
       `Charges come with caches and supply pods. You hold ${CHARGE_CAP} of each at most.`]],
     ['weapons', 'gun', 'Weapons', `All ${up} weapons have seven levels, two forms and two evolutions.`, ['At level 4 you choose a form. It stays for the whole run.',
       'At level 7, with three of the right passive, a pod drops beside you: the evolution of that form.', 'Which passive it is, is a riddle. Pause → Build &amp; Combos shows it, and once solved it stays solved.',
-      'As soon as a weapon has its form, its passive turns up more often.', 'Some forms need a second weapon on board. The choice says which.']],
+      'Until the first evolution of a run, the right passive turns up more often.', 'Some forms need a second weapon on board. The choice says which.']],
     ['caches', 'chest', 'Caches', INTRO.cache[1], ['Sector bosses drop one with at least a rare module, and one charge of each kind.', 'Supply pods come at waves 15, 25 and 35 with a Reroll on top.',
       'The finale cache opens when you fly on into Endless. It holds at least one epic module.', 'The charges are yours even if you salvage.']],
     ['ults', 'tempest', 'Ultimates', INTRO.loadout[1], ['Every lifetime track in Missions ends with one. Levels cost coins: Upgrades → Ultimates.', `Some are weapons, some are utilities. The second slot costs ${c(P35_SLOT_PRICE[1])}, and then one of each flies with you.`,

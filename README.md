@@ -136,7 +136,8 @@ JS/CSS into **`nova-survivor.html`**, one fully-offline file you can open direct
 2. **Level-up every few seconds** — pick 1 of 3 roguelite cards (new weapons / stat boosts).
    Every pick can cost something: earned **Banish**, **Lock** and **Skip** charges, and **Rerolls**
    paid with a reroll charge or run coins (escalating within a level-up, never money). At Lv 4 every
-   weapon **forks** into one of two forms for the rest of the flight (4.0).
+   weapon **forks** into one of two forms for the rest of the flight; four of the fourteen need a
+   partner weapon on board, such as the Aegis Shield for the Bulwark Ring (4.0).
 3. **Weapon EVOLUTIONS** — bring a weapon to Lv 7 with three stacks of the right passive and an **evolution
    pod** drops beside the ship. Which passive is a riddle until you solved it once. Each form ends in an
    evolution of its own: 14 in all (4.0, `docs/arsenal.md`).
@@ -321,19 +322,20 @@ weapon becomes the evolution of its form. Both forms of a weapon ask for the sam
 | Weapon | its passive ×3 | Form → evolution | Form → evolution |
 |---|---|---|---|
 | Plasma Blaster | Multishot | Lancer → **Astral Railstorm** | Storm Fan → **Corona** |
-| Scatter Cannon | Amplify | Breacher → **Supernova Burst** | Ricochet → **Shrapnel Storm** |
-| Homing Swarm | Rapid Fire | Hunter-Killer → **Wyvern Pair** | Cluster Warheads → **Dragonfire Swarm** |
+| Scatter Cannon | Amplify | Breacher (needs the Aegis Shield) → **Supernova Burst** | Ricochet → **Shrapnel Storm** |
+| Homing Swarm | Rapid Fire | Hunter-Killer → **Wyvern Pair** | Cluster Warheads (needs the Scatter Cannon) → **Dragonfire Swarm** |
 | Aegis Orbs | Orb Lattice | Bulwark Ring (needs the Aegis Shield) → **Citadel** | Twin Orbit → **Halo of Ruin** |
 | Nova Pulse | Pulse Capacitor | Overpressure → **Solar Flare** | Sunder Pulse → **Faultline** |
-| Rail Beam | Rail Coil | Piercing Lance → **Prism Array** | Chain Arc → **Live Grid** |
+| Rail Beam | Rail Coil | Piercing Lance → **Prism Array** | Chain Arc (needs the Nova Pulse) → **Live Grid** |
 | Aegis Shield | Nanobots | Mirror Plate → **Riposte Field** | Ram Plate → **Comet Hull** |
 
-What each of them does, and how the numbers were found: `docs/arsenal.md`.
+Four forms ask for a partner weapon on board. Every weapon keeps at least one form that asks for nothing, and the partner always comes with a cheaper ship than
+the weapon itself. What each form does, and how the numbers were found: `docs/arsenal.md`.
 
 ### 📖 Few words (4.0)
 
 A screen says what is there, what it costs and what it does. How it works stands in one short introduction on the first visit and, for good, in
-**Settings → Guide**: the numbers behind everything, the hostiles met so far with what they do, the marks of elites. The rules: `docs/arsenal.md` section 7.
+**Settings → Guide**: the numbers behind everything, the hostiles met so far with what they do, the marks of elites. The rules: `docs/arsenal.md` section 8.
 
 ### 🛡 Combat depth — ranges, knockback & the Shield
 
@@ -343,9 +345,9 @@ A screen says what is there, what it costs and what it does. How it works stands
   `KB_BASE × weapon.kb × player Knockback ÷ enemy mass` — per-weapon `kb` (Nova 2, Scatter 1.3,
   Plasma 1, Orbs 0.2, Rail 0.1, Homing 0) and enemy **mass** (swarm 0.6 … brute 8, boss 30, mega 60),
   so heavy foes barely budge.
-- **Aegis Shield** (a 7th weapon) — a passive barrier with **charges** (1 + level/2, +2 evolved) that
-  fully block one incoming hit (projectile or contact), then **recharge faster with Fire Rate**
-  (capped at one per `max(2.5s, 6/fireRate)`).
+- **Aegis Shield** (a 7th weapon) — a barrier with **charges** (1 + level/2) that each block one hit,
+  from a shot or a touch. A charge takes 6 s to build up; the uneven levels, Rapid Fire and Nanobots
+  shorten that to 2.5 s at best. From level 4 on a blocked hit strikes back in the way of its form.
 
 ### 📜 Records, battle log & the Purist run
 

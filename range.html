@@ -71,7 +71,7 @@ html.th #range .rg-arms button[aria-pressed=true]{background:#ffd21f;border-colo
     function form() { return F[S.k].filter(function (x) { return x.id === S.f; })[0] || null; }
     function write() { try { history.replaceState(null, '', '#' + S.k + (S.f ? '.' + S.f + (S.e ? '.e' : '') : '') + (RANGE.look ? '/' + RANGE.look : '')); } catch (_) {} }
     function hideAll() { ['levelup', 'cache', 'gameover', 'victory', 'pause', 'paused'].forEach(function (id) { var x = el(id); if (x) x.classList.add('hidden'); }); }
-    function start() {                                                                             // a fresh flight with this one weapon (Bulwark Ring brings the Shield it asks for)
+    function start() {                                                                             // a fresh flight with this one weapon (four forms bring the partner they ask for)
       busy = true; hideAll(); if (!S.own) S.w = S.e ? 25 : S.f ? 15 : 5; var G = N.G; G.state = 'menu'; N.save.ship = HOME[S.k]; el('playBtn').click(); G = N.G; var P = G.player, f = form(), i;
       P.weapons = f && f.needs ? [{ key: f.needs, level: 1 }] : []; P.weapons.push({ key: S.k, level: f ? 7 : 1, fork: S.f || undefined, evolved: S.e || undefined, _cd: 0 }); P.abil = []; P.mods = []; Object.defineProperty(P, 'hp', { configurable: true, get: function () { return P.maxHp; }, set: function () {} });      // hits count, but cost nothing
       for (i = 0; i < (f ? (S.e ? 3 : 2) : 0); i++) N.applyCard({ kind: 'stat', key: REC[S.k].stat });       // the passive of its recipe, as in a flight: two stacks before, three after
@@ -97,7 +97,7 @@ html.th #range .rg-arms button[aria-pressed=true]{background:#ffd21f;border-colo
       WAVES.forEach(function (w) { C.appendChild(btn('Wave ' + w, S.w === w, function () { S.w = w; S.own = true; start(); })); }); C.appendChild(btn('Boss', !S.w, function () { S.w = 0; S.own = true; start(); }));
       el('rgName').textContent = S.e ? f.evolve.name : f ? f.title : W[S.k].name; el('rgLook').textContent = LN[RANGE.look]; say();
     }
-    function say() { var G = N.G, f = form(), t = S.e ? f.evolve.desc : f ? f.desc : W[S.k].desc, d = 0; if (ring.length > 1) { var a = ring[0], b = ring[ring.length - 1]; d = b[0] > a[0] ? (b[1] - a[1]) / (b[0] - a[0]) : 0; }
+    function say() { var G = N.G, f = form(), t = (S.e ? f.evolve.desc : f ? f.desc : W[S.k].desc) + (f && f.needs ? ' Its partner, the ' + W[f.needs].name + ', is on board.' : ''), d = 0; if (ring.length > 1) { var a = ring[0], b = ring[ring.length - 1]; d = b[0] > a[0] ? (b[1] - a[1]) / (b[0] - a[0]) : 0; }
       el('rgSay').innerHTML = t + ' <b>' + Math.round(d).toLocaleString('en') + ' damage a second</b>'; }
     setInterval(function () { var G = N.G; if (!G.player || G.state !== 'play' || busy) return; ring.push([G.time, (G.dmgBy || {})[S.k] || 0]); if (ring.length > 11) ring.shift(); say(); }, 500);
     ['pointerdown', 'mousedown', 'touchstart'].forEach(function (t) { el('range').addEventListener(t, function (e) { if (e.target.closest('#rgBody, .rg-row')) e.stopPropagation(); }); });     // the panel does not steer

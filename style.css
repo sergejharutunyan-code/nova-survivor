@@ -1603,7 +1603,7 @@ button.set-row{font:inherit;color:inherit;}
 .mc-note.prize b { color: var(--txt); } .mc-note.prize .sic { color: var(--coin); vertical-align: -1px; }
 
 /* =====================================================================
-   RELEASE 4.0 — one introduction per screen, and Settings → Guide (docs/arsenal.md, section 7)
+   RELEASE 4.0 — one introduction per screen, and Settings → Guide (docs/arsenal.md, section 8)
    ===================================================================== */
 .intro{width:var(--content);display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px 12px;padding:11px 12px 11px 13px;border-radius:14px;text-align:left;
   border:1px solid rgba(255,154,60,.45);background:linear-gradient(180deg,rgba(46,33,21,.94),rgba(21,17,20,.95));}
