@@ -27,8 +27,8 @@ A ship's bonuses and penalties (the mods in the Hangar) multiply every upgrade p
 
 - Covered: the stat cards, the modules and trade-off cards with those stats, and Overflow. Move speed and pickup range already multiplied.
 - The card shows the number the run gets, and a tag with the reason (▲ SHIP +10%, ▼ SHIP −15%).
-- Weekly flights of generation 1 keep factor 1 (`runGrow()`), so old and new weekly results stay comparable.
-- Code: `shipGrow(ship)`, `runGrow()`, `player.k`, `gk()`, `STAT_UPS[].k / .txt`. Check: `tools/bot/shipstats.js`.
+- Weekly flights of generation 1 kept factor 1, so old and new weekly results stayed comparable. Since release 4.0 (generation 2) the factors of the week's ship apply there too.
+- Code: `shipGrow(ship)`, `player.k`, `gk()`, `STAT_UPS[].k / .txt`. Check: `tools/bot/shipstats.js`.
 
 ### Normal and Wide view
 

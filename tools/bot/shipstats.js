@@ -1,7 +1,8 @@
 // Release 2.5: a ship's bonuses and penalties are base stats, so every upgrade in a run scales with them.
 //   node tools/bot/shipstats.js [--root DIR] [--file nova-survivor.html]
 // For every ship: each stat card, module, trade-off card and Overflow card changes the run by the Vanguard's amount × the ship's
-// factor, and the number on the card is the number that is applied. A weekly flight of generation 1 keeps the plain numbers.
+// factor, and the number on the card is the number that is applied. A weekly flight takes the factors of the week's ship (generation
+// 1 kept the plain numbers, but its weeks cannot be flown any more since release 4.0).
 'use strict';
 const { chromium } = require('playwright'), path = require('path');
 const args = {}; for (let i = 2; i < process.argv.length; i++) if (process.argv[i].startsWith('--')) args[process.argv[i].slice(2)] = process.argv[++i];
@@ -32,10 +33,10 @@ const FACTOR = {   // from the ship mods in the Hangar: damage, fire rate, hull 
         if (kind === 'stat') { G.state = 'levelup'; N.p35b.hand([card]); const el = document.querySelector('#cards .card p'); R.text[key] = [el.childNodes[0].textContent, (el.querySelector('i') || {}).textContent || '']; G.state = 'play'; }
       }
     }
-    // a weekly flight of generation 1 on a ship with a big factor
-    const ids = N.p4.weekly.list ? N.p4.weekly.list(40) : null; out.wk = [];
-    for (let i = 0; i < 60 && out.wk.length < 4; i++) { const id = '2026-W' + String(1 + i % 53).padStart(2, '0'), s = N.p4.weekly.setup(id); if (!s || s.ship === 'vanguard' || s.gen !== 1) continue;
-      G.state = 'menu'; if (N.p4.weekly.start(id)) { out.wk.push([id, s.ship, Object.keys(G.player.k).every(k => G.player.k[k] === 1)]); document.getElementById('quitBtn').click(); document.getElementById('claimBtn').click(); } }
+    // weekly flights: one week with each of the four ships that have factors
+    out.wk = []; N.save.ship = 'vanguard';
+    for (let i = 1; i <= 20 && out.wk.length < 4; i++) { const id = '2027-W' + String(i).padStart(2, '0'), s = N.p4.weekly.setup(id); if (!s || s.ship === 'vanguard' || out.wk.some(w => w[1] === s.ship)) continue;
+      G.state = 'menu'; if (N.p4.weekly.start(id)) { out.wk.push([id, s.ship, Object.assign({}, G.player.k)]); document.getElementById('quitBtn').click(); document.getElementById('claimBtn').click(); } }
     return out;
   }, Object.keys(FACTOR));
   const bad = [], STAT = ['dmg', 'fire', 'hp', 'regen', 'xp', 'crit'], near = (a, b) => Math.abs(a - b) < 1e-4 * Math.max(1, Math.abs(b));
@@ -53,8 +54,8 @@ const FACTOR = {   // from the ship mods in the Hangar: damage, fire rate, hull 
       if ((X[s] === 1) !== (chip === '') || (X[s] > 1 && !/▲/.test(chip)) || (X[s] < 1 && !/▼/.test(chip))) bad.push(`${ship} card ${key}: tag "${chip}"`);
     }
   }
-  if (got.wk.length < 3 || got.wk.some(w => !w[2])) bad.push('weekly generation 1: ' + JSON.stringify(got.wk));
+  if (got.wk.length < 4 || got.wk.some(w => STAT.some(s => !near(w[2][s], FACTOR[w[1]][s])))) bad.push('weekly: ' + JSON.stringify(got.wk));
   for (const e of errors) bad.push(e);
-  console.log((bad.length ? 'FAIL' : 'PASS') + ` ship stats: ${n} numbers on 5 ships, weekly ${got.wk.map(w => w[0] + ' ' + w[1]).join(', ')} unchanged` + (bad.length ? '\n  ' + bad.slice(0, 30).join('\n  ') : ''));
+  console.log((bad.length ? 'FAIL' : 'PASS') + ` ship stats: ${n} numbers on 5 ships, weekly ${got.wk.map(w => w[0] + ' ' + w[1]).join(', ')} with the factors of the week's ship` + (bad.length ? '\n  ' + bad.slice(0, 30).join('\n  ') : ''));
   await b.close(); process.exit(bad.length ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(2); });

@@ -303,8 +303,6 @@ function shipGrow(ship) {                        // the ship's base stats as gro
   const m = (SHIPS[ship] || SHIPS.vanguard).mods, k = (s) => 1 + (m[s] || 0);
   return { dmg: k('dmg'), fire: k('fire'), hp: k('hp'), regen: k('hp'), xp: k('xp'), crit: k('crit') };
 }
-// weekly runs of generation 1 keep their frozen numbers (4.3.10): there every upgrade is the standard one, whatever the ship
-function runGrow() { return G.wk && (G.wk.gen | 0) < 2 ? { dmg:1, fire:1, hp:1, regen:1, xp:1, crit:1 } : shipGrow(p4RunShip()); }
 
 // ------------------------------------------------------------------ game state
 const G = {
@@ -360,7 +358,7 @@ function newPlayer() {
     weapons: [{ key: s.weapon, level:1 }],
     invuln: 0, guardianUsed: false,
     mods: [], areaMult: 1, slotCap: 6, phoenixUsed: false,     // Phase 2 modules (2.2)
-    k: runGrow(),                                              // release 2.5: the ship's base stats scale every upgrade of the run
+    k: shipGrow(p4RunShip()),                                  // release 2.5: the ship's base stats scale every upgrade of the run
   };
   p3ApplyPlayer(player);                                       // Phase 3: ship rule + ladder / mutator offsets
   if (typeof p35ApplyPlayer === 'function') p35ApplyPlayer(player);   // Phase 3.5 · A4: abilities from Loadout; caps (B) through the same hook
@@ -2265,13 +2263,13 @@ const PHASE2_FORKS = {                                       // the order is par
       evolve:{ name:'Shrapnel Storm', icon:'shrapnel', desc:'Every leap splits a pellet in two.', dmgMul:1.7, leaps:3, split:0.7, cap:150 } },
   ],
   missile: [
-    { id:'hunter', title:'Hunter-Killer', icon:'hunter', tags:['BOSS'], color:'#ffb27a', desc:'Fewer, heavier missiles that pick the strongest foe.',
-      hunt:true, share:0.5, dmgMul:2.8, speedMul:1.45, turn:9, twirl:0.35, r:10, pierce:1,
+    { id:'hunter', title:'Hunter-Killer', icon:'hunter', tags:['BOSS'], color:'#ffb27a', desc:'Fewer, heavier missiles. The strongest foe first, then the next.',
+      hunt:true, share:0.5, dmgMul:3.5, speedMul:1.45, turn:9, twirl:0.35, r:10, pierce:3,
       evolve:{ name:'Wyvern Pair', icon:'wyvern', desc:'Two wyverns that never burn out. They turn and strike again.',
-               dmgMul:0.9, wyvern:2, speed:430, turn:5.5, again:0.35, r:14 } },
+               dmgMul:0.65, wyvern:2, speed:540, turn:6.5, again:0.3, r:30 } },                  // r: as wide as its wings are drawn
     { id:'cluster', title:'Cluster Warheads', icon:'cluster', tags:['AREA'], color:'#ffd08a', needs:'spread', desc:'Every missile breaks into three.',
-      subs:3, subK:0.7, subR:230, subLife:0.8, subSpeed:1.25, pierce:0,
-      evolve:{ name:'Dragonfire Swarm', icon:'dragon', desc:'Two more missiles. Each bursts into fire and embers.', dmgMul:1.2, extra:2, blast:90, burn:0.25 } },
+      subs:3, subK:0.95, subR:230, subLife:0.8, subSpeed:1.25, pierce:0,
+      evolve:{ name:'Dragonfire Swarm', icon:'dragon', desc:'Two more missiles. Each bursts into fire and embers.', dmgMul:1.3, extra:2, blast:90, burn:0.25 } },
   ],
   orbit: [
     { id:'bulwark', title:'Bulwark Ring', icon:'bulwark', tags:['GUARD'], color:'#7fe8ff', needs:'shield', desc:'Orbs stop shots and hit harder, but turn slower.',
@@ -2292,10 +2290,10 @@ const PHASE2_FORKS = {                                       // the order is par
   ],
   laser: [
     { id:'lance', title:'Piercing Lance', icon:'lance', tags:['AREA','BEAM'], color:'#c6ff4a', desc:'A much wider beam, but slower.',
-      widthMul:1.6, dmgMul:1.05, cdMul:1.25,                   // dmgMul tuned from 1.30 by the §3.3 bench (crowd ×1.53 measured)
+      widthMul:1.6, dmgMul:1.25, cdMul:1.25,
       evolve:{ name:'Prism Array', icon:'prism', desc:'Three beams at three foes.', dmgMul:1.2, beams:3 } },
     { id:'chain', title:'Chain Arc', icon:'chainarc', tags:['BOSS'], color:'#3df0ff', needs:'nova', desc:'Hits one foe hard, then leaps to six more.',
-      dmgMul:1.3, arcs:6, arcFrac:0.6, arcRange:160, cdMul:0.80,      // arcFrac 0.7 -> 0.6 in the Phase 2 tuning (laser 40% pooled kills on strong)
+      dmgMul:1.55, arcs:6, arcFrac:0.6, arcRange:160, cdMul:0.80,
       evolve:{ name:'Live Grid', icon:'livegrid', desc:'The arcs stay as a net that burns what touches it.', dmgMul:1.2, arcs:9, arcRange:190, net:1.3, netK:0.17 } },
   ],
   shield: [
@@ -2462,10 +2460,9 @@ function updateWyverns(dt) {
     else steer(v, { x: p.x + Math.cos(G.time * 2 + v.i * Math.PI) * 90, y: p.y + Math.sin(G.time * 2 + v.i * Math.PI) * 90 }, 7, dt);
     v.x += v.vx * dt; v.y += v.vy * dt;
     if (dist2(v.x, v.y, p.x, p.y) > far * far * 2.6) { v.x = p.x; v.y = p.y; }      // left far behind (a jump of the ship)
-    const key = v.i ? 'wyB' : 'wyA';
-    for (const e of G.enemies) {
-      if (e.dead || e[key] > G.time) continue; const r = E.r + e.r; if (dist2(v.x, v.y, e.x, e.y) > r * r) continue;
-      e[key] = G.time + E.again / hf; const q = rollDamage(S.dmg); fxHitAng = Math.atan2(-v.vy, -v.vx); fxHitCol = '#ff9a3c'; dealDamage(e, q.dmg, v.vx / sp * 30, v.vy / sp * 30, q.crit); fxHitAng = fxHitCol = null;
+    for (const e of G.enemies) {                            // a serpent's body counts as one foe, however long it is, and its head as another
+      const h = e.host || e, key = (v.i ? 'wyB' : 'wyA') + (e.host ? 'b' : ''); if (e.dead || h[key] > G.time) continue; const r = E.r + e.r; if (dist2(v.x, v.y, e.x, e.y) > r * r) continue;
+      h[key] = G.time + E.again / hf; const q = rollDamage(S.dmg); fxHitAng = Math.atan2(-v.vy, -v.vx); fxHitCol = '#ff9a3c'; dealDamage(e, q.dmg, v.vx / sp * 30, v.vy / sp * 30, q.crit); fxHitAng = fxHitCol = null;
     }
   }
   DSRC = AKIND = null;
@@ -9476,11 +9473,12 @@ const P4W_MODS  = ['salvage', 'plating', 'tractor', 'lens', 'dampers', 'capacito
 const P4W_CARDS = ['dmg', 'fire', 'speed', 'hp', 'regen', 'proj', 'range', 'knock', 'magnet', 'xp', 'crit', 'haste2',
                    'ampNova', 'ampOrbit', 'ampLaser', 'critdmg', 'overdrive', 'heavy', 'salvager'];
 // ---- tuning knobs, in this order (4.3.9): the lent coin tracks, the late ramp, the medal needs, the twists, the ability level, P35B_CAP_WEEKLY.
-// They belong to generation 1: once released they only change with a new generation, or two builds would fly different weeklies.
-// Medal bands (bot, 12 weeks): level 10 without a ramp let 65% clear, level 5 stopped half of all runs at waves 17-19; whoever passed
-// wave 30 always cleared. Level 8 with +2% a wave after wave 20 spreads the results over waves 20-40.
+// They belong to a generation: once released they only change with a new one, or two builds would fly different weeklies.
+// Medal bands (bot, 8 weeks × 3 seeds): generation 1 needed +2% HP and damage a wave after wave 20, or whoever passed wave 30 always
+// cleared. In generation 2 every foe grows faster by itself (TUNE.hpEarly): with the ramp nobody cleared and 21% won gold, without
+// it 17% clear, 25% win gold and 79% silver. Level 9 gave silver to 88%.
 const P4_WK_META = 8;                              // every permanent coin track, lent at this level
-const P4_WK_LATE = 0.02;                           // enemies gain this share of HP and damage per wave after wave 20 (+40% at wave 40)
+const P4_WK_LATE = 0;                              // enemies gain this share of HP and damage per wave after wave 20 (generation 1: 0.02)
 const P4_WK_ABIL_LV = 5;                           // the lent ability's level
 const P4W_TWISTS = {                               // params: ladderParams keys, merged like a mutator's (p3MergeParams)
   blitz:     { name: 'Blitz',        icon: 'fastforward', desc: 'Waves last 25% less time.',                                  params: { waveTimeK: 0.75 } },
@@ -10173,7 +10171,7 @@ function guideBook() {                             // [id, icon, title, first li
       `<b>★ Pure</b>: no coin upgrades, no ultimates, no relics, no mutator${x2 ? ', ×2 Coins off' : ''}. A clear puts a star on the ladder.`, `<b>Clean</b>: ${cleanOff()}. Every ship and every speed is fine.`]],
     ['missions', 'quests', 'Missions and Board', INTRO.missions[1], ['Daily: three goals, new every day. The daily reward waits for you: a missed day costs nothing.', 'Lifetime: a mission starts to count when you claim the one before it.',
       'Mastery: one-time goals for every weapon, every ship and the far end of the game.', 'Board: ' + INTRO.board[1].replace(/^F/, 'f') + ' Its feats count from then on.']],
-    ['weekly', 'clock', 'Weekly', INTRO.weekly[1], [`It flies on ${MAPS[0].name}, without Threat and without a revive. After wave 20 everything grows tougher.`, 'Your upgrades, relics and Hardpoints stay in the hangar.',
+    ['weekly', 'clock', 'Weekly', INTRO.weekly[1], [`It flies on ${MAPS[0].name}, without Threat and without a revive.`, 'Your upgrades, relics and Hardpoints stay in the hangar.',
       `Medals wait at ${md[0]}, ${md[1]} and ${md[2]} points. Platinum is a clear.`, 'Share your result as a code, or paste a friend\'s to see both.']],
     ['log', 'book', 'Flight Log', INTRO.log[1], [`${R.wave} points a wave, ${R.boss} a boss, ${R.clear} a clear, ${R.feat} a feat on the Board, ${R.medal[0]} to ${R.medal[3]} for a new weekly medal.`, 'Points carry over to the next volume.']],
     ['store', 'store', 'Store and crates', INTRO.store[1], [`Keys: ${KEY_SOURCES.boss} from a sector boss, ${KEY_SOURCES.ultra} from a finale boss, ${FIRST_CLEAR.keys} for the first clear of a map, 1 for each new Threat level of a ship, ${KEY_SOURCES.login7} on day 7 of the daily reward, 1 for every second step of a mission track.`,

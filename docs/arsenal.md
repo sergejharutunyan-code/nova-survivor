@@ -51,7 +51,7 @@ Both forms of a weapon ask for the same passive, so the second ending of a weapo
 | | **Storm Fan** | two more bolts in a wide fan, each volley fills the gaps of the last | **Corona** | a full circle of piercing bolts that turns |
 | Scatter | **Breacher** (needs the Shield) | a narrow cone, twice as hard up close, pierces one | Supernova Burst | every pellet explodes |
 | | **Ricochet** | pellets leap from foe to foe | **Shrapnel Storm** | every leap splits a pellet in two |
-| Swarm | **Hunter-Killer** | half as many missiles, heavier and faster, at the strongest foe | **Wyvern Pair** | two wyverns that never burn out; they turn and strike again |
+| Swarm | **Hunter-Killer** | half as many missiles, heavier and faster, at the strongest foe first and then on to the next | **Wyvern Pair** | two wyverns that never burn out; they turn and strike again |
 | | **Cluster Warheads** (needs the Scatter Cannon) | every missile breaks into three | Dragonfire Swarm | two more missiles, each bursts into fire and embers |
 | Orbs | Bulwark Ring (needs the Shield) | orbs stop shots and hit harder | **Citadel** | a closed ring that swallows every shot and pays them back as a shockwave |
 | | Twin Orbit | one more orb, a second ring the other way round | Halo of Ruin | three more blades on two golden rings that swing through each other, kept on the screen |
@@ -109,8 +109,8 @@ An evolution for everyone at minute five is a lot of power, so the foes grew wit
 | Health of bosses against 3.5 | | ×1.11 | | ×1.48 | | ×1.64 | | ×1.76 |
 
 Damage, speed and numbers of the foes stay. Two other curves were flown. One that rose late (×1.16 at wave 10, ×2.3 at wave 40) took flights from returning pilots that
-they used to win. One that rose early (×1.7 at wave 15, ×1.5 at wave 40) built a wall: a third of the small accounts' flights ended between waves 16 and 20, and
-after that it became easier. This one asks a little more in every sector.
+they used to win. One that rose early (×1.7 at wave 15, ×1.5 at wave 40) built a wall: nearly a third of the small accounts' flights ended between waves 16 and
+20, and after that it became easier. This one asks a little more in every sector.
 
 ## 8. Few words
 

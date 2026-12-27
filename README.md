@@ -435,8 +435,8 @@ has a rule (see below), so the later ships are sidegrades, not upgrades.
 Bastion (+40% hull, −15% damage) gets +42 max HP from Reinforce but +15.3% damage from Amplify, the Sovereign (+10%
 both) gets +33 and +19.8%, the Vanguard the plain +30 and +18%. The card shows the final number and a small ▲ / ▼
 **SHIP** tag with the reason. It covers damage, fire rate, hull, regen, XP and crit cards, the modules and trade-off
-cards with those stats, and Overflow; speed and pickup range already multiplied. Weekly flights of generation 1 keep
-the old numbers, so their results stay comparable (`shipGrow()`, `runGrow()`, `gk()`).
+cards with those stats, and Overflow; speed and pickup range already multiplied. Since 4.0 this also holds in the weekly
+challenge, for the week's ship (`shipGrow()`, `gk()`).
 
 ### 🎚 Options over numbers (Phase 3)
 
@@ -842,15 +842,16 @@ device: it is never in a transfer code, and Undo last import keeps the latest on
 | Performance sample | `p4PerfTick()`, the `perf` event | only after a yes: one fps sample per second of play; sends the slowest tenth, the median and the most enemies |
 
 **Phase 4 · B knobs** (cadence, release 2.4; spec 4.3 and 4.5, as built: 4.3.12 and 4.5.8). The weekly's lists and numbers belong to
-generation 1 and are **frozen**: changing one would make two builds fly different weeklies. New content comes with a generation 2.
+a generation and are **frozen**: changing one would make two builds fly different weeklies. New content comes with a new generation.
+Generation 2 began with release 4.0 (`P4W_FROM2`): the weeks before it keep their results and medals but cannot be flown any more.
 
 | What | Where in `game.js` | Value |
 |------|-------|-------|
 | The week | `p4Week()`, `p4WeekById()`, `P4W_DAY0` | ISO 8601 week of the device's local date; index 0 = 2026-W01 |
-| Setup generator | `p4WkSetup()`, `P4W_GEN`, `P4W_SHIPS`, `P4W_ABIL`, `P4W_MUTS`, `P4W_TWIST_IDS`, `P4W_GUNS`, `P4W_MODS`, `P4W_CARDS` | generation 1, frozen (`tools/bot/weekly-gen1.json`): 5 ships and 6 abilities in turn, a mutator with chance 0.6, one of 8 twists |
+| Setup generator | `p4WkSetup()`, `P4W_GEN`, `P4W_SHIPS`, `P4W_ABIL`, `P4W_MUTS`, `P4W_TWIST_IDS`, `P4W_GUNS`, `P4W_MODS`, `P4W_CARDS` | frozen (`tools/bot/weekly-gen1.json`, `weekly-gen2.json`): 5 ships and 6 abilities in turn, a mutator with chance 0.6, one of 8 twists |
 | Twists | `P4W_TWISTS` | Blitz, Escorts, Elite Surge, Drought, Overstock, Wide Draft, Ironclad, Hair Trigger |
 | The loan | `P4_WK_META`, `P4_WK_ABIL_LV`, `P35B_CAP_WEEKLY` | every coin track at level 8, the ability at Lv 5, 5 + 5 slots |
-| Late ramp | `P4_WK_LATE` (`lateStep` of `p4WeekParams()`) | +2% enemy HP and damage per wave after wave 20 |
+| Late ramp | `P4_WK_LATE` (`lateStep` of `p4WeekParams()`) | extra enemy HP and damage per wave after wave 20: 2% in generation 1, none since 4.0 |
 | Medals | `P4W_MEDALS`, `p4WkScore()`, `p4WkPay()` | 10,000 / 20,000 / 30,000 / a clear; 25 / 25 / 40 / 60 ge, paid in coins, once a week each |
 | Seeded offers | `p4Seeded()`, `p4Deal()`, `p4DealCache()` | `Math.random` is the week's own generator while a hand or a cache is dealt |
 | Result code | `p4RcEncode()`, `p4RcDecode()`, `P4_SHIP_IDS`, `P4_WPN_IDS`, `P4W_CS`, `P4_CC` | `NW1-…`, version 1, a 20-bit check; the lists are append only |

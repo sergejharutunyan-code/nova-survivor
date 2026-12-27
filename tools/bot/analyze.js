@@ -1,5 +1,7 @@
 // Aggregate bot runs: node tools/bot/analyze.js <tag> [profiles csv] [--json out.json] [--summary] [--p2] [--p3] [--ults] [--abil] [--late] [--wk]
 //   [--seeds 1-4 | 1,2,5] (only these seeds)   (reads tools/bot/runs/)
+// --summary: one row per profile, and under it where the flights are lost: of those that reach a sector, how many end in it (release 4.0;
+//       a clear rate can look right over a wall, this row shows it).
 // --p2: the Phase 2 exit tests (spec 8.1 decision gaps, 8.2 kill share, 8.4 charge usage), forks, caches, clear rate.
 // --p3: Phase 3 tables per profile x ship x rung (n, reach w40, clears, median length, coins/min whole run / cleared runs,
 //       finale length, stalls) and the verdicts of docs/phase3-options-over-numbers.md 9.1 (ship balance), 9.2 (rung curve), 9.3 (economy).
@@ -91,7 +93,7 @@ for (const prof of Object.keys(out)) {
   rows.push({ prof, n, past10: pct(X.filter(x => x.endWave > 10 || x.cleared).length, n), reach: pct(X.filter(x => x.reachedFinale).length, n), clear: pct(X.filter(x => x.cleared).length, n),
     expMin: mm(med(X.map(x => x.time))), clrMin: mm(med(X.filter(x => x.cleared).map(x => x.time))), endW: med(X.map(x => x.endWave)),
     b10: fights(b => b.wave === 10), b20: fights(b => b.wave === 20), b30: fights(b => b.wave === 30), b40: fights(b => b.wave === 40 && b.killed !== undefined),
-    c30: med(c30), cAll: med(cAll), coins: med(X.map(x => x.coins)), coinsClr: med(X.filter(x => x.cleared).map(x => x.coins)), lvl1: med(X.map(x => x.firstLvlT)) });
+    c30: med(c30), cAll: med(cAll), coins: med(X.map(x => x.coins)), coinsClr: med(X.filter(x => x.cleared).map(x => x.coins)), lvl1: med(X.map(x => x.firstLvlT)), ends: X.map(x => x.cleared ? 99 : x.endWave) });
 }
 if (rows.length) {
   console.log(`\n### ${tag}: expedition summary (medians; times in real minutes at 1.0x, boss fights in s)`);
@@ -99,6 +101,9 @@ if (rows.length) {
   console.log('|---|---|---|---|---|---|---|---|---|---|---|---|---|');
   for (const r of rows) console.log(`| ${r.prof} | ${r.n} | ${r.past10} | ${r.reach} | ${r.clear} | ${r.expMin} / ${r.clrMin} | ${r.endW} | ${f(r.b10)} / ${f(r.b20)} / ${f(r.b30)} | ${f(r.b40)} | ${f(r.c30)} | ${f(r.cAll)} | ${f(r.coins)} / ${f(r.coinsClr)} | ${f(r.lvl1, 1)} |`);
   out.expeditionSummary = rows;
+  const SECT = [[1, 10], [11, 15], [16, 20], [21, 25], [26, 30], [31, 35], [36, 40]];
+  console.log(`\n| lost in waves | ${SECT.map(a => a.join('-')).join(' | ')} |\n|---|${SECT.map(() => '---|').join('')}`);
+  for (const r of rows) console.log(`| ${r.prof} | ` + SECT.map(([a, b]) => { const at = r.ends.filter(w => w >= a).length, lost = r.ends.filter(w => w >= a && w <= b).length; return at ? `${lost} of ${at} (${pct(lost, at)})` : '-'; }).join(' | ') + ' |');
   // finale length per ultimate: a self-healing outlier (the Phase 2 Leech stall) shows up here
   for (const prof of Object.keys(out)) {
     const files = fs.readdirSync(dir).filter(f => f.startsWith(tag + '-' + prof + '-s') && f.endsWith('.json'));

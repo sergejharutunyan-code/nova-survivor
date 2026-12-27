@@ -265,13 +265,15 @@ function checkP35(fx, s, info, fail) {
   }
 }
 // The 2.2 notice as drawn (9.5): boot 1 shows it for every save with notice data (the exact title, the lead, the gem lines
-// and the total), "Got it" stores shown = 1, and boot 2 does not show it again. A new save never sees it. The lead follows the
+// and the total), "Got it" stores shown = 1, and boot 2 does not show it again: since release 4.0 that start brings the note "New
+// in 4.0" instead (guide.js checks its text and that it comes once). A new save never sees either. The lead follows the
 // owner decision of 2026-12-18 (no coins sold): money buys only passes and speed above real time, never coins.
 const NOTICE_LEAD = 'NOVA no longer has a premium currency. Everything in the game is earned by playing. Real money only buys passes and speed above real time: never coins, ships, weapons or power.';
 function checkNoticeUI(fx, info, boot, fail) {
   const X = EXP35[fx.name], ui = info.ui; if (!X || !ui) return;
   const W = (t) => String(t).replace(/\s+/g, ''), has = (t) => ui.lines.includes(W(t)), num = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-  if (!X.notice || boot === 2) { if (ui.vis) fail('the 2.2 notice is showing' + (X.notice ? ' again' : ' on a new save')); return; }
+  if (!X.notice) { if (ui.vis) fail('a note is showing on a new save: ' + JSON.stringify(ui.title)); return; }
+  if (boot === 2) { if (!ui.vis || ui.title !== 'New in 4.0') fail('the second start should bring the note of 4.0, not ' + JSON.stringify([ui.vis, ui.title])); return; }
   if (!ui.vis) { fail('the 2.2 notice did not show'); return; }
   const N = X.notice, conv = N.gems > 0 || Object.keys(N.ships).length > 0;
   if (ui.title !== (conv ? 'No more gems' : 'Build identity update')) fail('notice title ' + JSON.stringify(ui.title));
