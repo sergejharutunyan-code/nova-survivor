@@ -620,18 +620,21 @@ async function endings(browser) {
   const fails = [], b0 = { saveVer: 2, coins: 1000, ships: ['vanguard'], ship: 'vanguard', muted: 1, p3v: 1, p3bv: 1, p35v: 1, p4v: 1, skipV: 3, lifeStats: { kills: 900, coins: 900, bosses: 1, runs: 3, bestWave: 33 } };
   const mas = (ev) => ({ evolved: ev, claimed: {}, shipKills: {}, shipRuns: {}, shipBestTime: {}, shipBestLevel: {} }), ALL = ['blaster', 'spread', 'orbit', 'missile', 'nova', 'laser', 'shield'];
   const OLD = ['blaster.lancer', 'spread.breacher', 'orbit.twin', 'missile.cluster', 'nova.overpressure', 'laser.lance', 'shield.mirror'], X = '<img src=x onerror="window.__xss=1">';
-  const CASES = [   // [name, what the save holds, the endings found]
+  const CASES = [   // [name, what the save holds, the endings found, the forms known]
     ['nothing evolved', {}, []],
     ['two weapons evolved under 3.5', { mastery: mas(['orbit', 'nova']), codex: { mods: [], forks: ['orbit.bulwark'], maxed: ['orbit'] } }, ['orbit.twin', 'nova.overpressure']],
     ['all seven evolved under 3.5', { mastery: mas(ALL) }, OLD],
     ['found under 4.0', { mastery: mas(['orbit', 'shield']), codex: { mods: [], forks: [], maxed: [], evos: ['shield.ram', 'orbit.bulwark', 'orbit.twin'] } }, ['shield.ram', 'orbit.bulwark', 'orbit.twin']],
-    ['junk and doubles', { mastery: mas(['laser', 'constructor']), codex: { mods: [], forks: [], maxed: [], evos: ['laser.chain', X, 'laser.chain', 'laser.x', 7, null, 'nova', '__proto__.a'] } }, ['laser.chain']],
+    ['junk and doubles', { mastery: mas(['laser', 'constructor']), codex: { mods: [], forks: [], maxed: [], evos: ['laser.chain', X, 'laser.chain', 'laser.x', 7, null, 'nova', '__proto__.a'] } }, ['laser.prism']],
+    ['both of the Rail under 4.0', { mastery: mas(['laser']), codex: { mods: [], forks: ['laser.lance', 'laser.chain', 'nova.sunder'], maxed: ['laser'], evos: ['laser.chain', 'laser.lance'] } }, ['laser.prism', 'laser.lance'], ['laser.lance', 'laser.prism', 'nova.sunder']],
+    ['Prism Array as an ending of 4.0', { mastery: mas(['laser']), codex: { mods: [], forks: ['laser.lance'], maxed: ['laser'], evos: ['laser.lance'] } }, ['laser.lance'], ['laser.lance', 'laser.prism']],
+    ['Pulsar, found after the change', { mastery: mas(['laser']), codex: { mods: [], forks: ['laser.lance'], maxed: ['laser'], evos: ['laser.lance'], r2: 1 } }, ['laser.lance'], ['laser.lance']],
     ['no list', { mastery: mas(['spread']), codex: { mods: [], forks: [], maxed: [], evos: X } }, ['spread.breacher']],
   ];
   const EV = () => { const s = JSON.parse(localStorage.getItem('nova_survivor_save_v2')), end = NOVA.MASTERY_DEFS.find(d => d.id === 'evo_ends').prog(); document.getElementById('codexBtn') && document.getElementById('codexBtn').click();
-    return { evos: s.codex.evos, live: NOVA.save.codex.evos, end, coins: s.coins, xss: window.__xss | 0 }; };
-  const one = async ([name, set, W]) => { const a = await bootStore(browser, { [KEY]: JSON.stringify(Object.assign({}, b0, set)) }, { evaluate: EV }), z = await bootStore(browser, a.dump, { evaluate: EV });
-    for (const [n, x] of [['boot 1', a.result], ['boot 2', z.result]]) if (!eq(x.evos.slice().sort(), W.slice().sort()) || !eq(x.live, x.evos) || !eq(x.end, [W.length, 14]) || x.coins !== 1000 || x.xss) fails.push(name + ', ' + n + ': ' + JSON.stringify(x)); for (const e of a.errors.concat(z.errors)) fails.push(name + ': ' + e); };
+    return { evos: s.codex.evos, forks: s.codex.forks, live: NOVA.save.codex.evos, end, coins: s.coins, xss: window.__xss | 0 }; };
+  const one = async ([name, set, W, F]) => { const a = await bootStore(browser, { [KEY]: JSON.stringify(Object.assign({}, b0, set)) }, { evaluate: EV }), z = await bootStore(browser, a.dump, { evaluate: EV });
+    for (const [n, x] of [['boot 1', a.result], ['boot 2', z.result]]) if (!eq(x.evos.slice().sort(), W.slice().sort()) || !eq(x.live, x.evos) || (F && !eq(x.forks.slice().sort(), F.slice().sort())) || !eq(x.end, [W.length, 14]) || x.coins !== 1000 || x.xss) fails.push(name + ', ' + n + ': ' + JSON.stringify(x)); for (const e of a.errors.concat(z.errors)) fails.push(name + ': ' + e); };
   for (let i = 0; i < CASES.length; i += 3) await Promise.all(CASES.slice(i, i + 3).map(one));
   console.log(`${fails.length ? 'FAIL' : 'PASS'} endings (4.0: what was evolved before is found, junk leaves the list: ${CASES.length} saves, two boots each)${fails.length ? '\n  ' + fails.join('\n  ') : ''}`);
   return fails.length ? 1 : 0;

@@ -90,7 +90,8 @@ function load() {
       codex:     { mods:  Array.isArray(s.codex&&s.codex.mods)   ? s.codex.mods   : [],      // Phase 2 (old saves: empty)
                    forks: Array.isArray(s.codex&&s.codex.forks)  ? s.codex.forks  : [],
                    maxed: Array.isArray(s.codex&&s.codex.maxed)  ? s.codex.maxed  : [],
-                   evos:  Array.isArray(s.codex&&s.codex.evos)   ? s.codex.evos   : [] },   // release 4.0 (codexNorm)
+                   evos:  Array.isArray(s.codex&&s.codex.evos)   ? s.codex.evos   : [],     // release 4.0 (codexNorm)
+                   r2: s.codex && s.codex.r2 ? 1 : 0 },
       ships: Array.isArray(s.ships) && s.ships.length ? s.ships : ['vanguard'],
       ship:  typeof s.ship === 'string' ? s.ship : 'vanguard',
     });
@@ -2200,7 +2201,7 @@ function fireWeapon(w, def, p) {
         const spin = (Math.random() < 0.5 ? -1 : 1) * rand(3.5, 5.5);   // twirl direction
         fireBullet(o.x, o.y, a, def, S.dmg,
           { homing:true, r: S.r, life:3.8*p.rangeMult, pierce: S.pierce, emoji:'missile', blast: S.blast, twirl: rand(0.5, 0.9) * ((f && f.twirl) || 1), spin, speedMul: (f && f.speedMul) || 1, turn: (f && f.turn) || 6,
-            hunt: !!(f && f.hunt), subs: S.subs, k, from: D });
+            hunt: !!(f && f.hunt), subs: S.subs, k, from: D ? o : null });
       }
       if (launch > 0) SFX.shoot();
       break;
@@ -4380,8 +4381,11 @@ const MASTERY_DEFS = [
 ];
 // once, at the first start of 3.5: who had Master of Arms ready to claim with the six weapons of the old rule keeps it ready
 function masteryNorm() { const M = save.mastery; if (M.v35 === 1) return; M.v35 = 1; if (!M.claimed.evo_all && EV_KEYS.slice(0, 6).every(k => evHas(k))) M.six = 1; }
-// release 4.0: a weapon evolved before there were two endings has found the one there was
-function codexNorm() { const L = save.codex.evos, ok = new Set(); for (const k in PHASE2_FORKS) for (const f of PHASE2_FORKS[k]) ok.add(k + '.' + f.id);
+// release 4.0: a weapon evolved before there were two endings has found the one there was. Once, for the second round of the weapons: Chain Arc gave its place and its
+// evolution to Prism Array, and who knew the evolution that had this name knows the form
+function codexNorm() { const C = save.codex, ok = new Set();
+  if (!C.r2) { C.r2 = 1; for (const k of ['forks', 'evos']) C[k] = C[k].map(x => (x === 'laser.chain' ? 'laser.prism' : x)).filter((x, i, a) => a.indexOf(x) === i); if (C.evos.includes('laser.lance') && !C.forks.includes('laser.prism')) C.forks.push('laser.prism'); }
+  const L = C.evos; for (const k in PHASE2_FORKS) for (const f of PHASE2_FORKS[k]) ok.add(k + '.' + f.id);
   save.codex.evos = L.filter((x, i) => ok.has(x) && L.indexOf(x) === i); for (const k of EV_KEYS) if (evHas(k) && !save.codex.evos.some(x => x.indexOf(k + '.') === 0)) save.codex.evos.push(k + '.' + FORK0[k]); }
 const masteryDone      = (d) => { const [c,t]=d.prog(); return c>=t; };
 const masteryClaimable = (d) => !save.mastery.claimed[d.id] && masteryDone(d);
@@ -9522,9 +9526,11 @@ function p4wSpan(k) {                              // 'DEC 14 – DEC 20'
 // ---- 4.3.3 generation 1, FROZEN: tools/bot/weekly-gen1.json holds its 261 setups of 2026-2030. New content (ships, weapons, abilities,
 // mutators, modules, cards) enters only a later generation (4.3.10), with its own lists and a first week at least 4 weeks after the
 // release that ships it; these lists never change.
-const P4W_GEN = 2;                                 // the highest generation this build knows
-const P4W_FROM2 = '2026-W52';                      // generation 2, the week release 4.0 came out: the weapons of release 4.0, flown from this week on. Older weeks keep their setups, results and medals, but cannot be flown any more
-const p4wGen = (id) => (id >= P4W_FROM2 ? 2 : 1);
+// A generation begins in the week its release came out: 2 = the weapons of release 4.0, 3 = the weapons after the owner's notes on them.
+// Older weeks keep their setups, results and medals, but cannot be flown any more.
+const P4W_FIRST = ['2026-W52', '2026-W53'];        // the first weeks of generation 2, 3 …
+const P4W_GEN = 1 + P4W_FIRST.length;              // the highest generation this build knows
+const p4wGen = (id) => 1 + P4W_FIRST.filter(w => id >= w).length;
 const P4W_SHIPS = ['vanguard', 'reaper', 'bastion', 'specter', 'sovereign'];
 const P4W_ABIL  = ['tempest', 'meteor', 'singularity', 'cryo', 'chrono', 'annihilate'];   // not Midas Protocol: it earns coins, not score
 const P4W_MUTS  = ['horde', 'glass', 'elitehunt', 'biggame', 'wilddraft'];
@@ -9696,7 +9702,7 @@ function p4WkShape(o) {                            // p4Shape, every boot: damag
   const P = Object.assign({}, p35Obj(o)), isWk = (x) => typeof x === 'string' && /^2[01]\d\d-W[0-5]\d$/.test(x), isCode = (c) => typeof c === 'string' && /^NW1-[0-9A-Z-]{20,120}$/.test(c);
   const last = (m) => Object.keys(p35Obj(m)).filter(isWk).sort().slice(-P4W_KEEP), best = {}, paid = {};
   for (const id of last(P.best)) { const b = p35Obj(P.best[id]);
-    if (isCode(b.code) && p4RcDecode(b.code).err === 'old') continue;      // the week of 4.0, flown before the update: its medals stay (paid), its score starts anew
+    if (isCode(b.code) && p4RcDecode(b.code).err === 'old') continue;      // the week of an update, flown before it with other weapons: its medals stay (paid), its score starts anew
     best[id] = { s: p35Int(b.s, 0, 65000), m: p35Int(b.m, 0, 4), w: p35Int(b.w, 1, 40), t: p35Int(b.t, 0, 1e6), k: p35Int(b.k, 0, 1e7), code: isCode(b.code) ? b.code : '' }; }
   for (const id of last(P.paid)) paid[id] = p35Int(P.paid[id], 0, 4);
   P.cs = p4Cs(typeof P.cs === 'string' ? P.cs : ''); P.best = best; P.paid = paid; P.seen = isWk(P.seen) ? P.seen : '';

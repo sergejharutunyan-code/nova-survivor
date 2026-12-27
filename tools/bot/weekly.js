@@ -1,8 +1,9 @@
 // The weekly challenge harness (Phase 4 spec 4.3.9). Everything runs in the real game; the generator, the ISO weeks and the result
 // code are also written here a second time, straight from the spec, so the game is checked against something that is not itself.
 //   node tools/bot/weekly.js [--root DIR] [--file nova-survivor.html] [--only gen,week,deals,fair,iso,pay,boot,codes,ui] [--write-golden]
-//   gen    frozen setups in 3 time zones: 2026-W01 to W51 (generation 1) equal weekly-gen1.json, 2026-W52 to 2030-W52 (generation 2, the
-//          weapons of release 4.0) equal weekly-gen2.json; a week of generation 1 cannot be flown any more
+//   gen    frozen setups in 3 time zones: 2026-W01 to W51 (generation 1) equal weekly-gen1.json, 2026-W52 (generation 2, the weapons of
+//          release 4.0) equals weekly-gen2.json, 2026-W53 to 2030-W52 (generation 3, the weapons after the owner's notes) equal
+//          weekly-gen3.json; a week of an older generation cannot be flown any more
 //   week   every calendar day of 2026-2030 belongs to its ISO week, in 3 time zones, at 00:00 and at 23:59
 //   deals  the same choices see the same offers: 10 weeks × 2 different random streams, 8 hands with a reroll and a banish, the first cache
 //   fair   the run starts the same for a new player and for a veteran with everything, ★ PURE selected or not: 6 weeks × 3 saves
@@ -11,7 +12,7 @@
 //   boot   a weekly clear whose Collect never came is paid once at the next boot
 //   codes  10,000 results survive the trip through a code, 2,000 damaged codes are refused; pasted messages, old and newer codes
 //   ui     the Weekly tab, the results, callsign, rivals and past weeks; no countdown and no "missed" anywhere
-// weekly-gen1.json and weekly-gen2.json are written once (--write-golden, from the generator below) and never change: a difference is a bug in the game.
+// The weekly-gen*.json are written once (--write-golden, from the generator below) and never change: a difference is a bug in the game.
 'use strict';
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
@@ -23,7 +24,7 @@ for (let i = 2; i < process.argv.length; i++) {
 const root = path.resolve(args.root || path.join(__dirname, '..', '..'));
 const URL = 'file://' + path.join(root, args.file || 'index.html');
 const only = args.only ? String(args.only).split(',') : null, want = (g) => !only || only.includes(g);
-const GOLD1 = path.join(__dirname, 'weekly-gen1.json'), GOLD = path.join(__dirname, 'weekly-gen2.json'), CUT = '2026-W52', KEY = 'nova_survivor_save_v2';
+const FIRST = ['2026-W01', '2026-W52', '2026-W53'], GEN = FIRST.length, CUT = FIRST[GEN - 1], goldOf = (g) => path.join(__dirname, `weekly-gen${g}.json`), KEY = 'nova_survivor_save_v2';      // the first week of every generation
 
 // ---- the spec, a second time (4.3.2, 4.3.3, 4.3.7)
 const fnv = (s) => { let h = 0x811c9dc5; for (const c of s) { h ^= c.codePointAt(0); h = Math.imul(h, 0x01000193) >>> 0; } return h >>> 0; };
@@ -36,7 +37,7 @@ function isoOf(ms) {                               // a UTC midnight → its ISO
 }
 const SHIPS = ['vanguard', 'reaper', 'bastion', 'specter', 'sovereign'], ABIL = ['tempest', 'meteor', 'singularity', 'cryo', 'chrono', 'annihilate'];
 const MUTS = ['horde', 'glass', 'elitehunt', 'biggame', 'wilddraft'], TWISTS = ['blitz', 'escort', 'surge', 'drought', 'overstock', 'wide', 'ironclad', 'hair'];
-const genOf = (id) => (id >= CUT ? 2 : 1);
+const genOf = (id) => FIRST.filter(w => id >= w).length || 1;
 function setupOf(id, idx) {
   const gen = genOf(id), seed = fnv('nova-weekly|' + gen + '|' + id), R = mulberry(seed), ship = SHIPS[(idx * 2 + 1) % 5], abil = ABIL[idx % 6];
   const mut = R() < 0.6 ? MUTS[Math.floor(R() * 5)] : null;
@@ -46,8 +47,8 @@ function setupOf(id, idx) {
 }
 const WEEKS = []; for (let ms = MON0; isoOf(ms).id <= '2030-W52'; ms += 7 * DAY) { const k = isoOf(ms); WEEKS.push([k.id, k.idx]); }
 const B32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ', CS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 -_.';
-const WPN = ['blaster', 'spread', 'missile', 'orbit', 'nova', 'laser', 'shield'], FORKS = { nova: ['overpressure', 'sunder'], orbit: ['bulwark', 'twin'], laser: ['lance', 'chain'],
-  blaster: ['lancer', 'fan'], spread: ['breacher', 'ricochet'], missile: ['hunter', 'cluster'], shield: ['mirror', 'ram'] };       // the last four came with 4.0
+const WPN = ['blaster', 'spread', 'missile', 'orbit', 'nova', 'laser', 'shield'], FORKS = { nova: ['overpressure', 'sunder'], orbit: ['bulwark', 'twin'], laser: ['lance', 'prism'],
+  blaster: ['lancer', 'fan'], spread: ['breacher', 'ricochet'], missile: ['hunter', 'cluster'], shield: ['mirror', 'ram'] };       // the last four came with 4.0; prism took the place of chain in generation 3
 const NAME = { vanguard: 'Vanguard', reaper: 'Reaper', bastion: 'Bastion', specter: 'Specter', sovereign: 'Sovereign', horde: 'Horde', glass: 'Glass Hull', elitehunt: 'Elite Hunt', biggame: 'Big Game', wilddraft: 'Wild Draft',
   blitz: 'Blitz', escort: 'Escorts', surge: 'Elite Surge', drought: 'Drought', overstock: 'Overstock', wide: 'Wide Draft', ironclad: 'Ironclad', hair: 'Hair Trigger' };
 function encode(r) {                               // BigInt instead of the game's bit strings
@@ -72,10 +73,10 @@ function randResult(R) {
   return { id: g[0], gen: genOf(g[0]), setup: g[5], ship: g[1], cleared, w: cleared ? 40 : 1 + Math.floor(R() * 40), t: Math.floor(R() * 4096), k: Math.floor(R() * 65536), wpn, cs, cc: Math.floor(R() * 4) };
 }
 if (args['write-golden']) {
-  if (fs.existsSync(GOLD)) { console.error(GOLD + ' exists. A generation is frozen: it is never written again.'); process.exit(1); }
-  const R = mulberry(20270104), codes = []; while (codes.length < 24) { const r = randResult(R); if (r.gen === 2) codes.push([encode(r), r, score(r)]); }
-  const own = WEEKS.filter(w => genOf(w[0]) === 2);
-  fs.writeFileSync(GOLD, '{ "gen": 2,\n  "fields": ["week", "ship", "ability", "mutator", "twist", "setup hash", "finale seed"],\n  "weeks": [\n'
+  const GOLD = goldOf(GEN); if (fs.existsSync(GOLD)) { console.error(GOLD + ' exists. A generation is frozen: it is never written again.'); process.exit(1); }
+  const R = mulberry(20270104), codes = []; while (codes.length < 24) { const r = randResult(R); if (r.gen === GEN) codes.push([encode(r), r, score(r)]); }
+  const own = WEEKS.filter(w => genOf(w[0]) === GEN);
+  fs.writeFileSync(GOLD, '{ "gen": ' + GEN + ',\n  "fields": ["week", "ship", "ability", "mutator", "twist", "setup hash", "finale seed"],\n  "weeks": [\n'
     + own.map(w => '    ' + JSON.stringify(setupOf(...w))).join(',\n') + '\n  ],\n  "codes": [\n' + codes.map(c => '    ' + JSON.stringify(c)).join(',\n') + '\n  ]\n}\n');
   console.log('wrote ' + own.length + ' weeks and ' + codes.length + ' codes to ' + GOLD); process.exit(0);
 }
@@ -140,11 +141,11 @@ const GROUPS = {
     for (const tz of TZ) {
       const page = await open({ tz }), got = await page.evaluate((ids) => ids.map(id => { const s = NOVA.p4.weekly.setup(id); return s && [s.id, s.ship, s.abil, s.mut, s.twist, s.hash, s.seed % 4]; }), gold.weeks.map(w => w[0]));
       const diff = got.filter((g, i) => !eq(g, gold.weeks[i]));
-      line(!diff.length && got.length === 261, `gen ${tz}: ${got.length} setups equal weekly-gen1.json and weekly-gen2.json`, diff.length ? diff.length + ' differ, e.g. ' + JSON.stringify(diff[0]) : '');
+      line(!diff.length && got.length === 261, `gen ${tz}: ${got.length} setups equal the golden files`, diff.length ? diff.length + ' differ, e.g. ' + JSON.stringify(diff[0]) : '');
       await done(page);
     }
     const own = WEEKS.map(w => setupOf(...w)); line(eq(own, gold.weeks), 'gen the spec written a second time gives the same 261 setups');
-    const pg = await open({ now: NOW }), fly = await pg.evaluate((ids) => ids.map(id => { const ok = NOVA.p4.weekly.start(id); if (ok) { T.die(); T.collect(); } return ok; }), ['2026-W01', '2026-W51', CUT, '2027-W02']); line(eq(fly, [false, false, true, true]), 'gen a week of the old weapons is not flown any more, the first week of the new ones is', JSON.stringify(fly)); await done(pg);
+    const pg = await open({ now: NOW }), fly = await pg.evaluate((ids) => ids.map(id => { const ok = NOVA.p4.weekly.start(id); if (ok) { T.die(); T.collect(); } return ok; }), ['2026-W01', '2026-W51', '2026-W52', CUT, '2027-W02']); line(eq(fly, [false, false, false, true, true]), 'gen a week of the old weapons is not flown any more, the first week of the new ones is', JSON.stringify(fly)); await done(pg);
     const n = (i) => gold.weeks.reduce((m, w) => { m[w[i]] = (m[w[i]] || 0) + 1; return m; }, {});
     let rep = 0, dull = 0; gold.weeks.forEach((w, i) => { if (i && gold.weeks[i - 1][1] === w[1]) rep++; if (w[4] === 'wide' && (w[3] === 'wilddraft' || w[1] === 'sovereign')) dull++; });
     line(!rep && !dull, 'gen no ship twice in a row, no Wide Draft that does nothing', 'mutators ' + JSON.stringify(n(3)) + ' twists ' + JSON.stringify(n(4)));
@@ -272,11 +273,13 @@ const GROUPS = {
     line(a.state === 'victory' && a.wk.medal === 4 && !Object.keys(a.best).length && b.coins === a.c0 + a.coins + pay && b.st.paid[id] === 4 && b.st.best[id].s === a.wk.score && b.st.best[id].code === a.wk.code && b.pr === null && b.runs === 1,
       'boot a clear killed before Collect: coins, 4 medals and the result arrive at the next boot', `${a.c0} + ${a.coins} + ${pay} = ${b.coins}`);
     line(eq([b.coins, b.st, b.runs], [c.coins, c.st, c.runs]) && !b.X[0] && b.maxWave <= 11 && b.bt <= 260, 'boot the boot after that changes nothing; no expedition clear, skip tier or best time came from it', JSON.stringify([b.X, b.maxWave, b.bt])); await done(page);
-    // the week of 4.0: whoever flew it before the update keeps the medals, the score of the old weapons goes; weeks that were over keep both
-    const was = gold.old.codes.find(c => c[1].id >= CUT), over = gold.old.codes.find(c => c[1].id < CUT), mk = (c) => ({ s: c[2], m: 2, w: 12, t: 300, k: 800, code: c[0] }), first = gold.weeks.find(w => w[0] === CUT);
+    // the week of an update: whoever flew it before keeps the medals, the score of the old weapons goes; weeks that were over keep both
+    const mk = (c) => ({ s: c[2], m: 2, w: 12, t: 300, k: 800, code: c[0] }), first = gold.weeks.find(w => w[0] === CUT);
+    for (const old of gold.old) {
+    const was = old.codes.find(c => genOf(c[1].id) > old.gen), at = randResult(mulberry(5)), week = old.weeks.find(w => genOf(w[0]) === old.gen), kept = Object.assign({}, at, { id: week[0], gen: old.gen, setup: week[5], ship: week[1] }), over = [encode(kept), kept, score(kept)];
     page = await open({ save: Object.assign({}, newbie, { p4: Object.assign({}, newbie.p4, { wk: { cs: 'ME', best: { [was[1].id]: mk(was), [over[1].id]: mk(over) }, paid: { [was[1].id]: 2, [over[1].id]: 2 }, riv: [], seen: '' } }) }) });
     const d = await page.evaluate(([w, o]) => { const S = NOVA.p4.weekly.state(); return [S.best[w] || null, S.paid[w], (S.best[o] || {}).code, S.paid[o]]; }, [was[1].id, over[1].id]);
-    line(eq(d, [null, 2, over[0], 2]) && !!first, 'boot a score flown with the old weapons in a week of the new ones is dropped, its medals stay; older weeks keep both', JSON.stringify(d)); await done(page);
+    line(eq(d, [null, 2, over[0], 2]) && !!first, `boot generation ${old.gen}: a score flown with the old weapons in a week of the new ones is dropped, its medals stay; older weeks keep both`, JSON.stringify(d)); await done(page); }
   },
   async codes(gold) {
     const page = await open({ save: newbie }), R = mulberry(77), rs = Array.from({ length: 10000 }, () => randResult(R));
@@ -286,10 +289,12 @@ const GROUPS = {
     line(back === 10000 && sc === 10000, `codes ${back}/10,000 results come back equal, with the same score`); line(same === 10000, `codes ${same}/10,000 equal the encoder written from the spec`, same === 10000 ? 'e.g. ' + got[0][0] : got[0][0] + ' vs ' + encode(rs[0]));
     const mut = []; for (let i = 0; i < 2000; i++) { const c = got[i][0], at = []; for (let j = 4; j < c.length; j++) if (c[j] !== '-') at.push(j); const j = at[Math.floor(R() * at.length)]; let x; do x = B32[Math.floor(R() * 32)]; while (x === c[j]); mut.push(c.slice(0, j) + x + c.slice(j + 1)); }
     const acc = await page.evaluate((m) => m.filter(c => NOVA.p4.weekly.decode(c).ok).length, mut); line(acc <= 1, `codes 2,000 codes with one wrong character: ${acc} accepted (at most 1 allowed)`);
-    const g = await page.evaluate((codes) => codes.filter(([c, r, s]) => { const d = NOVA.p4.weekly.decode(c); return !d.ok || d.r.s !== s || NOVA.p4.weekly.encode(r) !== c; }).length, gold.codes); line(!g, `codes the ${gold.codes.length} codes in weekly-gen2.json still read and write the same`);
-    const h = await page.evaluate((codes) => codes.map(([c, r, s]) => { const d = NOVA.p4.weekly.decode(c); return d.ok ? d.r.s === s && NOVA.p4.weekly.encode(r) === c ? 'same' : 'other' : d.err; }), gold.old.codes), hx = gold.old.codes.map(c => (c[1].id < CUT ? 'same' : 'old'));
-    line(eq(h, hx) && hx.includes('same') && hx.includes('old'), 'codes flown with the old weapons: those of their own weeks read as before, those of later weeks are told apart', JSON.stringify([hx.filter(x => x === 'same').length, hx.filter(x => x === 'old').length]));
-    const c0 = got[3][0], L = 'NOVA SURVIVOR · Week 51 · Reaper · GOLD · 33,412 · ' + c0, newer = encode(Object.assign({}, rs[3], { gen: 3 })), wrong = encode(Object.assign({}, rs[3], { setup: (rs[3].setup + 1) % 65536 }));
+    const g = await page.evaluate((codes) => codes.filter(([c, r, s]) => { const d = NOVA.p4.weekly.decode(c); return !d.ok || d.r.s !== s || NOVA.p4.weekly.encode(r) !== c; }).length, gold.codes); line(!g, `codes the ${gold.codes.length} codes in weekly-gen${GEN}.json still read and write the same`);
+    for (const old of gold.old) {                  // a form that is gone (Chain Arc) reads as the one that took its place
+      const own = WEEKS.filter(w => genOf(w[0]) === old.gen).map(w => setupOf(...w)), L = old.codes.slice(); for (let i = 0; i < 6; i++) { const r = Object.assign(randResult(R), { id: own[i % own.length][0], gen: old.gen, setup: own[i % own.length][5], ship: own[i % own.length][1] }); L.push([encode(r), r, score(r)]); }
+      const h = await page.evaluate((codes) => codes.map(([c, r, s]) => { const d = NOVA.p4.weekly.decode(c); return d.ok ? d.r.s === s && NOVA.p4.weekly.encode(d.r) === c ? 'same' : 'other' : d.err; }), L), hx = L.map(c => (genOf(c[1].id) === old.gen ? 'same' : 'old'));
+      line(eq(h, hx) && hx.includes('same') && hx.includes('old'), `codes of generation ${old.gen}, flown with the old weapons: those of their own weeks read as before, those of later weeks are told apart`, JSON.stringify([hx.filter(x => x === 'same').length, hx.filter(x => x === 'old').length])); }
+    const c0 = got[3][0], L = 'NOVA SURVIVOR · Week 51 · Reaper · GOLD · 33,412 · ' + c0, newer = encode(Object.assign({}, rs[3], { gen: GEN + 1 })), wrong = encode(Object.assign({}, rs[3], { setup: (rs[3].setup + 1) % 65536 }));
     const cases = { line: L, lower: L.toLowerCase(), wrapped: L.replace(/-/g, '-\n '), after: L + ' beat that, 100% clean! NW1', dashes: c0.replace(/-/g, '–'), invisible: c0.split('').join('\u200b'), confused: c0.replace(/0/g, 'O').replace(/1(?!-)/g, 'I').replace('NWI', 'NW1'),
       none: 'hello', empty: '', nul: null, num: 12, xfer: 'NVT1.123.abc.def', newer, nw2: c0.replace('NW1', 'NW2'), wrong, cut: c0.slice(0, -6), short: 'NW1-', huge: 'NW1-' + 'Z'.repeat(100000) };
     const o = await page.evaluate((cs) => Object.fromEntries(Object.entries(cs).map(([k, v]) => { const d = NOVA.p4.weekly.decode(v); return [k, d.ok ? 'ok' : d.err]; })), cases);
@@ -368,7 +373,7 @@ GROUPS.ui = async () => {
   // rivals: typed and pasted, all the answers, the order, one row per name, removing
   const add = async (t) => { if (!await page.$('#p4wIn')) await wk('paste'); await page.fill('#p4wIn', t); await page.keyboard.press('Enter'); return page.evaluate(() => { const e = document.querySelector('#weekPane .p4d-err'); return e ? e.textContent : (document.getElementById('toast') || {}).textContent; }); };
   const rows = () => page.evaluate(() => [...document.querySelectorAll('#weekPane > .wk-list .wk-riv')].map(l => l.querySelector('.cs').textContent + ' ' + l.querySelector('b').textContent));
-  const R1 = mk(WK, { cs: 'ORION', w: 30, k: 5000 }), R2 = mk(WK, { cs: 'ORION', w: 36, k: 6000 }), R3 = mk(WK, { cs: 'VEGA-1', cleared: true, w: 40, t: 800, k: 9000 }), R4 = mk('2026-W51', { cs: 'LYRA', w: 25 }), R5 = mk('2027-W04', { cs: 'ATLAS', w: 12 }), R6 = encode(Object.assign({}, { id: WK, gen: 1, setup: SU[5], ship: SU[1], cleared: false, w: 20, t: 400, k: 3000, wpn: [], cs: 'OLD' }));
+  const R1 = mk(WK, { cs: 'ORION', w: 30, k: 5000 }), R2 = mk(WK, { cs: 'ORION', w: 36, k: 6000 }), R3 = mk(WK, { cs: 'VEGA-1', cleared: true, w: 40, t: 800, k: 9000 }), R4 = mk('2026-W51', { cs: 'LYRA', w: 25 }), R5 = mk('2027-W04', { cs: 'ATLAS', w: 12 }), R6 = encode(Object.assign({}, { id: WK, gen: GEN - 1, setup: SU[5], ship: SU[1], cleared: false, w: 20, t: 400, k: 3000, wpn: [], cs: 'OLD' }));
   const an = []; for (const t of ['hello', R1.slice(0, -1) + (R1.slice(-1) === '7' ? '8' : '7'), copied, R1, R1, R2, R1, 'look: ' + R3.toLowerCase(), R4, R5, R6]) an.push(await add(t));
   const exp = ["That isn't a NOVA weekly result.", 'The result code is damaged. Copy it again.', "That's your own result.", 'ORION · 29,500 added.', 'ORION is already here with 29,500.', 'ORION · 35,600 added.', 'ORION is already here with 35,600.', 'VEGA-1 · 57,000 added.', 'Saved under Past weeks (Week 51).', 'Saved for Week 4.', 'This result was flown with the old weapons.'];
   const rw = await rows(); await wk('no'); await page.evaluate(() => { document.querySelector('#weekPane > .wk-list [data-wk=riv]').click(); }); const det = await page.evaluate(() => (document.querySelector('.wk-riv-d') || {}).innerText);
@@ -407,4 +412,4 @@ async function runGroups(groups, title, arg) {      // every group (or --only), 
   process.exit(bad ? 1 : 0);
 }
 module.exports = { open, restart, done, line, runGroups, newbie, rich, clone, eq, root };   // tools/bot/flightlog.js uses the same harness
-if (require.main === module) { const old = JSON.parse(fs.readFileSync(GOLD1, 'utf8')), now = JSON.parse(fs.readFileSync(GOLD, 'utf8')); runGroups(GROUPS, 'WEEKLY', { weeks: old.weeks.filter(w => w[0] < CUT).concat(now.weeks), codes: now.codes, old }); }
+if (require.main === module) { const all = FIRST.map((w, i) => JSON.parse(fs.readFileSync(goldOf(i + 1), 'utf8'))); runGroups(GROUPS, 'WEEKLY', { weeks: [].concat(...all.map(g => g.weeks.filter(w => genOf(w[0]) === g.gen))), codes: all[GEN - 1].codes, old: all.slice(0, -1) }); }
