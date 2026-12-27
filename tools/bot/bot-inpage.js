@@ -391,7 +391,7 @@
   function formPick(cards) {
     const F = cards.filter(c => c.fork), k = cards[0].key, A = (window.NOVA_AIM || '').split('.'), want = (A[0] === k && A[1] && F.find(c => c.fork === A[1])) || F[formBit(k) % F.length];
     if (!want.off) return want; const later = cards.find(c => c.later);
-    return later && (A[1] || SEED % 2) ? later : F.find(c => !c.off) || cards[0];
+    const open = F.find(c => !c.off); return later && (A[1] || SEED % 2 || !open) ? later : open || cards[0];      // both forms may be locked
   }
   const formsOf = (k) => (NOVA.p2b && NOVA.p2b.FORKS[k]) || [], waits = (p, k) => p.weapons.some(w => w.later && !w.fork && formsOf(w.key).some(f => f.needs === k));      // is weapon k the partner that another one waits for?
   function ruleBonus(key) {
