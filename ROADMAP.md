@@ -41,6 +41,7 @@ analytics.
 | 2026-12-25 | **Owner: the looks are earned** | Comic opens with a clear of wave 40 on The Frontier, Tarot with a clear of wave 40 on The Veil (the owner wrote "400 on the veil"; an expedition has 40 waves). Whoever wore a look when 3.5 came keeps it. |
 | 2026-12-26 | **Owner: weapons first, then bosses, a ship and two years** | Forks and evolutions are looked at and reworked **together with the owner** before anything else. The boss entrances (6.4) are taken up again after that. A new ship and a plan of two years with a release every quarter are wanted. All of it stands on a private page for the owner, with every weapon filmed in the running game, the figures of 276 + 80 test flights, and a question for each decision. Drafts: `docs/weapons-rework.md`, `docs/new-ship.md`, `docs/boss-moments.md`, "Two-year plan" below. Nothing is built until the owner has answered. |
 | 2026-12-26 | **Owner: the arsenal** | All seven weapons fork, and each form has its own evolution (14 endings, the seven of 3.5 stay). Every recipe is one passive with three stacks, nothing that belongs to another ship. The first evolution comes after five to six minutes. A card says what the next level adds; a recipe stays a riddle until it was solved once. All seven at once. Aegis Orbs as proposed, with one more rule: **Bulwark Ring can only be taken with the Aegis Shield on board**. The other six weapons were left open and are built from the ideas on the page, to be judged by playing. Rules: `docs/arsenal.md`. |
+| 2026-12-27 | **Owner: partner weapons** | Like Bulwark Ring with the Aegis Shield, some more forms need a second weapon on board. Built: Breacher with the Shield, Cluster Warheads with the Scatter Cannon, Chain Arc with the Nova Pulse. Every weapon keeps a free form, and the three weapons of the first ship ask for nobody (docs/arsenal.md section 4) |
 | 2026-12-26 | **Owner: far less explaining** | "There is also too much explanation on all the screens and prompts": one short introduction per screen or a tutorial is enough, and Settings keeps it all for whoever forgets. Part of 4.0. |
 | 2026-12-26 | **Owner: the two-year plan is approved** | "Good, start with it." |
 | 2026-12-26 | **Owner: the Shepherd** | Marked on the weapon page as the sixth ship (4.1): drones that hunt where the bow points and come back as a guard. Notes: `docs/new-ship.md`. |
@@ -363,7 +364,8 @@ cost before them; nothing new moves with Reduced effects except warnings.
 
 - [x] 8.1 All seven weapons fork at level 4 (14 forms), and each form has an evolution of its own (14, the seven of 3.5 among them).
 - [x] 8.2 One recipe for all: level 7 and three stacks of one passive. An evolution pod drops at once, no waiting for a cache.
-- [x] 8.3 Bulwark Ring asks for the Aegis Shield on board. Without it the form is shown locked, with "Not yet" as an answer.
+- [x] 8.3 Four forms ask for a partner weapon on board (Bulwark Ring and Breacher the Aegis Shield, Cluster Warheads the Scatter Cannon, Chain Arc the Nova Pulse).
+  Without it the form is shown locked, with "Not yet" as an answer.
 - [x] 8.4 A shot, a mark, a blow and an icon for each of the 15 new kinds, in all three looks (51 kinds in all).
 - [x] 8.5 Cards say what the next level adds ("Damage 18 → 21"). A recipe stays "???" in the Combo Guide until it was solved once.
 - [x] 8.6 Few words: one short introduction per screen, the first time only. Settings → GUIDE keeps all of it, with the tutorial.

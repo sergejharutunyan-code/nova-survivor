@@ -19,7 +19,7 @@
   // DIRS: (1,0) (1,1) (0,1) (-1,1) (-1,0) (-1,-1) (0,-1) (1,-1)
   const S = { down: {}, moveX: 0, moveY: 0, mode: 'idle', decideEvery: 6, tick: 0, hardBase: 20, hardK: 0.35, roomK: 1, aggrBase: 0.55, aggrK: 0.9,
               cards: [], lastHp: new Map(), seen: new WeakSet(), coinSeen: new WeakSet(), firstHit: new WeakMap(), born: new WeakMap(),
-              ultPolicy: 'normal', wpnFill: 'five', know: 'on', luLog: [], forcedUlt: 0 };   // luLog: [level, t, every card id dealt (rerolls, banishes), taken]
+              ultPolicy: 'normal', wpnFill: 'five', know: 'on', taste: 'mixed', luLog: [], forcedUlt: 0 };   // luLog: [level, t, every card id dealt (rerolls, banishes), taken]
   function key(k, on) {
     if (!!S.down[k] === on) return;
     S.down[k] = on;
@@ -361,6 +361,15 @@
   // ---- level-up heuristic (human-like): weapon levels > new weapons (up to 5) > core stats; evolutions come from caches
   const STAT_PRI = { proj: 44, dmg: 42, fire: 40, haste2: 34, crit: 31, hp: 30, range: 27, regen: 24, speed: 18, xp: 16, magnet: 14, knock: 6 };
   const WPN_PRI = { blaster: 52, spread: 50, missile: 50, laser: 49, nova: 47, orbit: 47, shield: 36 };
+  // release 4.0 (--taste mixed, the default): every flight has its own order of favourites, by its seed, and the ship's own weapon stands two steps higher. With one
+  // order for all (--taste fixed, the pilot until 3.5) the Blaster was always first at level 7 and the Rail Beam and the Swarm looked weaker than they are
+  let LIKES = null;
+  function liking(k) {
+    if (S.taste === 'fixed' || !(k in WPN_PRI)) return WPN_PRI[k] || 45; if (k === 'shield') return 38;
+    if (!LIKES || LIKES.seed !== SEED) { const L = SEED & 1 ? ['blaster', 'nova', 'spread', 'laser', 'orbit', 'missile'] : ['missile', 'spread', 'blaster', 'orbit', 'nova', 'laser'], n = (SEED >> 1) % 6;
+      LIKES = { seed: SEED, L: L.slice(n).concat(L.slice(0, n)) }; }                                    // in twelve seeds in a row every weapon has every place twice
+    const home = (NOVA.SHIPS[(NOVA.G.wk && NOVA.G.wk.ship) || NOVA.save.ship] || {}).weapon; return 52 - LIKES.L.indexOf(k) + (k === home ? 2 : 0);
+  }
   const AMP_W = { ampNova: 'nova', ampOrbit: 'orbit', ampLaser: 'laser' };
   // follows the codex: a weapon from two levels below its last on pulls the passive of its recipe, until it has the three stacks (release 4.0: one
   // passive for every weapon). --know off: a pilot who has not solved a recipe yet picks as if there were none
@@ -373,7 +382,8 @@
     return b;
   }
   // release 4.0: which form a weapon takes. window.NOVA_AIM = 'orbit.bulwark' plans one; otherwise seed and weapon decide, so that the forms of the weapons of one
-  // flight are mixed. A form that is locked (Bulwark Ring without the Shield): "Not yet" as long as the Shield can still come (it is then worth more), else the other one
+  // flight are mixed. A form that is locked because its partner weapon is not on board: every other flight answers "Not yet" as long as the partner can still come (its
+  // card is then worth more than any other), else it takes the free form. A planned form always waits
   const WK7 = ['blaster', 'spread', 'missile', 'orbit', 'nova', 'laser', 'shield'];
   const FORM_M = [[1, 0], [2, 0], [3, 0], [1, 1], [2, 2], [3, 1], [2, 1]], SHIP5 = ['vanguard', 'reaper', 'bastion', 'specter', 'sovereign'];      // [mask of the seed, mask of the ship]: four seeds in a row fly both forms twice
   const odd = (n) => { let b = 0; for (; n; n >>= 1) b ^= n & 1; return b; };
@@ -381,9 +391,9 @@
   function formPick(cards) {
     const F = cards.filter(c => c.fork), k = cards[0].key, A = (window.NOVA_AIM || '').split('.'), want = (A[0] === k && A[1] && F.find(c => c.fork === A[1])) || F[formBit(k) % F.length];
     if (!want.off) return want; const later = cards.find(c => c.later);
-    return later && (A[1] || SEED % 3) ? later : F.find(c => !c.off) || cards[0];          // two flights in three wait for the Shield
+    return later && (A[1] || SEED % 2) ? later : F.find(c => !c.off) || cards[0];
   }
-  const waits = (p) => p.weapons.some(w => w.later && !w.fork);
+  const formsOf = (k) => (NOVA.p2b && NOVA.p2b.FORKS[k]) || [], waits = (p, k) => p.weapons.some(w => w.later && !w.fork && formsOf(w.key).some(f => f.needs === k));      // is weapon k the partner that another one waits for?
   function ruleBonus(key) {
     const r = NOVA.G && NOVA.G.rule ? NOVA.G.rule.id : '';
     return r === 'keenedge' && key === 'crit' ? 12 : r === 'bulwarkcore' && key === 'hp' ? 8 : 0;
@@ -409,13 +419,14 @@
     const PLAN = (window.NOVA_AIM || '').split('.'), AIM = PLAN[0], RR = AIM && NOVA.p2 && NOVA.p2.EVO_RECIPES[AIM];      // the planner: this one evolution before everything else
     if (RR) { const aw = p.weapons.find(x => x.key === AIM);
       if (c.kind === 'wnew' && c.key === AIM) return 95;
-      if (c.kind === 'wnew' && !isUlt(c.key)) {                 // a slot stays free for the planned weapon, and for the Shield that Bulwark Ring asks for
-        const sh = PLAN[1] === 'bulwark' && c.key !== 'shield' && !p.weapons.some(x => x.key === 'shield');
+      const mate = (formsOf(AIM).find(f => f.id === PLAN[1]) || {}).needs;
+      if (c.kind === 'wnew' && !isUlt(c.key)) {                 // a slot stays free for the planned weapon, and for the partner its form asks for
+        const sh = mate && c.key !== mate && !p.weapons.some(x => x.key === mate);
         if ((p.slotCap || 6) - p.weapons.length <= (aw ? 0 : 1) + (sh ? 1 : 0)) return 1;
       }
       if (aw && !aw.evolved) {
         if (c.kind === 'wlvl' && c.key === AIM) return 92;
-        if (c.kind === 'wnew' && c.key === 'shield' && PLAN[1] === 'bulwark') return 91;
+        if (c.kind === 'wnew' && c.key === mate) return 91;
         if (c.kind === 'stat' && c.key === RR.stat && ((p.statLvl && p.statLvl[RR.stat]) || 0) < RR.n) return 90;
       } }
     const hpPct = p.hp / p.maxHp;
@@ -430,8 +441,8 @@
       case 'evolve': return 100;
       case 'fork': return 90;
       case 'overcharge': return 58;
-      case 'wlvl': return (WPN_PRI[c.key] || 45) + (NOVA.WEAPONS[c.key].unique ? 4 : 0);
-      case 'wnew': return (p.weapons.length < newWpnMax(p) ? (p.weapons.length < 3 ? 53 : 48) + (NOVA.WEAPONS[c.key].unique ? 6 : 0) - (c.key === 'shield' && !waits(p) || (c.key === 'chrono' && valued) ? 14 : 0) : 12);
+      case 'wlvl': return liking(c.key) + (NOVA.WEAPONS[c.key].unique ? 4 : 0);
+      case 'wnew': return (p.weapons.length < newWpnMax(p) ? (p.weapons.length < 3 ? 53 : 48) + (NOVA.WEAPONS[c.key].unique ? 6 : 0) + (waits(p, c.key) ? 8 : c.key === 'shield' || (c.key === 'chrono' && valued) ? -14 : 0) : 12);
       case 'stat': {
         if (AMP_W[c.key]) { const w = p.weapons.find(x => x.key === AMP_W[c.key]); return 46 + (w && w.level >= 4 ? 6 : 0); }
         if (c.key === 'critdmg') return p.crit >= 0.3 ? 38 : 8;
@@ -575,6 +586,7 @@
     if (opts.ultPolicy) S.ultPolicy = opts.ultPolicy;
     if (opts.wpnFill) S.wpnFill = opts.wpnFill;
     if (opts.know) S.know = opts.know;
+    if (opts.taste) S.taste = opts.taste;
     while (rec.ticks < maxTicks) {
       if (S.tick % S.decideEvery === 0) { S.policy = opts.policy; if (opts.policy >= 2) decide2(); else decide(); }
       S.modeCount = S.modeCount || {};

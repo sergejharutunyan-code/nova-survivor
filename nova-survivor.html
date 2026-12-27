@@ -545,9 +545,10 @@ h2.danger{color:#ff6b78;text-shadow:0 0 24px rgba(255,77,94,.35);}
 #cache.is-evo .card .ic{width:128px;height:128px;border-radius:30px;border-color:var(--evc);background:radial-gradient(circle at 50% 45%,rgba(255,255,255,.16),rgba(255,255,255,.02));}
 #cache.is-evo .card .lvl{color:var(--evc);border-color:var(--evc);background:none;font-size:11px;}
 #cache.is-evo .card h3{font-size:25px;} #cache.is-evo .card p{font-size:15px;color:var(--txt);}
-.card.is-off{opacity:.55;filter:saturate(.2);cursor:default;border-style:dashed;} .card.is-off:hover,.card.is-off:active{transform:none;}
+.card .ic,.codex-mod{position:relative;} .mate{position:absolute;right:-8px;bottom:-8px;display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;color:var(--ice);background:#0b141c;border:1.5px solid rgba(61,220,151,.6);} .card .mate .sic{width:17px;height:17px;} .is-off .mate{border-style:dashed;border-color:var(--txt);} .tag-chip.k-mate{color:var(--ok);border-color:rgba(61,220,151,.4);}   /* release 4.0: the partner weapon of a form */
+.card.is-off{opacity:.62;filter:saturate(.3);cursor:default;border-style:dashed;} .card.is-off:hover,.card.is-off:active{transform:none;}
 .nr{white-space:nowrap;} .nx{color:var(--txt);font-weight:700;white-space:nowrap;}
-.evo-way{display:flex;align-items:center;gap:6px;margin-top:5px;font-size:12px;line-height:1.15;} .evo-way > b{flex:1 1 0;min-width:0;font-weight:600;color:var(--txt);} .evo-way > b:first-of-type{flex-grow:1.25;} .evo-way .codex-mod{flex:0 0 auto;} .evo-way.off{opacity:.42;} .evo-way.on > b{font-weight:800;} .evo-way .evo-arrow{margin:0;}
+.evo-way{display:flex;align-items:center;gap:6px;margin-top:5px;font-size:12px;line-height:1.15;} .evo-way > b{flex:1 1 0;min-width:0;font-weight:600;color:var(--txt);} .evo-way > b:first-of-type{flex-grow:1.25;} .evo-way .codex-mod{flex:0 0 auto;} .evo-way.off{opacity:.42;} .evo-way.on > b{font-weight:800;} .evo-way .evo-arrow{margin:0;} .evo-way > .codex-mod:first-child{margin-right:3px;} .codex-mod .mate{right:-7px;bottom:-5px;width:19px;height:19px;border-color:var(--hair2);}
 .codex-mod[role="button"]{cursor:pointer;} .shop-section #evoCount{margin-left:auto;color:var(--coin);}
 .cache-card{animation:cacheFlip .5s var(--ease) both;transform-origin:50% 50%;}
 @keyframes cacheFlip{0%{opacity:0;transform:perspective(600px) rotateY(90deg);filter:brightness(.2);}60%{opacity:1;filter:brightness(1.3);}100%{opacity:1;transform:none;filter:none;}}
@@ -564,9 +565,14 @@ h2.danger{color:#ff6b78;text-shadow:0 0 24px rgba(255,77,94,.35);}
 }
 /* codex: silhouettes for undiscovered evolutions / modules */
 .evo-row{align-items:center;}
+/* very narrow phones: the weapon's picture stands beside its name, the form rows get the whole width */
+@media (max-width:365px){
+  #app .evo-row,#app .bv-combo{display:block;} #app .evo-row > .ic,#app .bv-combo > .bv-ic{float:left;width:26px;height:26px;margin:0 9px 3px 0;border:0;background:none;box-shadow:none;} #app .evo-row > .ic .sic,#app .bv-combo > .bv-ic .sic{width:22px;height:22px;}
+  #app .evo-way{clear:left;gap:5px;} #app .evo-row h4{line-height:26px;margin:0;} #app .bv-combo > .bv-t{display:block;overflow:visible;} #app .bv-combo > .bv-t > b{line-height:26px;}
+}
 .evo-arrow{color:var(--faint);font-size:14px;margin:0 -4px;}
 .evo-ic{display:flex;align-items:center;justify-content:center;width:40px;height:40px;flex:0 0 auto;border-radius:12px;border:1px solid var(--hair2);color:var(--r-mythic);}
-.evo-sil svg{filter:brightness(0);opacity:.55;}
+.evo-sil > svg{filter:brightness(0);opacity:.55;}
 .evo-ic.evo-sil{background:rgba(255,255,255,.06);}
 .evo-clue{font-style:italic;}
 .evo-cat{display:inline-flex;vertical-align:middle;}
@@ -1064,6 +1070,22 @@ h2 .go-sub{display:block;font-size:.46em;letter-spacing:.2em;color:var(--dim);fo
   #cards[data-n="4"] .card .ic .sic{width:28px;height:28px;}
   #cards[data-n="4"] .card h3{font-size:15px;}
   #cards[data-n="4"] .card p{font-size:12px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+}
+/* release 4.0: on a phone lying flat all cards stand side by side with the actions below them, nothing has to be scrolled (the printed looks have rules of their own) */
+@media (max-height:480px) and (orientation:landscape){
+  html:not(.th) #levelup, html:not(.th) #cache{gap:7px;}
+  html:not(.th) #levelup .eyebrow, html:not(.th) #cache .eyebrow{display:none;}
+  html:not(.th) #levelup h2{font-size:24px;}
+  html:not(.th) .cards{flex-flow:row nowrap;align-items:stretch;width:min(840px,100%);max-width:none;gap:8px;margin:0;}
+  html:not(.th) #levelup .card, html:not(.th) #cache:not(.is-evo) .card{flex:1 1 0;min-width:0;width:auto;display:grid;grid-template-columns:50px 1fr;grid-template-rows:auto auto 1fr;grid-template-areas:"ic lvl" "ic h3" "p p";
+    column-gap:11px;row-gap:5px;align-items:center;justify-items:start;text-align:left;padding:16px 13px 15px;}
+  html:not(.th) #levelup .card .ic, html:not(.th) #cache:not(.is-evo) .card .ic{grid-area:ic;width:50px;height:50px;border-radius:14px;}
+  html:not(.th) #levelup .card .ic > .sic, html:not(.th) #cache:not(.is-evo) .card .ic > .sic{width:32px;height:32px;}
+  html:not(.th) #levelup .card .lvl, html:not(.th) #cache:not(.is-evo) .card .lvl{grid-area:lvl;font-size:9px;letter-spacing:.08em;padding:2px 7px;}
+  html:not(.th) #levelup .card h3, html:not(.th) #cache:not(.is-evo) .card h3{grid-area:h3;align-self:start;font-size:15px;letter-spacing:.03em;}
+  html:not(.th) #levelup .card p, html:not(.th) #cache:not(.is-evo) .card p{grid-area:p;align-self:start;margin-top:6px;font-size:13px;line-height:1.35;display:block;overflow:visible;}
+  html:not(.th) #cards[data-n="4"] .card h3{font-size:13px;} html:not(.th) #cards[data-n="4"] .card p{font-size:12px;}
+  html:not(.th) .lu-act{min-height:40px;flex-direction:row;gap:7px;padding:4px 6px;}
 }
 /* results: rung / mutator / pure tags, #goRung */
 .bl-rung{color:var(--amber)!important;} .bl-mut{color:var(--violet)!important;} .bl-pure{color:#ffd36a!important;}
@@ -1907,7 +1929,7 @@ html.comic, .comic body { background: #0C0810; }
 .comic #app .runlog-text, .comic #app .wk-in { border: 3px solid var(--ink); background: #fff; color: var(--ink); }
 .comic #app .hp-item .hp-after { font-size: 14px; }
 .comic #app .evo-ic, .comic #app .codex-mod { border: 3px solid var(--ink); background: #fff; }
-.comic #app .codex-mod.locked { background: var(--off); } .comic #app .evo-sil svg { opacity: .35; }
+.comic #app .codex-mod.locked { background: var(--off); } .comic #app .evo-sil > svg { opacity: .35; }
 .comic #app .fl-top h3 { font-size: 20px; } .comic #app .fl-top b { font-family: var(--fd); font-size: 18px; font-weight: 400; }
 .comic #app .fl-panel { background: var(--even); }
 .comic #app .fl-st { font-size: 15px; } .comic #app .fl-row.locked .fl-pv, .comic #app .fl-row.locked .info { opacity: .6; }
@@ -1986,7 +2008,9 @@ html.comic, .comic body { background: #0C0810; }
 .comic #app #cache.is-evo .cards { flex: 0 0 auto; } .comic #app #cache.is-evo .card { display: flex; flex-direction: column; flex: 0 0 auto; gap: 10px; width: min(340px, 88vw); max-height: none; padding: 16px 18px 20px; border: 6px solid var(--ink); background: #fff; box-shadow: 9px 9px 0 var(--ink); }
 .comic #app #cache.is-evo .card .ic { width: 100%; height: 190px; border-radius: 0; border: 4px solid var(--ink); background: var(--evc); } .comic #app #cache.is-evo .card .ic .sic { width: 150px; height: 150px; stroke-width: 1.6; --icf: #fff; } .comic #app #cache.is-evo .card .lvl { position: static; font-size: 16px; padding: 4px 10px; } .comic #app #cache.is-evo .card h3 { font-size: 34px; } .comic #app #cache.is-evo .card p { justify-self: auto; font-size: 18px; }
 .th #app .cards .card.is-off:nth-child(n) { opacity: 1; filter: none; border-style: solid; background: var(--off); } .th #app .card.is-off .ic, .th #app .card.is-off h3, .th #app .card.is-off p { opacity: .62; } .tarot #app .cards .card.is-off:nth-child(n) { background: #B9B4AE; } .th #app .cards .card.is-off:nth-child(n) .ic { filter: grayscale(1); }
-.comic #app .card.th-big h3 { font-size: 33px; line-height: .98; } .comic #app .card.th-big p { margin-top: 3px; font-size: 17px; } .tarot #app .card.th-big h3 { font-size: 25px; margin-top: 2px; } .tarot #app .card.th-big p { margin-top: 9px; font-size: 16px; line-height: 1.12; } .th #app .nx { color: inherit; font-weight: 700; } .comic #app .evo-way { font-size: 15px; line-height: 1.05; } .th #app .evo-way > b { color: inherit; } .comic #app .evo-way .codex-mod, .tarot #app .evo-way .codex-mod { width: 34px; height: 34px; } .tarot #app .evo-way { font-size: 15.5px; font-weight: 500; line-height: 1.05; } .th #app .shop-section #evoCount { color: inherit; }
+.comic #app .card.th-big h3 { font-size: clamp(26px, 8.4vw, 33px); line-height: .98; } .comic #app .card.th-big p { margin-top: 3px; font-size: 17px; } .tarot #app .card.th-big h3 { font-size: 25px; margin-top: 2px; } .tarot #app #cards[data-n="3"] .card.th-big h3 { font-size: clamp(17px, 5.6vw, 25px); } .tarot #app .card.th-big p { margin-top: 9px; font-size: 16px; line-height: 1.12; } .th #app .nx { color: inherit; font-weight: 700; } .comic #app .evo-way { font-size: 15px; line-height: 1.05; } .th #app .evo-way > b { color: inherit; } .comic #app .evo-way .codex-mod, .tarot #app .evo-way .codex-mod { width: 34px; height: 34px; } .tarot #app .evo-way { font-size: 15px; font-weight: 500; line-height: 1.05; } @media (max-width: 340px) { .tarot #app .evo-way { font-size: 14px; letter-spacing: -.1px; } } .th #app .shop-section #evoCount { color: inherit; }
+/* the partner weapon of a form: a small round badge on its picture */
+.th #app .mate { color: var(--ink); background: #fff; border: 2px solid var(--ink); } .th #app .card .mate { right: 0; bottom: -2px; width: 40px; height: 40px; border-width: 3px; } .th #app .card .ic .mate .sic { width: 25px; height: 25px; stroke-width: 1.9; } .th #app .codex-mod .mate { width: 21px; height: 21px; } .tarot #app .mate { background: var(--paper); border-width: 1.5px; } .tarot #app .card .mate { right: 5px; bottom: 5px; width: 36px; height: 36px; border-width: 1.5px; }
 .comic #app .cards, .comic #app #cards[data-n="4"] { flex: 1 0 auto; width: 100%; max-width: 600px; gap: 9px; }
 .comic #app .card, .comic #app #cards[data-n="4"] .card { position: relative; border: 5px solid var(--ink); background: #fff; overflow: visible; outline: 0; }
 .comic #app .cards .card:nth-child(4n+2), .comic #app #cards[data-n="4"] .card:nth-child(4n+2) { background: var(--sky); } .comic #app .cards .card:nth-child(4n+3), .comic #app #cards[data-n="4"] .card:nth-child(4n+3) { background: var(--sun); } .comic #app .cards .card:nth-child(4n+4), .comic #app #cards[data-n="4"] .card:nth-child(4n+4) { background: var(--go); }
@@ -2196,7 +2220,7 @@ html.tarot, .tarot body { background: #0C3B3F; }
 .tarot #app .lg-cap, .tarot #app .lg-legend { font-size: 14.5px; line-height: 1.15; }
 .tarot #app .runlog-box, .tarot #app .fl-panel, .tarot #app .codex-count, .tarot #app .p4d-box, .tarot #app .wk-card { border: 1.5px solid var(--ink); border-radius: 7px; background: var(--paper); }
 .tarot #app .runlog-info, .tarot #app .fl-panel p, .tarot #app .codex-count { font-size: 15px; font-weight: 500; line-height: 1.15; } .tarot #app .runlog-text, .tarot #app .wk-in { border: 1.5px solid var(--ink); border-radius: 4px; background: #fff; color: var(--ink); }
-.tarot #app .hp-item .hp-after { font-size: 15px; font-weight: 600; } .tarot #app .evo-ic, .tarot #app .codex-mod { border: 1.5px solid var(--ink); border-radius: 5px; background: var(--paper); } .tarot #app .codex-mod.locked { background: none; } .tarot #app .evo-sil svg { opacity: .35; }
+.tarot #app .hp-item .hp-after { font-size: 15px; font-weight: 600; } .tarot #app .evo-ic, .tarot #app .codex-mod { border: 1.5px solid var(--ink); border-radius: 5px; background: var(--paper); } .tarot #app .codex-mod.locked { background: none; } .tarot #app .evo-sil > svg { opacity: .35; }
 .tarot #app .fl-top h3 { font-size: 22px; } .tarot #app .fl-top b { font-size: 16px; font-weight: 600; } .tarot #app .fl-st { font-size: 15px; font-weight: 600; } .tarot #app .fl-row.locked .fl-pv, .tarot #app .fl-row.locked .info { opacity: .62; }
 .tarot #app .fl-pv.trail i { background: linear-gradient(180deg, var(--a), var(--b)); border: 1.5px solid var(--ink); } .tarot #app .fl-pv.tint i { background: var(--a); border: 1.5px solid var(--ink); height: 11px; } .tarot #app .fl-pv.frame i { background: var(--fr); border: 1.5px solid var(--ink); } .tarot #app .fl-pv.bg { background: linear-gradient(135deg, var(--a), var(--b)); border: 1.5px solid var(--ink); border-radius: 5px; }
 
@@ -2431,6 +2455,8 @@ html.th.calm .live *, html.th.calm .live, html.th.calm #app .card, html.th.calm 
   .tarot #app .card .lvl, .tarot #app #cards[data-n="4"] .card .lvl { grid-area: tag; min-height: 16px; justify-content: flex-start; } .tarot #app .card .ic, .tarot #app #cards[data-n="4"] .card .ic { grid-area: ic; width: 52px; height: 52px; margin: 0; align-self: center; } .tarot #app .card .ic .sic, .tarot #app #cards[data-n="4"] .card .ic .sic { width: 38px; height: 38px; }
   .tarot #app .card .th-num, .tarot #app #cards[data-n="4"] .card .th-num { grid-area: num; margin: 0; font-size: 22px; } .tarot #app .card h3, .tarot #app #cards[data-n="4"] .card h3 { grid-area: h3; font-size: 17.5px; } .tarot #app .card p, .tarot #app #cards[data-n="4"] .card p { grid-area: p; align-self: start; margin-top: 3px; font-size: 13.5px; -webkit-line-clamp: 5; } .tarot #app .card .chips { justify-content: flex-start; margin-top: 4px; }
   .comic #app #cards[data-n="4"] .card { grid-template-columns: 34px 1fr; column-gap: 6px; } .comic #app #cards[data-n="4"] .card .ic, .comic #app #cards[data-n="4"] .card .ic .sic { width: 34px; height: 34px; } .comic #app #cards[data-n="4"] .card h3 { font-size: 16.5px; } .tarot #app #cards[data-n="4"] .card { grid-template-columns: 40px 1fr; column-gap: 7px; } .tarot #app #cards[data-n="4"] .card .ic { width: 40px; height: 40px; } .tarot #app #cards[data-n="4"] .card .ic .sic { width: 30px; height: 30px; } .tarot #app #cards[data-n="4"] .card h3 { font-size: 16px; }
+  .comic #app .card.th-big h3 { font-size: 26px; } .tarot #app .card.th-big h3, .tarot #app #cards[data-n="3"] .card.th-big h3 { font-size: 22px; }
+  .th #app .card .mate { right: -5px; bottom: -5px; width: 25px; height: 25px; border-width: 2px; } .th #app .card .ic .mate .sic { width: 15px; height: 15px; }
   .tarot #app #cache .card h3 { grid-row: 2 / 4; align-self: center; } .th #app .lu-actions { margin: 0; } .th #app .lu-act { min-height: 42px; flex-direction: row; gap: 7px; } .comic #app .lu-act b, .tarot #app .lu-act b { font-size: 17px; } .comic #app .lu-act em, .tarot #app .lu-act em { font-size: 16px; }
   /* the reports: picture left, figures and buttons right */
   .th #app .th-end .modal-card, .th #app .th-end .go-card.wk-two { display: grid; width: 100%; max-width: 900px; grid-template-columns: 42% minmax(0, 1fr); gap: 7px 14px; align-items: start; align-content: start; } .th #app .th-end .modal-card > * { grid-column: 2; margin: 0; width: 100%; } .th #app .th-end .modal-card > .eyebrow { display: none; }
@@ -2481,6 +2507,7 @@ html.th.calm .live *, html.th.calm .live, html.th.calm #app .card, html.th.calm 
   .comic #app .card .th-num, .comic #app #cards[data-n="4"] .card .th-num { font-size: 28px; } .comic #app .card h3, .comic #app #cards[data-n="4"] .card h3 { font-size: 20px; } .comic #app .card p, .comic #app #cards[data-n="4"] .card p { font-size: 14px; line-height: 1.08; }
   .comic #app #cards[data-n="4"] .card { grid-template-columns: 58px 1fr; padding: 5px 9px 5px 7px; border-width: 4px; } .comic #app #cards[data-n="4"] .card .ic, .comic #app #cards[data-n="4"] .card .ic .sic { width: 54px; height: 54px; }
   .th #app #luHint:empty { display: none; } .th #app .lu-act { min-height: 44px; } .comic #app .lu-act b, .comic #app .lu-act em, .tarot #app .lu-act b { font-size: 18px; }
+  .th #app .card .mate { width: 32px; height: 32px; } .th #app .card .ic .mate .sic { width: 20px; height: 20px; }
   .tarot #app .cards { margin: 4px 0; } .tarot #app .card { min-height: 300px; padding: 8px 7px 10px; } .tarot #app .card .ic { height: 96px; margin: 1px 0 8px; } .tarot #app .card .ic .sic { width: 62px; height: 62px; }
   .tarot #app #cards[data-n="4"] { flex: 0 1 440px; gap: 7px; margin: 4px 0; } .tarot #app #cards[data-n="4"] .card { padding: 6px 9px 7px; } .tarot #app #cards[data-n="4"] .card .ic { flex-basis: 48px; min-height: 38px; margin: 0 0 5px; } .tarot #app #cards[data-n="4"] .card .ic .sic { width: 44px; height: 44px; } .tarot #app #cards[data-n="4"] .card p { font-size: 13.5px; line-height: 1.04; } .tarot #app #cards[data-n="4"] .card h3 { font-size: 18px; }
   /* pause and the reports */
@@ -12256,6 +12283,8 @@ function strongestEnemy(x, y, maxR, skip) {
 }
 // ===== ARSENAL =====  release 4.0 (docs/arsenal.md): seven weapons, each with two forms from level FORK_LEVEL on and an evolution for each form.
 // PHASE2_FORKS holds every number of a form, f.evolve those of its evolution (a number of the evolution stands in for the form's; dmgMul multiplies).
+// needs: the partner weapon a form asks for (owner, 2026-12-26 and 27). The other form of that weapon is free, and so are both forms of the three weapons of the first
+// ship. A partner belongs to the first ship or to a cheaper one than the weapon itself, so that nobody waits for something out of reach.
 // wStats() turns them into what a weapon does at its level with the pilot's passives. The firing code, the cards and the pause guide all read it, so a
 // card cannot promise what the weapon does not do.
 const FORK_LEVEL = 4;
@@ -12270,7 +12299,7 @@ const PHASE2_FORKS = {                                       // the order is par
       evolve:{ name:'Corona', icon:'corona', desc:'Piercing bolts burst out all around the ship.', dmgMul:1.4, extra:8, r:7 } },
   ],
   spread: [
-    { id:'breacher', title:'Breacher', icon:'breacher', tags:['BOSS'], color:'#ffb02e', desc:'A narrow cone, twice as hard up close.',
+    { id:'breacher', title:'Breacher', icon:'breacher', tags:['BOSS'], color:'#ffb02e', needs:'shield', desc:'A narrow cone, twice as hard up close.',
       arc:0.6, aim:1.0, near:0.5, nearK:2, pierce:1, kbMul:1.4,
       evolve:{ name:'Supernova Burst', icon:'supernova', desc:'Every pellet explodes.', dmgMul:1.5, blast:76 } },
     { id:'ricochet', title:'Ricochet', icon:'ricochet', tags:['AREA'], color:'#ffe27a', desc:'Pellets leap on to two more foes.',
@@ -12282,7 +12311,7 @@ const PHASE2_FORKS = {                                       // the order is par
       hunt:true, share:0.5, dmgMul:2.5, speedMul:1.45, turn:9, twirl:0.35, r:10, pierce:1,
       evolve:{ name:'Wyvern Pair', icon:'wyvern', desc:'Two wyverns that never burn out. They turn and strike again.',
                dmgMul:0.3, wyvern:2, speed:430, turn:5.5, again:0.35, r:14 } },
-    { id:'cluster', title:'Cluster Warheads', icon:'cluster', tags:['AREA'], color:'#ffd08a', desc:'Every missile breaks into three.',
+    { id:'cluster', title:'Cluster Warheads', icon:'cluster', tags:['AREA'], color:'#ffd08a', needs:'spread', desc:'Every missile breaks into three.',
       subs:3, subK:0.8, subR:230, subLife:0.8, subSpeed:1.25, pierce:0,
       evolve:{ name:'Dragonfire Swarm', icon:'dragon', desc:'Two more missiles. Each bursts into fire and embers.', dmgMul:1.4, extra:2, blast:90, burn:0.3 } },
   ],
@@ -12307,7 +12336,7 @@ const PHASE2_FORKS = {                                       // the order is par
     { id:'lance', title:'Piercing Lance', icon:'lance', tags:['AREA','BEAM'], color:'#c6ff4a', desc:'A much wider beam, but slower.',
       widthMul:1.6, dmgMul:1.15, cdMul:1.25,                   // dmgMul tuned from 1.30 by the §3.3 bench (crowd ×1.53 measured)
       evolve:{ name:'Prism Array', icon:'prism', desc:'Three beams at three foes.', dmgMul:1.35, beams:3 } },
-    { id:'chain', title:'Chain Arc', icon:'chainarc', tags:['BOSS'], color:'#3df0ff', desc:'Hits one foe hard, then leaps to six more.',
+    { id:'chain', title:'Chain Arc', icon:'chainarc', tags:['BOSS'], color:'#3df0ff', needs:'nova', desc:'Hits one foe hard, then leaps to six more.',
       dmgMul:1.6, arcs:6, arcFrac:0.6, arcRange:160, cdMul:0.80,      // arcFrac 0.7 -> 0.6 in the Phase 2 tuning (laser 40% pooled kills on strong)
       evolve:{ name:'Live Grid', icon:'livegrid', desc:'The arcs stay as a net that burns what touches it.', dmgMul:1.35, arcs:9, arcRange:190, net:1.3, netK:0.2 } },
   ],
@@ -12368,8 +12397,17 @@ function wNext(w, p) {                                        // what the next l
   return b.map((q, i) => (a[i] && String(a[i][1]) !== String(q[1]) ? `<span class="nr">${q[0]} <b class="nx">${a[i][1]} → ${q[1]}</b></span>` : '')).filter(Boolean).join('\u00a0· ');
 }
 
-// ---- the choice at level FORK_LEVEL. Bulwark Ring asks for the Aegis Shield (owner, 2026-12-26): without it that form is shown locked, and as long as the Shield can
-// still come aboard the pilot may answer "Not yet". The question then returns with the Shield, with every level of the weapon and when its recipe is complete.
+// ---- the choice at level FORK_LEVEL. A form that needs a partner weapon is shown locked without it, and as long as the partner can still come aboard the pilot may
+// answer "Not yet": its card then turns up more often (MATE_CALL). The question returns with the partner, with every level of the weapon and when its recipe is complete.
+const MATE_CALL = 4;                               // cardPool: how much more weight the card of a partner has that a weapon waits for
+function mateCan(p, k) { return p.weapons.length < (p.slotCap || 6) && (typeof p35InPool !== 'function' || p35InPool(k)) && !(G.banished && G.banished.has('wn.' + k)); }      // can it still come aboard?
+function mateSay(k) {                              // "Needs the Scatter Cannon." and whose weapon it is, as long as the pilot does not own that ship
+  const s = typeof p35InPool === 'function' && !p4Lent() && !p35InPool(k) ? p35ShipOf(k) : null; return 'Needs the ' + WEAPONS[k].name + '.' + (s ? ' It comes with the ' + SHIPS[s].name + '.' : '');
+}
+function mateOpens(p, k) {                         // the forms weapon k would open now: those a weapon waits for, and those the pilot has flown before
+  const L = []; if (p) for (const w of p.weapons) if (!w.fork && !w.evolved) for (const f of PHASE2_FORKS[w.key] || []) if (f.needs === k && (w.later || save.codex.forks.includes(w.key + '.' + f.id))) L.push(f);
+  return L;
+}
 function forkOpen(p, w) {
   if (!PHASE2_FORKS[w.key] || w.fork || w.evolved || w.level < FORK_LEVEL) return false;
   const q = w.later; return !q || w.level > q.lv || (!q.met && recipeStacks(p, w.key)) || PHASE2_FORKS[w.key].some(f => f.needs && !q.had && getW(p, f.needs));
@@ -12378,8 +12416,8 @@ function phase2ForkOffers(p) {
   const w = p && p.weapons ? p.weapons.find(x => forkOpen(p, x)) : null; if (!w) return [];
   let wait = false;
   const L = PHASE2_FORKS[w.key].map(f => {
-    const off = !!f.needs && !getW(p, f.needs); if (off && p.weapons.length < (p.slotCap || 6) && !(G.banished && G.banished.has('wn.' + f.needs))) wait = true;
-    return { kind:'fork', key:w.key, fork:f.id, icon:f.icon, title:f.title, desc: off ? 'Needs the ' + WEAPONS[f.needs].name + '.' : f.desc, tag: off ? 'LOCKED' : f.tags.join(' · '), tags: [], weight:0, off };
+    const off = !!f.needs && !getW(p, f.needs); if (off && mateCan(p, f.needs)) wait = true;
+    return { kind:'fork', key:w.key, fork:f.id, icon:f.icon, title:f.title, desc: off ? mateSay(f.needs) : f.desc, tag: off ? 'LOCKED' : f.tags.join(' · '), tags: [], weight:0, off, mate: f.needs };
   });
   if (wait) L.push({ kind:'fork', key:w.key, fork:'', later:true, icon:'clock', title:'Not yet', desc:'Choose later.', tag:'WAIT', tags:[], weight:0 });
   return L;
@@ -13604,7 +13642,7 @@ function cardPool(p) {
       if (getW(p,k) || B.has('wn.' + k)) continue;
       const def = WEAPONS[k];
       if (def.unique || (typeof p35InPool === 'function' && !p35InPool(k))) continue;   // Phase 3.5 · A1: abilities fire on their own (Loadout); ship-bound pool (5.6)
-      pool.push({ kind:'wnew', key:k, weight: 2 });
+      pool.push({ kind:'wnew', key:k, weight: 2 + (p.weapons.some(w => w.later && !w.fork && PHASE2_FORKS[w.key].some(f => f.needs === k)) ? MATE_CALL : 0) });
     }
   }
   // stats (amplifiers and Lethal Focus included) — only offered until their natural cap, and when eligible. Release 4.0: the passive a weapon with a form
@@ -13673,7 +13711,7 @@ function renderCards() {
       icon = c.icon || icon; title = c.title; desc = c.desc || ''; tag = c.tag || '';
       if (c.kind === 'fork') kind = 'fork';
     }
-    else if (c.kind === 'wnew') { const d=WEAPONS[c.key]; icon=d.icon; title=d.name; desc=d.desc; tag=d.unique?'★ ULTIMATE':'NEW WEAPON'; kind=d.unique?'ult':'new'; }
+    else if (c.kind === 'wnew') { const d=WEAPONS[c.key]; icon=d.icon; title=d.name; desc=d.desc; tag=d.unique?'★ ULTIMATE':'NEW WEAPON'; kind=d.unique?'ult':'new'; chipK=mateOpens(p, c.key).map(f => `<i class="tag-chip k-mate">${ico(f.icon, 12)} Opens ${f.title}</i>`).join(''); }
     else if (c.kind === 'wlvl') { const d=WEAPONS[c.key], w=getW(p,c.key); icon=wIcon(c.key,w); title=d.name; desc=wNext(w,p); tag=p2LvTag(w); }
     else if (c.kind === 'overcharge') { const nv=Math.min(2.5,p.projMult+0.3); icon='power'; title='Overcharge'; desc=`Gun projectiles ×${nv.toFixed(2)} (now ×${p.projMult.toFixed(2)})`; tag='OVERCHARGE'; }
     else if (c.kind === 'heal')  { icon='heartplus'; title='Repair Kit'; desc='Instantly restore 35% HP'; tag='RECOVER'; }
@@ -13686,7 +13724,7 @@ function renderCards() {
     const el = document.createElement('div');
     el.className = 'card' + (c.off ? ' is-off' : '') + (G.luMode === 'banish' && p2Banishable(c) ? ' pick-banish' : '') + (G.luMode === 'lock' && p2Lockable(c) ? ' pick-lock' : '') + (lockedNext ? ' is-locked' : '');
     if (kind) el.dataset.kind = kind;
-    el.innerHTML = `<div class="ic">${ico(icon,38)}</div><span class="lvl">${tag}</span><h3>${title}</h3><p>${desc}${chips ? '<span class="chips">' + chips + '</span>' : ''}</p>`;
+    el.innerHTML = `<div class="ic">${ico(icon,38)}${c.mate ? `<i class="mate">${ico(WEAPONS[c.mate].icon, 24)}</i>` : ''}</div><span class="lvl">${tag}</span><h3>${title}</h3><p>${desc}${chips ? '<span class="chips">' + chips + '</span>' : ''}</p>`;
     if (TH.id && TH.card) TH.card(el, c, tag, desc);   // a printed look: the big number of the card
     el.onclick = () => p2CardTap(i);
     wrap.appendChild(el);
@@ -15183,7 +15221,7 @@ function p2CardTap(i) {
   const c = G.pendingCards[i]; if (!c) return;
   if (G.luMode === 'banish') { if (!p2Banish(i)) toast('That card cannot be banished', 1100); return; }
   if (G.luMode === 'lock')   { if (!p2Lock(i)) toast('That card cannot be locked', 1100); return; }
-  if (c.off) { toast(ico('lock', 14) + ' ' + c.desc, 1300); return; }     // Bulwark Ring without the Aegis Shield
+  if (c.off) { toast(ico('lock', 14) + ' ' + c.desc, 1300); return; }     // a form without its partner
   applyCard(c);
 }
 function p2DrawOne(exclude) {            // one fresh weighted card that is not on screen (banish refill); null = nothing distinct left
@@ -15566,10 +15604,13 @@ function recipeLine(k, p) {                                  // "Lv 7 + [icon] M
   return recipeKnown(k) ? `Lv ${w ? w.level + '/' : ''}${WEAPONS[k].max} + <span class="evo-cat">${ico(st.icon, 14)}</span> ${st.title} ${p ? Math.min(p.statLvl[r.stat] | 0, r.n) + '/' + r.n : '×' + r.n}` : `“${r.clue}”`;
 }
 const p2Esc = (t) => String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
-function codexPic(icon, on, name, desc, sz) { return `<span class="codex-mod${on ? '' : ' evo-sil'}"${on ? ` role="button" tabindex="0" data-tip="${p2Esc('<b>' + name + '</b> · ' + desc)}"` : ''} title="${on ? name : '???'}">${ico(icon, sz || 18)}</span>`; }
+function codexPic(icon, on, name, desc, sz, mate) {            // mate: the partner weapon a form needs, a small badge on its picture. The fork screen says it too, so it is no secret
+  const tip = [on ? '<b>' + name + '</b> · ' + desc : '', mate ? mateSay(mate) : ''].filter(Boolean).join(' ');
+  return `<span class="codex-mod${on ? '' : ' evo-sil'}"${tip ? ` role="button" tabindex="0" data-tip="${p2Esc(tip)}"` : ''} title="${on ? name : '???'}">${ico(icon, sz || 18)}${mate ? `<i class="mate">${ico(WEAPONS[mate].icon, 13)}</i>` : ''}</span>`;
+}
 function evoWays(k, w) {                                     // fork -> evolution, twice. w: the weapon of this run, the way it took stands out
   return PHASE2_FORKS[k].map(f => { const a = save.codex.forks.includes(k + '.' + f.id), b = evoFound(k, f.id);
-    return `<div class="evo-way${w && w.fork ? w.fork === f.id ? ' on' : ' off' : ''}">${codexPic(f.icon, a, f.title, f.desc)}<b>${a ? f.title : '???'}</b><span class="evo-arrow">→</span>${codexPic(f.evolve.icon, b, f.evolve.name, f.evolve.desc)}<b>${b ? f.evolve.name : '???'}</b></div>`; }).join('');
+    return `<div class="evo-way${w && w.fork ? w.fork === f.id ? ' on' : ' off' : ''}">${codexPic(f.icon, a, f.title, f.desc, 18, f.needs)}<b>${a ? f.title : '???'}</b><span class="evo-arrow">→</span>${codexPic(f.evolve.icon, b, f.evolve.name, f.evolve.desc)}<b>${b ? f.evolve.name : '???'}</b></div>`; }).join('');
 }
 function renderEvoCodex() {
   const list = $('evoCodex'); if (!list) return;
@@ -20160,7 +20201,7 @@ function guideBook() {                             // [id, icon, title, first li
       `Charges come with caches and supply pods. You hold ${CHARGE_CAP} of each at most.`]],
     ['weapons', 'gun', 'Weapons', `All ${up} weapons have seven levels, two forms and two evolutions.`, ['At level 4 you choose a form. It stays for the whole run.',
       'At level 7, with three of the right passive, a pod drops beside you: the evolution of that form.', 'Which passive it is, is a riddle. Pause → Build &amp; Combos shows it, and once solved it stays solved.',
-      'As soon as a weapon has its form, its passive turns up more often.', 'Bulwark Ring needs the Aegis Shield on board.']],
+      'As soon as a weapon has its form, its passive turns up more often.', 'Some forms need a second weapon on board. The choice says which.']],
     ['caches', 'chest', 'Caches', INTRO.cache[1], ['Sector bosses drop one with at least a rare module, and one charge of each kind.', 'Supply pods come at waves 15, 25 and 35 with a Reroll on top.',
       'The finale cache opens when you fly on into Endless. It holds at least one epic module.', 'The charges are yours even if you salvage.']],
     ['ults', 'tempest', 'Ultimates', INTRO.loadout[1], ['Every lifetime track in Missions ends with one. Levels cost coins: Upgrades → Ultimates.', `Some are weapons, some are utilities. The second slot costs ${c(P35_SLOT_PRICE[1])}, and then one of each flies with you.`,
@@ -20367,7 +20408,7 @@ Object.assign(window.NOVA, {
 });
 // Phase 2 B handles (forks, amplifiers, crit card) - separate assignment on purpose
 window.NOVA.p2b = { FORKS: PHASE2_FORKS, FORK_LEVEL, FORK0, dmgBy: () => G.dmgBy, killBy: () => G.killBy,
-  phase2ForkOffers, applyForkCard, phase2AmpCards, wStats, wNext, wCd, evoOf, formOf, recipeStacks };
+  phase2ForkOffers, applyForkCard, phase2AmpCards, wStats, wNext, wCd, evoOf, formOf, recipeStacks, mateCan, mateSay, mateOpens, MATE_CALL };
 setTimeout(() => { try { FX.prewarm(); } catch (_) {} }, 700);
 console.log('%cNOVA SURVIVOR loaded ⭐','color:#3df0ff;font-weight:bold');
 if (typeof p4BootDone === 'function') p4BootDone();   // Phase 4 · A (5): the last line of the wire-up (provider init, app_open)

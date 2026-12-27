@@ -48,6 +48,8 @@ conditions of earlier sweeps (all 7 weapons, 6 weapon and 6 passive slots once B
 | `anim.js` | release 3.3, the moving hostiles (docs/animation.md): layers and a pose for every creature, no two bosses alike in the table and in the real game at every boss wave to 120, 36,000 poses with odd values, wind-ups that can be seen, seeded flights with and without the animations, bakes in slices equal to whole ones, a real run with a pause and a change of the look in it, the layer budget, what a slow device gives up and in which order, wrecks, memory, the Maps sheet. `--only bodies,waves,poses,flight,slices,run,crowd,levels,falls,memory,maps --file nova-survivor.html` | 5-50 s a part |
 | `arms.js` | releases 3.4 and 4.0, the looks of weapons and ultimates (docs/arms.md): the same 51 kinds in the game's tables and in arms.js, an icon for each with no two alike, every kind alone in the real game under its own name, outlines that differ in one ink, 48,000 drawings with odd values, limits by level, memory, solid sprites baked in time, printed pictures cut without losing a pixel, hostile shots that stand out, a ship no blow covers, seeded flights equal in all looks, levels and with nothing drawn. `--only kinds,play,shapes,odd,levels,memory,ready,cut,seen,flight --file nova-survivor.html`; `--only speed --old DIR [--look comic]`: the cost of a picture against another build (run it alone) | 5-60 s a part |
 | `weapons.js` | how the seven weapons grow (docs/arsenal.md): `report` = level 7, forms, evolutions, what was missing and the clock from the run files, by weapon, by form and by account; `plan` = flights with `--aim`; `bench` = damage of every state against a crowd, one foe and a horde (`NOVA_ROOT=DIR` for another copy of the game) | 1 s; bench 12 s |
+| `forks.js` | release 4.0, the choice of a form and its partner weapon (docs/arsenal.md section 4): `rules` the table itself, `choice` locked, "Not yet" and the moments the question comes back, for each of the four forms, `deal` a partner that is waited for turns up more often, `looks` fork screen, cards, Combos and codex in three looks on five screens |
+| `range.js` | the firing range (`range.html`): `save` a player's save is neither read nor written, `states` all 35 states fly, `use` links, buttons, bosses, `looks` the panel in three looks on five screens |
 | `guide.js` | release 4.0, few words (docs/arsenal.md section 7): `saves` which introductions an old and a new save still get, `once` each one comes once, on its own screen, in all looks, `run` the three lines in a flight, `book` the Guide holds everything and gives no recipe away, `fits` 80 screens without a cut or an overlap | 1 min |
 | `../clips.js` | films weapons in the running game as loops without a joint (MP4, WebM, still picture), one line per state; needs ffmpeg | 16 s per state |
 | `../regress.js` | every release check side by side, split into independent parts (`--list`); a rerun skips what already passed for exactly this build. `--lanes 3 --only net,shot-phone --list --minutes 9` | 25-30 min |
@@ -65,7 +67,8 @@ tables used 1/180 s, which overstated frame-dependent damage before the pierce f
 `--out FILE`, `--shots 10,20 --shotDir DIR` (screenshots at those waves), `--tune '{"capMax":150}'`
 (overrides the game's `TUNE` table through `window.NOVA_TUNE`), `--aim orbit` (the pilot plans this evolution: the
 weapon, its levels and its passive come before every other card; `--aim orbit.bulwark` plans the form as well; without it
-forms are picked evenly by seed), `--know off` (a pilot who has not solved a recipe yet), `--onVictory extract|continue` (what the bot
+forms are picked evenly by seed), `--know off` (a pilot who has not solved a recipe yet), `--taste fixed` (the order in which the pilot until 3.5 levelled
+the weapons; without it every seed has an order of its own), `--onVictory extract|continue` (what the bot
 picks on the wave-40 victory screen; default `extract` ends the run there, `continue` plays on into Endless),
 `--maxWaveTime 360` (a wave that lasts longer counts as stalled). The seed fixes `Math.random`, so a run is
 reproducible for the same game build.
@@ -1875,14 +1878,14 @@ Lessons for the next tests of this kind:
 
 ## Release 3.4 (2026-12-25): weapons and ultimates with a face of their own
 
-What each of the 42 kinds looks like, how it works, rules for new ones: `docs/arms.md`.
+What each of the 51 kinds looks like, how it works, rules for new ones: `docs/arms.md`.
 
 ```sh
 node tools/bot/arms.js                                                         # ten parts, about four minutes
 node tools/bot/arms.js --only kinds,shapes                                     # no two kinds alike: tables, icons, outlines
 node tools/bot/arms.js --only seen                                             # hostile shots and the ship stay visible in the thick of it
 node tools/bot/arms.js --only speed --look comic --old ../nova-3.3             # alone on a quiet machine: a picture against another build
-node tools/previews.js --only arms --look comic                                # the sheet of all 42 kinds, drawn by the game
+node tools/previews.js --only arms --look comic                                # the sheet of all 51 kinds, drawn by the game
 ```
 
 Lessons for the next tests of this kind:

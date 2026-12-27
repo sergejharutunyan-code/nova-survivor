@@ -2,7 +2,7 @@
 
 To try all of it at once: the firing range, `range.html` (web version), one button for each form and evolution.
 
-Decided by the owner on 2026-12-26 (the analysis before it: `docs/weapons-rework.md`). The code is the region ARSENAL in `game.js`; the looks are in `arms.js`
+Decided by the owner on 2026-12-26 and 27 (the analysis before it: `docs/weapons-rework.md`). The code is the region ARSENAL in `game.js`; the looks are in `arms.js`
 (`docs/arms.md`). Numbers in this file are the ones in the game. The last section says how they were measured.
 
 ## 1. The owner's decisions
@@ -16,13 +16,14 @@ Decided by the owner on 2026-12-26 (the analysis before it: `docs/weapons-rework
 | How much does the game tell? | levels yes, recipes no: a card says what the next level adds, a recipe stays a riddle until it was solved once |
 | In which order? | all seven at once |
 | Aegis Orbs | Bulwark Ring leads to the Citadel, Twin Orbit to the Halo of Ruin, both kept on the screen. **Bulwark Ring can only be taken with the Aegis Shield on board** |
+| Partner weapons (2026-12-27) | "same as the Bulwark suggestion: some forks depend on a partner weapon". Built for one form of every weapon that comes with a later ship (section 4) |
 | Texts | far too much explanation: one short introduction per screen, everything to be read again in Settings (section 7) |
 | The other six weapons | left open: built from the ideas of the workshop page, to be judged by playing |
 
 ## 2. One rule for everything
 
 1. A weapon has seven levels. Every level adds something, and the card says what: `Damage 18 → 21 · Bolts 3 → 4`.
-2. At level 4 it takes one of two **forms**, for the rest of the flight.
+2. At level 4 it takes one of two **forms**, for the rest of the flight. Four of the fourteen need a **partner weapon** on board (section 4).
 3. At level 7 with three stacks of its passive it is ready. An **evolution pod** drops beside the ship at once, no cache and no wave has to be waited for.
 4. Fly to the pod: the weapon becomes the evolution of its form.
 
@@ -48,23 +49,39 @@ Both forms of a weapon ask for the same passive, so the second ending of a weapo
 |---|---|---|---|---|
 | Blaster | **Lancer** | all bolts melt into one heavy lance | Astral Railstorm | the lance pierces all and flies on; every fourth shot is a storm of five |
 | | **Storm Fan** | two more bolts in a wide fan, each volley fills the gaps of the last | **Corona** | a full circle of piercing bolts that turns |
-| Scatter | **Breacher** | a narrow cone, twice as hard up close, pierces one | Supernova Burst | every pellet explodes |
+| Scatter | **Breacher** (needs the Shield) | a narrow cone, twice as hard up close, pierces one | Supernova Burst | every pellet explodes |
 | | **Ricochet** | pellets leap from foe to foe | **Shrapnel Storm** | every leap splits a pellet in two |
 | Swarm | **Hunter-Killer** | half as many missiles, heavier and faster, at the strongest foe | **Wyvern Pair** | two wyverns that never burn out; they turn and strike again |
-| | **Cluster Warheads** | every missile breaks into three | Dragonfire Swarm | two more missiles, each bursts into fire and embers |
+| | **Cluster Warheads** (needs the Scatter Cannon) | every missile breaks into three | Dragonfire Swarm | two more missiles, each bursts into fire and embers |
 | Orbs | Bulwark Ring (needs the Shield) | orbs stop shots and hit harder | **Citadel** | a closed ring that swallows every shot and pays them back as a shockwave |
 | | Twin Orbit | one more orb, a second ring the other way round | Halo of Ruin | three more blades on two golden rings that swing through each other, kept on the screen |
 | Nova | Overpressure | bigger, stronger, slower rings | Solar Flare | rings of fire, every seventh fills the screen |
 | | Sunder Pulse | faster rings that crack foes | **Faultline** | cracked foes burst when they fall and crack their neighbours |
 | Rail | Piercing Lance | a wide beam through everything in line | Prism Array | three beams at three foes |
-| | Chain Arc | one foe hard, then six more | **Live Grid** | the arcs stay as a net that burns |
+| | Chain Arc (needs the Nova Pulse) | one foe hard, then six more | **Live Grid** | the arcs stay as a net that burns |
 | Shield | **Mirror Plate** | a blocked shot flies back | Riposte Field | every blocked hit strikes back, and all shots around the ship turn |
 | | **Ram Plate** | touch a foe and a plate bursts in its face | **Comet Hull** | with full charges the ship breaks through them like a comet |
 
-## 4. The fork without the Shield
+## 4. Partner weapons
 
-Bulwark Ring stands on the fork screen in any case. Without the Aegis Shield it is locked and says so, and a third choice appears: **Not yet**. The orbs then go on as they
-are, and the question comes back when the Shield comes aboard, with every further level of the orbs, and when their recipe is complete.
+| Form | its partner | why these two |
+|---|---|---|
+| Bulwark Ring (Orbs, Bastion) | Aegis Shield | two walls make a fortress |
+| Breacher (Scatter, Reaper) | Aegis Shield | who goes in that close needs cover |
+| Cluster Warheads (Swarm, Specter) | Scatter Cannon | the warheads carry its pellets |
+| Chain Arc (Rail, Sovereign) | Nova Pulse | the pulse charges the foes, the arc leaps along |
+
+The rules behind the choice of the four, checked by `node tools/bot/forks.js`:
+
+- **Every weapon keeps one free form.** Nobody gets stuck without a partner.
+- **The three weapons of the first ship ask for nobody.** The first forks of a new pilot are real choices.
+- **A partner is never far away:** it belongs to the first ship or to a cheaper one than the weapon itself.
+- **A form with a partner may be a little stronger** than the free one: it costs a weapon slot.
+
+On the fork screen such a form is always there. Without its partner it is locked and says whom it needs, and a third choice appears: **Not yet**, as long as the partner can still
+come (a free slot, a ship that is owned, not banished, lent in a weekly run). The weapon then goes on as it is, the partner turns up more often (`MATE_CALL`), and its card
+says "Opens Breacher". The question comes back with the partner, with every further level of the weapon and when its recipe is complete. In the Combos and in the codex the
+partner is a small badge on the picture of the form, even while the form itself is still "???".
 
 ## 5. What the build respects
 

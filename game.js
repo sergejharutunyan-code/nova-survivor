@@ -2239,6 +2239,8 @@ function strongestEnemy(x, y, maxR, skip) {
 }
 // ===== ARSENAL =====  release 4.0 (docs/arsenal.md): seven weapons, each with two forms from level FORK_LEVEL on and an evolution for each form.
 // PHASE2_FORKS holds every number of a form, f.evolve those of its evolution (a number of the evolution stands in for the form's; dmgMul multiplies).
+// needs: the partner weapon a form asks for (owner, 2026-12-26 and 27). The other form of that weapon is free, and so are both forms of the three weapons of the first
+// ship. A partner belongs to the first ship or to a cheaper one than the weapon itself, so that nobody waits for something out of reach.
 // wStats() turns them into what a weapon does at its level with the pilot's passives. The firing code, the cards and the pause guide all read it, so a
 // card cannot promise what the weapon does not do.
 const FORK_LEVEL = 4;
@@ -2253,7 +2255,7 @@ const PHASE2_FORKS = {                                       // the order is par
       evolve:{ name:'Corona', icon:'corona', desc:'Piercing bolts burst out all around the ship.', dmgMul:1.4, extra:8, r:7 } },
   ],
   spread: [
-    { id:'breacher', title:'Breacher', icon:'breacher', tags:['BOSS'], color:'#ffb02e', desc:'A narrow cone, twice as hard up close.',
+    { id:'breacher', title:'Breacher', icon:'breacher', tags:['BOSS'], color:'#ffb02e', needs:'shield', desc:'A narrow cone, twice as hard up close.',
       arc:0.6, aim:1.0, near:0.5, nearK:2, pierce:1, kbMul:1.4,
       evolve:{ name:'Supernova Burst', icon:'supernova', desc:'Every pellet explodes.', dmgMul:1.5, blast:76 } },
     { id:'ricochet', title:'Ricochet', icon:'ricochet', tags:['AREA'], color:'#ffe27a', desc:'Pellets leap on to two more foes.',
@@ -2265,7 +2267,7 @@ const PHASE2_FORKS = {                                       // the order is par
       hunt:true, share:0.5, dmgMul:2.5, speedMul:1.45, turn:9, twirl:0.35, r:10, pierce:1,
       evolve:{ name:'Wyvern Pair', icon:'wyvern', desc:'Two wyverns that never burn out. They turn and strike again.',
                dmgMul:0.3, wyvern:2, speed:430, turn:5.5, again:0.35, r:14 } },
-    { id:'cluster', title:'Cluster Warheads', icon:'cluster', tags:['AREA'], color:'#ffd08a', desc:'Every missile breaks into three.',
+    { id:'cluster', title:'Cluster Warheads', icon:'cluster', tags:['AREA'], color:'#ffd08a', needs:'spread', desc:'Every missile breaks into three.',
       subs:3, subK:0.8, subR:230, subLife:0.8, subSpeed:1.25, pierce:0,
       evolve:{ name:'Dragonfire Swarm', icon:'dragon', desc:'Two more missiles. Each bursts into fire and embers.', dmgMul:1.4, extra:2, blast:90, burn:0.3 } },
   ],
@@ -2290,7 +2292,7 @@ const PHASE2_FORKS = {                                       // the order is par
     { id:'lance', title:'Piercing Lance', icon:'lance', tags:['AREA','BEAM'], color:'#c6ff4a', desc:'A much wider beam, but slower.',
       widthMul:1.6, dmgMul:1.15, cdMul:1.25,                   // dmgMul tuned from 1.30 by the §3.3 bench (crowd ×1.53 measured)
       evolve:{ name:'Prism Array', icon:'prism', desc:'Three beams at three foes.', dmgMul:1.35, beams:3 } },
-    { id:'chain', title:'Chain Arc', icon:'chainarc', tags:['BOSS'], color:'#3df0ff', desc:'Hits one foe hard, then leaps to six more.',
+    { id:'chain', title:'Chain Arc', icon:'chainarc', tags:['BOSS'], color:'#3df0ff', needs:'nova', desc:'Hits one foe hard, then leaps to six more.',
       dmgMul:1.6, arcs:6, arcFrac:0.6, arcRange:160, cdMul:0.80,      // arcFrac 0.7 -> 0.6 in the Phase 2 tuning (laser 40% pooled kills on strong)
       evolve:{ name:'Live Grid', icon:'livegrid', desc:'The arcs stay as a net that burns what touches it.', dmgMul:1.35, arcs:9, arcRange:190, net:1.3, netK:0.2 } },
   ],
@@ -2351,8 +2353,17 @@ function wNext(w, p) {                                        // what the next l
   return b.map((q, i) => (a[i] && String(a[i][1]) !== String(q[1]) ? `<span class="nr">${q[0]} <b class="nx">${a[i][1]} → ${q[1]}</b></span>` : '')).filter(Boolean).join('\u00a0· ');
 }
 
-// ---- the choice at level FORK_LEVEL. Bulwark Ring asks for the Aegis Shield (owner, 2026-12-26): without it that form is shown locked, and as long as the Shield can
-// still come aboard the pilot may answer "Not yet". The question then returns with the Shield, with every level of the weapon and when its recipe is complete.
+// ---- the choice at level FORK_LEVEL. A form that needs a partner weapon is shown locked without it, and as long as the partner can still come aboard the pilot may
+// answer "Not yet": its card then turns up more often (MATE_CALL). The question returns with the partner, with every level of the weapon and when its recipe is complete.
+const MATE_CALL = 4;                               // cardPool: how much more weight the card of a partner has that a weapon waits for
+function mateCan(p, k) { return p.weapons.length < (p.slotCap || 6) && (typeof p35InPool !== 'function' || p35InPool(k)) && !(G.banished && G.banished.has('wn.' + k)); }      // can it still come aboard?
+function mateSay(k) {                              // "Needs the Scatter Cannon." and whose weapon it is, as long as the pilot does not own that ship
+  const s = typeof p35InPool === 'function' && !p4Lent() && !p35InPool(k) ? p35ShipOf(k) : null; return 'Needs the ' + WEAPONS[k].name + '.' + (s ? ' It comes with the ' + SHIPS[s].name + '.' : '');
+}
+function mateOpens(p, k) {                         // the forms weapon k would open now: those a weapon waits for, and those the pilot has flown before
+  const L = []; if (p) for (const w of p.weapons) if (!w.fork && !w.evolved) for (const f of PHASE2_FORKS[w.key] || []) if (f.needs === k && (w.later || save.codex.forks.includes(w.key + '.' + f.id))) L.push(f);
+  return L;
+}
 function forkOpen(p, w) {
   if (!PHASE2_FORKS[w.key] || w.fork || w.evolved || w.level < FORK_LEVEL) return false;
   const q = w.later; return !q || w.level > q.lv || (!q.met && recipeStacks(p, w.key)) || PHASE2_FORKS[w.key].some(f => f.needs && !q.had && getW(p, f.needs));
@@ -2361,8 +2372,8 @@ function phase2ForkOffers(p) {
   const w = p && p.weapons ? p.weapons.find(x => forkOpen(p, x)) : null; if (!w) return [];
   let wait = false;
   const L = PHASE2_FORKS[w.key].map(f => {
-    const off = !!f.needs && !getW(p, f.needs); if (off && p.weapons.length < (p.slotCap || 6) && !(G.banished && G.banished.has('wn.' + f.needs))) wait = true;
-    return { kind:'fork', key:w.key, fork:f.id, icon:f.icon, title:f.title, desc: off ? 'Needs the ' + WEAPONS[f.needs].name + '.' : f.desc, tag: off ? 'LOCKED' : f.tags.join(' · '), tags: [], weight:0, off };
+    const off = !!f.needs && !getW(p, f.needs); if (off && mateCan(p, f.needs)) wait = true;
+    return { kind:'fork', key:w.key, fork:f.id, icon:f.icon, title:f.title, desc: off ? mateSay(f.needs) : f.desc, tag: off ? 'LOCKED' : f.tags.join(' · '), tags: [], weight:0, off, mate: f.needs };
   });
   if (wait) L.push({ kind:'fork', key:w.key, fork:'', later:true, icon:'clock', title:'Not yet', desc:'Choose later.', tag:'WAIT', tags:[], weight:0 });
   return L;
@@ -3587,7 +3598,7 @@ function cardPool(p) {
       if (getW(p,k) || B.has('wn.' + k)) continue;
       const def = WEAPONS[k];
       if (def.unique || (typeof p35InPool === 'function' && !p35InPool(k))) continue;   // Phase 3.5 · A1: abilities fire on their own (Loadout); ship-bound pool (5.6)
-      pool.push({ kind:'wnew', key:k, weight: 2 });
+      pool.push({ kind:'wnew', key:k, weight: 2 + (p.weapons.some(w => w.later && !w.fork && PHASE2_FORKS[w.key].some(f => f.needs === k)) ? MATE_CALL : 0) });
     }
   }
   // stats (amplifiers and Lethal Focus included) — only offered until their natural cap, and when eligible. Release 4.0: the passive a weapon with a form
@@ -3656,7 +3667,7 @@ function renderCards() {
       icon = c.icon || icon; title = c.title; desc = c.desc || ''; tag = c.tag || '';
       if (c.kind === 'fork') kind = 'fork';
     }
-    else if (c.kind === 'wnew') { const d=WEAPONS[c.key]; icon=d.icon; title=d.name; desc=d.desc; tag=d.unique?'★ ULTIMATE':'NEW WEAPON'; kind=d.unique?'ult':'new'; }
+    else if (c.kind === 'wnew') { const d=WEAPONS[c.key]; icon=d.icon; title=d.name; desc=d.desc; tag=d.unique?'★ ULTIMATE':'NEW WEAPON'; kind=d.unique?'ult':'new'; chipK=mateOpens(p, c.key).map(f => `<i class="tag-chip k-mate">${ico(f.icon, 12)} Opens ${f.title}</i>`).join(''); }
     else if (c.kind === 'wlvl') { const d=WEAPONS[c.key], w=getW(p,c.key); icon=wIcon(c.key,w); title=d.name; desc=wNext(w,p); tag=p2LvTag(w); }
     else if (c.kind === 'overcharge') { const nv=Math.min(2.5,p.projMult+0.3); icon='power'; title='Overcharge'; desc=`Gun projectiles ×${nv.toFixed(2)} (now ×${p.projMult.toFixed(2)})`; tag='OVERCHARGE'; }
     else if (c.kind === 'heal')  { icon='heartplus'; title='Repair Kit'; desc='Instantly restore 35% HP'; tag='RECOVER'; }
@@ -3669,7 +3680,7 @@ function renderCards() {
     const el = document.createElement('div');
     el.className = 'card' + (c.off ? ' is-off' : '') + (G.luMode === 'banish' && p2Banishable(c) ? ' pick-banish' : '') + (G.luMode === 'lock' && p2Lockable(c) ? ' pick-lock' : '') + (lockedNext ? ' is-locked' : '');
     if (kind) el.dataset.kind = kind;
-    el.innerHTML = `<div class="ic">${ico(icon,38)}</div><span class="lvl">${tag}</span><h3>${title}</h3><p>${desc}${chips ? '<span class="chips">' + chips + '</span>' : ''}</p>`;
+    el.innerHTML = `<div class="ic">${ico(icon,38)}${c.mate ? `<i class="mate">${ico(WEAPONS[c.mate].icon, 24)}</i>` : ''}</div><span class="lvl">${tag}</span><h3>${title}</h3><p>${desc}${chips ? '<span class="chips">' + chips + '</span>' : ''}</p>`;
     if (TH.id && TH.card) TH.card(el, c, tag, desc);   // a printed look: the big number of the card
     el.onclick = () => p2CardTap(i);
     wrap.appendChild(el);
@@ -5166,7 +5177,7 @@ function p2CardTap(i) {
   const c = G.pendingCards[i]; if (!c) return;
   if (G.luMode === 'banish') { if (!p2Banish(i)) toast('That card cannot be banished', 1100); return; }
   if (G.luMode === 'lock')   { if (!p2Lock(i)) toast('That card cannot be locked', 1100); return; }
-  if (c.off) { toast(ico('lock', 14) + ' ' + c.desc, 1300); return; }     // Bulwark Ring without the Aegis Shield
+  if (c.off) { toast(ico('lock', 14) + ' ' + c.desc, 1300); return; }     // a form without its partner
   applyCard(c);
 }
 function p2DrawOne(exclude) {            // one fresh weighted card that is not on screen (banish refill); null = nothing distinct left
@@ -5549,10 +5560,13 @@ function recipeLine(k, p) {                                  // "Lv 7 + [icon] M
   return recipeKnown(k) ? `Lv ${w ? w.level + '/' : ''}${WEAPONS[k].max} + <span class="evo-cat">${ico(st.icon, 14)}</span> ${st.title} ${p ? Math.min(p.statLvl[r.stat] | 0, r.n) + '/' + r.n : '×' + r.n}` : `“${r.clue}”`;
 }
 const p2Esc = (t) => String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
-function codexPic(icon, on, name, desc, sz) { return `<span class="codex-mod${on ? '' : ' evo-sil'}"${on ? ` role="button" tabindex="0" data-tip="${p2Esc('<b>' + name + '</b> · ' + desc)}"` : ''} title="${on ? name : '???'}">${ico(icon, sz || 18)}</span>`; }
+function codexPic(icon, on, name, desc, sz, mate) {            // mate: the partner weapon a form needs, a small badge on its picture. The fork screen says it too, so it is no secret
+  const tip = [on ? '<b>' + name + '</b> · ' + desc : '', mate ? mateSay(mate) : ''].filter(Boolean).join(' ');
+  return `<span class="codex-mod${on ? '' : ' evo-sil'}"${tip ? ` role="button" tabindex="0" data-tip="${p2Esc(tip)}"` : ''} title="${on ? name : '???'}">${ico(icon, sz || 18)}${mate ? `<i class="mate">${ico(WEAPONS[mate].icon, 13)}</i>` : ''}</span>`;
+}
 function evoWays(k, w) {                                     // fork -> evolution, twice. w: the weapon of this run, the way it took stands out
   return PHASE2_FORKS[k].map(f => { const a = save.codex.forks.includes(k + '.' + f.id), b = evoFound(k, f.id);
-    return `<div class="evo-way${w && w.fork ? w.fork === f.id ? ' on' : ' off' : ''}">${codexPic(f.icon, a, f.title, f.desc)}<b>${a ? f.title : '???'}</b><span class="evo-arrow">→</span>${codexPic(f.evolve.icon, b, f.evolve.name, f.evolve.desc)}<b>${b ? f.evolve.name : '???'}</b></div>`; }).join('');
+    return `<div class="evo-way${w && w.fork ? w.fork === f.id ? ' on' : ' off' : ''}">${codexPic(f.icon, a, f.title, f.desc, 18, f.needs)}<b>${a ? f.title : '???'}</b><span class="evo-arrow">→</span>${codexPic(f.evolve.icon, b, f.evolve.name, f.evolve.desc)}<b>${b ? f.evolve.name : '???'}</b></div>`; }).join('');
 }
 function renderEvoCodex() {
   const list = $('evoCodex'); if (!list) return;
@@ -10143,7 +10157,7 @@ function guideBook() {                             // [id, icon, title, first li
       `Charges come with caches and supply pods. You hold ${CHARGE_CAP} of each at most.`]],
     ['weapons', 'gun', 'Weapons', `All ${up} weapons have seven levels, two forms and two evolutions.`, ['At level 4 you choose a form. It stays for the whole run.',
       'At level 7, with three of the right passive, a pod drops beside you: the evolution of that form.', 'Which passive it is, is a riddle. Pause → Build &amp; Combos shows it, and once solved it stays solved.',
-      'As soon as a weapon has its form, its passive turns up more often.', 'Bulwark Ring needs the Aegis Shield on board.']],
+      'As soon as a weapon has its form, its passive turns up more often.', 'Some forms need a second weapon on board. The choice says which.']],
     ['caches', 'chest', 'Caches', INTRO.cache[1], ['Sector bosses drop one with at least a rare module, and one charge of each kind.', 'Supply pods come at waves 15, 25 and 35 with a Reroll on top.',
       'The finale cache opens when you fly on into Endless. It holds at least one epic module.', 'The charges are yours even if you salvage.']],
     ['ults', 'tempest', 'Ultimates', INTRO.loadout[1], ['Every lifetime track in Missions ends with one. Levels cost coins: Upgrades → Ultimates.', `Some are weapons, some are utilities. The second slot costs ${c(P35_SLOT_PRICE[1])}, and then one of each flies with you.`,
@@ -10350,7 +10364,7 @@ Object.assign(window.NOVA, {
 });
 // Phase 2 B handles (forks, amplifiers, crit card) - separate assignment on purpose
 window.NOVA.p2b = { FORKS: PHASE2_FORKS, FORK_LEVEL, FORK0, dmgBy: () => G.dmgBy, killBy: () => G.killBy,
-  phase2ForkOffers, applyForkCard, phase2AmpCards, wStats, wNext, wCd, evoOf, formOf, recipeStacks };
+  phase2ForkOffers, applyForkCard, phase2AmpCards, wStats, wNext, wCd, evoOf, formOf, recipeStacks, mateCan, mateSay, mateOpens, MATE_CALL };
 setTimeout(() => { try { FX.prewarm(); } catch (_) {} }, 700);
 console.log('%cNOVA SURVIVOR loaded ⭐','color:#3df0ff;font-weight:bold');
 if (typeof p4BootDone === 'function') p4BootDone();   // Phase 4 · A (5): the last line of the wire-up (provider init, app_open)

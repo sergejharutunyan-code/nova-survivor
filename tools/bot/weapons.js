@@ -6,6 +6,7 @@
 //                                                within 450 px that never fall, one at 150 px, and a horde: 120 with 200 health each walk in from the rim, the ship faces the nearest. The Shield: grunts touching the ship. NOVA_ROOT=folder: another build
 const fs = require('fs'), path = require('path'), RUNS = path.join(__dirname, 'runs'), ROOT = process.env.NOVA_ROOT || path.join(__dirname, '..', '..');
 const KEYS = ['blaster', 'spread', 'missile', 'orbit', 'nova', 'laser', 'shield'], NAME = { blaster: 'Blaster', spread: 'Scatter', missile: 'Swarm', orbit: 'Orbs', nova: 'Nova', laser: 'Rail', shield: 'Shield' };
+const OLD = /^[a-z]35|^aim/;                     // tags of flights with 3.5
 const FIRST = { vanguard: 'blaster', reaper: 'spread', bastion: 'orbit', specter: 'missile', sovereign: 'laser' };
 const REC35 = { blaster: ['proj', 3, 'laser'], spread: ['dmg', 4], missile: ['fire', 4], orbit: ['speed', 3, 'shield'], nova: ['hp', 4], laser: ['range', 3], shield: ['regen', 3] };   // the recipes of 3.5 (run files g35…, aim…)
 const REC40 = { blaster: ['proj', 3], spread: ['dmg', 3], missile: ['fire', 3], orbit: ['ampOrbit', 3], nova: ['ampNova', 3], laser: ['ampLaser', 3], shield: ['regen', 3] };
@@ -21,7 +22,7 @@ const share = (x, k) => (x.by[k] || 0) / (Object.values(x.by).reduce((a, b) => a
 const held = (x, k) => (x.r.wpn || []).map(w => w.split(':')).find(w => w[0] === k);
 
 function report(re) {
-  const R = read(re), REC = /g35|aim/.test(R[0].f) ? REC35 : REC40, won = R.filter(x => x.won); console.log(R.length + ' flights, ' + won.length + ' won\n\nweapon    had  Lv 7  evolved      min  share   not evolved at Lv 7: passive partner both no cache');
+  const R = read(re), REC = OLD.test(R[0].f) ? REC35 : REC40, won = R.filter(x => x.won); console.log(R.length + ' flights, ' + won.length + ' won\n\nweapon    had  Lv 7  evolved      min  share   not evolved at Lv 7: passive partner both no cache');
   for (const k of KEYS) {
     const had = R.filter(x => held(x, k)), top = had.filter(x => /^7/.test(held(x, k)[1])), ev = had.filter(x => /E$/.test(held(x, k)[1])), miss = [0, 0, 0, 0], [stat, n, partner] = REC[k];
     for (const x of top) { if (/E$/.test(held(x, k)[1])) continue; let st = 0; for (const l of x.r.lu || []) if (typeof l[2] === 'number' && l[1].split('|')[l[2]] === 'st.' + stat) st++; const a = st < n, b = partner && !held(x, partner); miss[a && b ? 2 : a ? 0 : b ? 1 : 3]++; }
@@ -46,7 +47,7 @@ function forms(R) {
 // the first evolution by account: when, and what it waited for (the last level or the last stack of the passive), and how many a flight holds
 function clock(R) {
   const P = {}; for (const x of R) (P[x.prof] = P[x.prof] || []).push(x); console.log('\naccount       flights  won  evolved   first at (quarter, median, three quarters)   evolutions   it waited for');
-  for (const pf of Object.keys(P)) { const Q = P[pf], T = [], W = { level: 0, passive: 0 }, N = []; for (const x of Q) { const e = evo(x); N.push(e.length); if (!e.length) continue; T.push(e[0].t); const k = e[0].k, [stat, n] = (/g35|aim/.test(x.f) ? REC35 : REC40)[k]; let lv = 0, st = 0; for (const l of x.r.lu || []) { if (l[4] / 60 > e[0].t || typeof l[2] !== 'number') continue; const id = l[1].split('|')[l[2]]; if (id === 'st.' + stat && ++st === n) st = n + l[4] / 1e6; if (id === 'wl.' + k) lv = l[4]; } W[lv / 1e6 + n > st ? 'level' : 'passive']++; }
+  for (const pf of Object.keys(P)) { const Q = P[pf], T = [], W = { level: 0, passive: 0 }, N = []; for (const x of Q) { const e = evo(x); N.push(e.length); if (!e.length) continue; T.push(e[0].t); const k = e[0].k, [stat, n] = (OLD.test(x.f) ? REC35 : REC40)[k]; let lv = 0, st = 0; for (const l of x.r.lu || []) { if (l[4] / 60 > e[0].t || typeof l[2] !== 'number') continue; const id = l[1].split('|')[l[2]]; if (id === 'st.' + stat && ++st === n) st = n + l[4] / 1e6; if (id === 'wl.' + k) lv = l[4]; } W[lv / 1e6 + n > st ? 'level' : 'passive']++; }
     T.sort((a, b) => a - b); console.log('  ' + pf.padEnd(10), L(Q.length, 7), L(pc(Q.filter(x => x.won).length, Q.length), 6), L(pc(T.length, Q.length), 7), L(f1(T[T.length >> 2]), 12), L(f1(med(T)), 6), L(f1(T[T.length * 3 >> 2]), 6), L(f1(N.reduce((a, b) => a + b, 0) / Q.length), 24), '        level ' + W.level + ', passive ' + W.passive); }
 }
 

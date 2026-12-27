@@ -36,11 +36,13 @@ for (const [g, w, f] of [['bodies,waves', 20, 1], ['poses', 20], ['flight', 50],
 for (const [g, w, f] of [['kinds,shapes,levels', 14], ['odd', 16], ['memory', 27], ['ready,cut', 14], ['seen', 10], ['play', 25], ['kinds,ready', 14, 1], ['play', 25, 1]]) add('arms-' + (f ? 'file-' : '') + g.replace(/,/g, '-'), w, 'bot/arms.js', '--only', g, ...(f ? ['--file', F] : []));
 for (const [n, k] of [['base', 'base,forkA,forkB'], ['evolved', 'evoA,evoB,evoC']]) add('arms-flight-' + n, 45, 'bot/arms.js', '--only', 'flight', '--kits', k);
 for (const [g, w] of [['saves', 40], ['once', 25], ['run,book', 15], ['fits', 35]]) for (const f of [null, F]) add('guide-' + (f ? 'file-' : '') + g.replace(/,/g, '-'), w, 'bot/guide.js', '--only', g, ...(f ? ['--file', f] : []));
+for (const f of [null, F]) { const n = 'forks-' + (f ? 'file-' : ''), a = f ? ['--file', f] : []; add(n + 'rules-choice-deal', 10, 'bot/forks.js', '--only', 'rules,choice,deal', ...a); for (const l of ['original', 'comic', 'tarot']) add(n + 'looks-' + l, 28, 'bot/forks.js', '--only', 'looks', '--look', l, ...a); }
+for (const [g, w] of [['save,use', 15], ['states', 45], ['looks', 30]]) add('range-' + g.replace(/,/g, '-'), w, 'bot/range.js', '--only', g);
 add('dailies', 80, 'bot/dailies.js');
 add('dpsbench', 30, 'bot/dpsbench.js');
 for (const f of [null, F]) { add('shipstats' + (f ? '-file' : ''), 10, 'bot/shipstats.js', ...(f ? ['--file', f] : [])); add('view' + (f ? '-file' : ''), 15, 'bot/view.js', ...(f ? ['--file', f] : [])); }
 
-const game = ['index.html', 'style.css', 'themes.css', F].concat(fs.readdirSync(root).filter(f => f.endsWith('.js'))).sort(), cache = {};
+const game = ['index.html', 'range.html', 'style.css', 'themes.css', F].concat(fs.readdirSync(root).filter(f => f.endsWith('.js'))).sort(), cache = {};
 const read = (f) => cache[f] || (cache[f] = fs.readFileSync(f));
 function print(j) {                                // what the result depends on: the game, the script and everything it loads from tools/
   const h = crypto.createHash('sha1'), seen = new Set(), todo = [path.join(__dirname, j.script)];
