@@ -332,7 +332,7 @@ const MZ = {                                         // picture, how long, how l
 function muzzle(kind, ship, ang, tint) {
   look(); const k = shotInks(kind, tint, 0), m = MZ[kind], o = ship.r * 1.05, dx = cos(ang) * o, dy = sin(ang) * o, x = ship.x + dx, y = ship.y + dy; let p;
   if (m) { p = pp(pic(m[0], k[0], k[1], k[2]), dx, dy, m[1], 0.7 * m[2], 1.12 * m[2], ang, 1); p.fw = 1; if (kind === 'spreadE.breacher' && Q > 1) sparks(kind, x, y, ang, 3, 0.9, 260, 0.7); return; }
-  if (kind === 'blasterE.fan') { if (Q) p = raysP(ray(16, 0.52, 0.07, 0.72), 0, 0, ship.r + 34, 0.16, k[0], 0.9, ang, { s0: 0.7, vr: 1.5, w: 5 }); if (p) p.fw = 1; return; }      // Corona: the ship herself flares up
+  if (kind === 'blasterE.fan') { p = raysP(ray(Q ? 16 : 8, 0.52, 0.07, 0.72), 0, 0, ship.r + 34, 0.16, k[0], 0.9, ang, { s0: 0.7, vr: 1.5, w: 5 }); if (p) p.fw = 1; return; }      // Corona: the ship herself flares up
   for (let i = 0; i < 2; i++) { p = fly(pp(pk('puff', 'missile'), x, y, rr(0.32, 0.46), 0.35, 1.05, dice() * TAU), ang + rr(-0.6, 0.6), rr(30, 70), 3, rr(-2, 2)); if (!prn) p.a = 0.8; if (Q < 2) return; }     // the swarm leaves in a puff of smoke
 }
 

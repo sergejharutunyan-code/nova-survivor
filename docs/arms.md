@@ -135,7 +135,7 @@ An **evolution pod** is a seed of light in the two inks of what is in it, with r
 
 - **Reduced effects** (Settings): no star over the whole field, only its ring; no wakes, no ribbons, no blast of the Chain Reactor; fewer sparks. Marks,
   rings and fields stay, because they tell what happens.
-- Pictures: at most 151 are kept (4.7 MB in the Original look, 2.3 to 2.7 in print, if a flight could hold everything); a real flight needs up to @@PICS@@. The thirteen
+- Pictures: at most 151 are kept (4.7 MB in the Original look, 2.3 to 2.7 in print, if a flight could hold everything); a real flight needs up to 29 (1.7 MB). The thirteen
   solid sprites take 1.7 to 2.0 MB.
 - **Time.** A picture in the thick of wave 34 with six weapons and three ultimates, each called every three seconds, against 3.5, drawn by the processor alone. The range is
   what several rounds gave:
@@ -145,7 +145,7 @@ An **evolution pod** is a seed of light in the two inks of what is in it, with r
   | Original | ×1.28 to ×1.31 | ×1.22 to ×1.39 | ×1.08 to ×1.11 |
   | Comic | ×1.20 to ×1.27 | ×1.23 to ×1.43 | ×1.09 to ×1.10 |
   | Tarot | ×1.36 | ×1.35 | ×1.14 |
-  | Original, lowest level | ×1.21 | ×1.17 | ×1.15 |
+  | Original, lowest level | ×1.12 to ×1.21 | ×1.12 to ×1.17 | ×1.09 to ×1.15 |
 
   The limit is ×1.35, and three of these scenes touch it. Left as it is: such a flight (every slot bought, everything evolved, a third ultimate that no player can have) is
   the worst case, about half of the difference is not the weapons but foes that live longer (more damage numbers, more of the big ones), and a slow phone goes down a level

@@ -2348,9 +2348,9 @@ function wRows(w, p) {
   }
   return [D];
 }
-function wNext(w, p) {                                        // what the next level adds: 'Damage 14 → 16 · Bolts 2 → 3'
+function wNext(w, p) {                                        // what the next level adds: 'Damage 14 → 16  Bolts 2 → 3', a pair stays on one line as long as the card is wide enough
   const a = wRows(w, p), b = wRows({ key: w.key, level: w.level + 1, fork: w.fork }, p);
-  return b.map((q, i) => (a[i] && String(a[i][1]) !== String(q[1]) ? `<span class="nr">${q[0]} <b class="nx">${a[i][1]} → ${q[1]}</b></span>` : '')).filter(Boolean).join('\u00a0· ');
+  return '<span class="nrs">' + b.map((q, i) => (a[i] && String(a[i][1]) !== String(q[1]) ? `<span class="nr">${q[0]} <b class="nx">${a[i][1]} → ${q[1]}</b></span>` : '')).filter(Boolean).join(' ') + '</span>';
 }
 
 // ---- the choice at level FORK_LEVEL. A form that needs a partner weapon is shown locked without it, and as long as the partner can still come aboard the pilot may
@@ -5340,7 +5340,7 @@ const MODULES = {
   resonance: { rar:'epic',   icon:'swirl',     title:'Resonance Core',   tags:['SYNERGY'],        desc:'+8% damage per weapon held, and per weapon added later',
                k:'dmg', txt:p=>`+${kPct(0.08*gk(p,'dmg'))} damage per weapon held, and per weapon added later`,
                req:p=>p.weapons.length >= 3, apply:p=>{ p.damageMult += 0.08*gk(p,'dmg') * p.weapons.length; } },
-  phoenix:   { rar:'epic',   icon:'fire',      title:'Phoenix Matrix',   tags:['GUARD'],          desc:'Once per run, a lethal hit leaves you at 30% HP with 2 s of invulnerability', apply:p=>{} },
+  phoenix:   { rar:'epic',   icon:'fire',      title:'Phoenix Matrix',   tags:['GUARD'],          desc:'Once per run, a lethal hit leaves you at 30% HP, safe for 2 s', apply:p=>{} },
   chain:     { rar:'epic',   icon:'comet',     title:'Chain Reactor',    tags:['AREA'],           desc:'Every kill blasts 15% of the victim\'s max HP into foes within 70 px', apply:p=>{} },
 };
 for (const k in MODULES) MODULES[k].key = k;

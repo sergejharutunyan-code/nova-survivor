@@ -164,7 +164,7 @@ const GROUPS = {
     }
   },
   async deals(gold) {
-    const weeks = Array.from({ length: 10 }, (_, i) => gold.weeks[60 + i][0]); let same = 0, tails = 0; const notes = [], rand = new Set();
+    const weeks = Array.from({ length: 10 }, (_, i) => gold.weeks[60 + i][0]); let same = 0, tails = 0, alike = 0; const notes = [], rand = new Set();
     const run = async (id, seed) => { const page = await open({ save: newbie });
       const r = await page.evaluate(([id, seed]) => {
         Math.random = T.rng(seed); const G = NOVA.G, out = { hands: [], cache: null, spawn: [] };
@@ -175,7 +175,7 @@ const GROUPS = {
             out.hands.push(T.hand());
             if (G.pickMode !== 'fork') { n++; if (n === 3 && G.charges.reroll > 0) { NOVA.p2.reroll(); out.hands.push('reroll ' + T.hand()); } if (n === 4 && G.charges.banish > 0 && NOVA.p2.banish(0)) out.hands.push('banish ' + T.hand()); if (n >= 8) G.player.xpMult = 0; }
             NOVA.applyCard(G.pendingCards[(n * 2 + 1) % G.pendingCards.length]);
-          } else if (G.state === 'cache') { if (!out.cache) out.cache = G.cacheCards.map(T.cid).join(' '); NOVA.p2.pickCache(-1); }
+          } else if (G.state === 'cache') { if (!out.cache) { out.cache = G.cacheCards.map(T.cid).join(' '); out.build = G.player.weapons.map(w => w.key + w.level).join(' ') + ' crit ' + (G.player.crit >= 0.15 - 1e-9); } NOVA.p2.pickCache(-1); }
           else if (G.state === 'play') { G.player.invuln = 5; if (n >= 8) { G.gems.length = 0; if (G.wave < 9) G.waveT += 1; } NOVA.step(1 / 60, 1); for (const e of G.enemies) if (!e.__seen) { e.__seen = 1; if (out.spawn.length < 20) out.spawn.push(Math.round(e.x) + '/' + Math.round(e.y)); } }
           else break;
         }
@@ -184,10 +184,11 @@ const GROUPS = {
     for (const id of weeks) {
       const a = await run(id, 11), b = await run(id, 987654);
       const m = a && b ? Math.min(a.hands.length, b.hands.length) : 0;   // more kills before the first cache can mean one more hand
-      const ok = m >= 8 && a.cache && eq(a.hands.slice(0, m), b.hands.slice(0, m)) && a.cache === b.cache; if (ok) same++; else { const i = a && b ? a.hands.findIndex((h, j) => h !== b.hands[j]) : -1; notes.push(id + (a && b ? ` ${m} hands, first difference at ${i}: ${JSON.stringify([a.hands.slice(Math.max(0, i - 2), i + 1), b.hands.slice(Math.max(0, i - 2), i + 1)])}, caches ${a.cache} | ${b.cache}` : ' not flown')); }
+      const ok = m >= 8 && a.cache && eq(a.hands.slice(0, m), b.hands.slice(0, m)) && (a.cache === b.cache || a.build !== b.build);      // a module only turns up when it fits: one hand more can put another weapon on board, and with it other modules
+      if (a && b && a.build === b.build) alike++; if (ok) same++; else { const i = a && b ? a.hands.findIndex((h, j) => h !== b.hands[j]) : -1; notes.push(id + (a && b ? ` ${m} hands, first difference at ${i}: ${JSON.stringify([a.hands.slice(Math.max(0, i - 2), i + 1), b.hands.slice(Math.max(0, i - 2), i + 1)])}, caches ${a.cache} | ${b.cache}` : ' not flown')); }
       if (a && b && a.spawn.length === 20 && !eq(a.spawn, b.spawn)) tails++; if (a) rand.add(a.hands[0] + a.cache);
     }
-    line(same === 10, `deals ${same}/10 weeks: every hand, reroll, banish refill and the first cache are the same under two random streams`, notes[0] || '');
+    line(same === 10 && alike > 5, `deals ${same}/10 weeks: every hand, reroll and banish refill are the same under two random streams, and so is the first cache for the same build (${alike} weeks)`, notes[0] || '');
     line(tails === 10 && rand.size > 5, 'deals the rest of the run stays random, and weeks differ from each other', `${tails}/10 different spawns, ${rand.size} different openings`);
     const page = await open({ save: newbie }), free = await page.evaluate(() => { const R = Math.random, h = [];
       for (const s of [1, 2, 3]) { Math.random = T.rng(s); document.getElementById('playBtn').click(); NOVA.G.pendingLevels = 1; h.push(NOVA.rollCards().map(T.cid).join(' ')); T.die(); T.collect(); } return { h, back: Math.random !== R, wk: NOVA.G.wk }; });

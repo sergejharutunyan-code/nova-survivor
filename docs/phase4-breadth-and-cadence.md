@@ -551,7 +551,7 @@ install id at soft launch.
 | `run_start` | `ship`, `rung`, `mut`, `wk` (0/1), `meta`, `clean`, `pure`, `speed` | `startRun` hook |
 | `run_end` | `ship`, `wk`, `out`, `ew`, `dur`, `kills`, `coins`, `lvl`, `rung`, `mut` | `p4OnRunLogged(rec)` |
 | `card_pick` | `lvl`, `kind`, `id`, `offer` (array) | derived from `rec.lu` in `p4OnRunLogged` |
-| `cache_pick` | `src`, `kind`, `id`, `wave` | from `rec.cache` |
+| `cache_pick` | `src`, `kind`, `id`, `wave` | from `rec.cache`; `src` is `S`, `P` or `U` for the three caches and, since 4.0, `E` for an evolution pod |
 | `charge_use` | `kind`, `n` | from `rec.ch` |
 | `unlock` | `kind`, `id`, `why` | `p3bLog` (`game.js:L5419`) hook |
 | `ability_equip` | `id`, `slot`, `lv` | Loadout |
@@ -560,7 +560,7 @@ install id at soft launch.
 | `store_buy` | `sku`, `result` | 4.1.5 |
 | `store_restore` | `result`, `n` | 4.1.6 |
 | `ad_show` | `placement`, `result` | 4.1.7 |
-| `weekly_start` | `wk`, `gen`, `ship` | 4.3 |
+| `weekly_start` | `wk`, `gen` (2 since 4.0: only the present generation can be flown), `ship` | 4.3 |
 | `weekly_end` | `wk`, `medal`, `score` | 4.3 |
 | `log_mark` | `vol`, `mark` | 4.5 |
 | `cos_equip` | `kind`, `id` | 4.5 |

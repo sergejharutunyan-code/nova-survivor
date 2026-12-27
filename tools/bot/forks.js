@@ -1,9 +1,11 @@
-// Release 4.0: the choice of a form, and the partner weapons some forms need.  node tools/bot/forks.js [--only rules,choice,deal,looks] [--look original|comic|tarot] [--file FILE.html] [--shots DIR]
+// Release 4.0: the choice of a form, and the partner weapons some forms need.  node tools/bot/forks.js [--only rules,choice,deal,looks,cards] [--look original|comic|tarot] [--file FILE.html] [--shots DIR]
 // rules   the table: every weapon has a free form, the weapons of the first ship only free ones, a partner never comes with a dearer ship than the weapon itself
 // choice  for each form with a partner: locked without it (a tap does nothing), "Not yet" exactly as long as the partner can still come (free slot, owned ship, not
 //         banished, lent in a weekly run), the question returns with the partner, with a level and with the complete recipe, and with the partner the form can be taken
 // deal    a partner that is waited for turns up more often; its card says what it opens, but only for a weapon that waits or a form flown before
 // looks   the fork screen, the partner's card, Combos and the pause in three looks on five screens: nothing is cut off, covered or out of its box
+// cards   every card of a weapon (new, each form, each level), every passive and every module in hands of three and four, three looks, five screens: no line of text
+//         touches the edge of its card or is cut off
 // Exit code 1 on any failure.
 'use strict';
 const { chromium } = require('playwright'), path = require('path');
@@ -94,6 +96,29 @@ T.looks = async () => {
     const tip = await q.evaluate(() => { const m = document.querySelectorAll('#evoCodex .codex-mod'), say = (i) => { m[i].click(); return document.getElementById('toast').textContent.trim(); }, at = Array.from(m).map((e, i) => e.querySelector('.mate') ? i : -1).filter(i => i >= 0); return [at.length, say(at[0]), say(at[2])]; });
     if (J(tip) !== J([4, 'Breacher · A narrow cone, twice as hard up close. Needs the Aegis Shield.', 'Needs the Aegis Shield.'])) fail(nm + ', the partners in the codex: ' + J(tip)); await q.done(); };
   await Promise.all([0, 1, 2].map(async () => { while (jobs.length) await one(jobs.shift()); })); return n + ' screens';
+};
+
+// every line of text of a card against the card's own edge: a line may not touch it (INK px), whatever its element says about its width. Four cards on a phone
+// show two lines and "…"; what lies under that (box) is not seen
+const LINES = (box0) => { const o = [], INK = 3, box = (c) => { const k = c.closest('p'); return k && getComputedStyle(k).overflow === 'hidden' ? k.getBoundingClientRect().bottom : 1e9; }; for (const e of document.querySelectorAll(box0 || '#cards .card')) { const r = e.getBoundingClientRect(); if (!r.width) continue; if (r.bottom > innerHeight + 1 || r.top < -1) o.push('below the edge'); const q0 = e.querySelector('p'), s0 = q0 && getComputedStyle(q0); if (q0 && s0.overflow === 'hidden' && s0.display === 'block' && q0.scrollHeight > q0.clientHeight + 1) o.push('text cut at its foot: ' + q0.textContent.trim().slice(0, 30));
+  for (const c of e.querySelectorAll('h3, p, .lvl, .th-num, .tag-chip')) { const R = document.createRange(); R.selectNodeContents(c); for (const q of R.getClientRects()) if (q.width > 1 && q.top < box(c) - 2 && (q.left < r.left + INK || q.right > r.right - INK || q.bottom > r.bottom - 1)) { o.push((c.className || c.tagName).toLowerCase() + ' “' + c.textContent.trim().slice(0, 30) + '” ' + [q.left - r.left, r.right - q.right, r.bottom - q.bottom].map(Math.round).join('/')); break; } } } return o; };
+const STATS = (() => { const g = require('fs').readFileSync(path.join(__dirname, '..', '..', 'game.js'), 'utf8'), L = []; for (const [a, z] of [['const STAT_UPS = [', '\n];'], ['function phase2AmpCards()', '\n}'], ['const P3_CARDS = [', '\n];']]) { const i = g.indexOf(a), t = g.slice(i, g.indexOf(z, i)); for (const m of t.matchAll(/^\s*\{ key:'(\w+)'/gm)) L.push(m[1]); } return L; })();      // the passives, from the three tables in the game
+T.cards = async () => {
+  if (STATS.length < 18) fail('only ' + STATS.length + ' passives found: ' + STATS.join());
+  const SZ = [[390, 844], [360, 640], [320, 568], [640, 360], [1280, 800]], jobs = []; for (const th of args.look ? [args.look === 'original' ? '' : args.look] : ['', 'comic', 'tarot']) for (const s of SZ) jobs.push([th, s]); let n = 0;
+  const one = async ([th, [w, h]]) => { const nm = (th || 'original') + ' ' + w, p = await open(mk({ theme: th }), { w, h }); await p.evaluate(HELP); await p.addStyleTag({ content: '*, *::before, *::after { animation: none !important; transition: none !important; }' }); const seen = new Set();
+    // every weapon new, then with each form at levels 1 to 6; every passive new and at its second level
+    const all = await p.evaluate((S) => { const K = Object.keys(NOVA.p2b.FORKS), L = K.map(k => ['wnew', k]); for (const k of K) for (const f of [null].concat(NOVA.p2b.FORKS[k].map(f => f.id))) for (let l = f ? 4 : 1; l < (f ? 7 : 4); l++) L.push(['wlvl', k, l, f]); for (const s of S) L.push(['stat', s, 0], ['stat', s, 1]); return L; }, STATS);
+    for (const size of [3, 4]) for (let i = 0; i < all.length; i += size) { const hand = all.slice(i, i + size); while (hand.length < size) hand.push(all[hand.length]);
+      await p.evaluate((H) => { const W = [], P = {}; for (const c of H) if (c[0] === 'wlvl' && !W.some(w => w[0] === c[1])) W.push([c[1], c[2], c[3] ? { fork: c[3] } : {}]); F.arms(W.length ? W : [['blaster', 1]]); for (const c of H) if (c[0] === 'stat' && c[2]) NOVA.applyCard({ kind: 'stat', key: c[1] }); F.deal(H.map(c => ({ kind: c[0], key: c[1] }))); }, hand);
+      await p.waitForTimeout(30); const o = await p.evaluate(LINES); n++; let k = 0; for (const m of o) if (!seen.has(m)) { seen.add(m); k++; fail(nm + ', ' + size + ' cards: ' + m); } if (k && args.shots) await p.screenshot({ path: path.join(args.shots, ['cards', th || 'original', w, size, i].join('-') + '.png') }); }
+    // and every module, three to a cache: whoever has all the others on board is offered exactly these
+    const mods = await p.evaluate(() => { document.getElementById('levelup').classList.add('hidden'); NOVA.G.state = 'play'; NOVA.G.pendingLevels = 0; const M = NOVA.p2.MODULES, K = Object.keys(M); NOVA.save.unlocks = Object.assign({}, NOVA.save.unlocks, { mod: K, module: K }); F.arms([['blaster', 2], ['nova', 1], ['orbit', 1]]); const P = NOVA.G.player; P.crit = 0.5; return K; }), met = new Set();
+    for (let i = 0; i < mods.length; i += 3) { const g = mods.slice(i, i + 3), got = await p.evaluate(([g, K]) => { NOVA.G.player.mods = K.filter(k => !g.includes(k)); NOVA.p2.openCache('S'); return NOVA.G.cacheCards.map(c => c.key || c.kind); }, [g, mods]); await p.waitForTimeout(30); got.forEach(k => met.add(k)); const o = await p.evaluate(LINES, '#cacheCards .card'); n++; let k = 0; for (const m of o) if (!seen.has(m)) { seen.add(m); k++; fail(nm + ', cache: ' + m); } if (k && args.shots) await p.screenshot({ path: path.join(args.shots, ['cache', th || 'original', w, i].join('-') + '.png') });
+      await p.evaluate(() => { NOVA.p2.pickCache(-1); NOVA.G.player.mods = []; NOVA.G.state = 'play'; }); }
+    const left = mods.filter(k => !met.has(k)); if (left.length) fail(nm + ': never seen in a cache: ' + left.join());
+    await p.done(); };
+  await Promise.all([0, 1, 2].map(async () => { while (jobs.length) await one(jobs.shift()); })); return n + ' hands';
 };
 
 (async () => {

@@ -322,6 +322,7 @@ function norm(s) {                                 // the save without device-lo
   if (o.p2w) delete o.p2w.coinDoubler;
   if (o.p4) { delete o.p4.dev; delete o.p4.bk; }
   if (o.p35) { delete o.p35.ad; delete o.p35.bk; if (o.p35.notice) delete o.p35.notice.shown; }
+  if (o.guide) delete o.guide.n40;                 // snap() presses "Got it" on the note that is up: that of 2.2 on the first start, "New in 4.0" on the second
   const sup = (id) => typeof id === 'string' && /\.sup$/.test(id);
   if (o.unlocks && Array.isArray(o.unlocks.paint)) o.unlocks.paint = o.unlocks.paint.filter(id => !sup(id));
   if (Array.isArray(o.unlockLog)) o.unlockLog = o.unlockLog.filter(e => !(Array.isArray(e) && sup(e[2])));
@@ -399,7 +400,7 @@ async function cross(browser) {
       n2++;
       const Q = await open(browser, s.stored), s2 = await snap(Q);
       await finish(Q, fails, tag + ' boot 2');
-      if (s2.save.coins !== s.save.coins || canon(norm(s2.save)) !== canon(norm(s.save)) || !eq(s2.save.ent.own, s.save.ent.own)) ff('boot 2 changed the save (coins ' + s2.save.coins + ')');
+      if (s2.save.coins !== s.save.coins || canon(norm(s2.save)) !== canon(norm(s.save)) || !eq(s2.save.ent.own, s.save.ent.own)) { const a = norm(s.save), b = norm(s2.save); ff('boot 2 changed the save (coins ' + s2.save.coins + '): ' + Object.keys(Object.assign({}, a, b)).filter(k => canon(a[k]) !== canon(b[k])).map(k => k + ' ' + canon(a[k]).slice(0, 90) + ' → ' + canon(b[k]).slice(0, 90)).slice(0, 3).join(' | ')); }
       if (s2.T.indexOf(TXT.done) >= 0) ff('boot 2 toasts "Transfer complete" again');
     }
   }), 3);

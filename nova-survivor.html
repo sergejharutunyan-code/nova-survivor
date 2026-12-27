@@ -547,7 +547,7 @@ h2.danger{color:#ff6b78;text-shadow:0 0 24px rgba(255,77,94,.35);}
 #cache.is-evo .card h3{font-size:25px;} #cache.is-evo .card p{font-size:15px;color:var(--txt);}
 .card .ic,.codex-mod{position:relative;} .mate{position:absolute;right:-8px;bottom:-8px;display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;color:var(--ice);background:#0b141c;border:1.5px solid rgba(61,220,151,.6);} .card .mate .sic{width:17px;height:17px;} .is-off .mate{border-style:dashed;border-color:var(--txt);} .tag-chip.k-mate{color:var(--ok);border-color:rgba(61,220,151,.4);}   /* release 4.0: the partner weapon of a form */
 .card.is-off{opacity:.62;filter:saturate(.3);cursor:default;border-style:dashed;} .card.is-off:hover,.card.is-off:active{transform:none;}
-.nr{white-space:nowrap;} .nx{color:var(--txt);font-weight:700;white-space:nowrap;}
+.nrs{word-spacing:.75em;} .nr{display:inline-block;word-spacing:normal;} .nx{color:var(--txt);font-weight:700;white-space:nowrap;}
 .evo-way{display:flex;align-items:center;gap:6px;margin-top:5px;font-size:12px;line-height:1.15;} .evo-way > b{flex:1 1 0;min-width:0;font-weight:600;color:var(--txt);} .evo-way > b:first-of-type{flex-grow:1.25;} .evo-way .codex-mod{flex:0 0 auto;} .evo-way.off{opacity:.42;} .evo-way.on > b{font-weight:800;} .evo-way .evo-arrow{margin:0;} .evo-way > .codex-mod:first-child{margin-right:3px;} .codex-mod .mate{right:-7px;bottom:-5px;width:19px;height:19px;border-color:var(--hair2);}
 .codex-mod[role="button"]{cursor:pointer;} .shop-section #evoCount{margin-left:auto;color:var(--coin);}
 .cache-card{animation:cacheFlip .5s var(--ease) both;transform-origin:50% 50%;}
@@ -1084,7 +1084,9 @@ h2 .go-sub{display:block;font-size:.46em;letter-spacing:.2em;color:var(--dim);fo
   html:not(.th) #levelup .card .lvl, html:not(.th) #cache:not(.is-evo) .card .lvl{grid-area:lvl;font-size:9px;letter-spacing:.08em;padding:2px 7px;}
   html:not(.th) #levelup .card h3, html:not(.th) #cache:not(.is-evo) .card h3{grid-area:h3;align-self:start;font-size:15px;letter-spacing:.03em;}
   html:not(.th) #levelup .card p, html:not(.th) #cache:not(.is-evo) .card p{grid-area:p;align-self:start;margin-top:6px;font-size:13px;line-height:1.35;display:block;overflow:visible;}
-  html:not(.th) #cards[data-n="4"] .card h3{font-size:13px;} html:not(.th) #cards[data-n="4"] .card p{font-size:12px;}
+  html:not(.th) #levelup #cards[data-n="4"] .card{grid-template-columns:36px minmax(0,1fr);grid-template-areas:"ic lvl" "h3 h3" "p p";column-gap:9px;padding:12px 11px;}      /* four side by side: the name gets the whole width */
+  html:not(.th) #levelup #cards[data-n="4"] .card .ic{width:36px;height:36px;border-radius:11px;} html:not(.th) #levelup #cards[data-n="4"] .card .ic > .sic{width:24px;height:24px;}
+  html:not(.th) #levelup #cards[data-n="4"] .card h3{font-size:13px;} html:not(.th) #levelup #cards[data-n="4"] .card p{margin-top:1px;font-size:12px;}
   html:not(.th) .lu-act{min-height:40px;flex-direction:row;gap:7px;padding:4px 6px;}
 }
 /* results: rung / mutator / pure tags, #goRung */
@@ -2269,13 +2271,13 @@ html.tarot, .tarot body { background: #0C3B3F; }
 .tarot #app .card .lvl { order: -2; display: flex; flex-wrap: wrap; column-gap: 4px; align-content: center; align-items: center; justify-content: center; min-height: 32px; padding: 0 2px; font-size: 13.5px; font-weight: 500; line-height: 1; }
 .tarot #app .card .ic, .tarot #app #cards[data-n="4"] .card .ic { order: -1; align-self: stretch; width: auto; height: 152px; margin: 2px 0 11px; border: 1.5px solid var(--ink); border-radius: 0; background: #A9CFD8; } .tarot #app .cards .card:nth-child(3n+2) .ic, .tarot #app #cards .card:nth-child(3n+2) .ic { background: #F0A898; } .tarot #app .cards .card:nth-child(3n) .ic, .tarot #app #cards .card:nth-child(3n) .ic { background: #A8CDB4; } .tarot #app #cards .card:nth-child(4) .ic { background: #E8C878; }
 .tarot #app .card .ic .sic, .tarot #app #cards[data-n="4"] .card .ic .sic { width: 78px; height: 78px; stroke-width: 1.35; }
-.tarot #app .card h3, .tarot #app #cards[data-n="4"] .card h3 { order: 0; font-size: 20px; font-weight: 600; line-height: 1; } .tarot #app .card .th-num { order: 1; margin: 7px 0 8px; font-family: var(--fd); font-size: 27px; font-weight: 700; line-height: 1; color: var(--deep); white-space: nowrap; } .tarot #app .card p, .tarot #app #cards[data-n="4"] .card p { order: 2; display: block; font-size: 14.5px; font-weight: 500; line-height: 1.08; }
+.tarot #app .card h3, .tarot #app #cards[data-n="4"] .card h3 { order: 0; font-size: clamp(15px, 4.9vw, 20px); font-weight: 600; line-height: 1; } .tarot #app .card .th-num { order: 1; margin: 7px 0 8px; font-family: var(--fd); font-size: 27px; font-weight: 700; line-height: 1; color: var(--deep); white-space: nowrap; } .tarot #app .card p, .tarot #app #cards[data-n="4"] .card p { order: 2; display: block; font-size: 14.5px; font-weight: 500; line-height: 1.08; }
 @media (max-width: 640px) and (orientation: portrait) {
   .tarot #app #cards[data-n="4"] { flex: 0 1 560px; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; gap: 9px; } .tarot #app #cards[data-n="4"] .card { min-height: 0; max-height: none; padding: 8px 10px 10px; }
   .tarot #app #cards[data-n="4"] .card .lvl { min-height: 20px; } .tarot #app #cards[data-n="4"] .card .ic { flex: 1 1 60px; height: auto; min-height: 44px; max-height: 104px; margin: 2px 0 7px; } .tarot #app #cards[data-n="4"] .card .ic .sic { width: 56px; height: 56px; }
   .tarot #app #cards[data-n="4"] .card .th-num { margin: 3px 0 4px; font-size: 24px; }
 }
-.tarot #app .card .chips { justify-content: center; margin-top: 7px; } .tarot #app .tag-chip { padding: 2px 7px; border: 1px solid var(--ink); border-radius: 9px; font-size: 12.5px; font-weight: 500; line-height: 1.05; text-transform: capitalize; } .tarot #app .tag-chip.k-up { background: #CFE5D3; } .tarot #app .tag-chip.k-dn { background: #F3B9AE; } .tarot #app .tag-chip.lock-chip { background: var(--ink); color: var(--card); } .tarot #app .card .trade { color: var(--deep); white-space: normal; }
+.tarot #app .card .nr { display: block; } .tarot #app #cards[data-n="4"] .card p { overflow: visible; } .tarot #app .card .chips { justify-content: center; margin-top: 7px; } .tarot #app .tag-chip { padding: 2px 7px; border: 1px solid var(--ink); border-radius: 9px; font-size: 12.5px; font-weight: 500; line-height: 1.05; text-transform: capitalize; } .tarot #app .tag-chip.k-up { background: #CFE5D3; } .tarot #app .tag-chip.k-dn { background: #F3B9AE; } .tarot #app .tag-chip.lock-chip { background: var(--ink); color: var(--card); } .tarot #app .card .trade { color: var(--deep); white-space: normal; }
 .tarot #app .card.pick-banish, .tarot #app .card.pick-lock { box-shadow: inset 0 0 0 3px var(--card), inset 0 0 0 4.5px var(--ink), 0 0 0 4px var(--hot); } .tarot #app .card.is-locked { box-shadow: inset 0 0 0 3px var(--card), inset 0 0 0 4.5px var(--ink), 0 0 0 4px var(--sun); }
 .tarot #app .lu-actions { width: 100%; max-width: 640px; gap: 8px; } .tarot #app .lu-act { min-height: 58px; border: 1.5px solid var(--card); border-radius: 6px; } .tarot #app .lu-act .i { display: none; } .tarot #app .lu-act b { font-family: var(--fd); font-size: 20px; font-weight: 600; line-height: 1; } .tarot #app .lu-act em { font-size: 17px; font-weight: 600; line-height: 1; } .tarot #app .lu-act.on { background: var(--card); color: var(--ink); } .tarot #app .lu-act:disabled, .tarot #app .lu-act.unaff { opacity: .5; } .tarot #app .lu-act em .luBal { font-size: 13px; opacity: 1; }
 .tarot #app .gacha-card { min-height: 150px; border-radius: 8px; background: var(--card); color: var(--ink); box-shadow: inset 0 0 0 3px var(--card), inset 0 0 0 4.5px var(--ink); --icf: var(--sun); } .tarot #app .gacha-card::before { content: none; } .tarot #app .gacha-card.r-rare { background: #A9CFD8; } .tarot #app .gacha-card.r-epic { background: #C9B6DA; } .tarot #app .gacha-card.r-legend { background: var(--sun); } .tarot #app .gacha-card.r-mythic { background: #EE8C78; } .tarot #app .gacha-card.r-rare, .tarot #app .gacha-card.r-epic, .tarot #app .gacha-card.r-legend, .tarot #app .gacha-card.r-mythic { box-shadow: inset 0 0 0 1.5px var(--ink); }
@@ -9087,7 +9089,7 @@ const MZ = {                                         // picture, how long, how l
 function muzzle(kind, ship, ang, tint) {
   look(); const k = shotInks(kind, tint, 0), m = MZ[kind], o = ship.r * 1.05, dx = cos(ang) * o, dy = sin(ang) * o, x = ship.x + dx, y = ship.y + dy; let p;
   if (m) { p = pp(pic(m[0], k[0], k[1], k[2]), dx, dy, m[1], 0.7 * m[2], 1.12 * m[2], ang, 1); p.fw = 1; if (kind === 'spreadE.breacher' && Q > 1) sparks(kind, x, y, ang, 3, 0.9, 260, 0.7); return; }
-  if (kind === 'blasterE.fan') { if (Q) p = raysP(ray(16, 0.52, 0.07, 0.72), 0, 0, ship.r + 34, 0.16, k[0], 0.9, ang, { s0: 0.7, vr: 1.5, w: 5 }); if (p) p.fw = 1; return; }      // Corona: the ship herself flares up
+  if (kind === 'blasterE.fan') { p = raysP(ray(Q ? 16 : 8, 0.52, 0.07, 0.72), 0, 0, ship.r + 34, 0.16, k[0], 0.9, ang, { s0: 0.7, vr: 1.5, w: 5 }); if (p) p.fw = 1; return; }      // Corona: the ship herself flares up
   for (let i = 0; i < 2; i++) { p = fly(pp(pk('puff', 'missile'), x, y, rr(0.32, 0.46), 0.35, 1.05, dice() * TAU), ang + rr(-0.6, 0.6), rr(30, 70), 3, rr(-2, 2)); if (!prn) p.a = 0.8; if (Q < 2) return; }     // the swarm leaves in a puff of smoke
 }
 
@@ -12392,9 +12394,9 @@ function wRows(w, p) {
   }
   return [D];
 }
-function wNext(w, p) {                                        // what the next level adds: 'Damage 14 → 16 · Bolts 2 → 3'
+function wNext(w, p) {                                        // what the next level adds: 'Damage 14 → 16  Bolts 2 → 3', a pair stays on one line as long as the card is wide enough
   const a = wRows(w, p), b = wRows({ key: w.key, level: w.level + 1, fork: w.fork }, p);
-  return b.map((q, i) => (a[i] && String(a[i][1]) !== String(q[1]) ? `<span class="nr">${q[0]} <b class="nx">${a[i][1]} → ${q[1]}</b></span>` : '')).filter(Boolean).join('\u00a0· ');
+  return '<span class="nrs">' + b.map((q, i) => (a[i] && String(a[i][1]) !== String(q[1]) ? `<span class="nr">${q[0]} <b class="nx">${a[i][1]} → ${q[1]}</b></span>` : '')).filter(Boolean).join(' ') + '</span>';
 }
 
 // ---- the choice at level FORK_LEVEL. A form that needs a partner weapon is shown locked without it, and as long as the partner can still come aboard the pilot may
@@ -15384,7 +15386,7 @@ const MODULES = {
   resonance: { rar:'epic',   icon:'swirl',     title:'Resonance Core',   tags:['SYNERGY'],        desc:'+8% damage per weapon held, and per weapon added later',
                k:'dmg', txt:p=>`+${kPct(0.08*gk(p,'dmg'))} damage per weapon held, and per weapon added later`,
                req:p=>p.weapons.length >= 3, apply:p=>{ p.damageMult += 0.08*gk(p,'dmg') * p.weapons.length; } },
-  phoenix:   { rar:'epic',   icon:'fire',      title:'Phoenix Matrix',   tags:['GUARD'],          desc:'Once per run, a lethal hit leaves you at 30% HP with 2 s of invulnerability', apply:p=>{} },
+  phoenix:   { rar:'epic',   icon:'fire',      title:'Phoenix Matrix',   tags:['GUARD'],          desc:'Once per run, a lethal hit leaves you at 30% HP, safe for 2 s', apply:p=>{} },
   chain:     { rar:'epic',   icon:'comet',     title:'Chain Reactor',    tags:['AREA'],           desc:'Every kill blasts 15% of the victim\'s max HP into foes within 70 px', apply:p=>{} },
 };
 for (const k in MODULES) MODULES[k].key = k;

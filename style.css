@@ -536,7 +536,7 @@ h2.danger{color:#ff6b78;text-shadow:0 0 24px rgba(255,77,94,.35);}
 #cache.is-evo .card h3{font-size:25px;} #cache.is-evo .card p{font-size:15px;color:var(--txt);}
 .card .ic,.codex-mod{position:relative;} .mate{position:absolute;right:-8px;bottom:-8px;display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;color:var(--ice);background:#0b141c;border:1.5px solid rgba(61,220,151,.6);} .card .mate .sic{width:17px;height:17px;} .is-off .mate{border-style:dashed;border-color:var(--txt);} .tag-chip.k-mate{color:var(--ok);border-color:rgba(61,220,151,.4);}   /* release 4.0: the partner weapon of a form */
 .card.is-off{opacity:.62;filter:saturate(.3);cursor:default;border-style:dashed;} .card.is-off:hover,.card.is-off:active{transform:none;}
-.nr{white-space:nowrap;} .nx{color:var(--txt);font-weight:700;white-space:nowrap;}
+.nrs{word-spacing:.75em;} .nr{display:inline-block;word-spacing:normal;} .nx{color:var(--txt);font-weight:700;white-space:nowrap;}
 .evo-way{display:flex;align-items:center;gap:6px;margin-top:5px;font-size:12px;line-height:1.15;} .evo-way > b{flex:1 1 0;min-width:0;font-weight:600;color:var(--txt);} .evo-way > b:first-of-type{flex-grow:1.25;} .evo-way .codex-mod{flex:0 0 auto;} .evo-way.off{opacity:.42;} .evo-way.on > b{font-weight:800;} .evo-way .evo-arrow{margin:0;} .evo-way > .codex-mod:first-child{margin-right:3px;} .codex-mod .mate{right:-7px;bottom:-5px;width:19px;height:19px;border-color:var(--hair2);}
 .codex-mod[role="button"]{cursor:pointer;} .shop-section #evoCount{margin-left:auto;color:var(--coin);}
 .cache-card{animation:cacheFlip .5s var(--ease) both;transform-origin:50% 50%;}
@@ -1073,7 +1073,9 @@ h2 .go-sub{display:block;font-size:.46em;letter-spacing:.2em;color:var(--dim);fo
   html:not(.th) #levelup .card .lvl, html:not(.th) #cache:not(.is-evo) .card .lvl{grid-area:lvl;font-size:9px;letter-spacing:.08em;padding:2px 7px;}
   html:not(.th) #levelup .card h3, html:not(.th) #cache:not(.is-evo) .card h3{grid-area:h3;align-self:start;font-size:15px;letter-spacing:.03em;}
   html:not(.th) #levelup .card p, html:not(.th) #cache:not(.is-evo) .card p{grid-area:p;align-self:start;margin-top:6px;font-size:13px;line-height:1.35;display:block;overflow:visible;}
-  html:not(.th) #cards[data-n="4"] .card h3{font-size:13px;} html:not(.th) #cards[data-n="4"] .card p{font-size:12px;}
+  html:not(.th) #levelup #cards[data-n="4"] .card{grid-template-columns:36px minmax(0,1fr);grid-template-areas:"ic lvl" "h3 h3" "p p";column-gap:9px;padding:12px 11px;}      /* four side by side: the name gets the whole width */
+  html:not(.th) #levelup #cards[data-n="4"] .card .ic{width:36px;height:36px;border-radius:11px;} html:not(.th) #levelup #cards[data-n="4"] .card .ic > .sic{width:24px;height:24px;}
+  html:not(.th) #levelup #cards[data-n="4"] .card h3{font-size:13px;} html:not(.th) #levelup #cards[data-n="4"] .card p{margin-top:1px;font-size:12px;}
   html:not(.th) .lu-act{min-height:40px;flex-direction:row;gap:7px;padding:4px 6px;}
 }
 /* results: rung / mutator / pure tags, #goRung */

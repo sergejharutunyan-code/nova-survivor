@@ -17,7 +17,7 @@ let browser;
 async function open(save, o) {
   o = o || {}; const cx = await browser.newContext({ viewport: { width: o.w || 390, height: o.h || 844 }, hasTouch: true }), page = await cx.newPage();
   page.on('pageerror', e => fail('page error: ' + e.message)); page.on('console', m => { if (m.type() === 'error') fail('console: ' + m.text()); });
-  await page.addInitScript(([s, k]) => { try { if (!sessionStorage.kept) { localStorage.clear(); if (s) localStorage.setItem(k, s); sessionStorage.kept = 1; } } catch (_) {} }, [save ? J(save) : '', KEY]);
+  await page.addInitScript(([s, k]) => { try { window.FRESH = !localStorage.getItem('t_kept'); if (window.FRESH) { localStorage.clear(); if (s) localStorage.setItem(k, s); localStorage.setItem('t_kept', '1'); } } catch (_) {} }, [save ? J(save) : '', KEY]);
   await page.goto(url); await ready(page); page.done = () => cx.close(); return page;
 }
 const ready = (p) => p.waitForFunction(() => window.NOVA && NOVA.guide && !document.getElementById('splash'), null, { timeout: 20000 });
@@ -31,10 +31,11 @@ T.saves = async () => {
     ['the note was read', mk({ guide: { n40: 1 } }), OLD, 0], ['two introductions seen', mk({ guide: { seen: { hangar: 1, fork: 1 }, n40: 1 } }), ['hangar', 'fork'], 0], ['all forgotten again', mk({ guide: { seen: {}, n40: 1 } }), [], 0],
     ['a list, not a table', mk({ guide: { seen: ['hangar'], n40: 1 } }), OLD, 0], ['text', mk({ guide: X }), OLD, 1], ['junk among the keys', mk({ guide: { seen: { [X]: 1, 'a b': 1, abcdefghijklmnopqrst: 1, hangar: 0, store: 1 }, n40: 1 } }), ['store'], 0],
     ['a later version', mk({ guide: { seen: { hangar: 1, zebra9: 1 }, n40: 1 } }), ['hangar', 'zebra9'], 0]];
-  const one = async ([name, s, seen, note]) => { const p = await open(s), look = async (n) => { await p.waitForTimeout(1900); const r = await p.evaluate(() => ({ seen: Object.keys(JSON.parse(localStorage.getItem('nova_survivor_save_v2')).guide.seen), t: document.getElementById('p35NoticeTitle').textContent.trim(), xss: window.__xss | 0 })), o = await up(p);
+  const one = async ([name, s, seen, note], turn) => { const p = await open(s), look = async (n) => { await p.waitForTimeout(1900); const r = await p.evaluate(() => ({ seen: Object.keys(JSON.parse(localStorage.getItem('nova_survivor_save_v2')).guide.seen), t: document.getElementById('p35NoticeTitle').textContent.trim(), xss: window.__xss | 0 })), o = await up(p);
       if (J(r.seen.sort()) !== J(seen.slice().sort())) fail(name + n + ': seen ' + r.seen.join()); if (r.xss) fail(name + ': a script ran'); return [o, r.t]; };
     const a = await look(''); if ((a[0] === 'p35Notice' && /New in 4\.0/.test(a[1])) !== !!note) fail(name + ': the note ' + J(a)); if (note) await p.click('#p35NoticeOk');
-    await p.reload(); await ready(p); const b = await look(', second start'); if (/p35Notice/.test(b[0])) fail(name + ': the note came twice'); await p.done(); };
+    await p.reload(); await ready(p); if (await p.evaluate(() => window.FRESH)) { await p.done(); if (turn > 6) return fail(name + ': the browser lost its storage seven times'); return one([name, s, seen, note], (turn || 1) + 1); }      // headless Chromium sometimes starts a file:// reload without the storage: once more
+    const b = await look(', second start'); if (/p35Notice/.test(b[0])) fail(name + ': the note came twice'); await p.done(); };
   await Promise.all([0, 1, 2].map(async () => { while (CASES.length) await one(CASES.shift()); })); return 'eleven saves, two starts each';
 };
 
