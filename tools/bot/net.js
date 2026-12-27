@@ -172,7 +172,7 @@ const state = (page) => page.evaluate(() => NOVA.G.state);
 const until = (page, want) => page.waitForFunction((w) => w.includes(NOVA.G.state), [].concat(want), { timeout: 12000 }).then(() => true, () => false);
 const KILL = () => { for (let i = 0; i < 20 && NOVA.G.state === 'play'; i++) { const p = NOVA.G.player; p.invuln = 0; p.shield = 0; NOVA.hurtPlayer(1e9); NOVA.step(1 / 60, 6); } return NOVA.G.state; };
 async function pickCards(page) {                    // a level-up or a cache is up: the first card
-  for (let i = 0; i < 12 && ['levelup', 'cache'].includes(await state(page)); i++) { await page.evaluate(() => { const c = document.querySelector(NOVA.G.state === 'cache' ? '#cacheCards .card' : '#cards .card'); if (c) c.click(); }); await page.waitForTimeout(400); }
+  for (let i = 0; i < 12 && ['levelup', 'cache'].includes(await state(page)); i++) { await page.evaluate(() => { const c = document.querySelector(NOVA.G.state === 'cache' ? '#cacheCards .card' : '#cards .card:not(.is-off)'); if (c) c.click(); }); await page.waitForTimeout(400); }
 }
 async function die(page) {                         // the run's death; in real time a level-up may open at any moment, and it goes first → true on the results
   for (let i = 0; i < 8 && await state(page) !== 'gameover'; i++) { await pickCards(page); await page.evaluate(KILL); await page.waitForTimeout(50); }

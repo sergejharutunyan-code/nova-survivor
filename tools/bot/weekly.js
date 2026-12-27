@@ -110,7 +110,7 @@ const IN_PAGE = `window.T = {
   hand() { return NOVA.G.pendingCards.map(T.cid).join(' '); },
   collect() { document.getElementById('claimBtn').click(); },
   die() { const G = NOVA.G; G.player.invuln = 0; G.player.shield = 0; G.player.hp = 0.0001; for (let i = 0; i < 50 && G.state !== 'gameover'; i++) { G.player.phoenixUsed = true; G.player.invuln = 0; NOVA.hurtPlayer(1e9); } return G.state; },
-  settle() { const G = NOVA.G; for (let i = 0; i < 400; i++) { if (G.state === 'levelup') NOVA.applyCard(G.pendingCards[0]); else if (G.state === 'cache') NOVA.p2.pickCache(-1); else break; } return G.state; },
+  settle() { const G = NOVA.G; for (let i = 0; i < 400; i++) { if (G.state === 'levelup') NOVA.applyCard(G.pendingCards.find(c => !c.off)); else if (G.state === 'cache') NOVA.p2.pickCache(-1); else break; } return G.state; },
   // through waves at full strength: nothing hurts the ship, everything dies; stops when stop() holds or the state is not 'play'
   play(stop, max) { const G = NOVA.G; for (let i = 0; i < (max || 60000); i++) { if (stop()) return true; if (G.state !== 'play') return false; G.player.invuln = 5; NOVA.step(1 / 60, 1); } return false; },
   toWave(w) { const G = NOVA.G; T.settle(); G.enemies.forEach(e => { e.dead = true; }); G.enemies.length = 0; G.bossesAlive = 0; G.bossWave = false; while (G.wave < w - 1) { G.wave++; G.runWaves++; } G.bestWave = Math.max(G.bestWave, G.wave); G.waveT = 1e9; NOVA.step(1 / 60, 1); T.settle(); return G.wave; },
@@ -174,7 +174,7 @@ const GROUPS = {
           if (G.state === 'levelup') {
             out.hands.push(T.hand());
             if (G.pickMode !== 'fork') { n++; if (n === 3 && G.charges.reroll > 0) { NOVA.p2.reroll(); out.hands.push('reroll ' + T.hand()); } if (n === 4 && G.charges.banish > 0 && NOVA.p2.banish(0)) out.hands.push('banish ' + T.hand()); if (n >= 8) G.player.xpMult = 0; }
-            NOVA.applyCard(G.pendingCards[(n * 2 + 1) % G.pendingCards.length]);
+            const L = G.pendingCards.filter(c => !c.off); NOVA.applyCard(L[(n * 2 + 1) % L.length]);
           } else if (G.state === 'cache') { if (!out.cache) { out.cache = G.cacheCards.map(T.cid).join(' '); out.build = G.player.weapons.map(w => w.key + w.level).join(' ') + ' crit ' + (G.player.crit >= 0.15 - 1e-9); } NOVA.p2.pickCache(-1); }
           else if (G.state === 'play') { G.player.invuln = 5; if (n >= 8) { G.gems.length = 0; if (G.wave < 9) G.waveT += 1; } NOVA.step(1 / 60, 1); for (const e of G.enemies) if (!e.__seen) { e.__seen = 1; if (out.spawn.length < 20) out.spawn.push(Math.round(e.x) + '/' + Math.round(e.y)); } }
           else break;

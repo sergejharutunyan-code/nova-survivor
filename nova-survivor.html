@@ -12389,14 +12389,15 @@ function wRows(w, p) {
     case 'spread':  return [D, ['Pellets', S.n]];
     case 'missile': return S.n > 0 && evoOf(w) && evoOf(w).wyvern ? [D] : [D, ['Missiles', S.n]];
     case 'orbit':   return [D, ['Orbs', S.n]];
-    case 'laser':   return [D, ['Width', Math.round(S.width)]];
+    case 'laser':   return [D].concat(w.fork === 'chain' ? [] : [['Width', Math.round(S.width)]]);        // Chain Arc strikes one foe after the other: the width of the beam means nothing to it
     case 'shield':  return [['Charges', S.n], ['Recharge', S.cd.toFixed(1) + ' s']].concat(S.dmg ? [D] : []);
   }
   return [D];
 }
 function wNext(w, p) {                                        // what the next level adds: 'Damage 14 → 16  Bolts 2 → 3', a pair stays on one line as long as the card is wide enough
   const a = wRows(w, p), b = wRows({ key: w.key, level: w.level + 1, fork: w.fork }, p);
-  return '<span class="nrs">' + b.map((q, i) => (a[i] && String(a[i][1]) !== String(q[1]) ? `<span class="nr">${q[0]} <b class="nx">${a[i][1]} → ${q[1]}</b></span>` : '')).filter(Boolean).join(' ') + '</span>';
+  const t = b.map((q, i) => (a[i] && String(a[i][1]) !== String(q[1]) ? `<span class="nr">${q[0]} <b class="nx">${a[i][1]} → ${q[1]}</b></span>` : '')).filter(Boolean).join(' ');
+  return t ? '<span class="nrs">' + t + '</span>' : 'One level closer to its ' + (w.level < FORK_LEVEL ? 'form.' : 'evolution.');      // a Shield that recharges as fast as it can
 }
 
 // ---- the choice at level FORK_LEVEL. A form that needs a partner weapon is shown locked without it, and as long as the partner can still come aboard the pilot may
@@ -12438,9 +12439,9 @@ function phase2AmpCards() {                                 // STAT_UPS-shaped; 
   return [
     { key:'ampNova',  icon:'nova',  title:'Pulse Capacitor', desc:'+12% Nova Pulse damage, +6% pulse radius', apply:p=>{}, max:5,
       req:p=>!!getW(p,'nova'),  weight:3, tags:['AREA'], amp:'nova' },
-    { key:'ampOrbit', icon:'orbit', title:'Orb Lattice', desc:'+12% orb damage, +6% ring radius, +1 orb at 2 and 4 stacks', apply:p=>{}, max:5,
+    { key:'ampOrbit', icon:'orbit', title:'Orb Lattice', desc:'+12% orb damage, a wider ring, +1 orb at 2 and 4 stacks', txt:p=>'+12% orb damage' + (orbWidens(p) ? ', a wider ring' : '') + ', +1 orb at 2 and 4 stacks', apply:p=>{}, max:5,
       req:p=>!!getW(p,'orbit'), weight:3, tags:['AREA'], amp:'orbit' },
-    { key:'ampLaser', icon:'beam',  title:'Rail Coil', desc:'+12% Rail Beam damage, +2 px beam width', apply:p=>{}, max:5,
+    { key:'ampLaser', icon:'beam',  title:'Rail Coil', desc:'+12% Rail Beam damage, a wider beam', txt:p=>'+12% Rail Beam damage' + ((getW(p,'laser') || {}).fork === 'chain' ? '' : ', a wider beam'), apply:p=>{}, max:5,
       req:p=>!!getW(p,'laser'), weight:3, tags:['BEAM'], amp:'laser' },
     { key:'critdmg', icon:'starburst', title:'Lethal Focus', desc:'+35% crit damage; non-crit hits −5%', apply:p=>{ p.critMult += 0.35; }, max:4,
       req:p=>p.crit >= 0.15 - 1e-9, weight:2, tags:['CRIT'] },
@@ -12583,14 +12584,15 @@ function arsenalTick(dt) {
 }
 
 // ---- Aegis Orbs
-function orbRings(w, p) {                                    // [inner, outer] radius
-  const f = phase2Fork(w), E = evoOf(w), base = firingRange(p) * 0.6 * (p.areaMult || 1) * (1 + 0.06 * phase2Amp(p, 'ampOrbit'));    // 0.6 of range (0.5 before the Phase 2 tuning)
+function orbRings(w, p, more) {                              // [inner, outer] radius; more: with so many more Orb Lattices
+  const f = phase2Fork(w), E = evoOf(w), base = firingRange(p) * 0.6 * (p.areaMult || 1) * (1 + 0.06 * (phase2Amp(p, 'ampOrbit') + (more || 0)));    // 0.6 of range (0.5 before the Phase 2 tuning)
   const lim = lineOn() ? 1e9 : Math.min(W, H) / 2 / zoomNormal(p) - 20;       // release 4.0: a ring never leaves the screen of the Normal view
   if (!f || !f.outerR) { const r = Math.min(base, lim); return [r, r]; }
   const out = Math.min(base * ((E && E.outerR) || f.outerR), lim), inn = Math.min(base * ((E && E.innerR) || f.innerR), out * 0.64);
   if (!E) return [inn, out];
   const m = (inn + out) / 2, h = (out - inn) / 2 * Math.cos(G.time * E.weave); return [m - h, m + h];     // Halo of Ruin: the rings swing through each other
 }
+function orbWidens(p) { const w = getW(p, 'orbit'), a = w && orbRings(w, p), b = w && orbRings(w, p, 1); return !w || b[0] - a[0] > 1 || b[1] - a[1] > 1; }       // would one more Orb Lattice widen the ring? On a phone it soon fills the screen
 function updateOrbs(dt) {
   const p = G.player, w = getW(p, 'orbit');
   if (!w) { G.orbs.length = 0; G.ring = 0; return; }

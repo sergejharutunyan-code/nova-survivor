@@ -572,10 +572,10 @@ async function phase35AShots(browser, errors) {
   // the HUD ability tray in a run (meta on: Tempest + Chrono Field)
   await tap('#playBtn'); await page.waitForTimeout(400);
   await page.evaluate(() => { const G = NOVA.G; G.player.invuln = 1e9;   // 10 s of play; level-ups take their first card
-    for (let i = 0; i < 80; i++) { if (G.state === 'levelup') { const c = document.querySelector('#cards .card'); if (c) c.click(); } else if (i < 60) NOVA.step(1 / 60, 10); } });
+    for (let i = 0; i < 80; i++) { if (G.state === 'levelup') { const c = document.querySelector('#cards .card:not(.is-off)'); if (c) c.click(); } else if (i < 60) NOVA.step(1 / 60, 10); } });
   await page.waitForTimeout(300);
   await page.evaluate(() => { NOVA.G.player.xpMult = 0;   // the game runs on during the screenshot: no level-up may open over the HUD
-    for (let i = 0; i < 40 && NOVA.G.state === 'levelup'; i++) { const c = document.querySelector('#cards .card'); if (c) c.click(); } });
+    for (let i = 0; i < 40 && NOVA.G.state === 'levelup'; i++) { const c = document.querySelector('#cards .card:not(.is-off)'); if (c) c.click(); } });
   await shot('13-hud-tray'); await check('hud-tray');
   const tr = await page.evaluate(() => { const t = document.getElementById('abilTray'), b = t.getBoundingClientRect(), x = document.getElementById('xpbar') || document.querySelector('.xp-bar');
     return { open: !t.classList.contains('hidden'), n: t.children.length, top: Math.round(b.top), bottom: Math.round(b.bottom), w: Math.round(b.width), h: innerHeight, xp: !!x }; });
@@ -656,7 +656,7 @@ async function phase35BShots(browser, errors) {
   await shot('02-late-hand'); await check('late-hand');
   // 3. take Overflow · Amplify, back to play, then pause: the strip (chips + 5 weapon tiles)
   await page.evaluate(() => { const G = NOVA.G; document.querySelector('#cards .card').click();
-    for (let g = 0; g < 12 && G.state !== 'play'; g++) { if (G.state === 'cache' && NOVA.p2) NOVA.p2.pickCache(0); else if (G.state === 'levelup') NOVA.applyCard(G.pendingCards[0]); }
+    for (let g = 0; g < 12 && G.state !== 'play'; g++) { if (G.state === 'cache' && NOVA.p2) NOVA.p2.pickCache(0); else if (G.state === 'levelup') NOVA.applyCard(G.pendingCards.find(c => !c.off)); }
     NOVA.step(1 / 60, 5); document.getElementById('pauseBtn').click(); });
   await page.waitForTimeout(400);
   const pm = await page.evaluate(() => { const ov = document.getElementById('pause'), rs = document.getElementById('resumeBtn').getBoundingClientRect();
@@ -854,7 +854,7 @@ async function phase4WShots(browser, errors) {
   // 4. the finale of a weekly run
   await page.evaluate(() => { document.querySelector('#weekPane [data-wk=no]').click(); document.querySelector('#weekPane [data-wk=fly]').click(); }); await page.waitForTimeout(250);
   await page.evaluate(() => { const G = NOVA.G; G.enemies.length = 0; G.wave = 39; G.bestWave = 39; G.runWaves = 38; G.time = 700; G.kills = 6100; G.runCoins = 1500; G.waveT = 1e9; G.player.damageMult = 1e6;
-    for (let i = 0; i < 9000 && G.state !== 'victory'; i++) { G.player.invuln = 5; if (G.state === 'levelup') NOVA.applyCard(G.pendingCards[0]); else if (G.state === 'cache') NOVA.p2.pickCache(-1); else { NOVA.step(1 / 60, 1); for (const e of G.enemies.slice()) if (!e.dead && e.boss) NOVA.dealDamage(e, 1e12); } } });
+    for (let i = 0; i < 9000 && G.state !== 'victory'; i++) { G.player.invuln = 5; if (G.state === 'levelup') NOVA.applyCard(G.pendingCards.find(c => !c.off)); else if (G.state === 'cache') NOVA.p2.pickCache(-1); else { NOVA.step(1 / 60, 1); for (const e of G.enemies.slice()) if (!e.dead && e.boss) NOVA.dealDamage(e, 1e12); } } });
   await page.waitForTimeout(3000); const v = await page.evaluate(() => { const e = document.getElementById('victory'); return { on: !e.classList.contains('hidden'), t: e.innerText.replace(/\s+/g, ' '), end: getComputedStyle(document.getElementById('vEndless')).display }; });
   want('weekly victory', v.on && /WEEKLY · WEEK 13/i.test(v.t) && /Weekly score/i.test(v.t) && /Platinum medal/i.test(v.t) && v.end === 'none' && !/Expeditions cleared/i.test(v.t), v); await shot('7-victory'); await check('weekly victory');
   await page.evaluate(() => { const g = document.getElementById('victory'); document.getElementById('vExtract').click(); }); await page.waitForTimeout(450); await shot('8-extracted'); await check('weekly clear results');
@@ -889,7 +889,7 @@ async function phase4LShots(browser, errors) {
   const on = await page.evaluate(() => [...document.querySelectorAll('.fl-row.selected-ship button')].map(b => b.textContent.trim())); want('five looks equipped', on.length === 5 && on.every(t => /^TAKE OFF$/i.test(t)), on); await shot('4-log-equipped'); await check('Flight Log, equipped');
   await page.keyboard.press('Escape'); await page.keyboard.press('Escape'); await page.waitForTimeout(1600); const d2 = await dot(); want('no dot after the log was open', !d2, d2); await shot('5-menu-backdrop'); await check('menu, Ion Belt');
   // 4. a run with every look on
-  await page.click('#playBtn'); await page.waitForTimeout(300); await page.evaluate(() => { const G = NOVA.G; window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp' })); for (let i = 0; i < 1500; i++) { if (G.state === 'levelup') NOVA.applyCard(G.pendingCards[0]); G.player.invuln = 5; NOVA.step(1 / 60, 1); } window.dispatchEvent(new KeyboardEvent('keyup', { key: 'ArrowUp' })); });
+  await page.click('#playBtn'); await page.waitForTimeout(300); await page.evaluate(() => { const G = NOVA.G; window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp' })); for (let i = 0; i < 1500; i++) { if (G.state === 'levelup') NOVA.applyCard(G.pendingCards.find(c => !c.off)); G.player.invuln = 5; NOVA.step(1 / 60, 1); } window.dispatchEvent(new KeyboardEvent('keyup', { key: 'ArrowUp' })); });
   const hud = await page.evaluate(() => { const b = document.querySelector('.hud-bars'), r = b.getBoundingClientRect(); return { cls: b.className, in: r.left >= 0 && r.right <= innerWidth, tint: [...new Set(NOVA.G.bullets.map(x => x.color))], state: NOVA.G.state }; });
   want('the run wears them', /fr-brass/.test(hud.cls) && hud.in, hud); await shot('6-play'); await gemCheck(page, fail, 'play with looks');
   // 5. a full volume and the 7 swatches

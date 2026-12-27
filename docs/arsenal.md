@@ -22,7 +22,8 @@ Decided by the owner on 2026-12-26 and 27 (the analysis before it: `docs/weapons
 
 ## 2. One rule for everything
 
-1. A weapon has seven levels. Every level adds something, and the card says what: `Damage 14 → 16`, `Bolts 2 → 3`.
+1. A weapon has seven levels. Every level adds something, and the card says what: `Damage 14 → 16`, `Bolts 2 → 3`. A card promises only what this weapon in this form
+   really gets: Chain Arc has no width, a ring that already fills the phone does not grow any more. `forks.js --only truth` measures every number and promise in the flight.
 2. At level 4 it takes one of two **forms**, for the rest of the flight. Four of the fourteen need a **partner weapon** on board (section 4).
 3. At level 7 with three stacks of its passive it is ready. An **evolution pod** drops beside the ship at once, no cache and no wave has to be waited for.
 4. Fly to the pod: the weapon becomes the evolution of its form.

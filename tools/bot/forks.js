@@ -1,11 +1,13 @@
-// Release 4.0: the choice of a form, and the partner weapons some forms need.  node tools/bot/forks.js [--only rules,choice,deal,looks,cards] [--look original|comic|tarot] [--file FILE.html] [--shots DIR]
+// Release 4.0: the choice of a form, and the partner weapons some forms need.  node tools/bot/forks.js [--only rules,truth,choice,deal,looks,cards] [--look original|comic|tarot] [--file FILE.html] [--shots DIR]
 // rules   the table: every weapon has a free form, the weapons of the first ship only free ones, a partner never comes with a dearer ship than the weapon itself
 // choice  for each form with a partner: locked without it (a tap does nothing), "Not yet" exactly as long as the partner can still come (free slot, owned ship, not
 //         banished, lent in a weekly run), the question returns with the partner, with a level and with the complete recipe, and with the partner the form can be taken
 // deal    a partner that is waited for turns up more often; its card says what it opens, but only for a weapon that waits or a form flown before
 // looks   the fork screen, the partner's card, Combos and the pause in three looks on five screens: nothing is cut off, covered or out of its box
 // cards   every card of a weapon (new, each form, each level), every passive and every module in hands of three and four, three looks, five screens: no line of text
-//         touches the edge of its card or is cut off
+//         touches the edge of its card or is cut off, and no card is without a text
+// truth   the card of every level of every form says something, and each number on it is what the weapon does: measured in the flight before the level and after it;
+//         "a wider ring" and "a wider beam" stand on a passive only when the next stack brings it, on three screens
 // Exit code 1 on any failure.
 'use strict';
 const { chromium } = require('playwright'), path = require('path');
@@ -37,6 +39,43 @@ T.rules = async () => {
   for (const k in t.o) { const mates = t.o[k].filter(f => f[1]); n += mates.length; if (t.o[k].length !== 2 || mates.length > 1) fail(k + ': ' + J(t.o[k])); if (home(k) === 0 && mates.length) fail(k + ' is a weapon of the first ship and asks for a partner'); if (home(k) < 0) fail(k + ' comes with no ship');
     for (const f of mates) { if (f[1] === k || !t.o[f[1]]) fail(k + '.' + f[0] + ': no such partner ' + f[1]); if (home(f[1]) >= home(k)) fail(k + '.' + f[0] + ': its partner ' + f[1] + ' comes with a ship as dear or dearer'); } }
   if (J(t.o.orbit) !== '[["bulwark","shield","Citadel"],["twin","","Halo of Ruin"]]') fail('Bulwark Ring: ' + J(t.o.orbit)); return n + ' of 14 forms have a partner: ' + Object.keys(t.o).map(k => t.o[k].filter(f => f[1]).map(f => f[0] + ' + ' + f[1]).join()).filter(Boolean).join(', ');
+};
+
+T.truth = async () => {                              // a level card says something, and nothing the weapon does not do: each of its numbers is measured in the flight, before the level and after it
+  const p = await open(mk({})); await p.evaluate(HELP);
+  const r = await p.evaluate(() => {
+    const N = NOVA, G = N.G, P = G.player, out = [], q = document.createElement('p'); let cards = 0, vals = 0; if (P.k) for (const x in P.k) P.k[x] = 1;
+    const foe = (x, y) => { const e = N.spawnEnemy(5, 'grunt'); Object.assign(e, { x, y, x0: x, y0: y, hp: 1e9, maxHp: 1e9, dmg: 1, shoots: false, spd: 0, mass: 1e9, elite: false, affix: null }); return e; }, lost = (e) => 1e9 - e.hp;
+    const tick = (D) => { G.waveT = 0; G.state = 'play'; P.x = P.y = P.face = 0; P.hp = P.maxHp; G.pendingLevels = P.xp = G.gems.length = 0; for (let j = G.enemies.length - 1; j >= 0; j--) if (!D.includes(G.enemies[j])) G.enemies.splice(j, 1); for (const e of D) { e.x = e.x0; e.y = e.y0; e.knock.x = e.knock.y = 0; } N.step(1 / 60, 1); };
+    const bout = (D, done, max) => { for (let i = 0; i < (max || 700); i++) { tick(D); if (done()) return i + 1; } return 0; };
+    const meas = (what, k, level, fork, rate, stat, E) => {      // one number of a card, seen from outside
+      Object.assign(P, { abil: [], mods: [], damageMult: 3, fireRateMult: rate, crit: 0, critMult: 2, rangeMult: 1, projBonus: 0, projMult: 1, areaMult: 1, statLvl: stat || {}, maxHp: 1e9, invuln: k === 'shield' ? 0 : 1e9, shield: null, shieldCD: 0 });
+      P.weapons = [{ key: k, level, fork: fork || undefined, evolved: !!E, _cd: 0 }]; G.enemies.length = G.bullets.length = G.beams.length = G.orbs.length = G.ebullets.length = G.hazards.length = 0; const B = G.bullets, gun = k === 'blaster' || k === 'spread' || k === 'missile';
+      if (gun) { bout([], () => G.bullets.length); return what === 'Damage' ? G.bullets[0].dmg : what === 'Pierces' ? G.bullets[0].pierce : G.bullets.length; }
+      if (what === 'Orbs') { tick([]); return G.orbs.length; } if (what === 'Charges') { tick([]); return P.shieldMax; }
+      if (what === 'Recharge') { tick([]); P.shield = 0; P.shieldCD = 0; return bout([], () => P.shield > 0) / 60; }
+      if (what === 'Width') { const A = [100, 110, 120].map(x => foe(x, 0)); let w = 0; for (let y = 10; y < 140; y++) { const b = foe(220, y); P.weapons[0]._cd = 0; A[0].hp = b.hp = 1e9; bout(A.concat(b), () => lost(A[0]) > 0); if (!lost(b)) break; w = y - b.r; } return w; }      // three in a row, for the three beams of the Prism Array
+      if (k === 'orbit') { tick([]); const e = foe(0, 0); return bout([e], () => { e.x0 = G.orbs[0].x; e.y0 = G.orbs[0].y; return lost(e) > 0; }) ? lost(e) : 0; }
+      const e = foe(k === 'shield' ? 20 : k === 'nova' ? 60 : 150, 0); return bout([e], () => lost(e) > 0) ? lost(e) : 0;
+    };
+    for (const k in N.p2b.FORKS) for (let l = 1; l < 7; l++) for (const f of l >= N.p2b.FORK_LEVEL ? N.p2b.FORKS[k].map(x => x.id) : ['']) for (const rate of [1, 3.5]) {
+      Object.assign(P, { damageMult: 3, fireRateMult: rate, rangeMult: 1, projBonus: 0, projMult: 1, areaMult: 1, statLvl: {} }); const me = k + (f ? '.' + f : '') + ' Lv ' + l + (rate > 1 ? ', fast' : ''); q.innerHTML = N.p2b.wNext({ key: k, level: l, fork: f || undefined }, P); cards++;
+      if (q.textContent.trim().length < 8) out.push(me + ': the card says "' + q.textContent + '"');
+      for (const e of q.querySelectorAll('.nr')) { const b = e.querySelector('b').textContent.split(' → '), what = e.textContent.split(' ')[0]; b.forEach((t, i) => { const say = parseFloat(t), is = meas(what, k, l + i, f, rate); vals++; if (!(Math.abs(is - say) <= (what === 'Width' ? 1.5 : what === 'Recharge' ? 0.08 : say < 10 ? 0.051 : 0.51))) out.push(me + ': ' + what + ' ' + t + ' on the card of level ' + (l + i) + ', ' + is.toFixed(2) + ' in the flight'); }); }
+    }
+    for (const f of ['', 'lance', 'chain']) for (const E of f ? [false, true] : [false]) for (let m = 0; m < 5; m++) {      // Rail Coil: "a wider beam" for every form that has a width
+      F.arms([['laser', 5, { fork: f || undefined, evolved: E }]]); P.statLvl = { ampLaser: m }; F.deal([{ kind: 'stat', key: 'ampLaser' }]); const says = document.querySelector('#cards .card p').textContent.includes('wider beam'), w = (n) => meas('Width', 'laser', 5, f, 1, { ampLaser: n }, E), is = f !== 'chain' && w(m + 1) > w(m); vals++;
+      if (says !== is) out.push('laser' + (f ? '.' + f : '') + (E ? ' evolved' : '') + ' with ' + m + ' Rail Coils: the card ' + (says ? 'promises' : 'keeps quiet about') + ' a wider beam, ' + w(m) + ' → ' + w(m + 1) + ' in the flight'); }
+    return { out, cards, vals }; });
+  r.out.forEach(fail); if (r.vals < 200) fail('only ' + r.vals + ' numbers'); await p.done(); let wide = 0;
+  for (const [w, h] of [[360, 740], [430, 932], [1280, 800]]) { const p = await open(mk({}), { w, h }); await p.evaluate(HELP);       // Orb Lattice: "a wider ring" exactly when the next stack makes it so; on a phone the ring soon fills the screen
+    const o = await p.evaluate(() => { const G = NOVA.G, P = G.player, L = [], key = 'ampOrbit'; let n = 0;
+      const arm = (f, E, m) => { F.arms([['orbit', 5, { fork: f || undefined, evolved: E }]]); P.statLvl = { [key]: m }; }, span = (f, E, m) => { arm(f, E, m); G.enemies.length = G.orbs.length = 0; G.time = 100; NOVA.step(1 / 60, 1); const D = G.orbs.map(q => Math.hypot(q.x - P.x, q.y - P.y)); return Math.max(...D) + Math.min(...D); };
+      for (const f of [''].concat(NOVA.p2b.FORKS.orbit.map(x => x.id))) for (const E of f ? [false, true] : [false]) for (let m = 0; m < 5; m++) {
+        arm(f, E, m); F.deal([{ kind: 'stat', key }]); const says = document.querySelector('#cards .card p').textContent.includes('wider ring'), a = span(f, E, m), b = span(f, E, m + 1); n++;
+        if (says !== b - a > 1) L.push('orbit' + (f ? '.' + f : '') + (E ? ' evolved' : '') + ' with ' + m + ' Orb Lattices: the card ' + (says ? 'promises' : 'keeps quiet about') + ' a wider ring, ' + a.toFixed(1) + ' → ' + b.toFixed(1) + ' in the flight'); } return { L, n }; });
+    o.L.forEach(m => fail(w + ' wide: ' + m)); wide += o.n; await p.done(); }
+  return r.cards + ' cards, ' + r.vals + ' numbers and promises measured, ' + wide + ' of a wider ring';
 };
 
 T.choice = async () => {
@@ -100,7 +139,7 @@ T.looks = async () => {
 
 // every line of text of a card against the card's own edge: a line may not touch it (INK px), whatever its element says about its width. Four cards on a phone
 // show two lines and "…"; what lies under that (box) is not seen
-const LINES = (box0) => { const o = [], INK = 3, box = (c) => { const k = c.closest('p'); return k && getComputedStyle(k).overflow === 'hidden' ? k.getBoundingClientRect().bottom : 1e9; }; for (const e of document.querySelectorAll(box0 || '#cards .card')) { const r = e.getBoundingClientRect(); if (!r.width) continue; if (r.bottom > innerHeight + 1 || r.top < -1) o.push('below the edge'); const q0 = e.querySelector('p'), s0 = q0 && getComputedStyle(q0); if (q0 && s0.overflow === 'hidden' && s0.display === 'block' && q0.scrollHeight > q0.clientHeight + 1) o.push('text cut at its foot: ' + q0.textContent.trim().slice(0, 30));
+const LINES = (box0) => { const o = [], INK = 3, box = (c) => { const k = c.closest('p'); return k && getComputedStyle(k).overflow === 'hidden' ? k.getBoundingClientRect().bottom : 1e9; }; for (const e of document.querySelectorAll(box0 || '#cards .card')) { const r = e.getBoundingClientRect(); if (!r.width) continue; if (r.bottom > innerHeight + 1 || r.top < -1) o.push('below the edge'); const q0 = e.querySelector('p'), s0 = q0 && getComputedStyle(q0); if (q0 && s0.overflow === 'hidden' && s0.display === 'block' && q0.scrollHeight > q0.clientHeight + 1) o.push('text cut at its foot: ' + q0.textContent.trim().slice(0, 30)); if (!q0 || q0.textContent.trim().length < 8) o.push('no text: ' + e.textContent.trim().slice(0, 30));
   for (const c of e.querySelectorAll('h3, p, .lvl, .th-num, .tag-chip')) { const R = document.createRange(); R.selectNodeContents(c); for (const q of R.getClientRects()) if (q.width > 1 && q.top < box(c) - 2 && (q.left < r.left + INK || q.right > r.right - INK || q.bottom > r.bottom - 1)) { o.push((c.className || c.tagName).toLowerCase() + ' “' + c.textContent.trim().slice(0, 30) + '” ' + [q.left - r.left, r.right - q.right, r.bottom - q.bottom].map(Math.round).join('/')); break; } } } return o; };
 const STATS = (() => { const g = require('fs').readFileSync(path.join(__dirname, '..', '..', 'game.js'), 'utf8'), L = []; for (const [a, z] of [['const STAT_UPS = [', '\n];'], ['function phase2AmpCards()', '\n}'], ['const P3_CARDS = [', '\n];']]) { const i = g.indexOf(a), t = g.slice(i, g.indexOf(z, i)); for (const m of t.matchAll(/^\s*\{ key:'(\w+)'/gm)) L.push(m[1]); } return L; })();      // the passives, from the three tables in the game
 T.cards = async () => {

@@ -94,7 +94,7 @@ if (ults) console.log('note: --ults only unlocks abilities in 2.2 (never dealt a
         if (!h.real && !h.late && !h.filler) { B.other++; if (B === NF.pre && NF.others.length < 4) NF.others.push('w' + at[0] + ' L' + at[1] + ' ' + ids); }
       };
       while (n++ < 6000 && (weekly ? G.state !== 'victory' : G.wave < waves)) {
-        if (G.state === 'levelup' && G.pendingCards.length) { if (NF) nfHand(); NOVA.applyCard(G.pendingCards[0]); }
+        if (G.state === 'levelup' && G.pendingCards.length) { if (NF) nfHand(); NOVA.applyCard(G.pendingCards.find(c => !c.off)); }
         if (G.state === 'cache' && NOVA.p2) NOVA.p2.pickCache(0);                  // Phase 2 caches (fork mode = card 0 above)
         if (G.state === 'victory' && NOVA.expeditionContinue) { cleared = cleared || G.wave; NOVA.expeditionContinue(); if (G.state === 'cache' && NOVA.p2) NOVA.p2.pickCache(0); }   // 1.1 finale → Endless (+ finale cache)
         G.player.invuln = 1; G.player.hp = G.player.maxHp;
