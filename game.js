@@ -2132,7 +2132,7 @@ function fireBullet(x, y, ang, def, dmgBase, extra={}) {
   const mt = muzzleT[def.name];
   if (mt == null || G.time - mt > 0.07 || G.time < mt) {
     muzzleT[def.name] = G.time;
-    if (!extra.mute) Arms.muzzle(extra.k, G.player, ang, extra.tint);
+    if (!extra.mute) Arms.muzzle(extra.k, extra.from || G.player, ang, extra.tint, !!extra.from);
   }
   G.bullets.push({
     x, y, vx:Math.cos(ang)*sp, vy:Math.sin(ang)*sp,
@@ -2200,7 +2200,7 @@ function fireWeapon(w, def, p) {
         const spin = (Math.random() < 0.5 ? -1 : 1) * rand(3.5, 5.5);   // twirl direction
         fireBullet(o.x, o.y, a, def, S.dmg,
           { homing:true, r: S.r, life:3.8*p.rangeMult, pierce: S.pierce, emoji:'missile', blast: S.blast, twirl: rand(0.5, 0.9) * ((f && f.twirl) || 1), spin, speedMul: (f && f.speedMul) || 1, turn: (f && f.turn) || 6,
-            hunt: !!(f && f.hunt), subs: S.subs, k, mute: !!D });
+            hunt: !!(f && f.hunt), subs: S.subs, k, from: D });
       }
       if (launch > 0) SFX.shoot();
       break;
@@ -2299,8 +2299,8 @@ const PHASE2_FORKS = {                                       // the order is par
     { id:'mirror', title:'Mirror Plate', icon:'mirror', tags:['GUARD'], color:'#a8f0ff', desc:'A blocked shot flies back.',
       hit:60,
       evolve:{ name:'Riposte Field', icon:'riposte', desc:'Every blocked hit sends a great wave back that hurls foes away.', dmgMul:1.4, extra:2, wave:1.3, waveT:0.5, hurl:190 } },
-    { id:'ram', title:'Ram Plate', icon:'ram', tags:['GUARD','AREA'], color:'#6fc3ff', desc:'Fly into foes: the bow throws them aside. A charge lasts for five.',
-      hit:120, bow:1.05, rams:5, safe:0.6, hurl:120,
+    { id:'ram', title:'Ram Plate', icon:'ram', tags:['GUARD','AREA'], color:'#6fc3ff', desc:'Fly into foes: the bow hurls them into the others. A charge lasts for five.',
+      hit:120, bow:1.05, rams:5, safe:0.6, hurl:120, knock:0.6,
       evolve:{ name:'Comet Hull', icon:'comethull', desc:'Ram with full charges, and the ship is a comet for a moment.', dmgMul:1.4, extra:2, comet:1.6, cost:2, tick:0.25, r:46, hurl:170, safe:0.6 } },
   ],
 };
@@ -2460,14 +2460,19 @@ function areaHit(k, src, x, y, r, dmg, kb, then, gap) {
 
 // ---- thrown foes (Ram Plate, Riposte Field): they fly d px on their way out, the heavier the less, a boss hardly moves
 const HURL = 7;
-function hurl(e, a, d) {
-  if (e.host || e.dead) return; const v = d * HURL * (0.95 + 0.5 * (G.player.knockback || 0)) / Math.sqrt(Math.max(0.6, e.mass || 1)), h = G.hurls.find(x => x.e === e) || { e };
-  h.x = Math.cos(a) * v; h.y = Math.sin(a) * v; if (!G.hurls.includes(h)) G.hurls.push(h);
+function hurl(e, a, d) {                                     // -> how far it flies
+  if (e.host || e.dead) return 0; const m = d * (0.95 + 0.5 * (G.player.knockback || 0)) / Math.sqrt(Math.max(0.6, e.mass || 1)), h = G.hurls.find(x => x.e === e) || { e };
+  h.x = Math.cos(a) * m * HURL; h.y = Math.sin(a) * m * HURL; if (!G.hurls.includes(h)) G.hurls.push(h); return m;
 }
 function updateHurls(dt) {
   const L = G.hurls; if (!L.length) return; const f = Math.exp(-HURL * dt), k = (1 - f) / HURL;
-  for (const h of L) { h.e.x += h.x * k; h.e.y += h.y * k; h.x *= f; h.y *= f; }
-  G.hurls = L.filter(h => !h.e.dead && h.x * h.x + h.y * h.y > 400);
+  for (const h of L) {
+    if (h.e) { h.e.x += h.x * k; h.e.y += h.y * k; h.x *= f; h.y *= f; continue; }
+    h.px += h.x * k; h.py += h.y * k; h.x *= f; h.y *= f; DSRC = 'shield'; AKIND = h.k; const v = Math.hypot(h.x, h.y) || 1;                                    // a skittle of the Ram Plate
+    for (const o of G.enemies) { const r = h.r + o.r; if (o.dead || h.hit.has(o) || dist2(h.px, h.py, o.x, o.y) > r * r) continue; h.hit.add(o); const q = rollDamage(h.dmg); dealDamage(o, q.dmg, h.x / v * KB_BASE, h.y / v * KB_BASE, q.crit); }
+    DSRC = AKIND = null;
+  }
+  G.hurls = L.filter(h => !(h.e && h.e.dead) && h.x * h.x + h.y * h.y > (h.e ? 400 : 6400));
 }
 
 // ---- Wyvern Pair: two great missiles that never burn out. They go for the strongest foe, fly through it, turn and strike again
@@ -2696,9 +2701,10 @@ function ramFoe(p, e, a) {                                    // Ram Plate: the 
   else { p.ram = (p.ram | 0) + 1; if (e.boss || p.ram >= f.rams) { p.shield--; p.ram = 0; } SFX.hit(); }                                                          // a boss costs a whole charge
   Arms.ram(Arms.kindOf(w), p, e, a + Math.PI); throwOff(p, w, e, d, f.hurl, f.safe); return true;
 }
-function throwOff(p, w, e, d, far, safe) {                    // d: its angle off the bow
-  const q = rollDamage(wStats(w, p).dmg); e.ramT = G.time + safe; hurl(e, p.face + (d < 0 ? -1 : 1) * (0.9 + 0.5 * Math.abs(d)), far);
-  DSRC = 'shield'; AKIND = Arms.kindOf(w); dealDamage(e, q.dmg, 0, 0, q.crit); DSRC = AKIND = null;
+function throwOff(p, w, e, d, far, safe) {                    // d: its angle off the bow. The foe flies off to that side like a skittle: whoever is in its way is struck too, even if the blow was its end
+  const D = wStats(w, p).dmg, q = rollDamage(D), a = p.face + (d < 0 ? -1 : 1) * (0.9 + 0.5 * Math.abs(d)), k = Arms.kindOf(w), m = hurl(e, a, far); e.ramT = G.time + safe;
+  if (m > 30) { G.hurls.push({ e: null, x: Math.cos(a) * m * HURL, y: Math.sin(a) * m * HURL, px: e.x, py: e.y, r: e.r, dmg: D * phase2Fork(w).knock, k, hit: new Set([e]) }); Arms.toss(k, e.x, e.y, a, m, e.r); }
+  DSRC = 'shield'; AKIND = k; dealDamage(e, q.dmg, 0, 0, q.crit); DSRC = AKIND = null;
 }
 function cometTick(p, w, S, dt) {                             // Comet Hull: untouchable, faster, and whatever is in the way is thrown aside
   const E = evoOf(w); if (!E || !E.comet) { p.comet = 0; return; }

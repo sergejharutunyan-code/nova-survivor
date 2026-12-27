@@ -1668,7 +1668,7 @@ function drawMissile(P) {
 // arms.js places and turns them; what is only light (bolts, rings, arcs) is drawn there.
 const hexP = (r, x, y, p) => { const a = []; for (let i = 0; i < 6; i++) a.push([(x || 0) + Math.cos(i * TAU / 6) * r, (y || 0) + Math.sin(i * TAU / 6) * r]); return polyP(a, p); };   // flat side ahead
 const CRESCENT = 'M-0.381 -0.859A0.94 0.94 0 1 1 -0.381 0.859A0.86 0.86 0 0 0 -0.381 -0.859Z';      // thick in the middle, two horns
-function drawDragon(P) {                       // Dragonfire Swarm: a dragon's head on a missile, horns swept back, bat wings for fins
+function drawDragon(P) {                       // the warheads of the Rail Dragons: a dragon's head on a missile, horns swept back, bat wings for fins
   const W = [[0.10, -0.10], [0.92, 0.22], [0.70, 0.36], [0.78, 0.66], [0.50, 0.54], [0.44, 0.84], [0.10, 0.56]];
   P.part(bothP(W), { c: '#8e2114', m: MAT.paint, h: { lin: [0.10, 0, 0.92, 0, 0.34, 0.06] }, seam: 0.035 });
   P.part(bothP([[0.10, -0.10], [0.92, 0.22], [0.80, 0.24], [0.12, 0.04]]), { c: '#ff9a2b', m: MAT.paint });
@@ -1714,6 +1714,21 @@ function drawWyvern(P) {                       // Wyvern Pair: seen from above, 
   P.part(bothP([[0.06, -0.80], [0.16, -0.76], [0.30, -0.50], [0.13, -0.62]]), { c: '#ffe9bd', m: MAT.bone, h: 0.60, seam: 0.02 });
   P.part(symP([[0, -1.0], [0.07, -0.95], [0.13, -0.80], [0.12, -0.64], [0, -0.56]]), { c: '#1c8f86', m: MAT.paint, h: { rad: [0, -0.76, 0.26, 0.80, 0.42, 'dome'] }, seam: 0.03 });
   for (const sx of [-1, 1]) P.hot(sx * 0.075, -0.76, 0.075, '#ffb52e', '#fff6d0', 1);
+}
+function drawRailDragon(P) {                   // Rail Dragons: a dragon in armour. The two rails of a gun reach far ahead of its head, glowing coils between them; copper wings swept back like a jet's
+  const W = [[0.10, -0.14], [0.32, -0.16], [1.0, 0.58], [0.71, 0.44], [0.68, 0.76], [0.44, 0.40], [0.36, 0.64], [0.11, 0.26]];
+  P.part(bothP(W), { c: '#8a3c1c', m: MAT.paint, h: { lin: [0.10, 0, 1.0, 0, 0.40, 0.05] }, seam: 0.03 });
+  P.part(bothP([[0.09, -0.22], [0.36, -0.24], [1.0, 0.58], [0.36, -0.03], [0.12, -0.02]]), { c: '#e0a45c', m: MAT.gold, h: 0.54, seam: 0.022 });
+  for (const q of [[[0.42, 0.02], [0.68, 0.76]], [[0.24, 0.02], [0.36, 0.64]]]) P.seam(bothLine(q), 0.045);
+  P.part(polyP([[0, 0.58], [0.17, 0.82], [0.12, 1.0], [0, 0.84], [-0.12, 1.0], [-0.17, 0.82]]), { c: '#e0a45c', m: MAT.gold, h: 0.42, seam: 0.02 });
+  P.part(symP([[0, -0.42], [0.13, -0.34], [0.165, -0.06], [0.125, 0.26], [0.07, 0.52], [0.045, 0.72], [0, 0.76]]), { c: '#4c566b', m: MAT.gun, h: { tube: [-0.17, 0, 0.17, 0, 0.28, 0.68] }, seam: 0.03 });
+  for (const [y, w] of [[-0.12, 0.10], [0.04, 0.09], [0.20, 0.075]]) P.part(rrectP(-w, y - 0.03, w * 2, 0.06, 0.022), { c: '#c8ffdf', m: MAT.lens, e: '#34e07a', h: 0.70 });
+  P.part(bothP([[0.13, -0.50], [0.38, -0.36], [0.36, -0.06], [0.25, -0.27], [0.12, -0.33]]), { c: '#ffe9bd', m: MAT.bone, h: 0.60, seam: 0.02 });
+  for (const y of [-0.68, -0.80, -0.92]) P.part(rrectP(-0.10, y - 0.022, 0.20, 0.044, 0.016), { c: '#c8ffdf', m: MAT.lens, e: '#34e07a', h: 0.5 });
+  P.part(bothP([[0.055, -0.46], [0.175, -0.52], [0.17, -0.94], [0.125, -1.0], [0.075, -0.96]]), { c: '#dfe7f2', m: MAT.ti, h: { tube: [0.055, 0, 0.175, 0, 0.30, 0.62] }, seam: 0.024 });
+  P.part(symP([[0, -0.60], [0.11, -0.58], [0.20, -0.44], [0.16, -0.31], [0.07, -0.25], [0, -0.24]]), { c: '#a84a20', m: MAT.paint, h: { rad: [0, -0.42, 0.24, 0.84, 0.44, 'dome'] }, seam: 0.03 });
+  P.hot(0, -0.80, 0.10, '#34e07a', '#eafff2', 1);
+  for (const sx of [-1, 1]) { P.part(polyP([[sx * 0.05, -0.48], [sx * 0.15, -0.44], [sx * 0.08, -0.37]]), { c: '#2a0a06', m: MAT.dark, e: '#ffd23f' }); P.hot(sx * 0.10, -0.43, 0.06, '#ffb52e', '#fff6d0', 1); }
 }
 function drawBlade(P) {                        // Halo of Ruin, the inner ring: a moon blade - a broad golden edge, white-hot outside, on a grip with a burning core
   const c = new Path2D(CRESCENT);
@@ -1850,6 +1865,7 @@ const DEFS = {
   a_hunter:   { S: 96,  k: 0.86, draw: drawHunter,   hs: 0.40, va: 0.06, vr: 0.08, eg: 1.9, rot: { n: 24 }, eng: [[0, 0.76, 0.14]] },       // release 4.0
   a_cluster:  { S: 96,  k: 0.86, draw: drawCluster,  hs: 0.40, va: 0.08, vr: 0.10, eg: 1.8, rot: { n: 24 }, eng: [[0, 0.78, 0.17]] },
   a_wyvern:   { S: 128, k: 0.90, draw: drawWyvern,   hs: 0.38, va: 0.08, vr: 0.10, eg: 1.8, rot: { n: 24 } },
+  a_raildragon: { S: 128, k: 0.90, draw: drawRailDragon, hs: 0.38, va: 0.08, vr: 0.10, eg: 1.9, rot: { n: 24 } },      // release 4.0.1
   a_blade:    { S: 96,  k: 0.90, draw: drawBlade,    hs: 0.36, va: 0.10, vr: 0.10, eg: 1.8 },
   a_glaive:   { S: 96,  k: 0.90, draw: drawGlaive,   hs: 0.36, va: 0.08, vr: 0.08, eg: 1.8 },
   a_plate:    { S: 96,  k: 0.86, draw: drawPlate,    hs: 0.36, va: 0.06, vr: 0.08, eg: 1.7, rot: { n: 12 } },
@@ -1870,7 +1886,7 @@ const EAGER = { player: 1, grunt: 1, swarm: 1, coin: 1, gem: 1, missile: 1 };
 const DEFER_ORDER = ['ship_reaper', 'ship_bastion', 'ship_specter', 'ship_sovereign', 'tank', 'shooter', 'dasher', 'splitter',
                      'bomber', 'healer', 'brute', 'u_overlord', 'u_warden', 'u_colossus', 'u_leech'];
 // Hostiles of a later map (release 3.0) bake only for a player who can fly there: wake('veil') puts them in the idle queue; a first use bakes at once.
-const LAZY = { arms: ['a_hunter', 'a_cluster', 'a_dragon', 'a_wyvern', 'a_blade', 'a_glaive', 'a_plate', 'a_goldplate', 'a_moon', 'a_prism', 'a_rock', 'a_iron', 'a_crown'],
+const LAZY = { arms: ['a_hunter', 'a_cluster', 'a_dragon', 'a_wyvern', 'a_raildragon', 'a_blade', 'a_glaive', 'a_plate', 'a_goldplate', 'a_moon', 'a_prism', 'a_rock', 'a_iron', 'a_crown'],
                front: ['f_marauder', 'f_ion', 'f_ram', 'f_maw', 'f_forge', 'f_eye'], veil: ['drifter', 'needle', 'urchin', 'manta', 'spitter', 'eel', 'shellback', 'nautilus', 'hatch', 'grasper', 'angler', 'b_matron', 'b_tyrant', 'b_serpent', 'b_volt',
                       'v_leviathan', 'v_levseg', 'v_levtail', 'v_kraken', 'v_queen', 'b_dread', 'b_brood', 'b_lantern'] };
 const isLazy = (k) => Object.keys(LAZY).some(g => LAZY[g].indexOf(k) >= 0);

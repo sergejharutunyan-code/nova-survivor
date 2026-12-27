@@ -32,8 +32,8 @@ const PAL = {
   'nova.overpressure': ['#ff8030 #ffcf3a', '#FF6A1E #FFE21F', '#DF7A2B #E5BC45'], 'novaE.overpressure': ['#ff7a24 #ffd23f', '#FF6A1E #FFE21F', '#DF7A2B #FFE29A'],
   'nova.sunder': ['#b06bff #e0b8ff', '#A84FFF #FFFFFF', '#8F76B8 #FFF3DC'],       'novaE.sunder': ['#d46bff #ffc46a', '#F048E0 #FFD21F', '#B76CAE #E5BC45'],
   laser:    ['#34e07a #c8ffdf', '#12D67E #FFFFFF', '#5AAE86 #FFF3DC'],
-  'laser.lance': ['#c6ff4a #f6ffd8', '#7CE638 #FFFFFF', '#A6B64C #FFF3DC'],       'laserE.lance': ['#ff5f8f #ffe14d #5fd0ff', '#FF5CB8 #FFE21F #18C8F8', '#DB8AA6 #E5BC45 #6CB0C8'],
-  'laser.chain': ['#2ee6c8 #d8fff7', '#10D0A0 #FFFFFF', '#4FA39A #FFF3DC'],       'laserE.chain': ['#3dffc8 #fff2a0', '#10D0A0 #FFE21F', '#4FA39A #FFE29A'],
+  'laser.lance': ['#c6ff4a #f6ffd8', '#7CE638 #FFFFFF', '#A6B64C #FFF3DC'],       'laserE.lance': ['#c8ff5a #5cf0c8', '#7CE638 #FFE21F', '#A6B64C #FFE29A'],
+  'laser.prism': ['#ff5f8f #ffe14d #5fd0ff', '#FF5CB8 #FFE21F #18C8F8', '#DB8AA6 #E5BC45 #6CB0C8'], 'laserE.prism': ['#3dffc8 #fff2a0 #8fb4ff', '#10D0A0 #FFE21F #18C8F8', '#4FA39A #FFE29A #6CB0C8'],
   shield:   ['#39e3ff #d7f8ff', '#1FA8FF #FFFFFF', '#6CB0C8 #FFF3DC'],
   'shield.mirror': ['#a8f0ff #ffffff', '#C9F1FF #1FA8FF', '#DDF0F5 #6CB0C8'],     'shieldE.mirror': ['#39e3ff #ffd36a', '#1FA8FF #FFD21F', '#6CB0C8 #E5BC45'],
   'shield.ram': ['#5fb4ff #dcefff', '#1FA8FF #FFE21F', '#5C93C6 #FFE29A'],        'shieldE.ram': ['#6fc3ff #ffb35c', '#18C8F8 #FF9A1E', '#6CB0C8 #DF8A33'],
@@ -168,10 +168,11 @@ PD.slug = [-24, -11, 12, 11, 3, (P) => { P.f('M8 -6.4L8 6.4L2.6 9L-4 3.8L-4 -3.8
 PD.shuri = [-14, -14, 14, 14, 4, (P) => { const a = []; for (let i = 0; i < 4; i++) { const t = i * HP; a.push([cos(t) * 11, sin(t) * 11], [cos(t + 0.42) * 4.2, sin(t + 0.42) * 4.2], [cos(t + 1.05) * 4.6, sin(t + 1.05) * 4.6]); } P.f(poly(a)); P.d(circle(1.9), 0.9); P.hs('M4 0L8.6 0M-4 0L-8.6 0M0 4L0 8.6M0 -4L0 -8.6', 1); }];           // Ricochet: a throwing star
 PD.shard = [-15, -11, 16, 11, 3, (P) => { P.f('M14 -3L2 -8.6L-3 -4.4L-13 -6.6L-7.4 0.4L-10 8.6L0.6 3.6L5 5.4Z', P.a, P.prn ? 1 : 0.7); P.i('M14 -3L2 -8.6L-1.4 -0.6Z', P.b); P.s('M-13 -6.6L-1.4 -0.6L14 -3M-1.4 -0.6L-10 8.6', 1.1, P.prn ? P.b : '#ffffff'); }];                                                              // Shrapnel Storm: a splinter of steel
 PD.glint = [-17, -11, 19, 11, 5, (P) => { P.f('M16 0L2 -7.6L-12 0L2 7.6Z', P.a, P.prn ? 1 : 0.6); P.s('M16 0L2 -7.6L-12 0L2 7.6Z', 1.6, P.a); P.i('M16 0L2 -7.6L-3.4 -4.6L7 1.2L2.6 3.4L5.4 5.8Z', P.b, 0.9); P.hs('M-7 0L2 -4.8', 1.4); P.fade = [-17, -8]; }];     // Mirror Plate: the shot flies back as a chip of glass
-PD.bomblet = [-20, -10, 12, 10, 4, (P) => { P.f('M10.5 0L3.4 -3.6L-4.6 -9L-5.4 -3L-5.4 3L-4.6 9L3.4 3.6Z'); P.f('M-7 -1.8L-18 0L-7 1.8Z', P.b, P.prn ? 1 : 0.8); P.h('M7.6 0L2.6 -1.9L-3 -2L-3 2L2.6 1.9Z'); }];                                                              // what a cluster breaks into: little darts with fins
+PD.bomblet = [-20, -10, 12, 10, 4, (P) => { P.f('M11.4 0L5.6 -3.2L-0.6 -3.2L-7.4 -9.8L-9.4 -8.6L-5.8 -2.2L-5.8 2.2L-9.4 8.6L-7.4 9.8L-0.6 3.2L5.6 3.2Z'); P.f('M-7.2 -1.8L-18.6 0L-7.2 1.8Z', P.b, P.prn ? 1 : 0.8); P.h('M8.4 0L4.6 -1.5L-3 -1.5L-3 1.5L4.6 1.5Z'); }];                                                              // what a cluster breaks into: little darts with fins
 PD.ember = [-22, -10, 12, 10, 5, (P) => { P.f('M9.6 0C8.4 -4.6 4 -6 -1 -4.4C-7 -2.8 -11 -8 -20 -7C-14 -4 -12 -1.4 -7 0C-12 1.4 -14 4 -20 7C-11 8 -7 2.8 -1 4.4C4 6 8.4 4.6 9.6 0Z'); P.i('M7.4 0C6 -2.6 3 -3.2 -0.6 -1.6L-5 0L-0.6 1.6C3 3.2 6 2.6 7.4 0Z', P.b); }];      // Dragonfire: a flame with a swallow's tail
-PD.lance = [-60, -13, 34, 13, 4, (P) => {                                         // Astral Railstorm: an arrow on two rails, coiled
-  P.s('M-54 0L18 0', 2.4, P.a); P.s(ell(-27, 0, 2.6, 7.4) + ell(-9, 0, 2.6, 7.4), 1.7, P.b); P.f('M30 0L8 -8.4L13 0L8 8.4Z', P.a); P.hs('M-40 0L15 0', 0.9); P.h('M27 0L14 -3L16 0L14 3Z'); P.fade = [-60, -28]; }];
+PD.king = [-66, -27, 40, 27, 6, (P) => {                                          // Kingslayer: one great bolt of plasma that wears its crown behind it
+  P.f('M37 0C27 -8.5 15 -13.6 0 -14.4L-13 -24L-14 -12.4L-32 -17.4L-26 -6.4L-60 0L-26 6.4L-32 17.4L-14 12.4L-13 24L0 14.4C15 13.6 27 8.5 37 0Z'); P.i('M31 0C23 -5 12 -8.6 -1 -8.6L-12 -14.6L-12.6 -6.6L-24 -8.6L-20 -2.6L-44 0L-20 2.6L-24 8.6L-12.6 6.6L-12 14.6L-1 8.6C12 8.6 23 5 31 0Z', P.b);
+  P.h('M27 0C19 -2.6 9 -4 -2 -3.6L-16 0L-2 3.6C9 4 19 2.6 27 0Z'); P.fade = [-66, -30]; }];
 PD.pel = [-23, -10, 12, 10, 5, (P) => { P.f('M1 -5.3A5.3 5.3 0 0 1 1 5.3C-5 5.3 -9 2 -18 0C-9 -2 -5 -5.3 1 -5.3Z'); P.h(ell(2, 0, 2.8, 2.8)); P.fade = [-22, -4]; }];      // Scatter Cannon: a round pellet that cools as it flies
 PD.sun = [-18, -18, 18, 18, 5, (P) => {                                           // Supernova Burst: a small sun that turns
   let d = ''; for (let i = 0; i < 8; i++) { const a = i * TAU / 8, f = (t, r) => (cos(t) * r).toFixed(2) + ' ' + (sin(t) * r).toFixed(2); d += 'M' + f(a - 0.32, 6) + 'Q' + f(a + 0.02, 11) + ' ' + f(a + 0.5, 15) + 'Q' + f(a + 0.42, 9) + ' ' + f(a + 0.36, 6) + 'Z'; }
@@ -183,7 +184,7 @@ PD.spark = [-15, -6, 13, 6, 3, (P) => { P.f('M10 0L0 -2L-12 0L0 2Z'); if (!P.cm)
 PD.puff = [-18, -17, 18, 17, 4, (P) => { const s = P.prn ? 1 : 0.32; P.f(ell(0, 0, 8, 8) + ell(7, -4, 6, 6) + ell(-7, -4, 6, 6) + ell(-5, 6, 6, 6) + ell(6, 6, 5, 5), P.b, s); }];
 // ---- at the gun
 PD.mzFork = [-6, -16, 34, 16, 5, (P) => { P.f(spear(0, 0, 28, 3.4)); P.f(spear(0.55, 1, 18, 2.8), P.b); P.f(spear(-0.55, 1, 18, 2.8), P.b); P.h(spear(0, 0, 18, 1.5)); }];
-PD.mzRing = [-10, -20, 34, 20, 5, (P) => { P.s(ell(0, 0, 4.4, 14), 2.2, P.a); P.s(ell(9, 0, 3, 9), 1.7, P.b); P.s('M-3 0L28 0', 1.8, P.a); P.hs('M-3 0L20 0', 1); }];
+PD.mzKing = [-14, -30, 54, 30, 6, (P) => { P.s(ell(0, 0, 6.4, 23), 3.2, P.a); P.s(ell(15, 0, 4.4, 14.5), 2.6, P.b); P.f('M-6 -4.4L46 0L-6 4.4Z'); P.h('M-2 -1.8L34 0L-2 1.8Z'); }];      // two rings of plasma, and the bolt through them
 PD.mzFan = [-6, -24, 34, 24, 5, (P) => { const a = [[0, 0]]; for (let i = 0; i < 11; i++) { const t = -0.68 + i * 0.136, r = i & 1 ? 28 : 16; a.push([cos(t) * r, sin(t) * r]); } P.f(poly(a)); const b = [[2, 0]]; for (let i = 0; i < 7; i++) { const t = -0.44 + i * 0.147, r = i & 1 ? 17 : 10; b.push([cos(t) * r, sin(t) * r]); } P.h(poly(b)); }];
 PD.mzSun = [-10, -30, 34, 30, 5, (P) => { const p = new Path2D(); for (let i = 0; i < 7; i++) spear(-1.2 + i * 0.4, 13, i & 1 ? 21 : 29, 2.4, p); P.f(p, P.b); P.s('M3.6 -10.4A11 11 0 0 1 3.6 10.4', 3.2, P.a); P.hs('M4 -9A10 10 0 0 1 4 9', 1.2); }];
 PD.mzClaw = [-6, -24, 36, 24, 5, (P) => { for (const s of [-1, 1]) { const m = (y) => (y * s).toFixed(1); P.f('M0 0C8 ' + m(-3) + ' 14 ' + m(-9) + ' 12 ' + m(-20) + 'C24 ' + m(-13) + ' 26 ' + m(-3) + ' 14 0Z'); } P.i('M0 0C9 -4 18 -4 30 0C18 4 9 4 0 0Z', P.b); }];
@@ -198,6 +199,8 @@ PD.mzPop = [-18, -22, 26, 22, 4, (P) => { const z = P.prn ? 1 : 0.5; P.f(ell(2, 
 PD.cross = [-16, -13, 22, 13, 5, (P) => { const p = spear(0, 0, 18, 2.6); spear(Math.PI, 0, 12, 2.4, p); spear(HP, 0, 10, 2.2, p); spear(-HP, 0, 10, 2.2, p); P.f(p); P.h(ell(0, 0, 2.6, 2.6)); }];
 PD.needle = [-38, -13, 38, 13, 5, (P) => { P.s('M0 -9.5L11.5 0L0 9.5L-11.5 0Z', 1.9, P.b); P.f('M34 0L2 -2.5L-34 0L2 2.5Z'); P.hs('M-22 0L22 0', 1); }];
 PD.rift = [-34, -19, 30, 19, 5, (P) => { P.f('M-30 -2.4Q-6 -21 26 -5Q0 -9.6 -30 -2.4Z'); P.f('M-30 2.4Q-6 21 26 5Q0 9.6 -30 2.4Z'); P.f('M22 0L-4 -2.2L-24 0L-4 2.2Z', P.b); }];                                                              // Lancer: the wound it opens
+PD.splat = [-37, -28, 30, 28, 5, (P) => { P.f('M-8 0C-6 -11 4 -21 24 -25C14 -17 9 -9 9 0C9 9 14 17 24 25C4 21 -6 11 -8 0Z'); P.f('M-33 0L-8 -3.6L2 0L-8 3.6Z', P.b); P.f('M-13 -13L-20 -22L-8 -18ZM-13 13L-20 22L-8 18Z', P.b); P.h('M-5 0C-3 -7 3 -13 12 -17C7 -11 5 -6 5 0C5 6 7 11 12 17C3 13 -3 7 -5 0Z'); }];      // Kingslayer: plasma splashes back from the wound
+PD.brand = [-10, -11, 17, 11, 3, (P) => { P.f('M13 -8L-7 0L13 8L6.5 0Z'); P.h('M8 -3.6L-2.4 0L8 3.6L4.4 0Z', 0.85); }];                                                                                                                                    // ... and one blade for every hit closes in on the foe
 PD.zap = [-20, -20, 20, 20, 5, (P) => { P.f(zigP(0.8, 0.86)); P.f(zigP(-0.8, 0.86), P.b); P.h(ell(0, 0, 2.4, 2.4)); }];                                                                                                                              // Storm Fan: two strokes that cross
 PD.nimbus = [-27, -21, 13, 21, 5, (P) => { const p = new Path2D(); for (let i = -2; i <= 2; i++) spear(Math.PI + i * 0.5, 10, 25 - Math.abs(i) * 3, 2.2, p); P.f(p); P.s(circle(6.6), 2.3, P.b); }];                                                      // Corona: a ring with rays behind it
 PD.breach = [-24, -22, 15, 22, 4, (P) => { P.f('M2 -20L9 -18L8 -6L1 -5ZM2 20L9 18L8 6L1 5Z'); P.f('M-20 0L-4 -5L4 0L-4 5Z', P.b); P.f('M-9 -14L-3 -12L-7 -8ZM-9 14L-3 12L-7 8Z'); }];                                                                    // Breacher: a wall with a hole in it
@@ -225,7 +228,7 @@ PD.tong = [-12, -21, 12, 8, 4, (P) => { P.f('M0 3C-6.4 3 -7.8 -2.6 -5 -7.4C-4.2 
 PD.fleur = [-18, -23, 28, 23, 4, (P) => { P.f('M-3 0C3 -6 13 -5.4 24 0C13 5.4 3 6 -3 0Z'); for (const s of [-1, 1]) { const m = (y) => (y * s).toFixed(1); P.f('M-5 ' + m(-4) + 'C0 ' + m(-12) + ' 6 ' + m(-18) + ' 17 ' + m(-19) + 'C11 ' + m(-14) + ' 10 ' + m(-9) + ' 2 ' + m(-3) + 'Z'); } P.f('M-8 -10L-14 -7L-9 0L-14 7L-8 10L-2 0Z', P.b); P.i('M1 0C5 -2.8 10 -2.6 16 0C10 2.6 5 2.8 1 0Z', P.b); }];
 PD.coil = [-18, -18, 18, 18, 4, (P) => { P.s('M8 2L8 13M-8 -2L-8 -13M-2 8L-13 8M2 -8L13 -8', 2, P.b); P.s(circle(8), 2.4, P.a); P.h(ell(0, 0, 2.2, 2.2)); }];
 PD.diam = [-14, -20, 14, 20, 5, (P) => { P.f('M0 -17L8.5 -3L-8.5 -3Z'); P.f('M0 17L8.5 3L-8.5 3Z'); P.hs('M-12 0L12 0', 1.6); }];
-PD.knot = [-14, -14, 14, 14, 4, (P) => { P.s(circle(6.5), 2.6, P.a); const p = new Path2D(); for (let i = 0; i < 4; i++) circle(2, cos(i * HP + 0.785) * 10.4, sin(i * HP + 0.785) * 10.4, p); P.f(p, P.b); }];
+PD.slit = [-14, -21, 14, 21, 5, (P) => { P.f('M-4 -18C3 -8 3 8 -4 18C-10 8 -10 -8 -4 -18Z'); P.f('M7 -11.5C11.5 -5 11.5 5 7 11.5C4 5 4 -5 7 -11.5Z', P.b); P.h('M-4 -10C-1.4 -4 -1.4 4 -4 10C-6.6 4 -6.6 -4 -4 -10Z'); }];      // Pulsar: a slit the beam has burnt
 PD.fan3 = [-6, -20, 30, 20, 4, (P) => { P.f(spear(-0.5, 3, 24, 2.6), P.a); P.f(spear(0, 3, 26, 2.6), P.b); P.f(spear(0.5, 3, 24, 2.6), P.c); }];
 PD.spect = [-20, -13, 20, 13, 4, (P) => { P.f('M-7 -9L-1 0L-7 9L-13 0Z', P.a); P.f('M0 -11L7 0L0 11L-7 0Z', P.b); P.f('M7 -9L13 0L7 9L1 0Z', P.c); }];
 PD.cres = [-16, -34, 40, 34, 6, (P) => { P.f('M-6 -30Q46 0 -6 30Q22 0 -6 -30Z'); P.is('M-4 -28Q43 0 -4 28', 2.4, P.b); }];                                                    // the blade of Riposte Field
@@ -254,7 +257,7 @@ PD.ret = [-24, -24, 24, 24, 4, (P) => { let d = ''; for (let i = 0; i < 4; i++) 
 [['run0', 'M-4 7L-4 -7L4.5 -2L-4 2.5'], ['run1', 'M0 7L0 -7M-5 -2L0 -7L5 -2M-4 4L4 4'], ['run2', 'M-5 -7L5 7M5 -7L-5 7M0 -7L0 -3'], ['run3', 'M-4 -7L-4 7M4 -7L4 7M-4 -1.5L4 1.5']].forEach(q => { PD[q[0]] = [-10, -12, 10, 12, 4, (P) => { P.s(q[1], 2.4, P.a); P.hs(q[1], 0.9); }]; });
 // ---- the plates of the shield
 PD.plate = [-9, -16, 10, 16, 4, (P) => { const d = 'M5 -9L5 9L0 12.6L-5 9L-5 -9L0 -12.6Z'; P.f(d, P.a, P.prn ? 1 : 0.38); P.s(d, 1.7, P.a, P.prn ? 0.01 : 1); P.hs('M4.4 -8L4.4 8', 1.5); if (P.prn) P.i('M-2 -7L1.6 -7L1.6 7L-2 7Z', P.b, 0.55); }];
-PD.plateE = [-10, -21, 25, 21, 4, (P) => { P.f('M21 0L7.5 -5L4 -17L-4.5 -9L-6 0L-4.5 9L4 17L7.5 5Z', P.b, P.prn ? 1 : 0.8); P.i('M5.5 0L1.4 -9L-2.6 -5.4L-3 0L-2.6 5.4L1.4 9Z', P.a); P.hs('M8 -3.6L18.5 0L8 3.6', 1.2); }];      // Riposte Field: they have become blades
+PD.plateE = [-13, -21, 18, 21, 4, (P) => { const d = 'M14 -18C3 -12.6 -2 -6 -2 0C-2 6 3 12.6 14 18C-1 18 -10 10 -10 0C-10 -10 -1 -18 14 -18Z'; P.f(d, P.b, P.prn ? 1 : 0.85); P.hs('M8 -16.4C-1.6 -12.6 -6.6 -6.6 -6.6 0', 1.3); P.f('M13 0L6 -4.6L1.2 0L6 4.6Z', P.a); P.h('M10.4 0L6 -2.7L6 0Z'); }];      // Riposte Field: dishes that catch a blow and throw it back, a crystal at the focus
 PD.plateM = [-11, -9, 23, 9, 4, (P) => { const d = 'M21 0L2 -6.4L-8 0L2 6.4Z'; P.f(d, P.a, P.prn ? 1 : 0.5); P.s(d, 1.6, P.a, P.prn ? 0.01 : 1); P.i('M21 0L2 6.4L-8 0Z', P.b, P.prn ? 0.9 : 0.6); P.hs('M-3 -1.6L8 -3', 1.4); }];                                                                 // Mirror Plate: long crystals, cut and polished
 PD.plateR = [-12, -18, 17, 18, 4, (P) => { P.f('M15 0L-1.6 -15L-9 -13L2.6 0L-9 13L-1.6 15Z', P.a, P.prn ? 1 : 0.85); P.i('M11.6 0L-1.8 -11.6L-4.4 -11L6 0L-4.4 11L-1.8 11.6Z', P.b); }];                                                                                       // Ram Plate: a ploughshare
 PD.plateC = [-13, -13, 17, 27, 4, (P) => { P.f('M9 4C10 12 6 16 5 25C2 19 1 20 -2 14C-4 11 -7 9 -7 3Z', P.b, P.prn ? 1 : 0.85); P.f('M14 -3L6 -11L-6 -9L-9 1L-6 6L9 6Z', P.a); P.i('M14 -3L6 -11L3 -4L9 6Z', P.prn ? PAPER : '#ffffff', 0.75); P.i('M7 7.5C7 12 4.6 14 4 19C2.4 15 -1 13 -2 8Z', P.prn ? PAPER : '#fff6d8', 0.9); }];   // Comet Hull: a heavy prow plate, its flame streams behind it as it turns
@@ -325,24 +328,25 @@ function raysP(path, x, y, R, life, c, a, rot, o) { const p = add(dRays, x, y, l
 
 // ================================================================ the gun: muzzle flashes ride with the ship
 const MZ = {                                         // picture, how long, how large
-  blaster: ['mzFork', 0.075, 1], 'blaster.lancer': ['mzLance', 0.11, 1.05], 'blaster.fan': ['mzStorm', 0.085, 1], 'blasterE.lancer': ['mzRing', 0.10, 1],
+  blaster: ['mzFork', 0.075, 1], 'blaster.lancer': ['mzLance', 0.11, 1.05], 'blaster.fan': ['mzStorm', 0.085, 1], 'blasterE.lancer': ['mzKing', 0.13, 1.1],
   spread: ['mzFan', 0.085, 1.05], 'spread.breacher': ['mzBreach', 0.10, 1.1], 'spread.ricochet': ['mzRic', 0.10, 1], 'spreadE.breacher': ['mzSun', 0.12, 1.1], 'spreadE.ricochet': ['mzShrap', 0.10, 1.05],
   'missile.hunter': ['mzKick', 0.14, 1], 'missile.cluster': ['mzPop', 0.16, 1], 'missileE.cluster': ['mzClaw', 0.14, 1],
 };
-function muzzle(kind, ship, ang, tint) {
+function muzzle(kind, ship, ang, tint, free) {           // free: it stands in the air (Rail Dragons), otherwise it rides with the ship
   look(); const k = shotInks(kind, tint, 0), m = MZ[kind], o = ship.r * 1.05, dx = cos(ang) * o, dy = sin(ang) * o, x = ship.x + dx, y = ship.y + dy; let p;
-  if (m) { p = pp(pic(m[0], k[0], k[1], k[2]), dx, dy, m[1], 0.7 * m[2], 1.12 * m[2], ang, 1); p.fw = 1; if (kind === 'spreadE.breacher' && Q > 1) sparks(kind, x, y, ang, 3, 0.9, 260, 0.7); return; }
+  if (m) { p = pp(pic(m[0], k[0], k[1], k[2]), free ? x : dx, free ? y : dy, m[1], 0.7 * m[2], 1.12 * m[2], ang, 1); p.fw = free ? 0 : 1; if (kind === 'spreadE.breacher' && Q > 1) sparks(kind, x, y, ang, 3, 0.9, 260, 0.7); return; }
   if (kind === 'blasterE.fan') { p = raysP(ray(Q ? 16 : 8, 0.52, 0.07, 0.72), 0, 0, ship.r + 34, 0.16, k[0], 0.9, ang, { s0: 0.7, vr: 1.5, w: 5 }); if (p) p.fw = 1; return; }      // Corona: the ship herself flares up
   for (let i = 0; i < 2; i++) { p = fly(pp(pk('puff', 'missile'), x, y, rr(0.32, 0.46), 0.35, 1.05, dice() * TAU), ang + rr(-0.6, 0.6), rr(30, 70), 3, rr(-2, 2)); if (!prn) p.a = 0.8; if (Q < 2) return; }     // the swarm leaves in a puff of smoke
 }
 
 // ================================================================ shots
 const shotInks = (kind, tint, crit) => (crit ? inks(CRIT) : tint ? [flat(tint), K(kind)[1], K(kind)[2]] : K(kind));
-const SHOT = { blaster: 'dart', 'blaster.lancer': 'halberd', 'blasterE.lancer': 'lance', 'blaster.fan': 'zig', 'blasterE.fan': 'flare', 'spread.ricochet': 'shuri', 'spreadE.breacher': 'sun', 'spreadE.ricochet': 'shard', 'shield.mirror': 'glint', 'shieldE.mirror': 'cres' };
-const SIZE = { 'blaster.lancer': 9.4, 'blasterE.lancer': 11, 'blasterE.fan': 7, 'spread.ricochet': 6.2, 'spreadE.breacher': 6.8, 'spreadE.ricochet': 6, 'shield.mirror': 7, 'shieldE.mirror': 22 }, SPIN = { 'spread.ricochet': 15, 'spreadE.breacher': 9, 'spreadE.ricochet': 21 };      // the radius a picture is drawn for; what turns in flight
+const SHOT = { blaster: 'dart', 'blaster.lancer': 'halberd', 'blasterE.lancer': 'king', 'blaster.fan': 'zig', 'blasterE.fan': 'flare', 'spread.ricochet': 'shuri', 'spreadE.breacher': 'sun', 'spreadE.ricochet': 'shard', 'shield.mirror': 'glint', 'shieldE.mirror': 'cres' };
+const SIZE = { 'blaster.lancer': 9.4, 'blasterE.lancer': 15, 'blasterE.fan': 7, 'spread.ricochet': 6.2, 'spreadE.breacher': 6.8, 'spreadE.ricochet': 6, 'shield.mirror': 7, 'shieldE.mirror': 22 }, SPIN = { 'spread.ricochet': 15, 'spreadE.breacher': 9, 'spreadE.ricochet': 21 };      // the radius a picture is drawn for; what turns in flight
 function shotPic(b) {                                // b.tint: a colour of the Flight Log
   const k = shotInks(b.k, b.tint, b.crit), q = (n, x, y) => pic(n, x || k[0], y || k[1], k[2]);
   if (b.k === 'spread') { const h = K('spread'); return [q('pel', prn ? PAPER : '#fff0b8'), q('pel', cm ? h[1] : ''), q('pel', cm ? '' : h[1])]; }       // three heats: white, yellow, amber
+  if (b.k === 'spread.ricochet') { const h = K(b.k); return [pic('shuri', prn ? h[0] : '#fff6d0', h[1]), pic('shuri', prn ? (cm ? '#FF9A1E' : '#DF8A33') : '#e2ac3c', h[1])]; }      // the star glows as long as it strikes twice as hard: near the ship, before its first leap
   if (b.k === 'spread.breacher') { const h = K(b.k); return [q('slug'), pic('slug', h[0], prn ? h[0] : '#7a3f08', prn ? INK : '#b8640f')]; }                      // white-hot as long as it strikes twice as hard, then it cools
   return q(SHOT[b.k] || 'dart');
 }
@@ -356,14 +360,14 @@ function shots(g, L, ox, oy, uk, t) {                // every bolt; the missiles
     const m = Math.sqrt(b.vx * b.vx + b.vy * b.vy), ca = m ? b.vx / m : 1, sa = m ? b.vy / m : 0, age = b.l0 - b.life, c = b.crit ? 1.26 : 1, w = SPIN[b.k]; let s = b.r * uk * c / (SIZE[b.k] || 6);
     if (b.k === 'spread') { const h = age / b.l0; s *= 1.2; put(g, b.q[h < 0.2 ? 0 : h < 0.55 ? 1 : 2], x, y, ca, sa, s * (h < 0.12 ? 1.5 : 1.05 - 0.2 * h), s * (1.08 - 0.25 * h)); }
     else if (b.k === 'spread.breacher') { const h = age * m < b.near; s *= h ? 1.35 : 0.95; put(g, b.q[h ? 0 : 1], x, y, ca, sa, s * (h ? 1.15 : 0.95), s); }
-    else if (w) { if (b.sd == null) b.sd = dice() * TAU; const a = t * w + b.sd; put(g, b.q, x, y, cos(a), sin(a), s, s); if (b.leaps != null && Q > 1 && !calm && w !== 9) { const d = Math.min(age * m, 64); (legs || (legs = [])).push(b.k, x, y, x - ca * d, y - sa * d); } }
+    else if (w) { if (b.sd == null) b.sd = dice() * TAU; const a = t * w + b.sd, h = b.q.length ? age * m < b.near : 0; s *= h ? 1.3 : b.fade ? 1.25 - 0.15 * b.hop : 1; put(g, b.q.length ? b.q[h ? 0 : 1] : b.q, x, y, cos(a), sin(a), s, s); if (b.leaps != null && Q > 1 && !calm && w !== 9) { const d = Math.min(age * m, 64); (legs || (legs = [])).push(b.k, x, y, x - ca * d, y - sa * d); } }
     else { const n = age < 0.10 ? 0.45 + 5.5 * age : 1; put(g, b.q, x, y, ca, sa, s * n * 1.05, s * (1.3 - 0.3 * n)); }        // squeezed out of the barrel, then it stretches
   }
   if (legs) { g.beginPath(); for (let i = 0; i < legs.length; i += 5) { g.moveTo(legs[i + 1], legs[i + 2]); g.lineTo(legs[i + 3], legs[i + 4]); } g.strokeStyle = K(legs[0])[0]; g.lineWidth = (prn ? 1.4 : 2) * uk; g.globalAlpha = prn ? 0.8 : 0.32; g.lineCap = 'butt'; g.stroke(); g.globalAlpha = 1; }     // where a pellet leapt from
   return far;
 }
 // missiles: a ribbon that keeps the curve they flew (all of one kind in one path per band), the flame, the sprite. [sprite, its size, the flame, how far behind, its length]
-const MSL = { missile: ['missile', 3.5, 'jet', 9.5, 1], 'missile.hunter': ['a_hunter', 4.5, 'jetH', 13, 0.72], 'missile.cluster': ['a_cluster', 4.9, 'jet', 13, 1.1], 'missileE.cluster': ['a_dragon', 5.8, 'jetD', 13, 0.92] };
+const MSL = { missile: ['missile', 3.5, 'jet', 9.5, 1], 'missile.hunter': ['a_hunter', 4.5, 'jetH', 13, 0.72], 'missile.cluster': ['a_cluster', 4.9, 'jet', 13, 1.1], 'missileE.cluster': ['a_dragon', 5.8, 'jetD', 13, 0.9] };
 function trail(b, most, wave) {                      // the points it came by
   const h = b.h || (b.h = [b.x, b.y, b.x, b.y]), n = h.length, dx = b.x - (b.hx == null ? b.x : b.hx), dy = b.y - (b.hy == null ? b.y : b.hy), d = dx * dx + dy * dy;
   if (b.hx == null || d > 100) { b.hx = b.x; b.hy = b.y; const m = Math.sqrt(d) || 1, w = wave ? wave * sin((b.hn = (b.hn || 0) + 1) * 2.1) : 0; h.push(b.x - dy / m * w, b.y + dx / m * w); if (n > most) h.splice(0, 2); }
@@ -410,17 +414,29 @@ function wyverns(g, L, ox, oy, uk, t) {               // Wyvern Pair: their wing
   }
 }
 
+// Rail Dragons: a pair beside the ship. Their jaws are the rails of a gun; while they fire, the rails glow in the ink of the beam
+PD.maw = [-8, -13, 34, 13, 5, (P) => { P.f('M0 -7L20 -5.4L30 -2.6L20 -3L4 -2.6ZM0 7L20 5.4L30 2.6L20 3L4 2.6Z'); P.h('M2 -1.6L26 0L2 1.6Z'); }];
+function dragons(g, L, ox, oy, uk, t) {
+  if (!L || !L.length) return; const S = window.Sprites, w = O && O.p.weapons.find(q => q.key === 'laser'), k = K(w ? kindOf(w) : 'laser');
+  for (const v of L) {
+    const x = v.x + ox, y = v.y + oy; if (x < V0 - 70 || x > V1 + 70 || y < V2 - 70 || y > V3 + 70) continue; const a = v.hd, f = 0.86 + 0.14 * sin(t * 7 + v.i * 2.4), z = 74 * uk, fire = clamp((v.look || 0) / 0.3, 0, 1), c = cos(a), s = sin(a);
+    if (!prn && Q > 1) { g.globalCompositeOperation = 'lighter'; FX.glow(g, x, y, 40 * uk, k[0], 0.16 + 0.22 * fire); g.globalCompositeOperation = 'source-over'; }
+    g.save(); g.translate(x, y); g.rotate(a + HP); g.scale(f, 1.05 - 0.05 * f); g.rotate(-a - HP); g.globalAlpha = 1; S.draw(g, 'a_raildragon', 0, 0, z, a + HP); g.restore();
+    if (fire > 0) { g.globalCompositeOperation = prn ? 'source-over' : 'lighter'; g.globalAlpha = prn ? 1 : fire; const q = (0.75 + 0.35 * fire) * uk; put(g, pic('maw', k[0], k[1], k[2]), x + c * z * 0.36, y + s * z * 0.36, c, s, q, q); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; }
+  }
+}
+
 // ================================================================ where something is struck: one mark per kind. a looks back at the gun, r: the foe's radius
 const HIT = {
   blaster: (x, y, a, c, r, k) => { pp(pk('cross', k), x, y, 0.15, 0.5, c ? 1.45 : 1.05, a); sparks(k, x, y, a, 2, 0.6, 300, 0.8); },
-  'blaster.lancer': (x, y, a, c, r, k) => { pp(pk('rift', k), x, y, 0.2, 0.55, c ? 1.35 : 1.05, a); }, 'blasterE.lancer': (x, y, a, c, r, k) => { pp(pk('needle', k), x, y, 0.17, 0.7, c ? 1.35 : 1.05, a); },
+  'blaster.lancer': (x, y, a, c, r, k) => { pp(pk('rift', k), x, y, 0.2, 0.55, c ? 1.35 : 1.05, a); }, 'blasterE.lancer': (x, y, a, c, r, k) => { pp(pk('splat', k), x, y, 0.24, 0.55, c ? 1.6 : 1.3, a); sparks(k, x, y, a, 4, 1.1, 380, 1.1); },
   'blaster.fan': (x, y, a, c, r, k) => { pp(pk('zap', k), x, y, 0.16, 0.5, c ? 1.35 : 0.95, a); }, 'blasterE.fan': (x, y, a, c, r, k) => { pp(pk('nimbus', k), x, y, 0.18, 0.5, c ? 1.35 : 1, a); },
   spread: (x, y, a, c, r, k) => { pp(pk('splint', k), x, y, 0.17, 0.5, c ? 1.4 : 1.05, a + rr(-0.3, 0.3)); },
   'spread.breacher': (x, y, a, c, r, k) => { pp(pk('breach', k), x, y, 0.19, 0.55, c ? 1.35 : 1.05, a); }, 'spreadE.breacher': () => {},           // its burst says it all
-  'spread.ricochet': (x, y, a, c, r, k) => { pp(pk('bounce', k), x, y, 0.18, 0.55, c ? 1.3 : 1, a).sx = dice() < 0.5 ? 1 : 1.12; }, 'spreadE.ricochet': (x, y, a, c, r, k) => { const p = pp(pk('burr', k), x, y, 0.2, 0.45, c ? 1.3 : 1, dice() * TAU); p.vr = 4; },
+  'spread.ricochet': (x, y, a, c, r, k) => { pp(pk('bounce', k), x, y, 0.18, 0.55, c ? 1.3 : 1, a).sx = dice() < 0.5 ? 1 : 1.12; }, 'spreadE.ricochet': () => {},
   missile: (x, y, a, c, r, k) => { const p = pp(pk('puff', k), x, y, 0.34, 0.45, 1.15, dice() * TAU); p.vr = 1.5; pp(pk('splint', k), x, y, 0.2, 0.5, 1.15, a); },
   'missile.hunter': (x, y, a, c, r, k) => { pp(pk('pow', k), x, y, 0.2, 0.55, c ? 1.5 : 1.25, a); sparks(k, x, y, a + Math.PI, 3, 0.5, 320, 1); }, 'missileE.hunter': (x, y, a, c, r, k) => { pp(pk('jaws', k), x, y, 0.2, 1.25, 0.8 + r / 60, a + HP); },
-  'missile.cluster': (x, y, a, c, r, k) => { const p = pp(pk('tri', k), x, y, 0.24, 0.5, c ? 1.45 : 1.15, a); p.vr = 2; }, 'missileE.cluster': () => {},
+  'missile.cluster': (x, y, a, c, r, k) => { const p = pp(pk('tri', k), x, y, 0.24, 0.5, c ? 1.45 : 1.15, a); p.vr = 2; }, 'missileE.cluster': (x, y, a, c, r, k) => { const q = K(k), p = add(dClaw, x, y, 0.26); p.rot = a + HP + rr(-0.4, 0.4); p.len = c ? 36 : 28; p.R = 44; p.c = q[0]; p.b = q[1]; p.o = 1; sparks(k, x, y, a, 2, 0.6, 300, 0.9); },
   orbit: (x, y, a, c, r, k) => { pp(pk('brk', k), x, y, 0.16, 0.8, 1.35, a); },
   'orbit.bulwark': (x, y, a, c, r, k) => { pp(pk('hexw', k), x, y, 0.2, 0.5, 1.15, dice()); },
   'orbit.twin': (x, y, a, c, r, k) => { const p = pp(pk('brk', k), x, y, 0.18, 0.8, 1.2, a - 0.5); p.sx = 1.1; pp(pk('brk', k), x, y, 0.18, 0.8, 1.2, a + Math.PI - 0.5); },
@@ -431,9 +447,8 @@ const HIT = {
   'nova.sunder': (x, y, a, c, r, k) => { pp(pk('crk', k), x, y, 0.3, 0.7, 1.1, dice() * TAU); },
   laser: (x, y, a, c, r, k) => { pp(pk('coil', k), x, y, 0.2, 0.45, c ? 1.4 : 1.1, a); },
   'laser.lance': (x, y, a, c, r, k) => { pp(pk('diam', k), x, y, 0.2, 0.6, c ? 1.5 : 1.2, a); },
-  'laser.chain': (x, y, a, c, r, k) => { const p = pp(pk('knot', k), x, y, 0.26, 0.6, 1.25, a); p.vr = 5; },
-  'laserE.lance': (x, y, a, c, r, k) => { pp(pk('spect', k), x, y, 0.22, 0.6, 1.4, a); },
-  'laserE.chain': (x, y, a, c, r, k) => { pp(pk('mesh', k), x, y, 0.2, 0.6, c ? 1.3 : 1.05, a + 0.4); },
+  'laserE.lance': (x, y, a, c, r, k) => { pp(pk('slit', k), x, y, 0.2, 0.6, c ? 1.45 : 1.1, a); },
+  'laser.prism': (x, y, a, c, r, k) => { pp(pk('spect', k), x, y, 0.22, 0.6, c ? 1.6 : 1.3, a); }, 'laserE.prism': (x, y, a, c, r, k) => { pp(pk('mesh', k), x, y, 0.2, 0.6, c ? 1.3 : 1.05, a + 0.4); },
   'shield.mirror': (x, y, a, c, r, k) => { pp(pk('glass', k), x, y, 0.2, 0.6, c ? 1.35 : 1.1, a); }, 'shieldE.mirror': (x, y, a, c, r, k) => { pp(pk('cres', k), x, y, 0.2, 0.35, 0.6, a + Math.PI); },
   'shield.ram': (x, y, a, c, r, k) => { fly(pp(pk('thud', k), x, y, 0.24, 0.6, 1.1, a), a + Math.PI, 120, 4); }, 'shieldE.ram': (x, y, a, c, r, k) => { fly(pp(pk('fling', k), x, y, 0.26, 0.6, 1.15, a), a + Math.PI, 260, 4); },
   tempest: (x, y, a, c, r, k) => { pp(pk('fork', k), x, y - r * 0.4, 0.3, 0.8, 1.25, rr(-0.2, 0.2)); }, tempestV: (x, y, a, c, r, k) => { pp(pk('trid', k), x, y - r * 0.4, 0.4, 0.8, 1.3, 0); },
@@ -446,7 +461,7 @@ const HIT = {
 HIT['novaE.overpressure'] = (x, y, a, c, r, k) => { fly(pp(pk('fleur', k), x, y, 0.3, 0.75, 1.3, a + Math.PI), a + Math.PI, 150, 4); };
 HIT['novaE.sunder'] = (x, y, a, c, r, k) => { pp(pk('fault', k), x, y, 0.3, 0.6, c ? 1.35 : 1.1, a + rr(-0.5, 0.5)); };
 HIT.burn = () => {};                                 // the flames on the foe say it
-const MID = { 'orbitE.twin': 0.9, 'laser.lance': 1, 'laser.chain': 1, 'laserE.lance': 1, 'laserE.chain': 1, 'nova.sunder': 1, 'novaE.sunder': 1, 'missileE.hunter': 1, tempest: 1, tempestV: 1, cryo: 1, cryoV: 1, annihilate: 1 };      // marks that lie on the foe, not on its rim
+const MID = { 'orbitE.twin': 0.9, 'laser.lance': 1, 'laser.prism': 1, 'laserE.lance': 1, 'laserE.prism': 1, 'nova.sunder': 1, 'novaE.sunder': 1, 'missileE.hunter': 1, tempest: 1, tempestV: 1, cryo: 1, cryoV: 1, annihilate: 1 };      // marks that lie on the foe, not on its rim
 function hit(kind, x, y, a, crit, r) { const f = HIT[kind], m = MID[kind]; if (!f) return false; r = r || 14; if (m) { x -= cos(a) * r * 0.7 * m; y -= sin(a) * r * 0.7 * m; } f(x, y, a, crit ? 1 : 0, r, kind); return true; }
 
 // ================================================================ blows: what bursts, and the rings of Nova Pulse
@@ -457,27 +472,41 @@ function dWeb(g, p, x, y, k) {
   rim(g, p.path, x, y, p.len * (p.s0 + (p.s1 - p.s0) * ease(k)), p.rot, p.c, p.w * (1 - 0.5 * k), p.a * (1 - k), prn ? 0 : p.n);
 }
 function web(path, x, y, R, life, c, w, a, s0, s1, rot, heart) { const p = add(dWeb, x, y, life, 1); p.u = 2; p.path = path; p.len = p.R = R; p.c = c; p.w = w; p.a = a; p.s0 = s0; p.s1 = s1; p.rot = rot || 0; p.n = heart ? 1 : 0; p.bare = 0; return p; }
-const bashP = (th) => shp('bash' + th, () => { const p = new Path2D(), w = 1.05, i = 1 - 0.30 * th; p.arc(0, 0, 1, -w, w); p.lineTo(cos(w) * i, sin(w) * i); for (let j = 4; j >= -4; j--) { const a = j * w / 4.4, r = j & 1 ? i + 0.13 * th : i; p.lineTo(cos(a) * r, sin(a) * r); } p.closePath(); return p; });     // a front with a toothed back
+const flakes = (n) => (th) => shp('flakes' + n + '/' + th, () => {      // splinters that fly outwards, none like the other
+  const p = new Path2D(); let s = 11; const q = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+  for (let i = 0; i < n; i++) { const a = (i + 0.5 * q()) * TAU / n, l = (0.36 + 0.22 * q()) * (0.35 + 0.65 * th), w = (0.09 + 0.07 * q()) * (0.4 + 0.6 * th), r = 0.86 + 0.14 * q() - l * 0.5, b = a + (q() - 0.5) * 1.1, c = cos(b) * l, z = sin(b) * l, u = -sin(b) * w, v = cos(b) * w, x = cos(a) * r, y = sin(a) * r; poly([[x + c * 0.5, y + z * 0.5], [x - c * 0.45 + u, y - z * 0.45 + v], [x - c * 0.15 - u, y - z * 0.15 - v]], p); }
+  return p; });
 const BLOW = {
   'spreadE.breacher'(x, y, R, k, full, kind) {       // a small sun bursts: its corona runs out to the edge of the blast
     ringP('tongue2', x, y, R, prn ? 0.28 : 0.34, prn ? 10 : 14, k[0], 0.95, { b: k[1], s0: 0.22, rot: dice() * TAU, vr: 2.6, w: 8 }); const p = pp(pk('sun', kind), x, y, 0.2, 0.9, 2.3, dice() * TAU, full); p.u = 2; p.vr = 6; if (full) sparks(kind, x, y, 0, 4, 3.2, 330, 0.9, 2);
   },
-  'missileE.cluster'(x, y, R, k, full, kind) {       // a dragon's bite: three claws of fire tear outwards
-    const a = dice() * TAU, p = add(dClaw, x, y, 0.36, 1); p.u = 2; p.rot = a; p.len = R * 0.98; p.R = R * 1.2; p.c = k[0]; p.b = k[1]; p.o = 1; if (full) { if (!prn) FX.explosion(x, y, '#ff7a2b', 0.75); sparks(kind, x, y, a, 3, 0.4, 340, 1.1, 2); sparks(kind, x, y, a + Math.PI, 3, 0.4, 340, 1.1, 2); } else circ(x, y, R, 0.3, k[0], 3, 0.8, 0.2, 1, 0, 1);
-  },
-  'orbitE.bulwark'(x, y, R, k) {                     // the wall flies outwards, stone by stone
-    const r = dice() * TAU; ringP('fronts', x, y, R, 0.55, 12, k[0], 0.95, { b: k[1], s0: 0.55, rot: r, vr: 0.5, w: 14 }); const p = ringP('fronts', x, y, R * 0.84, 0.5, 12, k[1], 0.75, { b: k[0], s0: 0.6, rot: r + 0.26, vr: 0.5, w: 8 }); p.d = 0.05; circ(x, y, R, 0.5, k[1], 4, 0.9, 0.5, 1, 1, 1);
+  'spreadE.ricochet'(x, y, R, k, full, kind) {       // a pellet flies apart: a wide burst of steel, then smaller and smaller ones
+    const n = R > 60 ? 11 : R > 34 ? 8 : 6, m = R * 0.62; for (const p of N) if (p.k === 'flakes' && p.t < 0.14 && p.R >= R * 0.9 && (p.x - x) * (p.x - x) + (p.y - y) * (p.y - y) < m * m) { if (full) sparks(kind, x, y, 0, 1, 3.2, 300, 0.8, 2); return; }
+    const p = raysP(flakes(n), x, y, R, 0.32, k[0], 0.9, dice() * TAU, { s0: 0.30, k: 'flakes', vr: 1.4, w: 6 }); p.o = 1; p.b = k[1]; circ(x, y, R, 0.24, k[1], 2.2, 0.7, 0.2, 1, 0, 1); if (full && R > 60) sparks(kind, x, y, 0, 3, 3.2, 320, 0.9, 2);
   },
   'novaE.sunder'(x, y, R, k, full, kind) {           // the ground breaks where a cracked foe fell
     const r = dice() * TAU; web(shp('crack6', () => cracks(6, 0.06, 0.97)), x, y, R, 0.5, k[1], prn ? 2.6 : 3.4, 1, 0.3, 1, r, 1); ringP('shards', x, y, R * 0.92, 0.42, 8, k[0], 0.9, { rot: r, vr: 1.2, w: 5, s0: 0.3 }); if (full) sparks(kind, x, y, r, 4, 3.2, 300, 1, 2);
   },
-  'shield.ram'(x, y, R, k, full) { bash(x, y, R, k, full ? 5 : 3); },
-  'shieldE.ram'(x, y, R, k, full) { const a = Math.atan2(y - CY, x - CX); bash(x, y, R, k, full ? 7 : 3); raysP(ray(10, 0.3, 0.07, 0.6), x, y, R * 0.94, 0.4, k[1], 0.9, a, { s0: 0.3, vr: 0.4 }); },
 };
-function bash(x, y, R, k, n) {                       // a plate bursts in a foe's face: a toothed front ahead of the ship, its pieces fly on; the thin circle is how far it reaches
-  const a = Math.atan2(y - CY, x - CX), q = pic('sliver', k[0], k[1]); raysP(bashP, x, y, R, 0.36, k[0], 0.95, a, { s0: 0.2, k: 'bash', w: 8 }); circ(x, y, R, 0.34, k[1], 3, 0.85, 0.25, 1, 0, 1);
-  for (let i = 0; i < n; i++) { const b = a + (i - (n - 1) / 2) * 1.7 / n + rr(-0.1, 0.1); fly(pp(q, x, y, rr(0.3, 0.45), 1.5, 0.8, b, 1), b, rr(240, 420), 3, rr(-8, 8)).u = 2; }
+const waveP = (th) => shp('wave' + th, () => { const p = new Path2D(), N = 18; p.arc(0, 0, 1, -HP, HP); for (let i = N; i >= 0; i--) { const a = -HP + Math.PI * i / N, c = Math.max(0, cos(a)), r = 1 - (0.03 + 0.24 * c) * th + (i & 1 ? 0.07 * c * th : 0); p.lineTo(cos(a) * r, sin(a) * r); } p.closePath(); return p; });      // half a circle, thick ahead, thin at its horns
+const slimP = (th) => shp('slim' + th, () => { const p = new Path2D(), N = 14, w = 1.25; p.arc(0, 0, 1, -w, w); for (let i = N; i >= 0; i--) { const a = w * (2 * i / N - 1), r = 1 - 0.09 * th * Math.max(0, cos(a * HP / w)); p.lineTo(cos(a) * r, sin(a) * r); } p.closePath(); return p; });
+function dWave(g, p, x, y, k) {                      // Riposte Field: half a circle of light runs to where the blow came from; its front is where the rules have it
+  const u = clamp(p.t / p.u2, 0, 1), r = p.r0 + (p.len - p.r0) * u * (2 - u), a = p.t > p.u2 ? 1 - (p.t - p.u2) / (p.life - p.u2) : 1, th = step(a * (1 - 0.55 * u)); if (a < 0.05) return;
+  blot(g, slimP(th), x, y, r * 0.80, p.ang, p.b, 0.75 * a, 7); blot(g, slimP(th), x, y, r * 0.62, p.ang, p.c, 0.45 * a, 5); blot(g, waveP(th), x, y, r, p.ang, p.c, 0.95 * a, 14, 1, prn || Q < 2 ? null : fade(g, 'wave' + th + p.c, [[1 - 0.27 * th, p.b, 0.25], [1 - 0.10 * th, p.c, 0.85], [1, '#ffffff', 1]]));
 }
+function wave(kind, q) { const k = K(kind), p = add(dWave, q.x, q.y, q.T + 0.16, 1); p.u = 2; p.ang = q.a; p.len = p.R = q.R; p.r0 = q.r; p.u2 = q.T; p.c = k[0]; p.b = k[1]; if (Q > 1) for (let i = -3; i <= 3; i++) fly(pp(pk('sliver', kind), q.x, q.y, q.T * 0.9, 1.5, 0.8, q.a + i * 0.4, 1), q.a + i * 0.4, q.R * 2.1, 2.2).u = 2; }
+const bowwave = (th) => shp('bowwave' + th, () => { const p = new Path2D(), h = 0.30 * th; p.moveTo(1, 0); p.quadraticCurveTo(0.55, 0.62, -0.42, 1.02); p.quadraticCurveTo(0.30, 0.50, 1 - h * 2.2, 0); p.quadraticCurveTo(0.30, -0.50, -0.42, -1.02); p.quadraticCurveTo(0.55, -0.62, 1, 0); p.closePath(); return p; });      // two arms that sweep back from the bow
+function ram(kind, p, e, a) {                        // Ram Plate: the bow cuts through: a wave parts at it, splinters fly to the side the foe is thrown to. a: from the ship to the foe
+  look(); const k = K(kind), big = kind === 'shieldE.ram', d = wrap(a - p.face), s = d < 0 ? -1 : 1, q = pk('sliver', kind), f = p.face, w = raysP(bowwave, 0, 0, (p.r + 34) * (big ? 1.35 : 1), 0.28, k[0], 0.95, f, { s0: 0.55, k: 'bowwave', w: 8 }); w.fw = 1; w.u = 2;
+  const v = raysP(bowwave, 0, 0, (p.r + 24) * (big ? 1.35 : 1), 0.22, k[1], 0.85, f, { s0: 0.6, k: 'bowwave', w: 5 }); v.fw = 1; v.u = 2;
+  for (let i = Q > 1 ? 5 : 2; i > 0; i--) { const b = f + s * rr(0.5, 1.5); fly(pp(q, p.x + cos(a) * p.r * 1.4, p.y + sin(a) * p.r * 1.4, rr(0.25, 0.42), 1.4, 0.7, b, 1), b, rr(220, 420), 3, rr(-9, 9)).u = 2; }
+}
+function dToss(g, p, x, y, k) {                      // the way of a foe that was thrown: a wedge that shoots off and is gone
+  const f = Math.exp(-7 * p.t), h = p.len * (1 - f), t = Math.max(0, h - 26 - 60 * f), c = cos(p.ang), s = sin(p.ang), w = p.s0 * (0.5 + 0.5 * f), a = (1 - k) * (1 - k); if (a < 0.04) return;
+  g.beginPath(); g.moveTo(x + c * t, y + s * t); g.lineTo(x + c * (h - 7) - s * w, y + s * (h - 7) + c * w); g.lineTo(x + c * (h + 9), y + s * (h + 9)); g.lineTo(x + c * (h - 7) + s * w, y + s * (h - 7) - c * w); g.closePath();
+  if (prn) { g.globalAlpha = 1; g.strokeStyle = INK; g.lineWidth = 3; g.lineJoin = 'round'; g.stroke(); } g.globalAlpha = prn ? 1 : 0.85 * a; g.fillStyle = p.c; g.fill(); g.globalAlpha = 1;
+}
+function toss(kind, x, y, a, far, r) { const p = add(dToss, x, y, 0.45, 1); p.u = 1; p.ang = a; p.len = p.R = far; p.s0 = clamp(r * 0.8, 7, 20); p.c = K(kind)[1]; }      // Ram Plate, Comet Hull: whoever was struck by the bow flies through the others
 function burst(kind, x, y, R) { const f = BLOW[kind]; if (f) f(x, y, R, K(kind), ++bursts <= 5 && Q > 0, kind); }
 const PULSE = {
   nova(x, y, R, k) {                                 // a cog of light
@@ -492,19 +521,20 @@ const PULSE = {
     web(shp('crack9', () => cracks(9, 0.18, 0.97)), x, y, R, 0.55, k[0], 2, 0.75, 0.5, 1, r, 1);
   },
 };
-PULSE['novaE.overpressure'] = (x, y, R, k, big) => { const r = dice() * TAU, n = nOf(R, 20, 16, 40); ringP('fronts', x, y, R * 0.9, 0.62, 5, k[0], 0.8, { b: k[1], rot: r, vr: 0.8, w: 14 }); ringP('tongues', x, y, R, 0.62, n, k[0], 0.9, { b: k[1], rot: r, vr: 0.8 }); const p = ringP('tongues', x, y, R * 0.72, 0.6, n, k[1], 0.85, { b: '#fff6d0', rot: r, vr: -0.9 }); p.d = 0.05; if (big) raysP(ray(14, 0.10, 0.020, 0.62), x, y, R * 0.96, 0.46, k[1], 0.9, r, { s0: 0.3 }); };
+PULSE['novaE.overpressure'] = (x, y, R, k) => { const r = dice() * TAU, n = nOf(R, 20, 16, 40); ringP('fronts', x, y, R * 0.9, 0.62, 5, k[0], 0.8, { b: k[1], rot: r, vr: 0.8, w: 14 }); ringP('tongues', x, y, R, 0.62, n, k[0], 0.9, { b: k[1], rot: r, vr: 0.8 }); const p = ringP('tongues', x, y, R * 0.72, 0.6, n, k[1], 0.85, { b: '#fff6d0', rot: r, vr: -0.9 }); p.d = 0.05; };
 PULSE['novaE.sunder'] = (x, y, R, k) => {            // Faultline: the ground opens in long cracks that glow on; a ring of slabs rides over them
   const r = dice() * TAU; web(shp('crack13', () => cracks(13, 0.14, 0.98)), x, y, R, 0.95, k[1], prn ? 2.4 : 3, 0.95, 0.4, 1, r, 1); ringP('shards', x, y, R, 0.62, 18, k[0], 0.95, { rot: r, vr: 0.5, w: 8 }); const p = ringP('thin', x, y, R * 0.80, 0.6, 9, k[0], 0.7, { b: k[1], rot: r, vr: -0.4, w: 8 }); p.d = 0.06;
 };
-function pulse(kind, x, y, R, big) { (PULSE[kind] || PULSE.nova)(x, y, R, K(kind), big); }
+function pulse(kind, x, y, R) { (PULSE[kind] || PULSE.nova)(x, y, R, K(kind)); }
 
 // ================================================================ beams
-const AIM = { on: 0, a: 0, to: 0, t: 0, dx: 0, dy: 0, rt: 0 };      // the prism of the Prism Array: where it hangs beside the ship, where it looks
+const AIM = { on: 0, rt: 0, f: 0, q: [0, 1, 2].map(() => ({ a: 0, to: 0, t: 0, dx: 0, dy: 0 })) };      // one prism beside the ship (Prism Array), or one for every beam (Live Grid): where it hangs, where it looks
 function aim(p, uk, rt) {
-  const w = p.weapons.find(q => q.evolved && kindOf(q) === 'laserE.lance'), dt = clamp(rt - AIM.rt, 0, 0.1); AIM.rt = rt; if (!w) { AIM.on = 0; return; }
-  if (!AIM.on) { AIM.on = 1; AIM.a = p.face; } if (AIM.t > 0) AIM.t -= dt; else AIM.to = p.face;
-  AIM.a += wrap(AIM.to - AIM.a) * Math.min(1, dt * 14); const d = (p.r + 19) * uk; AIM.dx = cos(AIM.a) * d; AIM.dy = sin(AIM.a) * d;
+  const w = p.weapons.find(q => q.key === 'laser' && q.fork === 'prism'), dt = clamp(rt - AIM.rt, 0, 0.1), n = w ? w.evolved ? 3 : 1 : 0, d = (p.r + 19) * uk; AIM.rt = rt; if (!n) { AIM.on = 0; return; }
+  if (AIM.on !== n) { AIM.on = n; AIM.f = p.face; for (const q of AIM.q) { q.a = q.to = p.face; q.t = 0; } } AIM.f = wrap(AIM.f + wrap(p.face - AIM.f) * Math.min(1, dt * 10));
+  for (let i = 0; i < n; i++) { const q = AIM.q[i]; if (q.t > 0) q.t -= dt; else q.to = p.face; q.a = wrap(q.a + wrap(q.to - q.a) * Math.min(1, dt * 14)); const h = n > 1 ? AIM.f + [0, 0.85, -0.85][i] : q.a; q.dx = cos(h) * d; q.dy = sin(h) * d; }
 }
+const wrap = (a) => { a %= TAU; return a > Math.PI ? a - TAU : a < -Math.PI ? a + TAU : a; };
 function dCoils(g, p, x, y, k) {                     // Rail Beam: the coils it was driven through stay in the air for a moment and widen
   const c = cos(p.ang), s = sin(p.ang), r = 6 + 9 * ease(k), rx = r * 0.32; g.beginPath();
   for (let d = 40; d < p.len; d += 46) { const ex = x + c * d, ey = y + s * d; if (ex < V0 - 20 || ex > V1 + 20 || ey < V2 - 20 || ey > V3 + 20) continue; g.moveTo(ex + rx * c, ey + rx * s); g.ellipse(ex, ey, rx, r, p.ang, 0, TAU); }
@@ -513,8 +543,13 @@ function dCoils(g, p, x, y, k) {                     // Rail Beam: the coils it 
 function dSplit(g, p, x, y, k) {                     // Piercing Lance: the air it split closes behind it
   const c = cos(p.ang), s = sin(p.ang), o = 5 + 13 * ease(k), l = p.len; g.beginPath(); for (const e of [-o, o]) { g.moveTo(x + c * 40 - s * e * 0.3, y + s * 40 + c * e * 0.3); g.lineTo(x + c * l * 0.5 - s * e, y + s * l * 0.5 + c * e); g.lineTo(x + c * l, y + s * l); } line(g, p.c, 1.7, 1 - k, 0);
 }
-function lanceAt(g, x1, y1, ang, L, a, c) {       // a thin shaft all the way, and the spearhead that runs along it
-  const k = 1 - a, d = Math.min(L, 210 + (L - 210) * k * 0.9), W = 10.5; g.beginPath(); g.moveTo(x1 + cos(ang) * 16, y1 + sin(ang) * 16); g.lineTo(x1 + cos(ang) * L, y1 + sin(ang) * L); line(g, c, 3, 0.35 + 0.65 * a, 1);
+function flare(g, x, y, ang, L, w) {               // the path of a beam as wide as it strikes (w: half of that): it leaves the ship as a point
+  const c = cos(ang), s = sin(ang), X = (d, o) => x + c * d - s * o, Y = (d, o) => y + s * d + c * o, m = Math.min(w * 1.7, L * 0.8), q = m * 0.3;
+  g.beginPath(); g.moveTo(X(L, -w), Y(L, -w)); g.lineTo(X(m, -w), Y(m, -w)); g.quadraticCurveTo(X(q, -w), Y(q, -w), X(6, 0), Y(6, 0)); g.quadraticCurveTo(X(q, w), Y(q, w), X(m, w), Y(m, w)); g.lineTo(X(L, w), Y(L, w));
+}
+function band(g, x, y, ang, L, w, c, a) { if (!(w > 0) || a < 0.01) return; flare(g, x, y, ang, L, w); g.fillStyle = c; g.globalAlpha = a; g.fill(); }
+function lanceAt(g, x1, y1, ang, L, a, c, w) {    // a thin shaft all the way, and the spearhead that runs along it
+  const k = 1 - a, d = Math.min(L, 210 + (L - 210) * k * 0.9), W = 10.5; band(g, x1, y1, ang, L, w, c, (prn ? 0.3 : 0.17) * a); g.beginPath(); g.moveTo(x1 + cos(ang) * 16, y1 + sin(ang) * 16); g.lineTo(x1 + cos(ang) * L, y1 + sin(ang) * L); line(g, c, 3, 0.35 + 0.65 * a, 1);
   g.save(); g.translate(x1 + cos(ang) * d, y1 + sin(ang) * d); g.rotate(ang); const p = shp('lanceHead', () => new Path2D('M0 0L-52 -21L-44 -9L-190 -2L-190 2L-44 9L-52 21Z')), h = shp('lanceCore', () => new Path2D('M-8 0L-42 -7L-170 0L-42 7Z'));
   if (prn) { g.lineJoin = 'round'; g.strokeStyle = INK; g.lineWidth = OL * 2; g.stroke(p); g.fillStyle = c; g.fill(p); g.fillStyle = PAPER; g.fill(h); }
   else { g.fillStyle = c; g.globalAlpha = 0.7 * (0.3 + 0.7 * a); g.fill(p); if (Q > 1) { g.globalAlpha *= 0.3; g.strokeStyle = c; g.lineWidth = W; g.stroke(p); } g.fillStyle = '#ffffff'; g.globalAlpha = 0.85 * (0.3 + 0.7 * a); g.fill(h); }
@@ -523,7 +558,7 @@ function lanceAt(g, x1, y1, ang, L, a, c) {       // a thin shaft all the way, a
 function splinters(g, x, y, ang, L, w, at) {          // a row of slender rhombi; at: how far they have moved on
   const c = cos(ang), s = sin(ang); for (let d = 16 + at; d < L; d += 74) { const l = Math.min(64, L - d); if (l < 20) break; const m = d + l * 0.62, e = d + l; g.moveTo(x + c * d, y + s * d); g.lineTo(x + c * m - s * w, y + s * m + c * w); g.lineTo(x + c * e, y + s * e); g.lineTo(x + c * m + s * w, y + s * m - c * w); g.closePath(); }
 }
-function facets(g, x, y, ang, L, a, c) {             // Prism Array with Piercing Lance: the ray flies as splinters of glass, one half of each in the light
+function facets(g, x, y, ang, L, a, c) {             // Prism Array: the ray flies as splinters of glass, one half of each in the light
   const at = 34 * (1 - a), w = 9.5 * (0.35 + 0.65 * a); g.beginPath(); splinters(g, x, y, ang, L, w, at);
   if (prn) { g.strokeStyle = INK; g.lineWidth = OL * 2; g.stroke(); g.fillStyle = c; g.fill(); } else { if (Q > 1) { g.globalAlpha = 0.16 * a; g.strokeStyle = c; g.lineWidth = 11; g.stroke(); } g.globalAlpha = 0.85 * a; g.fillStyle = c; g.fill(); }
   g.beginPath(); const q = cos(ang), s = sin(ang); for (let d = 16 + at; d < L; d += 74) { const l = Math.min(64, L - d); if (l < 20) break; const m = d + l * 0.62; g.moveTo(x + q * d, y + s * d); g.lineTo(x + q * m + s * w, y + s * m - q * w); g.lineTo(x + q * (d + l), y + s * (d + l)); g.closePath(); }
@@ -534,17 +569,22 @@ function truss(g, x1, y1, x2, y2, h, ph) {           // Live Grid: two wires and
   const dx = x2 - x1, dy = y2 - y1, L = Math.sqrt(dx * dx + dy * dy) || 1, c = dx / L, s = dy / L, at = (d, o) => [x1 + c * d - s * o, y1 + s * d + c * o]; let a = at(0, h); g.moveTo(a[0], a[1]); a = at(L, h); g.lineTo(a[0], a[1]); a = at(0, -h); g.moveTo(a[0], a[1]); a = at(L, -h); g.lineTo(a[0], a[1]); if (!Q) return;      // at the low level the two wires say it
   const p = Math.max(11, L / 40); let e = Math.floor(ph) & 1 ? 1 : -1; for (let d = p * fract(ph), i = 0; d < L; d += p, i++, e = -e) { a = at(d, e * h); if (i) g.lineTo(a[0], a[1]); else g.moveTo(a[0], a[1]); }
 }
-function grid(g, L, ox, oy, t) {                     // the arcs of one shot stand for a while, with a post at every foe they held on to; bright when they are born, thinner when they go
-  const k = K('laserE.chain'), q = pk('post', 'laserE.chain'); g.lineJoin = 'bevel';
+function grid(g, L, ox, oy, t) {                     // Live Grid: the arcs of one volley stand for a while, with a post at every foe they held on to; bright when they are born, thinner when they go
+  const k = K('laserE.prism'), q = pk('post', 'laserE.prism'), net = (e) => e.arc && e.k === 'laserE.prism'; g.lineJoin = 'bevel';
   for (let i = 0; i < L.length;) {
-    const b = L[i]; if (!b.arc || b.k !== 'laserE.chain') { i++; continue; } const a = clamp(b.life / Math.min(0.3, b.ml), 0, 1), f = clamp(1 - (b.ml - b.life) / 0.2, 0, 1), P = [b.x1 + ox, b.y1 + oy]; let j = i; g.beginPath();
-    for (; j < L.length && L[j].arc && L[j].k === b.k && L[j].life === b.life; j++) { const e = L[j]; truss(g, e.x1 + ox, e.y1 + oy, e.x2 + ox, e.y2 + oy, 4.6 + 3 * f, t * 5); P.push(e.x2 + ox, e.y2 + oy); }
+    const b = L[i]; if (!net(b)) { i++; continue; } const a = clamp(b.life / Math.min(0.3, b.ml), 0, 1), f = clamp(1 - (b.ml - b.life) / 0.2, 0, 1), P = []; let j = i; g.beginPath();
+    for (; j < L.length && (L[j].life === b.life || !L[j].arc); j++) { const e = L[j]; if (!net(e)) continue; if (!e.i) P.push(e.x1 + ox, e.y1 + oy); P.push(e.x2 + ox, e.y2 + oy); truss(g, e.x1 + ox, e.y1 + oy, e.x2 + ox, e.y2 + oy, 4.6 + 3 * f, t * 5); }
     line(g, k[0], 1.5 + 1.8 * f, a * (0.7 + 0.12 * sin(t * 23 + i) + 0.18 * f), f > 0.3); g.globalAlpha = prn ? 1 : a; const z = (prn ? a : 1) * (1.1 + 0.6 * f); for (let n = 0; n < P.length; n += 2) put(g, q, P[n], P[n + 1], cos(t * 2), sin(t * 2), z, z); g.globalAlpha = 1; i = j;
   }
 }
-function twist(g, x1, y1, x2, y2, amp, ph) {         // Chain Arc: two strands wound round each other
-  const dx = x2 - x1, dy = y2 - y1, L = Math.sqrt(dx * dx + dy * dy) || 1, nx = -dy / L, ny = dx / L, n = clamp(Math.round(L / 7), 6, Q > 1 ? 30 : 14);
-  for (const s of [1, -1]) { g.moveTo(x1, y1); for (let i = 1; i <= n; i++) { const q = i / n, o = s * amp * sin(ph + q * L / 10) * Math.min(1, 6 * q, 6 * (1 - q)); g.lineTo(x1 + dx * q + nx * o, y1 + dy * q + ny * o); } }
+// ---- Pulsar: a broad beam that stays and turns. Its two edges are exactly as far apart as it strikes; fronts of light run outwards along it, and the way it came glows on for a moment
+function pulsarAt(g, b, x, y, ang, L, k, t) {
+  const age = b.ml - b.life, a = clamp(age / 0.10, 0, 1) * clamp(b.life / 0.20, 0, 1); if (a < 0.03) return; const c = cos(ang), s = sin(ang), W = (b.w || 30) * (0.35 + 0.65 * a), far = Math.min(L, Math.hypot(V1 - V0, V3 - V2)), X = (d, o) => x + c * d - s * o, Y = (d, o) => y + s * d + c * o;
+  if (Q > 1 && b.sw && !prn) { const v = b.sw.tot / b.sw.T, q = Math.min(age, 0.26) * v; for (const f of [1, 0.5]) { g.beginPath(); g.moveTo(x, y); g.lineTo(X(far, 0), Y(far, 0)); g.lineTo(x + cos(ang + q * f / 2) * far * 1.02, y + sin(ang + q * f / 2) * far * 1.02); g.lineTo(x + cos(ang + q * f) * far, y + sin(ang + q * f) * far); g.closePath(); g.fillStyle = k[1]; g.globalAlpha = 0.07 * a; g.fill(); } }
+  band(g, x, y, ang, far, W, k[0], (Q > 1 ? prn ? 0.26 : 0.13 : 0.2) * a); if (Q > 1) band(g, x, y, ang, far, W * 0.45, k[0], (prn ? 0.3 : 0.16) * a);
+  flare(g, x, y, ang, far, W); line(g, k[0], 1.9, 0.75 * a, 0);
+  if (Q) { const D = 118, d0 = (t * 760) % D, m = prn ? 0.8 : 0.86; g.beginPath(); for (let d = d0 + W * 1.5; d < far; d += D) { g.moveTo(X(d - W * 0.5, -W * m), Y(d - W * 0.5, -W * m)); g.quadraticCurveTo(X(d + W * 0.5, 0), Y(d + W * 0.5, 0), X(d - W * 0.5, W * m), Y(d - W * 0.5, W * m)); } line(g, k[1], 2.6, 0.8 * a, 0); }
+  g.beginPath(); g.moveTo(X(16, 0), Y(16, 0)); g.lineTo(X(far, 0), Y(far, 0)); line(g, k[0], 6 + 1.6 * sin(t * 31), a, 1);
 }
 function jag(g, x1, y1, x2, y2, sd, amp, br) {       // lightning: a broken line, with br side branches
   let s = sd | 1; const q = () => { s = (s * 16807) % 2147483647; return s / 2147483647; }, dx = x2 - x1, dy = y2 - y1, L = Math.sqrt(dx * dx + dy * dy) || 1, nx = -dy / L, ny = dx / L, n = clamp(Math.round(L / 24), 3, 14), A = Math.min(amp, L * 0.16); let bx = 0;
@@ -552,39 +592,37 @@ function jag(g, x1, y1, x2, y2, sd, amp, br) {       // lightning: a broken line
   for (let i = 1; i <= n; i++) { const t = i / n, o = i === n ? 0 : (q() * 2 - 1) * A; X = x1 + dx * t + nx * o; Y = y1 + dy * t + ny * o; g.lineTo(X, Y); if (br && bx < br && i < n && i > 0 && q() < 0.5) { bx++; const a = Math.atan2(dy, dx) + (q() < 0.5 ? -1 : 1) * (0.5 + 0.5 * q()), l = 16 + 26 * q(); g.lineTo(X + cos(a) * l, Y + sin(a) * l); g.lineTo(X + cos(a + 0.5) * l * 1.6, Y + sin(a + 0.5) * l * 1.6); g.moveTo(X, Y); } }
 }
 function dJag(g, p, x, y, k) { const st = Math.floor(p.t * 22); g.save(); g.lineJoin = 'bevel'; g.beginPath(); jag(g, x, y, x + p.x2, y + p.y2, p.n + st * 977, 22, Q > 1 ? 3 : 0); line(g, p.c, p.w, 1 - k * k, 1); g.restore(); }   // a bolt out of the sky
-function dCresc(g, p, x, y, k) { const d = p.len * (0.06 + 0.94 * k), s = 0.7 + 1.6 * k; if (!prn) g.globalAlpha = 1 - k * k; put(g, p.q, x + cos(p.ang) * d, y + sin(p.ang) * d, cos(p.ang), sin(p.ang), s, s * (prn && k > 0.7 ? 1 - (k - 0.7) * 2 : 1)); }
 // the first time a beam is drawn it leaves what outlasts it
 function beamBorn(b, k) {
   let a = Math.atan2(b.y2 - b.y1, b.x2 - b.x1), L = Math.hypot(b.x2 - b.x1, b.y2 - b.y1); const c = K(k)[b.i | 0] || K(k)[0]; b.sd = 1 + (dice() * 1e6 | 0); let X = b.x1, Y = b.y1;
-  if (AIM.on && k === 'laserE.lance') {
-    if (!b.i) { AIM.a = AIM.to = a; AIM.t = 0.45; const d = Math.hypot(AIM.dx, AIM.dy); AIM.dx = cos(a) * d; AIM.dy = sin(a) * d; }
-    b.far = Math.abs(wrap(a - AIM.a)) > 1.7 ? 1 : 0; if (!b.far) { X += AIM.dx; Y += AIM.dy; a = Math.atan2(b.y2 - Y, b.x2 - X); L = Math.hypot(b.x2 - X, b.y2 - Y); }
+  const Z = AIM.on && !b.arc && !b.o && (k === 'laser.prism' || k === 'laserE.prism') ? AIM.q[AIM.on > 1 ? b.i % 3 | 0 : 0] : null;
+  if (Z) {                                           // the prism turns to its foe, the ray leaves from it
+    if (AIM.on > 1 || !b.i) { Z.a = Z.to = a; Z.t = 0.45; if (AIM.on < 2) { const d = Math.hypot(Z.dx, Z.dy); Z.dx = cos(a) * d; Z.dy = sin(a) * d; } }
+    if (Math.abs(wrap(a - Math.atan2(Z.dy, Z.dx))) < 1.7) { b.pz = Z; X = CX + Z.dx; Y = CY + Z.dy; a = Math.atan2(b.y2 - Y, b.x2 - X); L = Math.hypot(b.x2 - X, b.y2 - Y); }
   }
-
   if (k === 'laser') { const p = add(dCoils, b.x1, b.y1, 0.34, 1); p.ang = a; p.len = L; p.c = c; p.R = 1e9; }
-  else if (k === 'laser.lance' || k === 'laserE.lance') { if (Q) { const p = add(k === 'laser.lance' ? dSplit : dGlass2, X, Y, 0.32, 1); p.ang = a; p.len = L; p.c = c; p.R = 1e9; } }
-  else if (k === 'shieldE.mirror') { const p = add(dCresc, b.x1, b.y1, 0.30, 1); p.q = pk('cres', k); p.ang = a; p.len = L; p.R = 1e9; const w = add(dCresc, b.x1, b.y1, 0.30, 1); w.q = p.q; w.ang = a; w.len = L * 0.8; w.R = 1e9; w.d = 0.05; }
+  else if (k === 'laser.lance' || (k === 'laser.prism' && !b.arc)) { if (Q) { const p = add(k === 'laser.lance' ? dSplit : dGlass2, X, Y, 0.32, 1); p.ang = a; p.len = L; p.c = c; p.R = 1e9; } }
+  else if (k === 'laserE.lance') { circ(X, Y, 74, 0.34, K(k)[1], 3, 0.9, 0.15, 1, 0, 1); }
   else if (k === 'annihilateV') { const p = pp(pk('ret', k), b.x2, b.y2, 0.5, 2.6, 0.95, 0.8, 1); p.vr = -2.4; p.hold = 0.5; pp(pk('needle', k), b.x2, b.y2, 0.3, 0.6, 1.3, a, 1); }
 }
-const wrap = (a) => { while (a > Math.PI) a -= TAU; while (a < -Math.PI) a += TAU; return a; };
 function beams(g, L, ox, oy, t) {
   if (!L.length) return; g.save(); g.globalCompositeOperation = prn ? 'source-over' : 'lighter'; g.lineCap = g.lineJoin = 'round'; let arcs = null, net = 0;
   for (const b of L) {
     const born = !b.ml; if (born) b.ml = Math.max(0.05, b.life); const a = clamp(b.life / b.ml, 0, 1), k = b.k;
     if (!k || !PAL[k]) { FX.drawBeam(g, b.x1 + ox, b.y1 + oy, b.x2 + ox, b.y2 + oy, b.color, a, b.w || (b.ml > 0.17 ? 4 : 6)); g.globalCompositeOperation = prn ? 'source-over' : 'lighter'; continue; }
-    if (born) beamBorn(b, k); if (b.arc) { if (k === 'laserE.chain') net = 1; else (arcs || (arcs = {}))[k + (b.i | 0)] = 1; continue; }
-    const c = K(k)[b.i | 0] || K(k)[0], E = k === 'laserE.lance'; let x1 = b.x1 + ox, y1 = b.y1 + oy; const x2 = b.x2 + ox, y2 = b.y2 + oy; if (E && AIM.on && !b.far) { x1 = CX + ox + AIM.dx; y1 = CY + oy + AIM.dy; }
+    if (born) beamBorn(b, k); if (b.arc) { if (k === 'laserE.prism') net = 1; else (arcs || (arcs = {}))[k + (b.i | 0)] = 1; continue; }
+    const c = K(k)[b.i | 0] || K(k)[0], Z = AIM.on ? b.pz : null, x1 = (Z ? CX + Z.dx : b.x1) + ox, y1 = (Z ? CY + Z.dy : b.y1) + oy, x2 = b.x2 + ox, y2 = b.y2 + oy;
     const ang = Math.atan2(y2 - y1, x2 - x1), D = Math.hypot(x2 - x1, y2 - y1);
-    if (k === 'laser') { g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); line(g, c, 4.4, a, 1); }
-    else if (k === 'laser.lance') lanceAt(g, x1, y1, ang, D, a, c); else if (k === 'laserE.lance') facets(g, x1, y1, ang, D, a, c);
-    else if (k === 'laser.chain') { g.beginPath(); twist(g, x1, y1, x2, y2, 6, t * 30); line(g, c, 2.6, a, 1); } else if (k === 'laserE.chain') { g.beginPath(); truss(g, x1, y1, x2, y2, 8, t * 9); line(g, c, 2.6, a, 1); }
+    if (k === 'laser') { band(g, x1, y1, ang, D, b.w, c, (prn ? 0.22 : 0.12) * a); g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); line(g, c, 4.4, a, 1); }
+    else if (k === 'laser.lance') lanceAt(g, x1, y1, ang, D, a, c, b.w); else if (k === 'laserE.lance') pulsarAt(g, b, x1, y1, ang, D, K(k), t); else if (k === 'laser.prism') facets(g, x1, y1, ang, D, a, c);
+    else if (k === 'laserE.prism') { g.beginPath(); truss(g, x1, y1, x2, y2, 8, t * 9); line(g, c, 2.6, a, 1); }
     else if (k === 'annihilateV') { g.save(); g.translate(x1, y1); g.rotate(ang); g.beginPath(); g.moveTo(24, 0); g.lineTo(D * 0.82, -3.4 * a); g.lineTo(D, 0); g.lineTo(D * 0.82, 3.4 * a); g.closePath(); if (prn) { g.strokeStyle = INK; g.lineWidth = OL * 2; g.stroke(); } g.fillStyle = c; g.globalAlpha = prn ? 1 : a; g.fill(); g.restore(); }
   }
   if (net) grid(g, L, ox, oy, t);
   if (arcs) for (const key in arcs) {                // all arcs of a kind (and colour) in one path
     const i = +key.slice(-1), k = key.slice(0, -1), c = K(k)[i]; let a = 0; g.beginPath(); g.lineJoin = 'bevel';
     for (const b of L) { if (b.k !== k || !b.arc || (b.i | 0) !== i) continue; a = Math.max(a, clamp(b.life / b.ml, 0, 1)); const x1 = b.x1 + ox, y1 = b.y1 + oy, x2 = b.x2 + ox, y2 = b.y2 + oy;
-      if (k === 'tempest') jag(g, x1, y1, x2, y2, b.sd + Math.floor(t * 24) * 977, 17, Q > 1 ? 2 : 0); else if (k === 'tempestV') { const s = b.sd + Math.floor(t * 20) * 977; jag(g, x1, y1, x2, y2, s, 20, 0); jag(g, x1, y1, x2, y2, s + 5, 9, 0); } else twist(g, x1, y1, x2, y2, 5.5, t * 30 + b.sd); }
+      if (k === 'tempest') jag(g, x1, y1, x2, y2, b.sd + Math.floor(t * 24) * 977, 17, Q > 1 ? 2 : 0); else if (k === 'tempestV') { const s = b.sd + Math.floor(t * 20) * 977; jag(g, x1, y1, x2, y2, s, 20, 0); jag(g, x1, y1, x2, y2, s + 5, 9, 0); } }
     line(g, c, k === 'tempestV' ? 3.4 : k === 'tempest' ? 2.8 : 2, a, 1);
   }
   g.restore();
@@ -595,9 +633,8 @@ function orbs(g, L, w, ox, oy, uk, t) {
   if (!L.length || !w) return; const E = !!w.evolved, S = window.Sprites, kind = kindOf(w), k = K(kind), twin = kind.slice(-5) === '.twin', bul = kind.slice(-8) === '.bulwark', k1 = twin && !E ? K('orbit') : k, x0 = CX + ox, y0 = CY + oy;      // k1: the inks of the inner ring
   const hal = Q > 1 && !prn && !E;                   // a halo of light; the endings glow by their rings (ten halos cost as much as the ten blades), in print the ink line sets them off
   let r0 = 0, r1 = 0; for (const o of L) { const r = Math.hypot(o.x - CX, o.y - CY); if (o.outer) r1 = r; else r0 = r; }
-  const C = E && bul ? (O && O.cit) || { n: 0, open: 0 } : null, open = C && C.open > 0;
   g.save(); g.lineCap = 'round'; g.globalCompositeOperation = prn ? 'source-over' : 'lighter';
-  if (C) wall(g, x0, y0, (O && O.ring) || r0, L[0].a, L.length, C, k, uk, t);
+  if (bul) { wall(g, x0, y0, (O && O.ring) || r0, L[0].a, E, k, uk); if (E && O && O.ring2) saw(g, x0, y0, O.ring2, k, uk, t); }
   if (E && twin && Q) for (const q of [[r0, k[0]], [r1, k[2]]]) if (q[0]) { g.beginPath(); g.arc(x0, y0, q[0], 0, TAU); if (prn) { g.strokeStyle = q[1]; g.lineWidth = 1.4; g.globalAlpha = 0.7; g.stroke(); g.globalAlpha = 1; } else line(g, q[1], 1.5, 0.4, 0); }     // Halo of Ruin: two rings of light that swing through each other
   if (twin && !E && r1) { g.beginPath(); g.arc(x0, y0, r1, 0, TAU); g.setLineDash([2, 9]); g.strokeStyle = k[0]; g.globalAlpha = prn ? 0.8 : 0.4; g.lineWidth = 1.6; g.stroke(); g.setLineDash([]); g.globalAlpha = 1; }
   if (Q > 1 && !calm && !bul) for (const out of [0, 1]) { // the wakes: one path for a ring
@@ -607,20 +644,24 @@ function orbs(g, L, w, ox, oy, uk, t) {
   g.restore();
   for (let i = 0; i < L.length; i++) {
     const o = L[i], x = o.x + ox, y = o.y + oy; if (x < V0 - 40 || x > V1 + 40 || y < V2 - 40 || y > V3 + 40) continue;
-    if (bul) { const off = E ? open : o.blockCD > 0; if (hal) FX.glow(g, x, y, 25 * uk, k[0], off ? 0.12 : 0.3); g.globalAlpha = off ? 0.55 : 1; S.draw(g, E ? 'a_goldplate' : 'a_plate', x, y, (E ? 42 : 37) * uk, o.a + HP); g.globalAlpha = 1; }
+    if (bul) { if (hal) FX.glow(g, x, y, 25 * uk, k[0], 0.3); S.draw(g, E ? 'a_goldplate' : 'a_plate', x, y, (E ? 42 : 37) * uk, o.a + HP); }
     else if (E) { if (hal) FX.glow(g, x, y, 27 * uk, o.outer ? k[2] : k[0], 0.28); S.draw(g, o.outer ? 'a_glaive' : 'a_blade', x, y, 44 * uk, (o.outer ? -10 : 9) * t + i * 1.3); }
     else if (o.outer) { if (hal) FX.glow(g, x, y, 24 * uk, k[0], 0.26); S.draw(g, 'a_moon', x, y, 38 * uk, 0.35 * sin(t * 1.3 + i)); }
     else FX.drawOrb(g, x, y, (o.sz || 11) * uk, prn ? '#8a5bff' : k1[0], t);
   }
 }
-function wall(g, x, y, R, a, n, C, k, uk, t) {        // Citadel: a wall from plate to plate. Every shot it swallows lights a twelfth of it; when it has paid them back it stands open for a moment
-  if (R < 1) return; const open = C.open > 0, d = TAU / n, gap = Math.min(d * 0.4, 13 * uk / R), lit = clamp((C.n | 0) / 12, 0, 1) * TAU, w = 9 * uk;
-  const st = (to, c, v, al) => { g.beginPath(); for (let i = 0; i < n; i++) { const b = i * d + gap, e = Math.min((i + 1) * d - gap, to); if (e <= b) break; g.moveTo(x + cos(a + b) * R, y + sin(a + b) * R); g.arc(x, y, R, a + b, a + e); } g.globalAlpha = al; g.strokeStyle = c; g.lineWidth = v; g.stroke(); };
-  g.save(); g.lineCap = 'butt';
-  if (open) { if (prn) st(TAU, INK, 2.4 + OL, 0.8); st(TAU, k[0], 2, prn ? 0.9 : 0.4); }
-  else if (prn) { st(TAU, INK, w + OL * 2, 1); st(TAU, PAPER, w, 1); st(TAU, k[0], w * 0.42, 1); if (lit) st(lit, k[0], w, 1); }
-  else { if (Q > 1) st(TAU, k[0], w * 2.3, 0.10); st(TAU, k[0], w, 0.34); if (Q) st(TAU, k[1], 1.6, 0.55); if (lit) { st(lit, k[0], w, 0.85); st(lit, '#ffffff', w * 0.36, 0.9 + 0.1 * sin(t * 9)); } }
-  g.restore();
+const honey = (n) => shp('honey' + n, () => { const p = new Path2D(), h = TAU / n / 1.732; for (let i = 0; i < n; i++) { const a = i * TAU / n, c = cos(a), s = sin(a); for (let j = 0; j < 6; j++) { const b = a + j * TAU / 6, x = c + cos(b) * h, y = s + sin(b) * h; if (j) p.lineTo(x, y); else p.moveTo(x, y); } p.closePath(); } return p; });      // one row of cells, bent to a ring
+const battle = (n, w) => shp('battle' + n + '/' + w, () => { const p = new Path2D(), d = TAU / n; for (let i = 0; i < n; i++) { const a = i * d, m = a + d * 0.5, e = a + d; p[i ? 'lineTo' : 'moveTo'](cos(a) * (1 + w * 0.5), sin(a) * (1 + w * 0.5)); p.arc(0, 0, 1 + w * 0.5, a, m); p.arc(0, 0, 1 + w * 1.15, m, e); } p.closePath(); return hole(p, 1 - w * 0.5); });      // a wall with its battlements outside
+const sawP = (n, w) => shp('saw' + n + '/' + w, () => { const p = new Path2D(), d = TAU / n; for (let i = 0; i < n; i++) { const a = i * d; p[i ? 'lineTo' : 'moveTo'](cos(a) * (1 - w * 0.2), sin(a) * (1 - w * 0.2)); p.quadraticCurveTo(cos(a + d * 0.55) * (1 + w * 0.05), sin(a + d * 0.55) * (1 + w * 0.05), cos(a + d * 1.12) * (1 + w), sin(a + d * 1.12) * (1 + w)); p.lineTo(cos(a + d) * (1 - w * 0.2), sin(a + d) * (1 - w * 0.2)); } p.closePath(); return hole(p, 1 - w * 0.62); });      // teeth that lean the way it turns
+const width = (px, R) => clamp(Math.round(px / R * 50) / 50, 0.02, 0.5);      // the thickness of a ring as a part of its radius, in steps, so that few outlines are kept
+function wall(g, x, y, R, a, E, k, uk) {             // Bulwark Ring: a curtain of cells from plate to plate, all the way round. Citadel: a wall of gold with battlements
+  if (R < 1) return; const n = clamp(Math.round(TAU * R / ((E ? 34 : 25) * uk)), 10, 44);
+  if (!E) { if (Q > 1 && !prn) { g.beginPath(); g.arc(x, y, R, 0, TAU); g.strokeStyle = k[0]; g.globalAlpha = 0.10; g.lineWidth = 22 * uk; g.stroke(); g.globalAlpha = 1; } rim(g, Q ? honey(n) : DISC, x, y, R, a, k[0], prn ? 1.7 : 1.5, prn ? 0.9 : 0.62, 0); return; }
+  const w = width(13 * uk, R); blot(g, battle(n, w), x, y, R, a, k[0], prn ? 1 : 0.42, 0); if (!prn) rim(g, DISC, x, y, R * (1 - w * 0.5), 0, k[1], 1.3, 0.55, 0);
+}
+function saw(g, x, y, R, k, uk, t) {                 // the outer ring of the Citadel: a blade without an end, turning against the wall
+  const n = clamp(Math.round(TAU * R / (30 * uk)), 12, 48), w = width(15 * uk, R); if (Q > 1 && !prn) { g.beginPath(); g.arc(x, y, R, 0, TAU); g.strokeStyle = k[0]; g.globalAlpha = 0.09; g.lineWidth = 30 * uk; g.stroke(); g.globalAlpha = 1; }
+  blot(g, sawP(n, w), x, y, R, t * 2.1, k[0], prn ? 1 : 0.62, 6); if (Q) rim(g, DISC, x, y, R * (1 - w * 0.4), 0, prn ? PAPER : '#ffffff', prn ? 1.6 : 1.4, prn ? 0.9 : 0.7, 0);
 }
 
 // ================================================================ what the ship wears: the shield, the prism, Nova Pulse drawing breath
@@ -630,7 +671,7 @@ function shield(g, p, w, x, y, uk, t) {
   if (n > 0 && Q > 0) FX.glow(g, x, y, R * 1.45, k[0], prn ? 0.10 + 0.04 * n : 0.07 + 0.03 * n);
   g.save(); g.globalCompositeOperation = prn ? 'source-over' : 'lighter';
   if (n > 0 && !prn) { g.beginPath(); g.arc(x, y, R, 0, TAU); line(g, k[0], 1.1, 0.22 + 0.06 * n, 0); }
-  const s = uk * clamp(5.4 / max, 0.86, 1.12); g.globalAlpha = 1; for (let i = 0; i < max; i++) { const a = a0 + i * TAU / max, ca = cos(a), sa = sin(a); put(g, i < n ? q : sl, x + ca * R, y + sa * R, ca, sa, s, s); }
+  const s = uk * clamp(5.4 / max, 0.86, 1.12); g.globalAlpha = 1; for (let i = 0; i < max; i++) { const a = a0 + i * TAU / max, ca = cos(a), sa = sin(a); const z = i === n - 1 && p.ram > 0 ? s * (1 - 0.09 * p.ram) : s; put(g, i < n ? q : sl, x + ca * R, y + sa * R, ca, sa, z, z); }      // p.ram: how many foes the plate in use has thrown already
   g.restore();
 }
 function block(p, w, ang) {                          // a charge is spent: the plate breaks where the blow came from
@@ -646,9 +687,8 @@ function gear(g, p, x, y, uk, t) {
     if (w.key === 'nova') {
       const kind = kindOf(w), k = K(kind); g.globalCompositeOperation = prn ? 'source-over' : 'lighter';
       if (Q > 1 && w._cd > 0 && w._cd < 0.2) { const e = 1 - w._cd / 0.2, q = pk('spark', kind); for (let i = 0; i < 8; i++) { const a = i * TAU / 8 + 0.3, d = p.r + 8 + 44 * (1 - e); if (!prn) g.globalAlpha = e; put(g, q, x + cos(a) * d, y + sin(a) * d, -cos(a), -sin(a), 0.9, 0.9); } g.globalAlpha = 1; }
-      if (kind === 'novaE.overpressure') { const n = (w._v || 0) % 7, q = pk('tong', kind); for (let i = 0; i < n; i++) { const a = -HP + (i - (n - 1) / 2) * 0.62, f = (n === 6 ? 1.15 + 0.15 * sin(t * 16) : 0.8 + 0.08 * sin(t * 11 + i * 2)) * uk, d = (p.r + 30) * uk; put(g, q, x + cos(a) * d, y + sin(a) * d, cos(a + HP), sin(a + HP), f, f); } }      // one flame for every pulse on the way to the great one
-    } else if (w.key === 'laser' && kindOf(w) === 'laserE.lance') {
-      g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; window.Sprites.draw(g, 'a_prism', x + AIM.dx, y + AIM.dy, 27 * uk * (1 + 0.24 * Math.max(0, AIM.t)), AIM.a + HP);
+    } else if (w.key === 'laser' && AIM.on) {        // Prism Array: one prism that splits the light; Live Grid: three
+      g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; for (let i = 0; i < AIM.on; i++) { const q = AIM.q[i]; window.Sprites.draw(g, 'a_prism', x + q.dx, y + q.dy, (AIM.on > 1 ? 21 : 27) * uk * (1 + 0.24 * Math.max(0, q.t)), q.a + HP); }
     }
   }
   if (p.comet > 0) comet(g, p, x, y, uk, t);
@@ -728,10 +768,19 @@ function disc(g, front, x, y, r, k, a) {
   blot(g, discP(front), x, y, r, TILT, k[0], (front ? 0.7 : 0.6) * a, 6); g.globalCompositeOperation = 'source-over'; blot(g, discI(front), x, y, r, TILT, k[1], (front ? 0.9 : 0.75) * a, 0); if (!prn) g.globalCompositeOperation = 'lighter';
 }
 function core(g, x, y, r, c, w, a) { g.globalCompositeOperation = 'source-over'; g.globalAlpha = a; g.fillStyle = prn ? INK : '#000000'; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); g.globalAlpha = 1; g.globalCompositeOperation = prn ? 'source-over' : 'lighter'; rim(g, DISC, x, y, r * 1.04, 0, c, w, a, 1); }
+function blaze(g, hz, x, y, t, k, R) {               // Solar Flare: the ground burns behind the ring: flames all over it, a hem of fire at its edge, thin enough to see what crawls there
+  const a = clamp(hz.life / 0.25, 0, 1), q = clamp(hz.t / 0.38, 0, 1), on = R * (1 - (1 - q) * (1 - q)), hem = clamp((hz.t - 0.30) / 0.2, 0, 1) * a; if (a < 0.03 || on < 4) return;
+  if (prn) { g.globalAlpha = 0.24 * a; g.fillStyle = k[0]; g.beginPath(); g.arc(x, y, on, 0, TAU); g.arc(x, y, on * 0.80, 0, TAU, true); g.fill(); }
+  else { g.save(); g.translate(x, y); g.scale(on, on); g.globalAlpha = a; g.fillStyle = fade(g, 'blaze' + k[0], [[0, k[0], 0.05], [0.6, k[0], 0.10], [0.93, k[0], 0.24], [1, k[0], 0]]); g.beginPath(); g.arc(0, 0, 1, 0, TAU); g.fill(); g.restore(); }
+  g.globalAlpha = 1; if (hem > 0.05) { const n = nOf(R, 22, 14, 40); blot(g, ringOf('tongues', n, 0.5), x, y, R * (1 + 0.012 * sin(t * 9)), 0.12 * t, k[0], (prn ? 1 : 0.55) * hem, 6, 1, fadeOf(g, 'tongues', 0.5, k[0], k[1]), prn && hem < 0.9 ? 1 : 0); }
+  const f = pk('tong', 'novaE.overpressure'), n = clamp(Math.round(R * R / (Q > 2 ? 2300 : Q > 1 ? 3600 : 7000)), 7, 40);
+  for (let i = 0; i < n; i++) { const d = R * 0.93 * Math.sqrt((i + 0.6) / n), b = i * 2.39996 + hz.x * 0.01, u = clamp((on - d) / 26, 0, 1) * a; if (u < 0.05) continue; const X = x + cos(b) * d, Y = y + sin(b) * d, z = (0.75 + 0.35 * fract(i * 0.37)) * (prn ? u : 1); g.globalAlpha = prn ? 1 : 0.85 * u; put(g, f, X, Y, 1, 0, z * 0.9, z * (0.85 + 0.3 * sin(t * (8 + i % 4) + i * 2.1))); }
+}
 function hazard(g, hz, x, y, t) {                    // under the foes. -> false: not one of ours
   const kind = hz.k; if (!kind || !PAL[kind]) return false; const k = K(kind), R = hz.radius, fade = Math.min(1, Math.max(0, hz.life) * 3), W = R + 30; if (x < V0 - W || x > V1 + W || y < V2 - W || y > V3 + W) return true;
   g.save(); g.globalCompositeOperation = prn ? 'source-over' : 'lighter'; g.lineCap = 'round';
-  if (kind === 'meteor' || kind === 'meteorV') {     // its shadow grows on the ground, a sight closes round the place
+  if (hz.type === 'blaze') blaze(g, hz, x, y, t, k, R);
+  else if (kind === 'meteor' || kind === 'meteorV') {     // its shadow grows on the ground, a sight closes round the place
     const V = kind === 'meteorV', q = clamp(hz.t / 0.85, 0, 1); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 0.12 + 0.45 * q; g.fillStyle = prn ? INK : '#000000'; g.beginPath(); g.ellipse(x, y, R * (0.14 + 0.32 * q), R * (0.10 + 0.22 * q), 0, 0, TAU); g.fill();
     g.globalAlpha = (prn ? 0.16 : 0.05) + 0.10 * q; g.fillStyle = k[0]; g.beginPath(); g.arc(x, y, R, 0, TAU); g.fill(); g.globalAlpha = 1; if (!prn) g.globalCompositeOperation = 'lighter';
     rim(g, V ? shp('mk3', () => { const p = new Path2D(); for (let i = 0; i < 3; i++) { const a = i * TAU / 3; p.moveTo(cos(a + 0.7), sin(a + 0.7)); p.arc(0, 0, 1, a + 0.7, a + TAU / 3 - 0.7); poly([[cos(a - 0.16) * 1.02, sin(a - 0.16) * 1.02], [cos(a) * 0.70, sin(a) * 0.70], [cos(a + 0.16) * 1.02, sin(a + 0.16) * 1.02]], p); } return p; }) : shp('mk4', () => { const p = new Path2D(); for (let i = 0; i < 4; i++) { const a = i * HP; p.moveTo(cos(a + 0.24), sin(a + 0.24)); p.arc(0, 0, 1, a + 0.24, a + HP - 0.24); p.moveTo(cos(a - 0.11) * 1.10, sin(a - 0.11) * 1.10); p.lineTo(cos(a) * 0.87, sin(a) * 0.87); p.lineTo(cos(a + 0.11) * 1.10, sin(a + 0.11) * 1.10); } return p; }), x, y, R, (V ? -1.4 : 0.8) * hz.t, k[0], 2.8, 0.55 + 0.35 * q, 0);
@@ -789,7 +838,15 @@ function burn(g, e, x, y, r, t) {
   for (let i = 0; i < n; i++) { const f = 0.8 + 0.3 * sin(t * 17 + e.x * 0.3 + i * 2.2), X = n < 2 ? 0 : (i / (n - 1) - 0.5) * 1.1 * r; put(g, q, x + X, y - r * (0.15 + 0.2 * (i & 1)), 1, 0, s * 0.9, s * f); } g.restore();
 }
 PD.sund = [-26, -26, 26, 26, 4, (P) => { const p = shards(7, 1.5), m = new Path2D(); m.addPath(p, new DOMMatrix([22, 0, 0, 22, 0, 0])); P.f(m, P.a, P.prn ? 1 : 0.8); P.hs('M-5 -9L0 -2L-3 3L4 9M0 -2L7 -5', 1.4); if (!P.prn) P.s('M-5 -9L0 -2L-3 3L4 9M0 -2L7 -5', 2.4, P.a, 0.7); }];
-function sunder(g, e, x, y, r, t) { const s = r * 1.24 / 22, a = t * 0.7 + e.x * 0.01; g.save(); g.globalCompositeOperation = prn ? 'source-over' : 'lighter'; if (!prn) g.globalAlpha = 0.9; put(g, pk('sund', 'nova.sunder'), x, y, cos(a), sin(a), s, s); g.restore(); }
+PD.sund2 = [-31, -31, 31, 31, 4, (P) => { for (let i = 0; i < 5; i++) { const a = i * TAU / 5, c = cos(a), s = sin(a), q = (r, o) => (c * r - s * o).toFixed(1) + ' ' + (s * r + c * o).toFixed(1); P.f('M' + q(20, 0) + 'L' + q(24, -3.4) + 'L' + q(28.5, 0) + 'L' + q(24, 3.4) + 'Z', P.b); const v = 'M' + q(18, 0) + 'L' + q(12.5, 2.6) + 'L' + q(8, -1.4); P.s(v, P.prn ? 2.2 : 2.4, P.b, P.prn ? 1 : 0.85); P.hs(v, 0.9); } }];
+function sunder(g, e, x, y, r, t) {
+  const s = r * 1.24 / 22, a = t * 0.7 + e.x * 0.01; g.save(); g.globalCompositeOperation = prn ? 'source-over' : 'lighter'; if (!prn) g.globalAlpha = 0.9; put(g, pk('sund', 'nova.sunder'), x, y, cos(a), sin(a), s, s);
+  if (e.sunderN > 1) { const z = s * (1 + 0.04 * sin(t * 14)); put(g, pk('sund2', 'novaE.sunder'), x, y, cos(-a), sin(-a), z, z); } g.restore();      // Faultline: with the next crack it shatters
+}
+function deep(g, e, x, y, r, t) {                    // Kingslayer: a blade for every hit, five at most; they close in on the foe
+  const n = Math.min(5, e.dp | 0), q = pk('brand', 'blasterE.lancer'), z = clamp(r / 24, 0.85, 1.9), R = r + (15 - 1.7 * n) * z; if (!n) return; g.save(); g.globalCompositeOperation = prn ? 'source-over' : 'lighter';
+  for (let i = 0; i < n; i++) { const a = i * TAU / 5 - HP + t * 0.6; put(g, q, x + cos(a) * R, y + sin(a) * R, cos(a), sin(a), z, z); } g.restore();
+}
 function thaw(x, y, r) { const V = !!VAR.cryo, q = pk('icech', V ? 'cryoV' : 'cryo'); for (let i = many(V ? 6 : 4); i > 0; i--) { const a = dice() * TAU; fly(pp(q, x + cos(a) * r * 0.5, y + sin(a) * r * 0.5, rr(0.25, 0.45), V ? 1.3 : 1, 0.5, a), a, rr(70, 170), 3, rr(-8, 8)); } }
 
 // ================================================================ fields that last as long as the ability does. share: how much of it is left
@@ -821,12 +878,12 @@ function fields(g, o, x, y, uk, t, under) {
 
 // ================================================================ the picture, from below to above
 let O = null;
-function begin(o) {                                  // o: { rt: real time, p: the ship, uk: draw scale of the wide view, calm, view, slow, haste, rush, v: variants, hz: hazards, ring, cit: the wall of the Citadel }
+function begin(o) {                                  // o: { rt: real time, p: the ship, uk: draw scale of the wide view, calm, view, slow, haste, rush, v: variants, hz: hazards, ring, ring2: the radius of the wall of the orbs and of the second ring of the Citadel }
   look(); O = o; calm = !!o.calm; VAR = o.v || {}; const d = FX.detail == null ? 1 : FX.detail; Q = d >= 0.9 ? 3 : d >= 0.5 ? 2 : d >= 0.35 ? 1 : 0; CX = o.p.x; CY = o.p.y; V0 = o.view[0]; V1 = o.view[1]; V2 = o.view[2]; V3 = o.view[3]; bursts = 0; aim(o.p, o.uk, o.rt);
 }
 function under(g, ox, oy) { pass(g, ox, oy, 1); fields(g, O, CX + ox, CY + oy, O.uk, O.rt, 1); }
 function over(g, ox, oy) { for (const h of O.hz) if (h.k) falling(g, h, h.x + ox, h.y + oy, O.rt); fields(g, O, CX + ox, CY + oy, O.uk, O.rt, 0); pass(g, ox, oy, 0); }
-function evolve(kind, x, y) { const k = K(kind); if (FORMS[kind]) window.Sprites.prewarm([FORMS[kind]]); raysP(ray(16, 0.2, 0.03, 0.66), x, y, 190, 0.6, k[0], 0.7, dice() * TAU, { vr: 0.6 }); circ(x, y, 210, 0.6, k[1], 4, 0.95, 0.1, 1, 1, 1); circ(x, y, 150, 0.6, k[0], 3, 0.8, 0.1, 1, 0, 1).d = 0.1; }   // a weapon has taken its last form, or a fork
+function evolve(kind, x, y) { const k = K(kind); if (FORMS[kind]) window.Sprites.prewarm(FORMS[kind].split(' ')); raysP(ray(16, 0.2, 0.03, 0.66), x, y, 190, 0.6, k[0], 0.7, dice() * TAU, { vr: 0.6 }); circ(x, y, 210, 0.6, k[1], 4, 0.95, 0.1, 1, 1, 1); circ(x, y, 150, 0.6, k[0], 3, 0.8, 0.1, 1, 0, 1).d = 0.1; }   // a weapon has taken its last form, or a fork
 // an evolution pod: a seed of light in the two inks of what is in it, rays turning behind it. t: how long it has been there
 PD.seed = [-20, -27, 20, 27, 6, (P) => { const d = 'M0 -21C10 -13 14 -4 14 4C14 13 8 19 0 21C-8 19 -14 13 -14 4C-14 -4 -10 -13 0 -21Z'; P.f(d, P.a, P.prn ? 1 : 0.45); P.s(d, 2.2, P.a); P.i('M0 -13C6 -7 8 -1 8 5C8 10 5 13 0 14C-5 13 -8 10 -8 5C-8 -1 -6 -7 0 -13Z', P.b, P.prn ? 1 : 0.8); P.h(star(4, 9, 2.6, HP)); P.hs('M-9.5 -4C-8 -9 -5 -13 -2 -16', 1.6); }];
 function pod(g, kind, x, y, t, rt) {
@@ -835,14 +892,13 @@ function pod(g, kind, x, y, t, rt) {
   g.globalAlpha = 1; put(g, pk('seed', kind), x, y, 1, 0, s * 1.15, s * 1.15); g.restore();
 }
 // the solid pieces a weapon or an ultimate may come to need, baked in slices before that: at the menu, when a run starts, when a weapon is picked
-const SOLID = { missile: ['a_hunter', 'a_cluster', 'a_dragon', 'a_wyvern'], orbit: ['a_plate', 'a_moon', 'a_blade', 'a_goldplate', 'a_glaive'], laser: ['a_prism'], meteor: ['a_rock'], meteorV: ['a_iron'], goldrush: ['a_crown'] };
-const FORMS = { 'missile.hunter': 'a_hunter', 'missile.cluster': 'a_cluster', 'missileE.hunter': 'a_wyvern', 'missileE.cluster': 'a_dragon', 'orbit.bulwark': 'a_plate', 'orbitE.bulwark': 'a_goldplate', 'laserE.lance': 'a_prism' };       // these turn with the light: their steps as well, once the form is taken
+const SOLID = { missile: ['a_hunter', 'a_cluster', 'a_dragon', 'a_wyvern', 'a_raildragon'], orbit: ['a_plate', 'a_moon', 'a_blade', 'a_goldplate', 'a_glaive'], laser: ['a_prism'], meteor: ['a_rock'], meteorV: ['a_iron'], goldrush: ['a_crown'] };
+const FORMS = { 'missile.hunter': 'a_hunter', 'missile.cluster': 'a_cluster', 'missileE.hunter': 'a_wyvern', 'missileE.cluster': 'a_raildragon a_dragon', 'orbit.bulwark': 'a_plate', 'orbitE.bulwark': 'a_goldplate', 'laser.prism': 'a_prism', 'laserE.prism': 'a_prism' };       // these turn with the light: their steps as well, once the form is taken
 function want(kinds) { const L = []; WANT = kinds.slice(); for (const k of kinds) for (const s of SOLID[k] || []) if (L.indexOf(s) < 0) L.push(s); if (L.length) window.Sprites.stills(L); }
 const stats = () => { let b = 0; PICS.forEach(q => { b += q.c.width * q.c.height * 4; }); return { pieces: N.length, pooled: POOL.length, pictures: PICS.size, shapes: SHP.size, kb: Math.round(b / 1024), level: Q }; };
-const wave = (k, q) => burst(k, q.x, q.y, q.R), ram = (k, p, e, a) => hit(k, e.x, e.y, a, false, e.r), dragons = () => {}, deep = () => {};      // STAND-INS
 window.Arms = {
   wave, ram, dragons: raw(dragons), deep: raw(deep),
-  KINDS, kindOf, begin, muzzle, hit, burst, pulse, cast, land, block, charge, thaw, evolve, pod, want, update, clear, stats, ink: (kind) => { look(); return K(kind); },
+  KINDS, kindOf, begin, muzzle, hit, burst, pulse, toss, cast, land, block, charge, thaw, evolve, pod, want, update, clear, stats, ink: (kind) => { look(); return K(kind); },
   under: raw(under), over: raw(over), shots: raw(shots), missiles: raw(missiles), wyverns: raw(wyverns), beams: raw(beams), orbs: raw(orbs), shield: raw(shield), gear: raw(gear), hazard: raw(hazard), frost: raw(frost), burn: raw(burn), sunder: raw(sunder),
   _PD: PD, _pic: (name, kind) => { look(); return pk(name, kind); }, _HIT: HIT, _PAL: PAL, _N: () => N,
 };
