@@ -839,7 +839,9 @@ const SOLID = { missile: ['a_hunter', 'a_cluster', 'a_dragon', 'a_wyvern'], orbi
 const FORMS = { 'missile.hunter': 'a_hunter', 'missile.cluster': 'a_cluster', 'missileE.hunter': 'a_wyvern', 'missileE.cluster': 'a_dragon', 'orbit.bulwark': 'a_plate', 'orbitE.bulwark': 'a_goldplate', 'laserE.lance': 'a_prism' };       // these turn with the light: their steps as well, once the form is taken
 function want(kinds) { const L = []; WANT = kinds.slice(); for (const k of kinds) for (const s of SOLID[k] || []) if (L.indexOf(s) < 0) L.push(s); if (L.length) window.Sprites.stills(L); }
 const stats = () => { let b = 0; PICS.forEach(q => { b += q.c.width * q.c.height * 4; }); return { pieces: N.length, pooled: POOL.length, pictures: PICS.size, shapes: SHP.size, kb: Math.round(b / 1024), level: Q }; };
+const wave = (k, q) => burst(k, q.x, q.y, q.R), ram = (k, p, e, a) => hit(k, e.x, e.y, a, false, e.r), dragons = () => {}, deep = () => {};      // STAND-INS
 window.Arms = {
+  wave, ram, dragons: raw(dragons), deep: raw(deep),
   KINDS, kindOf, begin, muzzle, hit, burst, pulse, cast, land, block, charge, thaw, evolve, pod, want, update, clear, stats, ink: (kind) => { look(); return K(kind); },
   under: raw(under), over: raw(over), shots: raw(shots), missiles: raw(missiles), wyverns: raw(wyverns), beams: raw(beams), orbs: raw(orbs), shield: raw(shield), gear: raw(gear), hazard: raw(hazard), frost: raw(frost), burn: raw(burn), sunder: raw(sunder),
   _PD: PD, _pic: (name, kind) => { look(); return pk(name, kind); }, _HIT: HIT, _PAL: PAL, _N: () => N,

@@ -202,3 +202,48 @@ The bench gives damage per second against a crowd that stands around the ship, o
 - **The Shield does no damage worth naming,** at any level. It is there to be hit less. Its forms win 10 of 16 flights.
 - **By itself** the pilot evolves the Blaster, the Orbs, the Nova and the Rail in about two of three flights that have them on board, the Scatter in 58 %, the Swarm in 38 % and
   the Shield in 3 %: it takes three stacks of Nanobots only if it is looking for them.
+
+## 10. Round two: the owner's notes after flying them
+
+The owner flew all fourteen forms in the firing range and wrote a note for each weapon (2026-12-27). The notes, word for word, and what became of them.
+
+**Plasma Blaster.** "Lancer should evolve into sometjing that makes sense seeing as the fork decreases the shots to one powerful one - boss killer plasma type weapon evolution,
+targets the steongest foe."
+
+**Scatter Cannon.** "Strange having aegis shield as a requirement for that fork - makes little sense. Ricochet should keep breacher passive, higher damage for closer shots.
+Shrapnel storm should have the forks explosion, half size and damage for secondary targets and 1/3 for third and so forth."
+
+**Homing Swarm.** "Dragonfire swaem should be replaced with something that plays on the wyverns pair, that they fire rail beam if the player has that equipped at half of players
+damage with that weapon each. Also gets the players forks and evolutions for rail beam. Rail beam has to be equipped dor this fork so that it can evolcve into this. Also cluster
+warhead requirement for scatter should be moved to hunter killer requrement so that the fork requests for this."
+
+**Aegis Orbs.** "Citadel acts more like a shield than bulwark - maybe a logic disconnect here seeing as citadel is the one blocking shots. Also citadel evolution should be citadels
+ring but function as halo of ruin - block shots one inner which blocks shots and one outer. In general the block chance should be 75% instead of 100."
+
+**Nova Pulse.** "Both evolutions should be more based on the fork they originate from. Foe solar flare, tou lose the damage over time by evolving - please rething the evolutions
+for this weapon."
+
+**Rail Beam.** "Chain arc and grid combined should be the evolution of prism array. Reduce damage to balance. The evolution of lance should be a beam that lasts for a few seconds
+that rotates coubter clockwise from initial atack position. Duration of beam affected by (%increase fire rate + %increase fire range)/2 how far it travels while active based on
+range, on average should travel 30% of the diameter."
+
+**Aegis Shield.** "Riposte field evolution should be more a larger wave 50% of the diamater sent in the direction of the attack - shot or contact with enemy. Wave has strong
+knockback. Rework ram plate so it is not too similar to ripose evolution."
+
+| Weapon | what it is now |
+|---|---|
+| Blaster | Lancer ends in the **Kingslayer**: one great plasma bolt at a time, always at the strongest foe within reach, in whatever direction. It stays on that foe until it falls, and every hit burns deeper. The Astral Railstorm is gone |
+| Scatter | Breacher needs nobody. Ricochet has its passive too: the first strike up close is twice as hard. In the Shrapnel Storm every pellet explodes on each foe it leaps to: whole, then half, a third, a quarter, in size and in damage |
+| Swarm | Hunter-Killer needs the Scatter Cannon, Cluster Warheads the Rail Beam. Cluster Warheads end in the **Rail Dragons**: a pair that flies beside the ship, launches the warheads and fires the pilot's own Rail Beam in its form and evolution, each at half its damage. The Dragonfire Swarm is gone |
+| Orbs | The wall belongs to the form: the Bulwark Ring closes the gaps between its orbs and stops three shots of four, one throw per shot. The Citadel keeps that wall as its inner ring and adds an outer one that turns the other way and swings through it, like the Halo of Ruin. No more counting and paying back |
+| Nova | Solar Flare is Overpressure and its fire: every ring leaves the ground burning until the next one comes. Faultline is the Sunder Pulse going deeper: every ring adds a crack, at the third the foe shatters and cracks its neighbours |
+| Rail | The Prism Array is a form (three beams at three foes, all three at a lone one) and ends in the Live Grid, which now leaps from every beam: Chain Arc and Live Grid in one. The Lance ends in the **Pulsar**: the beam stays and sweeps round the ship |
+| Shield | Riposte Field: a blocked hit, shot or touch, sends a half circle of a wave to where it came from; it throws foes back and turns the shots in its way. Ram Plate: the bow is a ram. Fly into foes and they are thrown aside without harm to the ship; one charge lasts for five. No burst, no wave. With full charges a ram starts the comet |
+
+How the notes were read:
+
+- **"30 % of the diameter", "50 % of the diameter"** as a share of the circle round the ship. The Pulsar sweeps 27 % of it (97°) without a Targeting Array and a fifth more with each,
+  about 30 % on average. The wave of the Riposte Field covers half of it (180°).
+- **The time of the Pulsar:** its base × (1 + (increase in fire rate + increase in range) / 2).
+- **Both forms of the Swarm ask for a partner now.** If neither the Scatter Cannon nor the Rail Beam can still come (no slot free, ship not owned, banished), the Hunter-Killer opens
+  by itself, so that no weapon is stuck without a form.
