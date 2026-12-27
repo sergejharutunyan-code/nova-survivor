@@ -22,7 +22,7 @@ Decided by the owner on 2026-12-26 and 27 (the analysis before it: `docs/weapons
 
 ## 2. One rule for everything
 
-1. A weapon has seven levels. Every level adds something, and the card says what: `Damage 18 → 21 · Bolts 3 → 4`.
+1. A weapon has seven levels. Every level adds something, and the card says what: `Damage 14 → 16 · Bolts 2 → 3`.
 2. At level 4 it takes one of two **forms**, for the rest of the flight. Four of the fourteen need a **partner weapon** on board (section 4).
 3. At level 7 with three stacks of its passive it is ready. An **evolution pod** drops beside the ship at once, no cache and no wave has to be waited for.
 4. Fly to the pod: the weapon becomes the evolution of its form.
@@ -145,3 +145,59 @@ player forgets."
 
 In the code: the region GUIDE in `game.js` (`INTRO`, `introAt`, `introLine`, `guideBook`). `save.guide.seen` holds the introductions shown, `save.guide.n40` the note "New in
 4.0". Whoever flew before 4.0 gets only what is new: the fork and the combos. `node tools/bot/guide.js` checks all of it in the three looks and on eight screens.
+
+## 9. Measured
+
+472 flights of the test pilot with the final numbers, no two alike, none with a page error. The same pilot flew the same accounts with 3.5. "Finale" is how long the last
+boss lasts, "evolves" how many flights evolve a weapon and when the first one does.
+
+| Account and place | won 3.5 | finale | evolves | won 4.0 | finale | evolves |
+|---|---|---|---|---|---|---|
+| new, Frontier | 1 of 12 | 351 s | 8 %, 9.8 min | 1 of 18 | 87 s | 39 %, 3.9 min |
+| small, Frontier | 6 of 36 | 107 s | 36 %, 7.1 min | 22 of 36 | 104 s | 89 %, 4.5 min |
+| small, Frontier, no recipe known | 1 of 12 | 57 s | 8 %, 8.6 min | 4 of 12 | 146 s | 50 %, 6.0 min |
+| middle, Frontier | 26 of 30 | 81 s | 67 %, 8.1 min | 26 of 30 | 95 s | 97 %, 5.1 min |
+| middle, Frontier, Threat 1 | 8 of 10 | 99 s | 80 %, 8.5 min | 9 of 10 | 76 s | 100 %, 6.1 min |
+| middle, Frontier, Threat 2 | 4 of 10 | 83 s | 60 %, 8.3 min | 5 of 10 | 67 s | 70 %, 5.7 min |
+| middle, Frontier, Threat 3 | 5 of 10 | 106 s | 60 %, 7.7 min | 6 of 10 | 75 s | 100 %, 5.7 min |
+| middle, Frontier, Threat 4 | 11 of 30 | 110 s | 43 %, 7.4 min | 12 of 30 | 156 s | 93 %, 4.9 min |
+| middle, The Veil | 10 of 10 | 56 s | 60 %, 7.1 min | 10 of 10 | 35 s | 100 %, 5.4 min |
+| middle, Last Line | 8 of 10 | 83 s | 70 %, 9.7 min | 10 of 10 | 74 s | 100 %, 5.0 min |
+| large, Frontier | 10 of 10 | 34 s | 80 %, 9.5 min | 10 of 10 | 42 s | 100 %, 5.4 min |
+| large, Frontier, Threat 1 to 4 | — | — | — | 16 of 16 | 53 to 107 s | 100 %, 5.6 to 7.3 min |
+| large, The Veil | 10 of 10 | 33 s | 50 %, 7.6 min | 10 of 10 | 27 s | 100 %, 5.5 min |
+| large, Last Line | 10 of 10 | 58 s | 50 %, 7.5 min | 10 of 10 | 66 s | 100 %, 5.5 min |
+
+- **The goal of section 6 is met.** Nine of ten flights of a small account evolve a weapon, nearly all of a middle one, and the first one comes after four and a half to five
+  and a half minutes. In 3.5 it was one flight in three and two in three, after seven to eight minutes.
+- **As hard as before for whoever flies often, kinder to beginners.** A middle account wins 26 of 30 flights in both releases. A small one wins 22 of 36 instead of 6, and a
+  brand-new one still hardly ever does.
+- **The Threat levels** ask as much as they did: 32 of 60 flights won, 28 of 60 in 3.5.
+- **The ships.** Over Threat 0 to 4, 18 flights each: Bastion 16, Vanguard 14, Reaper 13, Sovereign 10, Specter 5. In 3.5 it was 16, 8, 14, 8 and 8. The Sovereign and the
+  Specter stay the two harder ones, as their base stats are meant to make them (D28 in `ROADMAP.md`).
+
+And the weapons, each form in planned flights: a small account on the ship that brings the weapon, and a pilot who looks for this one form, its partner and its passive.
+The bench gives damage per second against a crowd that stands around the ship, one single foe, and a horde walking in.
+
+| Form and evolution | won | evolved after | share of the damage | level 7: crowd / one foe / horde | evolved: crowd / one foe / horde |
+|---|---|---|---|---|---|
+| Lancer → Astral Railstorm | 5 of 8 | 4.3 min | 48 % | 829 / 276 / 881 | 2492 / 446 / 4537 |
+| Storm Fan → Corona | 4 of 8 | 5.2 min | 37 % | 846 / 46 / 1187 | 3675 / 78 / 4659 |
+| Breacher → Supernova Burst | 8 of 8 | 5 min | 33 % | 738 / 192 / 777 | 1866 / 360 / 4226 |
+| Ricochet → Shrapnel Storm | 7 of 8 | 4 min | 26 % | 604 / 42 / 587 | 2416 / 69 / 2402 |
+| Hunter-Killer → Wyvern Pair | 11 of 24 | 4.6 min | 60 % | 683 / 170 / 473 | 3911 / 417 / 5140 |
+| Cluster Warheads → Dragonfire Swarm | 5 of 8 | 4.9 min | 56 % | 374 / 95 / 354 | 1315 / 187 / 3765 |
+| Bulwark Ring → Citadel | 7 of 8 | 4.6 min | 48 % | 2927 / 173 / 345 | 5986 / 369 / 5518 |
+| Twin Orbit → Halo of Ruin | 3 of 8 | 5.5 min | 39 % | 2578 / 89 / 275 | 9664 / 133 / 5244 |
+| Overpressure → Solar Flare | 7 of 8 | 4.7 min | 52 % | 2837 / 55 / 3591 | 5792 / 97 / 4480 |
+| Sunder Pulse → Faultline | 6 of 8 | 5.1 min | 42 % | 1869 / 69 / 3591 | 2523 / 93 / 8172 |
+| Piercing Lance → Prism Array | 3 of 8 | 4.1 min | 57 % | 1365 / 97 / 3292 | 5148 / 123 / 4370 |
+| Chain Arc → Live Grid | 2 of 8 | 4.4 min | 50 % | 872 / 190 / 695 | 2955 / 227 / 3391 |
+| Mirror Plate → Riposte Field | 6 of 8 | 6.8 min | 2 % | 43 / 43 / 23 | 243 / 61 / 2887 |
+| Ram Plate → Comet Hull | 4 of 8 | 6.8 min | 1 % | 159 / 40 / 1988 | 223 / 56 / 2823 |
+
+- **How to read it.** Eight flights say whether a form works, not which of two is better. The fights are won by ships as much as by weapons: the two forms of the Rail fly on the
+  Sovereign, and other weapons lose there just as often.
+- **The Shield does no damage worth naming,** at any level. It is there to be hit less. Its forms win 10 of 16 flights.
+- **By itself** the pilot evolves the Blaster, the Orbs, the Nova and the Rail in about two of three flights that have them on board, the Scatter in 58 %, the Swarm in 38 % and
+  the Shield in 3 %: it takes three stacks of Nanobots only if it is looking for them.

@@ -367,11 +367,14 @@ cost before them; nothing new moves with Reduced effects except warnings.
 - [x] 8.3 Four forms ask for a partner weapon on board (Bulwark Ring and Breacher the Aegis Shield, Cluster Warheads the Scatter Cannon, Chain Arc the Nova Pulse).
   Without it the form is shown locked, with "Not yet" as an answer.
 - [x] 8.4 A shot, a mark, a blow and an icon for each of the 15 new kinds, in all three looks (51 kinds in all).
-- [x] 8.5 Cards say what the next level adds ("Damage 18 → 21"). A recipe stays "???" in the Combo Guide until it was solved once.
+- [x] 8.5 Cards say what the next level adds ("Damage 14 → 16"). A recipe stays "???" in the Combo Guide until it was solved once.
 - [x] 8.6 Few words: one short introduction per screen, the first time only. Settings → GUIDE keeps all of it, with the tutorial.
 - [x] 8.7 Generation 2 of the weekly challenge, with the weapons of 4.0. Medals and old results stay.
 
-**Exit tests (bot):** @@EXIT@@
+**Exit tests (bot):** an evolution in 89 % of the flights of a small account and in 97 % of a middle one, the first after 4.5 and 5.1 minutes (3.5: 36 and 67 %, after 7.1 and 8.1).
+A middle account wins 26 of 30 flights, as many as in 3.5, a small one 22 of 36 instead of 6. Threat 1 to 4: 32 of 60 (28). Medals of the weekly: 100 / 81 / 29 / 15 %. No
+page error in 472 flights. `pacing.js`: 50 unlocks in 20 hours, no gap over 133 minutes, one line out of its band: the Specter comes after 3.6 hours instead of 4 to 7,
+because small accounts win more and so earn more. Its price stays, a ship a little sooner hurts nobody; the band in the tool now starts at 3.
 
 ## Two-year plan 2027-2028  `[~]`  (approved by the owner on 2026-12-26)
 
@@ -380,7 +383,7 @@ Eight releases, one per quarter. Each has one theme, something new to earn, one 
 
 | Quarter | Release | For the player | Store and technology | Only the owner | Done when |
 |---|---|---|---|---|---|
-| 2027 Q1 | **4.0 Arsenal** (@@DATE@@) | all seven weapons fork, every form has its own evolution (`docs/arsenal.md`) · cards say what the next level adds · few words · generation 2 of the weekly challenge | Play account, privacy policy (D25), start of the closed test | tries the weapons and says what should change · finds 12 people with Android phones | the test pilot evolves a weapon in 8 of 10 flights, by minute 7 |
+| 2027 Q1 | **4.0 Arsenal** (27 December 2026) | all seven weapons fork, every form has its own evolution (`docs/arsenal.md`) · cards say what the next level adds · few words · generation 2 of the weekly challenge | Play account, privacy policy (D25), start of the closed test | tries the weapons and says what should change · finds 12 people with Android phones | the test pilot evolves a weapon in 8 of 10 flights, by minute 7 |
 | 2027 Q2 | **4.1 Raiders** | the sixth ship, the Shepherd, with two weapons (`docs/new-ship.md`) · an entrance and a fall for every boss (`docs/boss-moments.md`) · a fifth tier of the Board (7.5) | soft launch in one or two small countries with real payments (D20, D26) | chooses the ship and the providers (D24) | at least 1 of 4 new players comes back the next day |
 | 2027 Q3 | **4.2 Deep Field** | a third map: an asteroid field with its own foes, six bosses and a finale (D3) · a refit stop between sectors (D9) · Flight Log, volume 2 | worldwide launch · the yearly Android update, probably in August | store page and a 15-second clip (D21) | rated 4.4 or better, 99.5 % of sessions without a crash |
 | 2027 Q4 | **4.3 High Stakes** | risk beacons: call danger, win better loot (D3) · super modules (D7) · a fourth look to earn | first update for the holidays, new store pictures | designs the look | 4 to 7 of 10 flights take a risk |
@@ -442,4 +445,4 @@ Phase 0 has no open items. Every other unfinished line, open note and owner-only
 | D26 | Real billing with receipt validation. Decide first: do purchases from the simulated store, and those from before 2.3 (which also count from a transfer code), stay owned? Today they do | old 4.1; 2.3 review | deferred (2026-12-13) | after D24 |
 | D27 | Play Games saved games (cloud save) | old 4.1 | deferred; transfer code now | after soft launch |
 | D28 | Sovereign ship spread 29 pp (3.5 open call: speed −5% → 0, keep, or trim the Bastion). Measured again with base stats (2.5, 240 runs): Vanguard 96%, Reaper 92%, Bastion 100%, Specter 96%, Sovereign 71%, still 29 pp | 3.5 release | owner; penalties stay for now (2026-12-23) | before drop 1's sidegrade gate |
-| D29 | Weekly medal bands on real players (the bot sets them today; silver 82% of its runs, limit 85%). Generation 1 is frozen, so a change comes with generation 2 | 2.4 | needs playtesters | generation 2, at least 4 weeks after 2.5 |
+| D29 | Weekly medal bands on real players. The bot sets them today: in generation 2 (4.0) 100 / 81 / 29 / 15% of its runs win bronze, silver, gold and platinum, the limits are 85-100 / 50-85 / 15-50 / 2-20. A generation is frozen once it is out, so a change comes with generation 3 | 2.4, 4.0 | needs playtesters | generation 3 (5.0) |

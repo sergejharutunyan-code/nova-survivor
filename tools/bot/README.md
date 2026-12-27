@@ -1996,3 +1996,64 @@ Lessons:
 | the whole change since 3.4 read once more, line by line | no fault in the rules, but texts that were no longer true: a locked ultimate said "finish the Slayer mission" although a mission is one step of the track; "no paid boosts" and the tag PREMIUM although nothing of the kind is sold; ×2 Coins named to players who never owned it; "R4" for Threat 4; a record label cut on phones. All corrected before the last full regression |
 | 20 flights of the pacing library flown again on the final build | Frontier, Threat 2 and 4, Veil, Last Line: the same to the last digit but for the version number and the time of day. The pacing, balance and Endless numbers hold |
 | not checked | a real phone, Safari, the live page itself (blocked from the build machine; the files on `main` and the finished Pages run were compared instead) |
+
+## Release 4.0 (2026-12-27): Arsenal
+
+The rules, the looks and the result: `docs/arsenal.md`. This part is about how it was measured.
+
+```sh
+node tools/bot/weapons.js bench                               # damage per second of all 49 states of the seven weapons, half a minute
+node tools/bot/weapons.js report '^g-'                        # had, level 7, evolved, when, what was missing, both forms side by side
+node tools/bot/bot.js --profile early35 --ship bastion --aim orbit.bulwark --seed 1    # one planned flight: this weapon, this form, its partner and its passive first
+node tools/bot/batch.js x mid35 1,2 40 --ships vanguard --know off                     # a pilot who has not solved a recipe yet
+node tools/bot/forks.js                                       # the rules of 14 forms, the choice with a partner missing, the deck, all of it on 25 screens
+node tools/bot/range.js                                       # the firing range: 35 states, and that it never touches a save
+node tools/bot/guide.js                                       # the introductions, once each, and the Guide
+node tools/bot/analyze.js mH early35,mid35 --summary          # new: under the summary, how many flights are lost in which sector
+```
+
+**The pilot has tastes now** (`--taste mixed`, the default). Until 3.5 it levelled its weapons in one fixed order, so every flight measured the same build
+and the Orbs always came last. Now each seed draws an order of its own, and the weapon of the ship stands two steps higher. The yardstick of 3.5 below was flown again with it.
+
+### How hard it is (472 flights, 0 page errors)
+
+| Account and place | won 3.5 | finale | evolves | won 4.0 | finale | evolves |
+|---|---|---|---|---|---|---|
+| new, Frontier | 1 of 12 | 351 s | 8 %, 9.8 min | 1 of 18 | 87 s | 39 %, 3.9 min |
+| small, Frontier | 6 of 36 | 107 s | 36 %, 7.1 min | 22 of 36 | 104 s | 89 %, 4.5 min |
+| small, Frontier, no recipe known | 1 of 12 | 57 s | 8 %, 8.6 min | 4 of 12 | 146 s | 50 %, 6.0 min |
+| middle, Frontier | 26 of 30 | 81 s | 67 %, 8.1 min | 26 of 30 | 95 s | 97 %, 5.1 min |
+| middle, Frontier, Threat 1 | 8 of 10 | 99 s | 80 %, 8.5 min | 9 of 10 | 76 s | 100 %, 6.1 min |
+| middle, Frontier, Threat 2 | 4 of 10 | 83 s | 60 %, 8.3 min | 5 of 10 | 67 s | 70 %, 5.7 min |
+| middle, Frontier, Threat 3 | 5 of 10 | 106 s | 60 %, 7.7 min | 6 of 10 | 75 s | 100 %, 5.7 min |
+| middle, Frontier, Threat 4 | 11 of 30 | 110 s | 43 %, 7.4 min | 12 of 30 | 156 s | 93 %, 4.9 min |
+| middle, The Veil | 10 of 10 | 56 s | 60 %, 7.1 min | 10 of 10 | 35 s | 100 %, 5.4 min |
+| middle, Last Line | 8 of 10 | 83 s | 70 %, 9.7 min | 10 of 10 | 74 s | 100 %, 5.0 min |
+| large, Frontier | 10 of 10 | 34 s | 80 %, 9.5 min | 10 of 10 | 42 s | 100 %, 5.4 min |
+| large, Frontier, Threat 1 to 4 | — | — | — | 16 of 16 | 53 to 107 s | 100 %, 5.6 to 7.3 min |
+| large, The Veil | 10 of 10 | 33 s | 50 %, 7.6 min | 10 of 10 | 27 s | 100 %, 5.5 min |
+| large, Last Line | 10 of 10 | 58 s | 50 %, 7.5 min | 10 of 10 | 66 s | 100 %, 5.5 min |
+
+The weekly challenge of generation 2 (48 flights, tag `f40W`): 100 / 81 / 29 / 15 % win bronze, silver, gold and platinum. The model of the first 20 hours
+(`pacing.js --lib f40,f40R,f40X --goals`): 50 unlocks, no gap over 133 minutes; with three maps 54 and 111. The Specter comes after 3.6 hours, it was 4 to 7 until 3.5: small
+accounts win more now and so earn more. Endless: ten clears, then on to waves 59 to 90.
+
+Lessons:
+
+- **What everybody gets at minute five lifts small accounts most.** With the foes of 3.5 a small account won 19 of 24 flights, so the foes had to grow. Five curves were
+  flown, 387 flights in all. Foes that grow late (×2.3 at wave 40) took flights from returning pilots, down from 87 to 73 %.
+- **A clear rate can hide a wall.** Foes that grow early (×1.7 at wave 15, flat after it) looked right in the clear rate: 53 to 61 % for a small account. But 23 to 31 % of
+  the flights that got there ended between waves 16 and 20, and the sectors after it were easier than that one. `analyze.js --summary` prints the losses of each sector since then. The curve that
+  was kept rises until wave 25, and a small account loses 6, 12 and 13 % of its flights in the third, fourth and fifth of these sectors.
+- **A bench with one still crowd praises rings.** The third column, a horde walking in, showed what the first two did not: the forms of the Shield and the Rail hold a horde
+  far better than their damage on a crowd that stands around the ship suggests.
+- **The first evolution is worth helping along, the next ones are not.** Without the extra weight of its passive after the first pod the number of evolutions stayed
+  the same (2.3 to 2.5 a flight for a small account), and the later hands hold more to choose from.
+- **Weapon or ship?** Planned flights with the Rail were lost 11 of 16 times. With half as much power again it won no more. The Nova and the Ricochet, flown on the Rail's
+  ship, the Sovereign, won 1 and 2 of 8 there instead of 7 and 7 on their own: it was the ship that is harder, not the weapon that is weak. Fly a weapon on another ship
+  before you make it stronger.
+- **A picture wider than its hit.** The wyverns were drawn 72 pixels wide and struck only 28. Foes flew through the wings unharmed. They strike as wide as they look now.
+- **One heavy hit is wasted on a small foe.** More damage did nothing for the Hunter-Killer. Three foes per missile did: the losses in waves 14 to 17 went away.
+- **Eight flights cannot tell two versions of a weapon apart.** A stronger Swarm took the Specter from 5 to 8 wins of 18, and planned flights with it from 11 down to 8 of 24.
+  Over all 50 flights each, both versions won 21 and 22. Nothing was changed.
+- **Read a round before it is complete, but do not report it.** 20 of 30 flights of the middle account said 80 %, all 30 said 73 %.

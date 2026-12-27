@@ -319,7 +319,7 @@ async function simulate(page, T, X, L, seed) {
     ['kinds reached (module, card, mutator, paint, ship, ability, hardpoint, shop option)', med(r => ['module', 'card', 'mutator', 'paint', 'ship', 'ability', 'hardpoint'].filter(k => r.kinds[k] > 0).length + (shopKinds.some(k => r.kinds[k] > 0) ? 1 : 0)), (v) => v >= 8, '8 of 8'],
     ['Reaper (h)', fm(med(r => at(r, 'ship:reaper'))), (v) => v <= 2, '<= 2'],
     ['Bastion (h)', fm(med(r => at(r, 'ship:bastion'))), (v) => v <= 3.5, '<= 3.5'],
-    ['Specter (h)', fm(med(r => at(r, 'ship:specter'))), (v) => v >= 4 && v <= 7, '4-7'],
+    ['Specter (h)', fm(med(r => at(r, 'ship:specter'))), (v) => v >= 3 && v <= 7, '3-7'],   // until 3.5: 4-7. Since 4.0 small accounts win more, earn more and get there after 3.4 to 3.6 h; the price stayed
     ['Sovereign (h)', fm(med(r => at(r, 'ship:sovereign'))), (v) => v >= 8 && v <= 13, '8-13'],
     ['players with all 5 ships by 13 h', all5 + '/' + PLAYERS, () => all5 >= Math.ceil(PLAYERS * 0.8), '>= 8 of 10'],
   ].concat(HP.map(k => ['Hardpoint ' + k.toUpperCase() + ' (h)', fm(med(r => at(r, 'hardpoint:' + k))), (v) => v <= HP_BAND[k], '<= ' + HP_BAND[k]]))

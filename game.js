@@ -2348,7 +2348,7 @@ function wRows(w, p) {
   }
   return [D];
 }
-function wNext(w, p) {                                        // what the next level adds: 'Damage 18 → 21 · Bolts 3 → 4'
+function wNext(w, p) {                                        // what the next level adds: 'Damage 14 → 16 · Bolts 2 → 3'
   const a = wRows(w, p), b = wRows({ key: w.key, level: w.level + 1, fork: w.fork }, p);
   return b.map((q, i) => (a[i] && String(a[i][1]) !== String(q[1]) ? `<span class="nr">${q[0]} <b class="nx">${a[i][1]} → ${q[1]}</b></span>` : '')).filter(Boolean).join('\u00a0· ');
 }
@@ -9474,9 +9474,9 @@ const P4W_CARDS = ['dmg', 'fire', 'speed', 'hp', 'regen', 'proj', 'range', 'knoc
                    'ampNova', 'ampOrbit', 'ampLaser', 'critdmg', 'overdrive', 'heavy', 'salvager'];
 // ---- tuning knobs, in this order (4.3.9): the lent coin tracks, the late ramp, the medal needs, the twists, the ability level, P35B_CAP_WEEKLY.
 // They belong to a generation: once released they only change with a new one, or two builds would fly different weeklies.
-// Medal bands (bot, 8 weeks × 3 seeds): generation 1 needed +2% HP and damage a wave after wave 20, or whoever passed wave 30 always
-// cleared. In generation 2 every foe grows faster by itself (TUNE.hpEarly): with the ramp nobody cleared and 21% won gold, without
-// it 17% clear, 25% win gold and 79% silver. Level 9 gave silver to 88%.
+// Medal bands (bot): generation 1 needed +2% HP and damage a wave after wave 20, or whoever passed wave 30 always cleared. In generation 2
+// every foe grows faster by itself (TUNE.hpEarly). With the ramp nobody cleared; without it 15% clear, and 100 / 81 / 29 / 15% win bronze,
+// silver, gold and platinum (8 weeks × 6 seeds). One upgrade level more gave silver to 92%.
 const P4_WK_META = 8;                              // every permanent coin track, lent at this level
 const P4_WK_LATE = 0;                              // enemies gain this share of HP and damage per wave after wave 20 (generation 1: 0.02)
 const P4_WK_ABIL_LV = 5;                           // the lent ability's level
