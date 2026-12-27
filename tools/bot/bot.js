@@ -105,6 +105,7 @@ const onVictory = args.onVictory === 'continue' ? 'continue' : 'extract';   // w
   const daily = page.locator('#daily [data-close="daily"]').first();
   if (await daily.isVisible().catch(() => false)) await daily.click().catch(() => {});
   const p35got = await page.evaluate(({ LV, ship, map, lineNums, wide, rung, pure, pool, mutator, rackN, variants, ults, p35, overflowOff }) => {
+    window.__raf = window.requestAnimationFrame.bind(window);
     window.requestAnimationFrame = (cb) => { window.__frameCb = cb; return 0; };   // stop the real-time loop (keep the callback for debug renders)
     const s = NOVA.save;
     for (const k of ['might', 'vitality', 'swift', 'haste', 'magnet', 'greed']) s.meta[k] = LV;
@@ -130,6 +131,7 @@ const onVictory = args.onVictory === 'continue' ? 'continue' : 'extract';   // w
     p35.abil.forEach(([k, L], i) => { NOVA.p35.give('ability', k); NOVA.p35.level(k, L); NOVA.p35.equip(i, k); });
     return { pool: NOVA.p35.pool(), hp: NOVA.p35.hp(), abil: NOVA.p35.abil().map(a => a.key + ':' + a.abil) };
   }, { LV, ship, map, lineNums, wide, rung, pure, pool, mutator, rackN, variants, ults, p35, overflowOff });
+  await page.evaluate(() => new Promise(r => window.__raf(() => r(0))));      // the one real frame that was already on its way falls into the menu, not into the flight: a weekly starts at once and took it along now and then
   if (weekly) { if (!await page.evaluate((id) => NOVA.p4.weekly.start(id), weekly)) throw new Error('no such week: ' + weekly); } else await page.click('#playBtn');
   await page.waitForTimeout(50);
   const waves = [];

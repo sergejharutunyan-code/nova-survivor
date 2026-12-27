@@ -2057,3 +2057,27 @@ Lessons:
 - **Eight flights cannot tell two versions of a weapon apart.** A stronger Swarm took the Specter from 5 to 8 wins of 18, and planned flights with it from 11 down to 8 of 24.
   Over all 50 flights each, both versions won 21 and 22. Nothing was changed.
 - **Read a round before it is complete, but do not report it.** 20 of 30 flights of the middle account said 80 %, all 30 said 73 %.
+- **Fly some flights twice.** The same weekly came out a little different each time. When the pilot takes the clock away from the browser, one last real frame is already on its
+  way; in an ordinary flight it falls into the menu, a weekly starts at once and took it along now and then. `bot.js` lets it pass before the start now, and the same flight is
+  the same flight. The medal figures above stay: such a flight is as good a sample as one with another seed.
+- **A pilot who always takes the first card** met a locked one (a form that waits for its partner) and stood there for good. The scripts take the first card that can be taken.
+
+### Checks for 4.0 (dbf05b9, 2026-12-27)
+
+| check | result |
+|---|---|
+| `tools/regress.js --lanes 3` | first round 137 of 149 parts PASS (1833 s): eleven outdated expectations of the tests and one real fault, no muzzle flash of the Corona at the lowest level of effects. Second round 149 of 151: `anim-slices-falls` had looked for falling hostiles before any had arrived, and the pilot of `soak-weekly` always took the first card, which since 4.0 can be a form that waits for its partner: it stood there for good. No player can: the other form is always free. Last round, on the final build: all 151 parts PASS (1798 s) |
+| `forks.js` (new) | the table of 14 forms; the four with a partner weapon in eleven situations each; the deck; 75 screens; 1050 hands with every weapon, passive and module card in three looks on five screens. It found names wider than their card, a last line cut off in Tarot on low screens, a lone dot between two values |
+| `forks.js --only truth` (new) | 126 level cards with 427 numbers and promises, each measured in the flight before the level and after it. On the build before the last one it shows four faults: Chain Arc promised a beam width it does not use, the card of a Shield that recharges as fast as it can was empty, the Rail Coil and the Orb Lattice named pixels and percents of a width that a phone does not give |
+| `guide.js`, `range.js` (new) | the introductions once each and the Guide in three looks on eight screens; the firing range with its 35 states, which never touches a save |
+| a transfer code from the real 3.5 build | 4,321 coins, two keys, four ships, both looks (Comic worn), three forks tried, the records of the three maps, 31 runs and 6 clears arrive; the four evolutions of 3.5 count as found endings; "New in 4.0" comes once |
+| the week of the change | week 52 flown to silver with the real 3.5, then opened with 4.0: the medal stays and is not paid again, the score starts anew, the week can be flown with the new weapons. A code of 3.5 in 4.0, and the other way round, is refused with one sentence that says why |
+| 36 saves started twice | no note came a second time; 18 times the browser under test had lost its own marker |
+| balance | 472 flights, 0 page errors (tables above); 41 of them flown again on the final build: 40 the same to the last digit but for the time of day. The other one, a weekly, showed a fault of the pilot, not of the game (see the lessons) |
+| `pacing.js --goals` | PASS with the Frontier alone and with three maps |
+| `perf.js` | PASS. Original: Wide ×1.00 of Normal, at full range ×0.74 (limits 1.35 and 1.6) |
+| `perf.js --looks comic,tarot --maps frontier,veil,line` | PASS: ×0.61 to ×0.77 of the original on the same map (limit 1.35) |
+| `flightlog.js --perf` | PASS: every ship look on is within the swing of the machine (-1.4%) |
+| `arms.js`: cost of the drawing | the thick of wave 34 with six evolved weapons and three ultimates against 3.5, over all looks: ×1.08 to ×1.14 with the new endings, ×1.20 to ×1.36 with those of 3.5, ×1.22 to ×1.43 with the other forms. The limit is ×1.35; why three scenes that touch it were left as they are stands in `docs/arms.md` |
+| the whole change since 3.5 read once more, line by line | three of the four card texts above; nothing in the rules |
+| not checked | a real phone, Safari, the live page itself (blocked from the build machine; the files on `main` and the finished Pages run were compared instead) |
