@@ -382,6 +382,10 @@ A middle account wins 26 of 30 flights, as many as in 3.5, a small one 22 of 36 
 page error in 472 flights. `pacing.js`: 50 unlocks in 20 hours, no gap over 133 minutes, one line out of its band: the Specter comes after 3.6 hours instead of 4 to 7,
 because small accounts win more and so earn more. Its price stays, a ship a little sooner hurts nobody; the band in the tool now starts at 3.
 
+**Exit tests of 4.0.1 (bot):** as hard as 4.0: a middle account wins 27 of 30 flights (26), a small one 25 of 36 (22), Threat 1 to 4 27 of 40 (32 of 60). An evolution in 97 % of the
+flights of a small account and in all of a middle one, after 4.6 and 4.9 minutes. Each form in 24 planned flights: 217 of 336 won, no form below 6. The Rail wins 12 of 48, and other
+weapons on its ship, the Sovereign, 7 of 24. Medals of the weekly over 32 weeks: 100 / 79 / 33 / 18 %. No page error in 666 flights. Open: the Aegis Shield decides flights (D30).
+
 ## Two-year plan 2027-2028  `[~]`  (approved by the owner on 2026-12-26)
 
 Eight releases, one per quarter. Each has one theme, something new to earn, one step in the store and one job that only the owner can do. The numbers behind
@@ -450,5 +454,6 @@ Phase 0 has no open items. Every other unfinished line, open note and owner-only
 | D25 | A privacy policy: a web address, and a link to it (or its text) inside the app. Google Play asks every app for it, also one that collects nothing | owner-only | open; the place in the game is Settings → Data & privacy | before any Play release |
 | D26 | Real billing with receipt validation. Decide first: do purchases from the simulated store, and those from before 2.3 (which also count from a transfer code), stay owned? Today they do | old 4.1; 2.3 review | deferred (2026-12-13) | after D24 |
 | D27 | Play Games saved games (cloud save) | old 4.1 | deferred; transfer code now | after soft launch |
-| D28 | Sovereign ship spread 29 pp (3.5 open call: speed −5% → 0, keep, or trim the Bastion). Measured again with base stats (2.5, 240 runs): Vanguard 96%, Reaper 92%, Bastion 100%, Specter 96%, Sovereign 71%, still 29 pp | 3.5 release | owner; penalties stay for now (2026-12-23) | before drop 1's sidegrade gate |
-| D29 | Weekly medal bands on real players. The bot sets them today: in generation 3 (4.0.1) 100 / 83 / 33 / 19% of its runs win bronze, silver, gold and platinum, the limits are 85-100 / 50-85 / 15-50 / 2-20. A generation is frozen once it is out, so a change comes with generation 4 | 2.4, 4.0, 4.0.1 | needs playtesters | generation 4 (5.0) |
+| D28 | Sovereign ship spread 29 pp (3.5 open call: speed −5% → 0, keep, or trim the Bastion). Measured again with base stats (2.5, 240 runs): Vanguard 96%, Reaper 92%, Bastion 100%, Specter 96%, Sovereign 71%, still 29 pp. In 4.0.1, over Threat 0 to 4, it is the Specter: 4 of 14, the others 11 to 14 of 14 (4.0: 5 of 18), with the Shield on board in only two of them (D30) | 3.5 release | owner; penalties stay for now (2026-12-23) | before drop 1's sidegrade gate |
+| D29 | Weekly medal bands on real players. The bot sets them today: in generation 3 (4.0.1) 100 / 79 / 33 / 18% of its runs win bronze, silver, gold and platinum (32 weeks, foes grow 2% a wave after wave 20), the limits are 85-100 / 50-85 / 15-50 / 2-20. A generation is frozen once it is out, so a change comes with generation 4 | 2.4, 4.0, 4.0.1 | needs playtesters | generation 4 (5.0) |
+| D30 | The Aegis Shield decides flights. Planned flights of a small account that came to wave 20 won 126 of 132 with it on board and 31 of 106 without (4.0: 89 of 94 and 7 of 60); a middle account at Threat 0 to 4 won 32 of 33 and 22 of 37. A test pilot takes more hits than a practised player, so real flights may lean on it less. A first step would be a longer recharge | 4.0.1 | owner; left as it is, the notes did not ask for it | 4.1 (Raiders) |

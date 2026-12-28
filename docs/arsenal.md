@@ -152,59 +152,62 @@ In the code: the region GUIDE in `game.js` (`INTRO`, `introAt`, `introLine`, `gu
 
 ## 9. Measured
 
-472 flights of the test pilot with the final numbers, no two alike, none with a page error. The same pilot flew the same accounts with 3.5. "Finale" is how long the last
-boss lasts, "evolves" how many flights evolve a weapon and when the first one does.
+666 flights of the test pilot with the final numbers of 4.0.1, no two alike, none with a page error. The same pilot flew the same accounts with 4.0; how 4.0 compared with 3.5
+stands in `tools/bot/README.md`. "Finale" is how long the last boss lasts, "evolves" how many flights evolve a weapon and when the first one does.
 
-| Account and place | won 3.5 | finale | evolves | won 4.0 | finale | evolves |
+| Account and place | won 4.0 | finale | evolves | won 4.0.1 | finale | evolves |
 |---|---|---|---|---|---|---|
-| new, Frontier | 1 of 12 | 351 s | 8 %, 9.8 min | 1 of 18 | 87 s | 39 %, 3.9 min |
-| small, Frontier | 6 of 36 | 107 s | 36 %, 7.1 min | 22 of 36 | 104 s | 89 %, 4.5 min |
-| small, Frontier, no recipe known | 1 of 12 | 57 s | 8 %, 8.6 min | 4 of 12 | 146 s | 50 %, 6.0 min |
-| middle, Frontier | 26 of 30 | 81 s | 67 %, 8.1 min | 26 of 30 | 95 s | 97 %, 5.1 min |
-| middle, Frontier, Threat 1 | 8 of 10 | 99 s | 80 %, 8.5 min | 9 of 10 | 76 s | 100 %, 6.1 min |
-| middle, Frontier, Threat 2 | 4 of 10 | 83 s | 60 %, 8.3 min | 5 of 10 | 67 s | 70 %, 5.7 min |
-| middle, Frontier, Threat 3 | 5 of 10 | 106 s | 60 %, 7.7 min | 6 of 10 | 75 s | 100 %, 5.7 min |
-| middle, Frontier, Threat 4 | 11 of 30 | 110 s | 43 %, 7.4 min | 12 of 30 | 156 s | 93 %, 4.9 min |
-| middle, The Veil | 10 of 10 | 56 s | 60 %, 7.1 min | 10 of 10 | 35 s | 100 %, 5.4 min |
-| middle, Last Line | 8 of 10 | 83 s | 70 %, 9.7 min | 10 of 10 | 74 s | 100 %, 5.0 min |
-| large, Frontier | 10 of 10 | 34 s | 80 %, 9.5 min | 10 of 10 | 42 s | 100 %, 5.4 min |
-| large, Frontier, Threat 1 to 4 | — | — | — | 16 of 16 | 53 to 107 s | 100 %, 5.6 to 7.3 min |
-| large, The Veil | 10 of 10 | 33 s | 50 %, 7.6 min | 10 of 10 | 27 s | 100 %, 5.5 min |
-| large, Last Line | 10 of 10 | 58 s | 50 %, 7.5 min | 10 of 10 | 66 s | 100 %, 5.5 min |
+| new, Frontier | 1 of 18 | 87 s | 39 %, 3.9 min | 0 of 18 | — | 50 %, 3.9 min |
+| small, Frontier | 22 of 36 | 104 s | 89 %, 4.5 min | 25 of 36 | 54 s | 97 %, 4.6 min |
+| small, Frontier, no recipe known | 4 of 12 | 146 s | 50 %, 6.0 min | 4 of 12 | 97 s | 58 %, 6.1 min |
+| middle, Frontier | 26 of 30 | 95 s | 97 %, 5.1 min | 27 of 30 | 54 s | 100 %, 4.9 min |
+| middle, Frontier, Threat 1 | 9 of 10 | 76 s | 100 %, 6.1 min | 8 of 10 | 54 s | 100 %, 5.4 min |
+| middle, Frontier, Threat 2 | 5 of 10 | 67 s | 70 %, 5.7 min | 8 of 10 | 43 s | 100 %, 5.0 min |
+| middle, Frontier, Threat 3 | 6 of 10 | 75 s | 100 %, 5.7 min | 7 of 10 | 38 s | 90 %, 5.0 min |
+| middle, Frontier, Threat 4 | 12 of 30 | 156 s | 93 %, 4.9 min | 4 of 10 | 81 s | 100 %, 5.3 min |
+| middle, The Veil | 10 of 10 | 35 s | 100 %, 5.4 min | 10 of 10 | 36 s | 100 %, 5.5 min |
+| middle, Last Line | 10 of 10 | 74 s | 100 %, 5.0 min | 8 of 10 | 97 s | 90 %, 3.9 min |
+| large, Frontier | 10 of 10 | 42 s | 100 %, 5.4 min | 10 of 10 | 31 s | 100 %, 5.4 min |
+| large, The Veil | 10 of 10 | 27 s | 100 %, 5.5 min | 10 of 10 | 22 s | 100 %, 6.3 min |
+| large, Last Line | 10 of 10 | 66 s | 100 %, 5.5 min | 10 of 10 | 43 s | 100 %, 6.2 min |
 
-- **The goal of section 6 is met.** Nine of ten flights of a small account evolve a weapon, nearly all of a middle one, and the first one comes after four and a half to five
-  and a half minutes. In 3.5 it was one flight in three and two in three, after seven to eight minutes.
-- **As hard as before for whoever flies often, kinder to beginners.** A middle account wins 26 of 30 flights in both releases. A small one wins 22 of 36 instead of 6, and a
-  brand-new one still hardly ever does.
-- **The Threat levels** ask as much as they did: 32 of 60 flights won, 28 of 60 in 3.5.
-- **The ships.** Over Threat 0 to 4, 18 flights each: Bastion 16, Vanguard 14, Reaper 13, Sovereign 10, Specter 5. In 3.5 it was 16, 8, 14, 8 and 8. The Sovereign and the
-  Specter stay the two harder ones, as their base stats are meant to make them (D28 in `ROADMAP.md`).
+- **The goal of section 6 is still met.** Nearly every flight of a small account evolves a weapon, and all of a middle one, and the first one comes after about five minutes. In 3.5 it
+  was one flight in three and two in three, after seven to eight minutes.
+- **As hard as 4.0.** A middle account wins 27 of 30 flights (4.0: 26), a small one 25 of 36 (22), and a brand-new one still hardly ever does, though its flights end two waves later.
+  Threat 1 to 4: 27 of 40, where 4.0 had 32 of 60.
+- **Bosses fall faster to whoever hunts them.** With a Kingslayer on board the bosses of waves 10, 20, 30 and 40 last 25, 18, 11 and 28 seconds in the flights of a small account,
+  without one 23, 32, 37 and 90. In 4.0 it was 28, 33, 42 and 104 over all of them.
+- **The ships.** Over Threat 0 to 4, 14 flights each: Bastion 14, Reaper 13, Vanguard 12, Sovereign 11, Specter 4. In 4.0, 18 flights each, it was 16, 13, 14, 10 and 5. The Specter
+  is the hard one: a thin hull, as its base stats mean it to have (D28 in `ROADMAP.md`), and in these flights the Shield on board only twice (see the next point).
+- **The Aegis Shield decides flights.** Of the small accounts' planned flights that came to wave 20, without the forms that bring a Shield themselves, 126 of 132 won with it on
+  board and 31 of 106 without it. In 4.0 it was 89 of 94 and 7 of 60. Whether it should give a little back is an open point (D30).
 
-And the weapons, each form in planned flights: a small account on the ship that brings the weapon, and a pilot who looks for this one form, its partner and its passive.
+And the weapons, each form in 24 planned flights: a small account on the ship that brings the weapon, and a pilot who looks for this one form, its partner and its passive.
 The bench gives damage per second against a crowd that stands around the ship, one single foe, and a horde walking in.
 
 | Form and evolution | won | evolved after | share of the damage | level 7: crowd / one foe / horde | evolved: crowd / one foe / horde |
 |---|---|---|---|---|---|
-| Lancer → Astral Railstorm | 5 of 8 | 4.3 min | 48 % | 829 / 276 / 881 | 2492 / 446 / 4537 |
-| Storm Fan → Corona | 4 of 8 | 5.2 min | 37 % | 846 / 46 / 1187 | 3675 / 78 / 4659 |
-| Breacher → Supernova Burst | 8 of 8 | 5 min | 33 % | 738 / 192 / 777 | 1866 / 360 / 4226 |
-| Ricochet → Shrapnel Storm | 7 of 8 | 4 min | 26 % | 604 / 42 / 587 | 2416 / 69 / 2402 |
-| Hunter-Killer → Wyvern Pair | 11 of 24 | 4.6 min | 60 % | 683 / 170 / 473 | 3911 / 417 / 5140 |
-| Cluster Warheads → Dragonfire Swarm | 5 of 8 | 4.9 min | 56 % | 374 / 95 / 354 | 1315 / 187 / 3765 |
-| Bulwark Ring → Citadel | 7 of 8 | 4.6 min | 48 % | 2927 / 173 / 345 | 5986 / 369 / 5518 |
-| Twin Orbit → Halo of Ruin | 3 of 8 | 5.5 min | 39 % | 2578 / 89 / 275 | 9664 / 133 / 5244 |
-| Overpressure → Solar Flare | 7 of 8 | 4.7 min | 52 % | 2837 / 55 / 3591 | 5792 / 97 / 4480 |
-| Sunder Pulse → Faultline | 6 of 8 | 5.1 min | 42 % | 1869 / 69 / 3591 | 2523 / 93 / 8172 |
-| Piercing Lance → Prism Array | 3 of 8 | 4.1 min | 57 % | 1365 / 97 / 3292 | 5148 / 123 / 4370 |
-| Chain Arc → Live Grid | 2 of 8 | 4.4 min | 50 % | 872 / 190 / 695 | 2955 / 227 / 3391 |
-| Mirror Plate → Riposte Field | 6 of 8 | 6.8 min | 2 % | 43 / 43 / 23 | 243 / 61 / 2887 |
-| Ram Plate → Comet Hull | 4 of 8 | 6.8 min | 1 % | 159 / 40 / 1988 | 223 / 56 / 2823 |
+| Lancer → Kingslayer | 18 of 24 | 4.5 min | 57 % | 829 / 276 / 884 | 4936 / 895 / 4127 |
+| Storm Fan → Corona | 19 of 24 | 4.9 min | 35 % | 846 / 46 / 1188 | 3675 / 78 / 4659 |
+| Breacher → Supernova Burst | 16 of 24 | 3.6 min | 33 % | 740 / 179 / 777 | 1881 / 354 / 4273 |
+| Ricochet → Shrapnel Storm | 20 of 24 | 3.5 min | 26 % | 742 / 87 / 747 | 2539 / 150 / 4230 |
+| Hunter-Killer → Wyvern Pair | 10 of 24 | 5.0 min | 64 % | 682 / 167 / 475 | 3911 / 417 / 5217 |
+| Cluster Warheads → Rail Dragons | 10 of 24 | 5.1 min | 68 % | 374 / 94 / 354 | 1359 / 319 / 1486 |
+| Bulwark Ring → Citadel | 23 of 24 | 4.9 min | 36 % | 2927 / 173 / 324 | 10671 / 148 / 5578 |
+| Twin Orbit → Halo of Ruin | 17 of 24 | 5.3 min | 43 % | 2915 / 100 / 304 | 12563 / 173 / 5265 |
+| Overpressure → Solar Flare | 16 of 24 | 5.2 min | 47 % | 2837 / 55 / 3612 | 6860 / 132 / 5637 |
+| Sunder Pulse → Faultline | 19 of 24 | 5.1 min | 32 % | 1869 / 69 / 3586 | 12417 / 116 / 5348 |
+| Piercing Lance → Pulsar | 6 of 24 | 4.1 min | 59 % | 1529 / 109 / 3287 | 8489 / 252 / 5396 |
+| Prism Array → Live Grid | 6 of 24 | 4.2 min | 62 % | 1471 / 161 / 3988 | 3981 / 274 / 4355 |
+| Mirror Plate → Riposte Field | 23 of 24 | 6.4 min | 9 % | 43 / 43 / 23 | 182 / 61 / 3883 |
+| Ram Plate → Comet Hull | 14 of 24 | 5.4 min | 5 % | 81 / 434 / 0 | 113 / 608 / 707 |
 
-- **How to read it.** Eight flights say whether a form works, not which of two is better. The fights are won by ships as much as by weapons: the two forms of the Rail fly on the
-  Sovereign, and other weapons lose there just as often.
-- **The Shield does no damage worth naming,** at any level. It is there to be hit less. Its forms win 10 of 16 flights.
-- **By itself** the pilot evolves the Blaster, the Orbs, the Nova and the Rail in about two of three flights that have them on board, the Scatter in 58 %, the Swarm in 38 % and
-  the Shield in 3 %: it takes three stacks of Nanobots only if it is looking for them.
+- **How to read it.** Twenty-four flights tell a weapon that works from one that does not, and two forms apart only if they lie eight wins from each other. And they are
+  won by ships as much as by weapons: the Rail won 12 of 48 on the Sovereign and the Swarm 20 of 48 on the Specter, but the Lancer and the Sunder Pulse won only 7 of 24 on
+  either of these ships, and 37 of 48 on their own.
+- **The Shield does no damage worth naming,** at any level. It is there to be hit less.
+- **By itself** the pilot evolves the Blaster in 71 % of the flights that have it on board, the Scatter in 69 %, the Nova and the Orbs in 61 %, the Rail in 57 %, the Swarm in 38 % and the
+  Shield never: it takes three stacks of Nanobots only if it is looking for them.
 
 ## 10. Round two: the owner's notes after flying them
 
@@ -235,7 +238,7 @@ knockback. Rework ram plate so it is not too similar to ripose evolution."
 
 | Weapon | what it is now |
 |---|---|
-| Blaster | Lancer ends in the **Kingslayer**: every third shot a great plasma bolt flies at the strongest foe within reach, in whatever direction. It stays on that foe until it falls, and every hit burns a quarter deeper than the last, five times over. The lance goes on beside it and keeps the way clear. Bosses fall in a third of the time they took. The Astral Railstorm is gone |
+| Blaster | Lancer ends in the **Kingslayer**: every third shot a great plasma bolt flies at the strongest foe within reach, in whatever direction. It stays on that foe until it falls, and every hit burns a quarter deeper than the last, five times over. The lance goes on beside it and keeps the way clear. From wave 20 on, bosses fall in a third to half of the time they took. The Astral Railstorm is gone |
 | Scatter | Breacher needs nobody. Ricochet has its passive too: the first strike up close is twice as hard. In the Shrapnel Storm every pellet explodes on each foe it leaps to: whole, then half, a third, a quarter, in size and in damage |
 | Swarm | Hunter-Killer needs the Scatter Cannon, Cluster Warheads the Rail Beam. Cluster Warheads end in the **Rail Dragons**: a pair that flies beside the ship, launches the warheads and fires the pilot's own Rail Beam in its form and evolution, each at half its damage. The Dragonfire Swarm is gone |
 | Orbs | The wall belongs to the form: the Bulwark Ring closes the gaps between its orbs and stops three shots of four, one throw per shot. The Citadel keeps that wall as its inner ring and adds an outer one that turns the other way and swings through it, like the Halo of Ruin. No more counting and paying back. Twin Orbit would have had nothing of its own beside that wall: its orbs hit 13 % harder than in 4.0 and the Halo of Ruin 30 %. So the forms are equally strong, and of the evolutions the Halo does more damage while the Citadel stops shots |

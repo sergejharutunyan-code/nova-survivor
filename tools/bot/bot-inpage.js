@@ -603,6 +603,8 @@
       const nearFuse = G.hazards.some(h => (h.type === 'fuse' || h.type === 'bmine') && h.life <= dt * 1.5 && Math.hypot(h.x - p0.x, h.y - p0.y) < h.radius + 20);
       const kb = G.kills;
       NOVA.step(dt, 1); S.tick++; rec.ticks++;
+      if (window.NOVA_TRACE && G.wave === window.NOVA_TRACE.wave && rec.ticks % window.NOVA_TRACE.every === 0) { const P = G.player, B = G.enemies.filter(e => e.boss && !e.dead && !e.host)[0], T = {}; for (const e of G.enemies) if (!e.dead) T[e.type] = (T[e.type] || 0) + 1;
+        (rec.trace = rec.trace || []).push([Math.round(rec.ticks * dt), S.mode, 'hp ' + Math.round(P.hp / P.maxHp * 100) + '%', 'sh ' + (P.shield | 0) + '/' + P.shieldMax, 'foes ' + G.enemies.length, 'near ' + G.enemies.filter(e => Math.hypot(e.x - P.x, e.y - P.y) < 260).length, B ? 'boss ' + Math.round(B.hp / B.maxHp * 100) + '% at ' + Math.round(Math.hypot(B.x - P.x, B.y - P.y)) + ' ' + (B.act || B.state || B.dashState || '') : 'no boss', 'shots ' + G.ebullets.length, JSON.stringify(T)].join(' · ')); }
       if (G.kills > kb) S.lastKillT = G.time;
       const p = G.player;
       if (p.hp < hpPrev) {
@@ -683,7 +685,7 @@
     const sd = sheetDps(p);
     const avg = (a) => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
     return {
-      wave: w0, boss: rec.boss, dur, died: rec.died, victory: !!rec.victory, clearTime: rec.clearTime, stalled: rec.ticks >= maxTicks && G.wave === w0 && !rec.extracted,
+      trace: rec.trace, wave: w0, boss: rec.boss, dur, died: rec.died, victory: !!rec.victory, clearTime: rec.clearTime, stalled: rec.ticks >= maxTicks && G.wave === w0 && !rec.extracted,
       extracted: !!rec.extracted, clearBonus: rec.clearBonus || 0, expCoins: rec.expCoins == null ? null : rec.expCoins, runCoins: G.runCoins, firstLvlT: S.firstLvlT,
       bossFight: bf && bf.start != null ? { dur: (bf.end == null ? G.time : bf.end) - bf.start, killed: bf.end != null, maxHp: bf.maxHp, ultra: bf.ultra, name: bf.name } : null,
       kills: G.kills - kills0, killsPerSec: (G.kills - kills0) / dur,

@@ -972,7 +972,7 @@ async function phase4NShots(browser, errors) {
   await run('after the yes'); want('after an answer: not asked again', await never(), 'shown');
   // the Settings switch
   await page.click('#settingsBtn'); await page.waitForTimeout(250);
-  const ver = await page.evaluate(() => [document.querySelector('#menu .version').textContent.trim(), (/v\d+\.\d+/.exec(document.getElementById('setAbout').textContent) || [])[0]]);
+  const ver = await page.evaluate(() => [document.querySelector('#menu .version').textContent.trim(), (/v\d+(\.\d+)+/.exec(document.getElementById('setAbout').textContent) || [])[0]]);
   want('the menu shows the version that Settings shows (GAME_VERSION)', ver[0] === ver[1], ver);
   await page.click('#setData'); await page.waitForTimeout(400);
   const sw = () => page.evaluate(() => { const b = document.getElementById('p4AnBox'), s = document.getElementById('p4AnSwitch'); b.scrollIntoView({ block: 'center' }); return { t: b.innerText.replace(/\s+/g, ' ').trim(), on: !!s && s.checked }; });

@@ -97,6 +97,7 @@ const onVictory = args.onVictory === 'continue' ? 'continue' : 'extract';   // w
   const errors = [];
   page.on('pageerror', e => errors.push('pageerror: ' + e.message));
   page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
+  if (args.trace) await page.addInitScript((t) => { window.NOVA_TRACE = JSON.parse(t); }, args.trace);
   if (args.tune) await page.addInitScript((t) => { window.NOVA_TUNE = JSON.parse(t); }, args.tune);
   if (args.aim) await page.addInitScript((a) => { window.NOVA_AIM = a; }, args.aim);
   await page.addInitScript({ path: path.join(__dirname, 'bot-inpage.js') });

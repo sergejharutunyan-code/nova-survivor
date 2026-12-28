@@ -28,6 +28,7 @@ conditions of earlier sweeps (all 7 weapons, 6 weapon and 6 passive slots once B
 |---|---|---|
 | `bot.js` | one run of one profile; prints a line per wave and writes a JSON run file. With the Ram Plate on board the pilot flies into foes (4.0.1); `--trace '{"wave":20,"every":1200}'` writes a line of state every so many steps of that wave | 5-60 s |
 | `batch.js` | many runs in parallel (`CONC=4` browsers by default) | 1-4 min |
+| `aims.js` | releases 4.0 and 4.0.1, planned flights: `fly` = the pilot looks for one form, its partner and its passive, on the ship that brings the weapon; `report` = won, when it was taken and evolved, its shares, where the lost flights ended; `with` = wins with and without each weapon on board, over any run files | 24 flights 2 min |
 | `analyze.js` | per-wave medians and economy over the runs of one tag | instant |
 | `dailies.js` | the roadmap 0.1 exit test: 30 days of daily challenges against real runs | 2-4 min |
 | `knockback.js` | knockback distance across frame rates and speed tiers (roadmap 0.4) | 10 s |
@@ -2081,3 +2082,68 @@ Lessons:
 | `arms.js`: cost of the drawing | the thick of wave 34 with six evolved weapons and three ultimates against 3.5, over all looks: ×1.08 to ×1.14 with the new endings, ×1.20 to ×1.36 with those of 3.5, ×1.22 to ×1.43 with the other forms. The limit is ×1.35; why three scenes that touch it were left as they are stands in `docs/arms.md` |
 | the whole change since 3.5 read once more, line by line | three of the four card texts above; nothing in the rules |
 | not checked | a real phone, Safari, the live page itself (blocked from the build machine; the files on `main` and the finished Pages run were compared instead) |
+
+## Release 4.0.1 (2026-12-28): the owner's notes on every weapon
+
+What was asked for and what became of it: `docs/arsenal.md` section 10. This part is about how it was measured.
+
+```sh
+node tools/bot/forks.js --only notes                          # what the notes asked for, measured in the running game: volleys, depths, angles, sizes, shares
+node tools/bot/range.js --only rail                           # the Rail Dragons with each form of the Rail Beam in the firing range
+node tools/bot/bot.js --profile early35 --ship vanguard --aim shield.ram --seed 1      # with the Ram Plate on board the pilot rams
+node tools/bot/weekly.js --only gen                           # generation 3: 209 weeks from 2026-W53 on (weekly-gen3.json)
+node tools/bot/aims.js fly x 1-24 orbit,shield.ram            # planned flights: each of these forms on the ship of its weapon, 24 seeds, two minutes per 24
+node tools/bot/aims.js report x                               # won, when it evolved, its share, where the lost flights ended
+node tools/bot/aims.js with '^x\.' '^mH-mid35'                # wins with and without each weapon on board
+```
+
+### How hard it is (666 flights, 0 page errors)
+
+| Account and place | won 4.0 | finale | evolves | won 4.0.1 | finale | evolves |
+|---|---|---|---|---|---|---|
+| new, Frontier | 1 of 18 | 87 s | 39 %, 3.9 min | 0 of 18 | — | 50 %, 3.9 min |
+| small, Frontier | 22 of 36 | 104 s | 89 %, 4.5 min | 25 of 36 | 54 s | 97 %, 4.6 min |
+| small, Frontier, no recipe known | 4 of 12 | 146 s | 50 %, 6.0 min | 4 of 12 | 97 s | 58 %, 6.1 min |
+| middle, Frontier | 26 of 30 | 95 s | 97 %, 5.1 min | 27 of 30 | 54 s | 100 %, 4.9 min |
+| middle, Frontier, Threat 1 | 9 of 10 | 76 s | 100 %, 6.1 min | 8 of 10 | 54 s | 100 %, 5.4 min |
+| middle, Frontier, Threat 2 | 5 of 10 | 67 s | 70 %, 5.7 min | 8 of 10 | 43 s | 100 %, 5.0 min |
+| middle, Frontier, Threat 3 | 6 of 10 | 75 s | 100 %, 5.7 min | 7 of 10 | 38 s | 90 %, 5.0 min |
+| middle, Frontier, Threat 4 | 12 of 30 | 156 s | 93 %, 4.9 min | 4 of 10 | 81 s | 100 %, 5.3 min |
+| middle, The Veil | 10 of 10 | 35 s | 100 %, 5.4 min | 10 of 10 | 36 s | 100 %, 5.5 min |
+| middle, Last Line | 10 of 10 | 74 s | 100 %, 5.0 min | 8 of 10 | 97 s | 90 %, 3.9 min |
+| large, Frontier | 10 of 10 | 42 s | 100 %, 5.4 min | 10 of 10 | 31 s | 100 %, 5.4 min |
+| large, The Veil | 10 of 10 | 27 s | 100 %, 5.5 min | 10 of 10 | 22 s | 100 %, 6.3 min |
+| large, Last Line | 10 of 10 | 66 s | 100 %, 5.5 min | 10 of 10 | 43 s | 100 %, 6.2 min |
+
+The forms and the bench: `docs/arsenal.md` section 9. The weekly challenge of generation 3: see the lessons.
+
+Lessons:
+
+- **A weapon that kills bosses does not keep a ship alive.** The first Kingslayer had only the great bolt, one every 1.65 seconds, as the Lancer has one lance. It won 5 of 24 flights
+  where the Astral Railstorm had won 18: nothing stopped the Dashers any more. Ten versions of the great bolt (faster, wider, two at once, with shards) won 5 to 15. The version that
+  was kept leaves the lance alone and adds the great bolt to every third shot: 18 of 24, and the bosses of waves 20, 30 and 40 fall in 16, 16 and 38 seconds instead of 34, 48 and 98.
+- **A form that is flown needs a pilot who flies it.** The Ram Plate asks for the one thing the pilot never does: fly into foes. It avoided them, won 10 of 24 flights and circled the
+  boss of wave 20 without ever hitting it in 8 more. Now it rams, as long as more than one charge and a third of its health are left, and only with this form on board: all other flights
+  are the same as before. Both releases were flown again with it: 8 of 24 with the Ram Plate of 4.0, 10 with the new one, 14 since a ram gives the same third of a second of grace
+  as a blocked hit.
+- **Look into a flight that is stuck.** `--trace '{"wave":20,"every":1200}'` writes a line of state every so many steps (where, health, foes by kind, damage). Two flights circled a crowd of fifty
+  tanks, which seven healers kept alive, at full health. A boss walks inside such a crowd, and healers do not heal bosses: whoever reaches the boss ends it. So a boss now takes the
+  five blows of a charge at once.
+- **Measure a weapon on every map.** The Pulsar turns against the clock. On the Last Line every foe is above the ship, and a beam that started at a foe on the left swept the empty
+  space below it: a middle account won 5 of 12 flights with it, 11 of 12 with the Live Grid. Now the beam turns towards the field, and to the horizon at most: 9 of 12.
+- **The weekly bands need the ramp again.** With the new evolutions 40% of the weekly flights won platinum, where 20% is the limit: the last boss fell in half the time. The ramp of
+  generation 1 is back, 2% more health and damage a wave after wave 20.
+- **In a weekly the weeks are the sample, not the flights.** Everybody gets the same cards in a week, so its six flights win or lose together: with the final ramp the eight weeks of
+  4.0 gave 23% platinum, six of the eleven clears in one single week. Twenty-four more weeks with two flights each gave 17%. Over all 32 weeks it is 100 / 79 / 33 / 18% for bronze, silver, gold
+  and platinum, inside every band. Take many weeks with few seeds: `batch.js x weekly 1,2 40 --weeks a,b,c…`.
+- **What eight flights call scatter, 24 can prove.** In 4.0 the Twin Orbit won 3 of 8 planned flights and the Bulwark Ring 7, too few to say anything. With 24 each it was 7 against 23: the
+  Bulwark Ring hits harder, and since this release it stops shots as well. Twin Orbit hits 13% harder now, the Halo of Ruin 30%, and it wins 17 of 24, amid the other forms.
+- **Ask what the won flights have in common.** `aims.js with` counts wins with and without each weapon on board. Whatever form was planned, a small account that came to wave 20 won
+  126 of 132 flights with the Aegis Shield on board and 31 of 106 without it. It was like that in 4.0: 89 of 94 and 7 of 60. It also explains why the Breacher fell from 8 of 8 to
+  16 of 24: it no longer asks for the Shield. The Shield itself is unchanged, an open point (D30 in `ROADMAP.md`).
+- **Two flights of 666 stay stuck.** A Ram Plate (seed 19) circles the boss of wave 20 and a weekly (2027-W10, seed 1) the finale, at full health, until the clock of the test stops them. Seventy
+  and 170 tanks, healers and shooters stand around these bosses, and the pilot does not dare. They count as lost.
+- **A bench needs the weapon as it is flown.** `weapons.js bench` puts one weapon on board and holds the ship still. The Rail Dragons then have no Rail Beam to fire and the Ram Plate
+  nothing to ram. Now an evolution that fires its partner's weapon gets it (at level 1, and only what the game books to the evolution counts), and the ship with the Ram Plate flies.
+- **A picture is late on a busy machine.** Two screens of `forks.js --only looks` failed while flights ran beside them: the cards were still on their way. The test now waits until
+  no animation with an end is running.

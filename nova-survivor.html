@@ -19672,9 +19672,9 @@ const P4W_CARDS = ['dmg', 'fire', 'speed', 'hp', 'regen', 'proj', 'range', 'knoc
 // Medal bands (bot): generation 1 needed +2% HP and damage a wave after wave 20, or whoever passed wave 30 always cleared. In generation 2
 // every foe grows faster by itself (TUNE.hpEarly). With the ramp nobody cleared; without it 15% clear, and 100 / 81 / 29 / 15% win bronze,
 // silver, gold and platinum (8 weeks × 6 seeds). One upgrade level more gave silver to 92%. In generation 3 the evolutions of 4.0.1 take the finale
-// in half the time: 100 / 83 / 44 / 40% without the ramp, 100 / 83 / 35 / 23% with 1% a wave, 100 / 83 / 33 / 19% with 1.5%.
+// in half the time, and without the ramp 40% cleared: it is back (figures: ROADMAP.md, D29).
 const P4_WK_META = 8;                              // every permanent coin track, lent at this level
-const P4_WK_LATE = 0.015;                          // enemies gain this share of HP and damage per wave after wave 20 (generation 1: 0.02, generation 2: none)
+const P4_WK_LATE = 0.02;                           // enemies gain this share of HP and damage per wave after wave 20 (generation 1: 0.02, generation 2: none)
 const P4_WK_ABIL_LV = 5;                           // the lent ability's level
 const P4W_TWISTS = {                               // params: ladderParams keys, merged like a mutator's (p3MergeParams)
   blitz:     { name: 'Blitz',        icon: 'fastforward', desc: 'Waves last 25% less time.',                                  params: { waveTimeK: 0.75 } },
