@@ -135,8 +135,8 @@ An **evolution pod** is a seed of light in the two inks of what is in it, with r
 
 - **Reduced effects** (Settings): no star over the whole field, only its ring; no wakes, no ribbons, no blast of the Chain Reactor; fewer sparks. Marks,
   rings and fields stay, because they tell what happens.
-- Pictures: at most 151 are kept (4.7 MB in the Original look, 2.3 to 2.7 in print, if a flight could hold everything); a real flight needs up to 29 (1.7 MB). The thirteen
-  solid sprites take 1.7 to 2.0 MB.
+- Pictures: at most 151 are kept (5.0 MB in the Original look, 2.4 to 2.6 in print, if a flight could hold everything); a real flight needs up to 32 (1.7 MB). The fourteen
+  solid sprites take 2.0 to 2.2 MB.
 - **Time.** A picture in the thick of wave 34 with six weapons and three ultimates, each called every three seconds, against 3.5, drawn by the processor alone. The range is
   what several rounds gave:
 
@@ -173,7 +173,7 @@ An **evolution pod** is a seed of light in the two inks of what is in it, with r
 | `kinds` | the game's tables and `arms.js` know the same 51 kinds; every icon there and no two alike; the Build view shows what a weapon has become |
 | `play` | the real game, one kind at a time in all looks: muzzle, shot, mark and blow carry its own name and no other; it can be seen and fills at most 35% of the screen (ultimates 50%) |
 | `shapes` | 72% rule for shots, muzzles, beams, arcs, what circles, pulses, marks, calls, fields, blows, plates and what lies on a foe, at the highest and the lowest level, in all looks |
-| `odd` | 48,000 drawings with odd ages, sizes and angles: no error, the canvas handed back, `Math.random()` never asked |
+| `odd` | 73,440 drawings with odd ages, sizes and angles: no error, the canvas handed back, `Math.random()` never asked |
 | `levels`, `memory` | the limits above |
 | `ready` | the solid sprites are baked before they are needed, also without idle callbacks (Safari) |
 | `cut` | in print no sprite and no small picture loses a pixel to its cut |

@@ -2282,8 +2282,8 @@ const PHASE2_FORKS = {                                       // the order is par
       evolve:{ name:'Citadel', icon:'citadel', desc:'The wall strikes too, and a second ring swings through it.',
                dmgMul:1.7, extra:3, spinMul:1.2, innerR:0.7, outerR:1.6, weave:1.2, close:0.75 } },
     { id:'twin', title:'Twin Orbit', icon:'twinorbit', tags:['AREA'], color:'#ff5bd8', desc:'One more orb and a second ring that turns the other way.',
-      dmgMul:1.15, extra:1, innerR:0.85, outerR:1.4, outerSpin:0.8,
-      evolve:{ name:'Halo of Ruin', icon:'halo', desc:'Three more golden blades. The two rings swing through each other.', dmgMul:2.0, extra:3, spinMul:1.4, innerR:0.5, outerR:1.6, weave:1.2 } },
+      dmgMul:1.3, extra:1, innerR:0.85, outerR:1.4, outerSpin:0.8,
+      evolve:{ name:'Halo of Ruin', icon:'halo', desc:'Three more golden blades. The two rings swing through each other.', dmgMul:2.3, extra:3, spinMul:1.4, innerR:0.5, outerR:1.6, weave:1.2 } },
   ],
   nova: [
     { id:'overpressure', title:'Overpressure', icon:'overpressure', tags:['AREA'], color:'#ff7a3d', desc:'Bigger and far stronger rings, but slower.',
