@@ -151,6 +151,7 @@ function beep(freq, dur=0.06, type='square', vol=0.04) {
 }
 const SFX = {
   shoot:()=>beep(420,0.04,'square',0.015),
+  great:()=>{beep(120,0.16,'sawtooth',0.022);beep(560,0.09,'triangle',0.02);},          // the great bolt of the Kingslayer
   hit:  ()=>beep(180,0.05,'sawtooth',0.02),
   coin: ()=>beep(880,0.05,'triangle',0.03),
   level:()=>{beep(660,0.08,'square',0.05);setTimeout(()=>beep(990,0.1,'square',0.05),80);},
@@ -2176,10 +2177,14 @@ function fireWeapon(w, def, p) {
   const S = wStats(w, p), f = phase2Fork(w), E = evoOf(w), k = Arms.kindOf(w);
   switch (w.key) {
     case 'blaster': {                               // snaps onto the nearest enemy inside a cone in front of the ship; otherwise fires straight
-      const king = E && E.deep, target = king ? kingFoe(w, p, S.reach) : aimAssist(p, lineOn() ? LNQ.aim : 0.6, S.reach), aim = target ? Math.atan2(target.y - p.y, target.x - p.x) : p.face;
+      const target = aimAssist(p, lineOn() ? LNQ.aim : 0.6, S.reach), aim = target ? Math.atan2(target.y - p.y, target.x - p.x) : p.face;
       const sp = (E && E.speedMul) || (f && f.speedMul) || 1, x = { pierce: S.pierce, r: S.r, life: S.reach / (def.speed * sp), speedMul: sp, color: P4C.tint, tint: P4C.tint, k };
       const n = S.n, v = w._v = (w._v | 0) + 1, side = v & 1 ? 1 : -1;
-      if (f && f.id === 'lancer') { if (king) Object.assign(x, { deep: S.deep, tgt: target, turn: 5 }); fireBullet(p.x, p.y, aim, def, S.dmg, x); }       // one lance; Kingslayer: at the strongest foe, wherever it is
+      if (f && f.id === 'lancer') {                          // one lance. Kingslayer: every third shot a great bolt joins it, for the strongest foe, wherever that is
+        const t = E && v % E.every === 0 ? kingFoe(w, p, S.reach) : null; if (E) x.k = 'blaster.lancer';
+        if (t) { fireBullet(p.x, p.y, Math.atan2(t.y - p.y, t.x - p.x), def, S.dmg * E.great, Object.assign({}, x, { k, r: E.greatR, deep: E.deep, tgt: t, turn: 5 })); SFX.great(); }
+        fireBullet(p.x, p.y, aim, def, S.dmg, x);
+      }
       else if (E) for (let i = 0; i < n; i++) fireBullet(p.x, p.y, aim + (i + (v % 3) / 3) * TAU / n, def, S.dmg, x);      // Corona: a full circle that turns by a third of a gap
       else if (f) { const step = Math.min(f.step, f.arc / (n - 1)); for (let i = 0; i < n; i++) fireBullet(p.x, p.y, aim + (i - (n - 1) / 2 + side * 0.25) * step, def, S.dmg, x); }     // Storm Fan: a volley fills the gaps of the last
       else { const step = n > 1 ? Math.min(0.11, 0.9 / (n - 1)) : 0; for (let i = 0; i < n; i++) fireBullet(p.x, p.y, aim + Math.ceil(i / 2) * (i & 1 ? side : -side) * step, def, S.dmg, x); }   // one bolt always goes down the middle
@@ -2247,8 +2252,8 @@ const PHASE2_FORKS = {                                       // the order is par
   blaster: [
     { id:'lancer', title:'Lancer', icon:'lancer', tags:['BOSS'], color:'#9fe0ff', desc:'All bolts melt into one heavy lance.',
       dmgMul:0.95, pierce:2, reach:1.25, speedMul:1.4, r:9,
-      evolve:{ name:'Kingslayer', icon:'kingslayer', desc:'One great plasma bolt for the strongest foe. Every hit on it burns deeper.',
-               dmgMul:1.5, cdMul:1.5, reach:1.7, speedMul:1.6, r:15, deep:0.25, most:5 } },
+      evolve:{ name:'Kingslayer', icon:'kingslayer', desc:'Every third shot, a great plasma bolt joins the lance and hunts the strongest foe. Each hit burns deeper.',
+               dmgMul:1.2, reach:1.7, speedMul:1.6, r:9, every:3, great:2.4, greatR:22, deep:0.25, most:5 } },
     { id:'fan', title:'Storm Fan', icon:'stormfan', tags:['AREA'], color:'#7dc8ff', desc:'Two more bolts in a fan twice as wide.',
       dmgMul:1.1, extra:2, step:0.2, arc:1.6,
       evolve:{ name:'Corona', icon:'corona', desc:'Piercing bolts burst out all around the ship.', dmgMul:1.7, extra:8, reach:1.2, r:7 } },
@@ -2301,7 +2306,7 @@ const PHASE2_FORKS = {                                       // the order is par
       hit:60,
       evolve:{ name:'Riposte Field', icon:'riposte', desc:'Every blocked hit sends a great wave back that hurls foes away.', dmgMul:1.4, extra:2, wave:1.3, waveT:0.5, hurl:190 } },
     { id:'ram', title:'Ram Plate', icon:'ram', tags:['GUARD','AREA'], color:'#6fc3ff', desc:'Fly into foes: the bow hurls them into the others. A charge lasts for five.',
-      hit:120, bow:1.05, rams:5, safe:0.6, hurl:120, knock:0.6,
+      hit:120, bow:1.05, rams:5, safe:0.6, grace:0.35, hurl:120, knock:0.6,
       evolve:{ name:'Comet Hull', icon:'comethull', desc:'Ram with full charges, and the ship is a comet for a moment.', dmgMul:1.4, extra:2, comet:1.6, cost:2, tick:0.25, r:46, hurl:170, safe:0.6 } },
   ],
 };
@@ -2319,7 +2324,7 @@ function wStats(w, p) {
   const gun = d.dmg * (1 + (l - 1) * 0.16) * mul, one = d.dmg * (1 + (l - 1) * 0.35) * mul;      // the guns also gain shots by level, the others only force
   switch (k) {
     case 'blaster': { const n = projCount(w, p), L = f && f.id === 'lancer';
-      return { dmg: L ? gun * n : gun, n: L ? 1 : n + more, pierce: E ? 999 : Math.floor((l - 1) / 3) + v('pierce', 0), reach: R * v('reach', 1), r: v('r', 6), deep: v('deep', 0) }; }
+      return { dmg: L ? gun * n : gun, n: L ? 1 : n + more, pierce: E ? 999 : Math.floor((l - 1) / 3) + v('pierce', 0), reach: R * v('reach', 1), r: v('r', 6) }; }
     case 'spread': return { dmg: gun, n: projCount(w, p) + 2, pierce: v('pierce', 0), arc: v('arc', 1.2), near: R * v('near', 0), nearK: v('nearK', 1), blast: v('blast', 0) * area, leaps: v('leaps', 0), reach: R * 1.15 };
     case 'missile': { const n = projCount(w, p) + more, m = f && f.hunt ? Math.max(1, Math.ceil(n * f.share)) : n;      // Hunter-Killer: the whole force of the swarm in fewer missiles
       return E && E.wyvern ? { dmg: gun * 1.1 * n, n: E.wyvern } : { dmg: gun * 1.1 * (f && f.hunt ? n * f.share / m : 1), n: m, pierce: v('pierce', 1), blast: v('blast', 0) * area, subs: v('subs', 0), r: v('r', 7) }; }
@@ -2699,11 +2704,12 @@ function ramFoe(p, e, a) {                                    // Ram Plate: the 
   const w = p.shield > 0 && !(p.comet > 0) ? getW(p, 'shield') : null, f = w && phase2Fork(w); if (!f || !f.rams || !(p.moving || lineOn())) return false;
   const d = Math.atan2(Math.sin(a + Math.PI - p.face), Math.cos(a + Math.PI - p.face)), E = evoOf(w); if (Math.abs(d) > f.bow) return false;
   if (E && p.shield >= p.shieldMax) { p.comet = E.comet; p.shield = Math.max(0, p.shield - E.cost); p.ram = 0; G.shake = Math.max(G.shake, 8); SFX.legend(); }      // Comet Hull: with full charges
-  else { p.ram = (p.ram | 0) + 1; if (e.boss || p.ram >= f.rams) { p.shield--; p.ram = 0; } SFX.hit(); }                                                          // a boss costs a whole charge
-  Arms.ram(Arms.kindOf(w), p, e, a + Math.PI); throwOff(p, w, e, d, f.hurl, f.safe); return true;
+  else { p.ram = (p.ram | 0) + 1; if (e.boss || p.ram >= f.rams) { p.shield--; p.ram = 0; } SFX.hit(); }                                                          // a boss costs a whole charge …
+  p.invuln = Math.max(p.invuln, f.grace);                   // the same short grace as after a blocked hit: a ship that keeps ramming is not torn at from the sides
+  Arms.ram(Arms.kindOf(w), p, e, a + Math.PI); throwOff(p, w, e, d, f.hurl, f.safe, e.boss ? f.rams : 1); return true;                                                      // … and takes its five blows in one
 }
-function throwOff(p, w, e, d, far, safe) {                    // d: its angle off the bow. The foe flies off to that side like a skittle: whoever is in its way is struck too, even if the blow was its end
-  const D = wStats(w, p).dmg, q = rollDamage(D), a = p.face + (d < 0 ? -1 : 1) * (0.9 + 0.5 * Math.abs(d)), k = Arms.kindOf(w), m = hurl(e, a, far); e.ramT = G.time + safe;
+function throwOff(p, w, e, d, far, safe, n) {                    // d: its angle off the bow. The foe flies off to that side like a skittle: whoever is in its way is struck too, even if the blow was its end
+  const D = wStats(w, p).dmg, q = rollDamage(D * (n || 1)), a = p.face + (d < 0 ? -1 : 1) * (0.9 + 0.5 * Math.abs(d)), k = Arms.kindOf(w), m = hurl(e, a, far); e.ramT = G.time + safe;
   if (m > 30) { G.hurls.push({ e: null, x: Math.cos(a) * m * HURL, y: Math.sin(a) * m * HURL, px: e.x, py: e.y, r: e.r, dmg: D * phase2Fork(w).knock, k, hit: new Set([e]) }); Arms.toss(k, e.x, e.y, a, m, e.r); }
   DSRC = 'shield'; AKIND = k; dealDamage(e, q.dmg, 0, 0, q.crit); DSRC = AKIND = null;
 }

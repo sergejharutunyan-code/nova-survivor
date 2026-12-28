@@ -314,23 +314,23 @@ gem-equivalents, **ge**, paid in coins since 2.2: about 100 coins per ge at a mi
 Mastery progress is lifetime: evolutions record the instant they happen, per-ship stats commit at
 run-end (`commitRun`). The menu/pause badge counts claimable items across all tiers.
 
-### ⤴ Forms and evolutions (4.0)
+### ⤴ Forms and evolutions (4.0, reworked in 4.0.1)
 
 At level 4 a weapon takes one of two forms. At level 7 with **three stacks of its passive** an evolution pod drops beside the ship: fly to it, and the
 weapon becomes the evolution of its form. Both forms of a weapon ask for the same passive.
 
 | Weapon | its passive ×3 | Form → evolution | Form → evolution |
 |---|---|---|---|
-| Plasma Blaster | Multishot | Lancer → **Astral Railstorm** | Storm Fan → **Corona** |
-| Scatter Cannon | Amplify | Breacher (needs the Aegis Shield) → **Supernova Burst** | Ricochet → **Shrapnel Storm** |
-| Homing Swarm | Rapid Fire | Hunter-Killer → **Wyvern Pair** | Cluster Warheads (needs the Scatter Cannon) → **Dragonfire Swarm** |
+| Plasma Blaster | Multishot | Lancer → **Kingslayer** | Storm Fan → **Corona** |
+| Scatter Cannon | Amplify | Breacher → **Supernova Burst** | Ricochet → **Shrapnel Storm** |
+| Homing Swarm | Rapid Fire | Hunter-Killer (needs the Scatter Cannon) → **Wyvern Pair** | Cluster Warheads (needs the Rail Beam) → **Rail Dragons** |
 | Aegis Orbs | Orb Lattice | Bulwark Ring (needs the Aegis Shield) → **Citadel** | Twin Orbit → **Halo of Ruin** |
 | Nova Pulse | Pulse Capacitor | Overpressure → **Solar Flare** | Sunder Pulse → **Faultline** |
-| Rail Beam | Rail Coil | Piercing Lance → **Prism Array** | Chain Arc (needs the Nova Pulse) → **Live Grid** |
+| Rail Beam | Rail Coil | Piercing Lance → **Pulsar** | Prism Array → **Live Grid** |
 | Aegis Shield | Nanobots | Mirror Plate → **Riposte Field** | Ram Plate → **Comet Hull** |
 
-Four forms ask for a partner weapon on board. Every weapon keeps at least one form that asks for nothing, and the partner always comes with a cheaper ship than
-the weapon itself. What each form does, and how the numbers were found: `docs/arsenal.md`.
+Three forms ask for a partner weapon on board. A weapon whose two forms both ask for one (the Homing Swarm) opens the first by itself when neither partner can come any
+more, so no weapon is stuck without a form. What each form does, what the owner wanted changed and how the numbers were found: `docs/arsenal.md`.
 
 ### 📖 Few words (4.0)
 
@@ -843,12 +843,12 @@ device: it is never in a transfer code, and Undo last import keeps the latest on
 
 **Phase 4 · B knobs** (cadence, release 2.4; spec 4.3 and 4.5, as built: 4.3.12 and 4.5.8). The weekly's lists and numbers belong to
 a generation and are **frozen**: changing one would make two builds fly different weeklies. New content comes with a new generation.
-Generation 2 began with release 4.0 (`P4W_FROM2`): the weeks before it keep their results and medals but cannot be flown any more.
+Generation 2 began with release 4.0 and generation 3 with 4.0.1 (`P4W_FIRST`): weeks flown under older rules keep their results and medals but cannot be flown any more.
 
 | What | Where in `game.js` | Value |
 |------|-------|-------|
 | The week | `p4Week()`, `p4WeekById()`, `P4W_DAY0` | ISO 8601 week of the device's local date; index 0 = 2026-W01 |
-| Setup generator | `p4WkSetup()`, `P4W_GEN`, `P4W_SHIPS`, `P4W_ABIL`, `P4W_MUTS`, `P4W_TWIST_IDS`, `P4W_GUNS`, `P4W_MODS`, `P4W_CARDS` | frozen (`tools/bot/weekly-gen1.json`, `weekly-gen2.json`): 5 ships and 6 abilities in turn, a mutator with chance 0.6, one of 8 twists |
+| Setup generator | `p4WkSetup()`, `P4W_GEN`, `P4W_SHIPS`, `P4W_ABIL`, `P4W_MUTS`, `P4W_TWIST_IDS`, `P4W_GUNS`, `P4W_MODS`, `P4W_CARDS` | frozen (`tools/bot/weekly-gen1.json`, `weekly-gen2.json`, `weekly-gen3.json`): 5 ships and 6 abilities in turn, a mutator with chance 0.6, one of 8 twists |
 | Twists | `P4W_TWISTS` | Blitz, Escorts, Elite Surge, Drought, Overstock, Wide Draft, Ironclad, Hair Trigger |
 | The loan | `P4_WK_META`, `P4_WK_ABIL_LV`, `P35B_CAP_WEEKLY` | every coin track at level 8, the ability at Lv 5, 5 + 5 slots |
 | Late ramp | `P4_WK_LATE` (`lateStep` of `p4WeekParams()`) | extra enemy HP and damage per wave after wave 20: 2% in generation 1, none since 4.0 |

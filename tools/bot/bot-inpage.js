@@ -265,13 +265,15 @@
     // shoots (the bot otherwise kites a capped blob forever at full HP and 0 kills)
     const starving = S.policy === 4 && (G.time - (S.lastKillT || 0)) > 4 && near.length >= 6;
     const tW = starving ? 45 : 20, cW = starving ? 0.45 : 1, marks = veilMarks(G, p);
+    // Ram Plate (release 4.0.1): a pilot who has it flies into what is ahead while a charge is left, and through everything while the Comet Hull burns
+    const rw = p.weapons.find(w => w.key === 'shield' && w.fork === 'ram'), bow = !rw || S.noRam ? 0 : p.comet > 0.3 ? Math.PI : p.shield > 1 && p.hp > p.maxHp * 0.35 ? 0.7 : 0;
     let best = [0, 0], bs = -Infinity, bestTargets = 0;
     for (let oi = 0; oi < 9; oi++) {
       const o = oi === 0 ? [0, 0] : DIRS[oi - 1];
       const moving = oi !== 0, n = Math.hypot(o[0], o[1]) || 1, ux = o[0] / n, uy = o[1] / n;
       const face = moving ? Math.atan2(uy, ux) : p.face;
       const qx = p.x + ux * p.moveSpeed * H, qy = p.y + uy * p.moveSpeed * H;
-      let minClear = 400, targets = 0, crowd = 0;
+      let minClear = 400, targets = 0, crowd = 0, rams = 0;
       for (const e of near) {
         let ex = e.x, ey = e.y;
         if (e.dash && e.dashState === 'dash') { ex += e.dvx * H; ey += e.dvy * H; }
@@ -283,7 +285,8 @@
         if (e.host) extra = 10;                             // a serpent's body part: no boss of its own
         else if (e.boss) extra = S.policy === 4 ? 30 + (e.spdMul > 1 || bpCharge(e) ? 140 : 0) : 50 + (e.spdMul > 1 ? 120 : 0);
         const c = Math.hypot(qx - ex, qy - ey) - e.r - p.r - extra;
-        if (c < minClear) minClear = c;
+        let ram = false; if (bow && moving && !e.host) { let dr = Math.atan2(e.y - p.y, e.x - p.x) - face; while (dr > Math.PI) dr -= TAU; while (dr < -Math.PI) dr += TAU; ram = Math.abs(dr) < bow; }
+        if (ram) { if (c + extra < 4) rams += e.boss ? 5 : e.elite || e.dash ? 2 : 1; } else if (c < minClear) minClear = c;
         const dq = Math.hypot(e.x - qx, e.y - qy);
         if (dq < R * 0.95) {
           let da = Math.atan2(e.y - qy, e.x - qx) - face; while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU;
@@ -337,11 +340,13 @@
         let da = Math.atan2(nearest.y - p.y, nearest.x - p.x) - face; while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU;
         if (Math.abs(da) < 0.5 && nd > R * 0.8) s += 14;
       }
+      if (bow && boss && moving && p.shield > 2 && hpPct > 0.6) { let da = Math.atan2(boss.y - p.y, boss.x - p.x) - face; while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU; if (Math.abs(da) < 0.45) s += 30; }     // … and the ram goes for the boss
       if (S.policy === 4 && boss && moving && bd > R * 0.8) {   // a boss holds the wave: go and fight it
         let da = Math.atan2(boss.y - p.y, boss.x - p.x) - face; while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU;
         if (Math.abs(da) < 0.5) s += 16;
       }
       for (const m of marks) { const c = m.c(qx, qy); if (c < 0) s -= m.u * (36 + Math.min(-c, 160) * 5); else if (c < 14) s -= m.u * (14 - c) * 1.6; }   // the Veil's marked attacks
+      if (rams) s += 6 + Math.min(rams, 5) * 5 - Math.max(0, crowd - 5) * 3;
       if (o[0] === S.moveX && o[1] === S.moveY) s += 5;   // inertia
       if (!moving && targets) s += 6;                     // holding still keeps the aim steady
       if (s > bs) { bs = s; best = o; bestTargets = targets; }

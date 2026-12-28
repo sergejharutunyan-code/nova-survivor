@@ -1,4 +1,4 @@
-/* arms.js - NOVA SURVIVOR: what the pilot's weapons and ultimates look like (releases 3.4 and 4.0, docs/arms.md)  ->  window.Arms
+/* arms.js - NOVA SURVIVOR: what the pilot's weapons and ultimates look like (releases 3.4, 4.0 and 4.0.1, docs/arms.md)  ->  window.Arms
    Every weapon, each of its two forms, the evolution of each form, every ultimate and variant has a shot, a mark and a blow of its own, told by its outline and not only by its colour, in all
    three looks. fx.js keeps what belongs to nobody (explosions, smoke, hostile shots, numbers); the solid pieces (a_dragon, a_rock ...) are painted in
    sprites.js and placed here. Drawing only: the rules read nothing of this, and no chance is taken from Math.random (that stream is the flight's).
@@ -169,7 +169,7 @@ PD.shuri = [-14, -14, 14, 14, 4, (P) => { const a = []; for (let i = 0; i < 4; i
 PD.shard = [-15, -11, 16, 11, 3, (P) => { P.f('M14 -3L2 -8.6L-3 -4.4L-13 -6.6L-7.4 0.4L-10 8.6L0.6 3.6L5 5.4Z', P.a, P.prn ? 1 : 0.7); P.i('M14 -3L2 -8.6L-1.4 -0.6Z', P.b); P.s('M-13 -6.6L-1.4 -0.6L14 -3M-1.4 -0.6L-10 8.6', 1.1, P.prn ? P.b : '#ffffff'); }];                                                              // Shrapnel Storm: a splinter of steel
 PD.glint = [-17, -11, 19, 11, 5, (P) => { P.f('M16 0L2 -7.6L-12 0L2 7.6Z', P.a, P.prn ? 1 : 0.6); P.s('M16 0L2 -7.6L-12 0L2 7.6Z', 1.6, P.a); P.i('M16 0L2 -7.6L-3.4 -4.6L7 1.2L2.6 3.4L5.4 5.8Z', P.b, 0.9); P.hs('M-7 0L2 -4.8', 1.4); P.fade = [-17, -8]; }];     // Mirror Plate: the shot flies back as a chip of glass
 PD.bomblet = [-20, -10, 12, 10, 4, (P) => { P.f('M11.4 0L5.6 -3.2L-0.6 -3.2L-7.4 -9.8L-9.4 -8.6L-5.8 -2.2L-5.8 2.2L-9.4 8.6L-7.4 9.8L-0.6 3.2L5.6 3.2Z'); P.f('M-7.2 -1.8L-18.6 0L-7.2 1.8Z', P.b, P.prn ? 1 : 0.8); P.h('M8.4 0L4.6 -1.5L-3 -1.5L-3 1.5L4.6 1.5Z'); }];                                                              // what a cluster breaks into: little darts with fins
-PD.ember = [-22, -10, 12, 10, 5, (P) => { P.f('M9.6 0C8.4 -4.6 4 -6 -1 -4.4C-7 -2.8 -11 -8 -20 -7C-14 -4 -12 -1.4 -7 0C-12 1.4 -14 4 -20 7C-11 8 -7 2.8 -1 4.4C4 6 8.4 4.6 9.6 0Z'); P.i('M7.4 0C6 -2.6 3 -3.2 -0.6 -1.6L-5 0L-0.6 1.6C3 3.2 6 2.6 7.4 0Z', P.b); }];      // Dragonfire: a flame with a swallow's tail
+PD.ember = [-22, -10, 12, 10, 5, (P) => { P.f('M9.6 0C8.4 -4.6 4 -6 -1 -4.4C-7 -2.8 -11 -8 -20 -7C-14 -4 -12 -1.4 -7 0C-12 1.4 -14 4 -20 7C-11 8 -7 2.8 -1 4.4C4 6 8.4 4.6 9.6 0Z'); P.i('M7.4 0C6 -2.6 3 -3.2 -0.6 -1.6L-5 0L-0.6 1.6C3 3.2 6 2.6 7.4 0Z', P.b); }];      // Rail Dragons: a small warhead, a flame with a swallow's tail
 PD.king = [-66, -27, 40, 27, 6, (P) => {                                          // Kingslayer: one great bolt of plasma that wears its crown behind it
   P.f('M37 0C27 -8.5 15 -13.6 0 -14.4L-13 -24L-14 -12.4L-32 -17.4L-26 -6.4L-60 0L-26 6.4L-32 17.4L-14 12.4L-13 24L0 14.4C15 13.6 27 8.5 37 0Z'); P.i('M31 0C23 -5 12 -8.6 -1 -8.6L-12 -14.6L-12.6 -6.6L-24 -8.6L-20 -2.6L-44 0L-20 2.6L-24 8.6L-12.6 6.6L-12 14.6L-1 8.6C12 8.6 23 5 31 0Z', P.b);
   P.h('M27 0C19 -2.6 9 -4 -2 -3.6L-16 0L-2 3.6C9 4 19 2.6 27 0Z'); P.fade = [-66, -30]; }];
@@ -304,7 +304,7 @@ function pp(q, x, y, life, s0, s1, rot, pri) { const p = add(dPic, x, y, life, p
 function fly(p, a, v, drag, vr) { p.vx = cos(a) * v; p.vy = sin(a) * v; p.drag = drag || 0; p.vr = vr || 0; return p; }
 const many = (n) => { const v = n * [0.25, 0.5, 0.8, 1][Q]; return Math.floor(v + dice()); };
 function sparks(kind, x, y, a, n, wide, v, s, u) { const q = pk('spark', kind); for (let i = many(n); i > 0; i--) { const b = a + rr(-wide, wide); fly(pp(q, x, y, rr(0.12, 0.24), s, s * 0.5, b), b, rr(0.6, 1.2) * v, 5).u = u || 0; } }
-// Dragonfire Swarm: what three talons of fire leave, as outlines of radius 1 (a picture of that size is mostly empty and costs three times as much)
+// Rail Dragons, the blow of a warhead: what three talons of fire leave, as outlines of radius 1 (a picture of that size is mostly empty and costs three times as much)
 const clawP = (i) => shp('claw' + i, () => { const p = new Path2D(), q = (x0, y0, cx, cy, x1, y1, c2) => { p.moveTo(x0 / 46, y0 / 46); p.quadraticCurveTo(cx / 46, cy / 46, x1 / 46, y1 / 46); p.quadraticCurveTo(cx / 46, c2 / 46, x0 / 46, y0 / 46); p.closePath(); }; for (const t of [[-26, 33, 4.6], [0, 46, 6.4], [26, 33, 4.6]]) { const y = t[0], l = t[1] * (i ? 0.72 : 1), w = t[2]; if (i) q(-l, y + 3.6, 0, y - w * 0.62 - 5, l, y + 2.4, y + w * 0.4 - 4); else q(-l, y + 7, 0, y - w - 6, l, y + 5, y + w - 4); } return p; });
 function dClaw(g, p, x, y, k) {
   let r = p.len * (0.5 + 0.5 * ease(k)), a = 1; const h = k < 0.25 ? 0 : (k - 0.25) / 0.75; if (prn) { if (h > 0.45) { const q = (h - 0.45) / 0.55; r *= 1 - q * q; } } else a = 1 - h * h;

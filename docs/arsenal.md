@@ -1,8 +1,9 @@
-# Arsenal: the weapons of release 4.0
+# Arsenal: the weapons of releases 4.0 and 4.0.1
 
 To try all of it at once: the firing range, `range.html` (web version), one button for each form and evolution.
 
-Decided by the owner on 2026-12-26 and 27 (the analysis before it: `docs/weapons-rework.md`). The code is the region ARSENAL in `game.js`; the looks are in `arms.js`
+Decided by the owner on 2026-12-26 and 27 (the analysis before it: `docs/weapons-rework.md`). Release 4.0.1 follows the owner's notes after flying all of them (section 10);
+sections 1 to 9 describe the weapons as they are since then. The code is the region ARSENAL in `game.js`; the looks are in `arms.js`
 (`docs/arms.md`). Numbers in this file are the ones in the game. The last section says how they were measured.
 
 ## 1. The owner's decisions
@@ -10,21 +11,21 @@ Decided by the owner on 2026-12-26 and 27 (the analysis before it: `docs/weapons
 | Question | Answer |
 |---|---|
 | Which weapons fork? | all seven, at level 4 |
-| Where does a fork lead? | each form has its own evolution: 14 endings, the seven of 3.5 stay |
+| Where does a fork lead? | each form has its own evolution: 14 endings |
 | What does an evolution ask for? | one passive, three stacks, for every weapon |
 | When does the first one come? | after five to six minutes |
 | How much does the game tell? | levels yes, recipes no: a card says what the next level adds, a recipe stays a riddle until it was solved once |
 | In which order? | all seven at once |
 | Aegis Orbs | Bulwark Ring leads to the Citadel, Twin Orbit to the Halo of Ruin, both kept on the screen. **Bulwark Ring can only be taken with the Aegis Shield on board** |
-| Partner weapons (2026-12-27) | "same as the Bulwark suggestion: some forks depend on a partner weapon". Built for one form of every weapon that comes with a later ship (section 4) |
+| Partner weapons (2026-12-27) | "same as the Bulwark suggestion: some forks depend on a partner weapon". Since 4.0.1 the three pairs the owner chose (section 4) |
 | Texts | far too much explanation: one short introduction per screen, everything to be read again in Settings (section 8) |
-| The other six weapons | left open: built from the ideas of the workshop page, to be judged by playing |
+| The other six weapons | left open at first: built from the ideas of the workshop page, flown by the owner and then reworked weapon by weapon (section 10) |
 
 ## 2. One rule for everything
 
 1. A weapon has seven levels. Every level adds something, and the card says what: `Damage 14 → 16`, `Bolts 2 → 3`. A card promises only what this weapon in this form
-   really gets: Chain Arc has no width, a ring that already fills the phone does not grow any more. `forks.js --only truth` measures every number and promise in the flight.
-2. At level 4 it takes one of two **forms**, for the rest of the flight. Four of the fourteen need a **partner weapon** on board (section 4).
+   really gets: a ring that already fills the phone does not grow any more. `forks.js --only truth` measures every number and promise in the flight.
+2. At level 4 it takes one of two **forms**, for the rest of the flight. Three of the fourteen need a **partner weapon** on board (section 4).
 3. At level 7 with three stacks of its passive it is ready. An **evolution pod** drops beside the ship at once, no cache and no wave has to be waited for.
 4. Fly to the pod: the weapon becomes the evolution of its form.
 
@@ -44,52 +45,54 @@ Both forms of a weapon ask for the same passive, so the second ending of a weapo
 
 ## 3. The fourteen forms and their endings
 
-**Bold** is new in 4.0.
+**Bold** is new or reworked in 4.0.1.
 
 | Weapon | form | what it does | evolution | what it does |
 |---|---|---|---|---|
-| Blaster | **Lancer** | all bolts melt into one heavy lance | Astral Railstorm | the lance pierces all and flies on; every fourth shot is a storm of five |
-| | **Storm Fan** | two more bolts in a wide fan, each volley fills the gaps of the last | **Corona** | a full circle of piercing bolts that turns |
-| Scatter | **Breacher** (needs the Shield) | a narrow cone, twice as hard up close, pierces one | Supernova Burst | every pellet explodes |
-| | **Ricochet** | pellets leap from foe to foe | **Shrapnel Storm** | every leap splits a pellet in two |
-| Swarm | **Hunter-Killer** | half as many missiles, heavier and faster, at the strongest foe first and then on to the next | **Wyvern Pair** | two wyverns that never burn out; they turn and strike again |
-| | **Cluster Warheads** (needs the Scatter Cannon) | every missile breaks into three | Dragonfire Swarm | two more missiles, each bursts into fire and embers |
-| Orbs | Bulwark Ring (needs the Shield) | orbs stop shots and hit harder | **Citadel** | a closed ring that swallows every shot and pays them back as a shockwave |
+| Blaster | Lancer | all bolts melt into one heavy lance | **Kingslayer** | every third shot a great bolt of plasma joins the lance: it hunts the strongest foe, in whatever direction, and every hit on it burns deeper |
+| | Storm Fan | two more bolts in a wide fan, each volley fills the gaps of the last | Corona | a full circle of piercing bolts that turns |
+| Scatter | **Breacher** (needs nobody now) | a narrow cone, twice as hard up close, pierces one | Supernova Burst | every pellet explodes |
+| | **Ricochet** | twice as hard up close, then every pellet leaps on to two more foes | **Shrapnel Storm** | a pellet explodes on every foe it leaps to: whole, then half, a third, a quarter, in size and in damage |
+| Swarm | **Hunter-Killer** (needs the Scatter Cannon) | half as many missiles, heavier and faster, at the strongest foe first and then on to the next | Wyvern Pair | two wyverns that never burn out; they turn and strike again |
+| | **Cluster Warheads** (needs the Rail Beam) | every missile breaks into three | **Rail Dragons** | two dragons beside the ship launch the warheads and fire the pilot's own Rail Beam, in its form and evolution, each at half its damage |
+| Orbs | **Bulwark Ring** (needs the Shield) | the orbs hit harder but turn slower, and a wall from orb to orb stops three shots of four | **Citadel** | the wall strikes too, and an outer ring turns the other way and swings through it, as in the Halo of Ruin |
 | | Twin Orbit | one more orb, a second ring the other way round | Halo of Ruin | three more blades on two golden rings that swing through each other, kept on the screen |
-| Nova | Overpressure | bigger, stronger, slower rings | Solar Flare | rings of fire, every seventh fills the screen |
-| | Sunder Pulse | faster rings that crack foes | **Faultline** | cracked foes burst when they fall and crack their neighbours |
-| Rail | Piercing Lance | a wide beam through everything in line | Prism Array | three beams at three foes |
-| | Chain Arc (needs the Nova Pulse) | one foe hard, then six more | **Live Grid** | the arcs stay as a net that burns |
-| Shield | **Mirror Plate** | a blocked shot flies back | Riposte Field | every blocked hit strikes back, and all shots around the ship turn |
-| | **Ram Plate** | touch a foe and a plate bursts in its face | **Comet Hull** | with full charges the ship breaks through them like a comet |
+| Nova | Overpressure | bigger, stronger, slower rings | **Solar Flare** | the same rings, and each leaves the ground burning until the next one comes |
+| | Sunder Pulse | faster rings that crack foes: slower, and 20 % more damage from everything | **Faultline** | every ring cracks deeper; at the third crack the foe shatters and cracks its neighbours |
+| Rail | Piercing Lance | a wide beam through everything in line | **Pulsar** | the beam stays for seconds and sweeps round the ship, against the clock |
+| | **Prism Array** | three beams at three foes; a lone foe takes all three | **Live Grid** | every beam leaps on from its foe, and the arcs stay as a net that burns |
+| Shield | Mirror Plate | a blocked shot flies back | **Riposte Field** | every blocked hit, shot or touch, sends half a circle of a wave to where it came from; it hurls foes away and turns the shots in its way |
+| | **Ram Plate** | fly into foes: the bow throws them aside and into the others. A charge lasts for five; a boss takes all five blows at once | **Comet Hull** | a ram with full charges starts the comet: for a moment the ship breaks through everything |
 
 ## 4. Partner weapons
 
 | Form | its partner | why these two |
 |---|---|---|
 | Bulwark Ring (Orbs, Bastion) | Aegis Shield | two walls make a fortress |
-| Breacher (Scatter, Reaper) | Aegis Shield | who goes in that close needs cover |
-| Cluster Warheads (Swarm, Specter) | Scatter Cannon | the warheads carry its pellets |
-| Chain Arc (Rail, Sovereign) | Nova Pulse | the pulse charges the foes, the arc leaps along |
+| Hunter-Killer (Swarm, Specter) | Scatter Cannon | the owner's choice of 4.0.1: the warheads' old partner moves here |
+| Cluster Warheads (Swarm, Specter) | Rail Beam | the Rail Dragons it ends in fire the pilot's Rail Beam |
 
-The rules behind the choice of the four, checked by `node tools/bot/forks.js`:
+The rules, checked by `node tools/bot/forks.js`:
 
-- **Every weapon keeps one free form.** Nobody gets stuck without a partner.
+- **No weapon is ever stuck without a form.** Both forms of the Swarm ask for a partner. When neither of them can come any more (no slot free, ship not owned, banished, not lent
+  in a weekly run), the Hunter-Killer opens without one.
 - **The three weapons of the first ship ask for nobody.** The first forks of a new pilot are real choices.
-- **A partner is never far away:** it belongs to the first ship or to a cheaper one than the weapon itself.
+- **The Rail Dragons are a late prize.** Their partner comes with the dearest ship, the Sovereign; the Specter alone, or with the Reaper, flies the Hunter-Killer.
 - **A form with a partner may be a little stronger** than the free one: it costs a weapon slot.
 
 On the fork screen such a form is always there. Without its partner it is locked and says whom it needs, and a third choice appears: **Not yet**, as long as the partner can still
 come (a free slot, a ship that is owned, not banished, lent in a weekly run). The weapon then goes on as it is, the partner turns up more often (`MATE_CALL`), and its card
-says "Opens Breacher". The question comes back with the partner, with every further level of the weapon and when its recipe is complete. In the Combos and in the codex the
+says "Opens Hunter-Killer". The question comes back with the partner, with every further level of the weapon and when its recipe is complete. In the Combos and in the codex the
 partner is a small badge on the picture of the form, even while the form itself is still "???".
 
 ## 5. What the build respects
 
 - **Saves lose nothing.** `save.codex.forks`, `save.codex.maxed` and `save.mastery.evolved` keep every entry. An evolution found before 4.0 counts as found for the form it
   belongs to now. The seven goals for one evolution per weapon stay done, whichever of the two endings it was.
-- **The weekly challenge** gets generation 2 with the new rules. Weeks of generation 1 were flown with the old weapons: their results and medals stay, but they can no
-  longer be flown, so nobody is compared with a flight under other rules.
+- **The weekly challenge** gets a new generation with every new set of rules: 2 with release 4.0 (2026-W52), 3 with release 4.0.1 (2026-W53). Weeks of an older generation were
+  flown with the old weapons: their results and medals stay, but they can no longer be flown, so nobody is compared with a flight under other rules.
+- **A form that made room for another** keeps its place. Chain Arc is the Prism Array now, in saves as well as in old result codes, and whoever had found the Prism Array as an ending
+  knows it as a form.
 - **The result code** stays version 1: a form is its place (1 or 2) in the list, in the two bits it always had.
 - **Looks.** Every form and evolution has a shot, a mark, a blow and an icon of its own in all three looks.
 - **As hard as before.** The clear rates of 3.5 are the band (section 7).
@@ -232,13 +235,13 @@ knockback. Rework ram plate so it is not too similar to ripose evolution."
 
 | Weapon | what it is now |
 |---|---|
-| Blaster | Lancer ends in the **Kingslayer**: one great plasma bolt at a time, always at the strongest foe within reach, in whatever direction. It stays on that foe until it falls, and every hit burns deeper. The Astral Railstorm is gone |
+| Blaster | Lancer ends in the **Kingslayer**: every third shot a great plasma bolt flies at the strongest foe within reach, in whatever direction. It stays on that foe until it falls, and every hit burns a quarter deeper than the last, five times over. The lance goes on beside it and keeps the way clear. Bosses fall in a third of the time they took. The Astral Railstorm is gone |
 | Scatter | Breacher needs nobody. Ricochet has its passive too: the first strike up close is twice as hard. In the Shrapnel Storm every pellet explodes on each foe it leaps to: whole, then half, a third, a quarter, in size and in damage |
 | Swarm | Hunter-Killer needs the Scatter Cannon, Cluster Warheads the Rail Beam. Cluster Warheads end in the **Rail Dragons**: a pair that flies beside the ship, launches the warheads and fires the pilot's own Rail Beam in its form and evolution, each at half its damage. The Dragonfire Swarm is gone |
 | Orbs | The wall belongs to the form: the Bulwark Ring closes the gaps between its orbs and stops three shots of four, one throw per shot. The Citadel keeps that wall as its inner ring and adds an outer one that turns the other way and swings through it, like the Halo of Ruin. No more counting and paying back |
 | Nova | Solar Flare is Overpressure and its fire: every ring leaves the ground burning until the next one comes. Faultline is the Sunder Pulse going deeper: every ring adds a crack, at the third the foe shatters and cracks its neighbours |
 | Rail | The Prism Array is a form (three beams at three foes, all three at a lone one) and ends in the Live Grid, which now leaps from every beam: Chain Arc and Live Grid in one. The Lance ends in the **Pulsar**: the beam stays and sweeps round the ship |
-| Shield | Riposte Field: a blocked hit, shot or touch, sends a half circle of a wave to where it came from; it throws foes back and turns the shots in its way. Ram Plate: the bow is a ram. Fly into foes and they are thrown aside without harm to the ship; one charge lasts for five. No burst, no wave. With full charges a ram starts the comet |
+| Shield | Riposte Field: a blocked hit, shot or touch, sends a half circle of a wave to where it came from; it throws foes back and turns the shots in its way. Ram Plate: the bow is a ram. Fly into foes and they are thrown aside like skittles, into the others, without harm to the ship. One charge lasts for five foes, and a boss takes all five blows in one. After each ram the ship is safe for a third of a second, as after any blocked hit. No burst, no wave. With full charges a ram starts the comet |
 
 How the notes were read:
 

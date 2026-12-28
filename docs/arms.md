@@ -1,10 +1,10 @@
-# Weapons and ultimates: each one looks like itself (releases 3.4 and 4.0)
+# Weapons and ultimates: each one looks like itself (releases 3.4, 4.0 and 4.0.1)
 
 Owner request of 2026-12-25: "Please go on with the effects for weapons - make sure that ultimates and weapons all alike have unique effects and sprites."
 
-- **51 kinds, 51 looks:** 7 weapons, their 14 forms and the 14 evolutions of those forms (release 4.0, `docs/arsenal.md`), 7 ultimates and their 7 variants, and
+- **51 kinds, 51 looks:** 7 weapons, their 14 forms and the 14 evolutions of those forms (release 4.0, reworked in 4.0.1, `docs/arsenal.md`), 7 ultimates and their 7 variants, and
   the two modules that draw something of their own. Each has a shot, a mark where it strikes and a blow of its own, told by the **outline**, not only by the colour.
-- **Thirteen solid sprites**, lit like the ships: hunter missile, cluster warhead, dragon, wyvern, crescent blade, glaive, shield plate, golden plate, ringed moon,
+- **Fourteen solid sprites**, lit like the ships: hunter missile, cluster warhead, dragon, rail dragon, wyvern, crescent blade, glaive, shield plate, golden plate, ringed moon,
   prism, rock, iron spike, crown coin.
 - **An icon for everything:** forms, evolutions and variants do not borrow the icon of their weapon.
 - It works in the three looks (Original, Comic, Tarot), in both views and on all maps.
@@ -25,39 +25,39 @@ The first line of a weapon is how it starts. Under it stand its two forms, each 
 |---|---|---|
 | **Plasma Blaster** | a dart with a swallow's tail; it is squeezed out of a forked muzzle flame and stretches | a cross of light, sparks back to the gun |
 | Lancer | one heavy lance with a guard behind its head | the wound it opens |
-| → Astral Railstorm | a long arrow on two coiled rails | a needle through a rhombus |
+| → Kingslayer | the lance goes on; every third shot, out of two rings of light, a great bolt of plasma that wears its crown behind it | the plasma splashes back from the wound; for every hit a blade closes in on the foe, five at most |
 | Storm Fan | bolts of lightning, bent twice | two strokes that cross |
 | → Corona | the ship flares up; stars drawn out into rays leave in a full circle | a ring with rays behind it |
 | **Scatter Cannon** | round pellets that cool from white over yellow to amber, out of a fan of fire | a flat fan of splinters |
 | Breacher | blunt hammers of metal, wider than they are long, red-hot up close | a breach |
 | → Supernova Burst | small suns that turn | each bursts: its corona runs out to the edge of the blast |
 | Ricochet | throwing stars | in, and out again |
-| → Shrapnel Storm | jagged splinters of steel, one edge in the light | a burr of three teeth |
+| → Shrapnel Storm | jagged splinters of steel, one edge in the light | a burst on every foe, smaller from leap to leap |
 | **Homing Swarm** | missiles with a flame and a ribbon of smoke that keeps their curve | a puff and a splinter |
 | Hunter-Killer | long hunters on a forked flame; four corners close on the foe they picked | one heavy blow |
 | → Wyvern Pair | two wyverns that beat their wings; their fire keeps the way they came | a bite |
-| Cluster Warheads | thick warheads on a dotted trail; where they burst, three bomblets fly on | it breaks into three |
-| → Dragonfire Swarm | dragons on a winding ribbon of fire, embers after them | three claws of fire |
+| Cluster Warheads | thick warheads on a dotted trail; where they burst, three slim darts fly on | it breaks into three |
+| → Rail Dragons | two dragons of iron and copper beside the ship; their jaws are the rails of a gun, which glow in the ink of the beam they fire; small dragons on a ribbon of fire are their warheads | three claws of fire, and the marks of the beam |
 | **Aegis Orbs** | violet spheres with a wake | a bracket of light on the side that was struck |
-| Bulwark Ring | hexagonal plates, dim while they recharge | a hexagon, also for every shot they stop |
-| → Citadel | golden plates in a closed wall; every shot it swallows lights a twelfth of it, and full it pays them back | a hexagon and a cut |
+| Bulwark Ring | hexagonal plates and a curtain of cells between them, all the way round | a hexagon, also for every shot they stop |
+| → Citadel | the wall in gold, with battlements; outside of it a toothed ring without an end that turns the other way and swings through the wall | a hexagon and a cut |
 | Twin Orbit | the outer ring: small moons with a ring, on a dotted path | two brackets |
 | → Halo of Ruin | golden crescents and burning glaives on two rings of light that swing through each other | a long cut |
 | **Nova Pulse** | the ship draws light in, then a cog of light runs out | a tooth |
 | Overpressure | two heavy broken fronts with wedges flying ahead | a double wedge |
-| → Solar Flare | fronts and flames; one small flame over the ship for every pulse, the seventh throws rays | a fan of three flames; the foe burns |
+| → Solar Flare | fronts and flames; the ground behind the ring burns on, with a hem of fire at its edge | a fan of three flames; the foe burns |
 | Sunder Pulse | a ring of broken glass that falls back in; the space it crossed stays cracked | cracks; a ring of shards stays on the foe |
-| → Faultline | the ground opens in long cracks that glow on, a ring of slabs rides over them | a disc that has slipped along its crack |
+| → Faultline | the ground opens in long cracks that glow on, a ring of slabs rides over them | a disc that has slipped along its crack; a second ring of shards for the second crack, at the third the foe shatters |
 | **Rail Beam** | a straight beam; the coils it was driven through stay in the air and widen | a coil |
 | Piercing Lance | a spearhead runs along a thin shaft; the air it split closes behind it | two triangles, split by a line |
-| → Prism Array | a prism beside the ship turns to its target and sends out splinters of glass in three colours | a fan of three colours |
-| Chain Arc | two strands wound round each other, from foe to foe | a knot |
-| → Live Grid | two wires with a zigzag between them and a post at every foe; the net stands and burns | a mesh |
+| → Pulsar | a broad beam that stays and turns; its edges are exactly as far apart as it strikes, fronts of light run outwards along it, and the way it came glows on for a moment | a slit burnt by the beam |
+| Prism Array | a prism beside the ship turns to its target and sends out splinters of glass in three colours | a fan of three colours |
+| → Live Grid | three prisms; from the foe of every beam two wires with a zigzag between them run on, with a post at every foe; the net stands and burns | a mesh |
 | **Aegis Shield** | one plate for every charge, an empty frame for every spent one; it breaks where the blow came from, a new one flies home | |
 | Mirror Plate | long crystals, cut and polished; the shot flies back as a glint | a broken pane |
-| → Riposte Field | golden blades; a crescent flies back at whoever struck | a small crescent |
-| Ram Plate | ploughshares; one bursts in the foe's face, its pieces fly on | a dull blow |
-| → Comet Hull | heavy prow plates; with full charges a bow wave ahead of the ship and five tails behind her | thrown aside |
+| → Riposte Field | golden dishes with a crystal at their focus; half a circle of light runs to where the blow came from, its front is where it strikes | a small crescent |
+| Ram Plate | ploughshares; a wave parts at the bow, splinters fly to the side the foe is thrown to | a dull blow; whoever it throws at others strikes them too |
+| → Comet Hull | heavy prow plates; a bow wave ahead of the ship and five tails behind her, shorter as the time runs out | thrown aside |
 
 An **evolution pod** is a seed of light in the two inks of what is in it, with rays turning behind it.
 
@@ -156,7 +156,9 @@ An **evolution pod** is a seed of light in the two inks of what is in it, with r
 1. **A new weapon, form, evolution or ultimate** needs a line in `PAL`, a mark in `HIT`, and what belongs to it: a muzzle in `MZ` and a picture in `shotPic`, a
    beam in `beams`, a ring in `PULSE`, a call in `CAST`, a field in `hazard` and `land`; and an icon in `icons.js` with its colour in `style.css` and its fill
    in `themes.css` (`--icf`). Nothing falls back silently: `arms.js --only kinds,shapes` fails without them.
-2. **The outline tells it.** Two kinds of a sort may share at most 72% of their outline, whatever their colours.
+2. **The outline tells it.** Two kinds of a sort may share at most 72% of their outline, whatever their colours. Things that flicker are compared at two fixed moments
+   (`arms.js` measures at a step of ten and 0.07 seconds later): before 4.0.1 the flicker made shapes look more different than they are, and five pairs that were too
+   much alike went unseen.
 3. **No red**, and nothing round and glowing with a white heart: that is a hostile shot.
 4. **What starts at the ship and is larger than she is goes to layer 2** (`p.u = 2`; `ringP`, `circ`, `raysP` and `web` do it by themselves).
 5. Nothing here reads or writes the game's state except its own fields on bolts and beams (`h`, `hx`, `q`, `qs`, `ml`, `sd`, `far`).

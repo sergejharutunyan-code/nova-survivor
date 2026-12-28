@@ -1,6 +1,7 @@
-// Release 4.0: the firing range (range.html).  node tools/bot/range.js [--only save,states,use,looks] [--shots DIR]
+// Release 4.0: the firing range (range.html).  node tools/bot/range.js [--only save,states,rail,use,looks] [--shots DIR]
 // save    a player's save, on the same address, is neither read nor written, whatever is done in the range; no database, no cookie, nothing kept for the visit
 // states  all 35 states (seven weapons at level 1, 14 forms, 14 evolutions) fly 20 s each: the right weapon, damage on the foes, no restart, no level-up, no pod
+// rail    the Rail Dragons with each form of the Rail Beam they fire: a button and a link for each, the beams are of that form, the row is there for nobody else
 // use     a link opens its state; the weapon, form and foe buttons; a boss comes and comes again; steering folds the panel away on a phone; hits cost nothing
 // looks   five screen sizes in three looks: the panel is inside the screen, no button is cut off, too small or under another one
 // It serves the repository from a small web server of its own, as GitHub Pages does. Exit code 1 on any failure.
@@ -48,8 +49,19 @@ T.states = async () => {
   }
   await p.done(); return n + ' states, 20 s each';
 };
+T.rail = async () => {
+  const p = await open('#missile.cluster.e'); await still(p); const M = [['', '1,,false', 'laser'], ['lance', '7,lance,false', 'laser.lance'], ['lance.e', '7,lance,true', 'laserE.lance'], ['prism', '7,prism,false', 'laser.prism'], ['prism.e', '7,prism,true', 'laserE.prism']];
+  for (let i = 0; i < 5; i++) {
+    const r = await p.evaluate((i) => { document.querySelectorAll('#rgMate button')[i].click(); const seen = {}; let n = 0; for (let j = 0; j < 480; j++) { RANGE.hold(); NOVA.step(1 / 60, 1); for (const b of NOVA.G.beams) if (/^laser/.test(b.k)) { seen[b.k] = 1; if (b.sw) n = Math.max(n, NOVA.G.beams.filter(x => x.sw).length); } } return { arms: NOVA.G.player.weapons.map(w => [w.level, w.fork || '', !!w.evolved].join()), hash: location.hash, seen: Object.keys(seen).join(), n, on: document.querySelectorAll('#rgMate button')[i].getAttribute('aria-pressed'), d: (NOVA.G.dmgBy || {}).missile || 0 }; }, i);
+    if (r.arms[0] !== M[i][1] || r.arms[1] !== '7,cluster,true' || r.hash !== '#missile.cluster.e' + (M[i][0] ? '+' + M[i][0] : '') || r.seen !== M[i][2] || r.on !== 'true' || !(r.d > 0) || (M[i][0] === 'lance.e' && r.n < 2)) fail((M[i][0] || 'level 1') + ': ' + J(r));
+  }
+  await p.evaluate(() => { location.hash = '#missile.cluster.e+prism.e'; }); await p.waitForTimeout(120); let s = await now(p); if (s.arms.map(a => a.join()).join('/') !== 'laser,7,prism,true/missile,7,cluster,true') fail('a link with the Rail opened ' + J(s));
+  await p.evaluate(() => { location.hash = '#missile.cluster.e+nothing'; }); await p.waitForTimeout(120); s = await now(p); if (s.arms[0].join() !== 'laser,1,,false') fail('a wrong Rail opened ' + J(s));
+  for (const h of ['#missile.cluster', '#missile.hunter.e', '#laser.lance.e', '#blaster']) { await p.evaluate((h) => { location.hash = h + '+lance.e'; }, h); await p.waitForTimeout(120); const q = await p.evaluate(() => [document.getElementById('rgMate').offsetHeight, location.hash, NOVA.G.player.weapons.length]); if (q[0] || q[1] !== h) fail(h + ' has the row of the dragons: ' + J(q)); }
+  await p.done(); return 'five beams, five links, nobody else';
+};
 T.use = async () => {
-  const p = await open('#missile.cluster.e', { phone: 1 }); let s = await now(p); if (s.arms.map(a => a.join()).join('/') !== 'spread,1,,false/missile,7,cluster,true' || s.wave !== 25 || !/Scatter Cannon/.test(s.say)) fail('the link opened ' + J(s));   // with its partner, and the panel says so
+  const p = await open('#missile.cluster.e', { phone: 1 }); let s = await now(p); if (s.arms.map(a => a.join()).join('/') !== 'laser,1,,false/missile,7,cluster,true' || s.wave !== 15 || !/Rail Beam/.test(s.say)) fail('the link opened ' + J(s));   // with its partner, and the panel says so; a form and its evolution meet the same foes
   await p.evaluate(() => { location.hash = '#laser.lance'; }); await p.waitForTimeout(120); s = await now(p); if (s.arms[0].join() !== 'laser,7,lance,false' || s.wave !== 15) fail('a changed link opened ' + J(s));
   await p.evaluate(() => { location.hash = '#nothing.here.e'; }); await p.waitForTimeout(120); s = await now(p); if (s.arms[0].join() !== 'blaster,1,,false') fail('a wrong link opened ' + J(s));
   await p.tap('#rgArms button:nth-child(4)'); await p.tap('#rgForms button:nth-child(2)'); s = await now(p); if (s.arms.map(a => a.join()).join('/') !== 'shield,1,,false/orbit,7,bulwark,false' || s.hash !== '#orbit.bulwark') fail('the buttons gave ' + J(s));

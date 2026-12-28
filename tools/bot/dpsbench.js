@@ -29,7 +29,7 @@ const BUILDS = [
   { name: '  + Twin Orbit', w: 'orbit', dm: 2.9, amp: 'ampOrbit', fork: 'twin', spec: 'crowd' },
   { name: 'Rail +amp5 +Amplify5', w: 'laser', dm: 2.9, amp: 'ampLaser' },
   { name: '  + Piercing Lance', w: 'laser', dm: 2.9, amp: 'ampLaser', fork: 'lance', spec: 'crowd' },
-  { name: '  + Chain Arc', w: 'laser', dm: 2.9, amp: 'ampLaser', fork: 'chain', spec: 'single' },
+  { name: '  + Prism Array', w: 'laser', dm: 2.9, amp: 'ampLaser', fork: 'prism', spec: 'single' },
 ];
 
 async function ultBench() {

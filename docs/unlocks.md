@@ -24,18 +24,18 @@ There are five ways to get something:
 | Sovereign | 80,000 coins | Rail Beam |
 
 - **Forms (4.0):** free. At level 4 every weapon takes one of two forms for the rest of the run. Until 3.5 only the Aegis Orbs, Nova Pulse and the Rail Beam
-  had them. Bulwark Ring asks for the Aegis Shield on board.
+  had them. Bulwark Ring asks for the Aegis Shield on board, Hunter-Killer for the Scatter Cannon, Cluster Warheads for the Rail Beam (4.0.1).
 - **Evolutions (4.0):** in a run. The weapon at level 7 with three stacks of its passive: an evolution pod drops at once. Until 3.5 a recipe asked for three or
   four stacks and sometimes for a second weapon, and the evolution lay in a cache. Both forms of a weapon ask for the same passive, 14 evolutions in all.
 
 | Weapon | Passive ×3 | Becomes |
 |---|---|---|
-| Plasma Blaster | Multishot | Astral Railstorm (Lancer) · Corona (Storm Fan) |
+| Plasma Blaster | Multishot | Kingslayer (Lancer) · Corona (Storm Fan) |
 | Scatter Cannon | Amplify | Supernova Burst (Breacher) · Shrapnel Storm (Ricochet) |
-| Homing Swarm | Rapid Fire | Wyvern Pair (Hunter-Killer) · Dragonfire Swarm (Cluster Warheads) |
+| Homing Swarm | Rapid Fire | Wyvern Pair (Hunter-Killer) · Rail Dragons (Cluster Warheads) |
 | Aegis Orbs | Orb Lattice | Citadel (Bulwark Ring) · Halo of Ruin (Twin Orbit) |
 | Nova Pulse | Pulse Capacitor | Solar Flare (Overpressure) · Faultline (Sunder Pulse) |
-| Rail Beam | Rail Coil | Prism Array (Piercing Lance) · Live Grid (Chain Arc) |
+| Rail Beam | Rail Coil | Pulsar (Piercing Lance) · Live Grid (Prism Array) |
 | Aegis Shield | Nanobots | Riposte Field (Mirror Plate) · Comet Hull (Ram Plate) |
 
 ## Slots (Upgrades → Hardpoints)
