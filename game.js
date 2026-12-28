@@ -2543,8 +2543,9 @@ function railFire(w, p, o, K, src) {
     const t = T[i % T.length], a0 = Math.atan2(t.y - o.y, t.x - o.x), off = i < T.length ? 0 : (i & 1 ? 22 : -22);        // Prism Array: beams without a foe of their own meet in another one, from beside the ship
     const x = o.x - Math.sin(a0) * off, y = o.y + Math.cos(a0) * off, a = off ? Math.atan2(t.y - y, t.x - x) : a0, B = { x1: x, y1: y, x2: x + Math.cos(a) * lr, y2: y + Math.sin(a) * lr, life: 0.12, k, i, w: S.width };
     if (E && E.stay) {                                      // Pulsar: the beam stays and sweeps against the clock. Its time grows with the fire rate and the range, half of each; the way it goes with the range
-      const T0 = E.stay * (1 + (p.fireRateMult * (G.hasteT > 0 ? 1.35 : 1) + p.rangeMult - 2) / 2);
-      B.life = T0; B.sw = { o, a, tot: E.turn * TAU * p.rangeMult, t: 0, T: T0, tk: E.tick, dmg: dmg * E.tickK, r: lr, src };
+      const T0 = E.stay * (1 + (p.fireRateMult * (G.hasteT > 0 ? 1.35 : 1) + p.rangeMult - 2) / 2); let tot = E.turn * TAU * p.rangeMult;
+      if (lineOn()) { const u = Math.atan2(Math.cos(a), -Math.sin(a)); tot = Math.min(tot, Math.abs(u) + Math.PI / 2) * (u < 0 ? -1 : 1); }      // the Last Line: all foes are above the ship, so from the left it sweeps to the right, and to the horizon at most
+      B.life = T0; B.sw = { o, a, tot, t: 0, T: T0, tk: E.tick, dmg: dmg * E.tickK, r: lr, src };
     }
     G.beams.push(B); railHit(B, dmg, kb);
     if (!E || !S.arcs) continue;
@@ -4660,7 +4661,7 @@ function switchGoalTab(tab) {
 // Settings, record-scaled daily targets + local-clock migration, qualifying runs, time-based drag
 // and the local run log. Hooks elsewhere: update() → dragUpdate/rlTick, startRun → rlStart,
 // gameOver → rlDeath, finalizeRun → rlFinish, applyCard → rlCard, hurtPlayer call sites → rlHit.
-const GAME_VERSION = '4.0';
+const GAME_VERSION = '4.0.1';
 const RUNLOG_KEY = 'nova_runlog_v1', RUNLOG_MAX = 100, RL_MAX_LEVELUPS = 150;   // 0.6 run log (below)
 // 0.3 — a run counts for the Veteran quest (and per-ship run mastery) only after 4 waves were actually
 // PLAYED: that is "reach wave 5" from a normal start. Wave-based (not minutes) so it means the same
@@ -9550,9 +9551,10 @@ const P4W_CARDS = ['dmg', 'fire', 'speed', 'hp', 'regen', 'proj', 'range', 'knoc
 // They belong to a generation: once released they only change with a new one, or two builds would fly different weeklies.
 // Medal bands (bot): generation 1 needed +2% HP and damage a wave after wave 20, or whoever passed wave 30 always cleared. In generation 2
 // every foe grows faster by itself (TUNE.hpEarly). With the ramp nobody cleared; without it 15% clear, and 100 / 81 / 29 / 15% win bronze,
-// silver, gold and platinum (8 weeks × 6 seeds). One upgrade level more gave silver to 92%.
+// silver, gold and platinum (8 weeks × 6 seeds). One upgrade level more gave silver to 92%. In generation 3 the evolutions of 4.0.1 take the finale
+// in half the time: 100 / 83 / 44 / 40% without the ramp, 100 / 83 / 35 / 23% with 1% a wave, 100 / 83 / 33 / 19% with 1.5%.
 const P4_WK_META = 8;                              // every permanent coin track, lent at this level
-const P4_WK_LATE = 0;                              // enemies gain this share of HP and damage per wave after wave 20 (generation 1: 0.02)
+const P4_WK_LATE = 0.015;                          // enemies gain this share of HP and damage per wave after wave 20 (generation 1: 0.02, generation 2: none)
 const P4_WK_ABIL_LV = 5;                           // the lent ability's level
 const P4W_TWISTS = {                               // params: ladderParams keys, merged like a mutator's (p3MergeParams)
   blitz:     { name: 'Blitz',        icon: 'fastforward', desc: 'Waves last 25% less time.',                                  params: { waveTimeK: 0.75 } },

@@ -851,7 +851,7 @@ Generation 2 began with release 4.0 and generation 3 with 4.0.1 (`P4W_FIRST`): w
 | Setup generator | `p4WkSetup()`, `P4W_GEN`, `P4W_SHIPS`, `P4W_ABIL`, `P4W_MUTS`, `P4W_TWIST_IDS`, `P4W_GUNS`, `P4W_MODS`, `P4W_CARDS` | frozen (`tools/bot/weekly-gen1.json`, `weekly-gen2.json`, `weekly-gen3.json`): 5 ships and 6 abilities in turn, a mutator with chance 0.6, one of 8 twists |
 | Twists | `P4W_TWISTS` | Blitz, Escorts, Elite Surge, Drought, Overstock, Wide Draft, Ironclad, Hair Trigger |
 | The loan | `P4_WK_META`, `P4_WK_ABIL_LV`, `P35B_CAP_WEEKLY` | every coin track at level 8, the ability at Lv 5, 5 + 5 slots |
-| Late ramp | `P4_WK_LATE` (`lateStep` of `p4WeekParams()`) | extra enemy HP and damage per wave after wave 20: 2% in generation 1, none since 4.0 |
+| Late ramp | `P4_WK_LATE` (`lateStep` of `p4WeekParams()`) | extra enemy HP and damage per wave after wave 20: 2% in generation 1, none in generation 2 (4.0), 1.5% since 4.0.1 |
 | Medals | `P4W_MEDALS`, `p4WkScore()`, `p4WkPay()` | 10,000 / 20,000 / 30,000 / a clear; 25 / 25 / 40 / 60 ge, paid in coins, once a week each |
 | Seeded offers | `p4Seeded()`, `p4Deal()`, `p4DealCache()` | `Math.random` is the week's own generator while a hand or a cache is dealt |
 | Result code | `p4RcEncode()`, `p4RcDecode()`, `P4_SHIP_IDS`, `P4_WPN_IDS`, `P4W_CS`, `P4_CC` | `NW1-…`, version 1, a 20-bit check; the lists are append only |

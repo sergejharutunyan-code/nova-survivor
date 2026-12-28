@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Films weapons in the running game, alone and without upgrades, as loops of 480 x 480 without a visible joint (made for the owner's weapon page, 2026-12-26):
 //   node tools/clips.js <folder> [nova-1,nova-sunder]     every state or only these -> <name>.mp4 (H.264), .webm (VP9), .webp (the frame that shows most)
-//   --keep leaves the single frames beside them. Needs ffmpeg. About 16 s per state; run two or three lists side by side for all 38.
+//   --keep leaves the single frames beside them. Needs ffmpeg. About 16 s per state; run two or three lists side by side for all 37.
 // A new form or evolution is one more add(...) line: name, weapon, level, evolved, form, seconds (whole numbers of volleys, so that the loop joins).
 'use strict';
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), run = require('child_process').execFileSync;

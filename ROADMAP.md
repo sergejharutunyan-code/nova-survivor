@@ -361,7 +361,7 @@ cost before them; nothing new moves with Reduced effects except warnings.
 
 **Exit tests (bot):** 45-56 unlocks in 20 hours and no gap over 150 minutes (`pacing.js`: 52 and 111; with the rules of 3.4: 57 and 211).
 
-## Phase 8 — Arsenal  `[x]`  (owner request 2026-12-26, release 4.0; rules, looks and measurements: `docs/arsenal.md`)
+## Phase 8 — Arsenal  `[x]`  (owner requests 2026-12-26 and 2026-12-27, releases 4.0 and 4.0.1; rules, looks and measurements: `docs/arsenal.md`)
 
 - [x] 8.1 All seven weapons fork at level 4 (14 forms), and each form has an evolution of its own (14, the seven of 3.5 among them).
 - [x] 8.2 One recipe for all: level 7 and three stacks of one passive. An evolution pod drops at once, no waiting for a cache.
@@ -371,6 +371,11 @@ cost before them; nothing new moves with Reduced effects except warnings.
 - [x] 8.5 Cards say what the next level adds ("Damage 14 → 16"). A recipe stays "???" in the Combo Guide until it was solved once.
 - [x] 8.6 Few words: one short introduction per screen, the first time only. Settings → GUIDE keeps all of it, with the tutorial.
 - [x] 8.7 Generation 2 of the weekly challenge, with the weapons of 4.0. Medals and old results stay.
+- [x] 8.8 The firing range (`range.html`): every weapon, form and evolution at every level, on every map and in every look, without touching a save.
+- [x] 8.9 Release 4.0.1, the owner's notes on every weapon (`docs/arsenal.md` section 10). New: Kingslayer, Rail Dragons, Pulsar. The Prism Array is a form and ends in the
+  Live Grid. Reworked: Ricochet and Shrapnel Storm, Bulwark Ring and Citadel, Solar Flare, Faultline, Riposte Field, Ram Plate and Comet Hull. Three forms ask for a partner:
+  Hunter-Killer the Scatter Cannon, Cluster Warheads the Rail Beam, Bulwark Ring the Aegis Shield.
+- [x] 8.10 Generation 3 of the weekly challenge, from week 2026-W53 on, with the weapons of 4.0.1.
 
 **Exit tests (bot):** an evolution in 89 % of the flights of a small account and in 97 % of a middle one, the first after 4.5 and 5.1 minutes (3.5: 36 and 67 %, after 7.1 and 8.1).
 A middle account wins 26 of 30 flights, as many as in 3.5, a small one 22 of 36 instead of 6. Threat 1 to 4: 32 of 60 (28). Medals of the weekly: 100 / 81 / 29 / 15 %. No
@@ -384,7 +389,7 @@ Eight releases, one per quarter. Each has one theme, something new to earn, one 
 
 | Quarter | Release | For the player | Store and technology | Only the owner | Done when |
 |---|---|---|---|---|---|
-| 2027 Q1 | **4.0 Arsenal** (27 December 2026) | all seven weapons fork, every form has its own evolution (`docs/arsenal.md`) · cards say what the next level adds · few words · generation 2 of the weekly challenge | Play account, privacy policy (D25), start of the closed test | tries the weapons and says what should change · finds 12 people with Android phones | the test pilot evolves a weapon in 8 of 10 flights, by minute 7 |
+| 2027 Q1 | **4.0 Arsenal** (27 December 2026), 4.0.1 (28 December) | all seven weapons fork, every form has its own evolution (`docs/arsenal.md`) · the owner's notes on every weapon, built in · cards say what the next level adds · few words · a new generation of the weekly challenge | Play account, privacy policy (D25), start of the closed test | tries the weapons and says what should change · finds 12 people with Android phones | the test pilot evolves a weapon in 8 of 10 flights, by minute 7 |
 | 2027 Q2 | **4.1 Raiders** | the sixth ship, the Shepherd, with two weapons (`docs/new-ship.md`) · an entrance and a fall for every boss (`docs/boss-moments.md`) · a fifth tier of the Board (7.5) | soft launch in one or two small countries with real payments (D20, D26) | chooses the ship and the providers (D24) | at least 1 of 4 new players comes back the next day |
 | 2027 Q3 | **4.2 Deep Field** | a third map: an asteroid field with its own foes, six bosses and a finale (D3) · a refit stop between sectors (D9) · Flight Log, volume 2 | worldwide launch · the yearly Android update, probably in August | store page and a 15-second clip (D21) | rated 4.4 or better, 99.5 % of sessions without a crash |
 | 2027 Q4 | **4.3 High Stakes** | risk beacons: call danger, win better loot (D3) · super modules (D7) · a fourth look to earn | first update for the holidays, new store pictures | designs the look | 4 to 7 of 10 flights take a risk |

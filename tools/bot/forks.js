@@ -26,7 +26,7 @@ async function open(save, o) {
   p.on('pageerror', e => fail('page error: ' + e.message)); p.on('console', m => { if (m.type() === 'error') fail('console: ' + m.text()); });
   await p.addInitScript(([s, k]) => { try { if (!sessionStorage.kept) { localStorage.clear(); localStorage.setItem(k, s); sessionStorage.kept = 1; } } catch (_) {} }, [J(save), KEY]);
   await p.goto(url); await p.waitForFunction(() => window.NOVA && NOVA.guide && !document.getElementById('splash'), null, { timeout: 20000 }); p.done = () => cx.close();
-  if (o.run !== 0) await p.evaluate(() => { NOVA.p5.force('frontier'); document.getElementById('playBtn').click(); const P = NOVA.G.player; P.maxHp = P.hp = 1e6; NOVA.G.waveT = 40; P.abil = []; });
+  if (o.run !== 0) await p.evaluate((m) => { NOVA.p5.force(m); document.getElementById('playBtn').click(); const P = NOVA.G.player; P.maxHp = P.hp = 1e6; NOVA.G.waveT = 40; P.abil = []; }, o.map || 'frontier');
   return p;
 }
 // in the page: a weapon at level 3 with these others on board, and the level-up that takes it to 4
@@ -191,6 +191,14 @@ T.notes = async () => {
     set([W('shield', 4, 'ram', 0)], { invuln: 0 }); tick(); key('ArrowRight', 1); const chief = foe(90, 0, { boss: true, mass: 30, r: 50 }); run(0.4, null); key('ArrowRight', 0); ok('Ram Plate against a boss: charges', P.shieldMax - P.shield, 1); ok('Ram Plate against a boss: blows in one', lost(chief) / blow, 5); said.push('a boss takes ' + (lost(chief) / blow).toFixed(1) + ' blows for a charge');
     set([W('shield', 6, 'ram', 1)], { invuln: 0 }); tick(); const c1 = P.shield; key('ArrowRight', 1); foe(70, 0); run(0.5, () => (P.comet > 0 ? 1 : 0)); yes('Comet Hull does not start with full charges', P.comet > 1); ok('Comet Hull: charges', c1 - P.shield, 2); const crowd = [0, 1, 2, 3, 4, 5].map(i => foe(P.x + 80 + i * 40, (i & 1 ? 20 : -20))); hp = P.hp; run(1.5, null); key('ArrowRight', 0); yes('Comet Hull: ' + crowd.filter(e => lost(e) > 0).length + ' of 6 foes struck', crowd.every(e => lost(e) > 0)); ok('Comet Hull: hull lost', hp - P.hp, 0);
     return { out, said }; });
+  // on the Last Line every foe is above the ship: from whichever side it starts, the beam goes across the field, and never below the horizon
+  const q = await open(mk({}), { map: 'line' }); await q.evaluate(HELP);
+  const l = await q.evaluate(() => { const N = NOVA, G = N.G, P = G.player, out = [], said = [];
+    for (const rm of [1, 1.6]) for (const x of [-150, -30, 30, 150]) { F.arms([['laser', 5, { fork: 'lance', evolved: true }]]); Object.assign(P, { abil: [], mods: [], fireRateMult: 1, rangeMult: rm, maxHp: 1e9, hp: 1e9, invuln: 1e9 }); G.enemies.length = G.beams.length = 0; const e = Object.assign(N.spawnEnemy(5, 'grunt'), { hp: 1e9, maxHp: 1e9 }); let b = null, a = 0, sum = 0, low = -1;
+      for (let i = 0; i < 400; i++) { G.waveT = 0; G.pendingLevels = P.xp = 0; for (let j = G.enemies.length - 1; j >= 0; j--) if (G.enemies[j] !== e) G.enemies.splice(j, 1); e.x = P.x + x; e.y = P.y - 120; N.step(1 / 60, 1); G.state = 'play'; if (!b) { b = G.beams[0]; if (!b) continue; a = Math.atan2(b.y2 - b.y1, b.x2 - b.x1); continue; } if (!G.beams.includes(b)) break; const c = Math.atan2(b.y2 - b.y1, b.x2 - b.x1); sum += Math.atan2(Math.sin(c - a), Math.cos(c - a)); a = c; low = Math.max(low, Math.sin(c)); }
+      const u = Math.abs(Math.atan2(x, 120)), want = Math.min(0.27 * rm * Math.PI * 2, u + Math.PI / 2); if (!b || Math.abs(sum * (x < 0 ? 1 : -1) - want) > 0.08) out.push('Pulsar on the Last Line, foe at ' + x + ', range ×' + rm + ': turns ' + Math.round(sum * 57.3) + '°, not ' + (x < 0 ? '' : '-') + Math.round(want * 57.3) + '°'); if (low > 0.05) out.push('Pulsar on the Last Line, foe at ' + x + ', range ×' + rm + ': goes below the ship'); if (rm > 1) said.push(Math.round(sum * 57.3) + '°'); }
+    return { out, said }; });
+  l.out.forEach(fail); await q.done(); r.said.push('Last Line ' + l.said.join('/'));
   r.out.forEach(fail); await p.done(); return r.said.join(', ');
 };
 
