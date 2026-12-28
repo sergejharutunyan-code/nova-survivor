@@ -40,9 +40,10 @@ T.states = async () => {
   for (let w = 0; w < 7; w++) for (let f = 0; f < 5; f++) {
     const r = await p.evaluate(([w, f]) => {
       const B = (s) => Array.from(document.querySelectorAll(s)), F = NOVA.p2b.FORKS, key = Object.keys(F)[w], x = F[key][(f - 1) >> 1], evo = f > 0 && f % 2 === 0; RANGE.again = 0;
-      B('#rgArms button')[w].click(); B('#rgForms button')[f].click(); B('#rgFoes button')[1].click(); let state = '', pods = 0, lv = 0;
-      for (let i = 0; i < 1200; i++) { RANGE.hold(); NOVA.step(1 / 60, 1); if (NOVA.G.state !== 'play') { state = state || NOVA.G.state; } pods += NOVA.G.caches.length; lv = NOVA.G.player.level; }
-      const P = NOVA.G.player, a = P.weapons[P.weapons.length - 1]; return { key, want: [key, f ? 7 : 1, f ? x.id : '', evo].join(), is: [a.key, a.level, a.fork || '', !!a.evolved].join(), n: P.weapons.length, need: f && x.needs ? 2 : 1, d: Math.round((NOVA.G.dmgBy || {})[key] || 0), state, again: RANGE.again | 0, pods, lv, name: document.getElementById('rgName').textContent, title: f ? (evo ? x.evolve.name : x.title) : NOVA.WEAPONS[key].name };
+      B('#rgArms button')[w].click(); B('#rgForms button')[f].click(); B('#rgFoes button')[1].click(); let state = '', pods = 0, lv = 0; const DIR = ['ArrowUp', 'ArrowRight', 'ArrowDown', 'ArrowLeft'], key1 = (k, on) => dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { key: k }));
+      for (let i = 0; i < 1200; i++) { RANGE.hold(); if (x && x.rams && i % 45 === 0) { const q = (i / 45) % 4; key1(DIR[(q + 3) % 4]); key1(DIR[q], 1); }      // the Ram Plate does nothing to foes unless it flies: round in a square
+        NOVA.step(1 / 60, 1); if (NOVA.G.state !== 'play') { state = state || NOVA.G.state; } pods += NOVA.G.caches.length; lv = NOVA.G.player.level; }
+      DIR.forEach(k => key1(k)); const P = NOVA.G.player, a = P.weapons[P.weapons.length - 1]; return { key, want: [key, f ? 7 : 1, f ? x.id : '', evo].join(), is: [a.key, a.level, a.fork || '', !!a.evolved].join(), n: P.weapons.length, need: f && x.needs ? 2 : 1, d: Math.round((NOVA.G.dmgBy || {})[key] || 0), state, again: RANGE.again | 0, pods, lv, name: document.getElementById('rgName').textContent, title: f ? (evo ? x.evolve.name : x.title) : NOVA.WEAPONS[key].name };
     }, [w, f]); n++;
     const id = r.want + ': '; if (r.is !== r.want) fail(id + 'it flies ' + r.is); if (r.n !== r.need) fail(id + r.n + ' weapons aboard'); if (r.name !== r.title) fail(id + 'the panel says ' + r.name); if (r.state || r.again) fail(id + 'the flight stopped (' + r.state + ', ' + r.again + ')'); if (r.pods || r.lv !== 1) fail(id + 'pods ' + r.pods + ', level ' + r.lv);
     if (!(r.d > 0) && r.want !== 'shield,1,,false') fail(id + 'no damage'); if (args.v) console.log(r.want.padEnd(32), r.d);

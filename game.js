@@ -2338,7 +2338,7 @@ function wStats(w, p) {
   }
   return { dmg: one, n: 1 };
 }
-function wCd(w, p) { const f = phase2Fork(w), E = evoOf(w); return WEAPONS[w.key].cd * ((E && E.cdMul) || (f && f.cdMul) || 1) / (p.fireRateMult * (G.hasteT > 0 ? 1.35 : 1)); }     // seconds between two shots (Phase 3 · B Haste Field)
+function wCd(w, p) { const f = phase2Fork(w); return WEAPONS[w.key].cd * ((f && f.cdMul) || 1) / (p.fireRateMult * (G.hasteT > 0 ? 1.35 : 1)); }     // seconds between two shots (Phase 3 · B Haste Field)
 // the same as rows for a card or the guide: [name, value]
 const wNum = (x) => (x >= 1e4 ? fmt(x) : String(x < 10 ? +x.toFixed(1) : Math.round(x)));
 function wRows(w, p) {
