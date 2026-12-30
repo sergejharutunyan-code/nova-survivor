@@ -133,6 +133,7 @@ const onVictory = args.onVictory === 'continue' ? 'continue' : 'extract';   // w
     return { pool: NOVA.p35.pool(), hp: NOVA.p35.hp(), abil: NOVA.p35.abil().map(a => a.key + ':' + a.abil) };
   }, { LV, ship, map, lineNums, wide, rung, pure, pool, mutator, rackN, variants, ults, p35, overflowOff });
   await page.evaluate(() => new Promise(r => window.__raf(() => r(0))));      // the one real frame that was already on its way falls into the menu, not into the flight: a weekly starts at once and took it along now and then
+  await page.evaluate(() => window.__reseed && window.__reseed());      // the same numbers for every flight of this seed, however long the menu took
   if (weekly) { if (!await page.evaluate((id) => NOVA.p4.weekly.start(id), weekly)) throw new Error('no such week: ' + weekly); } else await page.click('#playBtn');
   await page.waitForTimeout(50);
   const waves = [];

@@ -2083,7 +2083,7 @@ Lessons:
 | the whole change since 3.5 read once more, line by line | three of the four card texts above; nothing in the rules |
 | not checked | a real phone, Safari, the live page itself (blocked from the build machine; the files on `main` and the finished Pages run were compared instead) |
 
-## Release 4.0.1 (2026-12-28): the owner's notes on every weapon
+## Release 4.0.1 (2026-12-31): the owner's notes on every weapon
 
 What was asked for and what became of it: `docs/arsenal.md` section 10. This part is about how it was measured.
 
@@ -2097,21 +2097,22 @@ node tools/bot/aims.js report x                               # won, when it evo
 node tools/bot/aims.js with '^x\.' '^mH-mid35'                # wins with and without each weapon on board
 ```
 
-### How hard it is (666 flights, 0 page errors)
+### How hard it is (682 flights, 0 page errors)
 
 | Account and place | won 4.0 | finale | evolves | won 4.0.1 | finale | evolves |
 |---|---|---|---|---|---|---|
-| new, Frontier | 1 of 18 | 87 s | 39 %, 3.9 min | 0 of 18 | — | 50 %, 3.9 min |
-| small, Frontier | 22 of 36 | 104 s | 89 %, 4.5 min | 25 of 36 | 54 s | 97 %, 4.6 min |
-| small, Frontier, no recipe known | 4 of 12 | 146 s | 50 %, 6.0 min | 4 of 12 | 97 s | 58 %, 6.1 min |
+| new, Frontier | 1 of 18 | 87 s | 39 %, 3.9 min | 1 of 18 | 112 s | 50 %, 3.9 min |
+| small, Frontier | 22 of 36 | 104 s | 89 %, 4.5 min | 25 of 36 | 53 s | 97 %, 4.6 min |
+| small, Frontier, no recipe known | 4 of 12 | 146 s | 50 %, 6.0 min | 3 of 12 | 92 s | 50 %, 6.1 min |
 | middle, Frontier | 26 of 30 | 95 s | 97 %, 5.1 min | 27 of 30 | 54 s | 100 %, 4.9 min |
-| middle, Frontier, Threat 1 | 9 of 10 | 76 s | 100 %, 6.1 min | 8 of 10 | 54 s | 100 %, 5.4 min |
+| middle, Frontier, Threat 1 | 9 of 10 | 76 s | 100 %, 6.1 min | 8 of 10 | 54 s | 100 %, 5.5 min |
 | middle, Frontier, Threat 2 | 5 of 10 | 67 s | 70 %, 5.7 min | 8 of 10 | 43 s | 100 %, 5.0 min |
-| middle, Frontier, Threat 3 | 6 of 10 | 75 s | 100 %, 5.7 min | 7 of 10 | 38 s | 90 %, 5.0 min |
+| middle, Frontier, Threat 3 | 6 of 10 | 75 s | 100 %, 5.7 min | 7 of 10 | 38 s | 90 %, 4.2 min |
 | middle, Frontier, Threat 4 | 12 of 30 | 156 s | 93 %, 4.9 min | 4 of 10 | 81 s | 100 %, 5.3 min |
 | middle, The Veil | 10 of 10 | 35 s | 100 %, 5.4 min | 10 of 10 | 36 s | 100 %, 5.5 min |
 | middle, Last Line | 10 of 10 | 74 s | 100 %, 5.0 min | 8 of 10 | 97 s | 90 %, 3.9 min |
 | large, Frontier | 10 of 10 | 42 s | 100 %, 5.4 min | 10 of 10 | 31 s | 100 %, 5.4 min |
+| large, Frontier, Threat 1 to 4 | 16 of 16 | 53 to 107 s | 100 %, 5.6 to 7.3 min | 13 of 16 | 60 to 84 s | 94 %, 4.9 to 6.7 min |
 | large, The Veil | 10 of 10 | 27 s | 100 %, 5.5 min | 10 of 10 | 22 s | 100 %, 6.3 min |
 | large, Last Line | 10 of 10 | 66 s | 100 %, 5.5 min | 10 of 10 | 43 s | 100 %, 6.2 min |
 
@@ -2121,11 +2122,11 @@ Lessons:
 
 - **A weapon that kills bosses does not keep a ship alive.** The first Kingslayer had only the great bolt, one every 1.65 seconds, as the Lancer has one lance. It won 5 of 24 flights
   where the Astral Railstorm had won 18: nothing stopped the Dashers any more. Ten versions of the great bolt (faster, wider, two at once, with shards) won 5 to 15. The version that
-  was kept leaves the lance alone and adds the great bolt to every third shot: 18 of 24, and the bosses of waves 20, 30 and 40 fall in 16, 16 and 38 seconds instead of 34, 48 and 98.
+  was kept leaves the lance alone and adds the great bolt to every third shot: 18 of 24, and the bosses of waves 20, 30 and 40 fall in 16, 17 and 39 seconds instead of 34, 48 and 98.
 - **A form that is flown needs a pilot who flies it.** The Ram Plate asks for the one thing the pilot never does: fly into foes. It avoided them, won 10 of 24 flights and circled the
   boss of wave 20 without ever hitting it in 8 more. Now it rams, as long as more than one charge and a third of its health are left, and only with this form on board: all other flights
   are the same as before. Both releases were flown again with it: 8 of 24 with the Ram Plate of 4.0, 10 with the new one, 14 since a ram gives the same third of a second of grace
-  as a blocked hit.
+  as a blocked hit, and 16 with the two rules further below.
 - **Look into a flight that is stuck.** `--trace '{"wave":20,"every":1200}'` writes a line of state every so many steps (where, health, foes by kind, damage). Two flights circled a crowd of fifty
   tanks, which seven healers kept alive, at full health. A boss walks inside such a crowd, and healers do not heal bosses: whoever reaches the boss ends it. So a boss now takes the
   five blows of a charge at once.
@@ -2139,10 +2140,24 @@ Lessons:
 - **What eight flights call scatter, 24 can prove.** In 4.0 the Twin Orbit won 3 of 8 planned flights and the Bulwark Ring 7, too few to say anything. With 24 each it was 7 against 23: the
   Bulwark Ring hits harder, and since this release it stops shots as well. Twin Orbit hits 13% harder now, the Halo of Ruin 30%, and it wins 17 of 24, amid the other forms.
 - **Ask what the won flights have in common.** `aims.js with` counts wins with and without each weapon on board. Whatever form was planned, a small account that came to wave 20 won
-  126 of 132 flights with the Aegis Shield on board and 31 of 106 without it. It was like that in 4.0: 89 of 94 and 7 of 60. It also explains why the Breacher fell from 8 of 8 to
+  124 of 131 flights with the Aegis Shield on board and 33 of 108 without it. It was like that in 4.0: 81 of 86 and 7 of 60. It also explains why the Breacher fell from 8 of 8 to
   16 of 24: it no longer asks for the Shield. The Shield itself is unchanged, an open point (D30 in `ROADMAP.md`).
-- **Two flights of 666 stay stuck.** A Ram Plate (seed 19) circles the boss of wave 20 and a weekly (2027-W10, seed 1) the finale, at full health, until the clock of the test stops them. Seventy
+- **Two flights of 682 stay stuck.** A Ram Plate (seed 3) circles the boss of wave 20 and a weekly (2027-W10, seed 1) the finale, at full health, until the clock of the test stops them. Ninety
   and 170 tanks, healers and shooters stand around these bosses, and the pilot does not dare. They count as lost.
+- **A test that fails now and then has found something.** `range.js --only states` flies every state for 20 seconds in the firing range and asks for any damage at all. The Ram Plate failed
+  some of the time, and it was no whim of the test: in 16 of 120 such flights the ram did nothing. Foes trailing behind the ship touched it, and every charge that came back was gone at once.
+  Real flights had the same fault, only hidden: five charges a minute were spent for nothing. Now a foe that touches the side or the stern of the flying ship takes whatever is left of the
+  charge in one blow and is thrown off. Not one of 240 flights stays at zero any more; the weakest does 4,318 damage, the median went from 1,443 to 12,047.
+- **Count how often the prize really comes.** The Comet Hull used to start its comet with every charge up. In real flights that happened 0.4 times a minute, and the ship was a comet for 1% of the
+  time: nobody would have seen what the evolution does. Counted in 24 flights each, the comet comes 0.6 times a minute with the rule above alone, 1.8 times with four charges up and 3.6 times
+  with three, every 17 seconds. All of them win 15 to 18 of 24, so three it is, and the bow glows when it is ready.
+- **The same seed was not always the same flight.** Eighteen of 119 flights flown again began differently from the first second on. The menu before a flight runs in real time and draws a random
+  number now and then, so a flight began at another place of the row whenever the machine was busier. The pilot now seeds again right before the flight (`__reseed`), and eight or ten at once make
+  no difference any more. All but the last 16 of the flights above are older than that: flown again they are other flights of the same kind, not the same ones.
+- **Damage a second is the wrong figure for a weak weapon.** In the firing range at wave 25 the Piercing Lance did 21,000 damage a second and the Pulsar 7,400. But the Lance let 200 foes pile up and
+  killed hardly one a second, while the Pulsar kills eight and keeps the field at 50. The range now shows the kills beside the damage.
+- **Compare libraries of the same kind.** `pacing.js` found a gap of 156 minutes between two unlocks, where 150 is the limit. The sixteen flights of a large account at Threat 1 to 4, which 4.0 had in
+  its library, were missing in this one. With them the longest gap is 147 minutes.
 - **A bench needs the weapon as it is flown.** `weapons.js bench` puts one weapon on board and holds the ship still. The Rail Dragons then have no Rail Beam to fire and the Ram Plate
   nothing to ram. Now an evolution that fires its partner's weapon gets it (at level 1, and only what the game books to the evolution counts), and the ship with the Ram Plate flies.
 - **A picture is late on a busy machine.** Two screens of `forks.js --only looks` failed while flights ran beside them: the cards were still on their way. The test now waits until

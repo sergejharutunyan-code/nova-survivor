@@ -103,9 +103,9 @@ html.th #range .rg-arms button[aria-pressed=true]{background:#ffd21f;border-colo
       WAVES.forEach(function (w) { C.appendChild(btn('Wave ' + w, S.w === w, function () { S.w = w; S.own = true; start(); })); }); C.appendChild(btn('Boss', !S.w, function () { S.w = 0; S.own = true; start(); }));
       el('rgName').textContent = S.e ? f.evolve.name : f ? f.title : W[S.k].name; el('rgLook').textContent = LN[RANGE.look]; say();
     }
-    function say() { var G = N.G, f = form(), t = (S.e ? f.evolve.desc : f ? f.desc : W[S.k].desc) + (f && f.needs ? ' Its partner, the ' + W[f.needs].name + ', is on board.' : ''), d = 0; if (ring.length > 1) { var a = ring[0], b = ring[ring.length - 1]; d = b[0] > a[0] ? (b[1] - a[1]) / (b[0] - a[0]) : 0; }
-      el('rgSay').innerHTML = t + ' <b>' + Math.round(d).toLocaleString('en') + ' damage a second</b>'; }
-    setInterval(function () { var G = N.G; if (!G.player || G.state !== 'play' || busy) return; ring.push([G.time, (G.dmgBy || {})[S.k] || 0]); if (ring.length > 11) ring.shift(); say(); }, 500);
+    function say() { var G = N.G, f = form(), t = (S.e ? f.evolve.desc : f ? f.desc : W[S.k].desc) + (f && f.needs ? ' Its partner, the ' + W[f.needs].name + ', is on board.' : ''), d = 0, n = 0; if (ring.length > 1) { var a = ring[0], b = ring[ring.length - 1], s = b[0] - a[0]; if (s > 0) { d = (b[1] - a[1]) / s; n = (b[2] - a[2]) / s; } }      // kills too: a weak weapon does much damage to the crowd it lets pile up
+      el('rgSay').innerHTML = t + ' <b>' + (S.w ? (n < 9.95 ? n.toFixed(1) : Math.round(n)) + ' kills and ' : '') + Math.round(d).toLocaleString('en') + ' damage a second</b>'; }
+    setInterval(function () { var G = N.G; if (!G.player || G.state !== 'play' || busy) return; ring.push([G.time, (G.dmgBy || {})[S.k] || 0, G.kills]); if (ring.length > 11) ring.shift(); say(); }, 500);
     ['pointerdown', 'mousedown', 'touchstart'].forEach(function (t) { el('range').addEventListener(t, function (e) { if (e.target.closest('#rgBody, .rg-row')) e.stopPropagation(); }); });     // the panel does not steer
     function fold(shut) { el('range').classList.toggle('shut', shut); el('rgFold').textContent = shut ? 'Weapons' : 'Hide'; el('rgFold').setAttribute('aria-expanded', shut ? 'false' : 'true'); }
     el('rgFold').onclick = function () { fold(!el('range').classList.contains('shut')); this.blur(); };

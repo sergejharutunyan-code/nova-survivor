@@ -118,8 +118,8 @@ under a stable origin, and so audio unlocks cleanly.)
 `.github/workflows/deploy-pages.yml`: <https://sergejharutunyan-code.github.io/nova-survivor/>
 
 **Firing range** — <https://sergejharutunyan-code.github.io/nova-survivor/range.html> starts the real game with one weapon in the state you
-pick: as it comes, either form at level 7, or its evolution, against the foes of wave 5, 15, 25, 35 or a sector boss. A link can name the
-state, `range.html#missile.hunter.e`. It plays on a store of its own: a saved game is neither read nor written.
+pick: as it comes, either form at level 7, or its evolution, against the foes of wave 5, 15, 25, 35 or a sector boss. It counts kills
+and damage a second: go by the kills, a weak weapon does much damage to the crowd it lets pile up. A link can name the state, `range.html#missile.hunter.e`. It plays on a store of its own: a saved game is neither read nor written.
 
 **Single-file build** — `npm run build:standalone` (or `python3 build-standalone.py`) inlines all
 JS/CSS into **`nova-survivor.html`**, one fully-offline file you can open directly or host anywhere.
