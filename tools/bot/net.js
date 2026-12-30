@@ -47,7 +47,7 @@ const one = (...a) => (v) => a.includes(v), int = (lo, hi) => (v) => Number.isIn
 const num = (v) => typeof v === 'number' && isFinite(v) && v >= 0, id = (v) => typeof v === 'string' && /^[a-z0-9_.:\-]{1,40}$/i.test(v);
 const bit = one(0, 1), mapId = one('frontier', 'veil', 'line'), ship = one('vanguard', 'reaper', 'bastion', 'specter', 'sovereign');
 const SCHEMA = {
-  app_open: { gv: (v) => /^\d+\.\d+$/.test(v), ships: int(1, 6), clears: int(0), days: int(0) },
+  app_open: { gv: (v) => /^\d+\.\d+(\.\d+)?$/.test(v), ships: int(1, 6), clears: int(0), days: int(0) },
   run_start: { ship, rung: int(0, 10), mut: id, wk: bit, meta: bit, clean: bit, pure: bit, speed: num, map: mapId },
   run_end: { ship, wk: bit, out: one('fell', 'surrender', 'extracted', 'endless'), ew: int(1), dur: num, kills: int(0), coins: num, lvl: int(1), rung: int(0, 10), mut: id, map: mapId },
   card_pick: { lvl: int(1), kind: id, id, offer: (v) => Array.isArray(v) && v.length >= 1 && v.length <= 4 && v.every(id) },
@@ -60,7 +60,7 @@ const SCHEMA = {
   store_buy: { sku: one('nova.adfree', 'nova.supporter', 'nova.supporter.upgrade', 'nova.ffpack'), result: one('ok', 'cancelled', 'pending', 'unavailable', 'error') },
   store_restore: { result: one('ok', 'none', 'error'), n: int(0) },
   ad_show: { placement: one('revive'), result: one('rewarded', 'unavailable', 'closed', 'error') },
-  weekly_start: { wk: (v) => /^20\d\d-W\d\d$/.test(v), gen: one(2), ship }, weekly_end: { wk: (v) => /^20\d\d-W\d\d$/.test(v), medal: int(0, 4), score: int(0, 65000) },
+  weekly_start: { wk: (v) => /^20\d\d-W\d\d$/.test(v), gen: one(3), ship }, weekly_end: { wk: (v) => /^20\d\d-W\d\d$/.test(v), medal: int(0, 4), score: int(0, 65000) },
   log_mark: { vol: one(1), mark: int(1, 24) }, cos_equip: { kind: one('trail', 'tint', 'frame', 'kfx', 'bg', 'csc'), id },
   xfer: { op: one('export', 'import', 'undo'), result: id },
   perf: { fps10: int(0), fps50: int(0), alive: int(0), wave: int(1) },

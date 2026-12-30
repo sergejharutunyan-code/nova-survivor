@@ -179,7 +179,7 @@ async function phase5VShots(browser, errors) {
   const fail = [], want = (name, ok, got) => { if (!ok) fail.push('p5v ' + name + ': ' + JSON.stringify(got)); };
   await page.goto('file://' + path.join(root, 'index.html')); await page.waitForTimeout(2200);
   await page.evaluate(() => { document.querySelectorAll('[data-close]').forEach(b => { const el = document.getElementById(b.dataset.close); if (el && !el.classList.contains('hidden')) b.click(); });
-    document.getElementById('playBtn').click(); const G = NOVA.G, p = G.player; p.invuln = 1e9; p.rangeMult = 1.3;
+    document.getElementById('playBtn').click(); const G = NOVA.G, p = G.player; p.invuln = 1e9; p.rangeMult = 1.3; p.xpNext = 1e15;       // no level-up in this part: its cards lie over the button
     for (let i = 0; G.wave < 17 && i < 40; i++) { for (const e of G.enemies) if (e.boss || e.ultra) e.hp = -1; NOVA.advanceWave(); G.state = 'play'; NOVA.step(1 / 60, 30); }
   });
   // time passes without a level-up or a cache screen: both hide the HUD
@@ -189,8 +189,9 @@ async function phase5VShots(browser, errors) {
     const G = NOVA.G, r = (id) => { const b = document.getElementById(id).getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom].map(Math.round); }; G.state = 'play';
     return { zoom: G.zoom, ring: NOVA.firingRange(G.player) * G.zoom, half: Math.min(innerWidth, innerHeight) / 2, on: document.getElementById('viewBtn').classList.contains('on'), v: r('viewBtn'), s: r('speedBtn'), p: r('pauseBtn'), W: innerWidth, H: innerHeight }; });
   await run(500); await page.waitForTimeout(120); const a = await look(); await page.screenshot({ path: path.join(outDir, `${mode}-p5v-1-normal.png`) }); await layoutCheck(page, fail, 'p5v normal'); await gemCheck(page, fail, 'p5v normal');
-  await run(1);                                                              // … and once more: the game went on while the picture was taken
-  if (mode === 'desktop') await page.click('#viewBtn'); else await page.tap('#viewBtn');
+  for (let i = 0; ; i++) {                                                   // the game goes on while the picture is taken, and on a busy machine a cache may open before the finger comes down: then once more
+    await run(1); try { if (mode === 'desktop') await page.click('#viewBtn', { timeout: 4000 }); else await page.tap('#viewBtn', { timeout: 4000 }); break; } catch (e) { if (i > 3) throw e; }
+  }
   await run(150); await page.waitForTimeout(120); const b = await look(); await page.screenshot({ path: path.join(outDir, `${mode}-p5v-2-wide.png`) }); await layoutCheck(page, fail, 'p5v wide'); await gemCheck(page, fail, 'p5v wide');
   want('starts in Normal', !a.on, a); want('the button switches to Wide', b.on && b.zoom < a.zoom * 0.8, [a.zoom, b.zoom]); want('the ring fits in Wide', b.ring <= b.half, [b.ring, b.half]);
   for (const x of [a, b]) want('the button (at least 40 px, on the screen, below the speed button)', x.v[2] - x.v[0] >= 40 && x.v[3] - x.v[1] >= 40 && x.v[2] <= x.W && x.v[3] <= x.H && x.v[1] >= x.s[3] && x.s[1] >= x.p[3], x);

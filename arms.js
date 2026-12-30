@@ -691,7 +691,7 @@ function gear(g, p, x, y, uk, t) {
       g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; for (let i = 0; i < AIM.on; i++) { const q = AIM.q[i]; window.Sprites.draw(g, 'a_prism', x + q.dx, y + q.dy, (AIM.on > 1 ? 21 : 27) * uk * (1 + 0.24 * Math.max(0, q.t)), q.a + HP); }
     }
   }
-  if (p.comet > 0) comet(g, p, x, y, uk, t);
+  if (p.comet > 0) comet(g, p, x, y, uk, t); else if (p.hot) hot(g, p, x, y, uk, t);
   g.restore();
 }
 const tailsP = (q) => shp('tails' + q, () => { const p = new Path2D(); for (let i = -2; i <= 2; i++) spear(Math.PI + i * 0.30, 0.62, 0.9 + (1.9 - 0.3 * Math.abs(i)) * q, 0.17 - 0.02 * Math.abs(i), p, 0.16); return p; });
@@ -700,6 +700,10 @@ function comet(g, p, x, y, uk, t) {                   // Comet Hull: a bow wave 
   const k = K('shieldE.ram'), q = step(clamp(p.comet / 1.6, 0.15, 1)), R = 44 * uk, a = p.face, f = 1 + 0.06 * sin(t * 37); g.globalCompositeOperation = prn ? 'source-over' : 'lighter'; g.globalAlpha = 1;
   blot(g, tailsP(q), x, y, R * f, a + 0.05 * sin(t * 23), k[1], 0.85, 9, 1, prn || Q < 2 ? null : fade(g, 'tails' + k[1], [[0.6, '#fff6d8', 1], [1.3, k[1], 0.9], [2.8, k[1], 0]]));
   for (const e of [1.12, 0.92]) blot(g, bowP(), x, y, R * e * (2 - f), a, e > 1 ? k[0] : prn ? PAPER : '#ffffff', e > 1 ? 0.9 : 0.75, 9);
+}
+function hot(g, p, x, y, uk, t) {                     // Comet Hull, ready: the bow glows, the next ram starts the comet
+  const k = K('shieldE.ram'), R = 41 * uk, u = 0.5 + 0.5 * sin(t * 7); g.globalCompositeOperation = prn ? 'source-over' : 'lighter'; g.globalAlpha = 1;
+  blot(g, bowP(), x, y, R * (1 + 0.05 * u), p.face, k[1], 0.5 + 0.35 * u, 8); if (Q > 1) blot(g, bowP(), x, y, R * 0.88, p.face, prn ? PAPER : '#ffffff', 0.25 + 0.3 * u, 0);
 }
 const F0 = { blaster: 'lancer', spread: 'breacher', missile: 'cluster', orbit: 'twin', nova: 'overpressure', laser: 'lance', shield: 'mirror' };      // FORK0 of the game: an evolution that names no form is the one its weapon had until 3.5
 const kindOf = (w) => { const f = w.fork || (w.evolved && F0[w.key]); return w.key + (w.evolved ? 'E' : '') + (f ? '.' + f : ''); };

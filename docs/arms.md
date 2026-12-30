@@ -57,7 +57,7 @@ The first line of a weapon is how it starts. Under it stand its two forms, each 
 | Mirror Plate | long crystals, cut and polished; the shot flies back as a glint | a broken pane |
 | → Riposte Field | golden dishes with a crystal at their focus; half a circle of light runs to where the blow came from, its front is where it strikes | a small crescent |
 | Ram Plate | ploughshares; a wave parts at the bow, splinters fly to the side the foe is thrown to | a dull blow; whoever it throws at others strikes them too |
-| → Comet Hull | heavy prow plates; a bow wave ahead of the ship and five tails behind her, shorter as the time runs out | thrown aside |
+| → Comet Hull | heavy prow plates; with three charges up a sickle of fire glows at the bow (the next ram starts the comet); then a blue bow wave ahead of the ship and five tails behind her, shorter as the time runs out | thrown aside |
 
 An **evolution pod** is a seed of light in the two inks of what is in it, with rays turning behind it.
 
@@ -150,6 +150,19 @@ An **evolution pod** is a seed of light in the two inks of what is in it, with r
   The limit is ×1.35, and three of these scenes touch it. Left as it is: such a flight (every slot bought, everything evolved, a third ultimate that no player can have) is
   the worst case, about half of the difference is not the weapons but foes that live longer (more damage numbers, more of the big ones), and a slow phone goes down a level
   by itself. The dearest new thing is the Live Grid, 1.4 ms of 20. The numbers of 3.4 against 3.3 were ×0.78 to ×1.27.
+
+  Release 4.0.1 against 4.0, one round, the same limit:
+
+  | | Kingslayer, Supernova, Rail Dragons, Halo, Solar Flare, Pulsar | Halo, Faultline, Live Grid, Rail Dragons, Supernova, Riposte | Corona, Shrapnel, Wyvern Pair, Citadel, Faultline, Comet Hull |
+  |---|---|---|---|
+  | Original | ×1.24 | ×1.06 | ×1.17 |
+  | Comic | ×1.18 | ×1.20 | ×1.19 |
+  | Tarot | ×1.18 | ×1.22 | ×1.21 |
+  | Original, lowest level | ×1.26 | ×1.15 | ×1.15 |
+
+  Each ending alone, among 70 foes that cannot die, on a picture of 5.8 ms: the Rail Dragons with a Pulsar cost 7.4 ms more (Dragonfire 5.5), the Citadel 6.5 (5.5), Solar Flare 6.3 (2.3),
+  the Halo of Ruin 5.1 (5.0), the Live Grid 4.9 (4.3), Faultline 4.8 (3.5), all others 0.3 to 3.7. Solar Flare is the one that grew: its ground burns until the next ring, a large area,
+  which is dear for a processor and cheap for the graphics chip of a phone.
 
 ## Rules for changes
 

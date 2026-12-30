@@ -2307,7 +2307,7 @@ const PHASE2_FORKS = {                                       // the order is par
       evolve:{ name:'Riposte Field', icon:'riposte', desc:'Every blocked hit sends a great wave back that hurls foes away.', dmgMul:1.4, extra:2, wave:1.3, waveT:0.5, hurl:190 } },
     { id:'ram', title:'Ram Plate', icon:'ram', tags:['GUARD','AREA'], color:'#6fc3ff', desc:'Fly into foes: the bow hurls them into the others. A charge lasts for five.',
       hit:120, bow:1.05, rams:5, safe:0.6, grace:0.35, hurl:120, knock:0.6,
-      evolve:{ name:'Comet Hull', icon:'comethull', desc:'Ram with full charges, and the ship is a comet for a moment.', dmgMul:1.4, extra:2, comet:1.6, cost:2, tick:0.25, r:46, hurl:170, safe:0.6 } },
+      evolve:{ name:'Comet Hull', icon:'comethull', desc:'Ram with three charges up, and the ship is a comet for a moment.', dmgMul:1.4, extra:2, comet:1.6, full:3, cost:2, tick:0.25, r:46, hurl:170, safe:0.6 } },
   ],
 };
 const FORK0 = { blaster:'lancer', spread:'breacher', missile:'cluster', orbit:'twin', nova:'overpressure', laser:'lance', shield:'mirror' };   // the form that leads to the evolution a weapon had until 3.5
@@ -2674,13 +2674,18 @@ function updateShield(dt) {
     if (p.shieldCD <= 0) { if (p.shield < p.shieldMax) p.shield++; else p.ram = 0; p.shieldCD = S.cd; Arms.charge(p, w); }
   } else p.shieldCD = S.cd;
   if (p.comet > 0) cometTick(p, w, S, dt);
+  const E = evoOf(w); p.hot = !!(E && E.full && p.shield >= E.full && !(p.comet > 0));      // the bow glows: the next ram starts the comet
 }
 function mirrorShot(b, p, dmg, k) {                           // a hostile shot turns round and flies at whoever fired it
   const s = b.src && !b.src.dead && b.src.hp > 0 ? b.src : nearestEnemy(b.x, b.y, 700), a = s ? Math.atan2(s.y - b.y, s.x - b.x) : Math.atan2(-b.vy, -b.vx);
   b.dead = true; DSRC = 'shield'; fireBullet(b.x, b.y, a, MIRROR, dmg, { r:8, pierce:1, life:1.8, tgt:s, turn:9, k, mute:true }); DSRC = null;
 }
 function shieldForm(p, w, ang, by) {                          // a hit was blocked. ang: where it came from, by: the foe or the shot
-  const f = phase2Fork(w), foe = by && by.maxHp != null, shot = by && !foe; if (!f || f.id !== 'mirror' || ang == null) return;
+  const f = phase2Fork(w), foe = by && by.maxHp != null, shot = by && !foe; if (!f || ang == null) return;
+  if (f.rams && foe && !by.dead && (p.moving || lineOn())) {       // Ram Plate: whoever touches the side or the stern of the flying ship is thrown off too, and takes all that is left of the charge in one blow
+    const g = ang - p.face, n = f.rams - (p.ram | 0); p.ram = 0; throwOff(p, w, by, Math.atan2(Math.sin(g), Math.cos(g)), f.hurl, f.safe, n); return;
+  }
+  if (f.id !== 'mirror') return;
   const E = evoOf(w), S = wStats(w, p), k = Arms.kindOf(w);
   if (shot) mirrorShot(by, p, S.dmg, k);
   if (E) {                                                   // Riposte Field: a half circle of a wave to where the hit came from
@@ -2704,7 +2709,7 @@ function ramFoe(p, e, a) {                                    // Ram Plate: the 
   if (e.ramT > G.time) return true;
   const w = p.shield > 0 && !(p.comet > 0) ? getW(p, 'shield') : null, f = w && phase2Fork(w); if (!f || !f.rams || !(p.moving || lineOn())) return false;
   const d = Math.atan2(Math.sin(a + Math.PI - p.face), Math.cos(a + Math.PI - p.face)), E = evoOf(w); if (Math.abs(d) > f.bow) return false;
-  if (E && p.shield >= p.shieldMax) { p.comet = E.comet; p.shield = Math.max(0, p.shield - E.cost); p.ram = 0; G.shake = Math.max(G.shake, 8); SFX.legend(); }      // Comet Hull: with full charges
+  if (E && p.shield >= E.full) { p.comet = E.comet; p.shield = Math.max(0, p.shield - E.cost); p.ram = 0; G.shake = Math.max(G.shake, 8); SFX.legend(); }           // Comet Hull: with three charges up
   else { p.ram = (p.ram | 0) + 1; if (e.boss || p.ram >= f.rams) { p.shield--; p.ram = 0; } SFX.hit(); }                                                          // a boss costs a whole charge …
   p.invuln = Math.max(p.invuln, f.grace);                   // the same short grace as after a blocked hit: a ship that keeps ramming is not torn at from the sides
   Arms.ram(Arms.kindOf(w), p, e, a + Math.PI); throwOff(p, w, e, d, f.hurl, f.safe, e.boss ? f.rams : 1); return true;                                                      // … and takes its five blows in one

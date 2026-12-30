@@ -40,7 +40,7 @@ const SHIP = { blaster: 'vanguard', spread: 'reaper', missile: 'specter', orbit:
     const dir = path.join(OUT, s.n + '-frames'); fs.mkdirSync(dir, { recursive: true });
     await p.evaluate((s) => { const N = NOVA, G = N.G; let q = 4711; Math.random = () => { q = q + 0x6D2B79F5 | 0; let t = Math.imul(q ^ q >>> 15, 1 | q); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
       let clk = 1e6; performance.now = () => clk; N.p5.force('frontier'); G.state = 'menu'; document.getElementById('playBtn').click(); const P = G.player; P.maxHp = P.hp = 1e9; P.weapons = [Object.assign({ _cd: 0 }, s.w)]; if (s.mate) P.weapons.push({ _cd: 0, key: s.mate[0], level: s.mate[1], fork: s.mate[2], evolved: !!s.mate[3] }); P.abil = []; P.mods = [];
-      if (s.touch) Object.defineProperty(P, 'moving', { get: () => true, set() {} });      // the Ram Plate strikes only while the ship flies
+      if (s.touch) Object.defineProperty(P, 'moving', { get: () => true, set() {} });      // the Ram Plate strikes only while the ship flies; every loop starts with all charges, then only what comes back by itself
       P.damageMult = 1; P.fireRateMult = 1; P.crit = 0; P.rangeMult = 1; P.projBonus = 0; P.projMult = 1; P.areaMult = 1; P.statLvl = {}; if (P.k) for (const z in P.k) P.k[z] = 1;
       while (Sprites.stats().rigQueue) Sprites.rigWork(1e9); for (const k of Sprites.group('arms')) Sprites._cache[k];
       const far = s.far || 1, R = 265 * far, foes = []; let n = 0; const shield = s.w.key === 'shield' && !s.crowd;
@@ -55,7 +55,7 @@ const SHIP = { blaster: 'vanguard', spread: 'reaper', missile: 'specter', orbit:
       let T = 0; window.TICK = () => { clk += 1000 / 60; T++;
         const t = T / 60; P.face = shield ? -Math.PI / 2 : -Math.PI / 2 + 0.9 * Math.sin(t * Math.PI * 2 / s.secs);
         for (let i = foes.length - 1; i >= 0; i--) if (foes[i].dead) foes.splice(i, 1); if (foes.length < M && T % 5 === 0) born(false);
-        if (s.touch) { if (!(P.invuln > 0)) P.shield = P.shieldMax; for (const e of foes) { e.y += (P.comet > 0 ? 430 : 100) / 60; if (e.y > R * 1.25) e.y = -R * 1.25; e.spd = 0; } }
+        if (s.touch) { if (T % Math.round(s.secs * 60) === 1) { P.shield = P.shieldMax; P.ram = P.comet = 0; } for (const e of foes) { e.y += (P.comet > 0 ? 430 : 100) / 60; if (e.y > R * 1.25) e.y = -R * 1.25; e.spd = 0; } }
         else for (const e of foes) { const d = Math.hypot(e.x, e.y) || 1, ux = e.x / d, uy = e.y / d, vr = Math.max(-120, Math.min(120, (e.r0 - d) * 1.6)); e.x += (ux * vr - uy * e.w0) / 60; e.y += (uy * vr + ux * e.w0) / 60; e.spd = 0; }
         for (const e of gun) { e.x = e.ax; e.y = e.ay; if (e.knock) e.knock.x = e.knock.y = 0; e.hp = e.maxHp; }
         if (gun.length) { const per = s.shots === 2 ? 78 : 40; if (T % per === 20) { const e = gun[(T / per | 0) % gun.length], g = Math.atan2(-e.y, -e.x); G.ebullets.push({ x: e.x, y: e.y, vx: Math.cos(g) * 220, vy: Math.sin(g) * 220, r: 7, dmg: 1, life: 4, src: e }); } }
