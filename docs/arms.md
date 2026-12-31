@@ -151,14 +151,14 @@ An **evolution pod** is a seed of light in the two inks of what is in it, with r
   the worst case, about half of the difference is not the weapons but foes that live longer (more damage numbers, more of the big ones), and a slow phone goes down a level
   by itself. The dearest new thing is the Live Grid, 1.4 ms of 20. The numbers of 3.4 against 3.3 were ×0.78 to ×1.27.
 
-  Release 4.0.1 against 4.0, one round, the same limit:
+  Release 4.0.1 against 4.0, two rounds, the same limit:
 
   | | Kingslayer, Supernova, Rail Dragons, Halo, Solar Flare, Pulsar | Halo, Faultline, Live Grid, Rail Dragons, Supernova, Riposte | Corona, Shrapnel, Wyvern Pair, Citadel, Faultline, Comet Hull |
   |---|---|---|---|
-  | Original | ×1.24 | ×1.06 | ×1.17 |
-  | Comic | ×1.18 | ×1.20 | ×1.19 |
-  | Tarot | ×1.18 | ×1.22 | ×1.21 |
-  | Original, lowest level | ×1.26 | ×1.15 | ×1.15 |
+  | Original | ×1.24 | ×1.03 to ×1.06 | ×1.17 to ×1.20 |
+  | Comic | ×1.18 to ×1.19 | ×1.10 to ×1.20 | ×1.19 to ×1.23 |
+  | Tarot | ×1.18 to ×1.30 | ×1.20 to ×1.22 | ×1.09 to ×1.21 |
+  | Original, lowest level | ×1.25 to ×1.26 | ×1.09 to ×1.15 | ×1.15 to ×1.20 |
 
   Each ending alone, among 70 foes that cannot die, on a picture of 5.8 ms: the Rail Dragons with a Pulsar cost 7.4 ms more (Dragonfire 5.5), the Citadel 6.5 (5.5), Solar Flare 6.3 (2.3),
   the Halo of Ruin 5.1 (5.0), the Live Grid 4.9 (4.3), Faultline 4.8 (3.5), all others 0.3 to 3.7. Solar Flare is the one that grew: its ground burns until the next ring, a large area,

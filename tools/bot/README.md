@@ -2143,7 +2143,7 @@ Lessons:
   124 of 131 flights with the Aegis Shield on board and 33 of 108 without it. It was like that in 4.0: 81 of 86 and 7 of 60. It also explains why the Breacher fell from 8 of 8 to
   16 of 24: it no longer asks for the Shield. The Shield itself is unchanged, an open point (D30 in `ROADMAP.md`).
 - **Two flights of 682 stay stuck.** A Ram Plate (seed 3) circles the boss of wave 20 and a weekly (2027-W10, seed 1) the finale, at full health, until the clock of the test stops them. Ninety
-  and 170 tanks, healers and shooters stand around these bosses, and the pilot does not dare. They count as lost.
+  and 170 foes stand around these bosses, and the pilot does not dare. They count as lost.
 - **A test that fails now and then has found something.** `range.js --only states` flies every state for 20 seconds in the firing range and asks for any damage at all. The Ram Plate failed
   some of the time, and it was no whim of the test: in 16 of 120 such flights the ram did nothing. Foes trailing behind the ship touched it, and every charge that came back was gone at once.
   Real flights had the same fault, only hidden: five charges a minute were spent for nothing. Now a foe that touches the side or the stern of the flying ship takes whatever is left of the
@@ -2162,3 +2162,22 @@ Lessons:
   nothing to ram. Now an evolution that fires its partner's weapon gets it (at level 1, and only what the game books to the evolution counts), and the ship with the Ram Plate flies.
 - **A picture is late on a busy machine.** Two screens of `forks.js --only looks` failed while flights ran beside them: the cards were still on their way. The test now waits until
   no animation with an end is running.
+
+### Checks for 4.0.1 (b6f45b5, 2026-12-31)
+
+| check | result |
+|---|---|
+| `tools/regress.js --lanes 3` | all 154 parts PASS (35 minutes on three lanes) |
+| `forks.js --only notes` (new) | what the owner asked of each weapon, measured in the flight: whom the Kingslayer aims at and how its hits grow, what is left of a pellet after each leap, the dragons' half of the pilot's own beam in each of its forms, three shots of four stopped, ground that burns until the next ring, one crack more with every ring, 27% of the circle and the time of the Pulsar with every Targeting Array, the half circle of the Riposte, five foes to a charge of the ram, the rest of a charge for whoever touches the flying ship from behind, the comet with three charges up |
+| `forks.js --only truth` | 126 level cards with 439 numbers, each measured before the level and after it |
+| `weekly.js --only gen` | generation 3 against a second implementation: 209 weeks from 2026-W53 on, the weeks before it unchanged |
+| a save and a transfer code of the real 4.0 | coins, ships, finds, maps and looks arrive. Whoever had found the Chain Arc's ending keeps it as the Prism Array's, the Combo Guide shows the new names, and no notice comes |
+| the week of the change | flown with the real 4.0, then opened with 4.0.1: the medal stays and is not paid again, the score starts anew |
+| balance | 682 flights, 0 page errors (above). All 108 with a Ram Plate on board were flown again after its last change, and eleven others beside them: nine came out the same to the last digit, two began differently (see the lesson on seeds) |
+| `range.js`, and both ram states 120 times each | none of the 35 states without damage; the panel counts kills beside it |
+| `pacing.js --goals` | PASS: 50 unlocks in 20 hours, no gap over 147 minutes (limit 150), Specter after 3.6 and Sovereign after 9.7 hours |
+| `perf.js` | PASS. Original: Wide ×0.91 of Normal, at full range ×0.68 (limits 1.35 and 1.6) |
+| `perf.js --looks comic,tarot --maps frontier,veil,line` | PASS: ×0.66 to ×0.86 of the original on the same map (limit 1.35) |
+| `flightlog.js --perf` | PASS: every ship look on is within the swing of the machine |
+| `arms.js`: cost of the drawing | the thick of wave 34 with six evolved weapons and three ultimates against 4.0, over all looks: ×1.03 to ×1.30 in two rounds (limit 1.35). The one ending that grew is Solar Flare, whose ground burns until the next ring (`docs/arms.md`) |
+| not checked | a real phone, Safari, the live page itself (blocked from the build machine; the files on `main` and the finished Pages run were compared instead) |

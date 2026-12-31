@@ -19,5 +19,7 @@ seventh ship with 5.0. The first step of 4.1 is a playable Herd on the trial pag
   written for release 2.5: base stats, maps and two kinds of ultimate came later, and the recipes follow whatever `weapons-rework.md` ends with.
 - **The drawings** use the tools of `sprites.js`: `drafts/ship-hulls.js` holds one function per hull, `node docs/drafts/render-ships.js <folder>` makes the pictures.
 - **What the build has to respect:** a ship costs coins earned in play and is never sold; its two weapons join every ship's pool once it is owned; they fork and evolve by
-  the rules of 4.0; `P35_WEAPONS` (the seven weapons of old saves) must be a fixed list before an eighth weapon exists, because it is filled from `WEAPONS` today; the ship
-  joins the weekly challenge only with generation 2; a picture, a paint job per look, shots, marks and icons in all three looks.
+  the rules of 4.0.1 (a form may ask for a partner weapon); `P35_WEAPONS` (the seven weapons of old saves) must be a fixed list before an eighth weapon exists, because it is filled from `WEAPONS` today; the ship
+  joins the weekly challenge only with the next generation (generation 3 runs since 28 December 2026, so that is the fourth); a picture, a paint job per look, shots, marks and icons in all three looks.
+- **What changed around it with 4.0.1:** two evolutions of the Homing Swarm now fly as well. The Wyvern Pair hunts by itself, the Rail Dragons stay at the wings and fire the pilot's Rail Beam.
+  So the Herd has to be told apart at a glance, and by its rule: drones go where the bow points and come back as a guard when the ship holds still. No other weapon can be sent.

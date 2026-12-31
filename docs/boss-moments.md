@@ -44,6 +44,19 @@ boss entrances after reviewing the weapon evolutions and forks." In the draft of
   all gone after 1.55 s. So the parts are there; what is missing are stages, an order that fits the boss, and a sky that answers.
 - Texts: the name card can take over the toast (name + hint). The toast stays for reduced effects.
 
+## Measured on 2026-12-30 (release 4.0.1, phone 390 × 844, normal view, ship standing still)
+Twelve boss waves of both maps, each from four sides, 48 arrivals:
+- **1.2 to 9.0 seconds** from the announcement until the boss is in view. From the right mostly 6 to 9 s, from below 1.2 to 3.4 s. The line of text with its name and hint is gone after 2.4 s.
+- **In 29 of 48 arrivals its first attack began before it was in view**: every sector boss of the Frontier from every side (after 2.2 s, the Ram after 2.4 s), those of the Veil from the right
+  and from above. `updateBossPattern` asks for a distance under 720 px, "only when it can be seen", but a phone shows 195 px to each side and 422 px up and down.
+- Nothing points at a boss that is out of sight.
+- The white flash of a fallen boss flickers 9.5 times a second for half a second (`cos(t * 60)` in `wrecks`, anim.js). Large areas should not flash more than three times a second: one swelling glow instead.
+
+So an entrance needs two acts, a sign at the edge and then the entrance itself, and four small changes of the rules, which have to be measured in flights:
+1. every boss is at the edge about two seconds after it is announced, from whatever side; 2. it covers the last bit in a way of its own, and that is its real way (what you see is what you hit);
+3. no attack before it is in view, the first one about a second later; 4. the victory picture of a finale waits for its fall.
+The sign keeps clear of the buttons (top right) and the bars. The bar over a boss comes when its name card has settled.
+
 ## One motif per boss (paper only)
 | boss | way in | fall |
 |---|---|---|
