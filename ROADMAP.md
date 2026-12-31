@@ -344,7 +344,7 @@ budget as in 2.4; old saves open with every record on the first map.
       outline and not only by the colour; ten new solid sprites, twenty new icons; hostile shots drawn over all of it. (3.4) Owner, 2026-12-25: "make
       sure that ultimates and weapons all alike have unique effects and sprites". Until 3.3 all weapons had shared one muzzle flash, one hit spark, one
       bolt, one ring and one beam. Design and rules: `docs/arms.md`.
-- [ ] 6.4 Boss moments: an entrance per boss, a fall in stages, a sky that answers. (after the weapons, owner 2026-12-26; notes: `docs/boss-moments.md`)
+- [ ] 6.4 Boss moments: an entrance per boss, a fall in stages, a sky that answers. (after the weapons, owner 2026-12-26; notes: `docs/boss-moments.md`; three sketches for the owner to judge since 2026-12-31, not in the game: `tools/sketches/bosses`)
 - [ ] 6.5 The pilot's ship: moving parts, thrust that follows the stick, damage you can see.
 
 **Exit tests (bot):** the same seeded flight gives the same numbers as before; a slow device gives up the new pictures first and then costs what it

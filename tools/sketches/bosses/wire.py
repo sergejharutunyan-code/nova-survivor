@@ -1,0 +1,41 @@
+# python3 wire.py <empty folder outside the repository>: a copy of the game with the sketch built in. Reads the game's files, never writes them.
+import io,os,shutil,sys
+H=os.path.dirname(os.path.abspath(__file__))+'/'; R=os.path.abspath(H+'../../..')+'/'; D=os.path.abspath(sys.argv[1])+'/'
+assert not D.startswith(R),'choose a folder outside the repository'
+os.makedirs(D,exist_ok=True)
+for f in os.listdir(R):
+    if f=='assets': shutil.copytree(R+f,D+f,dirs_exist_ok=True)
+    elif f.endswith(('.js','.css','.html')) and f not in ('nova-survivor.html','range.html'): shutil.copy(R+f,D+f)
+for f in ('stage.js','card.js'): shutil.copy(H+f,D+f)
+def load(f): return io.open(R+f,encoding='utf-8').read()
+def put(f,s): io.open(D+f,'w',encoding='utf-8').write(s)
+def sub(s,a,b,n=1):
+    assert s.count(a)==n,(s.count(a),a[:90]); return s.replace(a,b)
+g=load('game.js')
+g=sub(g,"  toast(ico('boss',16)+' '+b.bossName+","  if (!Stage.enter(b, bdef.sprite, bdef.name, bdef.hint)) toast(ico('boss',16)+' '+b.bossName+")
+g=sub(g,"  if (def.veil || def.line) veilUltraUp(e, def); if (def.line) lineBossUp(e, def);\n  return e;","  if (def.veil || def.line) veilUltraUp(e, def); if (def.line) lineBossUp(e, def);\n  Stage.enter(e, def.sprite, def.name, '');\n  return e;")
+g=sub(g,"    toast(title + (asc > 0 ? '  ✦' + (asc+1) : ''), 2400);","    if (!Stage.SHOW[U[keys[0]].sprite]) toast(title + (asc > 0 ? '  ✦' + (asc+1) : ''), 2400);")
+g=sub(g,"  FX.explosion(e.x, e.y, e.color, e.ultra ? 4 : e.boss ? 2.6 :","  if (!(e.boss && Stage.fall(e))) FX.explosion(e.x, e.y, e.color, e.ultra ? 4 : e.boss ? 2.6 :")
+g=sub(g,"  const ox = -G.camX + sx, oy = -G.camY + sy;\n","  const ox = -G.camX + sx, oy = -G.camY + sy + Stage.jolt; Stage.begin({ w: W, h: H, z: G.zoom, ox, oy, calm: SET.reducedFx });\n")
+i=g.index("  Space.drawPlay(ctx, W, H, G.camX"); j=g.index("\n",i); g=g[:j]+"\n  Stage.sky(ctx);"+g[j:]
+g=sub(g,"    const ex = e.x+ox, ey = e.y+oy, m = e.r*2;\n    if (ex < vx0 - m","    const sh = e.boss ? Stage.shift(e) : null, ex = e.x+ox+(sh ? sh[0] : 0), ey = e.y+oy+(sh ? sh[1] : 0), m = e.r*2;\n    if (ex < vx0 - m")
+g=sub(g,"    Anim.draw(ctx, see);\n","    const dk = e.boss ? Stage.shade(e) : 0; if (dk > 0) ctx.filter = 'brightness(' + (1 - dk).toFixed(2) + ')'; Anim.draw(ctx, see); if (dk > 0) ctx.filter = 'none';\n")
+g=sub(g,"  p2DrawCacheArrows(ox, oy, rt);  ","  Stage.over(ctx); p2DrawCacheArrows(ox, oy, rt);  ")
+g=sub(g,"  for (const e of bosses) drawBossBar(e,","  for (const e of bosses) if (Stage.bar(e)) drawBossBar(e,")
+g=sub(g,"  if (G.state === 'play') update(dt * gameSpeedMult());","  if (G.state === 'play') { Stage.tick(dt); Stage.show(); update(dt * gameSpeedMult() * Stage.pace); }")
+g=sub(g,"    if (line) { if (e.boss) lineBossMove(e, p, dt, move * dt);","    if (e.boss && Stage.push(e, dt)) { /* it comes in */ } else if (line) { if (e.boss) lineBossMove(e, p, dt, move * dt);")
+g=sub(g,"    if (e.ultra && e.frozen <= 0) updateUltraAttack(e, p, dt, a);","    if (e.boss && Stage.hush(e)) { /* no attack yet */ } else if (e.ultra && e.frozen <= 0) updateUltraAttack(e, p, dt, a);")
+g=sub(g,"function startRun() {\n","function startRun() {\n  Stage.clear(); Stage.boom = (x, y, c, k) => FX.explosion(x, y, c, k);\n")
+put('game.js',g)
+a=load('anim.js')
+a=sub(a,"else f = max(f, bl);\n    q.ir.x","else f = max(f, bl); { const sl = Stage.lid(e); if (sl > 0) f = lerp(f, 1, sl); }\n    q.ir.x")
+a=sub(a,"rot: a.rot, sz: a.sz, uk: a.uk, big,","rot: a.rot, sz: a.sz, uk: a.uk, big, hold: big ? Stage.hold(e) : 0,")
+a=sub(a,"    const t = C.wt - f.t0, r = SP.rigReady(f.key); if (t >= f.life || t < 0 ||","    const t1 = C.wt - f.t0, t = max(0, t1 - f.hold), r = SP.rigReady(f.key); if (t >= f.life || t1 < 0 ||")
+a=sub(a,"const w = f.big && t < 0.6 ? 0.022 * (1 - t / 0.6) : 0; B.r = f.b[0]; B.x = f.b[1] + w * sin(t * 83); B.y = f.b[2] + w * sin(t * 71 + 1);","const w = f.big && t < 0.6 ? 0.022 * (1 - t / 0.6) : 0; B.r = f.b[0]; B.x = f.b[1] + w * sin(t1 * 83); B.y = f.b[2] + w * sin(t1 * 71 + 1);")
+a=sub(a,"const w2 = f.big ? max(0, 1 - t / 0.5) * (0.5 + 0.5 * cos(t * 60)) :","const w2 = f.big ? (t1 < f.hold ? 0.8 * ease(t1 / f.hold) : max(0, 1 - t / 0.35)) :")
+a=sub(a,"q.f = f.P[i + 5]; q.a =","q.f = f.P[i + 5]; if (f.hold && (l.id === 'lU' || l.id === 'lD')) q.f = lerp(q.f, 1, ease((t1 / f.hold - 0.5) / 0.45)); q.a =")
+put('anim.js',a)
+h=load('index.html')
+h=sub(h,'  <script src="anim.js"></script>','  <script src="stage.js"></script>\n  <script src="card.js"></script>\n  <script src="anim.js"></script>')
+put('index.html',h)
+print('wired')

@@ -2,6 +2,7 @@
 
 Roadmap 6.4. Notes from reading the code of release 3.5 on 2026-12-25. **Nothing is built or decided.** Owner, 2026-12-26: "I want to revisit your suggestions about
 boss entrances after reviewing the weapon evolutions and forks." In the draft of the two-year plan they come with release 4.1.
+Since 2026-12-31 there is a sketch of three of them, with a plan for all nineteen, outside the game: `tools/sketches/bosses`.
 
 ## What happens today
 - Arrival. Sector boss: `spawnBossEvent()` → `spawnBoss()` (game.js ~830, ~760): the boss is put beyond the edge of the view like any hostile and flies in;
@@ -44,11 +45,12 @@ boss entrances after reviewing the weapon evolutions and forks." In the draft of
   all gone after 1.55 s. So the parts are there; what is missing are stages, an order that fits the boss, and a sky that answers.
 - Texts: the name card can take over the toast (name + hint). The toast stays for reduced effects.
 
-## Measured on 2026-12-30 (release 4.0.1, phone 390 × 844, normal view, ship standing still)
-Twelve boss waves of both maps, each from four sides, 48 arrivals:
-- **1.2 to 9.0 seconds** from the announcement until the boss is in view. From the right mostly 6 to 9 s, from below 1.2 to 3.4 s. The line of text with its name and hint is gone after 2.4 s.
-- **In 29 of 48 arrivals its first attack began before it was in view**: every sector boss of the Frontier from every side (after 2.2 s, the Ram after 2.4 s), those of the Veil from the right
-  and from above. `updateBossPattern` asks for a distance under 720 px, "only when it can be seen", but a phone shows 195 px to each side and 422 px up and down.
+## Measured on 2026-12-31 (release 4.0.1, phone 390 × 844, normal view, ship standing still)
+Twelve boss waves of both maps, each from four sides, nine rounds, 432 arrivals (`tools/sketches/bosses/arrivals.js` flies one round; one round alone gives 29 to 33 of 48 early attacks):
+- **0.7 to 10.2 seconds** from the announcement until the boss is in view, 4.1 s in the middle. From the right 7.1 s in the middle, from above 5.2 s, from below 2.3 s. The line of text with its
+  name and hint is gone after 2.4 s: four of five bosses come into view later than that.
+- **In 284 of 432 arrivals, two of three, its first attack began before it was in view**: every sector boss of the Frontier from every side (after 2.2 s, the Ram after 2.4 s), those of the Veil
+  from the right and from above (the Volt Serpent never), the finales in 32 of 72. `updateBossPattern` asks for a distance under 720 px, "only when it can be seen", but a phone shows 195 px to each side and 422 px up and down.
 - Nothing points at a boss that is out of sight.
 - The white flash of a fallen boss flickers 9.5 times a second for half a second (`cos(t * 60)` in `wrecks`, anim.js). Large areas should not flash more than three times a second: one swelling glow instead.
 
