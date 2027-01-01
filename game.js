@@ -3345,7 +3345,7 @@ function render() {
   const bosses = [];
   const bigShadows = G.enemies.length < 60;             // silhouette cast shadows only while the field is light
   for (const e of G.enemies) {
-    const push = e.boss ? Stage.shift(e) : null, rage = e.wild > 0 ? Math.min(1, 0.4 + 0.3 * e.wild) : 0, tr = rage && !SET.reducedFx ? 2.2 * rage : 0;      // out of control: it trembles and glows red
+    const push = e.boss ? Stage.shift(e) : null, rage = e.wild > 0 ? Math.min(1, 0.6 + 0.2 * e.wild) : 0, hot = rage && (SET.reducedFx ? 0.5 : 0.5 + 0.5 * Math.sin(rt * 9)), tr = rage && !SET.reducedFx ? 2.2 * rage : 0;      // out of control: it trembles and glows red
     const ex = e.x+ox + (push ? push[0] : 0) + (tr ? FX.rnd(-tr, tr) : 0), ey = e.y+oy + (push ? push[1] : 0) + (tr ? FX.rnd(-tr, tr) : 0), m = e.r*2;
     if (ex < vx0 - m || ex > vx1 + m || ey < vy0 - m || ey > vy1 + m) continue;   // zoom-aware cull
     let rot = 0;
@@ -3361,8 +3361,9 @@ function render() {
     if (BIG_SHADOW[key] && (e.boss || e.ultra || bigShadows)) Sprites.castShadow(ctx, key, ex, ey, sz, rot, 0.6 * see);
     else Sprites.shadow(ctx, ex, ey + e.r*0.5, e.r*2.3, e.r*1.0, see);   // contact shadow grounds the enemy
     if (e.affix) drawAffixUnder(e, ex, ey, p, rt);
-    if (rage) { const q = SET.reducedFx ? 0.6 : 0.5 + 0.5 * Math.sin(rt * 9); FX.glow(ctx, ex, ey, e.r * (2 + 0.35 * q), '#ff3a24', rage * (0.5 + 0.4 * q)); }
+    if (rage) FX.glow(ctx, ex, ey, e.r * (2.5 + 0.4 * hot), '#ff3a24', rage * (0.7 + 0.3 * hot));
     Anim.draw(ctx, see);
+    if (rage) FX.glow(ctx, ex, ey, e.r * 1.7, '#ff2410', rage * (0.3 + 0.5 * hot));
     if (e.ai) drawVeilMark(e, ex, ey);
     if (e.hitFlash > 0) Anim.mask(ctx, clamp(e.hitFlash/0.08,0,1)*0.85);
     if (e.frozen > 0) { Anim.mask(ctx, 0.38); Arms.frost(ctx, e, ex, ey, e.r); }   // frost: pale silhouette, crystals (Permafrost: a block)
@@ -3516,6 +3517,7 @@ function drawBossBar(e, ex, ey, vx0, vx1, vy0, vy1, tk) {   // tk: the wide view
   let y = ey - e.r*1.12/(tk || 1) - 16;
   if (vx0 != null && vx1 - vx0 > w + 12) ex = clamp(ex, vx0 + w/2 + 6, vx1 - w/2 - 6);   // keep plate + label on screen
   if (vy0 != null && vy1 - vy0 > 60) y = clamp(y, vy0 + (W < 600 && H > W ? 16 + (ARR.top + (TH.id === 'comic' ? 13 : 0)) / ((G.zoom || 1) * (tk || 1)) : 26), vy1 - 12);      // on a phone: below the bars and chips, not behind them
+  if (vx0 != null && W < 600 && H > W) { const s = (G.zoom || 1) * (tk || 1); if ((y - vy0) * s < 180) ex = Math.max(vx0 + w/2 + 6, Math.min(ex, vx1 - w/2 - 6 - 54 / s)); }      // … and beside the buttons, not under them
   const x = ex - w/2;
   if (TH.id) { TH.bossBar(ctx, e, ex, y, w, h, k, ult, ult ? String(e.name || 'Ultimate') : (e.bossName || 'Sector Boss')); return; }
   ctx.save();

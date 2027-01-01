@@ -46,6 +46,11 @@ analytics.
 | 2026-12-26 | **Owner: far less explaining** | "There is also too much explanation on all the screens and prompts": one short introduction per screen or a tutorial is enough, and Settings keeps it all for whoever forgets. Part of 4.0. |
 | 2026-12-26 | **Owner: the two-year plan is approved** | "Good, start with it." |
 | 2026-12-26 | **Owner: the Shepherd** | Marked on the weapon page as the sixth ship (4.1): drones that hunt where the bow points and come back as a guard. Notes: `docs/new-ship.md`. |
+| 2027-01-01 | **Owner: no passive for one weapon only** | "Orb lattice and Pulse Capacitor are a wasted space for a passive as they are one weapon spesific while taking space of a passive." Both are gone. Until the owner has picked from the ideas (`docs/arsenal.md` section 11) the Aegis Orbs evolve with Thrusters and the Nova Pulse with the Targeting Array. Release 4.0.2. |
+| 2027-01-01 | **Owner: Revive as a passive** | "Add revive as a passive, max 2 levels equals 2 more lives." Release 4.0.2. |
+| 2027-01-01 | **Owner: fewer slots** | "Reduce the weapons slots to 4 (3 not upgraded, also 3 passives 4 upgraded - using this upgrade affects rhe clean run. )" It replaces the 4 + 4 to 6 + 6 of 2026-12-13. Whoever had flown before keeps 4 + 4 for free and gets the price of every other slot back; a switch in the Loadout leaves the fourth slots at home for a clean run. Release 4.0.2. |
+| 2027-01-01 | **Owner: Banish only banishes** | "Banish does not work propperly, currently banishes and then gives the player a pick - should only banish and skip." The level-up ends with it, without Skip's hull and coins. Release 4.0.2. |
+| 2027-01-01 | **Owner: an entrance for all nineteen bosses** | From the sketch: Crimson Ram and Horizon Eye "yes, like this", The Colossus "good, but play on the bosses ability - show off the spinning at the entrance instead of the cracking". All 19 bosses, and a switch in Settings. Planned for 4.1, built in 4.0.2. |
 | — | Kept unchanged | #1 boss every 10th wave · #3 gradual specials · #6 minimal mega-boss gems · #10 short opening range · #11 near-zero base knockback · #14 relic toggle · #16 gold rush / Midas · #18 tiered red dots · #20 v2.0 visuals and Sector Director |
 
 > **How #15 is implemented.** ×2 Coins is no longer sold, but owners keep it, so it keeps an on/off switch in
@@ -344,7 +349,9 @@ budget as in 2.4; old saves open with every record on the first map.
       outline and not only by the colour; ten new solid sprites, twenty new icons; hostile shots drawn over all of it. (3.4) Owner, 2026-12-25: "make
       sure that ultimates and weapons all alike have unique effects and sprites". Until 3.3 all weapons had shared one muzzle flash, one hit spark, one
       bolt, one ring and one beam. Design and rules: `docs/arms.md`.
-- [ ] 6.4 Boss moments: an entrance per boss, a fall in stages, a sky that answers. (after the weapons, owner 2026-12-26; notes: `docs/boss-moments.md`; three sketches for the owner to judge since 2026-12-31, not in the game: `tools/sketches/bosses`)
+- [x] 6.4 Boss moments (4.0.2): every one of the nineteen bosses has a sign at the edge, an entrance with its name and a fall of its own, in all three looks. New rules with them: in view 2.2 s after
+  its announcement from whatever side (finales 2.6 s), no shot before the pilot has seen it, nothing of a fallen boss hurts any more, and a boss still up after 90 seconds loses control.
+  A switch in Settings. `docs/boss-moments.md`.
 - [ ] 6.5 The pilot's ship: moving parts, thrust that follows the stick, damage you can see.
 
 **Exit tests (bot):** the same seeded flight gives the same numbers as before; a slow device gives up the new pictures first and then costs what it
