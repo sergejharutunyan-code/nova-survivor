@@ -832,7 +832,7 @@ function spawnBossEvent() {
     const names = keys.map(i => U[i].name);
     const title = ico('boss',16) + (keys.length > 1 ? ' FINALE: ' + names.join(' + ') : ' FINALE BOSS: ' + names[0]);
     G.shake = 18; SFX.boss();
-    if (!up.map(e => Stage.enter(e, e.name + star, (w === EXPEDITION_WAVES ? 'The finale of ' + MP().name : 'Wave ' + w))).every(Boolean)) toast(title + star, 2400);
+    if (!up.map(e => Stage.enter(e, e.name + star, (w === EXPEDITION_WAVES ? 'The finale of ' + MP().name : ''))).every(Boolean)) toast(title + star, 2400);
   } else {
     spawnBoss();
   }
@@ -863,13 +863,14 @@ const BOSS_WAY = {
   u_colossus:(k) => (k < 1.5 ? (k < 0.46 ? 335 : 335 * Math.max(0, 1 - (k - 0.46) / 0.14)) : -1),
   u_leech:(k) => (k < 1.2 ? 365 * (WAY_BELL(k, 0, 0.3) + WAY_BELL(k, 0.6, 0.3)) : -1), v_kraken:(k) => (k < 1.3 ? 358 * (WAY_BELL(k, 0.04, 0.34) + WAY_BELL(k, 0.6, 0.34)) : -1), v_queen:(k) => (k < 1.2 ? 125 : -1),
 };
+const arrTest = { ARR, WILD, side: null };           // for the checks: NOVA.arrive (side: the next boss comes from there, in radians)
 function bossArrive(e, key) {                      // after everything else of its start: the point of the edge it comes in at. It stays clear of the bars and of the buttons (top right)
   const u = !!e.ultra, A = e.arr = { t:0, k:-1, come:u ? ARR.comeU : ARR.come, hush:u ? ARR.hushU : ARR.hush, ex:0, ey:0, a:0, way:BOSS_WAY[key] || null, maw:key === 'f_maw', dir:1, go:0, px:G.player.x, py:G.player.y, esc:null };
   const hw = W / 2 - 2, up = H / 2 - Math.min(ARR.top, H * 0.17), dn = H / 2 - 2; e.inb = 0;
   if (lineOn()) {                                  // the Last Line: from above; a serpent from the side of the field
     const L = lineBossStart(e), z = LN.Z; if (e.segs) { A.ex = -L.sd * LN.W / 2 * z; A.ey = (lineStage(e) - 30) * z; A.a = L.sd > 0 ? Math.PI : 0; } else { A.ex = e.x * z; A.ey = -up; A.a = -Math.PI / 2; }
   } else {
-    const g = Math.atan2(e.y - G.player.y, e.x - G.player.x), c = Math.cos(g), s = Math.sin(g);
+    const g = arrTest.side != null ? arrTest.side : Math.atan2(e.y - G.player.y, e.x - G.player.x), c = Math.cos(g), s = Math.sin(g);
     if (hw * Math.abs(s) < (s < 0 ? up : dn) * Math.abs(c)) { A.ex = c < 0 ? -hw : hw; A.ey = clamp(s / Math.abs(c) * hw, -up * 0.6, dn * 0.5); if (c > 0) A.ey = Math.max(A.ey, Math.min(255 - H / 2, dn * 0.35)); A.a = c < 0 ? Math.PI : 0; }
     else { A.ey = s < 0 ? -up : dn; A.ex = clamp(c / Math.abs(s) * Math.abs(A.ey), -hw * 0.45, hw * 0.45); if (s < 0) A.ex = Math.min(A.ex, Math.max(0, hw - 160)); A.a = s < 0 ? -Math.PI / 2 : Math.PI / 2; }
     A.dir = A.ex * Math.sin(A.a) - A.ey * Math.cos(A.a) > 0 ? 1 : -1;      // a serpent wheels round on the side with more room
@@ -2179,6 +2180,8 @@ function killEnemy(e) {
   if (P4C.kfx && !SET.reducedFx && !show) FX.killFx(P4C.kfx, e.x, e.y, e.boss ? 2.2 : e.elite ? 1.5 : (e.type === 'swarm' || e.isChild || e.r < 12) ? 0.7 : 1);   // Phase 4 · B: the Flight Log's kill effect
   if (e.boss) {
     G.bossesAlive = Math.max(0, G.bossesAlive - 1); G.bossesKilled++; G.shake = show ? Math.max(G.shake, 6) : 12;
+    for (const h of G.hazards) if (h.src === e && !h.done) { if (h.type === 'tide') { h.hit = true; h.life = Math.min(h.life, 0.3); } else { h.done = true; FX.sparkle(h.x, h.y, h.color); } }      // release 4.0.2: its mines, its rings and its shots go out with it
+    for (const b of G.ebullets) if (b.src === e && !b.dead) { b.dead = true; FX.sparkle(b.x, b.y, '#ff6a4a'); }
     G.p2BossX = e.x; G.p2BossY = e.y;                                 // Phase 2: the sector cache drops at the last boss's death point
     p3NoteBoss(e);                                                    // Phase 3: run-log boss record
     const bonus = Math.max(1, Math.round((e.ultra ? 60 : 8) * G.player.coinMult * lootMult(G.wave) * COIN_YIELD));
@@ -3348,6 +3351,7 @@ function render() {
     const sz = e.r*2.7, grow = uk > 1 && !e.boss && !e.ultra;
     rot = Anim.pose(e, key, ex, ey, sz, rot, grow ? uk : 1);
     if (grow) { ctx.save(); ctx.translate(ex, ey); ctx.scale(uk, uk); ctx.translate(-ex, -ey); }
+    const part = !!e.boss && Stage.cut(ctx, e);                 // the Overlord comes out of its gate: what is not through yet is not to be seen
     if (BIG_SHADOW[key] && (e.boss || e.ultra || bigShadows)) Sprites.castShadow(ctx, key, ex, ey, sz, rot, 0.6 * see);
     else Sprites.shadow(ctx, ex, ey + e.r*0.5, e.r*2.3, e.r*1.0, see);   // contact shadow grounds the enemy
     if (e.affix) drawAffixUnder(e, ex, ey, p, rt);
@@ -3366,6 +3370,7 @@ function render() {
       ctx.beginPath(); ctx.arc(ex, ey, e.r+7, 0, TAU); ctx.stroke(); ctx.restore();
     }
     if (grow) ctx.restore();
+    if (part) ctx.restore();
     if (e.boss) { if (!e.host) bosses.push(e); }
     else if (e.elite && e.hp < e.maxHp) drawMiniBar(e, ex, ey - (uk - 1)*e.r, tk);
   }
@@ -3503,7 +3508,7 @@ function drawBossBar(e, ex, ey, vx0, vx1, vy0, vy1, tk) {   // tk: the wide view
   const w = clamp(e.r*2.3, 92, 176), h = ult ? 8 : 6;
   let y = ey - e.r*1.12/(tk || 1) - 16;
   if (vx0 != null && vx1 - vx0 > w + 12) ex = clamp(ex, vx0 + w/2 + 6, vx1 - w/2 - 6);   // keep plate + label on screen
-  if (vy0 != null && vy1 - vy0 > 60) y = clamp(y, vy0 + 26, vy1 - 12);
+  if (vy0 != null && vy1 - vy0 > 60) y = clamp(y, vy0 + (W < 600 && H > W ? 16 + (ARR.top + (TH.id === 'comic' ? 13 : 0)) / ((G.zoom || 1) * (tk || 1)) : 26), vy1 - 12);      // on a phone: below the bars and chips, not behind them
   const x = ex - w/2;
   if (TH.id) { TH.bossBar(ctx, e, ex, y, w, h, k, ult, ult ? String(e.name || 'Ultimate') : (e.bossName || 'Sector Boss')); return; }
   ctx.save();
@@ -10500,7 +10505,7 @@ window.NOVA = {
   waveIntensity, spawnRange, relocateStragglers, restatEnemy, clearForBoss,
   announceWave, toast, hurtPlayer, updateHazards,
   updateWaves, advanceWave, isBossWave, WAVE_TIME, BOSS_EVERY,
-  spawnBossEvent, ultraComboFor, ULTRA_BOSSES, ULTRA_COMBOS,
+  spawnBossEvent, arrive: arrTest, ultraComboFor, ULTRA_BOSSES, ULTRA_COMBOS,
   projCount, baseProj, applyCard,
   QUEST_FIELDS, CHAL_POOL, WEAPONS, SHIPS, LOGIN_REWARDS,
   MASTERY_DEFS, renderMastery, claimMastery, masteryClaimable,
