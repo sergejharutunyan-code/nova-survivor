@@ -21,12 +21,12 @@ const BUILDS = [
   { name: 'Blaster L7 +MS5 +OC5', w: 'blaster', dm: 2.0, ms: 5, oc: 2.5, ref: true },
   { name: 'Scatter L7 +MS5 +OC5', w: 'spread', dm: 2.0, ms: 5, oc: 2.5 },
   { name: 'Swarm L7 +MS5 +OC5', w: 'missile', dm: 2.0, ms: 5, oc: 2.5 },
-  { name: 'Nova +amp5 +Amplify5', w: 'nova', dm: 2.9, amp: 'ampNova' },
-  { name: '  + Overpressure', w: 'nova', dm: 2.9, amp: 'ampNova', fork: 'overpressure', spec: 'crowd' },
-  { name: '  + Sunder Pulse', w: 'nova', dm: 2.9, amp: 'ampNova', fork: 'sunder', spec: 'crowd', support: true },
-  { name: 'Orbs +amp5 +Amplify5', w: 'orbit', dm: 2.9, amp: 'ampOrbit' },
-  { name: '  + Bulwark Ring', w: 'orbit', dm: 2.9, amp: 'ampOrbit', fork: 'bulwark', spec: 'crowd', support: true },
-  { name: '  + Twin Orbit', w: 'orbit', dm: 2.9, amp: 'ampOrbit', fork: 'twin', spec: 'crowd' },
+  { name: 'Nova +Array5 +Amplify5', w: 'nova', dm: 2.9, rm: 2 },
+  { name: '  + Overpressure', w: 'nova', dm: 2.9, rm: 2, fork: 'overpressure', spec: 'crowd' },
+  { name: '  + Sunder Pulse', w: 'nova', dm: 2.9, rm: 2, fork: 'sunder', spec: 'crowd', support: true },
+  { name: 'Orbs +Thrusters5 +Amplify5', w: 'orbit', dm: 2.9, sp: 1.76 },
+  { name: '  + Bulwark Ring', w: 'orbit', dm: 2.9, sp: 1.76, fork: 'bulwark', spec: 'crowd', support: true },
+  { name: '  + Twin Orbit', w: 'orbit', dm: 2.9, sp: 1.76, fork: 'twin', spec: 'crowd' },
   { name: 'Rail +amp5 +Amplify5', w: 'laser', dm: 2.9, amp: 'ampLaser' },
   { name: '  + Piercing Lance', w: 'laser', dm: 2.9, amp: 'ampLaser', fork: 'lance', spec: 'crowd' },
   { name: '  + Prism Array', w: 'laser', dm: 2.9, amp: 'ampLaser', fork: 'prism', spec: 'single' },
@@ -100,7 +100,7 @@ async function ultBench() {
         document.getElementById('playBtn').click();
         const G = N.G, p = G.player; if (!p) return -1;
         p.weapons = [{ key: b.w, level: 7, evolved: false, fork: b.fork || undefined }];
-        p.damageMult = b.dm; p.fireRateMult = 1.5; p.crit = 0; p.critMult = 2.1; p.rangeMult = 1;
+        p.damageMult = b.dm; p.fireRateMult = 1.5; p.crit = 0; p.critMult = 2.1; p.rangeMult = b.rm || 1; p.moveSpeed = p.speed0 * (b.sp || 1);      // rm: Targeting Arrays, sp: Thrusters (what the Nova and the Orbs evolve with from 4.0.2 on)
         p.projBonus = b.ms || 0; p.projMult = b.oc || 1; p.statLvl = {}; if (b.amp) p.statLvl[b.amp] = 5;
         p.invuln = 1e9; p.maxHp = p.hp = 1e9; p.x = 0; p.y = 0; p.face = 0;
         G.enemies.length = 0; G.bullets.length = 0; if (G.orbs) G.orbs.length = 0;

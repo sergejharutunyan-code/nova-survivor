@@ -326,8 +326,8 @@ async function tour(browser) {
     await expect('Resume', 'play');
     await page.evaluate(() => { const p = NOVA.G.player; p.invuln = 1e9; NOVA.G.gems.push({ x: p.x, y: p.y, vx: 0, vy: 0, xp: p.xpNext * 1.2, r: 5 }); });
     await expect('level-up', 'levelup'); await wait(700);
-    for (const b of ['#rerollBtn', '#lockBtn', '#cards .card', '#banishBtn', '#cards .card', '#cards .card']) { await page.evaluate((s) => { const e = document.querySelector(s); if (e && !e.disabled) e.click(); }, b); await wait(350); }
-    await pickCards(page); await expect('a card', 'play');
+    for (const b of ['#rerollBtn', '#lockBtn', '#cards .card', '#banishBtn', '#cards .card']) { await page.evaluate((s) => { const e = document.querySelector(s); if (e && !e.disabled) e.click(); }, b); await wait(350); }
+    await expect('a Banish ends the level-up', 'play'); await page.evaluate(() => { const p = NOVA.G.player; NOVA.G.gems.push({ x: p.x, y: p.y, vx: 0, vy: 0, xp: p.xpNext * 1.2, r: 5 }); }); await expect('the next level-up', 'levelup'); await wait(500); await pickCards(page); await expect('a card', 'play');
     await page.evaluate(() => NOVA.p2.openCache('S')); await expect('a cache', 'cache'); await wait(1200); await pickCards(page); await expect('a cache card', 'play');
     await page.evaluate(() => { const G = NOVA.G; G.player.invuln = 1e9; G.wave = 39; G.waveT = 0; NOVA.advanceWave(); for (const e of G.enemies.slice()) if (e.boss && !e.dead) NOVA.killEnemy(e); NOVA.step(1 / 60, 2); NOVA.expShowVictory(); });
     await expect('wave 40 cleared', 'victory'); await wait(900);

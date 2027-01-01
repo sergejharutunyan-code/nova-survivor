@@ -74,15 +74,16 @@ T.truth = async () => {                              // a level card says someth
       F.arms([['laser', 5, { fork: f || undefined, evolved: E }]]); P.statLvl = { ampLaser: m }; F.deal([{ kind: 'stat', key: 'ampLaser' }]); const says = document.querySelector('#cards .card p').textContent.includes('wider beam'), w = (n) => meas('Width', 'laser', 5, f, 1, { ampLaser: n }, E), is = w(m + 1) > w(m); vals++;
       if (says !== is) out.push('laser' + (f ? '.' + f : '') + (E ? ' evolved' : '') + ' with ' + m + ' Rail Coils: the card ' + (says ? 'promises' : 'keeps quiet about') + ' a wider beam, ' + w(m) + ' → ' + w(m + 1) + ' in the flight'); }
     return { out, cards, vals }; });
-  r.out.forEach(fail); if (r.vals < 200) fail('only ' + r.vals + ' numbers'); await p.done(); let wide = 0;
-  for (const [w, h] of [[360, 740], [430, 932], [1280, 800]]) { const p = await open(mk({}), { w, h }); await p.evaluate(HELP);       // Orb Lattice: "a wider ring" exactly when the next stack makes it so; on a phone the ring soon fills the screen
-    const o = await p.evaluate(() => { const G = NOVA.G, P = G.player, L = [], key = 'ampOrbit'; let n = 0;
-      const arm = (f, E, m) => { F.arms([['orbit', 5, { fork: f || undefined, evolved: E }]]); P.statLvl = { [key]: m }; }, span = (f, E, m) => { arm(f, E, m); G.enemies.length = G.orbs.length = 0; G.time = 100; NOVA.step(1 / 60, 1); const D = G.orbs.map(q => Math.hypot(q.x - P.x, q.y - P.y)); return Math.max(...D) + Math.min(...D); };
-      for (const f of [''].concat(NOVA.p2b.FORKS.orbit.map(x => x.id))) for (const E of f ? [false, true] : [false]) for (let m = 0; m < 5; m++) {
-        arm(f, E, m); F.deal([{ kind: 'stat', key }]); const says = document.querySelector('#cards .card p').textContent.includes('wider ring'), a = span(f, E, m), b = span(f, E, m + 1); n++;
-        if (says !== b - a > 1) L.push('orbit' + (f ? '.' + f : '') + (E ? ' evolved' : '') + ' with ' + m + ' Orb Lattices: the card ' + (says ? 'promises' : 'keeps quiet about') + ' a wider ring, ' + a.toFixed(1) + ' → ' + b.toFixed(1) + ' in the flight'); } return { L, n }; });
-    o.L.forEach(m => fail(w + ' wide: ' + m)); wide += o.n; await p.done(); }
-  return r.cards + ' cards, ' + r.vals + ' numbers and promises measured, ' + wide + ' of a wider ring';
+  r.out.forEach(fail); if (r.vals < 200) fail('only ' + r.vals + ' numbers'); await p.done();
+  // release 4.0.2: what the Orbs and the Nova ask for is a passive for the whole ship, and three stacks of it show on the weapon, in every form and with every ending
+  const g = await open(mk({})); await g.evaluate(HELP); const seen = await g.evaluate(() => { const N = NOVA, G = N.G, P = G.player, out = []; let n = 0; if (P.k) for (const x in P.k) P.k[x] = 1;
+    const base = { moveSpeed: P.speed0, rangeMult: 1, fireRateMult: 1, areaMult: 1 }, arm = (k, f, E, m) => { Object.assign(P, base, { statLvl: {}, mods: [], abil: [], maxHp: 1e9, hp: 1e9, invuln: 1e9 }); F.arms([[k, 5, { fork: f || undefined, evolved: E }]]); G.enemies.length = G.orbs.length = G.rings && (G.rings.length = 0); for (let i = 0; i < m; i++) { G.pendingLevels = 1; N.applyCard({ kind: 'stat', key: N.p2.EVO_RECIPES[k].stat }); G.state = 'play'; } };
+    const turn = () => { N.step(1 / 60, 1); const a = G.orbs[0].a; for (let i = 0; i < 6; i++) { G.enemies.length = 0; N.step(1 / 60, 1); } return Math.abs(G.orbs[0].a - a); };
+    const reach = () => { let far = 0; const D = []; for (let x = 60; x < 620; x += 10) { const e = N.spawnEnemy(5, 'grunt'); Object.assign(e, { x: P.x + x, y: P.y, hp: 1e9, maxHp: 1e9, dmg: 0, shoots: false, spd: 0, mass: 1e9, elite: false, affix: null }); D.push([e, x]); } for (let i = 0; i < 150; i++) { G.waveT = 0; for (const [e, x] of D) { e.x = P.x + x; e.y = P.y; e.knock.x = e.knock.y = 0; } for (let j = G.enemies.length - 1; j >= 0; j--) if (!D.some(d => d[0] === G.enemies[j])) G.enemies.splice(j, 1); N.step(1 / 60, 1); } for (const [e, x] of D) if (e.hp < 1e9) far = Math.max(far, x); return far; };
+    for (const [k, what, see, least] of [['orbit', 'turns', turn, 1.3], ['nova', 'reaches', reach, 1.3]]) for (const f of [''].concat(N.p2b.FORKS[k].map(x => x.id))) for (const E of f ? [false, true] : [false]) {
+      arm(k, f, E, 0); const a = see(); arm(k, f, E, 3); const b = see(); n++; if (!(a > 0 && b / a >= least && b / a < 1.8)) out.push(k + (f ? '.' + f : '') + (E ? ' evolved' : '') + ': with three of ' + N.p2.EVO_RECIPES[k].stat + ' it ' + what + ' ' + (b / a).toFixed(2) + ' times as far (' + a.toFixed(2) + ' → ' + b.toFixed(2) + ')'); }
+    return { out, n }; }); seen.out.forEach(fail); await g.done();
+  return r.cards + ' cards, ' + r.vals + ' numbers and promises measured, ' + seen.n + ' recipe passives seen on their weapon';
 };
 
 T.choice = async () => {
@@ -99,7 +100,7 @@ T.choice = async () => {
       is(k + '.' + f + ', the locked card', c, ['Needs the ' + name + '.', 'LOCKED', true, true, true]); if (await p.evaluate((k) => F.w(k).fork, k)) fail(k + ': a tap on the locked card took a form');
       // "Not yet": quiet until something changes, then with every level, with the recipe (as long as there is a free form) and with the partner
       is(k + ', Not yet', await p.evaluate((k) => { F.tap('later'); const w = F.w(k); return [NOVA.G.state, !!w.later, w.fork || '']; }, k), ['play', true, '']);
-      is(k + ', another card meanwhile', await p.evaluate(() => { NOVA.G.pendingLevels = 1; NOVA.applyCard({ kind: 'stat', key: 'speed' }); return F.hand(); }), '');
+      is(k + ', another card meanwhile', await p.evaluate(() => { NOVA.G.pendingLevels = 1; NOVA.applyCard({ kind: 'stat', key: 'magnet' }); return F.hand(); }), '');
       is(k + ', next level', await p.evaluate((k) => { F.up(k); const h = F.hand(); if (h) F.tap('later'); return h; }, k), all ? '' : at([], 1));
       is(k + ', complete recipe', await p.evaluate(([k, s]) => { const P = NOVA.G.player; P.statLvl[s] = 2; NOVA.G.pendingLevels = 1; NOVA.applyCard({ kind: 'stat', key: s }); const h = F.hand(); if (h) F.tap('later'); P.statLvl[s] = 0; return h; }, [k, stat]), all ? '' : at([], 1));
       is(k + ', the partner of ' + f + ' comes', await p.evaluate((m) => { NOVA.G.pendingLevels = 1; NOVA.applyCard({ kind: 'wnew', key: m }); return F.hand(); }, mate), at([f], wait));
@@ -245,7 +246,7 @@ T.cards = async () => {
       await p.waitForTimeout(30); const o = await p.evaluate(LINES); n++; let k = 0; for (const m of o) if (!seen.has(m)) { seen.add(m); k++; fail(nm + ', ' + size + ' cards: ' + m); } if (k && args.shots) await p.screenshot({ path: path.join(args.shots, ['cards', th || 'original', w, size, i].join('-') + '.png') }); }
     // and every module, three to a cache: whoever has all the others on board is offered exactly these
     const mods = await p.evaluate(() => { document.getElementById('levelup').classList.add('hidden'); NOVA.G.state = 'play'; NOVA.G.pendingLevels = 0; const M = NOVA.p2.MODULES, K = Object.keys(M); NOVA.save.unlocks = Object.assign({}, NOVA.save.unlocks, { mod: K, module: K }); F.arms([['blaster', 2], ['nova', 1], ['orbit', 1]]); const P = NOVA.G.player; P.crit = 0.5; return K; }), met = new Set();
-    for (let i = 0; i < mods.length; i += 3) { const g = mods.slice(i, i + 3), got = await p.evaluate(([g, K]) => { NOVA.G.player.mods = K.filter(k => !g.includes(k)); NOVA.p2.openCache('S'); return NOVA.G.cacheCards.map(c => c.key || c.kind); }, [g, mods]); await p.waitForTimeout(30); got.forEach(k => met.add(k)); const o = await p.evaluate(LINES, '#cacheCards .card'); n++; let k = 0; for (const m of o) if (!seen.has(m)) { seen.add(m); k++; fail(nm + ', cache: ' + m); } if (k && args.shots) await p.screenshot({ path: path.join(args.shots, ['cache', th || 'original', w, i].join('-') + '.png') });
+    for (let i = 0; i < mods.length; i += 3) { const g = mods.slice(i, i + 3), got = await p.evaluate(([g, K]) => { NOVA.G.player.slotCap = g.includes('hardpoint') ? 3 : 4; NOVA.G.player.mods = K.filter(k => !g.includes(k)); NOVA.p2.openCache('S'); return NOVA.G.cacheCards.map(c => c.key || c.kind); }, [g, mods]); await p.waitForTimeout(30); got.forEach(k => met.add(k)); const o = await p.evaluate(LINES, '#cacheCards .card'); n++; let k = 0; for (const m of o) if (!seen.has(m)) { seen.add(m); k++; fail(nm + ', cache: ' + m); } if (k && args.shots) await p.screenshot({ path: path.join(args.shots, ['cache', th || 'original', w, i].join('-') + '.png') });
       await p.evaluate(() => { NOVA.p2.pickCache(-1); NOVA.G.player.mods = []; NOVA.G.state = 'play'; }); }
     const left = mods.filter(k => !met.has(k)); if (left.length) fail(nm + ': never seen in a cache: ' + left.join());
     await p.done(); };

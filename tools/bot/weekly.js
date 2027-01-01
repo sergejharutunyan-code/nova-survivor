@@ -2,8 +2,9 @@
 // code are also written here a second time, straight from the spec, so the game is checked against something that is not itself.
 //   node tools/bot/weekly.js [--root DIR] [--file nova-survivor.html] [--only gen,week,deals,fair,iso,pay,boot,codes,ui] [--write-golden]
 //   gen    frozen setups in 3 time zones: 2026-W01 to W51 (generation 1) equal weekly-gen1.json, 2026-W52 (generation 2, the weapons of
-//          release 4.0) equals weekly-gen2.json, 2026-W53 to 2030-W52 (generation 3, the weapons after the owner's notes) equal
-//          weekly-gen3.json; a week of an older generation cannot be flown any more
+//          release 4.0) equals weekly-gen2.json, 2026-W53 (generation 3, the weapons after the owner's notes) equals weekly-gen3.json,
+//          2027-W01 to 2030-W52 (generation 4, three slots and the passive Revive, release 4.0.2) equal weekly-gen4.json; a week of an
+//          older generation cannot be flown any more
 //   week   every calendar day of 2026-2030 belongs to its ISO week, in 3 time zones, at 00:00 and at 23:59
 //   deals  the same choices see the same offers: 10 weeks × 2 different random streams, 8 hands with a reroll and a banish, the first cache
 //   fair   the run starts the same for a new player and for a veteran with everything, ★ PURE selected or not: 6 weeks × 3 saves
@@ -24,7 +25,7 @@ for (let i = 2; i < process.argv.length; i++) {
 const root = path.resolve(args.root || path.join(__dirname, '..', '..'));
 const URL = 'file://' + path.join(root, args.file || 'index.html');
 const only = args.only ? String(args.only).split(',') : null, want = (g) => !only || only.includes(g);
-const FIRST = ['2026-W01', '2026-W52', '2026-W53'], GEN = FIRST.length, CUT = FIRST[GEN - 1], goldOf = (g) => path.join(__dirname, `weekly-gen${g}.json`), KEY = 'nova_survivor_save_v2';      // the first week of every generation
+const FIRST = ['2026-W01', '2026-W52', '2026-W53', '2027-W01'], GEN = FIRST.length, CUT = FIRST[GEN - 1], goldOf = (g) => path.join(__dirname, `weekly-gen${g}.json`), KEY = 'nova_survivor_save_v2';      // the first week of every generation
 
 // ---- the spec, a second time (4.3.2, 4.3.3, 4.3.7)
 const fnv = (s) => { let h = 0x811c9dc5; for (const c of s) { h ^= c.codePointAt(0); h = Math.imul(h, 0x01000193) >>> 0; } return h >>> 0; };
@@ -119,7 +120,7 @@ const IN_PAGE = `window.T = {
 }`;
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-// a new player of today (the flags keep the one-time migrations from treating it as an old save and unlocking everything): 1 ship, 4 + 4 slots
+// a new player of today (the flags keep the one-time migrations from treating it as an old save and unlocking everything): 1 ship, 3 + 3 slots
 const newbie = { saveVer: 2, coins: 40, ships: ['vanguard'], ship: 'vanguard', muted: 1, p3v: 1, p3bv: 1, p35v: 1, p4v: 1, guide: { n40: 1 }, p35: { v: 1, k2: 1, s4: 1, n35: { shown: 1 }, ref: 400, pool: [], hp: { w: 0, p: 0, a: 0 }, abil: { lv: {}, eq: [] } }, lifeStats: { kills: 900, coins: 900, bosses: 1, runs: 3, bestTime: 260, bestLevel: 12, bestWeapons: 3, bestWave: 11 }, fs: { boss: 1, death: 1, hint: 1, dot: 0 } };
 const rich = {                                     // everything a player can own, and every switch in the "wrong" place for a fair start
   saveVer: 2, coins: 500000, crateKeys: 40, ships: SHIPS, ship: 'bastion', muted: 1, skipV: 3, maxWave: 90, view: 1, speedSel: 4, adFree: 1, supporter: 1,
@@ -131,7 +132,7 @@ const rich = {                                     // everything a player can ow
   ladder: Object.fromEntries(SHIPS.map(s => [s, { c: [18, 9, 8, 7, 6, 5, 4, 3, 2, 1, 1], p: [1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0] }])), rungSel: Object.fromEntries(SHIPS.map(s => [s, 7])), p3v: 1, playSec: 300000,
   unlocks: { module: ['optics', 'adrenal', 'bounty', 'resonance', 'chain', 'scrapper', 'leech', 'hardpoint', 'gravwell'], card: ['overdrive', 'heavy', 'salvager'], mutator: MUTS, variant: ABIL.concat('goldrush'), paint: SHIPS.map(s => s + '.shop'), rack: [] },
   varSel: Object.fromEntries(ABIL.map(k => [k, 1])), paintSel: Object.fromEntries(SHIPS.map(s => [s, s + '.shop'])), rack: { banish: 1, lock: 1, skip: 1, reroll: 1 }, mutSel: 'horde',
-  p35v: 1, guide: { n40: 1 }, p35: { v: 1, k2: 1, s4: 1, n35: { shown: 1 }, ref: 24000, pool: WPN, hp: { w: 2, p: 2, a: 1 }, abil: { lv: Object.fromEntries(ABIL.map(k => [k, 10])), eq: ['meteor', 'chrono'] } }, fs: { boss: 1, death: 1, hint: 1, dot: 0 },
+  p35v: 1, guide: { n40: 1 }, p35: { v: 1, k2: 1, s4: 1, n35: { shown: 1 }, ref: 24000, pool: WPN, hp: { w: 1, p: 1, a: 1 }, abil: { lv: Object.fromEntries(ABIL.map(k => [k, 10])), eq: ['meteor', 'chrono'] } }, fs: { boss: 1, death: 1, hint: 1, dot: 0 },
 };
 const pure = Object.assign(clone(rich), { useMeta: false, useRelics: false, useCoinDoubler: false, mutSel: null });
 const TZ = ['UTC', 'America/Los_Angeles', 'Pacific/Auckland'];
@@ -145,7 +146,9 @@ const GROUPS = {
       await done(page);
     }
     const own = WEEKS.map(w => setupOf(...w)); line(eq(own, gold.weeks), 'gen the spec written a second time gives the same 261 setups');
-    const pg = await open({ now: NOW }), fly = await pg.evaluate((ids) => ids.map(id => { const ok = NOVA.p4.weekly.start(id); if (ok) { T.die(); T.collect(); } return ok; }), ['2026-W01', '2026-W51', '2026-W52', CUT, '2027-W02']); line(eq(fly, [false, false, false, true, true]), 'gen a week of the old weapons is not flown any more, the first week of the new ones is', JSON.stringify(fly)); await done(pg);
+    const pg = await open({ now: NOW }), fly = await pg.evaluate((ids) => ids.map(id => { const ok = NOVA.p4.weekly.start(id); if (ok) { T.die(); T.collect(); } return ok; }), ['2026-W01', '2026-W51', '2026-W52', '2026-W53', CUT, '2027-W02']); line(eq(fly, [false, false, false, false, true, true]), 'gen a week of the old rules is not flown any more, the first week of the new ones is', JSON.stringify(fly)); await done(pg);
+    const btn = []; for (const t of [Date.UTC(2027, 0, 2, 12), Date.UTC(2027, 0, 4, 12)]) { const q = await open({ now: t, save: Object.assign(clone(newbie), { coins: 41 }) }); btn.push(await q.evaluate(() => { document.getElementById('goalsBtn').click(); document.querySelector('#goals [data-tab="week"]').click(); const b = document.querySelector('[data-wk="fly"]'), n = b && b.nextElementSibling; return [!!b && !b.disabled, n ? n.textContent.trim() : '']; })); await done(q); }
+    line(eq(btn.map(b => b[0]), [false, true]) && /^New rules: it flies again from Monday on\.$/.test(btn[0][1]) && !/New rules/.test(btn[1][1]), 'gen in the last week of the old rules the button waits for Monday and says so', JSON.stringify(btn));
     const n = (i) => gold.weeks.reduce((m, w) => { m[w[i]] = (m[w[i]] || 0) + 1; return m; }, {});
     let rep = 0, dull = 0; gold.weeks.forEach((w, i) => { if (i && gold.weeks[i - 1][1] === w[1]) rep++; if (w[4] === 'wide' && (w[3] === 'wilddraft' || w[1] === 'sovereign')) dull++; });
     line(!rep && !dull, 'gen no ship twice in a row, no Wide Draft that does nothing', 'mutators ' + JSON.stringify(n(3)) + ' twists ' + JSON.stringify(n(4)));
@@ -174,7 +177,7 @@ const GROUPS = {
         for (let i = 0; i < 120000 && !(out.cache && n >= 8); i++) {
           if (G.state === 'levelup') {
             out.hands.push(T.hand());
-            if (G.pickMode !== 'fork') { n++; if (n === 3 && G.charges.reroll > 0) { NOVA.p2.reroll(); out.hands.push('reroll ' + T.hand()); } if (n === 4 && G.charges.banish > 0 && NOVA.p2.banish(0)) out.hands.push('banish ' + T.hand()); if (n >= 8) G.player.xpMult = 0; }
+            if (G.pickMode !== 'fork') { n++; if (n === 3 && G.charges.reroll > 0) { NOVA.p2.reroll(); out.hands.push('reroll ' + T.hand()); } if (n >= 8) G.player.xpMult = 0; if (n === 4 && G.charges.banish > 0 && NOVA.p2.banish(0)) { out.hands.push('banish ' + (G.state === 'levelup' ? T.hand() : G.state)); continue; } }      // since 4.0.2 a Banish ends the level-up
             const L = G.pendingCards.filter(c => !c.off); NOVA.applyCard(L[(n * 2 + 1) % L.length]);
           } else if (G.state === 'cache') { if (!out.cache) { out.cache = G.cacheCards.map(T.cid).join(' '); out.build = G.player.weapons.map(w => w.key + w.level).join(' ') + ' crit ' + (G.player.crit >= 0.15 - 1e-9); } NOVA.p2.pickCache(-1); }
           else if (G.state === 'play') { G.player.invuln = 5; if (n >= 8) { G.gems.length = 0; if (G.wave < 9) G.waveT += 1; } NOVA.step(1 / 60, 1); for (const e of G.enemies) if (!e.__seen) { e.__seen = 1; if (out.spawn.length < 20) out.spawn.push(Math.round(e.x) + '/' + Math.round(e.y)); } }
@@ -189,7 +192,7 @@ const GROUPS = {
       if (a && b && a.build === b.build) alike++; if (ok) same++; else { const i = a && b ? a.hands.findIndex((h, j) => h !== b.hands[j]) : -1; notes.push(id + (a && b ? ` ${m} hands, first difference at ${i}: ${JSON.stringify([a.hands.slice(Math.max(0, i - 2), i + 1), b.hands.slice(Math.max(0, i - 2), i + 1)])}, caches ${a.cache} | ${b.cache}` : ' not flown')); }
       if (a && b && a.spawn.length === 20 && !eq(a.spawn, b.spawn)) tails++; if (a) rand.add(a.hands[0] + a.cache);
     }
-    line(same === 10 && alike > 5, `deals ${same}/10 weeks: every hand, reroll and banish refill are the same under two random streams, and so is the first cache for the same build (${alike} weeks)`, notes[0] || '');
+    line(same === 10 && alike > 5, `deals ${same}/10 weeks: every hand, with a reroll and after a Banish, is the same under two random streams, and so is the first cache for the same build (${alike} weeks)`, notes[0] || '');
     line(tails === 10 && rand.size > 5, 'deals the rest of the run stays random, and weeks differ from each other', `${tails}/10 different spawns, ${rand.size} different openings`);
     const page = await open({ save: newbie }), free = await page.evaluate(() => { const R = Math.random, h = [];
       for (const s of [1, 2, 3]) { Math.random = T.rng(s); document.getElementById('playBtn').click(); NOVA.G.pendingLevels = 1; h.push(NOVA.rollCards().map(T.cid).join(' ')); T.die(); T.collect(); } return { h, back: Math.random !== R, wk: NOVA.G.wk }; });
@@ -197,7 +200,7 @@ const GROUPS = {
   },
   async fair(gold) {
     const pg = await open({ save: newbie }), nb = await pg.evaluate(() => ({ caps: NOVA.p35b.caps(), mods: ['optics', 'chain', 'gravwell'].filter(k => NOVA.p3b.isUnlocked('module', k)), cards: ['heavy', 'overdrive'].filter(k => NOVA.p3b.isUnlocked('card', k)) }));
-    line(nb.caps.w === 4 && nb.caps.p === 4 && nb.caps.pool < 7 && !nb.mods.length && !nb.cards.length, 'fair the new player of this test owns 1 ship, 4 + 4 slots and no Board unlock', JSON.stringify(nb)); await done(pg);
+    line(nb.caps.w === 3 && nb.caps.p === 3 && nb.caps.pool < 7 && !nb.mods.length && !nb.cards.length, 'fair the new player of this test owns 1 ship, 3 + 3 slots and no Board unlock', JSON.stringify(nb)); await done(pg);
     const weeks = [60, 61, 62, 63, 64, 68].map(i => gold.weeks[i][0]), res = [];
     for (const save of [newbie, rich, pure]) { const page = await open({ save });
       res.push(await page.evaluate((weeks) => weeks.map(id => { const G = NOVA.G, W = NOVA.p4.weekly; Math.random = T.rng(5); if (!W.start(id)) return null;
@@ -211,16 +214,16 @@ const GROUPS = {
     weeks.forEach((id, i) => { const g = gold.weeks.find(w => w[0] === id), [a, b, c] = res.map(r => r[i]); if (!a || !b || !c) { note.push(id + ' did not start'); return; }
       const strip = (o) => { const x = clone(o); delete x.after; return x; };
       if (eq(strip(a), strip(b)) && eq(strip(a), strip(c))) ok++; else { const d = Object.keys(a).filter(k => k !== 'after' && (!eq(a[k], b[k]) || !eq(a[k], c[k]))); note.push(id + ' differs in ' + d.map(k => k + ' ' + JSON.stringify([a[k], b[k], c[k]]).slice(0, 200)).join('; ')); }
-      const w = a.rule === 'onegunshort' ? 4 : 5;
-      if ([a, b, c].every(o => o.caps.w === w && o.caps.p === 5 && o.caps.pool === 7 && o.num.slotCap === w && o.num.pCap === 5)) caps++; else note.push(id + ' caps ' + JSON.stringify(a.caps));
+      const w = a.rule === 'onegunshort' ? 3 : 4;
+      if ([a, b, c].every(o => o.caps.w === w && o.caps.p === 4 && o.caps.pool === 7 && o.num.slotCap === w && o.num.pCap === 4)) caps++; else note.push(id + ' caps ' + JSON.stringify(a.caps));
       if (a.ship === g[1] && a.mut === g[3] && a.abil.length === 1 && a.abil[0].key === g[2] && a.abil[0].abil === 5 && a.rung === 0 && a.wave === 1 && a.clean && !a.pure && a.seed === g[6] && a.revives === 0
         && a.after[0] === 'menu' && a.after.slice(1, 4).every(x => x === null) && b.after[4] === 'bastion' && a.after[4] === 'vanguard') ships++; else note.push(id + ' setup ' + JSON.stringify([a.ship, a.mut, a.abil, a.after, b.after]));
     });
     line(ok === 6, `fair ${ok}/6 weeks: a new player, a veteran and a ★ PURE player start the same run (stats, weapon, ability, charges, rules, pool, first hands)`, note.join(' | ').slice(0, 900));
-    line(caps === 6, `fair ${caps}/6 weeks: 5 + 5 slots (the Reaper's rule takes one weapon slot), 7 weapons in the pool`, caps === 6 ? '' : note.join(' | ').slice(0, 300));
+    line(caps === 6, `fair ${caps}/6 weeks: 4 + 4 slots (the Reaper's rule takes one weapon slot), 7 weapons in the pool`, caps === 6 ? '' : note.join(' | ').slice(0, 300));
     const pr = await open({ save: rich }), ramp = await pr.evaluate((ids) => { const G = NOVA.G, W = NOVA.p4.weekly, r = (w) => [NOVA.difficultyScale(w) / G.lp.hpK / NOVA.hpMult(w), NOVA.dmgScale(w) / G.lp.dmgK / NOVA.dmgMult(w)].map(x => Math.round(x * 1e6) / 1e6);
       const o = { late: W.LATE, meta: W.META }; W.start(ids[0]); o.wk = [1, 20, 21, 30, 40].map(r); T.die(); T.collect(); document.querySelectorAll('[data-close=goals]').forEach(b => b.click()); NOVA.startRun ? NOVA.startRun() : document.getElementById('playBtn').click(); o.normal = [1, 20, 21, 30, 40].map(r); o.state = G.state; o.own = G.wk; return o; }, weeks);
-    const L = ramp.late; line(L === 0.02 && eq(ramp.wk, [0, 0, 1, 10, 20].map(n => [1 + L * n, 1 + L * n].map(x => Math.round(x * 1e6) / 1e6))) && eq(ramp.normal, [[1, 1], [1, 1], [1, 1], [1, 1], [1, 1]]) && ramp.state === 'play' && ramp.own === null, 'fair the late ramp (enemy HP and damage, 2% a wave after wave 20 in generation 3) is in weekly runs only', JSON.stringify(ramp)); await done(pr);
+    const L = ramp.late; line(L === 0.02 && eq(ramp.wk, [0, 0, 1, 10, 20].map(n => [1 + L * n, 1 + L * n].map(x => Math.round(x * 1e6) / 1e6))) && eq(ramp.normal, [[1, 1], [1, 1], [1, 1], [1, 1], [1, 1]]) && ramp.state === 'play' && ramp.own === null, 'fair the late ramp (enemy HP and damage, 2% a wave after wave 20 since generation 3) is in weekly runs only', JSON.stringify(ramp)); await done(pr);
     line(ships === 6, `fair ${ships}/6 weeks: the week's ship, mutator, ability Lv 5 and finale, Threat 0, Wave 1, clean, no revive; the loan ends on Collect`, ships === 6 ? '' : note.join(' | ').slice(0, 300));
   },
   async iso(gold) {

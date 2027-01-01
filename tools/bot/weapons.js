@@ -3,13 +3,15 @@
 //   node tools/bot/weapons.js report [regex]     what the run files say (default: the 276 flights of 3.5, tags g35…): had, level 7, evolved, when, what was missing, forks, clock
 //   node tools/bot/weapons.js plan [regex]       planned flights (default: tags aim…), made with  batch.js aim-nova late35 1,2,3,4,5,6,7,8 40 --ships vanguard --aim nova
 //   node tools/bot/weapons.js bench [regex]      damage per second of every level, form and evolution (regex: "nova", "Lv 7", "evolved" ...), bare numbers, 60 s each: 127 grunts
-//                                                within 450 px that never fall, one at 150 px, and a horde: 120 with 200 health each walk in from the rim, the ship faces the nearest. The Shield: grunts touching the ship. NOVA_ROOT=folder: another build
+//                                                within 450 px that never fall, one at 150 px, and a horde: 120 with 200 health each walk in from the rim, the ship faces the nearest. The Shield: grunts touching the ship. NOVA_ROOT=folder: another build, STACKS=3: with as many levels of the passive its evolution asks for
 const fs = require('fs'), path = require('path'), RUNS = path.join(__dirname, 'runs'), ROOT = process.env.NOVA_ROOT || path.join(__dirname, '..', '..');
 const KEYS = ['blaster', 'spread', 'missile', 'orbit', 'nova', 'laser', 'shield'], NAME = { blaster: 'Blaster', spread: 'Scatter', missile: 'Swarm', orbit: 'Orbs', nova: 'Nova', laser: 'Rail', shield: 'Shield' };
 const OLD = /^[a-z]35|^aim/;                     // tags of flights with 3.5
 const FIRST = { vanguard: 'blaster', reaper: 'spread', bastion: 'orbit', specter: 'missile', sovereign: 'laser' };
 const REC35 = { blaster: ['proj', 3, 'laser'], spread: ['dmg', 4], missile: ['fire', 4], orbit: ['speed', 3, 'shield'], nova: ['hp', 4], laser: ['range', 3], shield: ['regen', 3] };   // the recipes of 3.5 (run files g35…, aim…)
-const REC40 = { blaster: ['proj', 3], spread: ['dmg', 3], missile: ['fire', 3], orbit: ['ampOrbit', 3], nova: ['ampNova', 3], laser: ['ampLaser', 3], shield: ['regen', 3] };
+const REC40 = { blaster: ['proj', 3], spread: ['dmg', 3], missile: ['fire', 3], orbit: ['ampOrbit', 3], nova: ['ampNova', 3], laser: ['ampLaser', 3], shield: ['regen', 3] };      // 4.0 and 4.0.1 (run files f…)
+const REC42 = Object.assign({}, REC40, { orbit: ['speed', 3], nova: ['range', 3] });                 // from 4.0.2 on
+const recOf = x => OLD.test(x.f) ? REC35 : /^4\.0(\.1)?$/.test(x.r.ver) || /^f\d/.test(x.f) ? REC40 : REC42;      // which recipes a flight was flown with
 const med = a => { if (!a.length) return NaN; const s = a.slice().sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 const f1 = v => isNaN(v) ? '-' : v.toFixed(1), pc = (a, b) => b ? Math.round(100 * a / b) + '%' : '-', L = (s, n) => String(s).padStart(n);
 
@@ -22,7 +24,7 @@ const share = (x, k) => (x.by[k] || 0) / (Object.values(x.by).reduce((a, b) => a
 const held = (x, k) => (x.r.wpn || []).map(w => w.split(':')).find(w => w[0] === k);
 
 function report(re) {
-  const R = read(re), REC = OLD.test(R[0].f) ? REC35 : REC40, won = R.filter(x => x.won); console.log(R.length + ' flights, ' + won.length + ' won\n\nweapon    had  Lv 7  evolved      min  share   not evolved at Lv 7: passive partner both no cache');
+  const R = read(re), REC = recOf(R[0]), won = R.filter(x => x.won); console.log(R.length + ' flights, ' + won.length + ' won\n\nweapon    had  Lv 7  evolved      min  share   not evolved at Lv 7: passive partner both no cache');
   for (const k of KEYS) {
     const had = R.filter(x => held(x, k)), top = had.filter(x => /^7/.test(held(x, k)[1])), ev = had.filter(x => /E$/.test(held(x, k)[1])), miss = [0, 0, 0, 0], [stat, n, partner] = REC[k];
     for (const x of top) { if (/E$/.test(held(x, k)[1])) continue; let st = 0; for (const l of x.r.lu || []) if (typeof l[2] === 'number' && l[1].split('|')[l[2]] === 'st.' + stat) st++; const a = st < n, b = partner && !held(x, partner); miss[a && b ? 2 : a ? 0 : b ? 1 : 3]++; }
@@ -47,7 +49,7 @@ function forms(R) {
 // the first evolution by account: when, and what it waited for (the last level or the last stack of the passive), and how many a flight holds
 function clock(R) {
   const P = {}; for (const x of R) (P[x.prof] = P[x.prof] || []).push(x); console.log('\naccount       flights  won  evolved   first at (quarter, median, three quarters)   evolutions   it waited for');
-  for (const pf of Object.keys(P)) { const Q = P[pf], T = [], W = { level: 0, passive: 0 }, N = []; for (const x of Q) { const e = evo(x); N.push(e.length); if (!e.length) continue; T.push(e[0].t); const k = e[0].k, [stat, n] = (OLD.test(x.f) ? REC35 : REC40)[k]; let lv = 0, st = 0; for (const l of x.r.lu || []) { if (l[4] / 60 > e[0].t || typeof l[2] !== 'number') continue; const id = l[1].split('|')[l[2]]; if (id === 'st.' + stat && ++st === n) st = n + l[4] / 1e6; if (id === 'wl.' + k) lv = l[4]; } W[lv / 1e6 + n > st ? 'level' : 'passive']++; }
+  for (const pf of Object.keys(P)) { const Q = P[pf], T = [], W = { level: 0, passive: 0 }, N = []; for (const x of Q) { const e = evo(x); N.push(e.length); if (!e.length) continue; T.push(e[0].t); const k = e[0].k, [stat, n] = recOf(x)[k]; let lv = 0, st = 0; for (const l of x.r.lu || []) { if (l[4] / 60 > e[0].t || typeof l[2] !== 'number') continue; const id = l[1].split('|')[l[2]]; if (id === 'st.' + stat && ++st === n) st = n + l[4] / 1e6; if (id === 'wl.' + k) lv = l[4]; } W[lv / 1e6 + n > st ? 'level' : 'passive']++; }
     T.sort((a, b) => a - b); console.log('  ' + pf.padEnd(10), L(Q.length, 7), L(pc(Q.filter(x => x.won).length, Q.length), 6), L(pc(T.length, Q.length), 7), L(f1(T[T.length >> 2]), 12), L(f1(med(T)), 6), L(f1(T[T.length * 3 >> 2]), 6), L(f1(N.reduce((a, b) => a + b, 0) / Q.length), 24), '        level ' + W.level + ', passive ' + W.passive); }
 }
 
@@ -60,10 +62,11 @@ function plan(re) {
 async function bench(re) {
   const { chromium } = require('playwright'), jobs = [], out = {}, errs = [], open = async () => { const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 800, height: 600 } }); p.on('pageerror', e => errs.push(String(e))); await p.goto('file://' + path.join(ROOT, 'index.html') + '#seed=7'); await p.waitForFunction(() => window.NOVA && NOVA.step); return [b, p]; };
   const first = await open(), F = await first[1].evaluate(() => Object.fromEntries(Object.entries(NOVA.p2b.FORKS).map(([k, v]) => [k, v.map(f => f.id)]))), MATE = await first[1].evaluate(() => Object.fromEntries(Object.entries(NOVA.p2b.FORKS).flatMap(([k, v]) => v.filter(f => f.evolve.dragons).map(f => [k + '.' + f.id, f.needs]))));      // MATE: an ending that fires its partner's weapon (Rail Dragons)
-  for (const k of KEYS) for (const [lv, e] of [1, 2, 3, 4, 5, 6, 7].map(l => [l, false]).concat([[7, true]])) for (const f of lv >= 4 && F[k] ? F[k] : [null]) { const name = NAME[k] + (e ? ' evolved' : ' Lv ' + lv) + (f ? ' ' + f : ''); if (!re || re.test(name) || re.test(k)) jobs.push({ k, lv, e, f, name, mate: e && MATE[k + '.' + f] || null }); }
+  for (const k of KEYS) for (const [lv, e] of [1, 2, 3, 4, 5, 6, 7].map(l => [l, false]).concat([[7, true]])) for (const f of lv >= 4 && F[k] ? F[k] : [null]) { const name = NAME[k] + (e ? ' evolved' : ' Lv ' + lv) + (f ? ' ' + f : ''); if (!re || re.test(name) || re.test(k)) jobs.push({ k, lv, e, f, name, st: +(process.env.STACKS || 0), mate: e && MATE[k + '.' + f] || null }); }
   const order = jobs.map(j => j.name), lane = async ([b, p]) => { for (let s; (s = jobs.shift());) out[s.name] = await p.evaluate(s => {
       const N = NOVA, run = mode => { document.getElementById('playBtn').click(); const G = N.G, P = G.player, D = []; let sum = 0;
         Object.assign(P, { weapons: [{ key: s.k, level: s.lv, evolved: s.e, fork: s.f || undefined }].concat(s.mate ? [{ key: s.mate, level: 1 }] : []), abil: [], mods: [], damageMult: 1, fireRateMult: 1, crit: 0, critMult: 2.1, rangeMult: 1, projBonus: 0, projMult: 1, areaMult: 1, statLvl: {}, invuln: s.k === 'shield' ? 0 : 1e9, maxHp: 1e9, hp: 1e9, x: 0, y: 0, face: 0 }); if (P.k) for (const q in P.k) P.k[q] = 1;
+        for (let i = 0; i < s.st; i++) { G.pendingLevels = 1; N.applyCard({ kind: 'stat', key: N.p2.EVO_RECIPES[s.k].stat }); G.state = 'play'; }
         G.enemies.length = G.bullets.length = 0; G.orbs.length = 0; let q = 12345; const rnd = () => (q = q * 16807 % 2147483647) / 2147483647, LIVE = mode === 'horde', HP = LIVE ? 200 : 1e12;
         const mk = (x, y) => { const e = N.spawnEnemy(25, 'grunt'); Object.assign(e, { x, y, x0: x, y0: y, hp: HP, maxHp: HP, dummy: true, dmg: s.k === 'shield' ? 1 : 0, shoots: false }, LIVE ? {} : { spd: 0, mass: 1e9 }); return e; }, rim = r => { const a = rnd() * Math.PI * 2; return mk(Math.cos(a) * r, Math.sin(a) * r); };
         if (LIVE) for (let i = 0; i < 120; i++) D.push(rim(120 + 360 * rnd())); else if (s.k === 'shield') for (let i = 0; i < 4; i++) D.push(mk(mode === 'one' && i ? 9000 : Math.cos(i * 1.57) * 26, Math.sin(i * 1.57) * 26)); else if (mode === 'one') D.push(mk(150, 0));

@@ -155,7 +155,7 @@ if (process.argv.includes('--p2')) {
     console.log(`| 8.1 median gap s (all / w40 runs) | ${f(gapMed, 1)} / ${f(gapMedFin, 1)} | <= 45 | ${gm != null && gm <= 45 ? 'PASS' : 'FAIL'} |`);
     console.log(`| 8.2a top pooled kill share | ${tot ? top + ' ' + P(share(top)) : 'no data'} | <= 40% | ${!tot ? 'N/A' : share(top) <= 0.4 ? 'PASS' : 'FAIL'} |`);
     for (const b of bOk) console.log(`| 8.2b ${b.k} share when owned (L>=4) | ${P(b.v)} (${owned[b.k].length} runs) | >= 0.6 x max(blaster, missile) = ${P(0.6 * ref)} | ${!tot ? 'N/A' : b.ok ? 'PASS' : 'FAIL'} |`);
-    console.log(`| 8.4 runs with >= 1 Banish / Lock | ${P(used('b') / n)} / ${P(used('l') / n)} | >= 90% each | ${used('b') / n >= 0.9 && used('l') / n >= 0.9 ? 'PASS' : 'FAIL'} |`);
+    console.log(`| 8.4 runs with >= 1 Banish / Lock | ${P(used('b') / n)} / ${P(used('l') / n)} | Lock >= 90% (since 4.0.2 a Banish costs the pick: it is for hands without a good card) | ${used('l') / n >= 0.9 ? 'PASS' : 'FAIL'} |`);
     console.log(`| runs with >= 1 Skip / charge reroll / coin reroll | ${P(used('s') / n)} / ${P(used('rc') / n)} / ${P(used('rcoin') / n)} | info | |`);
     console.log('pooled kill share: ' + WK.map(k => k + ' ' + P(share(k))).join(', '));
     console.log('share when owned:  ' + WK.map(k => k + ' ' + P(mean(owned[k])) + ' (' + owned[k].length + ')').join(', '));

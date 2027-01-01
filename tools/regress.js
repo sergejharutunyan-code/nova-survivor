@@ -21,7 +21,7 @@ add('net-sink', 60, 'bot/net.js', '--only', 'sink', '--kinds', path.join(out, 'k
 for (const [i, t] of [[6, 'comic'], [7, 'tarot']]) add('net-tour-' + t, 75, 'bot/net.js', '--only', 'tour', '--look', t, '--kinds', path.join(out, `kinds-${i}.json`));
 for (const [g, w] of [['round', 40], ['mutate', 90], ['hostile,cross', 40], ['self,boot,undo', 60], ['keep,ent,consent', 60], ['ui', 60]]) { add('xfer-' + g.replace(/,/g, '-'), w, 'bot/xfer.js', '--only', g); if (/round|ui|self/.test(g)) add('xfer-file-' + g.replace(/,/g, '-'), w, 'bot/xfer.js', '--file', F, '--only', g); }
 for (const [g, w] of [['outcomes', 50], ['flows', 60], ['restore,revoke,ads', 60]]) add('billing-' + g.replace(/,/g, '-'), w, 'bot/billing.js', '--only', g);
-for (const [g, w] of [['fresh,p2mid,p1a,v1', 40], ['sovereign,veteran,sup', 40], ['actionsB,fail', 40], ['downgrade,rollback,shapes', 50], ['skip,fail4,consent,log', 50], ['kinds', 25], ['endings', 20]]) add('saves-' + g.split(',')[0], w, 'bot/saves.js', '--only', g);
+for (const [g, w] of [['fresh,p2mid,p1a,v1', 40], ['sovereign,veteran,sup', 40], ['actionsB,fail', 40], ['downgrade,rollback,shapes', 50], ['skip,fail4,consent,log', 50], ['kinds', 25], ['endings', 20], ['slots', 20]]) add('saves-' + g.split(',')[0], w, 'bot/saves.js', '--only', g);
 for (const [g, w] of [['gen,week', 20], ['deals,fair', 25], ['iso,pay,boot', 25], ['codes,ui', 30]]) for (const f of [null, F]) add('weekly-' + (f ? 'file-' : '') + g.replace(/,/g, '-'), w, 'bot/weekly.js', '--only', g, ...(f ? ['--file', f] : []));
 for (const [g, w] of [['marks,points', 25], ['looks,colours', 25], ['ui,draws', 45]]) for (const f of [null, F]) add('flightlog-' + (f ? 'file-' : '') + g.replace(/,/g, '-'), w, 'bot/flightlog.js', '--only', g, ...(f ? ['--file', f] : []));
 add('soak-vanguard', 15, 'bot/soak.js', '--ship', 'vanguard', '--waves', 60, '--seed', 5, '--looks');
@@ -40,6 +40,7 @@ for (const f of [null, F]) { const n = 'forks-' + (f ? 'file-' : ''), a = f ? ['
 for (const [g, w] of [['save,use', 15], ['rail', 12], ['states', 45], ['looks', 30]]) add('range-' + g.replace(/,/g, '-'), w, 'bot/range.js', '--only', g);
 add('dailies', 80, 'bot/dailies.js');
 add('dpsbench', 30, 'bot/dpsbench.js');
+for (const [g, w] of [['banish,lives', 10], ['slots', 15], ['clean,recipes', 10]]) for (const f of [null, F]) add('rules-' + (f ? 'file-' : '') + g.split(',')[0], w, 'bot/rules.js', '--only', g, ...(f ? ['--file', f] : []));      // release 4.0.2
 for (const f of [null, F]) { add('shipstats' + (f ? '-file' : ''), 10, 'bot/shipstats.js', ...(f ? ['--file', f] : [])); add('view' + (f ? '-file' : ''), 15, 'bot/view.js', ...(f ? ['--file', f] : [])); }
 
 const game = ['index.html', 'range.html', 'style.css', 'themes.css', F].concat(fs.readdirSync(root).filter(f => f.endsWith('.js'))).sort(), cache = {};

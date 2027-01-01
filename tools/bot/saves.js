@@ -148,10 +148,10 @@ function checkA(fx, s, info, fail) {
 const P2_MODS = ['salvage', 'plating', 'tractor', 'lens', 'dampers', 'capacitor', 'glass', 'feed', 'lattice', 'optics', 'adrenal', 'bounty', 'twincore', 'resonance', 'phoenix', 'chain'];
 const STARTER = ['salvage', 'plating', 'tractor', 'lens', 'dampers', 'capacitor', 'glass', 'feed', 'lattice', 'twincore', 'phoenix'];
 const NEW_MODS = ['scrapper', 'leech', 'hardpoint', 'gravwell'];
-const HIST = {   // feats each fixture's history proves (done, not claimed); every other feat must not be done
-  fresh: [], sup: [], p2mid: ['t1_boss', 't1_arsenal', 't1_fork', 't2_deep', 't2_evolve', 't2_reaper', 't3_clear', 't3_bastion', 't4_fleet'],
+const HIST = {   // feats each fixture's history proves (done, not claimed); every other feat must not be done. 4.0.2: Full Arsenal asks for three weapons, Curator for two Banishes
+  fresh: [], sup: ['t1_arsenal'], p2mid: ['t1_boss', 't1_arsenal', 't1_fork', 't2_deep', 't2_evolve', 't2_reaper', 't3_clear', 't3_bastion', 't4_fleet'],
   veteran: ['t1_boss', 't1_arsenal', 't1_fork', 't1_banish', 't1_caches', 't2_deep', 't2_evolve', 't2_clean', 't2_reaper', 't3_clear', 't3_twin', 't3_bastion', 't4_fleet'],
-  p1a: ['t1_boss', 't1_arsenal', 't2_deep', 't2_reaper', 't3_clear'], v1: ['t1_boss'], sovereign: ['t1_boss', 't1_arsenal', 't2_deep'],
+  p1a: ['t1_boss', 't1_arsenal', 't2_deep', 't2_reaper', 't3_clear'], v1: ['t1_boss', 't1_arsenal'], sovereign: ['t1_boss', 't1_arsenal', 't2_deep'],
 };
 const sortJ = (a) => JSON.stringify((a || []).slice().sort());
 const canon = (v) => JSON.stringify(v, (k, x) => x && typeof x === 'object' && !Array.isArray(x) ? Object.keys(x).sort().reduce((o, key) => (o[key] = x[key], o), {}) : x);
@@ -190,33 +190,34 @@ const B_CHECKS = [
 // ---- Phase 3.5 · A assertions (13.1): exact coins and the p35 block per fixture (10.5), the backup, the notice data,
 // nothing owned lost (each a superset of the backup), NOVA.p35.check(). Run on both boots (boot 2 = no second credit).
 const R = 120, BK_KEY = 'nova_survivor_save_pre35_backup', AB0 = [null, null];   // 3.5: [weapon ultimate, utility ultimate]
+const S4 = 36500;      // release 4.0.2: a save of 2.1 that flew has the six and six slots of 2.2; four and four are left, and the price of the rest comes back (p35Fourth)
 const EXP35 = {   // coins after boot 1; pool size; hp w/p/a; equipped abilities; ref seed (lifeStats.coins / runs, clamped 400-25,000)
   fresh:     { coins: 0, pool: 0, hp: [0, 0, 0], eq: AB0, ref: 400, notice: null },
-  p2mid:     { coins: 23456 + 140 * R + BACK.p2mid, pool: 7, hp: [2, 2, 1], eq: ['tempest', null], ref: 3417,
+  p2mid:     { coins: 23456 + 140 * R + BACK.p2mid + S4, pool: 7, hp: [1, 1, 1], eq: ['tempest', null], ref: 3417,
                notice: { gems: 140, ships: {}, credit: 16800, earlier: 0, earlierLines: [], kept: ['ff1', 'x2'] } },
-  p1a:       { coins: 5400 + 60 * R + BACK.p1a, pool: 7, hp: [2, 2, 0], eq: ['tempest', null], ref: 2000,
+  p1a:       { coins: 5400 + 60 * R + BACK.p1a + S4, pool: 7, hp: [1, 1, 0], eq: ['tempest', null], ref: 2000,
                notice: { gems: 60, ships: {}, credit: 7200, earlier: 0, earlierLines: [], kept: [] } },
-  v1:        { coins: 900 + 810 * R, pool: 7, hp: [2, 2, 0], eq: AB0, ref: 400,
+  v1:        { coins: 900 + 810 * R + S4, pool: 7, hp: [1, 1, 0], eq: AB0, ref: 400,
                notice: { gems: 810, ships: {}, credit: 97200, earlier: 760, kept: ['ff1'],   // review F04: the refunded items by name
                          earlierLines: ['Mega Damage +50% ×2', 'VIP Pass', 'Guardian Angel', 'Game Speed ×2', 'Game Speed ×3'] } },
-  sovereign: { coins: 3000 + 333 * R + 1500 * R, pool: 7, hp: [2, 2, 0], eq: AB0, ref: 1000,
+  sovereign: { coins: 3000 + 333 * R + 1500 * R + S4, pool: 7, hp: [1, 1, 0], eq: AB0, ref: 1000,
                notice: { gems: 333, ships: { sovereign: 1500 }, credit: 219960, earlier: 0, earlierLines: [], kept: [] } },
-  veteran:   { coins: 250000 + 900 * R + 800 * R + 1500 * R + BACK.veteran, pool: 7, hp: [2, 2, 1], eq: ['tempest', 'chrono'], ref: 7500,
+  veteran:   { coins: 250000 + 900 * R + 800 * R + 1500 * R + BACK.veteran + S4, pool: 7, hp: [1, 1, 1], eq: ['tempest', 'chrono'], ref: 7500,
                notice: { gems: 900, ships: { specter: 800, sovereign: 1500 }, credit: 384000, earlier: 0, earlierLines: [], kept: [] } },
-  sup:       { coins: 1000 + 150 * R, pool: 7, hp: [2, 2, 0], eq: AB0, ref: 833, starlight: 5,
+  sup:       { coins: 1000 + 150 * R + S4, pool: 7, hp: [1, 1, 0], eq: AB0, ref: 833, starlight: 5,
                notice: { gems: 150, ships: {}, credit: 18000, earlier: 0, earlierLines: [], kept: ['adfree', 'sup'] } },
 };
 const fxRaw = (fx) => fx.store[KEY] ? JSON.stringify(fx.store[KEY]) : fx.store[KEY_V1] ? JSON.stringify(fx.store[KEY_V1]) : null;
-// ---- Phase 3.5 · B (spec 14.2): NOVA.p35b.caps() on the menu = what the next run starts with. Weapon cap 4 + hp.w (+ the ship
-// rule's slotDelta: Reaper −1), passive cap 4 + hp.p; pool = weapons in the account's pool (fresh: Vanguard's 3, else grandfathered 7).
+// ---- Phase 3.5 · B (spec 14.2): NOVA.p35b.caps() on the menu = what the next run starts with. Since release 4.0.2: weapon cap 3 + hp.w (+ the ship
+// rule's slotDelta: Reaper −1), passive cap 3 + hp.p; pool = weapons in the account's pool (fresh: Vanguard's 3, else grandfathered 7).
 const EXP35B = {   // [w, p, pool] per fixture after migration (10.5): ship, hp w/p
-  fresh:     [4, 4, 3],   // vanguard, hp 0/0
-  p2mid:     [6, 6, 7],   // bastion, hp 2/2
-  p1a:       [5, 6, 7],   // reaper (slotDelta −1), hp 2/2
-  v1:        [6, 6, 7],   // vanguard, hp 2/2
-  sovereign: [6, 6, 7],   // sovereign, hp 2/2
-  veteran:   [6, 6, 7],   // specter, hp 2/2
-  sup:       [6, 6, 7],   // vanguard, hp 2/2
+  fresh:     [3, 3, 3],   // vanguard, hp 0/0
+  p2mid:     [4, 4, 7],   // bastion, hp 1/1
+  p1a:       [3, 4, 7],   // reaper (slotDelta −1), hp 1/1
+  v1:        [4, 4, 7],   // vanguard, hp 1/1
+  sovereign: [4, 4, 7],   // sovereign, hp 1/1
+  veteran:   [4, 4, 7],   // specter, hp 1/1
+  sup:       [4, 4, 7],   // vanguard, hp 1/1
 };
 function checkP35B(fx, info, fail) {
   const X = EXP35B[fx.name], c = info.p35b; if (!X) { fail('no Phase 3.5 · B expectations for ' + fx.name); return; }
@@ -251,7 +252,7 @@ function checkP35(fx, s, info, fail) {
   else if (!N) fail('notice data missing');
   else {
     for (const k of ['gems', 'ships', 'credit', 'earlier', 'earlierLines', 'kept']) if (!eq(N[k], X.notice[k])) fail('notice.' + k + ' ' + JSON.stringify(N[k]) + ' want ' + JSON.stringify(X.notice[k]));
-    const got = s.coins - (b ? b.coins : 0) - (BACK[fx.name] || 0);
+    const got = s.coins - (b ? b.coins : 0) - (BACK[fx.name] || 0) - S4;
     if (N.credit !== got) fail('notice total ' + N.credit + ' != coins gained ' + got);
   }
   if (s.storeNotice) fail('the v1 store notice was not merged');
@@ -260,7 +261,7 @@ function checkP35(fx, s, info, fail) {
   if (X.starlight && SHIPS.some(k => !(s.unlockLog || []).some(e => e[1] === 'paint' && e[2] === k + '.sup' && e[3] === 'supporter'))) fail('Starlight grants not logged');
   if (!I.check || !I.check.ok) fail('NOVA.p35.check: ' + (I.check ? I.check.problems.join('; ') : 'missing'));
   if (I.dry) {                                     // NOVA.p35.migrate: a dry run on the plain fixture, storage untouched
-    if (I.dry.coins !== X.coins - (BACK[fx.name] || 0) || I.dry.total !== (X.notice ? X.notice.credit : 0) || I.dry.p35v !== 1) fail('dry run ' + JSON.stringify(I.dry));
+    if (I.dry.coins !== X.coins - (BACK[fx.name] || 0) - S4 || I.dry.total !== (X.notice ? X.notice.credit : 0) || I.dry.p35v !== 1) fail('dry run ' + JSON.stringify(I.dry));
     if (!I.dry.untouched) fail('dry run wrote to storage');
   }
 }
@@ -553,9 +554,9 @@ async function rollback(browser) {
 async function shapes(browser) {
   const fails = [], want = (ok, m) => { if (!ok) fails.push(m); };
   const SH = [
-    { name: 'string coins', fx: Object.assign({}, p2mid, { coins: '23456' }), coins: 23456 + 140 * R + BACK.p2mid },
-    { name: 'string gems and runs', fx: Object.assign({}, p1a, { gems: '60', lifeStats: Object.assign({}, p1a.lifeStats, { runs: '35' }) }), coins: 5400 + 60 * R + BACK.p1a, hp: [2, 2, 0], pool: 7 },
-    { name: 'huge gems', fx: Object.assign({}, p1a, { gems: 2e306 }), coins: 5400 + Math.floor(1e12 / R) * R + BACK.p1a },   // whole gems up to 1e12 coins
+    { name: 'string coins', fx: Object.assign({}, p2mid, { coins: '23456' }), coins: 23456 + 140 * R + BACK.p2mid + S4 },
+    { name: 'string gems and runs', fx: Object.assign({}, p1a, { gems: '60', lifeStats: Object.assign({}, p1a.lifeStats, { runs: '35' }) }), coins: 5400 + 60 * R + BACK.p1a + S4, hp: [1, 1, 0], pool: 7 },
+    { name: 'huge gems', fx: Object.assign({}, p1a, { gems: 2e306 }), coins: 5400 + Math.floor(1e12 / R) * R + BACK.p1a + S4 },   // whole gems up to 1e12 coins
   ];
   const EV = () => { const s = JSON.parse(localStorage.getItem('nova_survivor_save_v2'));
     return { coins: s.coins, live: NOVA.save.coins, gems: 'gems' in s, hp: s.p35 && s.p35.hp, pool: s.p35 && (s.p35.pool || []).length, ok: NOVA.p35.check().ok }; };
@@ -574,7 +575,7 @@ async function shapes(browser) {
 }
 
 // release 3.5: ultimates of two kinds (weapon / utility), looks that are earned, missions and mastery, the one-time note.
-// Two boots each: the first converts, the second (after "Got it") changes nothing and says nothing.
+// Two boots each: the first converts, the second (after "Got it") changes nothing and brings the next note, the one of 4.0.2.
 async function kinds(browser) {
   const fails = [], ALL = ['tempest', 'meteor', 'singularity', 'annihilate', 'cryo', 'chrono', 'goldrush'], SIX = ['blaster', 'spread', 'orbit', 'missile', 'nova', 'laser'];
   const b0 = { saveVer: 2, coins: 1000, ships: ['vanguard'], ship: 'vanguard', muted: 1, p3v: 1, p3bv: 1, p35v: 1, p4v: 1, skipV: 3, lifeStats: { kills: 900, coins: 900, bosses: 1, runs: 3, bestWave: 33 }, login: { last: new Date().toISOString().slice(0, 10), streak: 1 }, fs: { boss: 1, death: 1, hint: 1 } };
@@ -599,19 +600,47 @@ async function kinds(browser) {
   const EV = () => { const s = JSON.parse(localStorage.getItem('nova_survivor_save_v2')), P = s.p35, o = document.getElementById('p35Notice'), vis = !o.classList.contains('hidden');
     const r = { eq: P.abil.eq, a: P.hp.a, coins: s.coins, look: s.unlocks.look, theme: s.theme || '', six: s.mastery.six | 0, evoAll: NOVA.MASTERY_DEFS.find(d => d.id === 'evo_all').prog(), vis, title: vis ? document.getElementById('p35NoticeTitle').textContent.trim() : '', body: vis ? document.getElementById('p35NoticeBody').textContent.replace(/\s+/g, ' ') : '', check: NOVA.p35.check() };
     if (vis) { document.getElementById('p35NoticeOk').click(); r.shown = JSON.parse(localStorage.getItem('nova_survivor_save_v2')).p35.n35.shown; } return r; };
-  const one = async ([name, set, W]) => {
+  const one = async ([name, set, W]) => { const C = (W.coins || 1000) + (set.p35 ? 4500 : 0);      // a slot of each kind was bought: 1,500 + 3,000 come back with 4.0.2
     const a = await bootStore(browser, { [KEY]: JSON.stringify(Object.assign({}, b0, set)) }, { evaluate: EV }), z = await bootStore(browser, a.dump, { evaluate: EV }), r = a.result, q = z.result, bad = (m) => fails.push(name + ': ' + m);
     for (const [n, x] of [['boot 1', r], ['boot 2', q]]) {
-      if (!eq(x.eq, W.eq) || x.a !== W.a || x.coins !== (W.coins || 1000)) bad(n + ' ' + JSON.stringify([x.eq, x.a, x.coins]) + ' want ' + JSON.stringify([W.eq, W.a, W.coins || 1000]));
+      if (!eq(x.eq, W.eq) || x.a !== W.a || x.coins !== C) bad(n + ' ' + JSON.stringify([x.eq, x.a, x.coins]) + ' want ' + JSON.stringify([W.eq, W.a, C]));
       if (!eq(x.look, W.look || []) || x.theme !== (W.theme || '')) bad(n + ' looks ' + JSON.stringify([x.look, x.theme]));
       if ('six' in W && (x.six !== W.six || (W.six && x.evoAll[0] < x.evoAll[1]))) bad(n + ' mastery ' + JSON.stringify([x.six, x.evoAll])); if (!x.check.ok) bad(n + ' check ' + x.check.problems.join('; '));
     }
-    if (!r.vis || !/New in 4\.0/i.test(r.title) || r.shown !== 1 || /\+40,000/.test(r.body) !== (W.coins > 40000)) bad('the note: ' + JSON.stringify([r.vis, r.title, r.shown, r.body.slice(0, 160)]));
-    if (q.vis) bad('the note came twice'); for (const e of a.errors.concat(z.errors)) bad(e);
+    if (!r.vis || !/New in 4\.0$/i.test(r.title) || r.shown !== 1 || /\+40,000/.test(r.body) !== (W.coins > 40000)) bad('the note: ' + JSON.stringify([r.vis, r.title, r.shown, r.body.slice(0, 160)]));
+    if (!q.vis || !/New in 4\.0\.2$/.test(q.title)) bad('the second start should bring the note of 4.0.2, not ' + JSON.stringify([q.vis, q.title])); for (const e of a.errors.concat(z.errors)) bad(e);
   };
   for (let i = 0; i < CASES.length; i += 4) await Promise.all(CASES.slice(i, i + 4).map(one));
   const f = await bootStore(browser, {}, { evaluate: EV }); if (f.result.vis || !eq(f.result.eq, [N, N]) || f.result.look.length) fails.push('a new player: ' + JSON.stringify(f.result));
   console.log(`${fails.length ? 'FAIL' : 'PASS'} kinds (3.5: one weapon and one utility ultimate, the third slot paid back, earned looks, the note once: ${CASES.length + 1} saves)${fails.length ? '\n  ' + fails.join('\n  ') : ''}`);
+  return fails.length ? 1 : 0;
+}
+
+// release 4.0.2: three and three slots, a fourth of each for coins. Whoever has flown keeps four and four, and every slot beyond the old four and four is paid back once
+async function slots(browser) {
+  const fails = [], b0 = { saveVer: 2, coins: 1000, ships: ['vanguard'], ship: 'vanguard', muted: 1, p3v: 1, p3bv: 1, p35v: 1, p4v: 1, skipV: 3, guide: { n40: 1 }, login: { last: new Date().toISOString().slice(0, 10), streak: 1 }, fs: { boss: 1, death: 1, hint: 1 } };
+  const mk = (runs, hp, more) => ({ lifeStats: { kills: 900, coins: 900, bosses: 1, runs, bestWave: 33 }, p35: Object.assign({ v: 1, k2: 1, n35: { shown: 1 }, ref: 900, pool: [], hp, abil: { eq: [null, null], lv: {} } }, more) });
+  const CASES = [   // [name, what the save holds, want: hp, coins back, the note, the caps with and without the fourth slots]
+    ['four and four of 4.0.1', mk(3, { w: 0, p: 0, a: 0 }), [1, 1, 0], 0, 1, [4, 4, 3, 3]],
+    ['one more weapon', mk(3, { w: 1, p: 0, a: 1 }), [1, 1, 1], 3000, 1, [4, 4, 3, 3]],
+    ['six and six', mk(90, { w: 2, p: 2, a: 1 }), [1, 1, 1], 36500, 1, [4, 4, 3, 3]],
+    ['five and six', mk(90, { w: 1, p: 2, a: 0 }), [1, 1, 0], 16500, 1, [4, 4, 3, 3]],
+    ['six and six, the Reaper', Object.assign({ ships: ['vanguard', 'reaper'], ship: 'reaper' }, mk(90, { w: 2, p: 2, a: 1 })), [1, 1, 1], 36500, 1, [3, 4, 2, 3]],
+    ['never flown', mk(0, { w: 0, p: 0, a: 0 }), [0, 0, 0], 0, 0, [3, 3, 3, 3]],
+    ['junk in the slots', mk(5, { w: 'x', p: -3, a: 9 }), [1, 1, 1], 40000, 1, [4, 4, 3, 3]],
+    ['a later start of 4.0.2, nothing bought', mk(9, { w: 0, p: 0, a: 0 }, { s4: 1 }), [0, 0, 0], 0, 0, [3, 3, 3, 3]],
+    ['a later start of 4.0.2, the weapon slot bought', mk(9, { w: 1, p: 0, a: 0 }, { s4: 1, n42: { back: 0, shown: 1 } }), [1, 0, 0], 0, 0, [4, 3, 3, 3]],
+    ['a hand-made save with six and six', mk(9, { w: 2, p: 2, a: 1 }, { s4: 1 }), [1, 1, 1], 0, 0, [4, 4, 3, 3]],
+  ];
+  const EV = () => { const s = JSON.parse(localStorage.getItem('nova_survivor_save_v2')), P = s.p35, o = document.getElementById('p35Notice'), vis = !o.classList.contains('hidden'), caps = () => { const c = NOVA.p35b.caps(); return [c.w, c.p]; };
+    const r = { hp: [P.hp.w, P.hp.p, P.hp.a], coins: s.coins, vis, title: vis ? document.getElementById('p35NoticeTitle').textContent.trim() : '', body: vis ? document.getElementById('p35NoticeBody').textContent.replace(/\s+/g, ' ') : '', check: NOVA.p35.check(), clean: 0 };
+    if (vis) document.getElementById('p35NoticeOk').click(); const was = NOVA.save.useSlots; NOVA.save.useSlots = true; const on = caps(); NOVA.save.useSlots = false; r.caps = on.concat(caps()); NOVA.save.useSlots = was; r.use = was; return r; };
+  const one = async ([name, set, hp, back, note, caps]) => { const a = await bootStore(browser, { [KEY]: JSON.stringify(Object.assign({}, b0, set)) }, { evaluate: EV }), z = await bootStore(browser, a.dump, { evaluate: EV }), bad = (m) => fails.push(name + ': ' + m);
+    for (const [n, x] of [['boot 1', a.result], ['boot 2', z.result]]) { if (!eq(x.hp, hp) || x.coins !== 1000 + back || !eq(x.caps, caps) || x.use !== true) bad(n + ' ' + JSON.stringify([x.hp, x.coins, x.caps, x.use]) + ' want ' + JSON.stringify([hp, 1000 + back, caps, true])); if (!x.check.ok) bad(n + ' check ' + x.check.problems.join('; ')); }
+    const r = a.result; if (r.vis !== !!note || (note && !/New in 4\.0\.2$/.test(r.title))) bad('the note: ' + JSON.stringify([r.vis, r.title])); const paid = back % 40000;      // the 40,000 of the third ultimate slot stand on the note of 4.0
+    if (note && (/comes back/.test(r.body) !== paid > 0 || (paid && r.body.indexOf('+' + paid.toLocaleString('en-US')) < 0))) bad('the refund on the note: ' + r.body); if (z.result.vis) bad('the note came twice'); for (const e of a.errors.concat(z.errors)) bad(e); };
+  for (let i = 0; i < CASES.length; i += 4) await Promise.all(CASES.slice(i, i + 4).map(one));
+  console.log(`${fails.length ? 'FAIL' : 'PASS'} slots (4.0.2: three and three, a fourth of each kept or bought, older slots paid back once: ${CASES.length} saves, two boots each)${fails.length ? '\n  ' + fails.join('\n  ') : ''}`);
   return fails.length ? 1 : 0;
 }
 
@@ -780,6 +809,7 @@ if (require.main === module) (async () => {
   if (!only || only.includes('rollback')) bad += await rollback(browser);
   if (!only || only.includes('shapes')) bad += await shapes(browser);
   if (!only || only.includes('kinds')) bad += await kinds(browser);
+  if (!only || only.includes('slots')) bad += await slots(browser);
   if (!only || only.includes('endings')) bad += await endings(browser);
   if (!only || only.includes('skip')) bad += await skipBack(browser);
   if (!only || only.includes('fail4')) bad += await fail4(browser);

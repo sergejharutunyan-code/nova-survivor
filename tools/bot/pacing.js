@@ -2,7 +2,7 @@
 //   node tools/bot/pacing.js [--lib pace35,pace35r,pace35x] [--players 10] [--hours 20] [--seed0 1] [--tag pace35] [--root DIR]
 //     [--weekly 90] (Phase 4 · B: ge of weekly medals per 7 model days, 90 = bronze + silver + gold; their Flight Log points come with them) [--shipFund 0.25] [--optShips 0.25] [--options 0.30] (shares of each loop's coins: the ship fund while a ship is unowned, and
 //     the options fund while ships remain / after) · what-ifs (12.5 knobs): [--price variant=15000,paint=9000,rack=5200/10000/16000/26000,
-//     hpp=1500/12000,hpw=3000/20000,hpa=6000,specter=35000,sovereign=80000,abil=300/1.45] [--tierNeed 4] (feats per Board tier)
+//     hpp=4000,hpw=9000,hpa=6000,specter=35000,sovereign=80000,abil=300/1.45] [--tierNeed 4] (feats per Board tier)
 // Step 1 (the run library) is real bot runs of the real game: run-log v3 / v4 records in p2.rec, any profile with a meta level
 // (lvN or the 3.5 presets: fresh35 = lv0, early35 = lv6, mid35 = lv15, late35 = lv25, strong35 = lv40). The 3.5 library (160 runs,
 // the Phase 3 library's meta cells lv0/3/6/10/15/20/25/30: the presets plus pace35x cells between them, Phase 3.5 tuning):
@@ -206,7 +206,7 @@ async function simulate(page, T, X, L, seed) {
       const hpOffers = [];
       for (const t of ['p', 'w', 'a']) {
         const n = P.hp[t] + 1; if (n > X.HP_PRICE[t].length || (t === 'a' && !both())) continue;
-        if (t === 'w' && pool() < 4 + n) continue;
+        if (t === 'w' && pool() < 3 + n) continue;      // 4.0.2: three slots at the start
         hpOffers.push({ kind: 'hardpoint', id: t + n, t, cost: X.HP_PRICE[t][n - 1] });
       }
       let o;
@@ -294,7 +294,7 @@ async function simulate(page, T, X, L, seed) {
   for (const h of Object.keys(res[0].snaps)) {
     console.log(`at ${h} h: unlocks ${med(r => r.snaps[h].unlocks)} · Board feats ${med(r => r.snaps[h].feats)}/22 · ships ${med(r => r.snaps[h].ships)} · abilities ${med(r => r.snaps[h].abil)} (equipped Lv ${med(r => r.snaps[h].abLv)}) · meta lv ${med(r => r.snaps[h].meta)} · ref ${med(r => r.snaps[h].ref)} · runs ${med(r => r.snaps[h].runs)} · clears ${med(r => r.snaps[h].clears)}`);
   }
-  const SH = ['reaper', 'bastion', 'specter', 'sovereign'], HP = ['p1', 'w1', 'a1', 'p2', 'w2'];
+  const SH = ['reaper', 'bastion', 'specter', 'sovereign'], HP = ['p1', 'w1', 'a1'];      // since 4.0.2 one of each
   console.log('ships (median [min-max]): ' + SH.map(k => `${k} ${hm(med(r => at(r, 'ship:' + k)))} [${rangeOf(r => fm(at(r, 'ship:' + k)))}]`).join(' · '));
   console.log('Hardpoints (median): ' + HP.map(k => `${k.toUpperCase()} ${hm(med(r => at(r, 'hardpoint:' + k)))}`).join(' · '));
   console.log('abilities (median unlock): ' + ['first', 'second', 'third'].map((w, i) => `${w} ${hm(med(r => { const t = r.log.filter(e => e[1] === 'ability'); return t[i] ? t[i][0] : never; }))}`).join(' · '));
@@ -307,7 +307,7 @@ async function simulate(page, T, X, L, seed) {
     + ` · marks at 5 h ${med(r => marksBy(r, 5))} [${rangeOf(r => marksBy(r, 5))}] · points a hour ${Math.round(med(r => r.lp) / HOURS)}`);
   const shopKinds = ['rack', 'variant', 'shop paint'];
   const lvAt = (h) => res[0].snaps[h] ? med(r => r.snaps[h].abLv) : null;
-  const HP_BAND = { p1: 2.5, w1: 4, a1: 5, p2: 6, w2: 8, a2: 10 };
+  const HP_BAND = { p1: 4, w1: 6, a1: 5 };
   const all5 = res.filter(r => SH.every(k => at(r, 'ship:' + k) <= 13)).length;
   const checks = [
     ['counted unlocks at ' + HOURS + ' h', med(r => r.unlocks), (v) => v >= 45 && v <= 56, '45-56'],   // 2026-12-20 (spec 18.4): the content's band (was 40-52)

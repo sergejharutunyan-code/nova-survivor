@@ -322,7 +322,8 @@ function norm(s) {                                 // the save without device-lo
   if (o.p2w) delete o.p2w.coinDoubler;
   if (o.p4) { delete o.p4.dev; delete o.p4.bk; }
   if (o.p35) { delete o.p35.ad; delete o.p35.bk; if (o.p35.notice) delete o.p35.notice.shown; }
-  if (o.guide) delete o.guide.n40;                 // snap() presses "Got it" on the note that is up: that of 2.2 on the first start, "New in 4.0" on the second
+  if (o.guide) delete o.guide.n40;                 // snap() presses "Got it" on the note that is up: that of 2.2 on the first start, "New in 4.0" on the second, "New in 4.0.2" on the third
+  if (o.p35 && o.p35.n42) delete o.p35.n42.shown;
   const sup = (id) => typeof id === 'string' && /\.sup$/.test(id);
   if (o.unlocks && Array.isArray(o.unlocks.paint)) o.unlocks.paint = o.unlocks.paint.filter(id => !sup(id));
   if (Array.isArray(o.unlockLog)) o.unlockLog = o.unlockLog.filter(e => !(Array.isArray(e) && sup(e[2])));

@@ -18,7 +18,7 @@
 // armed row) and Abilities, the Hangar (brings lines, an armed ship), the Store, the 2.2 notice, the HUD ability tray, victory,
 // results and a death, with the layout checks. The gem text check (no visible /\bgems?\b/i; #p35Notice exempt) runs on every
 // checked screen, including the brand-new save's menu, Hangar, Upgrades, Store and HUD.
-// Phase 3.5 · B screens (spec 13.4, <mode>-p35b-01-levelup … p35b-06-combos-more) on the fixture started at wave 1 (caps 5/5): the
+// Phase 3.5 · B screens (spec 13.4, <mode>-p35b-01-levelup … p35b-06-combos-more) on the fixture started at wave 1 (caps 4/4): the
 // level-up slot line with NEW PASSIVE and LAST SLOT tags, a late hand (NOVA.p35b.forceLate: Overflow and Ability Tune only), the
 // pause strip (fits at a height >= 600; at 640x360 the overlay scrolls and Resume is reachable), the Build view (two 440 px columns,
 // no tabs on desktop), the Combos tab and the Escape order, with the layout and gem text checks. landscape = 640x360 (a phone on its
@@ -601,7 +601,7 @@ async function phase35AShots(browser, errors) {
   return { shots, fail };
 }
 
-// ---- Phase 3.5 · B screens (spec 13.4, 14.2 step 5) on the p3 fixture started at wave 1: Hardpoints 1/1/1 = caps 5 weapons / 5
+// ---- Phase 3.5 · B screens (spec 13.4, 14.2 step 5) on the p3 fixture started at wave 1: Hardpoints 1/1/1 = caps 4 weapons / 4
 // passives, a pool of 5, Tempest + Meteor equipped. Toasts are hidden before each shot (setup toasts would cover the cards).
 function p35bFixture() { return p3Fixture(); }
 async function phase35BShots(browser, errors) {
@@ -621,11 +621,11 @@ async function phase35BShots(browser, errors) {
   await page.goto('file://' + path.join(root, 'index.html')); await page.waitForTimeout(2400);
   await page.evaluate(() => document.querySelectorAll('[data-close]').forEach(b => { const el = document.getElementById(b.dataset.close); if (el && !el.classList.contains('hidden')) b.click(); }));
   await page.waitForTimeout(250);
-  // 1. a level-up with 4 of 5 weapons and 2 of 5 passives: the slot line, NEW PASSIVE (Rapid Fire) and LAST SLOT (Aegis Shield) tags
+  // 1. a level-up with 3 of 4 weapons and 2 of 4 passives: the slot line, NEW PASSIVE (Rapid Fire) and LAST SLOT (Aegis Shield) tags
   const lu = await page.evaluate(() => {
     document.getElementById('playBtn').click();
     const G = NOVA.G, p = G.player; p.invuln = 1e9; NOVA.step(1 / 60, 30);
-    p.weapons = [{ key: 'blaster', level: 4 }, { key: 'nova', level: 3 }, { key: 'spread', level: 3 }, { key: 'orbit', level: 2 }];
+    p.weapons = [{ key: 'blaster', level: 4 }, { key: 'nova', level: 3 }, { key: 'spread', level: 3 }];
     G.state = 'levelup'; G.pendingLevels = 9;
     for (const [k, n] of [['dmg', 3], ['hp', 2]]) for (let i = 0; i < n; i++) NOVA.applyCard({ kind: 'stat', key: k, weight: 2 });
     G.pendingLevels = 0; G.pickMode = 'level'; G.state = 'play';
@@ -637,8 +637,8 @@ async function phase35BShots(browser, errors) {
   });
   await page.waitForTimeout(700);                   // the cards' entrance animation
   const t1 = await tags();
-  want('level-up dealt (want state levelup, a pool of 5, caps 5/5 holding 4/2)', lu.dealt && lu.pool === 5 && lu.caps.w === 5 && lu.caps.p === 5 && lu.caps.wHeld === 4 && lu.caps.pHeld === 2, lu);
-  want('slot line (want "Weapons 4/5 · Passives 2/5", no full cap)', lu.sub === 'Weapons 4/5 · Passives 2/5' && !lu.full, lu.sub);
+  want('level-up dealt (want state levelup, a pool of 5, caps 4/4 holding 3/2)', lu.dealt && lu.pool === 5 && lu.caps.w === 4 && lu.caps.p === 4 && lu.caps.wHeld === 3 && lu.caps.pHeld === 2, lu);
+  want('slot line (want "Weapons 3/4 · Passives 2/4", no full cap)', lu.sub === 'Weapons 3/4 · Passives 2/4' && !lu.full, lu.sub);
   want('NEW PASSIVE / LAST SLOT tags', t1.length === 3 && alike(t1[0].tag) === 'NEW PASSIVE' && alike(t1[2].tag) === 'NEW WEAPON · LAST SLOT' && !/^NEW/.test(alike(t1[1].tag)), t1);
   await shot('01-levelup'); await check('levelup');
   // 2. a late hand: every slot full and maxed (forceLate), the hand the game deals is Overflow / Ability Tune only; then a fixed one
@@ -652,11 +652,11 @@ async function phase35BShots(browser, errors) {
   await page.waitForTimeout(700);
   const t2 = await tags();
   want('late hand dealt (want 3 cards, Overflow / Ability Tune only)', lt.allLate && lt.ids.some(x => /^ov\./.test(x)) && lt.ids.some(x => /^at\./.test(x)), lt);
-  want('slot line at full caps', lt.sub === 'Weapons 5/5 · full · Passives 5/5 · full', lt.sub);
+  want('slot line at full caps', lt.sub === 'Weapons 4/4 · full · Passives 4/4 · full', lt.sub);
   want('late cards (want Overflow · Amplify 1/6, Tempest Tune 1/3, Overflow · Reinforce)', t2.length === 3 && t2[0].title === 'Overflow · Amplify' && alike(t2[0].tag) === 'OVERFLOW 1/6'
     && / Tune$/.test(t2[1].title) && alike(t2[1].tag) === 'ULTIMATE TUNE 1/3' && /^Overflow · /.test(t2[2].title) && /^OVERFLOW 1\/\d$/.test(alike(t2[2].tag)), t2);
   await shot('02-late-hand'); await check('late-hand');
-  // 3. take Overflow · Amplify, back to play, then pause: the strip (chips + 5 weapon tiles)
+  // 3. take Overflow · Amplify, back to play, then pause: the strip (chips + 4 weapon tiles)
   await page.evaluate(() => { const G = NOVA.G; document.querySelector('#cards .card').click();
     for (let g = 0; g < 12 && G.state !== 'play'; g++) { if (G.state === 'cache' && NOVA.p2) NOVA.p2.pickCache(0); else if (G.state === 'levelup') NOVA.applyCard(G.pendingCards.find(c => !c.off)); }
     NOVA.step(1 / 60, 5); document.getElementById('pauseBtn').click(); });
@@ -664,8 +664,8 @@ async function phase35BShots(browser, errors) {
   const pm = await page.evaluate(() => { const ov = document.getElementById('pause'), rs = document.getElementById('resumeBtn').getBoundingClientRect();
     return { open: !ov.classList.contains('hidden'), state: NOVA.G.state, of: NOVA.G.player.p35of, chips: document.querySelector('#pauseBuild .pb-chips').textContent,
       tiles: document.querySelectorAll('#pauseBuild .pb-w').length, scrollH: ov.scrollHeight, clientH: ov.clientHeight, resume: [Math.round(rs.top), Math.round(rs.bottom)], h: innerHeight }; });
-  want('pause strip (want chips "Weapons 5/5·Passives 5/5·Ultimates 2/2", 5 tiles, Overflow taken)', pm.open && pm.state === 'pause' && pm.chips === 'Weapons 5/5·Passives 5/5·Ultimates 2/2'
-    && pm.tiles === 5 && pm.of && pm.of.dmg === 1, pm);
+  want('pause strip (want chips "Weapons 4/4·Passives 4/4·Ultimates 2/2", 4 tiles, Overflow taken)', pm.open && pm.state === 'pause' && pm.chips === 'Weapons 4/4·Passives 4/4·Ultimates 2/2'
+    && pm.tiles === 4 && pm.of && pm.of.dmg === 1, pm);
   await shot('03-pause'); await check('pause');
   want('pause fits without scrolling (since 2.4 also in landscape, where the build sits beside the buttons)', pm.scrollH <= pm.clientH + 1 && pm.resume[0] >= 0 && pm.resume[1] <= pm.h, pm);
   // 4. the Build view over the pause card (z 31 > 20): eyebrow, rows; phone = Build | Combos tabs, desktop = two 440 px columns
@@ -679,7 +679,7 @@ async function phase35BShots(browser, errors) {
       cols: [B, C].map(e => Math.round(e.getBoundingClientRect().width)), sheet: Math.round(document.querySelector('.bv-sheet').getBoundingClientRect().height) }; });
   want('build view open over the pause card, run paused', bv.open && bv.state === 'pause' && bv.z[0] > bv.z[1], bv);
   want('build eyebrow (want "Run build · Wave N · Lv L")', /^Run build · Wave \d+ · Lv \d+$/i.test(bv.eyebrow), bv.eyebrow);
-  want('build rows (want the 5 weapons first, then the passives and abilities)', bv.rows.length >= 12 && bv.rows.slice(0, 5).every(n => bv.wnames.includes(n.split(' · ')[0])) && !bv.wnames.includes(bv.rows[5]), bv.rows);
+  want('build rows (want the 4 weapons first, then the passives and abilities)', bv.rows.length >= 10 && bv.rows.slice(0, 4).every(n => bv.wnames.includes(n.split(' · ')[0])) && !bv.wnames.includes(bv.rows[4]), bv.rows);
   delete bv.wnames;
   if (wide) want('desktop: two 440 px columns, no tabs, sheet <= 720', bv.b && bv.c && !bv.tabs && bv.cols[0] === 440 && bv.cols[1] === 440 && bv.sheet <= 720, bv);
   else want('phone: the Build tab (aria-selected), Combos hidden', bv.tabs && bv.b && !bv.c && bv.sel === 'true,false', bv);
