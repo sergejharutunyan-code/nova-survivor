@@ -9833,7 +9833,7 @@ const P4W_TXT = {
   none: "That isn't a NOVA weekly result.",
   bad: 'The result code is damaged. Copy it again.',
   new: 'This result is from a newer weekly. Update the game to compare.',
-  old: 'This result was flown with the old weapons.',
+  old: 'This result was flown with the old rules.',
   own: "That's your own result.",
   copied: 'Result copied.',
 };
