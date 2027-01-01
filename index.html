@@ -43,6 +43,8 @@
         </div>
       </div>
       <div id="waveBanner" class="wave-banner"></div>
+      <!-- release 4.0.2: the name of a boss as it comes in (stage.js fills and moves it) -->
+      <div id="bossCard" class="boss-card hidden" role="status"></div>
       <!-- first-run controls hint (roadmap 1.5): game.js hides it on the first movement -->
       <div id="ctrlHint" class="ctrl-hint hidden" aria-live="polite"><span class="ch-ico i" data-ico="target" data-size="22"></span><b><span class="hint-touch">Touch &amp; drag to steer</span><span class="hint-keys">Steer with WASD / arrows</span></b><small>Weapons fire on their own · grab the XP shards to level up</small></div>
       <button id="speedBtn" class="round-btn speed-btn" aria-label="Game speed">1x</button>
@@ -420,6 +422,7 @@
         <label class="set-row set-range" id="setMusicRow"><span class="set-txt"><b>Music volume</b></span><input type="range" id="setMusicVol" min="0" max="100" step="5" /><output id="setMusicVolOut">70%</output></label>
         <label class="set-row"><span class="set-txt"><b>Reduced effects</b><small>Fewer particles, no screen shake, softer flashes</small></span><input type="checkbox" id="setReduced" class="set-switch" /></label>
         <label class="set-row"><span class="set-txt"><b>Damage numbers</b></span><input type="checkbox" id="setDmg" class="set-switch" /></label>
+        <label class="set-row"><span class="set-txt"><b>Full boss entrances</b><small>Off: a sign at the edge and one line of text</small></span><input type="checkbox" id="setBoss" class="set-switch" /></label>
         <div class="set-row set-gfx" id="setGfxRow"><span class="set-txt"><b>Graphics quality</b><small id="setGfxNote">Adapts to your device</small></span><div class="gfx-seg" role="radiogroup" aria-label="Graphics quality"><button type="button" role="radio" data-gfx="auto">Auto</button><button type="button" role="radio" data-gfx="high">High</button><button type="button" role="radio" data-gfx="medium">Medium</button><button type="button" role="radio" data-gfx="low">Low</button></div></div>
         <button type="button" class="set-row set-link" id="setGuide"><span class="set-txt"><b>Guide</b><small>How everything works, and the hostiles you met</small></span><span class="set-chev" aria-hidden="true">&#x203A;</span></button>
         <button type="button" class="set-row set-link" id="setData"><span class="set-txt"><b>Data &amp; privacy</b><small>Transfer code, purchases, analytics</small></span><span class="set-chev" aria-hidden="true">&#x203A;</span></button>
@@ -512,6 +515,7 @@
   <script src="sprites.js"></script>
   <script src="space.js"></script>
   <script src="fx.js"></script>
+  <script src="stage.js"></script>
   <script src="anim.js"></script>
   <script src="themepics.js"></script>
   <script src="themeart.js"></script>

@@ -91,7 +91,7 @@ let E = null, A = null, R = null, KEY = '', X = 0, Y = 0, SZ = 0, ROT = 0, TH = 
 function begin(ctx, o) {
   const m = ctx.getTransform ? ctx.getTransform() : null, now = performance.now(), dg = o.t - C.t;
   if (m) { C.m[0] = m.a; C.m[1] = m.b; C.m[2] = m.c; C.m[3] = m.d; C.m[4] = m.e; C.m[5] = m.f; }
-  C.wt += o.state === 'victory' ? min(0.05, (now - C.real) / 1000) : dg > 0 ? min(0.1, dg) : 0;      // the wrecks' clock goes on over the last picture of a won run
+  C.wt += o.state === 'victory' ? min(0.05, (now - C.real) / 1000) * (o.pace || 1) : dg > 0 ? min(0.1, dg) : 0;      // the wrecks' clock goes on over the last picture of a won run
   C.real = now; C.t = o.t; C.px = o.p.x; C.py = o.p.y; C.pr = o.p.r || 14; C.view = o.view; C.slow = o.slow || 1; C.lite = !!o.lite; C.prn = !!o.prn; const lv = clamp(o.level | 0, 0, 2); if (lv !== C.level) { C.level = lv; bake(); }
   C.cap = BUDGET[C.level] * (C.lite ? 0.6 : 1); C.used = 0;
 }
@@ -134,7 +134,7 @@ function pose(e, key, x, y, size, rot, grow) {
 // the pose function fills the slots of the rig and the body; what every hostile shares comes on top
 function body(H, a, e) {
   B.r = B.x = B.y = 0; B.sx = B.sy = 1;
-  if (R && H) { for (const q of R.Q) { q.r = q.x = q.y = q.f = 0; q.sx = q.sy = q.a = 1; } H(R.q, B, a, e, C.lite ? 0 : 1); }
+  if (R && H) { for (const q of R.Q) { q.r = q.x = q.y = q.f = 0; q.sx = q.sy = q.a = 1; } H(R.q, B, a, e, C.lite ? 0 : 1); if (e.arr && window.Stage) Stage.pose(R.q, B, a, e); }
   if (a.hit > 0) { const k = a.hit * a.hit * (e.boss ? 0.045 : 0.13); B.sx *= 1 + k; B.sy *= 1 - k; }
   if (a.b > 0) { const k = (C.t - a.b) / 0.3; if (k < 1) { const s = max(0.05, back(k)); B.sx *= s; B.sy *= s; } else a.b = -9; }      // born in view: it pops up
   if (a.un < 1) { const s = 0.62 + 0.38 * back(ease(a.un)); B.sx *= s; B.sy *= s; B.r += (1 - ease(a.un)) * 0.9; }                       // a boss unfolds
@@ -350,16 +350,17 @@ function fins(q, a, e, w, sp) {                      // a part of a serpent's bo
 const FALLEN = [], F_CAP = [36, 12, 0], SAVE = 7;
 function down(e) {
   const a = e.an, key = a && a.key; if (!a || C.lite || C.t - a.T > 0.3 || C.t < a.T) return;     // never seen, or not lately
-  const r = SP.rigReady(key), big = e.boss && !e.host; if (!r || (FALLEN.length >= F_CAP[C.level] && !big)) return;
-  a.dt = 0; R = r; body(POSE[key], a, e);
+  const r = SP.rigReady(key), big = e.boss && !e.host, plan = e.boss && window.Stage ? Stage.plan(e.host || e) : null; if (!r || (FALLEN.length >= F_CAP[C.level] && !big && !plan)) return;
+  a.dt = 0; R = r; body(POSE[key], a, e); const hold = plan && !big ? (e.host.segs.length - 1 - e.host.segs.indexOf(e)) * (plan.tail || 0) : 0;
   const n = r.Q.length, P = new Float32Array(n * SAVE), V = new Float32Array(n * 4), s = r.k * a.sz / 2, h0 = ++C.seq; let i = 0;
   for (const q of r.Q) { P[i++] = q.r; P[i++] = q.x; P[i++] = q.y; P[i++] = q.sx; P[i++] = q.sy; P[i++] = q.f; P[i++] = q.a; }
   for (const l of r.L) for (let o = 0; o < l.x; o++) {                                            // outward from its middle, and away from the pilot, whose shots it was
     const j = l.at + o, u = l.base[o], m = Math.hypot(l.cx, l.cy), h = hash(h0 * 3.1 + j * 1.7), g = h * TAU, v = ((big ? 55 : 45) + (big ? 120 : 95) * hash(h0 + j * 2.3)) / s, w = (big ? 30 : 48) / s;
     const ox = m > 0.1 ? l.cx / m : cos(g), oy = m > 0.1 ? l.cy / m : sin(g), ax = -(a.px * u[0] + a.py * u[1]), ay = -(a.py * u[0] - a.px * u[1]);
-    V[j * 4] = ox * v + ax * w; V[j * 4 + 1] = oy * v + ay * w; V[j * 4 + 2] = (h - 0.5) * (big ? 5 : 13); V[j * 4 + 3] = big ? 0.55 * hash(h0 + j * 5.9) : 0;
+    V[j * 4] = ox * v + ax * w; V[j * 4 + 1] = oy * v + ay * w; V[j * 4 + 2] = (h - 0.5) * (big ? 5 : 13); V[j * 4 + 3] = plan ? (big ? max(0, plan.at(l.id, o)) + 0.10 * hash(h0 + j * 5.9) : hold) : big ? 0.55 * hash(h0 + j * 5.9) : 0;
   }
-  FALLEN.push({ key, P, V, t0: C.wt, life: big ? 1.55 : e.elite ? 0.95 : 0.60, x: e.x, y: e.y, vx: a.mx * a.v * 0.45, vy: a.my * a.v * 0.45, rot: a.rot, sz: a.sz, uk: a.uk, big, b: [B.r, B.x, B.y, B.sx, B.sy] });
+  const last = plan && big ? plan.T : hold, drift = plan ? 0 : 0.45; a.left = 1;
+  FALLEN.push({ key, P, V, t0: C.wt, hold: last, plan: big ? plan : null, link: !!plan && !big, life: plan && plan.gone ? last : last + (big ? (plan ? 1.25 : 1.55) : plan ? 0.9 : e.elite ? 0.95 : 0.60), x: e.x, y: e.y, vx: a.mx * a.v * drift, vy: a.my * a.v * drift, rot: a.rot, sz: a.sz, uk: a.uk, big, b: [B.r, B.x, B.y, B.sx, B.sy] });
 }
 function wrecks(ctx, ox, oy) {
   if (!FALLEN.length) return; const v = C.view; let n = 0;
@@ -368,12 +369,15 @@ function wrecks(ctx, ox, oy) {
     const x = f.x + ox + f.vx * t, y = f.y + oy + f.vy * t, g = f.sz; if (v && (x < v[0] - g || x > v[1] + g || y < v[2] - g || y > v[3] + g)) continue;
     let i = 0;
     for (const l of r.L) for (let o = 0; o < l.x; o++) {
-      const j = l.at + o, q = r.Q[j], T = f.life - f.V[j * 4 + 3], u = max(0, t - f.V[j * 4 + 3]), k = u / T, go = (1 - Math.exp(-3.2 * u)) / 3.2, a0 = f.P[i], a1 = a0 + f.V[j * 4 + 2] * go, end = ease((k - 0.30) / 0.70), z = C.prn ? max(0.02, 1 - end) : 1 - 0.30 * k;
+      const j = l.at + o, q = r.Q[j], T = f.plan ? max(0.1, min(1.15, f.life - f.V[j * 4 + 3])) : f.life - f.V[j * 4 + 3], u = max(0, t - f.V[j * 4 + 3]), k = min(1, u / T), go = (1 - Math.exp(-3.2 * u)) / 3.2, a0 = f.P[i], a1 = a0 + f.V[j * 4 + 2] * go, end = ease((k - 0.30) / 0.70), z = C.prn ? max(0.02, 1 - end) : 1 - 0.30 * k;
       const cx = (l.cx - l.px) * f.P[i + 3], cy = (l.cy - l.py) * f.P[i + 4], c0 = cos(a0), s0 = sin(a0), c1 = cos(a1) * z, s1 = sin(a1) * z;                                  // it spins about its own middle, not about its joint
       q.r = a1; q.x = f.P[i + 1] + c0 * cx - s0 * cy - (c1 * cx - s1 * cy) + f.V[j * 4] * go; q.y = f.P[i + 2] + s0 * cx + c0 * cy - (s1 * cx + c1 * cy) + f.V[j * 4 + 1] * go; q.sx = f.P[i + 3] * z; q.sy = f.P[i + 4] * z; q.f = f.P[i + 5]; q.a = f.P[i + 6] * (C.prn ? (k < 1 ? 1 : 0) : 1 - end); i += SAVE;
+      if (f.plan && f.plan.wreck) f.plan.wreck(q, l.id, o, t, f);
     }
-    R = r; X = x; Y = y; SZ = f.sz; ROT = f.rot; UK = f.uk; const w = f.big && t < 0.6 ? 0.022 * (1 - t / 0.6) : 0; B.r = f.b[0]; B.x = f.b[1] + w * sin(t * 83); B.y = f.b[2] + w * sin(t * 71 + 1); B.sx = f.b[3]; B.sy = f.b[4]; matrix();
-    SP.rigDraw(ctx, r, M, TH, 1); const w2 = f.big ? max(0, 1 - t / 0.5) * (0.5 + 0.5 * cos(t * 60)) : 1 - t / 0.10; if (w2 > 0) SP.rigDraw(ctx, r, M, TH, 0.85 * w2, true);
+    R = r; X = x; Y = y; SZ = f.sz; ROT = f.rot; UK = f.uk; const w = f.plan ? (t < f.hold ? 0.008 + 0.018 * t / f.hold : 0) : f.big && t < 0.6 ? 0.022 * (1 - t / 0.6) : 0; B.r = f.b[0]; B.x = f.b[1] + w * sin(t * 83); B.y = f.b[2] + w * sin(t * 71 + 1); B.sx = f.b[3]; B.sy = f.b[4];
+    if (f.plan && f.plan.body) f.plan.body(B, t, f); matrix();
+    // one glow that swells until the last blow: a large area must not flicker (until 4.0.1 it did, 9 times a second)
+    SP.rigDraw(ctx, r, M, TH, 1); const w2 = f.plan ? (t < f.hold ? (f.plan.pale || 0.75) * ease((t / f.hold - (f.plan.pale ? 0 : 0.5)) / (f.plan.pale ? 1 : 0.5)) : max(0, 1 - (t - f.hold) / 0.35)) : f.link ? (t < f.hold ? 0.8 * ease((t - f.hold + 0.2) / 0.2) : 1 - (t - f.hold) / 0.12) : f.big ? max(0, 1 - t / 0.5) : 1 - t / 0.10; if (w2 > 0) SP.rigDraw(ctx, r, M, TH, 0.85 * w2, true);
   }
   FALLEN.length = n; ctx.setTransform(C.m[0], C.m[1], C.m[2], C.m[3], C.m[4], C.m[5]);
 }

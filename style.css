@@ -417,6 +417,21 @@ h2.danger{color:#ff6b78;text-shadow:0 0 24px rgba(255,77,94,.35);}
   14%{opacity:1;transform:translateX(-50%) scale(1.02);}24%{transform:translateX(-50%) scale(1);letter-spacing:.14em;}
   74%{opacity:1;}100%{opacity:0;transform:translateX(-50%) scale(1);}}
 
+/* release 4.0.2: the name of a boss as it comes in. stage.js moves it on the clock of the run: it stops with the pause */
+.boss-card{--bc:#ff4d5e;position:absolute;left:0;right:0;bottom:19%;z-index:12;pointer-events:none;text-align:center;padding:0 14px;}
+.boss-card.up{top:21%;bottom:auto;} .boss-card.line{top:auto;bottom:44%;}
+.bc-box{position:relative;display:inline-block;max-width:100%;transform-origin:50% 50%;}
+.bc-n{font-family:var(--font-display);font-size:clamp(28px,9.2vw,50px);font-weight:800;font-stretch:112%;line-height:1.04;letter-spacing:.06em;margin-right:-.06em;text-transform:uppercase;color:#fff;
+  text-shadow:0 2px 0 rgba(0,0,0,.75),0 0 16px var(--bc),0 0 4px rgba(0,0,0,.9);}
+.boss-card.wide .bc-n{letter-spacing:.13em;margin-right:-.13em;font-size:clamp(25px,8vw,46px);}
+.bc-w{display:inline-block;white-space:nowrap;} .bc-n b{display:inline-block;font-weight:inherit;transform-origin:50% 50%;}
+.bc-n b.hot{text-shadow:0 0 5px #fff,0 0 16px var(--bc),0 0 32px var(--bc);}
+.bc-l{display:block;width:min(210px,56vw);height:3px;margin:7px auto 8px;border-radius:2px;background:var(--bc);box-shadow:0 0 12px var(--bc);transform-origin:50% 50%;}
+.bc-h{font-family:var(--font-text);font-size:14px;font-weight:700;line-height:1.3;color:#e8eef8;text-shadow:0 1px 3px #000,0 0 10px rgba(0,0,0,.8);}
+.bc-h:empty{display:none;}
+.bc-b{display:none;position:absolute;left:-26px;top:.08em;width:14px;height:clamp(24px,7.6vw,42px);border:4px solid var(--bc);border-right:0;border-radius:5px 0 0 5px;filter:drop-shadow(0 0 5px var(--bc));}
+.bc-b.r{left:auto;right:-26px;border:4px solid var(--bc);border-left:0;border-radius:0 5px 5px 0;} .boss-card.bolts .bc-b{display:block;}
+
 /* toast */
 .toast{position:absolute;left:50%;bottom:calc(14% + var(--sab));transform:translateX(-50%);z-index:40;pointer-events:none;width:max-content;max-width:calc(100% - 32px);box-sizing:border-box;
   display:flex;align-items:center;gap:6px;padding:11px 18px 11px 16px;border-radius:13px;font-size:14px;font-weight:700;color:var(--txt);
@@ -969,6 +984,7 @@ h2 .go-sub{display:block;font-size:.46em;letter-spacing:.2em;color:var(--dim);fo
   .wave-banner{top:111px;}                         /* under the HUD chips, not over them */
   .wave-banner .wb-main,.wave-banner.boss .wb-main,.wave-banner.ultra .wb-main{font-size:28px;}
   .wave-banner .wb-sub{margin-top:6px;}
+  .boss-card{bottom:9%;} .boss-card.up{top:31%;} .boss-card .bc-n,.boss-card.wide .bc-n{font-size:30px;} .bc-l{margin:5px auto 5px;} .bc-b{height:27px;}
 }
 /* Phase-0 review fixes */
 .set-row[hidden]{display:none;}

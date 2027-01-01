@@ -753,9 +753,11 @@ function spawnBoss() {
   const bdef = initBossPattern(b, G.wave);                         // 1.2: telegraphed pattern per sector theme
   if (!bdef.veil) { b.pk = bdef.sprite; b.color = bdef.color; }    // release 3.3: a body of its own (pk: a picture only; sk of the Veil's bosses also names them in the run log)
   if (bdef.veil) veilBossUp(b, bdef); if (bdef.line) { b.color = bdef.color; lineBossUp(b, bdef); }                              // release 3.0: its own sprite, body and way of moving
+  bossArrive(b, bdef.sprite);                                      // release 4.0.2: where and how it comes in
   const esc = p3BossEscorts(b); p3BossStart(b);                    // Phase 3: rung 3 Brute escorts, run-log boss record
   G.shake = 14; SFX.boss();
-  toast(ico('boss',16)+' '+b.bossName+(esc ? ' + '+esc+' '+THREAT_INFO[MP().escort][0]+(esc > 1 ? 's' : '') : '')+(mapRec(MP().id).w <= G.wave ? ' &nbsp;<small>'+bdef.hint+'</small>' : ''), 2400);      // the hint until this pilot has come past it once
+  const crew = esc ? esc+' '+THREAT_INFO[MP().escort][0]+(esc > 1 ? 's' : '') : '', hint = mapRec(MP().id).w <= G.wave ? bdef.hint : '';      // the hint until this pilot has come past it once
+  if (!Stage.enter(b, b.bossName, (crew ? 'with '+crew : '')+(crew && hint ? ' \u00b7 ' : '')+hint)) toast(ico('boss',16)+' '+b.bossName+(crew ? ' + '+crew : '')+(hint ? ' &nbsp;<small>'+hint+'</small>' : ''), 2400);
   return b;
 }
 
@@ -799,6 +801,7 @@ function spawnUltra(def, hs, angle) {
   };
   G.enemies.push(e); G.bossesAlive++;
   if (def.veil || def.line) veilUltraUp(e, def); if (def.line) lineBossUp(e, def);
+  bossArrive(e, def.sprite);
   return e;
 }
 // every (NORMAL_PER_ULTIMATE+1)th boss wave is an ULTIMATE: waves 40, 80, 120 … — indexed by the wave
@@ -824,11 +827,12 @@ function spawnBossEvent() {
     G.ultraIndex = u + 1;
     let hs = difficultyScale(w) * bossHpK(w) * ultraHpK(w) * (1 + asc*0.6);
     const tk = p3TwinKeys(w, keys); if (tk !== keys) { keys = tk; hs *= LADDER.twinHpK; }   // Phase 3 rung 10: twin finale, each ×0.6
-    keys.forEach((idx, k) => spawnUltra(U[idx], hs, (k/keys.length)*TAU + rand(-0.3,0.3)));
+    const from = H > W ? -Math.PI/2 : 0, star = asc > 0 ? '  ✦' + (asc+1) : '';            // release 4.0.2: along the long side of the view, where it has room
+    const up = keys.map((idx, k) => spawnUltra(U[idx], hs, from + (k/keys.length)*TAU + rand(-0.3,0.3)));
     const names = keys.map(i => U[i].name);
     const title = ico('boss',16) + (keys.length > 1 ? ' FINALE: ' + names.join(' + ') : ' FINALE BOSS: ' + names[0]);
     G.shake = 18; SFX.boss();
-    toast(title + (asc > 0 ? '  ✦' + (asc+1) : ''), 2400);
+    if (!up.map(e => Stage.enter(e, e.name + star, (w === EXPEDITION_WAVES ? 'The finale of ' + MP().name : 'Wave ' + w))).every(Boolean)) toast(title + star, 2400);
   } else {
     spawnBoss();
   }
@@ -842,6 +846,61 @@ function bossWild(e, dt) {
   if (e.wild > 0 && !was) { ring(e.x, e.y, e.r + 46, e.color); G.shake = Math.max(G.shake, 8); toast(ico('fire', 16) + ' ' + String(e.ultra ? e.name : e.bossName).toUpperCase() + ' LOSES CONTROL<br><small>It strikes faster, and every hit hurts it more</small>', 2600); }
 }
 const wildRush = (e) => 1 + WILD.rush * (e.wild || 0);
+// ================================================================== HOW A BOSS COMES IN (release 4.0.2, the owner's pick of 2027-01-01: all nineteen)
+// In 4.0.1 it took 0.7 to 10 seconds from the announcement until a boss was in view, and two of three first attacks began before it was. Now it is at the edge of the
+// view the same time after its announcement, from whatever side and in both views; it covers the last bit in a way of its own (BOSS_WAY), and its first warning starts
+// when the pilot has had a look at it. These are rules, on game time, the same in every look and with every setting. What they look like: stage.js, anim.js.
+// e.arr: t since the announcement, k since it is in view (-1 before), ex ey the point of the edge (px of the screen from its middle), a where that edge looks
+const ARR = { come:2.2, comeU:2.6, hush:1.3, hushU:1.6, from:560, top:112, room:52, keep:5 };
+// k → px of the screen a second, straight in from the edge; below 0: it is through and moves as ever
+const WAY_STEP = (k, T, on, v, n) => (k < T * n ? (k % T < on ? v : 0) : -1), WAY_BELL = (k, t, T) => (k > t && k < t + T ? Math.sin(Math.PI * (k - t) / T) : 0);
+const BOSS_WAY = {
+  f_marauder:(k) => (k < 1.2 ? 92 : -1),                           f_ion:(k) => (k < 1.3 ? 76 : -1),                     f_ram:(k) => (k < 0.34 ? 520 * (1 - k / 0.34) + 90 : -1),
+  f_maw:(k) => (k < 1.1 ? 0 : -1),                                 f_forge:(k) => WAY_STEP(k, 0.45, 0.15, 290, 3),       f_eye:(k) => (k < 0.9 ? 105 : -1),
+  b_matron:(k) => (k < 1.1 ? 230 * Math.max(0, 1 - k / 0.8) + 40 : -1), b_tyrant:(k) => (k < 1.2 ? (k < 0.25 ? 300 : 55) : -1), b_dread:(k) => (k < 1.2 ? (k < 0.4 ? 80 : 330 * Math.max(0, 1 - (k - 0.4) / 0.5) + 40) : -1),
+  b_brood:(k) => (k < 1.3 ? 98 : -1),                              b_lantern:(k) => (k < 1.3 ? 92 : -1),
+  u_overlord:(k) => (k < 1.4 ? 190 * Math.max(0, 1 - k / 1.2) + 28 : -1), u_warden:(k) => (k < 1.4 ? (k < 0.9 ? 150 : 0) : -1),
+  u_colossus:(k) => (k < 1.5 ? (k < 0.46 ? 335 : 335 * Math.max(0, 1 - (k - 0.46) / 0.14)) : -1),
+  u_leech:(k) => (k < 1.2 ? 365 * (WAY_BELL(k, 0, 0.3) + WAY_BELL(k, 0.6, 0.3)) : -1), v_kraken:(k) => (k < 1.3 ? 358 * (WAY_BELL(k, 0.04, 0.34) + WAY_BELL(k, 0.6, 0.34)) : -1), v_queen:(k) => (k < 1.2 ? 125 : -1),
+};
+function bossArrive(e, key) {                      // after everything else of its start: the point of the edge it comes in at. It stays clear of the bars and of the buttons (top right)
+  const u = !!e.ultra, A = e.arr = { t:0, k:-1, come:u ? ARR.comeU : ARR.come, hush:u ? ARR.hushU : ARR.hush, ex:0, ey:0, a:0, way:BOSS_WAY[key] || null, maw:key === 'f_maw', dir:1, go:0, px:G.player.x, py:G.player.y, esc:null };
+  const hw = W / 2 - 2, up = H / 2 - Math.min(ARR.top, H * 0.17), dn = H / 2 - 2; e.inb = 0;
+  if (lineOn()) {                                  // the Last Line: from above; a serpent from the side of the field
+    const L = lineBossStart(e), z = LN.Z; if (e.segs) { A.ex = -L.sd * LN.W / 2 * z; A.ey = (lineStage(e) - 30) * z; A.a = L.sd > 0 ? Math.PI : 0; } else { A.ex = e.x * z; A.ey = -up; A.a = -Math.PI / 2; }
+  } else {
+    const g = Math.atan2(e.y - G.player.y, e.x - G.player.x), c = Math.cos(g), s = Math.sin(g);
+    if (hw * Math.abs(s) < (s < 0 ? up : dn) * Math.abs(c)) { A.ex = c < 0 ? -hw : hw; A.ey = clamp(s / Math.abs(c) * hw, -up * 0.6, dn * 0.5); if (c > 0) A.ey = Math.max(A.ey, Math.min(255 - H / 2, dn * 0.35)); A.a = c < 0 ? Math.PI : 0; }
+    else { A.ey = s < 0 ? -up : dn; A.ex = clamp(c / Math.abs(s) * Math.abs(A.ey), -hw * 0.45, hw * 0.45); if (s < 0) A.ex = Math.min(A.ex, Math.max(0, hw - 160)); A.a = s < 0 ? -Math.PI / 2 : Math.PI / 2; }
+    A.dir = A.ex * Math.sin(A.a) - A.ey * Math.cos(A.a) > 0 ? 1 : -1;      // a serpent wheels round on the side with more room
+  }
+  arrHold(e);
+}
+function arrHold(e) {                              // not in view yet: as far beyond the edge as its time says, wherever the ship flies meanwhile. Its escort and its body come with it
+  const A = e.arr, z = G.zoom || 1, c = Math.cos(A.a), s = Math.sin(A.a), d = ARR.from * Math.max(0, 1 - A.t / A.come) + e.r * z, x = e.x, y = e.y;
+  e.x = G.camX + W / 2 + (A.ex + c * d) / z; e.y = G.camY + H / 2 + (A.ey + s * d) / z; e.knock.x = e.knock.y = 0; A.px = G.player.x; A.py = G.player.y;
+  if (e.face) { if (e.hd == null) e.vt = Math.random() * 10; e.hd = A.a + Math.PI; }
+  if (A.esc) for (const q of A.esc) if (!q.dead) { q.x += e.x - x; q.y += e.y - y; }
+  if (e.segs) { let q = e, i = 0; for (const b of e.segs) { const w = Math.sin(++i * 0.9) * 5; b.x = q.x + c * b.gap - s * w; b.y = q.y + s * b.gap + c * w; b.hd = e.hd; q = b; } }
+}
+function bossIn(e, p, dt, mt, line) {              // the foe loop: true while its arrival steers it
+  const A = e.arr; A.t += dt;
+  if (A.k < 0) { arrHold(e); if (A.t < A.come) return true; A.k = 0; if (A.maw) { const d = e.r * 2.25; e.x -= Math.cos(A.a) * d; e.y -= Math.sin(A.a) * d; } if (e.ai === 'serp' && !line) e.hd = A.a + Math.PI + A.dir * 0.95; }      // the Maw is simply there
+  else if ((A.k += dt) > ARR.keep) { e.arr = null; return false; }
+  if (line || A.k >= A.hush) return false;
+  const z = G.zoom || 1, a = Math.atan2(p.y - e.y, p.x - e.x), ca = Math.cos(a), sa = Math.sin(a), near = Math.hypot(p.x - e.x, p.y - e.y) - e.r - p.r < ARR.room, v = e.frozen > 0 ? 0 : A.way ? A.way(A.k) : -1;
+  // while it comes in it keeps up with a ship that flies off, or nobody would see it; whoever flies at it comes closer
+  let mx = p.x - A.px, my = p.y - A.py; const al = mx * ca + my * sa, f = e.frozen > 0 ? 0 : 1 - clamp((A.k - 0.8) / (A.hush - 0.8), 0, 1); A.px = p.x; A.py = p.y;
+  if (al < 0) { mx -= al * ca; my -= al * sa; } mx *= f; my *= f; e.x += mx; e.y += my;
+  if (e.segs) { for (const b of e.segs) { b.x += mx; b.y += my; } const q = (A.k < 0.9 ? 330 : 330 - 230 * clamp((A.k - 0.9) / 0.4, 0, 1)) / z; e.vt += mt; e.hd = angTo(e.hd, a + A.dir * (near ? 1.5 : 0.95), 2.2 * mt); swim(e, e.hd, q * mt); return true; }
+  const go = Math.min(v < 0 ? e.spd : v / z, near ? e.spd : 1e9) * mt, s = v < 0 ? a : A.a + Math.PI; e.x += Math.cos(s) * go + e.knock.x * KD.knockS; e.y += Math.sin(s) * go + e.knock.y * KD.knockS;
+  return true;
+}
+function bossHush(e, dt, a) {                      // true: it holds its fire. Then its first warning starts at once
+  const A = e.arr; if (A.k >= A.hush) { if (!A.go) { A.go = 1; if (e.bp) e.bp.cd = Math.min(e.bp.cd, 0); else e.atkCD = Math.min(e.atkCD, 1); } return false; }
+  if (e.face && !e.ai && !e.ln && A.k > 0) e.hd = angTo(e.hd, a, 1.8 * dt);
+  return true;
+}
 function updateUltraAttack(e, p, dt, a) {
   if (e.bp) { updateVeilBoss(e, p, dt, a); return; }               // a finale of the Veil
   e.atkCD -= dt * wildRush(e);
@@ -1353,7 +1412,7 @@ function veilBodyMove(h, p, dt) {                  // after the head: each part 
   }
   if (hurt) { rlHit('contact', h); hurtPlayer(hurt * dt * 1.4, Math.atan2(hy - p.y, hx - p.x), true); }   // one contact stream for the whole body
 }
-function veilBodyDown(h) { let i = 0; for (const s of h.segs) { s.dead = true; Anim.down(s); if (i++ % 2 === 0) FX.explosion(s.x, s.y, h.color, 1.2); } }
+function veilBodyDown(h, show) { let i = 0; for (const s of h.segs) { s.dead = true; Anim.down(s); if (i++ % 2 === 0 && !show) FX.explosion(s.x, s.y, h.color, 1.2); } }      // show: link by link (stage.js)
 function veilSegHit(s, dmg, crit) {                // dealDamage on a body part
   const h = s.host; if (h.dead) return;
   if (fxHitAng == null) { if (h.aoeT === G.time && h.aoeS === DSRC) return; h.aoeT = G.time; h.aoeS = DSRC; }
@@ -1924,9 +1983,12 @@ function lineCurve(e, b, p) {                      // down through the pilot's p
   const x4 = (e.x > 0 ? -1 : 1) * rand(60, LN.W / 2 - 70), y4 = lineStage(e), x0 = e.x, y0 = e.y; b.P = [x0, y0, 2 * p.x - (x0 + x4) / 2, 2 * p.y - (y0 + y4) / 2, x4, y4]; b.T = clamp((p.y - y0) * 2 / 760, 0.9, 1.9); b.hitDone = false;
 }
 function lineBossUp(e, d) { e.maxHp = Math.round(e.maxHp * (d.seg ? LNQ.serpK : LNQ.bossK)); e.hp = e.maxHp; }
+function lineBossStart(e) {
+  let n = 0; for (const o of G.enemies) if (o.boss && !o.host && o !== e && !o.dead) n++;
+  const L = e.ln = { m:'stage', s:-1, t:rand(0, 6), here:0, k:n }; e.x = n ? 90 : 0; e.y = -LN.H / 2 - e.r - 50; e.inb = 0; if (e.segs) L.sd = Math.random() < 0.5 ? -1 : 1; return L;
+}
 function lineBossMove(e, p, dt, mt) {              // the stage: from side to side at the top; a twin finale shares it
-  const b = e.bp; let L = e.ln;
-  if (!L) { let n = 0; for (const o of G.enemies) if (o.boss && !o.host && o !== e && !o.dead) n++; L = e.ln = { m:'stage', s:-1, t:rand(0, 6), here:0, k:n }; e.x = n ? 90 : 0; e.y = -LN.H / 2 - e.r - 50; e.inb = 0; if (e.segs) { L.sd = Math.random() < 0.5 ? -1 : 1; e.x = -L.sd * (LN.W / 2 + 70); e.y = lineStage(e) - 30; e.hd = L.sd > 0 ? 0 : Math.PI; for (const s of e.segs) { s.x = e.x; s.y = e.y; } } }
+  const b = e.bp, L = e.ln || lineBossStart(e);
   if (e.segs) { lineCrawl(e, L, mt); return; }
   L.t += mt; if (lineMoves(e)) return;
   const twin = G.bossesAlive > 1, hx = Math.sin(L.t * 0.55) * (LN.W / 2 - e.r - 44) * (twin ? 0.42 : 0.8) + (twin ? (L.k ? 1 : -1) * LN.W * 0.24 : 0), hy = lineStage(e) + Math.sin(L.t * 1.3) * 9;
@@ -2066,8 +2128,11 @@ function rollDamage(base) {
   const lf = ((p.statLvl && p.statLvl.critdmg) || 0) + (p.p35lf || 0), K = G.keen;   // p35lf: Phase 3.5 · B Overflow stacks (×0.5 each)
   return { dmg: base * (crit ? p.critMult + (K ? K.cm * Math.min(1, p.crit) : 0) : (lf ? 1 - 0.05*lf : 1) * (K ? K.non : 1)), crit };
 }
+// what the fall of a boss takes from the game: a tone, a blast, and at its last blow the sound of a fallen boss and the pilot's own kill effect
+Stage.wire({ beep:(f, d, type, v) => beep(f, d, type, v), boom:(x, y, c, k) => FX.explosion(x, y, c, k), last:(x, y) => { SFX.bossDown(); if (P4C.kfx && !SET.reducedFx) FX.killFx(P4C.kfx, x, y, 2.2); } });
 function killEnemy(e) {
   e.dead = true; Anim.down(e);
+  const show = !!e.boss && Stage.fall(e, G.bossesAlive <= 1);        // release 4.0.2: for the rules it is dead now; what is seen of its fall goes on (stage.js)
   G.kills++;
   // Midas Protocol gold rush: +base gold/kill. × the mutator's per-kill factor like every per-kill coin (e.coinV), so
   // Horde (1.6× kills, coinPerKillK 0.625) and Big Game (0.6×, 1.6) stay coin-neutral apart from their stated bonus
@@ -2097,7 +2162,7 @@ function killEnemy(e) {
       c.isChild = true; c.hp = c.maxHp = Math.max(8, c.maxHp*0.4); c.spd *= 1.25;
     }
   }
-  if (e.segs) veilBodyDown(e);                                       // a serpent goes down with its body
+  if (e.segs) veilBodyDown(e, show);                                 // a serpent goes down with its body
   if (e.spines && !e._exploded) { e._exploded = true; veilSpines(e); }   // urchin
   // bomber — detonates, hitting the player if caught in the blast
   if (e.bomb && !e._exploded) {
@@ -2110,15 +2175,15 @@ function killEnemy(e) {
     G.hazards.push({ type:'fuse', x:e.x, y:e.y, t:0, life:0.6, fuse:0.6, radius:95, color:e.color,
       dmg: E_DEF.bomber.dmg * TUNE.eliteDmg * 1.8 * dmgScale(G.wave), src:e });
   }
-  FX.explosion(e.x, e.y, e.color, e.ultra ? 4 : e.boss ? 2.6 : e.elite ? 1.6 : (e.type === 'swarm' || e.isChild || e.r < 12) ? 0.6 : 1);
-  if (P4C.kfx && !SET.reducedFx) FX.killFx(P4C.kfx, e.x, e.y, e.boss ? 2.2 : e.elite ? 1.5 : (e.type === 'swarm' || e.isChild || e.r < 12) ? 0.7 : 1);   // Phase 4 · B: the Flight Log's kill effect
+  if (!show) FX.explosion(e.x, e.y, e.color, e.ultra ? 4 : e.boss ? 2.6 : e.elite ? 1.6 : (e.type === 'swarm' || e.isChild || e.r < 12) ? 0.6 : 1);
+  if (P4C.kfx && !SET.reducedFx && !show) FX.killFx(P4C.kfx, e.x, e.y, e.boss ? 2.2 : e.elite ? 1.5 : (e.type === 'swarm' || e.isChild || e.r < 12) ? 0.7 : 1);   // Phase 4 · B: the Flight Log's kill effect
   if (e.boss) {
-    G.bossesAlive = Math.max(0, G.bossesAlive - 1); G.bossesKilled++; G.shake = 12;
+    G.bossesAlive = Math.max(0, G.bossesAlive - 1); G.bossesKilled++; G.shake = show ? Math.max(G.shake, 6) : 12;
     G.p2BossX = e.x; G.p2BossY = e.y;                                 // Phase 2: the sector cache drops at the last boss's death point
     p3NoteBoss(e);                                                    // Phase 3: run-log boss record
     const bonus = Math.max(1, Math.round((e.ultra ? 60 : 8) * G.player.coinMult * lootMult(G.wave) * COIN_YIELD));
     G.runCoins += bonus;
-    SFX.bossDown();
+    if (!show) SFX.bossDown();
     const keysGot = bossKeyDrop(e);                                   // earn-only Crate Keys (store pivot 0.10)
     toast((e.ultra ? (e.name||'Ultimate')+' down!' : 'Boss down!') + ' &nbsp;+'+bonus+' '+ico('coin',14) + (keysGot ? ' &nbsp;+'+keysGot+' '+ico('cratekey',14) : ''), 1500);
   }
@@ -2967,7 +3032,8 @@ function update(dt) {
       if (d > 1.02 && rushV) go *= 1 + rushV / Math.max(20, e.spd) * Math.min(1, (d - 1) * 4); else e.inb = 0;
     }
 
-    if (line) { if (e.boss) lineBossMove(e, p, dt, move * dt); else lineMove(e, p, dt, a, move * dt); if (e.dead) continue; }
+    if (e.arr && bossIn(e, p, dt, move * dt, line)) { /* it comes in */ }
+    else if (line) { if (e.boss) lineBossMove(e, p, dt, move * dt); else lineMove(e, p, dt, a, move * dt); if (e.dead) continue; }
     else if (e.ai) {                                         // the Veil: they swim
       veilMove(e, p, dt, a, go, move * dt);
     } else if (e.dash) {
@@ -2993,8 +3059,9 @@ function update(dt) {
     e.knock.x *= KD.knockF; e.knock.y *= KD.knockF;   // time-based decay (frame-rate & speed-tier independent)
 
     // ultimate boss attack patterns
-    if (e.boss) bossWild(e, dt);
-    if (e.ultra && e.frozen <= 0) updateUltraAttack(e, p, dt, a);
+    if (e.boss && !(e.arr && e.arr.k < 0)) bossWild(e, dt);
+    if (e.arr && bossHush(e, dt, a)) { /* no attack before it has been seen */ }
+    else if (e.ultra && e.frozen <= 0) updateUltraAttack(e, p, dt, a);
     else if (e.bp && e.frozen <= 0) updateBossPattern(e, p, dt, a);   // sector boss pattern (1.2)
 
     if (e.segs) veilBodyMove(e, p, dt);
@@ -3222,9 +3289,10 @@ function render() {
 
   let sx = 0, sy = 0;
   if (G.shake > 0 && !SET.reducedFx) { sx = FX.rnd(-G.shake,G.shake); sy = FX.rnd(-G.shake,G.shake); }
-  const ox = -G.camX + sx, oy = -G.camY + sy;
+  const ox = -G.camX + sx, oy = -G.camY + sy + Stage.jolt;
   const line = lineOn();
   Space.drawPlay(ctx, W, H, G.camX, G.camY - (line ? LN.scroll : 0), rt, G.sector || 0);   // parallax sector backdrop (screen-space)
+  Stage.begin({ w:W, h:H, z:G.zoom, ox, oy, t:G.time, line }); Stage.sky(ctx);                   // a boss on its way in, or falling (stage.js): its colour in the sky
 
   const p = G.player, Z = G.zoom;
   const vx0 = W/2 - W/2/Z, vx1 = W/2 + W/2/Z, vy0 = H/2 - H/2/Z, vy1 = H/2 + H/2/Z;   // visible world rect (screen units)
@@ -3264,15 +3332,15 @@ function render() {
   if (MP().ix) drawVeilWakes(ox, oy);
 
   // enemies (anim.js poses and draws them; what is left of the fallen lies under the living)
-  AO.t = G.time; AO.p = p; AO.view[0] = vx0; AO.view[1] = vx1; AO.view[2] = vy0; AO.view[3] = vy1; AO.slow = G.slowT > 0 ? 0.4 : 1; AO.level = QA.anim; AO.lite = !!SET.reducedFx; AO.prn = !!TH.id; AO.state = G.state;
+  AO.t = G.time; AO.p = p; AO.view[0] = vx0; AO.view[1] = vx1; AO.view[2] = vy0; AO.view[3] = vy1; AO.slow = G.slowT > 0 ? 0.4 : 1; AO.level = QA.anim; AO.lite = !!SET.reducedFx; AO.prn = !!TH.id; AO.state = G.state; AO.pace = Stage.pace;
   Anim.begin(ctx, AO); Anim.wrecks(ctx, ox, oy);
   const bosses = [];
   const bigShadows = G.enemies.length < 60;             // silhouette cast shadows only while the field is light
   for (const e of G.enemies) {
-    const ex = e.x+ox, ey = e.y+oy, m = e.r*2;
+    const push = e.boss ? Stage.shift(e) : null, ex = e.x+ox + (push ? push[0] : 0), ey = e.y+oy + (push ? push[1] : 0), m = e.r*2;
     if (ex < vx0 - m || ex > vx1 + m || ey < vy0 - m || ey > vy1 + m) continue;   // zoom-aware cull
     let rot = 0;
-    const key = e.sk || e.pk || e.type, see = e.ai === 'lure' ? 0.10 + 0.90 * (e.vis || 0) : 1;   // sk: a Veil boss's own sprite; an angler is almost invisible far away
+    const key = e.sk || e.pk || e.type, see = e.ai === 'lure' ? 0.10 + 0.90 * (e.vis || 0) : e.boss ? Stage.fade(e) : 1;   // sk: a Veil boss's own sprite; an angler is almost invisible far away
     if (e.face && e.hd != null) rot = e.hd + Math.PI/2;   // the Veil: it looks where it swims
     else if (e.ultra) rot = G.time*0.12;                       // slow, heavy drift: lit frames keep the light world-fixed
     else if (e.boss) rot = G.time*0.22;
@@ -3280,7 +3348,7 @@ function render() {
     const sz = e.r*2.7, grow = uk > 1 && !e.boss && !e.ultra;
     rot = Anim.pose(e, key, ex, ey, sz, rot, grow ? uk : 1);
     if (grow) { ctx.save(); ctx.translate(ex, ey); ctx.scale(uk, uk); ctx.translate(-ex, -ey); }
-    if (BIG_SHADOW[key] && (e.boss || e.ultra || bigShadows)) Sprites.castShadow(ctx, key, ex, ey, sz, rot, 0.6);
+    if (BIG_SHADOW[key] && (e.boss || e.ultra || bigShadows)) Sprites.castShadow(ctx, key, ex, ey, sz, rot, 0.6 * see);
     else Sprites.shadow(ctx, ex, ey + e.r*0.5, e.r*2.3, e.r*1.0, see);   // contact shadow grounds the enemy
     if (e.affix) drawAffixUnder(e, ex, ey, p, rt);
     Anim.draw(ctx, see);
@@ -3320,6 +3388,9 @@ function render() {
   FX.draw(ctx, ox, oy, 'over');                         // fire, flashes, sparks, shockwaves, debris, smoke
   Arms.over(ctx, ox, oy);                               // marks, blows, falling rocks, what turns over the ship
 
+  ctx.restore(); Stage.over(ctx);                       // signs, light and dust of a boss: on the screen, in both views alike, under the hostile shots
+  ctx.save(); ctx.translate(W/2, H/2); ctx.scale(Z, Z); ctx.translate(-W/2, -H/2);
+
   // hostile shots lie over all that the pilot fires (release 3.4): however much burns, they are seen
   if (G.ebullets.length) {
     const rMin = wide ? 4.4 / Z : 0, L = SEEN; L.length = 0;   // a shot never gets too small to see
@@ -3330,7 +3401,7 @@ function render() {
   }
 
   if (wide) ctx.scale(tk, tk);
-  for (const e of bosses) drawBossBar(e, (e.x+ox)/tk, (e.y+oy)/tk, vx0/tk, vx1/tk, vy0/tk, vy1/tk, tk);
+  for (const e of bosses) if (Stage.bar(e)) drawBossBar(e, (e.x+ox)/tk, (e.y+oy)/tk, vx0/tk, vx1/tk, vy0/tk, vy1/tk, tk);
   // floating damage numbers
   for (const t of G.texts) FX.drawText(ctx, (t.x+ox)/tk, (t.y+oy)/tk, t.txt, t.color, t.big, clamp(t.life*1.6,0,1), t.age||0);
 
@@ -3528,7 +3599,8 @@ function frame(now) {
   let dt = Math.max(0, (now - last) / 1000); last = now;   // a tap (start, resume) sets `last` too, on a busy phone later than this frame's own time: never a step back
   const rawMs = dt * 1000, t0 = performance.now();
   dt = Math.min(dt, 0.05);
-  if (G.state === 'play') update(dt * gameSpeedMult());
+  if (G.state === 'play') { const d = dt * gameSpeedMult() * Stage.pace; update(d); Stage.tick(d, dt); Stage.show(); }
+  else if (G.state === 'victory' && Stage.busy()) { const d = dt * Stage.pace; FX.update(d); Arms.update(d); G.shake = Math.max(0, G.shake - d * 30); Stage.tick(d, dt); Stage.show(); }
   render();
   novaFrameHooks(rawMs, performance.now() - t0);     // auto quality (1.7) + music director (1.6)
 }
@@ -3574,7 +3646,7 @@ function startRun() {
   });
   p3RunStart();                                    // Phase 3: rung, mutator, meta toggle, ship rule (G.lp frozen for the run)
   G.player = newPlayer();
-  FX.clear(); Arms.clear(); Anim.clear(); Anim.only(mapHostiles(MP()), QA.anim); armsWant();     // the moving parts of this map's hostiles, in the order they appear; before them the sprites of what is on board
+  FX.clear(); Arms.clear(); Anim.clear(); Stage.clear(); Anim.only(mapHostiles(MP()), QA.anim); armsWant();     // the moving parts of this map's hostiles, in the order they appear; before them the sprites of what is on board
   if (Sprites.prewarm) {
     const sk = G.player.sprite || 'player';
     Sprites.prewarm([sk, 'missile'].concat(MP().ix ? MP().basics : ['dasher']));
@@ -4879,7 +4951,7 @@ function novaFrameHooks(rawMs, busyMs) {
 }
 
 // ---- 0.5 settings (persisted in save.settings; the old save.muted flag stays the mute switch)
-const SETTINGS_DEFAULTS = { sfxVol:0.8, musicVol:0.7, reducedFx:0, dmgNumbers:1 };
+const SETTINGS_DEFAULTS = { sfxVol:0.8, musicVol:0.7, reducedFx:0, dmgNumbers:1, bossShow:1 };
 function prefersReducedMotion() {
   try { return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; }
 }
@@ -4891,6 +4963,7 @@ function normSettings() {
     musicVol:   num(raw.musicVol, SETTINGS_DEFAULTS.musicVol),
     reducedFx:  raw.reducedFx == null ? (prefersReducedMotion() ? 1 : 0) : (raw.reducedFx ? 1 : 0),
     dmgNumbers: raw.dmgNumbers == null ? 1 : (raw.dmgNumbers ? 1 : 0),
+    bossShow:   raw.bossShow == null ? 1 : (raw.bossShow ? 1 : 0),                                // release 4.0.2: full boss entrances
     gfx:        ['auto', 'high', 'medium', 'low'].indexOf(raw.gfx) >= 0 ? raw.gfx : 'auto',   // 1.7 graphics quality
   };
   return save.settings;
@@ -4900,6 +4973,7 @@ function applySettings() {
   SET = save.settings || normSettings();
   if (typeof FX !== 'undefined') FX.detail = (SET.reducedFx ? 0.45 : 1) * qualityFxMul();   // fewer, lighter particles (x auto quality)
   if (SET.reducedFx) G.shake = 0;
+  Stage.set({ full:SET.bossShow, calm:SET.reducedFx });
   if (TH.calm) TH.calm();                       // the printed looks stand still too
 }
 function sfxVolume() { return SET ? SET.sfxVol : 1; }
@@ -4910,7 +4984,7 @@ function renderSettings() {
   const setC = (id, v) => { const el = $(id); if (el) el.checked = !!v; };
   const setR = (id, v) => { const el = $(id); if (el) el.value = String(Math.round(v * 100)); const o = $(id + 'Out'); if (o) o.textContent = Math.round(v * 100) + '%'; };
   setC('setSfx', !save.muted); setR('setSfxVol', s.sfxVol); setR('setMusicVol', s.musicVol);
-  setC('setReduced', s.reducedFx); setC('setDmg', s.dmgNumbers);
+  setC('setReduced', s.reducedFx); setC('setDmg', s.dmgNumbers); setC('setBoss', s.bossShow);
   document.querySelectorAll('#setTheme [data-thm]').forEach(b => {
     const id = b.dataset.thm, on = id === TH.id, open = lookOpen(id), sm = b.querySelector('small'); b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false');
     b.classList.toggle('locked', !open); b.setAttribute('aria-disabled', open ? 'false' : 'true');
@@ -4973,6 +5047,7 @@ function setTheme(id, quick) {                         // quick: without the pic
   on('setMusicVol', 'change', commit);
   on('setReduced', 'change', e => { save.settings.reducedFx = e.target.checked ? 1 : 0; commit(); });
   on('setDmg', 'change', e => { save.settings.dmgNumbers = e.target.checked ? 1 : 0; commit(); });
+  on('setBoss', 'change', e => { save.settings.bossShow = e.target.checked ? 1 : 0; commit(); });
   // Escape / Android back close Settings like any other sheet: see closeTopSheet (boot wiring)
 })();
 
@@ -5906,7 +5981,8 @@ function expVictory() {
   // coins, summary and run-log record; finalizeRun clears it, the next boot commits it if it is still there
   save.pendingRun = expPendingRun();
   persist(); refreshWallet(); hideToast();
-  expCelebrate();
+  const wait = Stage.left(); clearTimeout(expCelebT);      // release 4.0.2: the finale falls first (seconds; 0 without pictures)
+  if (wait > 0.05) expCelebT = setTimeout(() => { if (G.state === 'victory' && !expVictoryShown) expCelebrate(); }, wait * 1000); else expCelebrate();
 }
 function expCelebrate() {
   const p = G.player, colors = ['#ffd36a', '#5fe3ff', '#ff6bd0', '#3ddc97', '#ffffff'];
@@ -6205,7 +6281,8 @@ function p3BossEscorts(b) {                       // rung 3: elite Brutes either
   for (let i = 0; i < n; i++) {
     const side = i % 2 ? -1 : 1, off = LADDER.escortOff * (1 + (i >> 1));
     const e = spawnEnemy(G.wave, MP().ix ? MP().escort : LADDER.escortType);
-    e.x = b.x + px * off * side; e.y = b.y + py * off * side;
+    e.x = b.x + px * off * side; e.y = b.y + py * off * side; e.inb = 0;
+    if (b.arr && !lineOn()) (b.arr.esc || (b.arr.esc = [])).push(e);      // release 4.0.2: at its side until it is in view
   }
   return n;
 }
