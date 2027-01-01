@@ -385,7 +385,7 @@
       LIKES = { seed: SEED, L: L.slice(n).concat(L.slice(0, n)) }; }                                    // in twelve seeds in a row every weapon has every place twice
     const home = (NOVA.SHIPS[(NOVA.G.wk && NOVA.G.wk.ship) || NOVA.save.ship] || {}).weapon; return 52 - LIKES.L.indexOf(k) + (k === home ? 2 : 0);
   }
-  const AMP_W = { ampLaser: 'laser' };
+  const AMP_W = { ampLaser: 'laser' }, FEEDS = { speed: 'orbit', range: 'nova' };      // release 4.0.2: Thrusters turn the ring faster, the Targeting Array widens the wave
   // follows the codex: a weapon from two levels below its last on pulls the passive of its recipe, until it has the three stacks (release 4.0: one
   // passive for every weapon). --know off: a pilot who has not solved a recipe yet picks as if there were none
   function recipeBonus(c, p) {
@@ -464,7 +464,7 @@
         if (c.key === 'overdrive') return hpPct < 0.5 ? 8 : 30;            // Phase 3 · B trade-off cards
         if (c.key === 'heavy') return 36;
         if (c.key === 'salvager') return 12;
-        return (c.key === 'hp' && hpPct < 0.5 ? 56 : c.key === 'life' ? lifePri() : STAT_PRI[c.key] || 10) + slotSense(c, p)
+        return (c.key === 'hp' && hpPct < 0.5 ? 56 : c.key === 'life' ? lifePri() : Math.max(STAT_PRI[c.key] || 10, FEEDS[c.key] && p.weapons.some(w => w.key === FEEDS[c.key]) ? 38 : 0)) + slotSense(c, p)
              + ruleBonus(c.key)     // Phase 3 ship rules: Keen Edge wants crit, Bulwark Core wants max HP
              + recipeBonus(c, p);   // evolve catalyst
       }

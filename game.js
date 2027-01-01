@@ -834,9 +834,17 @@ function spawnBossEvent() {
   }
   G.bossEvent++;
 }
+// Release 4.0.2: no fight without an end. With three weapons a careful ship could circle a boss for minutes, too strong to fall and too weak to win. A boss that is
+// still up after WILD.after seconds loses control: its attacks follow each other faster and faster (their warnings stay as long as ever), and every hit hurts it more
+const WILD = { after: 90, per: 60, rush: 0.5, most: 4 };
+function bossWild(e, dt) {
+  const t = e.upT = (e.upT || 0) + dt, was = e.wild || 0; e.wild = clamp((t - WILD.after) / WILD.per, 0, WILD.most);
+  if (e.wild > 0 && !was) { ring(e.x, e.y, e.r + 46, e.color); G.shake = Math.max(G.shake, 8); toast(ico('fire', 16) + ' ' + String(e.ultra ? e.name : e.bossName).toUpperCase() + ' LOSES CONTROL<br><small>It strikes faster, and every hit hurts it more</small>', 2600); }
+}
+const wildRush = (e) => 1 + WILD.rush * (e.wild || 0);
 function updateUltraAttack(e, p, dt, a) {
   if (e.bp) { updateVeilBoss(e, p, dt, a); return; }               // a finale of the Veil
-  e.atkCD -= dt;
+  e.atkCD -= dt * wildRush(e);
   switch (e.attack) {
     case 'summon':
       if (e.atkCD <= 0) { e.atkCD = 5;
@@ -910,7 +918,7 @@ function updateBossPattern(e, p, dt, a) {
   b.t += dt;
   if (b.phase === 'idle') {
     e.spdMul = 1; e.charging = false;
-    b.cd -= dt;
+    b.cd -= dt * wildRush(e);
     const reach = b.key === 'charge' ? 460 : 720;                          // attack only when it can be seen (ram: close)
     if (b.cd <= 0 && dist2(e.x, e.y, p.x, p.y) < reach * reach) {
       b.phase = 'tele'; b.t = 0; b.teleT = b.def.tele;
@@ -1468,7 +1476,7 @@ function updateVeilBoss(e, p, dt, a) {
   b.t += dt;
   if (e.face && !e.ai && !L && !(b.phase === 'act' && (b.key === 'sweep' || b.key === 'dark'))) e.hd = e.hd == null ? a : angTo(e.hd, a, 1.8 * dt);
   if (b.phase === 'idle') {
-    e.spdMul = 1; b.cd -= dt;                      // it attacks from where its warning can be seen; a pilot who only runs is not left alone
+    e.spdMul = 1; b.cd -= dt * wildRush(e);        // it attacks from where its warning can be seen; a pilot who only runs is not left alone
     if (b.cd <= 0 && (L ? e.ln && e.ln.here : dist2(e.x, e.y, p.x, p.y) < 620 * 620 && (inView(e, 0) || b.cd < -3.5))) { b.phase = 'tele'; b.t = 0; b.teleT = b.def.tele || 1; b.hitDone = false; A.begin(e, b, p, a, w); bossPatternBeep(300, 0.18, 'triangle', 0.035); }
     return;
   }
@@ -2028,6 +2036,7 @@ function dealDamage(e, dmg, knockX=0, knockY=0, crit=false) {
   if (e.ai === 'shell') dmg = veilArmour(e, dmg);
   if (e.frozen > 0) dmg *= 1.5;          // frozen enemies take +50% (Cryo Nova shatter)
   if (e.sunderT > 0) dmg *= phase2SunderAmp(e);   // Sunder Pulse fork: +20% from every source (PHASE 2 · B)
+  if (e.wild) dmg *= 1 + e.wild;                  // release 4.0.2: a boss that lost control
   if (e.affix) {
     e.sinceHit = 0;
     if (e.affix === 'armored') dmg *= 0.6;                         // Armored elite: −40% damage taken
@@ -2330,8 +2339,8 @@ function wStats(w, p) {
     case 'spread': return { dmg: gun, n: projCount(w, p) + 2, pierce: v('pierce', 0), arc: v('arc', 1.2), near: R * v('near', 0), nearK: v('nearK', 1), blast: v('blast', 0) * area, leaps: v('leaps', 0), reach: R * 1.15 };
     case 'missile': { const n = projCount(w, p) + more, m = f && f.hunt ? Math.max(1, Math.ceil(n * f.share)) : n;      // Hunter-Killer: the whole force of the swarm in fewer missiles
       return E && E.wyvern ? { dmg: gun * 1.1 * n, n: E.wyvern } : { dmg: gun * 1.1 * (f && f.hunt ? n * f.share / m : 1), n: m, pierce: v('pierce', 1), blast: v('blast', 0) * area, subs: v('subs', 0), r: v('r', 7) }; }
-    case 'orbit': return { dmg: d.dmg * (1 + (l - 1) * 0.3) * mul * (G.orbHpK ? 1 + G.orbHpK * p.maxHp / 100 : 1), n: 2 + Math.floor(l * 0.8) + more };       // Phase 3 Bulwark Core (Bastion): +10% per 100 max HP
-    case 'nova': return { dmg: one, reach: R * 0.75 * area * v('reach', 1) };        // 3/4 of the blaster's range: Targeting Array widens every wave
+    case 'orbit': return { dmg: d.dmg * (1 + (l - 1) * 0.36) * mul * (G.orbHpK ? 1 + G.orbHpK * p.maxHp / 100 : 1), n: 2 + Math.floor(l * 0.8) + more };       // Phase 3 Bulwark Core (Bastion): +10% per 100 max HP
+    case 'nova': return { dmg: d.dmg * (1 + (l - 1) * 0.42) * mul, reach: R * 0.75 * area * v('reach', 1) };        // 3/4 of the blaster's range: Targeting Array widens every wave. Orbs 0.36, Nova 0.42 a level (until 4.0.1 0.3 and 0.35): what their own passives gave them
     case 'laser': { const a = phase2Amp(p, 'ampLaser'); return { dmg: one * 1.2 * (1 + 0.12 * a), width: (16 + l * 3 + 2 * a) * v('widthMul', 1), n: v('beams', 1), arcs: v('arcs', 0), reach: R * 3 }; }
     case 'shield': return { n: 1 + Math.floor(l / 2) + more, dmg: f ? f.hit * (1 + (l - 1) * 0.35) * mul : 0,
       cd: Math.max(2.5, 6 * Math.pow(0.88, Math.floor((l - 1) / 2)) * Math.pow(0.9, phase2Amp(p, 'regen')) / (p.fireRateMult || 1)) };       // odd levels and Nanobots recharge faster; never below 2.5 s
@@ -2617,6 +2626,7 @@ function updateOrbs(dt) {
   const f = phase2Fork(w), E = evoOf(w), S = wStats(w, p), R = orbRings(w, p), kb = KB_BASE * WEAPONS.orbit.kb, id = (w.fork || '') + (E ? 'E' : '');
   if (G.orbs.length !== S.n || G.orbs._fork !== id) { G.orbs = phase2OrbLayout(w, S.n); G.orbs._fork = id; }
   const spin = 2.4 * p.fireRateMult * Math.max(1, p.moveSpeed / p.speed0) * ((E && E.spinMul) || (f && f.spinMul) || 1);   // fire rate spins the orbs faster, and so does a ship that got faster in this run
+  const again = 0.28 * 2.4 / spin;                                 // … and a faster ring strikes the same foe again sooner (until 4.0.1 never below 0.28 s: many orbs gained nothing from speed)
   for (const o of G.orbs) {
     o.a += dt * spin * (o.outer ? -f.outerSpin : 1);       // Twin Orbit: the outer ring turns the other way at 0.8×
     const r = o.outer ? R[1] : R[0];
@@ -2635,7 +2645,7 @@ function updateOrbs(dt) {
     if (!hit) continue;
     const { dmg:d, crit } = rollDamage(S.dmg);
     DSRC = 'orbit'; fxHitAng = Math.atan2(hy-e.y, hx-e.x); dealDamage(e, d, Math.cos(a)*kb, Math.sin(a)*kb, crit); DSRC = fxHitAng = null;
-    e.orbCD = 0.28;
+    e.orbCD = again;
   }
 }
 function phase2OrbLayout(w, count) {                          // count orbs: ring, colour and size of each
@@ -2983,6 +2993,7 @@ function update(dt) {
     e.knock.x *= KD.knockF; e.knock.y *= KD.knockF;   // time-based decay (frame-rate & speed-tier independent)
 
     // ultimate boss attack patterns
+    if (e.boss) bossWild(e, dt);
     if (e.ultra && e.frozen <= 0) updateUltraAttack(e, p, dt, a);
     else if (e.bp && e.frozen <= 0) updateBossPattern(e, p, dt, a);   // sector boss pattern (1.2)
 
