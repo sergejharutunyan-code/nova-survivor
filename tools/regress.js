@@ -40,6 +40,8 @@ for (const f of [null, F]) { const n = 'forks-' + (f ? 'file-' : ''), a = f ? ['
 for (const [g, w] of [['save,use', 15], ['rail', 12], ['states', 45], ['looks', 30]]) add('range-' + g.replace(/,/g, '-'), w, 'bot/range.js', '--only', g);
 add('dailies', 80, 'bot/dailies.js');
 add('dpsbench', 30, 'bot/dpsbench.js');
+for (const f of [null, F]) { const n = 'boss-' + (f ? 'file-' : ''), a = f ? ['--file', f] : []; add(n + 'arrive', 14, 'bot/boss.js', '--only', 'times,line', ...a); add(n + 'rest', 18, 'bot/boss.js', '--only', 'switch,rest,twins,wild', ...a); add(n + 'victory', 17, 'bot/boss.js', '--only', 'victory', ...a); }      // release 4.0.2: how a boss comes in and how it falls
+for (const l of [1, 2, 3]) { add('boss-looks-' + l, 14, 'bot/boss.js', '--only', 'looks', '--lane', l + '/3'); add('boss-same-' + l, 14, 'bot/boss.js', '--only', 'same', '--lane', l + '/3'); }
 for (const [g, w] of [['banish,lives', 10], ['slots', 15], ['clean,recipes', 10]]) for (const f of [null, F]) add('rules-' + (f ? 'file-' : '') + g.split(',')[0], w, 'bot/rules.js', '--only', g, ...(f ? ['--file', f] : []));      // release 4.0.2
 for (const f of [null, F]) { add('shipstats' + (f ? '-file' : ''), 10, 'bot/shipstats.js', ...(f ? ['--file', f] : [])); add('view' + (f ? '-file' : ''), 15, 'bot/view.js', ...(f ? ['--file', f] : [])); }
 

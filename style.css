@@ -984,7 +984,7 @@ h2 .go-sub{display:block;font-size:.46em;letter-spacing:.2em;color:var(--dim);fo
   .wave-banner{top:111px;}                         /* under the HUD chips, not over them */
   .wave-banner .wb-main,.wave-banner.boss .wb-main,.wave-banner.ultra .wb-main{font-size:28px;}
   .wave-banner .wb-sub{margin-top:6px;}
-  .boss-card{bottom:9%;} .boss-card.up{top:31%;} .boss-card .bc-n,.boss-card.wide .bc-n{font-size:30px;} .bc-l{margin:5px auto 5px;} .bc-b{height:27px;}
+  .boss-card{bottom:9%;} .boss-card.up{top:21.5%;} .boss-card .bc-n,.boss-card.wide .bc-n{font-size:30px;} .bc-l{margin:5px auto 5px;} .bc-b{height:27px;}
 }
 /* Phase-0 review fixes */
 .set-row[hidden]{display:none;}
