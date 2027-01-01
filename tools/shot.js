@@ -159,7 +159,7 @@ function p3Fixture() {
     // Phase 3.5 (13.4): no gems; three ships = a pool of 5 weapons; Hardpoints 1/1/1 (both ultimates carried)
     ships: ['vanguard', 'reaper', 'bastion'], ship: 'vanguard', maxWave: 40,
     unlockedWeapons: ['tempest', 'chrono'], p35v: 1,
-    guide: { n40: 1 }, p35: { v: 1, k2: 1, n35: { shown: 1 }, ref: 1200, pool: [], hp: { w: 1, p: 1, a: 1 }, abil: { eq: ['tempest', 'chrono'], lv: { tempest: 3, chrono: 2 } },
+    guide: { n40: 1 }, p35: { v: 1, k2: 1, s4: 1, n35: { shown: 1 }, ref: 1200, pool: [], hp: { w: 1, p: 1, a: 1 }, abil: { eq: ['tempest', 'chrono'], lv: { tempest: 3, chrono: 2 } },
            ad: { date: '', n: 0 }, gf: {}, late: [],
            notice: { gems: 85, ships: {}, credit: 10200, kept: [], earlier: 0, shown: 1, gf: {} } },   // shown: the A page opens it on purpose
     lifeStats: { kills: 52000, coins: 91000, bosses: 64, runs: 41, bestTime: 900, bestLevel: 52, bestWeapons: 6, bestWave: 40, totalXp: 0, wavesPlayed: 0 },

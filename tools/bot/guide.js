@@ -10,7 +10,7 @@ const { chromium } = require('playwright'), path = require('path');
 const args = {}; for (let i = 2; i < process.argv.length; i++) if (process.argv[i].startsWith('--')) args[process.argv[i].slice(2)] = process.argv[++i];
 const url = 'file://' + path.join(path.resolve(args.root || path.join(__dirname, '..', '..')), args.file || 'index.html');
 const D = new Date(), TODAY = D.getFullYear() + '-' + String(D.getMonth() + 1).padStart(2, '0') + '-' + String(D.getDate()).padStart(2, '0');
-const SAVE = { login: { last: TODAY, streak: 2 }, saveVer: 2, coins: 400, crateKeys: 1, muted: 1, ships: ['vanguard'], ship: 'vanguard', p3v: 1, p3bv: 1, p35v: 1, p4v: 1, p35: { k2: 1, n35: { shown: 1 } }, skipV: 3, unlocks: { look: ['comic', 'tarot'] }, fs: { boss: 1, death: 1, hint: 1, dot: 0 },
+const SAVE = { login: { last: TODAY, streak: 2 }, saveVer: 2, coins: 400, crateKeys: 1, muted: 1, ships: ['vanguard'], ship: 'vanguard', p3v: 1, p3bv: 1, p35v: 1, p4v: 1, p35: { k2: 1, s4: 1, n35: { shown: 1 } }, skipV: 3, unlocks: { look: ['comic', 'tarot'] }, fs: { boss: 1, death: 1, hint: 1, dot: 0 },
   lifeStats: { runs: 9, kills: 900, bosses: 9, bestWave: 40 }, exp: { clears: 1 }, maps: { frontier: { w: 40, c: 1, t: 700, open: 1 }, veil: { w: 14, c: 0, open: 1 } } };
 const mk = (o) => Object.assign(JSON.parse(JSON.stringify(SAVE)), o), bad = [], fail = (m) => bad.push(m), J = JSON.stringify, KEY = 'nova_survivor_save_v2';
 let browser;
@@ -27,7 +27,7 @@ const T = {};
 T.saves = async () => {
   const OLD = await (async () => { const p = await open(null), r = await p.evaluate(() => Object.keys(NOVA.guide.INTRO).filter(k => !NOVA.guide.INTRO[k][2])); await p.done(); return r; })(), X = '<img src=x onerror="window.__xss=1">';
   const CASES = [   // [name, the save, the introductions that count as seen, is there a note]
-    ['a new player', null, [], 0], ['no run yet', mk({ lifeStats: { runs: 0 } }), [], 0], ['a player of 3.5', mk({}), OLD, 1], ['a player of 3.5 who never read its note', mk({ p35: { k2: 1, n35: { back: 0 } } }), OLD, 1],
+    ['a new player', null, [], 0], ['no run yet', mk({ lifeStats: { runs: 0 } }), [], 0], ['a player of 3.5', mk({}), OLD, 1], ['a player of 3.5 who never read its note', mk({ p35: { k2: 1, s4: 1, n35: { back: 0 } } }), OLD, 1],
     ['the note was read', mk({ guide: { n40: 1 } }), OLD, 0], ['two introductions seen', mk({ guide: { seen: { hangar: 1, fork: 1 }, n40: 1 } }), ['hangar', 'fork'], 0], ['all forgotten again', mk({ guide: { seen: {}, n40: 1 } }), [], 0],
     ['a list, not a table', mk({ guide: { seen: ['hangar'], n40: 1 } }), OLD, 0], ['text', mk({ guide: X }), OLD, 1], ['junk among the keys', mk({ guide: { seen: { [X]: 1, 'a b': 1, abcdefghijklmnopqrst: 1, hangar: 0, store: 1 }, n40: 1 } }), ['store'], 0],
     ['a later version', mk({ guide: { seen: { hangar: 1, zebra9: 1 }, n40: 1 } }), ['hangar', 'zebra9'], 0]];

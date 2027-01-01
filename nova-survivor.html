@@ -67,7 +67,7 @@ b,strong{font-weight:800;}
 .ic-wrap,.i{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;}
 .ic-coin,.ic-coins,.ic-chest,.ic-vault,.ic-power,.ic-sword,.ic-target,.ic-crown,.ic-trophy,.ic-medal,.ic-starburst,.ic-comet{color:var(--coin);}
 .ic-gem,.ic-gemstack,.ic-whale,.ic-shield,.ic-quests,.ic-clock,.ic-snow,.ic-beam,.ic-stats,.ic-refresh,.ic-gun,.ic-range{color:var(--gem);}
-.ic-skull,.ic-boss,.ic-fire,.ic-heart,.ic-heartplus,.ic-flag,.ic-tempest{color:#ff6b78;}
+.ic-skull,.ic-boss,.ic-fire,.ic-heart,.ic-heartplus,.ic-revive,.ic-flag,.ic-tempest{color:#ff6b78;}
 .ic-magnet,.ic-orbit,.ic-swirl,.ic-blackhole,.ic-shard,.ic-hourglass,.ic-upgrades,.ic-store,.ic-nut,.ic-fastforward{color:var(--violet);}
 .ic-graph,.ic-book,.ic-plus,.ic-boot,.ic-play,.ic-nova,.ic-ad{color:var(--ok);}
 .ic-rocket,.ic-scatter,.ic-gear,.ic-pause,.ic-back,.ic-lock{color:var(--amber);}
@@ -395,6 +395,8 @@ h2.danger{color:#ff6b78;text-shadow:0 0 24px rgba(255,77,94,.35);}
 .bar span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--font-display);
   font-size:11px;font-weight:700;letter-spacing:.06em;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.9);}
 .bar.xp span{font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;}
+.bar .lives{position:absolute;top:0;bottom:0;right:5px;z-index:2;display:flex;align-items:center;gap:2px;}
+.bar .lives .sic{width:12px;height:12px;color:#fff;filter:drop-shadow(0 1px 1px rgba(0,0,0,.8));} .bar .lives .sic [opacity]{opacity:1;}
 .hud-stats{display:flex;gap:5px;flex-wrap:wrap;}
 .hud-stats .chip{padding:3px 9px 3px 7px;font-size:12.5px;gap:5px;background:rgba(8,12,19,.74);}
 .hud-stats .chip .sic{width:13px;height:13px;}
@@ -1712,7 +1714,7 @@ html.tarot {
 .th #app .sic [fill="currentColor"][opacity] { fill: var(--icf, var(--sun)); }
 .th #app .danger-btn .sic { color: inherit !important; }
 .th #app .ic-skull, .th #app .ic-boss, .th #app .ic-shield, .th #app .ic-ad, .th #app .ic-book, .th #app .ic-lock, .th #app .ic-cratekey, .th #app .ic-medal { --icf: var(--paper); }
-.th #app .ic-heart, .th #app .ic-heartplus, .th #app .ic-fire, .th #app .ic-flag, .th #app .ic-rocket, .th #app .ic-target, .th #app .ic-quests, .th #app .ic-ban { --icf: var(--hot); }
+.th #app .ic-heart, .th #app .ic-heartplus, .th #app .ic-revive, .th #app .ic-fire, .th #app .ic-flag, .th #app .ic-rocket, .th #app .ic-target, .th #app .ic-quests, .th #app .ic-ban { --icf: var(--hot); }
 .th #app .ic-snow, .th #app .ic-clock, .th #app .ic-hourglass, .th #app .ic-orbit, .th #app .ic-beam, .th #app .ic-gun, .th #app .ic-stats, .th #app .ic-gear, .th #app .ic-map { --icf: var(--sky); }
 .th #app .ic-magnet, .th #app .ic-graph, .th #app .ic-nut, .th #app .ic-boot, .th #app .ic-range, .th #app .ic-swirl, .th #app .ic-shard { --icf: var(--go); }
 .th #app .ic-lancer, .th #app .ic-stormfan, .th #app .ic-shrapnel, .th #app .ic-mirror, .th #app .ic-ram, .th #app .ic-kingslayer, .th #app .ic-bulwark, .th #app .ic-riposte, .th #app .ic-meteors, .th #app .ic-whitehole, .th #app .ic-icecage { --icf: var(--sky); }
@@ -2084,6 +2086,7 @@ html.comic, .comic body { background: #0C0810; }
 .comic #app .bar.xp, .comic #app .hud-bars[class*="fr-"] .bar.xp { height: 27px; margin-top: -4px; border: 4px solid var(--ink); background: #fff; }
 .comic #app .bar.hp .fill { background: var(--hot); } .comic #app .bar.xp .fill { background: var(--sky); }
 .comic #app .th-hp { left: 9px; top: 3px; font-family: var(--fd); font-size: 21px; font-weight: 400; line-height: 1; }
+.comic #app .bar .lives { right: 8px; gap: 3px; } .comic #app .bar .lives .sic { width: 20px; height: 20px; color: var(--ink); --icf: #fff; filter: none; }
 .comic #app .th-lv { left: 9px; top: 1px; font-family: var(--fd); font-size: 17px; font-weight: 400; line-height: 1; }
 .comic #app .hud-bars[class*="fr-"] .bar .fill { top: 0; bottom: 0; left: 0; } .comic #app .hud-bars[class*="fr-"] .bar { box-shadow: inset 0 0 0 3px #fff; }
 .comic #app .th-wave { display: flex; align-items: flex-start; gap: 8px; margin-top: 7px; font-family: var(--fd); }
@@ -2302,6 +2305,7 @@ html.tarot, .tarot body { background: #0C3B3F; }
 .tarot #app .bar, .tarot #app .bar.xp, .tarot #app .hud-bars[class*="fr-"] .bar, .tarot #app .hud-bars[class*="fr-"] .bar.xp { height: 34px; overflow: visible; } .tarot #app .bar::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 14px; border: 1.5px solid var(--ink); background: var(--paper); }
 .tarot #app .bar .fill, .tarot #app .hud-bars[class*="fr-"] .bar .fill { top: auto; bottom: 1.5px; left: 1.5px; height: 11px; max-width: calc(100% - 3px); } .tarot #app .bar.hp .fill { background: var(--hot); } .tarot #app .bar.xp .fill { background: var(--sky); }
 .tarot #app .bar .th-own { top: 0; font-size: 16.5px; font-weight: 500; line-height: 17px; } .tarot #app .th-hp, .tarot #app .th-lv { left: 0; } .tarot #app .bar .th-n { right: 0; }
+.tarot #app .bar .lives { left: 37px; right: auto; bottom: auto; height: 18px; } .tarot #app .bar .lives .sic { width: 15px; height: 15px; color: var(--ink); filter: none; }
 .tarot #app .hud-bars.fr-brass .bar::before { box-shadow: 0 0 0 1.5px #B8832C; } .tarot #app .hud-bars.fr-circuit .bar::before { box-shadow: 0 0 0 1.5px #2F8F72; } .tarot #app .hud-bars.fr-holo .bar::before { box-shadow: 0 0 0 1.5px #8F76B8; } .comic #app .hud-bars.fr-brass .bar { box-shadow: inset 0 0 0 3px #FFB300; } .comic #app .hud-bars.fr-circuit .bar { box-shadow: inset 0 0 0 3px #12D67E; } .comic #app .hud-bars.fr-holo .bar { box-shadow: inset 0 0 0 3px #F048E0; }
 .tarot #app .round-btn { right: calc(var(--sar) + 8px); width: 50px; height: 49px; min-width: 0; padding: 0; border-radius: 8px; background: var(--card); box-shadow: inset 0 0 0 3px var(--card), inset 0 0 0 4.5px var(--ink); font-family: var(--ft); font-size: 19px; font-weight: 600; } .tarot #app #pauseBtn { top: calc(var(--sat) + 8px); } .tarot #app #speedBtn { top: calc(var(--sat) + 63px); } .tarot #app #viewBtn { top: calc(var(--sat) + 118px); } .tarot #app .round-btn .sic { width: 25px; height: 25px; }
 .tarot #app #speedBtn.fast { background: var(--sun); box-shadow: inset 0 0 0 3px var(--sun), inset 0 0 0 4.5px var(--ink); } .tarot #app #speedBtn.calm { background: var(--sky); box-shadow: inset 0 0 0 3px var(--sky), inset 0 0 0 4.5px var(--ink); } .tarot #app #viewBtn.on { background: var(--ink); color: var(--card); box-shadow: inset 0 0 0 3px var(--ink), inset 0 0 0 4.5px var(--card); }
@@ -2752,7 +2756,7 @@ window.Theme = {
     <div id="hud" class="hidden">
       <div class="hud-top">
         <div class="hud-bars">
-          <div class="bar hp"><div id="hpFill" class="fill"></div><span id="hpText">100/100</span></div>
+          <div class="bar hp"><div id="hpFill" class="fill"></div><span id="hpText">100/100</span><i id="hpLives" class="lives"></i></div>
           <div class="bar xp"><div id="xpFill" class="fill"></div><span id="xpText">Lv 1</span></div>
           <div id="abilTray" class="abil-tray hidden" aria-hidden="true"></div>
         </div>
@@ -2975,8 +2979,10 @@ window.Theme = {
       <div id="ladderGrid" class="ladder-grid"></div>
       <p id="loadoutLiveNote" class="toggle-note" hidden>These switches count from the next run.</p>
       <label class="relic-toggle meta-toggle"><input type="checkbox" id="metaToggle" checked /> <span>Coin upgrades, ultimates, relics<small>Off: a <b>★ PURE</b> run</small></span></label>
-      <label class="relic-toggle"><input type="checkbox" id="relicToggle" checked /> <span>Crate relics<small>Off: a <b>CLEAN</b> run</small></span></label>
+      <label class="relic-toggle"><input type="checkbox" id="relicToggle" checked /> <span>Crate relics</span></label>
+      <label class="relic-toggle" hidden><input type="checkbox" id="slotsToggle" checked /> <span>Fourth slots<small>One more weapon, one more passive</small></span></label>
       <label class="relic-toggle" hidden><input type="checkbox" id="coinDoublerToggle" checked /> <span>×2 Coins</span></label>
+      <p id="cleanNote" class="toggle-note clean-note"></p>
       <h3 class="shop-section" id="recordSection"><span class="i" data-ico="trophy" data-size="15"></span> Records · Personal Bests</h3>
       <div id="recordGrid" class="stat-grid"></div>
       <h3 class="shop-section"><span class="i" data-ico="book" data-size="15"></span> Battle Log</h3>
@@ -3322,6 +3328,7 @@ const P = {
   fire:'<path d="M12 3c1.3 3.2 4 4.2 4 7.8a4 4 0 0 1-8 0c0-2 1-3.2 2-4.2.2 2.2 2 2.4 2 4.4z" fill="currentColor" opacity=".18"/><path d="M12 3c1.3 3.2 4 4.2 4 7.8a4 4 0 0 1-8 0c0-2 1-3.2 2-4.2.2 2.2 2 2.4 2 4.4z"/>',
   boot:'<path d="M7 4.5v8L5 14.5v4.5h13.5v-3l-4.2-2-3.3-3.2v-4.3z" fill="currentColor" opacity=".14"/><path d="M7 4.5v8L5 14.5v4.5h13.5v-3l-4.2-2-3.3-3.2v-4.3z"/><path d="M5 16.5h13.5"/>',
   heart:'<path d="M12 20.2S4.8 15.4 4.8 10.3A3.9 3.9 0 0 1 12 7a3.9 3.9 0 0 1 7.2 3.3C19.2 15.4 12 20.2 12 20.2z" fill="currentColor" opacity=".18"/><path d="M12 20.2S4.8 15.4 4.8 10.3A3.9 3.9 0 0 1 12 7a3.9 3.9 0 0 1 7.2 3.3C19.2 15.4 12 20.2 12 20.2z"/>',
+  revive:'<path d="M20.4 12a8.4 8.4 0 1 1-2.5-6"/><path d="M18.3 2.6v3.7h-3.7"/><path d="M12 16.8s-4.3-2.7-4.3-5.8A2.3 2.3 0 0 1 12 9.7 2.3 2.3 0 0 1 16.3 11c0 3.1-4.3 5.8-4.3 5.8z" fill="currentColor" opacity=".18"/><path d="M12 16.8s-4.3-2.7-4.3-5.8A2.3 2.3 0 0 1 12 9.7 2.3 2.3 0 0 1 16.3 11c0 3.1-4.3 5.8-4.3 5.8z"/>',   // release 4.0.2
   heartplus:'<path d="M12 20.2S4.8 15.4 4.8 10.3A3.9 3.9 0 0 1 12 7a3.9 3.9 0 0 1 7.2 3.3C19.2 15.4 12 20.2 12 20.2z"/><path d="M12 9.6v4.2M9.9 11.7h4.2"/>',
   plus:'<path d="M12 5.5v13M5.5 12h13"/>',
   magnet:'<path d="M7 4.5v6.8a5 5 0 0 0 10 0V4.5h-3.4v6.8a1.6 1.6 0 0 1-3.2 0V4.5z" fill="currentColor" opacity=".14"/><path d="M7 4.5v6.8a5 5 0 0 0 10 0V4.5h-3.4v6.8a1.6 1.6 0 0 1-3.2 0V4.5z"/>',
@@ -10177,7 +10184,7 @@ const DEFAULT_SAVE = {
   mastery: { evolved:[], shipKills:{}, shipRuns:{}, shipBestTime:{}, shipBestLevel:{}, claimed:{} },
   // Phase 2: module keys taken, fork ids taken ('nova.sunder'), weapon keys ever maxed; release 4.0: evolutions found, by the fork that leads to them
   codex: { mods:[], forks:[], maxed:[], evos:[] },
-  pity:   0, muted:0, useRelics:true, battleLog:[],
+  pity:   0, muted:0, useRelics:true, useSlots:true, battleLog:[],
 };
 if (typeof p4xBootGuard === 'function') p4xBootGuard();   // Phase 4 · A (4.1.8): a boot after an import counts; an import that crashed a boot is undone before the save loads
 const P35_BOOT_RAW = (function () { try { return localStorage.getItem(SAVE_KEY) || localStorage.getItem(SAVE_KEY_V1); } catch (_) { return null; } })();   // Phase 3.5 · A: the stored save before this boot writes it (pre-2.2 backup, p35Norm)
@@ -10360,6 +10367,7 @@ const gk = (p, s) => (p && p.k && p.k[s]) || 1;
 const kNum = (x, d) => String(+x.toFixed(d == null ? 1 : d));       // 19.8, 42, 1.12
 const kPct = (x) => kNum(x * 100) + '%';
 const addHp = (p, v) => { p.maxHp += v; p.hp = Math.min(p.maxHp, p.hp + v); };
+const livesLeft = (p) => (p && p.statLvl ? Math.max(0, (p.statLvl.life | 0) - (p.livesUsed | 0)) : 0);      // release 4.0.2: the passive Revive, one more life a stack
 const STAT_UPS = [
   // every stat has a natural cap (max stacks); once maxed it stops appearing. k: the ship factor the card grows with; txt: its text for a ship
   { key:'dmg',    icon:'sword', title:'Amplify',     desc:'+18% damage',          k:'dmg',  txt:p=>`+${kPct(0.18*gk(p,'dmg'))} damage`,     apply:p=>p.damageMult+=0.18*gk(p,'dmg'),      max:12 },
@@ -10374,6 +10382,7 @@ const STAT_UPS = [
   { key:'xp',     icon:'graph', title:'Brilliance',  desc:'+20% XP gain',         k:'xp',   txt:p=>`+${kPct(0.20*gk(p,'xp'))} XP gain`,     apply:p=>p.xpMult+=0.20*gk(p,'xp'),           max:8 },
   { key:'crit',   icon:'target', title:'Precision',  desc:'+6% crit chance',      k:'crit', txt:p=>`+${kPct(0.06*gk(p,'crit'))} crit chance`, apply:p=>p.crit=Math.min(1,p.crit+0.06*gk(p,'crit')), max:10 },
   { key:'haste2', icon:'fastforward', title:'Adrenaline', desc:'+8% fire & +8% speed', k:'fire', txt:p=>`+${kPct(0.08*gk(p,'fire'))} fire & +8% speed`, apply:p=>{p.fireRateMult+=0.08*gk(p,'fire');p.moveSpeed*=1.08;}, max:8 },
+  { key:'life',   icon:'revive', title:'Revive',     desc:'One more life: a lethal hit leaves you at half hull', apply:p=>{}, max:2, tags:['GUARD'] },      // release 4.0.2 (hurtPlayer → passiveRevive)
 ];
 function statText(s, p) { return s.txt ? s.txt(p) : s.desc; }       // a stat card's or module's text with this ship's numbers
 function statChip(s, p) {                                            // '▲ SHIP +10%' / '▼ SHIP −15%': why the number differs from the standard card
@@ -10483,12 +10492,12 @@ function newPlayer() {
     level: 1, xp: 0, xpNext: xpForLevel(1),
     weapons: [{ key: s.weapon, level:1 }],
     invuln: 0, guardianUsed: false,
-    mods: [], areaMult: 1, slotCap: 6, phoenixUsed: false,     // Phase 2 modules (2.2)
+    mods: [], areaMult: 1, slotCap: P35B_CAP.w, phoenixUsed: false,     // Phase 2 modules (2.2); the slots: p35bCaps
     k: shipGrow(p4RunShip()),                                  // release 2.5: the ship's base stats scale every upgrade of the run
   };
   p3ApplyPlayer(player);                                       // Phase 3: ship rule + ladder / mutator offsets
   if (typeof p35ApplyPlayer === 'function') p35ApplyPlayer(player);   // Phase 3.5 · A4: abilities from Loadout; caps (B) through the same hook
-  player.hp = player.maxHp;
+  player.hp = player.maxHp; player.speed0 = player.moveSpeed;
   return player;
 }
 function getW(p, key) { return p.weapons.find(w => w.key === key); }
@@ -12452,10 +12461,8 @@ function wStats(w, p) {
     case 'spread': return { dmg: gun, n: projCount(w, p) + 2, pierce: v('pierce', 0), arc: v('arc', 1.2), near: R * v('near', 0), nearK: v('nearK', 1), blast: v('blast', 0) * area, leaps: v('leaps', 0), reach: R * 1.15 };
     case 'missile': { const n = projCount(w, p) + more, m = f && f.hunt ? Math.max(1, Math.ceil(n * f.share)) : n;      // Hunter-Killer: the whole force of the swarm in fewer missiles
       return E && E.wyvern ? { dmg: gun * 1.1 * n, n: E.wyvern } : { dmg: gun * 1.1 * (f && f.hunt ? n * f.share / m : 1), n: m, pierce: v('pierce', 1), blast: v('blast', 0) * area, subs: v('subs', 0), r: v('r', 7) }; }
-    case 'orbit': { const a = phase2Amp(p, 'ampOrbit');
-      return { dmg: d.dmg * (1 + (l - 1) * 0.3) * mul * (1 + 0.12 * a) * (G.orbHpK ? 1 + G.orbHpK * p.maxHp / 100 : 1),       // Phase 3 Bulwark Core (Bastion): +10% per 100 max HP
-               n: 2 + Math.floor(l * 0.8) + (a >= 4 ? 2 : a >= 2 ? 1 : 0) + more }; }
-    case 'nova': { const a = phase2Amp(p, 'ampNova'); return { dmg: one * (1 + 0.12 * a), reach: R * 0.75 * area * v('reach', 1) * (1 + 0.06 * a) }; }        // 3/4 of the blaster's range
+    case 'orbit': return { dmg: d.dmg * (1 + (l - 1) * 0.3) * mul * (G.orbHpK ? 1 + G.orbHpK * p.maxHp / 100 : 1), n: 2 + Math.floor(l * 0.8) + more };       // Phase 3 Bulwark Core (Bastion): +10% per 100 max HP
+    case 'nova': return { dmg: one, reach: R * 0.75 * area * v('reach', 1) };        // 3/4 of the blaster's range: Targeting Array widens every wave
     case 'laser': { const a = phase2Amp(p, 'ampLaser'); return { dmg: one * 1.2 * (1 + 0.12 * a), width: (16 + l * 3 + 2 * a) * v('widthMul', 1), n: v('beams', 1), arcs: v('arcs', 0), reach: R * 3 }; }
     case 'shield': return { n: 1 + Math.floor(l / 2) + more, dmg: f ? f.hit * (1 + (l - 1) * 0.35) * mul : 0,
       cd: Math.max(2.5, 6 * Math.pow(0.88, Math.floor((l - 1) / 2)) * Math.pow(0.9, phase2Amp(p, 'regen')) / (p.fireRateMult || 1)) };       // odd levels and Nanobots recharge faster; never below 2.5 s
@@ -12486,7 +12493,7 @@ function wNext(w, p) {                                        // what the next l
 // ---- the choice at level FORK_LEVEL. A form that needs a partner weapon is shown locked without it, and as long as the partner can still come aboard the pilot may
 // answer "Not yet": its card then turns up more often (MATE_CALL). The question returns with the partner, with every level of the weapon and when its recipe is complete.
 const MATE_CALL = 4;                               // cardPool: how much more weight the card of a partner has that a weapon waits for
-function mateCan(p, k) { return p.weapons.length < (p.slotCap || 6) && (typeof p35InPool !== 'function' || p35InPool(k)) && !(G.banished && G.banished.has('wn.' + k)); }      // can it still come aboard?
+function mateCan(p, k) { return p.weapons.length < p.slotCap && (typeof p35InPool !== 'function' || p35InPool(k)) && !(G.banished && G.banished.has('wn.' + k)); }      // can it still come aboard?
 function mateSay(k) {                              // "Needs the Scatter Cannon." and whose weapon it is, as long as the pilot does not own that ship
   const s = typeof p35InPool === 'function' && !p4Lent() && !p35InPool(k) ? p35ShipOf(k) : null; return 'Needs the ' + WEAPONS[k].name + '.' + (s ? ' It comes with the ' + SHIPS[s].name + '.' : '');
 }
@@ -12525,10 +12532,6 @@ function applyForkCard(card) {
 }
 function phase2AmpCards() {                                 // STAT_UPS-shaped; A pushes them into STAT_UPS once
   return [
-    { key:'ampNova',  icon:'nova',  title:'Pulse Capacitor', desc:'+12% Nova Pulse damage, +6% pulse radius', apply:p=>{}, max:5,
-      req:p=>!!getW(p,'nova'),  weight:3, tags:['AREA'], amp:'nova' },
-    { key:'ampOrbit', icon:'orbit', title:'Orb Lattice', desc:'+12% orb damage, a wider ring, +1 orb at 2 and 4 stacks', txt:p=>'+12% orb damage' + (orbWidens(p) ? ', a wider ring' : '') + ', +1 orb at 2 and 4 stacks', apply:p=>{}, max:5,
-      req:p=>!!getW(p,'orbit'), weight:3, tags:['AREA'], amp:'orbit' },
     { key:'ampLaser', icon:'beam',  title:'Rail Coil', desc:'+12% Rail Beam damage, a wider beam', apply:p=>{}, max:5,
       req:p=>!!getW(p,'laser'), weight:3, tags:['BEAM'], amp:'laser' },
     { key:'critdmg', icon:'starburst', title:'Lethal Focus', desc:'+35% crit damage; non-crit hits −5%', apply:p=>{ p.critMult += 0.35; }, max:4,
@@ -12732,20 +12735,19 @@ function arsenalTick(dt) {
 }
 
 // ---- Aegis Orbs
-function orbRings(w, p, more) {                              // [inner, outer] radius; more: with so many more Orb Lattices
-  const f = phase2Fork(w), E = evoOf(w), base = firingRange(p) * 0.6 * (p.areaMult || 1) * (1 + 0.06 * (phase2Amp(p, 'ampOrbit') + (more || 0)));    // 0.6 of range (0.5 before the Phase 2 tuning)
+function orbRings(w, p) {                                    // [inner, outer] radius
+  const f = phase2Fork(w), E = evoOf(w), base = firingRange(p) * 0.6 * (p.areaMult || 1);    // 0.6 of range (0.5 before the Phase 2 tuning)
   const lim = lineOn() ? 1e9 : Math.min(W, H) / 2 / zoomNormal(p) - 20;       // release 4.0: a ring never leaves the screen of the Normal view
   const oR = (E && E.outerR) || (f && f.outerR); if (!oR) { const r = Math.min(base, lim); return [r, r]; }
   const out = Math.min(base * oR, lim), inn = Math.min(base * ((E && E.innerR) || f.innerR), out * 0.64); if (!E) return [inn, out];
   const lo = inn * (E.close || 1), m = (lo + out) / 2, h = (out - lo) / 2 * Math.cos(G.time * E.weave); return [E.close ? inn : m - h, m + h];     // Halo of Ruin: the rings swing through each other. Citadel: the outer one through the wall, which stays
 }
-function orbWidens(p) { const w = getW(p, 'orbit'), a = w && orbRings(w, p), b = w && orbRings(w, p, 1); return !w || b[0] - a[0] > 1 || b[1] - a[1] > 1; }       // would one more Orb Lattice widen the ring? On a phone it soon fills the screen
 function updateOrbs(dt) {
   const p = G.player, w = getW(p, 'orbit');
   if (!w) { G.orbs.length = 0; G.ring = G.ring2 = 0; return; }
   const f = phase2Fork(w), E = evoOf(w), S = wStats(w, p), R = orbRings(w, p), kb = KB_BASE * WEAPONS.orbit.kb, id = (w.fork || '') + (E ? 'E' : '');
   if (G.orbs.length !== S.n || G.orbs._fork !== id) { G.orbs = phase2OrbLayout(w, S.n); G.orbs._fork = id; }
-  const spin = 2.4 * p.fireRateMult * ((E && E.spinMul) || (f && f.spinMul) || 1);   // Fire Rate spins the orbs faster
+  const spin = 2.4 * p.fireRateMult * Math.max(1, p.moveSpeed / p.speed0) * ((E && E.spinMul) || (f && f.spinMul) || 1);   // fire rate spins the orbs faster, and so does a ship that got faster in this run
   for (const o of G.orbs) {
     o.a += dt * spin * (o.outer ? -f.outerSpin : 1);       // Twin Orbit: the outer ring turns the other way at 0.8×
     const r = o.outer ? R[1] : R[0];
@@ -13262,7 +13264,7 @@ function hurtPlayer(amount, srcAng, dot) {
     if (p.dotFx >= p.maxHp * 0.05) { p.dotFx = 0; G.shake = Math.max(G.shake, 4); SFX.hurt(); }
   } else if (amount > 2) { p.invuln = 0.4; G.shake = Math.max(G.shake, 6); SFX.hurt(); }
   if (p.hp <= 0) {
-    if (p2Phoenix(p)) return;            // Phase 2: Phoenix Matrix module (once per run)
+    if (p2Phoenix(p) || passiveRevive(p)) return;      // Phase 2: Phoenix Matrix module (once per run); release 4.0.2: the passive Revive
     p.hp = 0;
     gameOver();   // (the paid Guardian Angel auto-revive was retired in the v2 store pivot)
   }
@@ -13286,6 +13288,7 @@ function updateHUD() {
   const p = G.player;
   $('hpFill').style.width = clamp(p.hp/p.maxHp*100,0,100) + '%';
   $('hpText').textContent = Math.ceil(p.hp) + '/' + Math.ceil(p.maxHp);
+  const lf = livesLeft(p), le = $('hpLives'); if (le._n !== lf) { le._n = lf; le.innerHTML = ico('heart', 13).repeat(lf); }      // a heart for every life still on board
   $('xpFill').style.width = clamp(p.xp/p.xpNext*100,0,100) + '%';
   $('xpText').textContent = 'Lv ' + p.level;
   $('timeText').textContent = mmss(G.time);
@@ -13790,8 +13793,8 @@ function cardPool(p) {
   for (const w of p.weapons) {
     if (w.level < WEAPONS[w.key].max && !B.has('wl.' + w.key)) pool.push({ kind:'wlvl', key:w.key, weight:3 });
   }
-  // new weapons (Phase 3.5: abilities are never dealt; only weapons in the ship pool); Twin Core lowers the slot cap to 5
-  if (p.weapons.length < (p.slotCap || 6)) {
+  // new weapons (Phase 3.5: abilities are never dealt; only weapons in the ship pool), as long as a slot is free
+  if (p.weapons.length < p.slotCap) {
     for (const k of WEAPON_KEYS) {
       if (getW(p,k) || B.has('wn.' + k)) continue;
       const def = WEAPONS[k];
@@ -14391,20 +14394,23 @@ function renderReviveButtons() {
 
 // ---- CLEAN RUNS (0.14, decision #15) — the ONE place that decides it.
 // Clean (owner decision #15) = crate relics switched off AND no premium-shop boost active. ×2 Coins (no longer sold since
-// 2026-12-18; owners keep it) has its own on/off switch (save.useCoinDoubler). Every ship (all are coin-priced) and Fast Forward speeds
-// (faster is harder, not stronger) do not affect it. Legacy combat boosts are refunded and zeroed by migrateSave.
+// 2026-12-18; owners keep it) has its own on/off switch (save.useCoinDoubler). Since 4.0.2 the fourth slots count as well (owner, 2027-01-01): their
+// switch is save.useSlots. Every ship (all are coin-priced) and Fast Forward speeds (faster is harder, not stronger) do not affect it. Legacy combat
+// boosts are refunded and zeroed by migrateSave.
 const PAID_COMBAT_KEYS = ['megaDmg', 'vip', 'guardian', 'arsenal'];
 function paidCombatBoostsActive() { const p = save.p2w || {}; return PAID_COMBAT_KEYS.filter(k => (p[k] | 0) > 0); }
-function isCleanLoadout() { return !relicsActive() && !coinDoublerActive() && paidCombatBoostsActive().length === 0; }
-const cleanOff = () => 'crate relics ' + (save.p2w && save.p2w.coinDoubler ? 'and ×2 Coins ' : '') + 'off';     // ×2 Coins only for whoever still owns it
-function applyCleanRuleText() {
+const slotsOwned = () => { const hp = P35().hp || {}; return (hp.w | 0) + (hp.p | 0) > 0; };
+const slotsActive = () => slotsOwned() && save.useSlots !== false && save.useMeta !== false && !p4Lent();
+function isCleanLoadout() { return !relicsActive() && !coinDoublerActive() && !slotsActive() && paidCombatBoostsActive().length === 0; }
+const andList = (L) => (L.length < 2 ? L.join('') : L.slice(0, -1).join(', ') + ' and ' + L[L.length - 1]);
+const cleanOff = () => andList(['crate relics'].concat(slotsOwned() ? ['fourth slots'] : [], save.p2w && save.p2w.coinDoubler ? ['×2 Coins'] : [])) + ' off';     // only what this pilot has
+function applyCleanRuleText() {                    // the switches of the Loadout that decide it, and the one line under them
   const purist = QUEST_FIELDS.find(q => q.id === 'purist');
   if (purist) purist.unit = 'in a clean run (' + cleanOff() + ')';
-  const lbl = document.querySelector('#relicToggle + span') || document.querySelector('.relic-toggle > span');
-  if (lbl) lbl.innerHTML = 'Crate relics<small>Off' + (save.p2w && save.p2w.coinDoubler ? ' with ×2 Coins off' : '') + ': a <b>CLEAN</b> run</small>';
-  const ct = $('coinDoublerToggle'), row = ct && ct.closest('label');
-  if (row) row.hidden = !(save.p2w && save.p2w.coinDoubler);
-  if (ct) ct.checked = save.useCoinDoubler !== false;
+  const sw = (id, own, on) => { const el = $(id), row = el && el.closest('label'); if (row) row.hidden = !own; if (el) el.checked = on !== false; };
+  const hp = P35().hp || {}, st = document.querySelector('#slotsToggle + span small'); if (st) st.textContent = ['w', 'p'].filter(t => hp[t]).map(t => 'one more ' + (t === 'w' ? 'weapon' : 'passive')).join(', ').replace(/^o/, 'O');
+  sw('slotsToggle', slotsOwned(), save.useSlots); sw('coinDoublerToggle', !!(save.p2w && save.p2w.coinDoubler), save.useCoinDoubler);
+  const note = $('cleanNote'); if (note) note.innerHTML = isCleanLoadout() ? '<b>The next run is CLEAN.</b>' : 'A <b>CLEAN</b> run: ' + cleanOff() + '.';
 }
 
 // ---- one-time "Store update" modal after the v1 -> v2 migration (reuses the reward popup)
@@ -15196,14 +15202,14 @@ function rlTick(dt) {                            // sim dt → real seconds at t
   if (m !== RL.lastM) { RL.lastM = m; RL.lastK = m.toFixed(2); }
   const r = dt / m; RL.real += r; RL.spd[RL.lastK] = (RL.spd[RL.lastK] || 0) + r;
 }
-function rlCard(c) {                             // c === 'skip' logs a Skip (Phase 2)
+function rlCard(c) {                             // c === 'skip' logs a Skip (Phase 2), 'ban' a Banish (since 4.0.2 it ends the level-up)
   if (!RL || !G.player) return;
   const rr = G.rerolls || 0; RL.rr += rr;
   const hand = G.pendingCards || [], acts = G.luActs || '';
   if (p2RealLevelUp(hand, acts)) p2Dec();          // exit test 8.1: a level-up that is a real decision
   if (RL.lu.length >= RL_MAX_LEVELUPS) { RL.luCut++; return; }
-  const offered = hand.map(cardId), id = c === 'skip' ? 'skip' : cardId(c), i = c === 'skip' ? -1 : offered.indexOf(id);
-  RL.lu.push([G.player.level, offered.join('|'), i >= 0 ? i : id, rr, Math.round(G.time), acts]);   // [level, offered, taken index|id|'skip', rerolls, t, acts]
+  const offered = hand.map(cardId), none = typeof c === 'string', id = none ? c : cardId(c), i = none ? -1 : offered.indexOf(id);
+  RL.lu.push([G.player.level, offered.join('|'), i >= 0 ? i : id, rr, Math.round(G.time), acts]);   // [level, offered, taken index|id|'skip'|'ban', rerolls, t, acts]
 }
 function rlDeath() {
   if (!RL) return;
@@ -15233,7 +15239,7 @@ function rlRecord(earned, outcome) {             // the finished run's v5 run-lo
       cause: last, deaths: RL.deaths.length, lvl: p.level || 1,
       wpn: (p.weapons || []).map(w => w.key + ':' + w.level + (w.evolved ? 'E' : '')),
       lu: RL.lu, luCut: RL.luCut || undefined, rr: RL.rr,
-      rev: { gem: 0, ad: G.adRevived ? 1 : 0, guardian: p.guardianUsed ? 1 : 0 }, adx2: 0,   // v4: no gem revive; no ad doubles coins since 2026-12-18 (both 0 for old readers)
+      rev: { gem: 0, ad: G.adRevived ? 1 : 0, guardian: p.guardianUsed ? 1 : 0, life: p.livesUsed | 0 }, adx2: 0,   // v4: no gem revive; no ad doubles coins since 2026-12-18 (both 0 for old readers)
       coins: earned | 0, cl: RL.cl | 0, x2: coinDoublerActive() ? 1 : 0, kills: G.kills | 0, bosses: G.bossesKilled | 0,   // v4: no gems; cl clock coins, x2 ×2 Coins on
       relics: RL.relics, clean: G.cleanRun ? 1 : 0, skip: 0, q: runQualifies() ? 1 : 0,
       out: outcome || 'fell', cleared: G.cleared ? 1 : 0, clearT: G.clearTime != null ? r1(G.clearTime) : undefined,   // 1.1 expedition outcome
@@ -15381,24 +15387,19 @@ function p2CardTap(i) {
   if (c.off) { toast(ico('lock', 14) + ' ' + c.desc, 1300); return; }     // a form without its partner
   applyCard(c);
 }
-function p2DrawOne(exclude) {            // one fresh weighted card that is not on screen (banish refill); null = nothing distinct left
-  const bag = cardPool(G.player).filter(c => !exclude.has(cardId(c)));
-  if (bag.length) return weightedTake(bag);
-  if (typeof p35bLateCards === 'function') { const lc = p35bLateCards(G.player, [], exclude); if (lc.length) return lc[0]; }   // Phase 3.5 · B: late cards before fillers
-  return FILLERS().find(f => !exclude.has(cardId(f))) || null;
-}
-function p2Banish(i) {
+function p2Banish(i) {                     // the card leaves the run and the level-up is over: no other card, no pick (owner, 2027-01-01). Skip repairs and pays, this does not
   if (G.state !== 'levelup' || G.pickMode === 'fork' || !(G.charges.banish > 0)) return false;
   const c = G.pendingCards[i]; if (!p2Banishable(c)) return false;
   const id = cardId(c);
   G.charges.banish--; G.banished.add(id); p2Act('B');
   if (RL) { RL.ch.b++; RL.ban.push(id); }
-  if (G.lockShown === c) G.lockShown = null;
   if (G.locked && cardId(G.locked) === id) { G.locked = null; grantCharges({ lock: 1 }); }
-  const nc = p4Deal(() => p2DrawOne(new Set(G.pendingCards.map(cardId))));   // Phase 4 · B: seeded in a weekly run
-  if (nc) G.pendingCards[i] = nc; else G.pendingCards.splice(i, 1);   // no duplicate refill: the hand shrinks instead
-  G.luMode = null; SFX.buy();
-  renderCards();
+  rlCard('ban');
+  const own = c.kind === 'wlvl', nm = own || c.kind === 'wnew' ? WEAPONS[c.key].name : (STAT_UPS.find(s => s.key === c.key) || { title: 'Overcharge' }).title;
+  toast(ico('ban', 14) + ' <b>' + nm + '</b>' + (own ? ': no more levels in this run' : ' is out of this run'), 1300);
+  SFX.buy();
+  G.pendingLevels = Math.max(0, G.pendingLevels - 1);
+  p2Advance();
   return true;
 }
 function p2Lock(i) {
@@ -15461,7 +15462,7 @@ function p2UpdateLuUi() {
   btn('rerollBtn', 0, true, false);
   const rb0 = $('rerollBtn'); if (rb0) rb0.classList.toggle('unaff', !(ch.reroll > 0 || G.runCoins >= cost));
   const rb = $('rerollBtn'); if (rb) rb.setAttribute('aria-label', ch.reroll > 0 ? 'Reroll, 1 charge' : 'Reroll for ' + cost + ' coins');
-  const hint = fork ? '' : G.luMode === 'banish' ? 'Tap a card to banish it for this run'
+  const hint = fork ? '' : G.luMode === 'banish' ? 'Tap the card to throw out of this run. You pick none this time.'
              : G.luMode === 'lock'   ? 'Tap a card to carry it into your next level-up'
              : armed ? 'Tap Skip again: +25% HP, +' + p2CoinUnit() + ' coins'
              : G.locked ? 'Locked card returns in your next level-up' : '';
@@ -15490,8 +15491,8 @@ const EVO_RECIPES = {
   blaster: { stat:'proj',     n:3, clue:'Give it more barrels, and it outshines the stars.' },
   spread:  { stat:'dmg',      n:3, clue:'Enough raw force turns pellets into suns.' },
   missile: { stat:'fire',     n:3, clue:'Feed the swarm faster, and something with wings wakes up.' },
-  orbit:   { stat:'ampOrbit', n:3, clue:'Weave the orbs tighter, until they are one.' },
-  nova:    { stat:'ampNova',  n:3, clue:'Store more between two beats, and the next one breaks worlds.' },
+  orbit:   { stat:'speed',    n:3, clue:'Carry them faster and faster, until the blades are one.' },
+  nova:    { stat:'range',    n:3, clue:'Send the wave further and further, until nothing is out of its reach.' },
   laser:   { stat:'ampLaser', n:3, clue:'Wind the coil again. One beam will not be enough.' },
   shield:  { stat:'regen',    n:3, clue:'A barrier that heals itself learns to strike back.' },
 };
@@ -15537,8 +15538,8 @@ const MODULES = {
                req:p=>p.crit >= 0.10, apply:p=>{ p.critMult += 0.40; p.crit = Math.max(0, p.crit - 0.03); } },
   adrenal:   { rar:'rare',   icon:'heartplus', title:'Adrenal Loop',     tags:['TEMPO','RISK'],   desc:'+20% fire rate', k:'fire', txt:p=>`+${kPct(0.20*gk(p,'fire'))} fire rate`, trade:'Max HP and HP ×0.85', apply:p=>{ p.fireRateMult += 0.20*gk(p,'fire'); mulHp(p, 0.85); } },
   bounty:    { rar:'rare',   icon:'coins',     title:'Bounty Uplink',    tags:['LOOT','CHARGE'],  desc:'+1 Reroll. Elites and bosses drop 50% more coins', apply:p=>grantCharges({ reroll:1 }) },
-  twincore:  { rar:'epic',   icon:'power',     title:'Twin Core',        tags:['POWER','RISK'],   desc:'Damage ×1.40', trade:'Weapon slots 6 → 5',
-               req:p=>p.weapons.length <= 5, apply:p=>{ p.damageMult *= 1.40; p.slotCap = 5; } },
+  twincore:  { rar:'epic',   icon:'power',     title:'Twin Core',        tags:['POWER','RISK'],   desc:'Damage ×1.40', trade:p=>{ const n = p ? p.slotCap : P35B_CAP.w; return 'Weapon slots ' + n + ' → ' + (n - 1); },
+               req:p=>p.weapons.length < p.slotCap && p.slotCap > P35B_CAP_MIN_W, apply:p=>{ p.damageMult *= 1.40; p.slotCap--; } },      // takes a slot that is still free
   resonance: { rar:'epic',   icon:'swirl',     title:'Resonance Core',   tags:['SYNERGY'],        desc:'+8% damage per weapon held, and per weapon added later',
                k:'dmg', txt:p=>`+${kPct(0.08*gk(p,'dmg'))} damage per weapon held, and per weapon added later`,
                req:p=>p.weapons.length >= 3, apply:p=>{ p.damageMult += 0.08*gk(p,'dmg') * p.weapons.length; } },
@@ -15560,6 +15561,16 @@ function p2Phoenix(p) {                  // hurtPlayer hook, before gameOver()
   p.phoenixUsed = true; p.hp = p.maxHp * 0.3; p.invuln = 2; LN.safe = G.time + 2.5;
   FX.shockwave(p.x, p.y, 260, '#ff7a3d'); FX.levelUp(p.x, p.y); G.shake = Math.max(G.shake, 10); SFX.legend();
   toast(ico('fire', 15) + ' <b>Phoenix Matrix</b> · back from the brink!', 1800, true);
+  return true;
+}
+const REVIVE = { hp: 0.5, safe: 2, r: 260, push: 170 };          // the passive Revive: the share of the hull it leaves, seconds of safety, and how far the foes around are thrown
+function passiveRevive(p) {              // hurtPlayer hook, before gameOver(): one life a stack
+  if (!livesLeft(p)) return false;
+  p.livesUsed = (p.livesUsed | 0) + 1; p.hp = p.maxHp * REVIVE.hp; p.invuln = REVIVE.safe; LN.safe = G.time + REVIVE.safe + 0.5;
+  for (const e of G.enemies) if (!e.dead && dist2(e.x, e.y, p.x, p.y) < REVIVE.r * REVIVE.r) hurl(e, Math.atan2(e.y - p.y, e.x - p.x), REVIVE.push);
+  for (const b of G.ebullets) if (dist2(b.x, b.y, p.x, p.y) < REVIVE.r * REVIVE.r) b.dead = true;
+  FX.shockwave(p.x, p.y, REVIVE.r, '#ff8aa0'); FX.levelUp(p.x, p.y); G.shake = Math.max(G.shake, 10); SFX.legend();
+  const n = livesLeft(p); toast(ico('revive', 15) + ' <b>Revived</b> · ' + (n ? n + ' more ' + (n > 1 ? 'lives' : 'life') : 'that was the last life'), 1800, true);
   return true;
 }
 let p2ChainActive = false;
@@ -16190,8 +16201,8 @@ const SHIP_RULES = {
                desc:'Launch with +1 of every charge. Charges cap at 7.', trade:'No stat edge.',
                chargeStart:{ banish:1, lock:1, skip:1, reroll:1 }, chargeCap:7 },
   reaper:    { id:'onegunshort', name:'One Gun Short', icon:'sword', say:'Stat cards count double. One weapon slot fewer.',
-               desc:'Stat cards count double: twice the effect, two stacks toward the cap. Weapon amplifiers, Reinforce and Nanobots count once.', trade:'5 weapon slots.',
-               statStep:2, statOnce:['hp', 'regen', 'ampNova', 'ampOrbit', 'ampLaser'], slotCap:5 },   // Phase 3 tuning: doubling everything cleared 100% of mid runs
+               desc:'Stat cards count double: twice the effect, two stacks toward the cap. Rail Coil, Reinforce, Nanobots and Revive count once.', trade:'One weapon slot fewer.', slotDelta:-1,
+               statStep:2, statOnce:['hp', 'regen', 'ampLaser', 'life'] },   // Phase 3 tuning: doubling everything cleared 100% of mid runs
   bastion:   { id:'bulwarkcore', name:'Bulwark Core', icon:'shield', say:'Orbs grow stronger with max HP.',
                desc:'Orbs deal +10% damage per 100 max HP.', trade:'All damage −15%.', orbHpK:0.10 },
   specter:   { id:'keenedge', name:'Keen Edge', icon:'target', say:'Crit chance also raises crit damage.',
@@ -16218,8 +16229,7 @@ function p3StatStep(p, s) {                      // Reaper: 2 stacks per pick (o
 }
 function p3HandSize() { return clamp(3 + (p3RunRule().handDelta | 0) + (LPk().handDelta | 0), 2, 4); }
 function p3ApplyPlayer(p) {                      // newPlayer, just before hp = maxHp
-  const L = LPk(), r = p3RunRule();
-  if (r.slotCap) p.slotCap = r.slotCap;
+  const L = LPk();
   p.coinMult *= L.coinK * MP().coinK; p.xpMult *= L.xpK;
   p.maxHp *= L.playerHpK; p.damageMult *= L.playerDmgK;
 }
@@ -16642,12 +16652,12 @@ function p3StatsExtras(live) {                     // renderStats: rule line, pu
   if (list) list.insertAdjacentHTML('afterbegin', `<p class="ship-rule comp-rule">${ico(rule.icon, 13)} <b>${rule.name}</b> · ${rule.say}</p>`
     + (!live && ps.on ? `<div class="comp-row c-pure${ps.ok ? '' : ' off'}"><span class="ic">★</span><span class="nm">Coin upgrades, ultimates &amp; relics off`
        + (ps.ok ? ': a pure run' : ` · <span class="rs-why">${p3PureWhy(ps)}</span>`) + `</span><span class="tag">PURE</span></div>` : ''));
-  const mt = $('metaToggle'), rt = $('relicToggle'), ct = $('coinDoublerToggle'), off = save.useMeta === false, open = p3LadderOpen();
+  const mt = $('metaToggle'), rt = $('relicToggle'), ct = $('coinDoublerToggle'), st = $('slotsToggle'), off = save.useMeta === false, open = p3LadderOpen();
   const rowOf = (el) => el && el.closest ? el.closest('label') : null;
   const dis = (el, d) => { if (!el) return; el.disabled = d; const row = rowOf(el); if (row) row.classList.toggle('disabled', d); };
   // every toggle here is read at run start: mid-run (Pause → Loadout) they are locked, with a note, until the run ends
   if (mt) { mt.checked = !off; dis(mt, !!live); const row = rowOf(mt); if (row) row.hidden = !open && !off; }   // no ladder yet → no PURE toggle (kept while off, so it can be undone)
-  dis(rt, off || !!live); dis(ct, !!live);
+  dis(rt, off || !!live); dis(st, off || !!live); dis(ct, !!live); applyCleanRuleText();
   const note = $('loadoutLiveNote'); if (note) note.hidden = !live;
   // the Threat Ladder grid appears with the menu's rung row (the first expedition clear)
   const hd = $('ladderHead'), gr = $('ladderGrid'); if (hd) hd.classList.toggle('hidden', !open); if (gr) gr.classList.toggle('hidden', !open);
@@ -16738,21 +16748,16 @@ function p3bLog(kind, id, src) {                   // every unlock, including sh
   if (typeof p4Track === 'function') p4Track('unlock', { kind, id, why: src || '' });   // Phase 4 · A (4.2.2)
 }
 
-// ---- 3.4 new modules (9 are locked behind the Board) and Twin Core (removes one slot from whatever the ship has)
+// ---- 3.4 new modules (9 are locked behind the Board)
 const P3_NEW_MODULES = {
   scrapper:  { rar:'common', icon:'nut',       title:'Scrap Converter', tags:['CHARGE'],         desc:'+1 Reroll for every 120 kills (up to +4 this run)', apply:p=>{} },
   leech:     { rar:'rare',   icon:'heartplus', title:'Nanite Leech',    tags:['GUARD'],          desc:'Heal 1% of the damage you deal, up to 3 HP/s', trade:'HP regen ×0.5',
                apply:p=>{ p.regen *= 0.5; G.p3Leech = true; G.p3LeechBank = 3; } },
-  hardpoint: { rar:'epic',   icon:'gun',       title:'Spare Hardpoint', tags:['SYNERGY','RISK'], desc:'+1 weapon slot (max 7)', trade:'Damage ×0.88',
-               req:p=>p.weapons.length >= (p.slotCap || 6) - 1 && (p.slotCap || 6) < 7, apply:p=>{ p.slotCap = Math.min(7, (p.slotCap || 6) + 1); p.damageMult *= 0.88; } },
+  hardpoint: { rar:'epic',   icon:'gun',       title:'Spare Hardpoint', tags:['SYNERGY','RISK'], desc:'+1 weapon slot this run', trade:'Damage ×0.88',      // never more than four; only with a pool weapon left to fill it
+               req:p=>p.slotCap < P35B_CAP_MAX && p.weapons.length >= p.slotCap - 1 && p35bPoolLeft(p) > 0, apply:p=>{ p.slotCap++; p.damageMult *= 0.88; } },
   gravwell:  { rar:'epic',   icon:'blackhole', title:'Gravity Well',    tags:['AREA'],           desc:'Every 7 s a small singularity opens on the densest swarm', apply:p=>{ G.p3GwT = 0; } },
 };
 for (const k in P3_NEW_MODULES) { if (!MODULES[k]) MODULES[k] = Object.assign({ key: k }, P3_NEW_MODULES[k]); if (!MODULE_KEYS.includes(k)) MODULE_KEYS.push(k); }
-Object.assign(MODULES.twincore, {
-  trade: p => { const cap = (p && p.slotCap) || 6; return 'Weapon slots ' + cap + ' → ' + (cap - 1); },
-  req: p => p.weapons.length <= (p.slotCap || 6) - 1 && (p.slotCap || 6) > 3,
-  apply: p => { p.damageMult *= 1.40; p.slotCap = (p.slotCap || 6) - 1; },
-});
 
 // ---- 3.4 trade-off cards (STAT_UPS-shaped, gated: they join the pool once unlocked on the Board)
 const P3_CARDS = [
@@ -16938,7 +16943,7 @@ function p3bVariantFire(w, def, p) {               // uniqueFire hook: true = th
 
 // ---- 4.1 Charge Rack: four slots, +1 starting charge each of the chosen type (coins; read by A's p3ChargeStart)
 const RACK_PRICES = [5200, 10000, 16000, 26000];   // slots 1-4 = 57,200 coins in total (Phase 3 tuning, 9.4 pacing: ×2)
-const RACK_DESC = { banish:'Remove a card from the run for good.', lock:'Hold a card for the next level-up.', skip:'Pass on a hand for a small coin refund.', reroll:'Redraw a hand for free.' };
+const RACK_DESC = { banish:'Throw a card out of the run instead of picking one.', lock:'Hold a card for the next level-up.', skip:'Pass on a hand for a small coin refund.', reroll:'Redraw a hand for free.' };
 function rackNextPrice() { const n = CHARGE_KEYS.filter(k => save.rack && save.rack[k]).length; return n < 4 ? RACK_PRICES[n] : null; }
 function buyRack(type) {
   if (!CHARGE_KEYS.includes(type)) return false;
@@ -17004,12 +17009,12 @@ const p3bShipClears = (s, k) => (((s.exp && s.exp.ship) || {})[k] || {}).clears 
 const FEATS = [
   { id:'t1_boss',      t:1, icon:'boss',      name:'First Blood',       cond:'Defeat a sector boss',
     test:(r) => (r.bosses | 0) >= 1,                                       hist:(s) => ((s.lifeStats || {}).bosses | 0) >= 1,        reward:{ kind:'module', id:'bounty' } },
-  { id:'t1_arsenal',   t:1, icon:'gun',       name:'Full Rack',         cond:'Hold 4 weapons at once',
-    test:(r) => (r.wpn || []).length >= 4,                                 hist:(s) => ((s.lifeStats || {}).bestWeapons | 0) >= 4,   reward:{ kind:'card', id:'overdrive' } },
+  { id:'t1_arsenal',   t:1, icon:'gun',       name:'Full Rack',         cond:'Hold 3 weapons at once',
+    test:(r) => (r.wpn || []).length >= 3,                                 hist:(s) => ((s.lifeStats || {}).bestWeapons | 0) >= 3,   reward:{ kind:'card', id:'overdrive' } },
   { id:'t1_fork',      t:1, icon:'swirl',     name:'Crossroads',        cond:'Choose a weapon fork',
     test:(r) => (r.fork || []).length >= 1,                                hist:(s) => ((s.codex || {}).forks || []).length >= 1,    reward:{ kind:'module', id:'optics' } },
-  { id:'t1_banish',    t:1, icon:'ban',       name:'Curator',           cond:'Banish 3 cards in one run',
-    test:(r) => ((r.ch || {}).b | 0) >= 3,                                 hist:(s, log) => log.some(x => x && ((x.ch || {}).b | 0) >= 3), reward:{ kind:'module', id:'scrapper' } },
+  { id:'t1_banish',    t:1, icon:'ban',       name:'Curator',           cond:'Banish 2 cards in one run',
+    test:(r) => ((r.ch || {}).b | 0) >= 2,                                 hist:(s, log) => log.some(x => x && ((x.ch || {}).b | 0) >= 2), reward:{ kind:'module', id:'scrapper' } },
   { id:'t1_caches',    t:1, icon:'chest',     name:'Treasure Hunter',   cond:'Open 4 caches in one run (Salvage counts)',
     test:(r) => (r.cache || []).length >= 4,                               hist:(s, log) => log.some(x => x && (x.cache || []).length >= 4), reward:{ kind:'mutator', id:'wilddraft' } },
   { id:'t1_steady',    t:1, icon:'shield',    name:'Steady Hands',      cond:'Clear sector 1 without dropping below 50% HP',
@@ -17020,8 +17025,8 @@ const FEATS = [
     test:(r) => p3bEvo(r) >= 1,                                            hist:(s) => ((s.mastery || {}).evolved || []).length >= 1, reward:{ kind:'module', id:'resonance' } },
   { id:'t2_warden',    t:2, icon:'nova',      name:'Eye of the Storm',  cond:'Defeat the Ion Warden (The Frontier, wave 20) without taking a hit from its radial volley',
     test:(r) => p3bBossClean(r, '20', 'radial'),                           hist:null,                                                 reward:{ kind:'module', id:'leech' } },
-  { id:'t2_lean',      t:2, icon:'target',    name:'Lean Machine',      cond:'Reach wave 21 and end the run with 3 weapons or fewer',
-    test:(r) => p3bW1(r) && (r.ew | 0) >= 21 && (r.wpn || []).length <= 3, hist:null,                                                 reward:{ kind:'card', id:'heavy' } },
+  { id:'t2_lean',      t:2, icon:'target',    name:'Lean Machine',      cond:'Reach wave 21 and end the run with 2 weapons or fewer',
+    test:(r) => p3bW1(r) && (r.ew | 0) >= 21 && (r.wpn || []).length <= 2, hist:null,                                                 reward:{ kind:'card', id:'heavy' } },
   { id:'t2_clean',     t:2, icon:'medal',     name:'By the Book',       cond:'Reach wave 20 in a clean run',
     test:(r) => !!r.clean && (r.ew | 0) >= 20,                             hist:(s) => ((s.quests || {}).purist | 0) >= 4,           reward:{ kind:'mutator', id:'biggame' } },
   { id:'t2_reaper',    t:2, icon:'sword',     name:'Glass Act',         cond:'Reach wave 20 in the Reaper',
@@ -17425,12 +17430,13 @@ function p35Shape(o) {                             // the normalized save.p35 bl
   P.v = 1;
   P.ref = P.ref == null ? P35_REF_MIN : p35Int(P.ref, P35_REF_MIN, P35_REF_MAX);
   P.pool = pool;
-  P.hp = Object.assign({}, hp, { w: p35Int(hp.w, 0, 2), p: p35Int(hp.p, 0, 2), a: p35Int(hp.a, 0, 2) });
+  P.hp = Object.assign({}, hp, { w: p35Int(hp.w, 0, P.s4 === 1 ? 1 : 2), p: p35Int(hp.p, 0, P.s4 === 1 ? 1 : 2), a: p35Int(hp.a, 0, 2) });      // s4: p35Fourth
   P.abil = Object.assign({}, ab, { eq: [0, 1, 2].slice(0, Math.max(2, Math.min(3, eq.length))).map(i => typeof eq[i] === 'string' && eq[i] ? eq[i] : null), lv });
   P.ad = { date: typeof ad.date === 'string' ? ad.date : '', n: p35Int(ad.n, 0, 99) };   // the retired Free Coins counter (inert since 2026-12-18)
   P.gf = Object.assign({}, p35Obj(P.gf));
   P.notice = P.notice && typeof P.notice === 'object' && !Array.isArray(P.notice) ? P.notice : null;
   if (P.n35 != null) { const n = p35Obj(P.n35); P.n35 = { back: p35Int(n.back, 0, P35_SLOT3), was: (Array.isArray(n.was) ? n.was : []).filter(k => p35KindIx(k) >= 0).slice(0, 3), shown: n.shown ? 1 : 0 }; }   // release 3.5
+  if (P.n42 != null) { const n = p35Obj(P.n42); P.n42 = { back: p35Int(n.back, 0, P35_HP_OLD_SUM), shown: n.shown ? 1 : 0 }; }      // release 4.0.2
   P.late = Array.isArray(P.late) ? P.late.filter(Array.isArray).slice(-P35_LATE_MAX) : [];
   return P;
 }
@@ -17521,6 +17527,16 @@ function p35Kinds(s, P, unl) {
     P.n35 = { back, was, shown: p35Num(p35Obj(s.lifeStats).runs) >= 1 ? 0 : 1 };      // the note "New in 3.5" is for whoever has played before
   } else { P.abil.eq = p35EqFix(P.abil.eq, unl, P.hp.a); if (back) P.n35 = { back, was: [], shown: 0 }; }
 }
+// release 4.0.2 (owner, 2027-01-01): three and three slots at the start and one more of each for coins; before that it was four and four, up to six and six. Once per save
+// (s4): whoever has flown before keeps the four and four it always had, and the price of every slot beyond them comes back
+const P35_HP_OLD = { p: [1500, 12000], w: [3000, 20000] }, P35_HP_OLD_SUM = 36500;
+function p35Fourth(s, P) {
+  if (P.s4 === 1) return; P.s4 = 1;
+  const flown = p35Num(p35Obj(s.lifeStats).runs) >= 1; let back = 0;
+  for (const t of ['w', 'p']) { for (let i = 0; i < P.hp[t]; i++) back += P35_HP_OLD[t][i]; P.hp[t] = flown || P.hp[t] > 0 ? 1 : 0; }
+  if (back) { const c0 = p35Num(s.coins); s.coins = (c0 > 0 ? c0 : 0) + back; }
+  P.n42 = { back, shown: flown ? 0 : 1 };
+}
 function p35Repair(s) {                            // every boot (10.2): cheap, idempotent repairs on a migrated save
   const P = s.p35 = p35Shape(s.p35), unl = (Array.isArray(s.unlockedWeapons) ? s.unlockedWeapons : []).filter(k => P35_ABIL_KEYS.includes(k));
   if ('gems' in s) {                               // a 2.1 downgrade (its DEFAULT_SAVE writes gems: 25) or a bad import: convert, no notice (15)
@@ -17532,7 +17548,7 @@ function p35Repair(s) {                            // every boot (10.2): cheap, 
   }
   delete s.adGems;
   for (const k of unl) if (!P.abil.lv[k]) P.abil.lv[k] = 1;
-  p35Kinds(s, P, unl);
+  p35Kinds(s, P, unl); p35Fourth(s, P);
   return P;
 }
 const p35FailFlag = () => { try { const N = window.NOVA; return N && N.p35 && typeof N.p35.__failAt === 'string' ? N.p35.__failAt : null; } catch (_) { return null; } };
@@ -17575,7 +17591,7 @@ function p35Check() {                              // NOVA.p35.check (11) → { 
     if (on.length > 1 + ((P.hp && P.hp.a) | 0)) pr.push('abil.eq over the slots');
     for (const k of on) if (!unl.includes(k) || !P35_ABIL_KEYS.includes(k)) pr.push('abil.eq not unlocked: ' + k);
   }
-  for (const t of ['w', 'p', 'a']) { const v = P.hp && P.hp[t]; if (!(v === 0 || v === 1 || (v === 2 && t !== 'a'))) pr.push('hp.' + t + ' ' + v); }
+  for (const t of ['w', 'p', 'a']) { const v = P.hp && P.hp[t]; if (!(v === 0 || v === 1)) pr.push('hp.' + t + ' ' + v); }
   for (const k in (P.abil && P.abil.lv) || {}) { const v = P.abil.lv[k]; if (!(v >= 1 && v <= 10 && v === Math.floor(v))) pr.push('abil.lv.' + k + ' ' + v); }
   if (!(P.ref >= P35_REF_MIN && P.ref <= P35_REF_MAX)) pr.push('ref ' + P.ref);
   if (P.bk) {                                      // release fix (review I1): the backup key must exist; an unreadable save
@@ -17592,7 +17608,7 @@ function p35Check() {                              // NOVA.p35.check (11) → { 
 }
 function p35State() {                              // NOVA.p35.state (11): a copy of the p35 block
   const P = P35();
-  return JSON.parse(JSON.stringify({ v: P.v, ref: P.ref, pool: P.pool, hp: P.hp, abil: P.abil, ad: P.ad, gf: P.gf, notice: P.notice, n35: P.n35, late: P.late, p35v: save.p35v === 1 ? 1 : 0 }));
+  return JSON.parse(JSON.stringify({ v: P.v, ref: P.ref, pool: P.pool, hp: P.hp, abil: P.abil, ad: P.ad, gf: P.gf, notice: P.notice, n35: P.n35, n42: P.n42, s4: P.s4, late: P.late, p35v: save.p35v === 1 ? 1 : 0 }));
 }
 // ---- 9.1 gem-equivalents (ge): every reward table keeps its numbers and pays coins that grow with the player
 const P35_GE_K = 0.0125, P35_GE_FLOOR = 8;        // coins per ge = max(GE_FLOOR, GE_K × ref): 100 at a mid player's ref of 8,000
@@ -17679,7 +17695,7 @@ const P35_ABIL = {                                 // cd0 → cd10 s · flMax = 
 const P35_ABIL_DMG_K = 0.8;                        // main tuning knob (12.5; spec 0.6): damage = today's formula × 0.8 × (0.6 at Lv 1 … 1.0 at Lv 10)
 const P35_ABIL_MAX = 10;
 const P35_TUNE = { dmg: 0.25, cd: 0.08, max: 3, chrono: 0.4, goldrush: 1.5 };   // Ability Tune per stack (cards dealt by B: late hands, regular hands from w31)
-const P35_HP_PRICE = { p: [1500, 12000], w: [3000, 20000], a: [6000] };   // Hardpoints tiers 1 / 2 in coins (7.2; tuner ±50%, 12.5); a: one tier since 3.5
+const P35_HP_PRICE = { p: [4000], w: [9000], a: [6000] };   // Hardpoints in coins, one of each kind: the fourth passive, the fourth weapon (release 4.0.2), the second ultimate (3.5)
 const P35_SLOT_PRICE = [0].concat(P35_HP_PRICE.a);  // the first ultimate slot is free (either kind); the Hardpoint a1 lets you carry both kinds
 function p35AbilCost(L) { return Math.floor(300 * Math.pow(1.45, L - 1) + 1e-6); }   // Lv L → L+1: 300, 435, 630 … 5,862 (18,219 per ability)
 function p35Fl(k, L) { const T = P35_ABIL[k]; return T ? 1 + (L - 1) * (T.flMax - 1) / 9 : 1; }   // formula level (radius, chains, duration)
@@ -17919,17 +17935,16 @@ function p35RenderAbilities() {
   list.querySelectorAll('[data-var]').forEach(b => b.onclick = () => { if (setVariant(b.dataset.var, b.dataset.v === '1')) SFX.buy(); });
 }
 
-// ---- 7.2 Upgrades → Hardpoints (#hpHead + #hpList, after the coin meta): bigger builds in every run. Five rows, all coins.
-// The w / p tiers raise the run's weapon / passive caps through B's p35bCaps (7.6); the a tier lets a weapon and a utility ultimate
-// fly together (p35Slots; until 3.4 there was a third slot). Rows of P35_ARM_MIN+ arm then confirm. Logged as unlocks (p3bLog 'hardpoint'), never in P3_KINDS.
-const P35_HP_ROWS = [['w', 1], ['w', 2], ['p', 1], ['p', 2], ['a', 1]];   // the mock's order (7.6): weapons, passives, ultimates
+// ---- 7.2 Upgrades → Hardpoints (#hpHead + #hpList, after the coin meta): bigger builds in every run. Three rows, all coins.
+// w and p add the fourth weapon / passive slot through B's p35bCaps (7.6), as long as the Loadout's switch is on (save.useSlots: with it a run is not clean); a lets a
+// weapon and a utility ultimate fly together (p35Slots). Rows of P35_ARM_MIN+ arm then confirm. Logged as unlocks (p3bLog 'hardpoint'), never in P3_KINDS.
+const P35_HP_ROWS = [['w', 1], ['p', 1], ['a', 1]];   // the mock's order (7.6): weapons, passives, ultimates
 const P35_HP_ICON = { w: 'gun', p: 'gear', a: 'tempest' };
 const p35Ord = (n) => n + (n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th');
-function p35HpStep(t, n) { const b = t === 'a' ? 0 : 3; return (b + n) + ' → ' + (b + n + 1); }   // 'w', 1 → "4 → 5"; 'a', 1 → "1 → 2"
+function p35HpStep(t, n) { const b = t === 'a' ? 0 : P35B_CAP[t] - 1; return (b + n) + ' → ' + (b + n + 1); }   // 'w', 1 → "3 → 4"; 'a', 1 → "1 → 2"
 function p35HpTitle(t, n) { return (t === 'w' ? 'Weapon' : t === 'p' ? 'Passive' : 'Ultimate') + ' slots <span class="lvltag">' + p35HpStep(t, n) + '</span>'; }
 function p35HpNote(t, n) {                         // the line under each row (7.2)
-  if (t === 'p') return '';
-  if (t === 'w') { const pool = p35PoolKeys().length; return pool < 4 + n ? 'You own ' + pool + ' weapons. A new ship brings more.' : ''; }
+  if (t !== 'a') { const pool = p35PoolKeys().length; return (t === 'w' && pool <= P35B_CAP.w ? 'You own ' + pool + ' weapons. A new ship brings more. ' : '') + 'A run that uses it is not <b>CLEAN</b>.'; }
   const own = P35_KINDS.filter(kd => P35_ABIL_KEYS.some(k => P35_KIND[k] === kd && p35AbilUnlocked(k)));
   return 'One weapon and one utility at once.' + (own.length > 1 ? '' : own.length ? ' You have no ' + P35_KIND_NAME[own[0] === 'w' ? 'u' : 'w'].toLowerCase() + ' yet.' : ' You have none yet.');
 }
@@ -17957,25 +17972,18 @@ function p35BuyHp(t) {                             // the next tier of t ('w' | 
   if (save.coins < price) { toast('Not enough ' + ico('coin', 13)); return false; }
   save.coins -= price; hp[t] = n; p3bLog('hardpoint', t + n, 'shop');
   if (typeof p4Track === 'function') p4Track('hardpoint_buy', { t, n });   // Phase 4 · A (4.2.2)
-  let msg = t === 'a' ? 'weapon + utility ultimate' : (4 + n) + (t === 'w' ? ' weapon' : ' passive') + ' slots in every run';
+  let msg = t === 'a' ? 'weapon + utility ultimate' : (P35B_CAP[t] + n) + (t === 'w' ? ' weapon' : ' passive') + ' slots in every run';
   if (t === 'a') {                                 // the new slot fills itself like an unlock does (4.1): the best ultimate of the kind that is missing
     const eq = P35().abil.eq, got = [];
     P35_KINDS.forEach((kd, i) => { if (eq[i]) return; let k = null; for (const x of P35_ABIL_KEYS) if (P35_KIND[x] === kd && p35AbilUnlocked(x) && (!k || p35AbilLv(x) > p35AbilLv(k))) k = x; if (k) { eq[i] = k; got.push(WEAPONS[k].name); } });
     msg += got.length ? ' · <b>' + got.join(' + ') + '</b> equipped' : ' at once';
   }
-  persist(); refreshWallet(); SFX.buy();
+  persist(); refreshWallet(); applyCleanRuleText(); SFX.buy();
   toast(ico(P35_HP_ICON[t], 15) + ' Hardpoints · ' + msg, 1900);
   p3bShopRefresh(); return true;
 }
-function p35CapLine(live) {                        // 7.6 #capLine under Combat Stats. Shown once B's caps act in runs (p35bCaps);
-  const el = $('capLine'); if (!el) return;        // B may draw its own text with p35bCapLine(live)
-  if (typeof p35bCapLine === 'function') { const h = p35bCapLine(live); el.hidden = !h; el.innerHTML = h || ''; return; }
-  if (typeof p35bCaps !== 'function') { el.hidden = true; return; }
-  const hp = P35().hp, pure = live ? G.metaOn === false : save.useMeta === false, a = p35Slots(), pl = live && G.player;
-  const w = pl && pl.slotCap ? pl.slotCap : Math.max(3, (pure ? 4 : 4 + (hp.w | 0)) + ((p3Rule(save.ship) || {}).slotDelta | 0));
-  const ps = pl && pl.pCap ? pl.pCap : pure ? 4 : 4 + (hp.p | 0);
-  el.hidden = false;
-  el.innerHTML = `Every run: ${w} weapons · ${ps} passives · ${pure ? 'ultimates off' : a + (a === 1 ? ' ultimate' : ' ultimates')}`;
+function p35CapLine(live) {                        // 7.6 #capLine under Combat Stats
+  const el = $('capLine'); if (!el) return; const h = p35bCapLine(live); el.hidden = !h; el.innerHTML = h || '';
 }
 
 // ---- 9.2 / 14.1 step 8: the Starlight paint slot (the Supporter Pack's former 150 gems). The Phase 3 generation loop has
@@ -18015,7 +18023,7 @@ function p35NoticeHtml(n) {
   }
   body += `<h3 class="p35n-new">Also new in 2.2</h3><ul class="p35n-list">`
     + `<li>Ultimates are no longer cards: equip them in Loadout, one weapon and one utility. Your unlocks and variants are kept.</li>`
-    + `<li>Ships bring weapons to your level-ups.${gf.pool && gf.caps ? ' You keep all ' + P35_WEAPONS.length + ' weapons and 6 weapon + 6 passive slots.' : ''}</li></ul>`;
+    + `<li>Ships bring weapons to your level-ups.${gf.pool ? ' You keep all ' + P35_WEAPONS.length + ' weapons.' : ''}</li></ul>`;
   return { title: conv ? ico('coin', 22) + ' No more gems' : ico('tempest', 22) + ' Build identity update', body };
 }
 // release 4.0: the same sheet once more, for a save with flights from before (save.guide.n40). It also stands in for the note of 3.5 whoever never read that one:
@@ -18028,9 +18036,22 @@ function p40NewsHtml(n) {
     + (late ? row('tempest', 'Ultimates', 'Each is a weapon or a utility. One of each at most flies with you.') : '') + '</ul>'
     + (back ? '<ul><li><span>The third slot is gone<small>(its price comes back)</small></span><b>+' + commas(back) + ' ' + ico('coin', 13) + '</b></li></ul>' : '') };
 }
-let P35_UP = 'notice';                             // which of the two notes is on the sheet
+// release 4.0.2: once more, after the other two (P.n42, p35Fourth)
+function p42NewsHtml(n) {
+  const row = (ic, t, x) => `<li>${ico(ic, 28)}<span><b>${t}</b>${x}</span></li>`, back = (n || {}).back | 0;
+  return { title: ico('starburst', 22) + ' New in 4.0.2', body: '<ul class="p40n">' + row('gun', 'Fewer slots', `Three weapons and three passives fit on board. You keep a fourth of each, and a clean run leaves them at home.`)
+    + row('revive', 'Revive', 'A new passive: one more life, two at most.') + row('ban', 'Banish', 'It throws out a card instead of picking one.')
+    + row('orbit', 'Orbs and Nova', 'Both evolve with another passive now.') + '</ul>'
+    + (back ? '<ul><li><span>Slots beyond the fourth<small>(their price comes back)</small></span><b>+' + commas(back) + ' ' + ico('coin', 13) + '</b></li></ul>' : '') };
+}
+let P35_UP = 'notice';                             // which of the three notes is on the sheet
 function p35ShowNews(force) {
-  if (!force && (save.guide.n40 || !p35Ok())) return false;
+  if (!force && !p35Ok()) return false; const n42 = P35().n42;
+  if (force ? force === 'n42' : save.guide.n40) {
+    if (!force && (!n42 || n42.shown)) return false; const el = $('p35Notice');
+    if (!force && G.state !== 'menu') { setTimeout(() => { try { p35ShowNews(); } catch (_) {} }, 2000); return false; }
+    const h = p42NewsHtml(n42); $('p35NoticeTitle').innerHTML = h.title; $('p35NoticeBody').innerHTML = h.body; P35_UP = 'n42'; show('p35Notice'); el.scrollTop = 0; return true;
+  }
   const el = $('p35Notice'), t = $('p35NoticeTitle'), body = $('p35NoticeBody'); if (!el || !t || !body) return false;
   if (!force && G.state !== 'menu') { setTimeout(() => { try { p35ShowNews(); } catch (_) {} }, 2000); return false; }
   const h = p40NewsHtml(P35().n35); t.innerHTML = h.title; body.innerHTML = h.body; P35_UP = 'n40';
@@ -18046,7 +18067,7 @@ function p35ShowNotice(force) {                    // → true when shown; force
   show('p35Notice'); el.scrollTop = 0; return true;
 }
 function p35NoticeDone() {
-  if (!p35Ok()) return; const n = P35()[P35_UP === 'n40' ? 'n35' : P35_UP]; if (n && typeof n === 'object') n.shown = 1;
+  if (!p35Ok()) return; const n = P35()[P35_UP === 'n40' ? 'n35' : P35_UP]; if (n && typeof n === 'object') n.shown = 1;      // P35_UP 'n42' is its own field
   if (P35_UP === 'n40') save.guide.n40 = 1; persist();
 }
 (function p35NoticeWire() {                        // the [data-close] wiring (boot) hides the sheet; this listener records the dismissal
@@ -18142,7 +18163,7 @@ function novaPhase35Exports() {
     abilCd: (k, L, fr) => p35AbilCd({ key: k, abil: L | 0 || 1 }, { fireRateMult: fr || 1 }), abilStats: p35AbilStats, varDesc: p35VarDesc,
     openPick: p35OpenPick, renderAbilities: p35RenderAbilities, off: false,
     buyHp: p35BuyHp, renderHardpoints: p35RenderHardpoints, hp: () => Object.assign({}, P35().hp),
-    showNotice: (force) => p35ShowNotice(!!force), showNews: (force) => p35ShowNews(!!force), newsHtml: (n) => p35NewsHtml(n || P35().n35 || {}), noticeHtml: (n) => p35NoticeHtml(n || P35().notice || {}),
+    showNotice: (force) => p35ShowNotice(!!force), showNews: (force) => p35ShowNews(force === 'n42' ? force : !!force), noticeHtml: (n) => p35NoticeHtml(n || P35().notice || {}),
     setRef: (n) => { const P = P35(); P.ref = p35Int(n, P35_REF_MIN, P35_REF_MAX); if (p35Ok()) persist(); return P.ref; },
     migrate: (obj, log) => {                       // dry run on a plain object (saves.js): storage untouched
       const o = obj && typeof obj === 'object' ? obj : save;
@@ -18161,20 +18182,17 @@ setTimeout(() => { try { p35ShowNotice(); } catch (_) {} }, 1500);   // 9.5: the
 // Per-run caps (Hardpoints, spec 7), late hands (Overflow and Ability Tune, 7.4), the pause build strip, the Build view and
 // the combination guide (8). Edits outside this region are one-line hooks (B1-B6, B8, B11, the lock and refill hooks).
 
-// ---- 7.1 / 7.6 per-run caps. The 4 + 4 base caps are an owner decision (12.5): the Hardpoints tiers add 0-2 to each.
-const P35B_CAP = { w: 4, p: 4 };                   // base weapon / passive caps (★ PURE runs use these: Hardpoints are coin upgrades)
-const P35B_CAP_WEEKLY = 5;                         // Phase 4.3 weekly (G.p4Lend): a fixed 5 + 5
-const P35B_CAP_MIN_W = 3;                          // a ship rule never takes the weapon cap below 3 (Twin Core keeps its own floor)
-function p35bCapsFor(rule, pure, weekly) {        // → { w, p } at run start: base + Hardpoints, then the ship rule's slotDelta
-  const hp = P35().hp || {};
-  const w = pure ? P35B_CAP.w : weekly ? P35B_CAP_WEEKLY : P35B_CAP.w + clamp(hp.w | 0, 0, 2);
-  const p = pure ? P35B_CAP.p : weekly ? P35B_CAP_WEEKLY : P35B_CAP.p + clamp(hp.p | 0, 0, 2);
-  return { w: Math.max(P35B_CAP_MIN_W, w + ((rule && rule.slotDelta) | 0)), p };
+// ---- 7.1 / 7.6 per-run caps. Owner, 2027-01-01 (release 4.0.2): 3 + 3, and a Hardpoint each for the fourth; before that 4 + 4, up to 6 + 6.
+const P35B_CAP = { w: 3, p: 3 }, P35B_CAP_MAX = 4;  // what every run has (★ PURE and CLEAN runs stay at it), and the most a run ever has
+const P35B_CAP_WEEKLY = 4;                         // Phase 4.3 weekly (G.p4Lend): a fixed 4 + 4
+const P35B_CAP_MIN_W = 2;                          // neither a ship rule nor Twin Core takes the weapon cap below 2
+function p35bCapsFor(rule, pure, weekly) {        // → { w, p } at run start: base + Hardpoints (unless the Loadout leaves them at home), then the ship rule's slotDelta
+  const hp = P35().hp || {}, cap = (t) => (weekly ? P35B_CAP_WEEKLY : P35B_CAP[t] + (!pure && save.useSlots !== false ? clamp(hp[t] | 0, 0, 1) : 0));
+  return { w: Math.max(P35B_CAP_MIN_W, cap('w') + ((rule && rule.slotDelta) | 0)), p: cap('p') };
 }
 function p35bCaps(player) {                        // p35ApplyPlayer (newPlayer, after p3ApplyPlayer): the run's caps
   const c = p35bCapsFor(p3RunRule(), G.metaOn === false, !!G.p4Lend);
   player.slotCap = c.w; player.pCap = c.p;
-  player.p35w0 = c.w;                              // the starting weapon cap: Spare Hardpoint adds at most 1 to it
   G.p35bTab = 'build';                             // the Build view's tab, remembered for this run (8.2)
 }
 function p35bLive(p) { return !!p && p === G.player && G.state !== 'menu'; }
@@ -18206,13 +18224,13 @@ function p35bPassOk(p, key) {                      // a stat card for a passive 
 function p35bSlotLine(queued) {                    // #luSub during a run: "Weapons 3/4 · Passives 4/4 · full" (+ " · 2 upgrades queued")
   const p = G.player; if (!p || !p.pCap) return queued > 1 ? queued + ' upgrades queued' : '';
   const chip = (t, n, cap) => n >= cap ? `<b class="p35b-full">${t} ${n}/${cap} · full</b>` : `${t} ${n}/${cap}`;
-  return `<span class="p35b-slots">${chip('Weapons', p.weapons.length, p.slotCap || 6)} · ${chip('Passives', p35bPassCount(p), p.pCap)}</span>` +
+  return `<span class="p35b-slots">${chip('Weapons', p.weapons.length, p.slotCap)} · ${chip('Passives', p35bPassCount(p), p.pCap)}</span>` +
     (queued > 1 ? ` <span class="p35b-q">· ${queued} upgrades queued</span>` : '');
 }
 function p35bTag(c, tag) {                         // the slot a card takes: a new passive, or a new weapon into the last free slot
   const p = G.player; if (!c || !p || !p.pCap) return tag;
   if (c.kind === 'stat' && !((p.statLvl[c.key] | 0) > 0)) return 'NEW\u00a0PASSIVE' + (/ · ×/.test(tag) ? tag.slice(tag.indexOf(' · ×')) : '');
-  if (c.kind === 'wnew' && WEAPONS[c.key] && !WEAPONS[c.key].unique && p.weapons.length + 1 >= (p.slotCap || 6)) return 'NEW WEAPON · LAST SLOT';
+  if (c.kind === 'wnew' && WEAPONS[c.key] && !WEAPONS[c.key].unique && p.weapons.length + 1 >= p.slotCap) return 'NEW WEAPON · LAST SLOT';
   return tag;
 }
 
@@ -18296,7 +18314,7 @@ function p35bLateAll(p) {                          // every late card dealable n
   for (const a of (p && p.abil) || []) { const c = p35bLateFor(p, 'abtune', a.key); if (c) out.push(c); }
   return out;
 }
-function p35bLateCards(p, chosen, exclude) {       // rollCards B2 / the banish refill: weighted order, none already in the hand or excluded
+function p35bLateCards(p, chosen, exclude) {       // rollCards B2: weighted order, none already in the hand or excluded
   const have = new Set((chosen || []).map(cardId));
   const bag = p35bLateAll(p).filter(c => !have.has(cardId(c)) && !(exclude && exclude.has(cardId(c))));
   const out = []; while (bag.length) out.push(weightedTake(bag));
@@ -18363,7 +18381,7 @@ function p35bHand(hand, lk) {                      // p2DealHand hook (C1): the 
 }
 function p35bForceLate() {                         // NOVA.p35b.forceLate (tests, shot.js): max everything held and fill the free slots,
   const p = G.player; if (!p || G.state === 'menu') return null;   // so the regular pool is empty and the next hand is late
-  for (const k of P35_WEAPONS) if (p.weapons.length < (p.slotCap || 6) && p35InPool(k) && !getW(p, k)) p.weapons.push({ key: k, level: 1 });
+  for (const k of P35_WEAPONS) if (p.weapons.length < p.slotCap && p35InPool(k) && !getW(p, k)) p.weapons.push({ key: k, level: 1 });
   for (const w of p.weapons) w.level = Math.max(w.level, WEAPONS[w.key].max);
   for (let i = 0; i < 8; i++) { const f = phase2ForkOffers(p); if (!f.length) break; applyForkCard(f.find(c => !c.off)); }
   if (p.weapons.some(w => GUN_KEYS.includes(w.key))) p.projMult = Math.max(p.projMult, 2.5);   // no Overcharge left
@@ -18403,15 +18421,15 @@ function p35bBuildHtml(p) {                        // the Build tab (8.2)
     const d = WEAPONS[w.key], f = phase2Fork(w), V = evoOf(w), notes = [V ? V.desc : f ? f.desc : d.desc];
     h.push(p35bRow(wIcon(w.key, w), V ? V.name : d.name + (f ? ' · ' + f.title : ''), notes[0], V ? '★' : 'Lv ' + w.level + '/' + d.max, V ? 'evo' : ''));
   }
-  const free = (p.slotCap || 6) - p.weapons.length;
+  const free = p.slotCap - p.weapons.length;
   if (free > 0) h.push(`<p class="bv-free">⊕ ${free} free slot${free > 1 ? 's' : ''}</p>`);
   if (p.projMult > 1.001) h.push(p35bRow('power', 'Overcharge', 'guns', '×' + p.projMult.toFixed(2)));
   h.push('<p class="bv-sec">Passives</p>');
   const ks = p35bPassives(p);
   for (const k of ks) {
     const st = STAT_UPS.find(x => x.key === k); if (!st) continue;
-    const of = ((p.p35of || {})[k]) | 0;
-    h.push(p35bRow(st.icon, st.title, of ? '+' + of + ' overflow' : '', (p.statLvl[k] | 0) + '/' + st.max));
+    const of = ((p.p35of || {})[k]) | 0, lf = livesLeft(p);
+    h.push(p35bRow(st.icon, st.title, k === 'life' ? (lf ? lf + (lf > 1 ? ' lives' : ' life') + ' left' : 'used up') : of ? '+' + of + ' overflow' : '', (p.statLvl[k] | 0) + '/' + st.max));
   }
   if (!ks.length) h.push('<p class="bv-none">None yet</p>');
   h.push('<p class="bv-sec">Modules</p>');
@@ -18474,16 +18492,6 @@ function p35bOpenBuild(tab) {                      // #pauseBuildBtn (B11) and N
   document.querySelectorAll('#buildView [data-bvtab]').forEach(t => t.onclick = () => { p35bSetTab(t.dataset.bvtab); const v = $('buildView'); if (v) v.scrollTop = 0; });
 })();
 
-// ---- 7.5 the ship rule and the module that move the weapon cap (B7 region patches)
-delete SHIP_RULES.reaper.slotCap;                  // One Gun Short: the Hardpoints cap − 1 (3 at base, 5 at full); passives unchanged
-SHIP_RULES.reaper.slotDelta = -1;
-SHIP_RULES.reaper.trade = 'One weapon slot fewer.';
-Object.assign(MODULES.hardpoint, {                 // Spare Hardpoint: +1 weapon slot once per run, only with a pool weapon left to fill it
-  desc: '+1 weapon slot this run',
-  req: p => !!p && p.weapons.length >= (p.slotCap || 6) - 1 && (p.slotCap || 6) < (p.p35w0 || p.slotCap || 6) + 1 && p35bPoolLeft(p) > 0,
-  apply: p => { p.slotCap = Math.min((p.p35w0 || p.slotCap || 6) + 1, (p.slotCap || 6) + 1); p.damageMult *= 0.88; },
-});
-
 // ---- 11: NOVA.p35b (from novaPhase35Exports)
 function p35bExports() {
   NOVA.p35b = {
@@ -18495,7 +18503,7 @@ function p35bExports() {
     guide: (p) => p35bGuide(p || (G.state !== 'menu' ? G.player : null)).map(g => ({ k: g.k, tier: g.tier, state: g.state, parts: g.parts, block: g.block })),
     forceLate: p35bForceLate,
     hand: (cards) => { if (G.state !== 'levelup' || !Array.isArray(cards)) return false; G.pendingCards = cards; renderCards(); return true; },   // tests, shot.js
-    tables: () => ({ CAP: Object.assign({}, P35B_CAP), CAP_WEEKLY: P35B_CAP_WEEKLY, CAP_MIN_W: P35B_CAP_MIN_W, TUNE_W0: P35B_TUNE_W0, TUNE_P: P35B_TUNE_P }),
+    tables: () => ({ CAP: Object.assign({}, P35B_CAP), CAP_MAX: P35B_CAP_MAX, CAP_WEEKLY: P35B_CAP_WEEKLY, CAP_MIN_W: P35B_CAP_MIN_W, TUNE_W0: P35B_TUNE_W0, TUNE_P: P35B_TUNE_P }),
     dealHand: () => (G.state === 'levelup' ? p2DealHand() : null),   // tests: one hand as the level-up deals it (not shown)
     ofOff: false,                    // tests, the bot (--overflow off): true = no Overflow card is dealt (p35bOfOff, spec 18.4)
     handInfo: (cards) => { const h = Array.isArray(cards) ? cards : G.pendingCards || [];   // tools (soak.js --nofiller): the cadence metric's view of a hand
@@ -19629,7 +19637,7 @@ function novaPhase4Exports() {                     // NOVA.p4 (4.1.11, 6); __fai
 // A weekly run is a run with a loan: G.wk (the week's setup), G.p4Lend (guns, ability, coin tracks) and G.p4Ship are set by p4WkArm
 // (startRun's first line) and cleared by p4WkDone (Collect). Everything else asks p4Lent() / p4RunShip() / G.wk:
 // what the run is flown with: baseStats, relicsActive, coinDoublerActive, newPlayer, p3RunStart, p3ChargeStart, p3bRunStart (variants),
-//   p35InPool, p35ApplyPlayer, p35bCaps · what is offered: cardPool → p4CardOk, rollCache → p4ModOk, p2DealHand / p2Banish → p4Deal,
+//   p35InPool, p35ApplyPlayer, p35bCaps · what is offered: cardPool → p4CardOk, rollCache → p4ModOk, p2DealHand → p4Deal,
 //   openCache → p4DealCache · no revive (adRevivesLeft), no Endless (expContinue)
 // what it never touches: records (commitSummary, finalizeRun, expBankPending), daily targets (dailyTargets),
 //   mastery (commitSummary, applyCardEffect), expedition and ladder records (expVictory), Board feats (p3bOnRunLogged), the reference
@@ -19662,9 +19670,10 @@ function p4wSpan(k) {                              // 'DEC 14 – DEC 20'
 // ---- 4.3.3 generation 1, FROZEN: tools/bot/weekly-gen1.json holds its 261 setups of 2026-2030. New content (ships, weapons, abilities,
 // mutators, modules, cards) enters only a later generation (4.3.10), with its own lists and a first week at least 4 weeks after the
 // release that ships it; these lists never change.
-// A generation begins in the week its release came out: 2 = the weapons of release 4.0, 3 = the weapons after the owner's notes on them.
+// A generation begins in the week its release came out: 2 = the weapons of release 4.0, 3 = the weapons after the owner's notes on them, 4 = four slots of each,
+// the passives of Orbs and Nova and the revive of release 4.0.2.
 // Older weeks keep their setups, results and medals, but cannot be flown any more.
-const P4W_FIRST = ['2026-W52', '2026-W53'];        // the first weeks of generation 2, 3 …
+const P4W_FIRST = ['2026-W52', '2026-W53', '2027-W01'];      // the first weeks of generation 2, 3 …
 const P4W_GEN = 1 + P4W_FIRST.length;              // the highest generation this build knows
 const p4wGen = (id) => 1 + P4W_FIRST.filter(w => id >= w).length;
 const P4W_SHIPS = ['vanguard', 'reaper', 'bastion', 'specter', 'sovereign'];
@@ -19675,7 +19684,7 @@ const P4W_GUNS  = ['blaster', 'spread', 'missile', 'orbit', 'nova', 'laser', 'sh
 const P4W_MODS  = ['salvage', 'plating', 'tractor', 'lens', 'dampers', 'capacitor', 'glass', 'feed', 'lattice', 'optics', 'adrenal', 'bounty',
                    'twincore', 'resonance', 'phoenix', 'chain', 'scrapper', 'leech', 'hardpoint', 'gravwell'];
 const P4W_CARDS = ['dmg', 'fire', 'speed', 'hp', 'regen', 'proj', 'range', 'knock', 'magnet', 'xp', 'crit', 'haste2',
-                   'ampNova', 'ampOrbit', 'ampLaser', 'critdmg', 'overdrive', 'heavy', 'salvager'];
+                   'ampLaser', 'critdmg', 'overdrive', 'heavy', 'salvager', 'life'];
 // ---- tuning knobs, in this order (4.3.9): the lent coin tracks, the late ramp, the medal needs, the twists, the ability level, P35B_CAP_WEEKLY.
 // They belong to a generation: once released they only change with a new one, or two builds would fly different weeklies.
 // Medal bands (bot): generation 1 needed +2% HP and damage a wave after wave 20, or whoever passed wave 30 always cleared. In generation 2
@@ -19742,7 +19751,7 @@ function p4Seeded(key, fn) {                       // fn with Math.random replac
   const R = Math.random; Math.random = seededRng(hashStr(G.wk.seed + '|' + key));
   try { return fn(); } finally { Math.random = R; }
 }
-function p4Deal(fn) { return G.wk ? p4Seeded('deal:' + G.p4DealN++, fn) : fn(); }   // a level-up hand, a reroll, the card after a Banish
+function p4Deal(fn) { return G.wk ? p4Seeded('deal:' + G.p4DealN++, fn) : fn(); }   // a level-up hand, a reroll
 function p4DealCache(src, fn) { return G.wk ? p4Seeded('cache:' + src + ':' + G.wave + ':' + G.p4CacheN++, fn) : fn(); }
 
 // ---- 4.3.6 score and medals. A clear always beats a loss (a loss ends at 39,999); game time, so the speed setting never matters.
@@ -19902,9 +19911,9 @@ function p4WkRender() {
     <section class="wk-card">
       <div class="wk-ship"><canvas class="ship-cv" width="144" height="144" data-wkship="${W.ship}"></canvas>
         <div class="info"><h4>${S.name} <span class="ship-role">Lent</span></h4><p><b>${R.name}</b> · ${R.say}</p></div></div>
-      <ul class="wk-set">${li(WEAPONS[W.abil].icon, WEAPONS[W.abil].name, 'Lv ' + P4_WK_ABIL_LV + ' ultimate')}${M ? li(M.icon, M.name + ':', M.desc) : ''}${li(T.icon, T.name + ':', T.desc)}${li('gun', cap.w + ' weapons, ' + cap.p + ' passives', '· no revive')}</ul>
+      <ul class="wk-set">${li(WEAPONS[W.abil].icon, WEAPONS[W.abil].name, 'Lv ' + P4_WK_ABIL_LV + ' ultimate')}${M ? li(M.icon, M.name + ':', M.desc) : ''}${li(T.icon, T.name + ':', T.desc)}${li('gun', cap.w + ' weapons, ' + cap.p + ' passives', '· no free revive')}</ul>
       ${b ? `<div class="wk-best"><span>Your best</span><b>${commas(b.s)}</b>${p4wMd(b.m)}<button type="button" class="btn small" data-wk="share">Share</button></div>${U.out ? p4wOut(U.out) : ''}` : ''}
-      <button type="button" class="btn primary big" data-wk="fly"${run || W.gen !== P4W_GEN ? ' disabled' : ''}>FLY THIS WEEK</button>${run ? '<p class="wk-small">Finish this run first.</p>' : ''}
+      <button type="button" class="btn primary big" data-wk="fly"${run || W.gen !== P4W_GEN ? ' disabled' : ''}>FLY THIS WEEK</button>${run ? '<p class="wk-small">Finish this run first.</p>' : W.gen !== P4W_GEN ? '<p class="wk-small">New rules: it flies again from Monday on.</p>' : ''}
     </section>
     ${p4WkMedals(B.paid[W.id] | 0)}
     <div class="wk-bar"><h3>Rivals this week</h3><button type="button" class="p35-link" data-wk="paste">Paste result</button></div>
@@ -20356,9 +20365,9 @@ function guideBook() {                             // [id, icon, title, first li
     ['fly', 'target', 'Flying', 'Drag anywhere to steer. Your weapons fire on their own.', ['The view button shows your whole attack range. The speed button slows the game down for free, and 1× is real time.',
       'With a keyboard: WASD or the arrow keys steer, Z changes the view, Escape pauses.',
       'Shards are XP. When the bar is full, you pick a card.', `${EXPEDITION_WAVES} waves, and every tenth is a boss. After the last one you bank everything or fly on into Endless.`,
-      `Endless grows tougher and tougher, with a finale boss every ${EXPEDITION_WAVES} waves. Your coins stay yours, however it ends.`, 'You can be revived once in every run.']],
-    ['cards', 'power', 'Level-ups', 'Pick one card. New weapons, more levels and passives share the hand.', [`${P35B_CAP.w} weapons and ${P35B_CAP.p} passives fit on board. Hardpoints raise that to 6 and 6.`,
-      '<b>Banish</b> takes a card out of the run. <b>Lock</b> brings one back at your next level-up.', '<b>Skip</b> repairs 25% of the hull and pays a few coins. <b>Reroll</b> deals new cards, for a charge or for coins.',
+      `Endless grows tougher and tougher, with a finale boss every ${EXPEDITION_WAVES} waves. Your coins stay yours, however it ends.`, 'You can be revived once in every run. The passive Revive adds up to two lives.']],
+    ['cards', 'power', 'Level-ups', 'Pick one card. New weapons, more levels and passives share the hand.', [`${P35B_CAP.w} weapons and ${P35B_CAP.p} passives fit on board, ${P35B_CAP_MAX} and ${P35B_CAP_MAX} with the Hardpoints.`,
+      '<b>Banish</b> throws a card out of the run instead of a pick. <b>Lock</b> brings one back at your next level-up.', '<b>Skip</b> passes on the cards: it repairs 25% of the hull and pays a few coins. <b>Reroll</b> deals new ones, for a charge or for coins.',
       `Charges come with caches and supply pods. You hold ${CHARGE_CAP} of each at most.`]],
     ['weapons', 'gun', 'Weapons', `All ${up} weapons have seven levels, two forms and two evolutions.`, ['At level 4 you choose a form. It stays for the whole run.',
       'At level 7, with three of the right passive, a pod drops beside you: the evolution of that form.', 'Which passive it is, is a riddle. Pause → Build &amp; Combos shows it, and once solved it stays solved.',
@@ -20369,14 +20378,14 @@ function guideBook() {                             // [id, icon, title, first li
       'Your damage bonus counts for them, and a higher fire rate shortens most of the waits.']],
     ['ships', 'rocket', 'Ships', INTRO.hangar[1], ships.concat('The bonuses and penalties of a ship are base stats: all you pick up in a run grows and shrinks with them.')],
     ['upgrades', 'upgrades', 'Upgrades', INTRO.upgrades[1], [`The first Respec is free, later ones keep ${Math.round(RESPEC_FEE * 100)}%. It covers the stat upgrades, not Hardpoints, Charge Rack and ultimates.`,
-      'Hardpoints add a weapon slot, a passive slot or the second ultimate.', 'A slot in the Charge Rack adds one charge of its kind to every start, up to what the ship can hold.']],
+      'Hardpoints add a fourth weapon, a fourth passive and the second ultimate. The Loadout leaves the fourth slots at home, for a clean run.', 'A slot in the Charge Rack adds one charge of its kind to every start, up to what the ship can hold.']],
     ['maps', 'map', 'Maps', INTRO.maps[1], ways.concat(`The first clear of a map pays <b>${FIRST_CLEAR.keys}</b> ${ico('cratekey', 12)} and ${c(p35Coins(FIRST_CLEAR.ge, FIRST_CLEAR.min))}.`,
       Object.keys(LOOK_WAY).map(k => `${mapById(LOOK_WAY[k]).name} also brings the <b>${LOOK_NAME[k]}</b> look`).join(', ') + '.')],
     ['threat', 'threat', 'Threat, mutators, pure runs', INTRO.threat[1], ['Every ship climbs its own ladder. A level keeps the rules of all levels below it.', 'A mutator bends one run and pays its bonus. The ladder stands still for it. Mutators come from the Board.',
       `<b>★ Pure</b>: no coin upgrades, no ultimates, no relics, no mutator${x2 ? ', ×2 Coins off' : ''}. A clear puts a star on the ladder.`, `<b>Clean</b>: ${cleanOff()}. Every ship and every speed is fine.`]],
     ['missions', 'quests', 'Missions and Board', INTRO.missions[1], ['Daily: three goals, new every day. The daily reward waits for you: a missed day costs nothing.', 'Lifetime: a mission starts to count when you claim the one before it.',
       'Mastery: one-time goals for every weapon, every ship and the far end of the game.', 'Board: ' + INTRO.board[1].replace(/^F/, 'f') + ' Its feats count from then on.']],
-    ['weekly', 'clock', 'Weekly', INTRO.weekly[1], [`It flies on ${MAPS[0].name}, without Threat and without a revive.`, 'Your upgrades, relics and Hardpoints stay in the hangar.',
+    ['weekly', 'clock', 'Weekly', INTRO.weekly[1], [`It flies on ${MAPS[0].name}, without Threat and without the free revive.`, 'Your upgrades, relics and Hardpoints stay in the hangar.',
       `Medals wait at ${md[0]}, ${md[1]} and ${md[2]} points. Platinum is a clear.`, 'Share your result as a code, or paste a friend\'s to see both.']],
     ['log', 'book', 'Flight Log', INTRO.log[1], [`${R.wave} points a wave, ${R.boss} a boss, ${R.clear} a clear, ${R.feat} a feat on the Board, ${R.medal[0]} to ${R.medal[3]} for a new weekly medal.`, 'Points carry over to the next volume.']],
     ['store', 'store', 'Store and crates', INTRO.store[1], [`Keys: ${KEY_SOURCES.boss} from a sector boss, ${KEY_SOURCES.ultra} from a finale boss, ${FIRST_CLEAR.keys} for the first clear of a map, 1 for each new Threat level of a ship, ${KEY_SOURCES.login7} on day 7 of the daily reward, 1 for every second step of a mission track.`,
@@ -20431,6 +20440,7 @@ $('goalsBtn').onclick   = () => { renderGoals(); show('goals'); };
 $('metaBtn').onclick    = () => { expClearUpgradeDot(); renderMeta(); renderWeaponCodex(); renderEvoCodex(); refreshWallet(); show('metashop'); };
 $('relicToggle') && ($('relicToggle').onchange = (e) => { save.useRelics = e.target.checked; persist(); if (G.state === 'menu') renderStats(); });
 $('coinDoublerToggle') && ($('coinDoublerToggle').onchange = (e) => { save.useCoinDoubler = e.target.checked; persist(); if (G.state === 'menu') { renderStats(); p3Refresh(); } });   // ×2 Coins decides ★ PURE too
+$('slotsToggle') && ($('slotsToggle').onchange = (e) => { save.useSlots = e.target.checked; persist(); if (G.state === 'menu') renderStats(); });      // release 4.0.2
 $('premiumBtn').onclick = () => { renderP2W(); renderCrate(); renderIAP(); refreshWallet(); show('premiumshop'); };
 $('premiumBtn').addEventListener('click', () => { if (typeof p4Track === 'function') p4Track('store_view', { from: 'menu' }); });   // Phase 4 · A: 4.2.2 (Part A3)
 $('pauseBtn').onclick   = () => pauseGame();

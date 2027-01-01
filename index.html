@@ -30,7 +30,7 @@
     <div id="hud" class="hidden">
       <div class="hud-top">
         <div class="hud-bars">
-          <div class="bar hp"><div id="hpFill" class="fill"></div><span id="hpText">100/100</span></div>
+          <div class="bar hp"><div id="hpFill" class="fill"></div><span id="hpText">100/100</span><i id="hpLives" class="lives"></i></div>
           <div class="bar xp"><div id="xpFill" class="fill"></div><span id="xpText">Lv 1</span></div>
           <div id="abilTray" class="abil-tray hidden" aria-hidden="true"></div>
         </div>
@@ -253,8 +253,10 @@
       <div id="ladderGrid" class="ladder-grid"></div>
       <p id="loadoutLiveNote" class="toggle-note" hidden>These switches count from the next run.</p>
       <label class="relic-toggle meta-toggle"><input type="checkbox" id="metaToggle" checked /> <span>Coin upgrades, ultimates, relics<small>Off: a <b>★ PURE</b> run</small></span></label>
-      <label class="relic-toggle"><input type="checkbox" id="relicToggle" checked /> <span>Crate relics<small>Off: a <b>CLEAN</b> run</small></span></label>
+      <label class="relic-toggle"><input type="checkbox" id="relicToggle" checked /> <span>Crate relics</span></label>
+      <label class="relic-toggle" hidden><input type="checkbox" id="slotsToggle" checked /> <span>Fourth slots<small>One more weapon, one more passive</small></span></label>
       <label class="relic-toggle" hidden><input type="checkbox" id="coinDoublerToggle" checked /> <span>×2 Coins</span></label>
+      <p id="cleanNote" class="toggle-note clean-note"></p>
       <h3 class="shop-section" id="recordSection"><span class="i" data-ico="trophy" data-size="15"></span> Records · Personal Bests</h3>
       <div id="recordGrid" class="stat-grid"></div>
       <h3 class="shop-section"><span class="i" data-ico="book" data-size="15"></span> Battle Log</h3>

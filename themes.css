@@ -50,7 +50,7 @@ html.tarot {
 .th #app .sic [fill="currentColor"][opacity] { fill: var(--icf, var(--sun)); }
 .th #app .danger-btn .sic { color: inherit !important; }
 .th #app .ic-skull, .th #app .ic-boss, .th #app .ic-shield, .th #app .ic-ad, .th #app .ic-book, .th #app .ic-lock, .th #app .ic-cratekey, .th #app .ic-medal { --icf: var(--paper); }
-.th #app .ic-heart, .th #app .ic-heartplus, .th #app .ic-fire, .th #app .ic-flag, .th #app .ic-rocket, .th #app .ic-target, .th #app .ic-quests, .th #app .ic-ban { --icf: var(--hot); }
+.th #app .ic-heart, .th #app .ic-heartplus, .th #app .ic-revive, .th #app .ic-fire, .th #app .ic-flag, .th #app .ic-rocket, .th #app .ic-target, .th #app .ic-quests, .th #app .ic-ban { --icf: var(--hot); }
 .th #app .ic-snow, .th #app .ic-clock, .th #app .ic-hourglass, .th #app .ic-orbit, .th #app .ic-beam, .th #app .ic-gun, .th #app .ic-stats, .th #app .ic-gear, .th #app .ic-map { --icf: var(--sky); }
 .th #app .ic-magnet, .th #app .ic-graph, .th #app .ic-nut, .th #app .ic-boot, .th #app .ic-range, .th #app .ic-swirl, .th #app .ic-shard { --icf: var(--go); }
 .th #app .ic-lancer, .th #app .ic-stormfan, .th #app .ic-shrapnel, .th #app .ic-mirror, .th #app .ic-ram, .th #app .ic-kingslayer, .th #app .ic-bulwark, .th #app .ic-riposte, .th #app .ic-meteors, .th #app .ic-whitehole, .th #app .ic-icecage { --icf: var(--sky); }
@@ -422,6 +422,7 @@ html.comic, .comic body { background: #0C0810; }
 .comic #app .bar.xp, .comic #app .hud-bars[class*="fr-"] .bar.xp { height: 27px; margin-top: -4px; border: 4px solid var(--ink); background: #fff; }
 .comic #app .bar.hp .fill { background: var(--hot); } .comic #app .bar.xp .fill { background: var(--sky); }
 .comic #app .th-hp { left: 9px; top: 3px; font-family: var(--fd); font-size: 21px; font-weight: 400; line-height: 1; }
+.comic #app .bar .lives { right: 8px; gap: 3px; } .comic #app .bar .lives .sic { width: 20px; height: 20px; color: var(--ink); --icf: #fff; filter: none; }
 .comic #app .th-lv { left: 9px; top: 1px; font-family: var(--fd); font-size: 17px; font-weight: 400; line-height: 1; }
 .comic #app .hud-bars[class*="fr-"] .bar .fill { top: 0; bottom: 0; left: 0; } .comic #app .hud-bars[class*="fr-"] .bar { box-shadow: inset 0 0 0 3px #fff; }
 .comic #app .th-wave { display: flex; align-items: flex-start; gap: 8px; margin-top: 7px; font-family: var(--fd); }
@@ -640,6 +641,7 @@ html.tarot, .tarot body { background: #0C3B3F; }
 .tarot #app .bar, .tarot #app .bar.xp, .tarot #app .hud-bars[class*="fr-"] .bar, .tarot #app .hud-bars[class*="fr-"] .bar.xp { height: 34px; overflow: visible; } .tarot #app .bar::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 14px; border: 1.5px solid var(--ink); background: var(--paper); }
 .tarot #app .bar .fill, .tarot #app .hud-bars[class*="fr-"] .bar .fill { top: auto; bottom: 1.5px; left: 1.5px; height: 11px; max-width: calc(100% - 3px); } .tarot #app .bar.hp .fill { background: var(--hot); } .tarot #app .bar.xp .fill { background: var(--sky); }
 .tarot #app .bar .th-own { top: 0; font-size: 16.5px; font-weight: 500; line-height: 17px; } .tarot #app .th-hp, .tarot #app .th-lv { left: 0; } .tarot #app .bar .th-n { right: 0; }
+.tarot #app .bar .lives { left: 37px; right: auto; bottom: auto; height: 18px; } .tarot #app .bar .lives .sic { width: 15px; height: 15px; color: var(--ink); filter: none; }
 .tarot #app .hud-bars.fr-brass .bar::before { box-shadow: 0 0 0 1.5px #B8832C; } .tarot #app .hud-bars.fr-circuit .bar::before { box-shadow: 0 0 0 1.5px #2F8F72; } .tarot #app .hud-bars.fr-holo .bar::before { box-shadow: 0 0 0 1.5px #8F76B8; } .comic #app .hud-bars.fr-brass .bar { box-shadow: inset 0 0 0 3px #FFB300; } .comic #app .hud-bars.fr-circuit .bar { box-shadow: inset 0 0 0 3px #12D67E; } .comic #app .hud-bars.fr-holo .bar { box-shadow: inset 0 0 0 3px #F048E0; }
 .tarot #app .round-btn { right: calc(var(--sar) + 8px); width: 50px; height: 49px; min-width: 0; padding: 0; border-radius: 8px; background: var(--card); box-shadow: inset 0 0 0 3px var(--card), inset 0 0 0 4.5px var(--ink); font-family: var(--ft); font-size: 19px; font-weight: 600; } .tarot #app #pauseBtn { top: calc(var(--sat) + 8px); } .tarot #app #speedBtn { top: calc(var(--sat) + 63px); } .tarot #app #viewBtn { top: calc(var(--sat) + 118px); } .tarot #app .round-btn .sic { width: 25px; height: 25px; }
 .tarot #app #speedBtn.fast { background: var(--sun); box-shadow: inset 0 0 0 3px var(--sun), inset 0 0 0 4.5px var(--ink); } .tarot #app #speedBtn.calm { background: var(--sky); box-shadow: inset 0 0 0 3px var(--sky), inset 0 0 0 4.5px var(--ink); } .tarot #app #viewBtn.on { background: var(--ink); color: var(--card); box-shadow: inset 0 0 0 3px var(--ink), inset 0 0 0 4.5px var(--card); }

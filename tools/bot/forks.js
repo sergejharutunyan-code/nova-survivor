@@ -18,7 +18,7 @@ const { chromium } = require('playwright'), path = require('path');
 const args = {}; for (let i = 2; i < process.argv.length; i++) if (process.argv[i].startsWith('--')) args[process.argv[i].slice(2)] = process.argv[++i];
 const url = 'file://' + (args.file ? path.resolve(args.file) : path.join(__dirname, '..', '..', 'index.html'));
 const D = new Date(), TODAY = [D.getFullYear(), D.getMonth() + 1, D.getDate()].map(n => String(n).padStart(2, '0')).join('-');
-const SAVE = { login: { last: TODAY, streak: 2 }, saveVer: 2, coins: 400, muted: 1, ships: ['vanguard', 'reaper', 'bastion', 'specter', 'sovereign'], ship: 'vanguard', p3v: 1, p3bv: 1, p35v: 1, p4v: 1, p35: { k2: 1, n35: { shown: 1 } }, skipV: 3,
+const SAVE = { login: { last: TODAY, streak: 2 }, saveVer: 2, coins: 400, muted: 1, ships: ['vanguard', 'reaper', 'bastion', 'specter', 'sovereign'], ship: 'vanguard', p3v: 1, p3bv: 1, p35v: 1, p4v: 1, p35: { k2: 1, s4: 1, n35: { shown: 1 } }, skipV: 3,
   unlocks: { look: ['comic', 'tarot'] }, fs: { boss: 1, death: 1, hint: 1, dot: 0 }, guide: { n40: 1 }, lifeStats: { runs: 9, kills: 900, bosses: 9, bestWave: 40 }, exp: { clears: 1 }, maps: { frontier: { w: 40, c: 1, t: 700, open: 1 } } };
 const mk = (o) => Object.assign(JSON.parse(JSON.stringify(SAVE)), o), bad = [], fail = (m) => bad.push(m), J = JSON.stringify, KEY = 'nova_survivor_save_v2'; let browser;
 async function open(save, o) {

@@ -366,6 +366,15 @@
 
   // ---- level-up heuristic (human-like): weapon levels > new weapons (up to 5) > core stats; evolutions come from caches
   const STAT_PRI = { proj: 44, dmg: 42, fire: 40, haste2: 34, crit: 31, hp: 30, range: 27, regen: 24, speed: 18, xp: 16, magnet: 14, knock: 6 };
+  // release 4.0.2, the passive Revive. --life mixed (the default): every other flight, by its seed, wants it above all but Multishot, the others only when nothing better is
+  // in the hand; yes = every flight wants it, no = none ever takes it
+  const lifePri = () => (S.life === 'yes' || (S.life !== 'no' && Math.floor(SEED / 3) % 2) ? 43 : S.life === 'no' ? 1 : 22);
+  // … and three slots for passives, four at most. Whoever knows the recipes takes the passive of a weapon on board early, and keeps the last free slot for one
+  function slotSense(c, p) {
+    const R = (NOVA.p2 && NOVA.p2.EVO_RECIPES) || {}, C = NOVA.p35b && NOVA.p35b.caps ? NOVA.p35b.caps() : null; if (S.know === 'off' || !C || C.p > 4 || (p.statLvl[c.key] | 0) > 0) return 0;
+    const N = p.weapons.filter(w => !w.evolved && R[w.key]).map(w => R[w.key].stat); if (N.includes(c.key)) return 8;
+    return C.p - C.pHeld <= 1 && !N.some(k => (p.statLvl[k] | 0) > 0) ? -14 : 0;
+  }
   const WPN_PRI = { blaster: 52, spread: 50, missile: 50, laser: 49, nova: 47, orbit: 47, shield: 36 };
   // release 4.0 (--taste mixed, the default): every flight has its own order of favourites, by its seed, and the ship's own weapon stands two steps higher. With one
   // order for all (--taste fixed, the pilot until 3.5) the Blaster was always first at level 7 and the Rail Beam and the Swarm looked weaker than they are
@@ -376,7 +385,7 @@
       LIKES = { seed: SEED, L: L.slice(n).concat(L.slice(0, n)) }; }                                    // in twelve seeds in a row every weapon has every place twice
     const home = (NOVA.SHIPS[(NOVA.G.wk && NOVA.G.wk.ship) || NOVA.save.ship] || {}).weapon; return 52 - LIKES.L.indexOf(k) + (k === home ? 2 : 0);
   }
-  const AMP_W = { ampNova: 'nova', ampOrbit: 'orbit', ampLaser: 'laser' };
+  const AMP_W = { ampLaser: 'laser' };
   // follows the codex: a weapon from two levels below its last on pulls the passive of its recipe, until it has the three stacks (release 4.0: one
   // passive for every weapon). --know off: a pilot who has not solved a recipe yet picks as if there were none
   function recipeBonus(c, p) {
@@ -455,7 +464,7 @@
         if (c.key === 'overdrive') return hpPct < 0.5 ? 8 : 30;            // Phase 3 · B trade-off cards
         if (c.key === 'heavy') return 36;
         if (c.key === 'salvager') return 12;
-        return (c.key === 'hp' && hpPct < 0.5 ? 56 : STAT_PRI[c.key] || 10)
+        return (c.key === 'hp' && hpPct < 0.5 ? 56 : c.key === 'life' ? lifePri() : STAT_PRI[c.key] || 10) + slotSense(c, p)
              + ruleBonus(c.key)     // Phase 3 ship rules: Keen Edge wants crit, Bulwark Core wants max HP
              + recipeBonus(c, p);   // evolve catalyst
       }
@@ -483,8 +492,8 @@
     && !(S.ultPolicy === 'decline' && c.kind === 'wnew' && isUlt(c.key));   // decline: the ultimates stay in the pool
   const cid = (c) => c.kind + (c.key ? ':' + c.key : '') + (c.fork ? '.' + c.fork : '');
   function argmax(a) { let b = 0; for (let i = 1; i < a.length; i++) if (a[i] > a[b]) b = i; return b; }
-  // Phase 2 policy (spec 8.3): banish duds, reroll weak hands (charge, else coins <= 8% of run coins, max 2),
-  // skip hopeless hands, lock a strong runner-up, forks by seed parity
+  // Phase 2 policy (spec 8.3): reroll weak hands (charge, else coins <= 8% of run coins, max 2), skip hopeless hands, lock a strong runner-up. Release 4.0.2: a Banish
+  // costs the pick, so it answers a weak hand only: the worst card of it never comes back. After wave 12 a Skip, which repairs and pays, goes first
   function resolveLevelup(log) {
     const G = NOVA.G, P2 = NOVA.p2, p = G.player;
     if (G.pickMode === 'fork') { const c = formPick(G.pendingCards); log.push('fork:' + c.key + '.' + (c.fork || 'later')); NOVA.applyCard(c); return; }
@@ -495,21 +504,20 @@
     let st = P2.state(), rr = 0;
     for (let g = 0; g < 8; g++) {
       const sc = G.pendingCards.map(c => scoreCard(c, p));
-      if (st.charges.banish > 0) {
-        let lo = -1; for (let i = 0; i < sc.length; i++) if (banishable(G.pendingCards[i]) && sc[i] < 15 && (lo < 0 || sc[i] < sc[lo])) lo = i;
-        if (lo >= 0) { const id = cid(G.pendingCards[lo]); if (P2.banish(lo)) { log.push('B:' + id); st = P2.state(); see(); continue; } }
-      }
       if (sc[argmax(sc)] < 20 && rr < 2 && (st.charges.reroll > 0 || st.rerollCost <= 0.08 * G.runCoins)) {
         if (P2.reroll()) { rr++; log.push(st.charges.reroll > 0 ? 'R' : 'C'); st = P2.state(); see(); continue; }
       }
       break;
     }
     let sc = G.pendingCards.map(c => scoreCard(c, p)), bi = argmax(sc), best = G.pendingCards[bi];
+    const ban = () => { let lo = -1; for (let i = 0; i < sc.length; i++) if (banishable(G.pendingCards[i]) && (lo < 0 || sc[i] < sc[lo])) lo = i; if (lo < 0) return false; const id = cid(G.pendingCards[lo]); if (!P2.banish(lo)) return false; log.push('B:' + id); luRec('ban:' + id); return true; };
+    if (sc[bi] < 16 && sc[bi] >= 0 && st.charges.banish > 0 && G.wave <= 12 && ban()) return;
     if (sc[bi] < 12 && st.charges.skip > 0 && P2.skip()) { log.push('S'); luRec('skip'); return; }
+    if (sc[bi] < 12 && sc[bi] >= 0 && st.charges.banish > 0 && ban()) return;
     if (sc[bi] < 0) {             // decline: a hand of ultimates only and no Skip left: any reroll, then banish one, else forced
       for (let g = 0; g < 12 && sc[argmax(sc)] < 0; g++) {
         if (P2.reroll()) log.push('R!');
-        else if (st.charges.banish > 0 && P2.banish(0)) log.push('B!');
+        else if (st.charges.banish > 0 && P2.banish(0)) { log.push('B!'); luRec('ban'); return; }
         else break;
         st = P2.state(); see(); sc = G.pendingCards.map(c => scoreCard(c, p));
       }
@@ -534,7 +542,6 @@
     if (c.kind === 'module') {
       let s = MOD_PRI[c.key] != null ? MOD_PRI[c.key] : 30;
       if (c.key === 'twincore' && p.weapons.length < (p.slotCap || 6) - 1) s = 10;   // Phase 3: reads the ship's slot cap
-      if (c.key === 'hardpoint' && p.weapons.length < (p.slotCap || 6) - 1) s = 10;  // Phase 3 · B: only once the slots are nearly full
       if (c.key === 'glass' && p.maxHp <= 300) s = 10;
       const fam = new Set(p.weapons.map(w => FAMILY[w.key]).filter(Boolean)); if (p.crit >= 0.15) fam.add('CRIT');
       if ((c.tags || []).some(t => fam.has(t))) s += 10;
@@ -592,6 +599,7 @@
     if (opts.ultPolicy) S.ultPolicy = opts.ultPolicy;
     if (opts.wpnFill) S.wpnFill = opts.wpnFill;
     if (opts.know) S.know = opts.know;
+    if (opts.life) S.life = opts.life;
     if (opts.taste) S.taste = opts.taste;
     while (rec.ticks < maxTicks) {
       if (S.tick % S.decideEvery === 0) { S.policy = opts.policy; if (opts.policy >= 2) decide2(); else decide(); }

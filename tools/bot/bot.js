@@ -11,7 +11,7 @@
 //   Phase 3.5 · A (spec 12.1), applied through NOVA.p35.give / equip / level before #playBtn:
 //   [--fleet a,b,c] (owned ships: they set the weapon pool; the flown --ship is always owned; the spec's --ships, renamed because
 //   batch.js sweeps --ships) [--wpool own|all] (the weapon pool: the owned ships' weapons, or all 7 as a grandfathered 2.1 save;
-//   the spec's --pool, renamed because --pool is B's module pool) [--hp w,p,a] (Hardpoint tiers 0-2) [--abil meteor:6,chrono:3]
+//   the spec's --pool, renamed because --pool is B's module pool) [--hp w,p,a] (Hardpoints 0-1) [--abil meteor:6,chrono:3]
 //   (release 3.5: one weapon and one utility at most, the later one of a kind wins; the slot is bought to fit unless --hp is given; --abil all = Meteor
 //   Strike and Cryo Nova at Lv 10). --profile fresh35 | early35 | mid35 | late35 | strong35 | vet35 | solo:<k>:<L> (or solo-<k>-<L>) are
 //   the 12.1 presets (meta lvN + fleet + pool + Hardpoints + abilities); the flags above override a preset's part. solo:none is
@@ -23,6 +23,7 @@
 //   [--know off] (release 4.0): a pilot who has not solved a recipe yet: no card is worth more because a recipe asks for it.
 //   [--taste mixed|fixed] (release 4.0): mixed (default) = every flight levels its weapons in an order of its own, drawn from the seed, the ship's own weapon early;
 //   fixed = the one order of the pilot until 3.5 (Blaster, Scatter, Swarm, Rail, Nova, Orbs).
+//   [--life mixed|yes|no] (release 4.0.2): the passive Revive: mixed (default) = every other flight, by its seed, goes for it; yes = all do, no = none takes it.
 //   [--overflow off] (2026-12-20, spec 18.4): no Overflow card is dealt (NOVA.p35b.ofOff), for the Threat 10 with / without test.
 //   Phase 4 · B (spec 4.3.9): --profile weekly --weekly 2026-W52 flies that week's challenge (a new player's save; the week lends its ship,
 //   coin tracks, weapons and ability; the loadout flags do nothing). batch.js --weeks a,b,c sweeps weeks; analyze.js --wk sums up the medals.
@@ -53,7 +54,7 @@ const ULT_ALL = ['tempest', 'meteor', 'singularity', 'cryo', 'chrono', 'annihila
 const ults = typeof args.ults === 'string' ? (args.ults === 'all' ? ULT_ALL.slice() : args.ults.split(',').filter(Boolean)) : null;   // owned ultimates (special weapons)
 const ultPolicy = ['normal', 'eager', 'decline', 'fit', 'sixth'].includes(args.ultPolicy) ? args.ultPolicy : 'normal';   // bot policy for ultimates
 const overflowOff = args.overflow === 'off';   // 2026-12-20 (spec 18.4): --overflow off = no Overflow card is dealt (NOVA.p35b.ofOff)
-const know = args.know === 'off' ? 'off' : 'on', taste = args.taste === 'fixed' ? 'fixed' : 'mixed';
+const know = args.know === 'off' ? 'off' : 'on', taste = args.taste === 'fixed' ? 'fixed' : 'mixed', life = ['yes', 'no'].includes(args.life) ? args.life : 'mixed';
 const wpnFill = args.wpnFill === 'cap' ? 'cap' : 'five';   // Phase 3.5 tuning: new weapons up to 5 (five, the Phase 2 rule) or up to the run's weapon cap (cap)
 const out = args.out || path.join(__dirname, 'runs', `run-${profile}-s${seed}${rung != null ? '-r' + rung : ''}${mutator ? '-' + mutator : ''}.json`);
 fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true });
@@ -64,9 +65,9 @@ const P35_PROFILES = {
   fresh35:  { lv: 0,  fleet: ['vanguard'], wpool: 'own', hp: [0, 0, 0], abil: [] },
   early35:  { lv: 6,  fleet: ['vanguard', 'reaper'], wpool: 'own', hp: [0, 1, 0], abil: [['tempest', 2]] },
   mid35:    { lv: 15, fleet: ['vanguard', 'reaper', 'bastion'], wpool: 'own', hp: [1, 1, 1], abil: [['tempest', 4], ['chrono', 3]] },
-  late35:   { lv: 25, fleet: SHIPS5, wpool: 'own', hp: [2, 2, 1], abil: [['meteor', 8], ['chrono', 6]] },        // until 3.4: Meteor 8, Tempest 8, Chrono 6 in three slots
-  strong35: { lv: 40, fleet: SHIPS5, wpool: 'own', hp: [2, 2, 1], abil: [['meteor', 10], ['cryo', 10]] },         // until 3.4: Meteor, Tempest and Singularity at Lv 10
-  vet35:    { lv: 15, fleet: ['vanguard'], wpool: 'all', hp: [2, 2, 0], abil: [['tempest', 1]] },
+  late35:   { lv: 25, fleet: SHIPS5, wpool: 'own', hp: [1, 1, 1], abil: [['meteor', 8], ['chrono', 6]] },        // until 3.4: Meteor 8, Tempest 8, Chrono 6 in three slots
+  strong35: { lv: 40, fleet: SHIPS5, wpool: 'own', hp: [1, 1, 1], abil: [['meteor', 10], ['cryo', 10]] },         // until 3.4: Meteor, Tempest and Singularity at Lv 10
+  vet35:    { lv: 15, fleet: ['vanguard'], wpool: 'all', hp: [1, 1, 0], abil: [['tempest', 1]] },
   weekly:   { lv: 0,  fleet: ['vanguard'], wpool: 'own', hp: [0, 0, 0], abil: [] },   // Phase 4 · B: with --weekly ID
 };
 const soloM = /^solo[:-]([a-z]+)(?:[:-](\d+))?$/.exec(profile);   // solo:none (no level) = the solo base with no ability (the 12.3 "no ability" arm)
@@ -75,7 +76,7 @@ const LV = preset ? preset.lv : /^lv\d+$/.test(profile) ? +profile.slice(2) : { 
 if (LV == null) { console.error('unknown --profile ' + profile + ' (fresh|mid|strong|lvN|fresh35|early35|mid35|late35|strong35|vet35|solo:<k>:<L>|solo:none)'); process.exit(2); }
 const ABIL_ALL = [['meteor', 10], ['cryo', 10]];   // --abil all (the soak loadout)
 const parseAbil = (v) => v === 'all' ? ABIL_ALL.map(a => a.slice()) : String(v).split(',').filter(Boolean).map(x => { const [k, L] = x.split(':'); return [k, Math.max(1, Math.min(10, +L || 1))]; });
-const hpFlag = typeof args.hp === 'string' ? args.hp.split(',').map((x, i) => Math.max(0, Math.min(i === 2 ? 1 : 2, +x | 0))) : null;
+const hpFlag = typeof args.hp === 'string' ? args.hp.split(',').map((x, i) => Math.max(0, Math.min(1, +x | 0))) : null;
 const p35 = {                                       // what the 2.2 save holds for this run (the run file's p35 block)
   fleet: typeof args.fleet === 'string' ? args.fleet.split(',').filter(Boolean) : preset ? preset.fleet.slice() : [],
   wpool: args.wpool === 'all' || args.wpool === 'own' ? args.wpool : preset ? preset.wpool : 'own',
@@ -143,7 +144,7 @@ const onVictory = args.onVictory === 'continue' ? 'continue' : 'extract';   // w
   const start = await page.evaluate(() => ({ wave: NOVA.G.wave, level: NOVA.G.player.level, hp: NOVA.G.player.maxHp,
     dmg: NOVA.G.player.damageMult, fire: NOVA.G.player.fireRateMult, weapons: NOVA.G.player.weapons.map(w => w.key + w.level).join(' ') }));
   while (true) {
-    const r = await page.evaluate((o) => window.__BOT.runWave(o), { dt, maxWaveTime, policy: +(args.policy || 4), onVictory, ultPolicy, wpnFill, know, taste });
+    const r = await page.evaluate((o) => window.__BOT.runWave(o), { dt, maxWaveTime, policy: +(args.policy || 4), onVictory, ultPolicy, wpnFill, know, taste, life });
     waves.push(r);
     const line = `[${profile} s${seed}] w${r.wave}${r.boss ? 'B' : ''} dur=${r.dur.toFixed(1)} kills=${r.kills} k/s=${r.killsPerSec.toFixed(2)} spawn/s=${r.spawnsPerSec.toFixed(2)} inHP/s=${r.incomingHpPerSec.toFixed(0)} effDPS=${r.effDps.toFixed(0)} sheet=${r.sheetSt.toFixed(0)}/${r.sheetCrowd.toFixed(0)} alive=${r.aliveAvg.toFixed(0)}/${r.aliveMax} hp=${(r.endHpPct*100).toFixed(0)}% min=${(r.minHpPct*100).toFixed(0)}% lvl=${r.level} coins=${r.coins.toFixed(0)} gruntTTK=${r.gruntTtk == null ? '-' : r.gruntTtk.toFixed(2)} [${r.weapons}] dmgSrc=${Object.entries(r.src).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([k,v])=>k+':'+Math.round(v)).join(',')} big=${r.bigHits} modes=${Object.entries(r.modes).map(([k,v])=>k+':'+Math.round(v/r.dur*dt*100)).join(',')} ${Math.round((Date.now() - t0) / 1000)}s`;
     console.log(line);
@@ -178,7 +179,7 @@ const onVictory = args.onVictory === 'continue' ? 'continue' : 'extract';   // w
   }).catch(e => ({ err: String(e.message) }));
   // Phase 3 block (B adds pool / mutator options): rung, mutator, pure, meta level, module pool, the run's p3 state at start
   const p3 = { rung: p3state ? p3state.rung : rung, mut: p3state ? p3state.mut : mutator, pure: p3state ? p3state.pure : pure,
-               lv: LV, pool, rack: rackN, variants, ults, ultPolicy, wpnFill, know, taste, rule: p3state ? p3state.rule : null, hand: p3state ? p3state.hand : null };
+               lv: LV, pool, rack: rackN, variants, ults, ultPolicy, wpnFill, know, taste, life, rule: p3state ? p3state.rule : null, hand: p3state ? p3state.hand : null };
   const p35out = Object.assign({}, p35, { got: p35got, run: p35run });   // asked (fleet, wpool, hp, abil), set, and live at the start
   const result = { map: map || 'frontier', weekly: weekly ? ((p2.rec || {}).wk || { id: weekly }) : null, onVictory, expedition, p2, p3, p35: p35out, build, tune: args.tune || null, aim: args.aim || undefined, overflow: overflowOff ? 'off' : 'on', policy: +(args.policy || 4), root, profile, LV, seed, dt, view: wide ? 1 : 0, ship, start, dead, stalled, deathWave: dead ? waves[waves.length - 1].wave : null,
                    lastWave: waves[waves.length - 1].wave, cleared: waves.some(w => w.victory), clearTime: (waves.find(w => w.victory) || {}).clearTime || null, gameTime: waves[waves.length - 1].time, wallSec: (Date.now() - t0) / 1000, errors, waves };
