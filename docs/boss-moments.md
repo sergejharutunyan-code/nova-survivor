@@ -1,10 +1,72 @@
-# Boss moments: an entrance and a fall for every boss (draft)
+# Boss moments: an entrance and a fall for every boss
 
-Roadmap 6.4. Notes from reading the code of release 3.5 on 2026-12-25. **Nothing is built or decided.** Owner, 2026-12-26: "I want to revisit your suggestions about
-boss entrances after reviewing the weapon evolutions and forks." In the draft of the two-year plan they come with release 4.1.
-Since 2026-12-31 there is a sketch of three of them, with a plan for all nineteen, outside the game: `tools/sketches/bosses`.
+Roadmap 6.4, **built in release 4.0.2** (the two-year plan had it for 4.1). Owner, 2027-01-01, after the sketch of three: "Crimson Ram: Yes, like this", "Horizon Eye: Yes, like
+this", "The Colossus: Good, but play on the bosses ability - show off the spinning at the entrance instead of the cracking as sketched", "All 19 bosses", and a switch in Settings.
+The first part says what is built. What was measured and planned before stands below, as it was written then.
 
-## What happens today
+## Built
+
+Every boss has three acts, each made of what that boss does in a fight: a **sign** at the edge where it will come in, an **entrance** with its name, and a **fall**.
+Pictures and sound live in `stage.js` (`window.Stage`, one entry per boss in `ACT`), the rules in `game.js` (`ARR`, `bossArrive`, `bossIn`, `NOVA.arrive`), the moving
+parts in `anim.js`, the name card is `#bossCard` in the page.
+
+### The rules (the same with every setting)
+
+| Rule | Number | Before |
+|---|---|---|
+| A boss is in view so long after its announcement, from whatever side and in both views | 2.2 s, finales 2.6 s | 0.7 to 10.2 s |
+| It holds its fire for so long once it is in view; then its first warning begins at once | 1.3 s, finales 1.6 s | two of three attacked before they could be seen |
+| It covers the last bit in a way of its own, and that is its real way: what you see is what you hit | `BOSS_WAY` | straight on |
+| By its own movement it never comes closer than 30 units to a ship while it comes in | `ARR.near` | it could run into a ship that stood still |
+| A finale comes from above or below on an upright phone, from the left or right on a wide screen. No boss comes in under the buttons (top right) or the bars | | from anywhere |
+| A fallen boss takes its mines, rings and shots with it | | a pilot could fall to a boss that was already gone |
+| The victory picture waits for the fall of a finale | about 2.5 s | at once |
+| **A boss still up after 90 seconds loses control**: it strikes faster and faster (its warnings keep their length), and every hit hurts it more: 100 % a minute, 400 % at most. It trembles and glows red | `WILD` | a weak build could circle a finale for ten minutes until the time limit |
+
+Nothing in `stage.js` draws from `Math.random()`. A seeded flight is the same with the show, without it, in all looks and at every level of detail (`boss.js --only same`).
+
+### Nineteen bosses
+
+| Boss | Sign and entrance | Fall |
+|---|---|---|
+| Rim Marauder | landing lights run in on both sides in turn, its bays open and the first lights leave them | one plate off, then the other, then the discs, blast |
+| Ion Warden | arcs leap along the edge towards each other; its rings stand still, snap apart and spin up | a ring breaks, a spark runs round it, the rest goes |
+| Crimson Ram | a red lane lights up like a runway, rubble is pushed ahead, it shoots in and brakes hard | the horns snap one after another, blast |
+| Void Maw | the stars bend towards a dark spot, it turns out of the point and its teeth begin to grind | it swallows itself and is gone, then the blast |
+| Forge Tyrant | a gate of heat glows in the beat of a hammer, it comes in three steps, its four mortars kick in turn | the bars burst off one by one, the furnace last |
+| Horizon Eye | a slit of light opens in the sky and looks for the ship, the lids go up for one long look | the lid closes for good |
+| Tide Matron | three swells roll in, it rides in on the third and a ring goes out | its skirt tears round and round, blast |
+| Coral Tyrant | thorns grow in from the edge, it breaks through, draws its own in and shoots them all out | thorn after thorn, then the branches, then the eye |
+| Volt Serpent | a spark runs once round the whole edge, it comes in where the spark stops | segment after segment from the tail, the head last |
+| Dread Manta | its shadow passes over the whole view, one beat of its wings pushes the air before it | it folds its wings and sinks |
+| Brood Mother | five eggs drift in, she comes slowly behind them, her arms unfold and the sacs swell | sacs and arms one by one, blast |
+| Deep Lantern | the sky goes dim, a lamp drifts in, the body fades in behind it, three lights go on | the lights go out one after another, the last comes on once more |
+| The Overlord | three gates open and two close again, out of the last comes the crown, blade by blade | blades and spikes round and round, the crown last |
+| The Warden | bars of light close round the view and spring open, eight turrets turn to the ship as one | bar and turret, eight times round |
+| The Colossus | its steps come first, the tips of its scythes cut in over the edge, **it rolls in as a saw, brakes, winds back, its heart lights up, and it whirls up again** | scythe after scythe flies off while it still spins |
+| The Leech | veins grow out of the edge and pulse, it slides in by fits and small lights are drawn into its mouth | its arms let go, its colour goes, dust |
+| The Leviathan | its back passes under the view twice, far below; it rises where the back went out | from tail to head, slowly |
+| The Kraken | arms feel for a hold over the edge, the body is drawn in after them in two pulls | arm after arm lets go |
+| The Abyss Queen | a curtain of small lights is let down and parts, her petals open in two rows | petal after petal, her light last |
+
+### The switch and Reduced effects
+
+- **Settings → Full boss entrances** off: the sign at the edge, one line of text, a plain fall, no wait before the victory picture. The rules above stay.
+- **Reduced effects:** no jolt, no flash, no slow motion, a plain fall.
+- Twin finales (Threat 10) share the stage: two signs, two names, one slow motion at the last fall.
+
+### How it is checked
+
+`node tools/bot/boss.js [--only times,line,looks,same,switch,rest,victory,twins,wild] [--lane 1/3]`, twelve parts of the regression. 496 arrivals: all nineteen bosses, every side they can
+come from, both views, three screens, a ship that stands still and one that flees. `tools/bot/bossfilm.js` films any boss in any look, view and screen.
+
+---
+
+# Before it was built
+
+Notes from reading the code of release 3.5 on 2026-12-25, measured on 2026-12-31. The sketch of three bosses is in `tools/sketches/bosses`.
+
+## What happened in 3.5
 - Arrival. Sector boss: `spawnBossEvent()` → `spawnBoss()` (game.js ~830, ~760): the boss is put beyond the edge of the view like any hostile and flies in;
   shake 14, `SFX.boss()`, one line of text with its name and hint. Finale: `spawnUltra()`, shake 18, the same sound, one line of text.
   Hostiles far away are cleared (`clearForBoss`). All 19 (12 sector bosses, 7 finales) arrive in the same way.

@@ -1,4 +1,4 @@
-# Arsenal: the weapons of releases 4.0 and 4.0.1
+# Arsenal: the weapons of releases 4.0, 4.0.1 and 4.0.2
 
 To try all of it at once: the firing range, `range.html` (web version), one button for each form and evolution.
 
@@ -36,8 +36,8 @@ Caches and supply pods hold modules only. An evolution no longer costs a module.
 | Plasma Blaster | Multishot | one more bolt each |
 | Scatter Cannon | Amplify | many small hits grow with every percent |
 | Homing Swarm | Rapid Fire | more missiles in the air |
-| Aegis Orbs | Orb Lattice | the orbs' own passive |
-| Nova Pulse | Pulse Capacitor | the ring's own passive |
+| Aegis Orbs | Thrusters | the faster the ship, the faster the ring turns, and the more often each orb strikes (4.0.2, section 11) |
+| Nova Pulse | Targeting Array | more reach for everything, a wider ring for the Nova (4.0.2, section 11) |
 | Rail Beam | Rail Coil | the beam's own passive |
 | Aegis Shield | Nanobots | since 4.0 each stack also recharges the shield 10 % faster |
 

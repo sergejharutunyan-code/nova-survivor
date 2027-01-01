@@ -3345,7 +3345,8 @@ function render() {
   const bosses = [];
   const bigShadows = G.enemies.length < 60;             // silhouette cast shadows only while the field is light
   for (const e of G.enemies) {
-    const push = e.boss ? Stage.shift(e) : null, ex = e.x+ox + (push ? push[0] : 0), ey = e.y+oy + (push ? push[1] : 0), m = e.r*2;
+    const push = e.boss ? Stage.shift(e) : null, rage = e.wild > 0 ? Math.min(1, 0.4 + 0.3 * e.wild) : 0, tr = rage && !SET.reducedFx ? 2.2 * rage : 0;      // out of control: it trembles and glows red
+    const ex = e.x+ox + (push ? push[0] : 0) + (tr ? FX.rnd(-tr, tr) : 0), ey = e.y+oy + (push ? push[1] : 0) + (tr ? FX.rnd(-tr, tr) : 0), m = e.r*2;
     if (ex < vx0 - m || ex > vx1 + m || ey < vy0 - m || ey > vy1 + m) continue;   // zoom-aware cull
     let rot = 0;
     const key = e.sk || e.pk || e.type, see = e.ai === 'lure' ? 0.10 + 0.90 * (e.vis || 0) : e.boss ? Stage.fade(e) : 1;   // sk: a Veil boss's own sprite; an angler is almost invisible far away
@@ -3360,6 +3361,7 @@ function render() {
     if (BIG_SHADOW[key] && (e.boss || e.ultra || bigShadows)) Sprites.castShadow(ctx, key, ex, ey, sz, rot, 0.6 * see);
     else Sprites.shadow(ctx, ex, ey + e.r*0.5, e.r*2.3, e.r*1.0, see);   // contact shadow grounds the enemy
     if (e.affix) drawAffixUnder(e, ex, ey, p, rt);
+    if (rage) { const q = SET.reducedFx ? 0.6 : 0.5 + 0.5 * Math.sin(rt * 9); FX.glow(ctx, ex, ey, e.r * (2 + 0.35 * q), '#ff3a24', rage * (0.5 + 0.4 * q)); }
     Anim.draw(ctx, see);
     if (e.ai) drawVeilMark(e, ex, ey);
     if (e.hitFlash > 0) Anim.mask(ctx, clamp(e.hitFlash/0.08,0,1)*0.85);
@@ -8008,7 +8010,7 @@ function p42NewsHtml(n) {
   const row = (ic, t, x) => `<li>${ico(ic, 28)}<span><b>${t}</b>${x}</span></li>`, back = (n || {}).back | 0;
   return { title: ico('starburst', 22) + ' New in 4.0.2', body: '<ul class="p40n">' + row('gun', 'Fewer slots', `Three weapons and three passives fit on board. You keep a fourth of each, and a clean run leaves them at home.`)
     + row('revive', 'Revive', 'A new passive: one more life, two at most.') + row('ban', 'Banish', 'It throws out a card instead of picking one.')
-    + row('orbit', 'Orbs and Nova', 'Both evolve with another passive now.') + '</ul>'
+    + row('orbit', 'Orbs and Nova', 'Both evolve with another passive now.') + row('boss', 'Bosses', 'Each has its own way in and its own fall. Settings turns the show off.') + '</ul>'
     + (back ? '<ul><li><span>Slots beyond the fourth<small>(their price comes back)</small></span><b>+' + commas(back) + ' ' + ico('coin', 13) + '</b></li></ul>' : '') };
 }
 let P35_UP = 'notice';                             // which of the three notes is on the sheet
@@ -10333,6 +10335,8 @@ function guideBook() {                             // [id, icon, title, first li
       'With a keyboard: WASD or the arrow keys steer, Z changes the view, Escape pauses.',
       'Shards are XP. When the bar is full, you pick a card.', `${EXPEDITION_WAVES} waves, and every tenth is a boss. After the last one you bank everything or fly on into Endless.`,
       `Endless grows tougher and tougher, with a finale boss every ${EXPEDITION_WAVES} waves. Your coins stay yours, however it ends.`, 'You can be revived once in every run. The passive Revive adds up to two lives.']],
+    ['bosses', 'boss', 'Bosses', 'Every tenth wave is a boss. A sign at the edge shows where it comes in, and it holds its fire until you have seen it.', ['Each attack is announced: a lane, a ring, a marked spot. What a boss left behind goes out when it falls.',
+      `A boss that is still up after ${WILD.after} seconds loses control. It strikes faster and faster, and every hit hurts it more.`, 'Settings → Full boss entrances turns the big show off.']],
     ['cards', 'power', 'Level-ups', 'Pick one card. New weapons, more levels and passives share the hand.', [`${P35B_CAP.w} weapons and ${P35B_CAP.p} passives fit on board, ${P35B_CAP_MAX} and ${P35B_CAP_MAX} with the Hardpoints.`,
       '<b>Banish</b> throws a card out of the run instead of a pick. <b>Lock</b> brings one back at your next level-up.', '<b>Skip</b> passes on the cards: it repairs 25% of the hull and pays a few coins. <b>Reroll</b> deals new ones, for a charge or for coins.',
       `Charges come with caches and supply pods. You hold ${CHARGE_CAP} of each at most.`]],

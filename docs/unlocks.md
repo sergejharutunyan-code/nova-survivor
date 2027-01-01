@@ -33,8 +33,8 @@ There are five ways to get something:
 | Plasma Blaster | Multishot | Kingslayer (Lancer) · Corona (Storm Fan) |
 | Scatter Cannon | Amplify | Supernova Burst (Breacher) · Shrapnel Storm (Ricochet) |
 | Homing Swarm | Rapid Fire | Wyvern Pair (Hunter-Killer) · Rail Dragons (Cluster Warheads) |
-| Aegis Orbs | Orb Lattice | Citadel (Bulwark Ring) · Halo of Ruin (Twin Orbit) |
-| Nova Pulse | Pulse Capacitor | Solar Flare (Overpressure) · Faultline (Sunder Pulse) |
+| Aegis Orbs | Thrusters | Citadel (Bulwark Ring) · Halo of Ruin (Twin Orbit) |
+| Nova Pulse | Targeting Array | Solar Flare (Overpressure) · Faultline (Sunder Pulse) |
 | Rail Beam | Rail Coil | Pulsar (Piercing Lance) · Live Grid (Prism Array) |
 | Aegis Shield | Nanobots | Riposte Field (Mirror Plate) · Comet Hull (Ram Plate) |
 
@@ -75,15 +75,15 @@ A tier opens after 3 feats of the tier before. If the reward is owned already, t
 | Tier | Feat | How | Reward |
 |---|---|---|---|
 | Recruit | First Blood | defeat a sector boss | module Bounty Uplink |
-| | Full Rack | hold 4 weapons at once | card Overdrive |
+| | Full Rack | hold 3 weapons at once | card Overdrive |
 | | Crossroads | choose a fork | module Hunter Optics |
-| | Curator | banish 3 cards in one run | module Scrap Converter |
+| | Curator | banish 2 cards in one run | module Scrap Converter |
 | | Treasure Hunter | open 4 caches in one run | mutator Wild Draft |
 | | Steady Hands | clear sector 1 without falling below 50% HP | paint Arctic, Vanguard |
 | Pilot | Deep Space | reach wave 30 | module Adrenal Loop |
 | | Evolution | evolve a weapon | module Resonance Core |
 | | Eye of the Storm | beat the Ion Warden (The Frontier, wave 20) without a hit from its volley | module Nanite Leech |
-| | Lean Machine | reach wave 21 and end with 3 weapons at most | card Heavy Rounds |
+| | Lean Machine | reach wave 21 and end with 2 weapons at most | card Heavy Rounds |
 | | By the Book | reach wave 20 in a clean run | mutator Big Game |
 | | Glass Act | reach wave 20 in the Reaper | paint Arctic, Reaper |
 | Veteran | Expedition Complete | clear wave 40 | module Chain Reactor |

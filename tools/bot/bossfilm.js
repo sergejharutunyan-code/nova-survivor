@@ -1,6 +1,6 @@
 // Release 4.0.2: looks at the arrival and the fall of a boss, in the real game and on a clock of its own, so that every picture is exactly the moment asked for.
 //   node tools/bot/bossfilm.js <out folder> <key,key,…|all> [--at -1,0,0.3,1,3.3,4] [--from -2.2 --to 6 --fps 30] [--look comic|tarot] [--side top|right|bottom|left] [--map line]
-//        [--kill 3.2] [--size 390x844] [--scale 1] [--wide 1] [--calm 1] [--off 1] [--hud off] [--root DIR] [--sheet 1]
+//        [--wild 1: it loses control 2 s later] [--kill 3.2] [--size 390x844] [--scale 1] [--wide 1] [--calm 1] [--off 1] [--hud off] [--root DIR] [--sheet 1]
 // Times count from the moment the boss comes into view; --kill is when it falls (3.2 s; -: never). --at gives single pictures, --from/--to a row of them for a film. --sheet joins
 // the pictures of one boss to one (needs python3 with PIL). Keys: f_marauder f_ion f_ram f_maw f_forge f_eye, b_matron b_tyrant b_dread b_brood b_lantern b_serpent,
 // u_overlord u_warden u_colossus u_leech, v_kraken v_queen v_leviathan. The pilot weaves like a real one and has real weapons.
@@ -25,7 +25,7 @@ const INIT = (s) => {
   window.FRAME = (ms) => { clk += ms; for (let i = 0; i < due.length; i++) if (due[i].at <= clk) { const d = due.splice(i--, 1)[0]; d.f(); } const l = next; next = []; for (const f of l) f(clk); };
   setInterval(() => { if (!window.FILM) FRAME(50); }, 50);
 };
-const PREP = ({ key, map, side, KILL }) => {
+const PREP = ({ key, map, side, KILL, WILD }) => {
   const N = NOVA, G = N.G; window.FILM = 1; let q = 11; Math.random = () => { q = q + 0x6D2B79F5 | 0; let t = Math.imul(q ^ q >>> 15, 1 | q); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   let w = 0, seedRun = 0, M = null; for (const m of N.p5.MAPS) { if (map && m.id !== map) continue; for (const [L, u] of [[m.bosses, 0], [m.ultras, 1]]) if (!M && L.some((d) => d.sprite === key)) { M = m; N.p5.force(m.id); G.state = 'menu'; document.getElementById('playBtn').click(); for (let r = 0; r < 16 && !w; r++) { G.runSeed = r; for (let x = 10; x <= 130 && !w; x += 10) if (N.bossKeysFor(x)[0] === key) { w = x; seedRun = r; } } } }
   if (!w) return 'no wave has ' + key; G.runSeed = seedRun; const P = G.player; P.maxHp = P.hp = 400; P.weapons = [{ key: 'blaster', level: 5, _cd: 0 }, { key: 'missile', level: 3, _cd: 0 }]; P.damageMult = 60; G.wave = w - 1; G.sector = w / 10 - 1; G.waveT = 0;
@@ -36,7 +36,7 @@ const PREP = ({ key, map, side, KILL }) => {
   window.TICK = () => {                              // a sixtieth of a second: the game's own loop
     if (!G.paused) steer(); T += 1 / 60; if (T > 0.3 && !boss) { const A = N.arrive; A.side = side ? { right: 0, bottom: 1, left: 2, top: 3 }[side] * Math.PI / 2 : null; N.advanceWave(); A.side = null; boss = G.enemies.find((e) => e.boss && !e.host) || null; }
     FRAME(1000 / 60); if (!(++nr % 3)) ANIMS(); P.hp = P.maxHp; P.xp = 0; P.xpNext = 1e12; G.pendingLevels = 0; if (G.state !== 'play' && dead < 0) { G.state = 'play'; for (const id of ['levelup', 'cache']) document.getElementById(id).classList.add('hidden'); document.getElementById('hud').classList.remove('hidden'); }
-    if (boss) { boss.dmg = 0; if (seen < 0 && boss.arr && boss.arr.k >= 0) seen = T; }
+    if (boss) { boss.dmg = 0; if (seen < 0 && boss.arr && boss.arr.k >= 0) { seen = T; if (WILD) boss.upT = 88; } }
     if (boss && seen >= 0 && dead < 0) { if (T - seen < KILL) boss.hp = Math.max(boss.hp, boss.maxHp * (1 - 0.9 * (T - seen) / KILL)); else { if (!boss.dead) N.killEnemy(boss); dead = T; } }
     return seen < 0 ? null : T - seen; };
   window.BOSS = () => boss; return ''; };
@@ -47,7 +47,7 @@ const PREP = ({ key, map, side, KILL }) => {
     const cx = await b.newContext({ viewport: { width: VW, height: VH }, deviceScaleFactor: SCALE, hasTouch: true, isMobile: VW < 1000, reducedMotion: 'no-preference' }); await cx.addInitScript(INIT, JSON.stringify(SAVE));
     if (opt('hud', '') === 'off') await cx.addInitScript(() => addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = '#hud,#hud *,#toast{visibility:hidden!important}'; document.head.appendChild(st); }));
     const open = async () => { const p = await cx.newPage(); p.on('pageerror', (e) => console.log(key, 'page error', e.message, (e.stack || '').split('\n').slice(1, 3).join(' '))); p.on('console', (m) => { if (m.type() === 'error') console.log(key, 'console', m.text()); });
-      await p.goto('file://' + ROOT + '/' + opt('file', 'index.html')); await p.waitForFunction(() => window.NOVA && NOVA.p5 && window.Anim && !document.getElementById('splash'), null, { timeout: 30000 }); const e = await p.evaluate(PREP, { key, map: MAP, side: SIDE, KILL }); if (e) { console.log(key, e); process.exit(1); } return p; };
+      await p.goto('file://' + ROOT + '/' + opt('file', 'index.html')); await p.waitForFunction(() => window.NOVA && NOVA.p5 && window.Anim && !document.getElementById('splash'), null, { timeout: 30000 }); const e = await p.evaluate(PREP, { key, map: MAP, side: SIDE, KILL, WILD: +opt('wild', 0) }); if (e) { console.log(key, e); process.exit(1); } return p; };
     let p = await open(); const n0 = await p.evaluate(() => { let n = 0; while (n < 60 * 40 && TICK() == null) n++; return n; }); await p.close(); p = await open();      // once to find the moment it is in view, once for the pictures
     let n = 0; const list = []; for (const [i, t] of times.entries()) { const to = Math.max(0, Math.round(n0 + t * 60)); await p.evaluate((k) => { for (let i = 0; i < k; i++) TICK(); ANIMS(); }, to - n); n = to;
       const f = path.join(dir, (opt('from', '') !== '' ? String(i).padStart(4, '0') : 'at' + String(t).replace('-', 'm')) + '.jpg'); await p.screenshot({ path: f, type: 'jpeg', quality: 92 }); list.push(f); }

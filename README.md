@@ -26,6 +26,7 @@ platform/
 ├── space.js              # cinematic menu backdrop + twelve sector backgrounds (six per map)
 ├── fx.js                 # pooled VFX library (explosions, smoke, hostile shots, damage numbers)
 ├── anim.js               # the hostiles move: their layers, poses and wrecks (docs/animation.md)
+├── stage.js              # how each of the 19 bosses comes in and falls: sign, entrance, name card, fall (docs/boss-moments.md)
 ├── arms.js               # what every weapon, form, evolution and ultimate looks like (docs/arms.md)
 ├── audio.js              # procedural WebAudio soundtrack + reward SFX (no audio files)
 ├── theme.js, themes.css, themepics.js, themeart.js, themeui.js, thememenu.js   # the Comic and Tarot looks (docs/themes.md)
@@ -134,8 +135,9 @@ JS/CSS into **`nova-survivor.html`**, one fully-offline file you can open direct
 
 1. **Easy to start, impossible to stop** — one input (move), instant action, numbers fly everywhere.
 2. **Level-up every few seconds** — pick 1 of 3 roguelite cards (new weapons / stat boosts).
-   Every pick can cost something: earned **Banish**, **Lock** and **Skip** charges, and **Rerolls**
-   paid with a reroll charge or run coins (escalating within a level-up, never money). At Lv 4 every
+   Instead of a pick you can **Banish** a card out of the run (it ends the level-up, 4.0.2), **Lock** one for the
+   next level-up or **Skip** for hull and coins, each for an earned charge; **Rerolls** cost a reroll charge
+   or run coins (escalating within a level-up, never money). At Lv 4 every
    weapon **forks** into one of two forms for the rest of the flight; four of the fourteen need a
    partner weapon on board, such as the Aegis Shield for the Bulwark Ring (4.0).
 3. **Weapon EVOLUTIONS** — bring a weapon to Lv 7 with three stacks of the right passive and an **evolution
@@ -324,8 +326,8 @@ weapon becomes the evolution of its form. Both forms of a weapon ask for the sam
 | Plasma Blaster | Multishot | Lancer → **Kingslayer** | Storm Fan → **Corona** |
 | Scatter Cannon | Amplify | Breacher → **Supernova Burst** | Ricochet → **Shrapnel Storm** |
 | Homing Swarm | Rapid Fire | Hunter-Killer (needs the Scatter Cannon) → **Wyvern Pair** | Cluster Warheads (needs the Rail Beam) → **Rail Dragons** |
-| Aegis Orbs | Orb Lattice | Bulwark Ring (needs the Aegis Shield) → **Citadel** | Twin Orbit → **Halo of Ruin** |
-| Nova Pulse | Pulse Capacitor | Overpressure → **Solar Flare** | Sunder Pulse → **Faultline** |
+| Aegis Orbs | Thrusters | Bulwark Ring (needs the Aegis Shield) → **Citadel** | Twin Orbit → **Halo of Ruin** |
+| Nova Pulse | Targeting Array | Overpressure → **Solar Flare** | Sunder Pulse → **Faultline** |
 | Rail Beam | Rail Coil | Piercing Lance → **Pulsar** | Prism Array → **Live Grid** |
 | Aegis Shield | Nanobots | Mirror Plate → **Riposte Field** | Ram Plate → **Comet Hull** |
 
@@ -352,26 +354,27 @@ A screen says what is there, what it costs and what it does. How it works stands
 ### 📜 Records, battle log & the Purist run
 
 - **Records + Battle Log** (Loadout & Stats screen) — personal bests plus a history of recent runs,
-  each tagged **CLEAN** vs **BOOSTED** (crate relics or ×2 Coins on), so scores compare.
-- **Purist** — a mission track for high waves in a **clean run** (crate relics off). It unlocks **Midas Protocol**, a utility
+  each tagged **CLEAN** vs **BOOSTED** (crate relics, fourth slots or ×2 Coins on), so scores compare.
+- **Purist** — a mission track for high waves in a **clean run** (crate relics and fourth slots off). It unlocks **Midas Protocol**, a utility
   ultimate that periodically triggers a **gold rush** (bonus gold per kill).
 - **Ultimates** (2.2, two kinds since 3.5): the 7 ultimates are never dealt as cards. Each one is a **weapon** (Tempest, Meteor
   Strike, Singularity, Annihilation) or a **utility** (Cryo Nova, Chrono Field, Midas Protocol), and a run carries at most one of
   each. Equip them in **Loadout → Ultimates** (one slot, the second from Hardpoints) and they fire on their own cooldown from the
   first second. **Upgrades → Ultimates** levels each one (Lv 1-10, coins), shows its live numbers and holds
   its variant. A ★ PURE run (meta off) switches them off; a clean run keeps them.
-- **Hardpoints** (2.2, Upgrades, right after the coin upgrades): five coin rows for bigger builds in
-  every run. Weapon slots 4 → 5 → 6, passive slots 4 → 5 → 6 and ultimates 1 → 2 (the third slot went with 3.5, its 40,000 coins
-  were paid back); a second tier needs the first, a row of 5,000+ coins (or of a quarter of your coins or more) arms then
-  confirms, and the notes say when your weapon pool or unlocked ultimates can't fill the slot yet.
-  Saves from before 2.2 keep 6 + 6 (all four weapon/passive rows owned). Every tier acts from your
-  next run.
-- **Per-run caps** (2.2): a run carries 4 weapons and 4 passives plus your Hardpoints tiers (★ PURE
-  runs: 4 + 4). A passive takes one slot however many times you stack it. The level-up shows your
+- **Hardpoints** (2.2, reduced in 4.0.2; Upgrades, right after the coin upgrades): three coin rows. One more weapon (3 → 4), one more
+  passive (3 → 4) and the second ultimate. A row of 5,000+ coins (or of a quarter of your coins or more) arms then confirms, and the
+  notes say when your weapon pool or unlocked ultimates can't fill the slot yet. The **fourth slots are not clean**: the Loadout's
+  switch *Fourth slots* leaves them at home. Up to 4.0.1 a run began with 4 + 4 and grew to 6 + 6; whoever had flown before keeps 4 + 4
+  for free and got the price of every other slot back (up to 36,500 coins).
+- **Per-run caps** (2.2, reduced in 4.0.2): a run carries 3 weapons and 3 passives, 4 and 4 with the Hardpoints (★ PURE runs: 3 + 3; the
+  weekly 4 + 4). A passive takes one slot however many times you stack it. The level-up shows your
   slots (*Weapons 3/4 · Passives 4/4 · full*); a card that opens a new passive slot is tagged **NEW
   PASSIVE**, and a new weapon into your last free slot **NEW WEAPON · LAST SLOT**. The Reaper carries
-  one weapon slot fewer; Twin Core takes one for the run, and Spare Hardpoint adds one (once per run,
+  one weapon slot fewer; Twin Core takes one for the run (nothing takes the cap below 2), and Spare Hardpoint adds one (once per run,
   when your pool still has a weapon to fill it).
+- **Revive** (4.0.2): a passive with two stacks, each one more life. The hull comes back at half, two seconds of safety, and the hostiles
+  around are thrown back. It comes on top of the one free revive a run has, and the HUD counts the lives on board.
 - **Late cards** (2.2): when a capped build has nothing left to deal, level-ups offer **Overflow** (a
   maxed passive again at half value, up to half its stacks once more) and **Ability Tune** (+25%
   damage and −8% cooldown for an equipped ability, up to 3 times; Chrono Field +0.4 s slow, Midas
@@ -481,7 +484,7 @@ end); measured results are in [ROADMAP.md](ROADMAP.md) and [tools/bot/README.md]
 ### 🗓 The weekly challenge and the Flight Log (Phase 4 · B, v2.4)
 
 **The weekly challenge** (Missions → Weekly, from the first sector boss on). Every Monday brings one fixed setup, the same for
-every player: a lent ship, the 7 classic weapons, 5 + 5 slots, one ability at Lv 5, a twist (8 of them) and in most weeks a
+every player: a lent ship, the 7 classic weapons, 4 + 4 slots, one ability at Lv 5, a twist (8 of them) and in most weeks a
 mutator. Your upgrades, relics and Hardpoints stay in the hangar, so a new player and a veteran fly the same run.
 - **Same choices, same offers.** Level-up hands, rerolls and caches are seeded by the week; only the spawns are random.
 - **Score and medals.** 1,000 points per wave plus kills; a clear is worth 50,000 and more the faster it is. Bronze (10,000),
@@ -804,11 +807,12 @@ device: it is never in a transfer code, and Undo last import keeps the latest on
 | Ultimates: kinds (3.5) | `P35_KIND`, `p35KindIx()`, `save.p35.abil.eq` = [weapon, utility] | weapon: Tempest, Meteor Strike, Singularity, Annihilation · utility: Cryo Nova, Chrono Field, Midas Protocol; a new ultimate needs a row here (`NOVA.p35.check()` says so) |
 | Ultimates: slots | `P35_SLOT_PRICE` (reads `P35_HP_PRICE.a`), `save.p35.hp.a` | 1 free; the second 6,000 coins (Hardpoints). Until 3.4 a third for 40,000 (`P35_SLOT3`, paid back by `p35Kinds()`) |
 | Looks: how they are earned (3.5) | `LOOK_WAY`, `lookNorm()`, `save.unlocks.look` | Comic: a clear on the Frontier · Tarot: a clear on the Veil |
-| Hardpoints | `P35_HP_PRICE`, `save.p35.hp` (`w`, `p` 0-2, `a` 0-1) | passive 1,500 / 12,000 · weapon 3,000 / 20,000 · ultimate 6,000 coins (42,500 in all; the tuner may move them ±50%) |
+| Hardpoints | `P35_HP_PRICE`, `save.p35.hp` (`w`, `p`, `a` 0-1), `save.useSlots` (the Loadout's switch), `slotsActive()` | passive 4,000 · weapon 9,000 · ultimate 6,000 coins; until 4.0.1 two tiers each for weapons and passives (`P35_HP_OLD`, paid back by `p35Fourth()`) |
 | Ability Tune (late cards, Builder B; regular hands from w31, 2026-12-20) | `P35_TUNE`, `P35B_TUNE_W0`, `P35B_TUNE_P`, `p35bTuneDeal()` | +25% damage and −8% cooldown per stack, max 3; Chrono +0.4 s slow, Midas +1.5 s rush. From wave 31 (`P35B_TUNE_W0`) each dealt hand (and reroll) deals each equipped ability with stacks left with chance 0.2 (`P35B_TUNE_P`), at most one Tune card per hand, in place of the lightest card (never the locked one); waves 1-30 deal as before |
 | One-category hands (2026-12-20) | `p35bOneCat()`, `p35bCat()` (the `p2DealHand` hook `p35bHand()`) | a dealt hand whose cards are all one category of the 8.1 cadence metric (weapon new / level, stat, amplifier, Overcharge, ability) swaps its lightest card (never the locked one) for a card of another category: a regular pool card first, else a late card (in practice an Ability Tune); no knob, and a hand with two categories draws no extra random |
-| Per-run caps | `P35B_CAP`, `P35B_CAP_WEEKLY`, `P35B_CAP_MIN_W`, `p35bCapsFor()` | 4 weapons + 4 passives, plus the Hardpoints tiers (0-2 each); ★ PURE runs 4 + 4; the weekly (Phase 4) a fixed 5 + 5; a ship rule never takes the weapon cap below 3 |
-| Reaper and Spare Hardpoint (B patches) | `SHIP_RULES.reaper.slotDelta`, `MODULES.hardpoint` | Reaper one weapon slot fewer (−1: 3 at base, 5 with both weapon tiers); Spare Hardpoint +1 weapon slot once per run (max the run's starting cap + 1), damage ×0.88, only while an unused weapon is left in the pool |
+| Per-run caps | `P35B_CAP`, `P35B_CAP_MAX`, `P35B_CAP_WEEKLY`, `P35B_CAP_MIN_W`, `p35bCapsFor()` | 3 weapons + 3 passives, 4 + 4 with the Hardpoints; ★ PURE runs 3 + 3; the weekly a fixed 4 + 4; a ship rule or Twin Core never takes the weapon cap below 2 |
+| Revive, the passive (4.0.2) | `REVIVE`, `STAT_UPS` `life`, `livesLeft()` | 2 stacks; back with 50% of the hull, 2 s safe, hostiles within 260 px are thrown back 170 px |
+| Reaper and Spare Hardpoint (B patches) | `SHIP_RULES.reaper.slotDelta`, `MODULES.hardpoint` | Reaper one weapon slot fewer (−1: 2 at base, 3 with the fourth slot); Spare Hardpoint +1 weapon slot once per run (max the run's starting cap + 1), damage ×0.88, only while an unused weapon is left in the pool |
 | Overflow (late cards) | `P35B_OF_K`, `P35B_OF`, `P35B_LATE_W`; `NOVA.p35b.ofOff` (tests and `bot.js --overflow off`: no Overflow is dealt; default `false`) | a maxed passive again at 0.5× its card (tuning 0.4-0.6), up to ⌈max / 2⌉ extra stacks: Amplify +9%, Rapid Fire +7%, Thrusters ×1.06, Reinforce +15 HP, Nanobots +0.4 HP/s, Targeting Array +10%, Knockback +0.15, Magnet ×1.225, Brilliance +10%, Adrenaline +4% fire / ×1.04 speed, Lethal Focus +17.5% crit damage (non-crits −2.5%); never Multishot, Precision, amplifiers or trade-off cards. Each late card (Overflow, Ability Tune) has draw weight 2 |
 | Ship-bound weapon pool | `P35_SHIP_WEAPONS`, `p35InPool()` | Vanguard: Blaster, Nova Pulse, Aegis Shield · Reaper: Scatter · Bastion: Orbs · Specter: Swarm · Sovereign: Rail Beam |
 | Ship prices | `SHIPS` (A14 patch in the Phase 3.5 region) | Reaper 800, Bastion 2,500, Specter 35,000, Sovereign 80,000 coins |
@@ -843,14 +847,14 @@ device: it is never in a transfer code, and Undo last import keeps the latest on
 
 **Phase 4 · B knobs** (cadence, release 2.4; spec 4.3 and 4.5, as built: 4.3.12 and 4.5.8). The weekly's lists and numbers belong to
 a generation and are **frozen**: changing one would make two builds fly different weeklies. New content comes with a new generation.
-Generation 2 began with release 4.0 and generation 3 with 4.0.1 (`P4W_FIRST`): weeks flown under older rules keep their results and medals but cannot be flown any more.
+Generation 2 began with release 4.0, generation 3 with 4.0.1 and generation 4 with 4.0.2 (`P4W_FIRST`): weeks flown under older rules keep their results and medals but cannot be flown any more.
 
 | What | Where in `game.js` | Value |
 |------|-------|-------|
 | The week | `p4Week()`, `p4WeekById()`, `P4W_DAY0` | ISO 8601 week of the device's local date; index 0 = 2026-W01 |
-| Setup generator | `p4WkSetup()`, `P4W_GEN`, `P4W_SHIPS`, `P4W_ABIL`, `P4W_MUTS`, `P4W_TWIST_IDS`, `P4W_GUNS`, `P4W_MODS`, `P4W_CARDS` | frozen (`tools/bot/weekly-gen1.json`, `weekly-gen2.json`, `weekly-gen3.json`): 5 ships and 6 abilities in turn, a mutator with chance 0.6, one of 8 twists |
+| Setup generator | `p4WkSetup()`, `P4W_GEN`, `P4W_SHIPS`, `P4W_ABIL`, `P4W_MUTS`, `P4W_TWIST_IDS`, `P4W_GUNS`, `P4W_MODS`, `P4W_CARDS` | frozen (`tools/bot/weekly-gen1.json` to `weekly-gen4.json`): 5 ships and 6 abilities in turn, a mutator with chance 0.6, one of 8 twists |
 | Twists | `P4W_TWISTS` | Blitz, Escorts, Elite Surge, Drought, Overstock, Wide Draft, Ironclad, Hair Trigger |
-| The loan | `P4_WK_META`, `P4_WK_ABIL_LV`, `P35B_CAP_WEEKLY` | every coin track at level 8, the ability at Lv 5, 5 + 5 slots |
+| The loan | `P4_WK_META`, `P4_WK_ABIL_LV`, `P35B_CAP_WEEKLY` | every coin track at level 8, the ability at Lv 5, 4 + 4 slots (5 + 5 up to generation 3) |
 | Late ramp | `P4_WK_LATE` (`lateStep` of `p4WeekParams()`) | extra enemy HP and damage per wave after wave 20: 2% in generation 1, none in generation 2 (4.0), 2% again since 4.0.1 |
 | Medals | `P4W_MEDALS`, `p4WkScore()`, `p4WkPay()` | 10,000 / 20,000 / 30,000 / a clear; 25 / 25 / 40 / 60 ge, paid in coins, once a week each |
 | Seeded offers | `p4Seeded()`, `p4Deal()`, `p4DealCache()` | `Math.random` is the week's own generator while a hand or a cache is dealt |
