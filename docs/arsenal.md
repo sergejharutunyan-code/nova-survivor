@@ -103,6 +103,10 @@ A passive a player needs must turn up. As soon as a weapon has its form, its pas
 first evolution pod of the flight has dropped: the first ending is helped along, the second and third are earned. Nothing is said about it on the card: the Guide mentions
 it, the card stays what it is. The goal is an evolution in eight of ten ordinary flights and the first one after five to six minutes.
 
+Since 4.0.2 the help ends for good once the pilot has solved the recipe of that weapon. Three weapons grow faster than four or five did, and with the help a small account
+had its first evolution after 4.1 minutes and a middle one without fourth slots after 3.8. Without it the small one is at 5.1. In a weekly flight the help is there for
+everybody, so that all pilots get the same hands.
+
 ## 7. As hard as before
 
 An evolution for everyone at minute five is a lot of power, so the foes grew with it (`TUNE` in `game.js`):

@@ -100,7 +100,11 @@ T.recipes = async () => {
     for (const k in want) { const q = NOVA.p2.EVO_RECIPES[k]; yes(k + ' asks for ' + JSON.stringify(q), q && q.stat === want[k] && q.n === 3); }
     const all = new Set(); for (const arms of [['blaster', 'orbit', 'nova', 'laser'], ['shield', 'missile', 'spread', 'orbit']]) { P.weapons = arms.map(key => ({ key, level: 3, _cd: 0 })); P.statLvl = {}; R.hands(400).forEach(k => all.add(k)); } yes('a passive of one weapon is still there: ' + [...all].filter(k => /ampNova|ampOrbit/.test(k)), ![...all].some(k => /ampNova|ampOrbit/.test(k))); yes('Revive never turned up', all.has('stat.life'));
     for (const [k, f] of [['orbit', 'twin'], ['nova', 'sunder']]) { G.caches.length = 0; G.p2Met && G.p2Met.clear(); P.weapons = [{ key: k, level: 7, fork: f, _cd: 0 }]; P.statLvl = { [want[k]]: 2 }; G.state = 'play'; G.pendingLevels = 1; NOVA.applyCard({ kind: 'stat', key: 'magnet' }); yes(k + ': an evolution with two stacks', !G.caches.some(c => c.src === 'E')); G.state = 'play'; G.pendingLevels = 1; NOVA.applyCard({ kind: 'stat', key: want[k] }); yes(k + ': no evolution with three stacks', G.caches.filter(c => c.src === 'E').length === 1); }
-    return { out }; }); r.out.forEach(fail); await p.done(); return 'seven weapons';
+    // the passive of a form turns up more often only until its recipe is solved, in a weekly flight for everybody, and never after the first evolution pod
+    const share = () => { let n = 0; for (let i = 0; i < 2000; i++) if (NOVA.rollCards().some(c => c.kind === 'stat' && c.key === 'fire')) n++; return n / 2000; }, ready = (solved, met) => { const Q = NOVA.G.player; Q.weapons = [{ key: 'missile', level: 5, fork: 'hunter', _cd: 0 }]; Q.statLvl = {}; NOVA.G.p2Met.clear(); if (met) NOVA.G.p2Met.add('blaster'); NOVA.save.mastery.evolved = solved ? ['missile'] : []; return share(); };
+    const h = { open: ready(0), solved: ready(1), after: ready(0, 1) }; NOVA.G.state = 'menu'; if (!NOVA.p4.weekly.start('2027-W03')) out.push('week 3 did not start'); h.wkOpen = ready(0); h.wkSolved = ready(1);
+    yes('the help for a recipe: ' + JSON.stringify(h), h.open > h.solved * 1.4 && Math.abs(h.after - h.solved) < 0.05 && Math.abs(h.wkOpen - h.wkSolved) < 0.06);
+    return { out, h }; }); r.out.forEach(fail); await p.done(); return 'seven weapons, the help for an unsolved recipe ' + JSON.stringify(r.h);
 };
 
 (async () => {

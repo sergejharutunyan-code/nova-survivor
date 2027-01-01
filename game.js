@@ -3769,8 +3769,9 @@ function cardPool(p) {
     }
   }
   // stats (amplifiers and Lethal Focus included) — only offered until their natural cap, and when eligible. Release 4.0: the passive a weapon with a form
-  // evolves with turns up about twice as often until it is there (a silent clue, and the first evolution comes around minute five). It ends with the first evolution pod
-  const call = G.p2Met && G.p2Met.size ? [] : p.weapons.filter(w => w.fork && !w.evolved && EVO_RECIPES[w.key]).map(w => EVO_RECIPES[w.key].stat);
+  // evolves with turns up about twice as often until it is there (a silent clue). It ends with the first evolution pod of the flight, and since 4.0.2 it is
+  // there only for a riddle that this pilot has not solved yet: with three weapons on board the first evolution came too soon otherwise (evoCall)
+  const call = G.p2Met && G.p2Met.size ? [] : p.weapons.filter(w => w.fork && !w.evolved && EVO_RECIPES[w.key] && evoCall(w.key)).map(w => EVO_RECIPES[w.key].stat);
   for (const s of STAT_UPS) {
     if ((p.statLvl[s.key]||0) < s.max && (!s.req || s.req(p)) && p4CardOk(s) && !B.has('st.' + s.key) && (typeof p35bPassOk !== 'function' || p35bPassOk(p, s.key))) pool.push({ kind:'stat', key:s.key, weight: (s.weight || 2) + (call.includes(s.key) && (p.statLvl[s.key]||0) < EVO_CALL.n ? EVO_CALL.w : 0) });
   }
@@ -5467,6 +5468,7 @@ const EVO_RECIPES = {
   shield:  { stat:'regen',    n:3, clue:'A barrier that heals itself learns to strike back.' },
 };
 const EVO_CALL = { n: 3, w: 2 };                   // cardPool: how much more weight the passive of a forked weapon has, until its n-th stack
+const evoCall = (k) => !!G.wk || !recipeKnown(k);  // while its riddle is unsolved; in a weekly flight for everybody, so that all pilots get the same hands
 const EVO_TOTAL = Object.keys(PHASE2_FORKS).reduce((n, k) => n + PHASE2_FORKS[k].length, 0);      // 14
 const recipeKnown = (k) => save.mastery.evolved.includes(k);
 const evoFound = (k, id) => save.codex.evos.includes(k + '.' + id);
@@ -10345,7 +10347,7 @@ function guideBook() {                             // [id, icon, title, first li
       `Charges come with caches and supply pods. You hold ${CHARGE_CAP} of each at most.`]],
     ['weapons', 'gun', 'Weapons', `All ${up} weapons have seven levels, two forms and two evolutions.`, ['At level 4 you choose a form. It stays for the whole run.',
       'At level 7, with three of the right passive, a pod drops beside you: the evolution of that form.', 'Which passive it is, is a riddle. Pause → Build &amp; Combos shows it, and once solved it stays solved.',
-      'Until the first evolution of a run, the right passive turns up more often.', 'Some forms need a second weapon on board. The choice says which.']],
+      'Until you have solved it, the right passive turns up more often.', 'Some forms need a second weapon on board. The choice says which.']],
     ['caches', 'chest', 'Caches', INTRO.cache[1], ['Sector bosses drop one with at least a rare module, and one charge of each kind.', 'Supply pods come at waves 15, 25 and 35 with a Reroll on top.',
       'The finale cache opens when you fly on into Endless. It holds at least one epic module.', 'The charges are yours even if you salvage.']],
     ['ults', 'tempest', 'Ultimates', INTRO.loadout[1], ['Every lifetime track in Missions ends with one. Levels cost coins: Upgrades → Ultimates.', `Some are weapons, some are utilities. The second slot costs ${c(P35_SLOT_PRICE[1])}, and then one of each flies with you.`,

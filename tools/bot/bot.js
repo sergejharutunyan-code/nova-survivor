@@ -20,7 +20,8 @@
 //   weapons up to the run's weapon cap (fills Hardpoint W2's 6th slot). See README "Phase 3.5 tuning".
 //   [--aim blaster|spread|missile|orbit|nova|laser|shield] (2026-12-26): the pilot plans this one evolution: the weapon, its levels and its
 //   passive come before every other card; with a form (--aim orbit.bulwark, release 4.0) that form as well. Without it the pilot picks as always. See weapons.js.
-//   [--know off] (release 4.0): a pilot who has not solved a recipe yet: no card is worth more because a recipe asks for it.
+//   [--know off] (release 4.0): a pilot who has not solved a recipe yet: no card is worth more because a recipe asks for it. Release 4.0.2: the save knows the recipes too
+//                then, except that of a brand-new account (fresh…): the game helps the right passive along only until a recipe is solved (evoCall in game.js).
 //   [--taste mixed|fixed] (release 4.0): mixed (default) = every flight levels its weapons in an order of its own, drawn from the seed, the ship's own weapon early;
 //   fixed = the one order of the pilot until 3.5 (Blaster, Scatter, Swarm, Rail, Nova, Orbs).
 //   [--life mixed|yes|no] (release 4.0.2): the passive Revive: mixed (default) = every other flight, by its seed, goes for it; yes = all do, no = none takes it.
@@ -106,7 +107,8 @@ const onVictory = args.onVictory === 'continue' ? 'continue' : 'extract';   // w
   await page.waitForTimeout(2200);
   const daily = page.locator('#daily [data-close="daily"]').first();
   if (await daily.isVisible().catch(() => false)) await daily.click().catch(() => {});
-  const p35got = await page.evaluate(({ LV, ship, map, lineNums, wide, rung, pure, pool, mutator, rackN, variants, ults, p35, overflowOff }) => {
+  const solved = know === 'on' && !/^fresh/.test(profile);
+  const p35got = await page.evaluate(({ LV, ship, map, lineNums, wide, rung, pure, pool, mutator, rackN, variants, ults, p35, overflowOff, solved }) => {
     window.__raf = window.requestAnimationFrame.bind(window);
     window.requestAnimationFrame = (cb) => { window.__frameCb = cb; return 0; };   // stop the real-time loop (keep the callback for debug renders)
     const s = NOVA.save;
@@ -116,6 +118,7 @@ const onVictory = args.onVictory === 'continue' ? 'continue' : 'extract';   // w
     s.muted = 1; s.ship = ship; if (!s.ships.includes(ship)) s.ships.push(ship);
     if (ults) s.unlockedWeapons = ults.slice();
     s.view = wide ? 1 : 0;
+    if (s.mastery && NOVA.p2 && NOVA.p2.EVO_RECIPES) s.mastery.evolved = solved ? Object.keys(NOVA.p2.EVO_RECIPES) : [];
     if (map) NOVA.p5.force(map);
     if (lineNums) for (const k in lineNums) { const v = lineNums[k], Q = NOVA.p5.LNQ; if (v && typeof v === 'object' && !Array.isArray(v)) Object.assign(Q[k], v); else Q[k] = v; }
     if (NOVA.p3) { if (rung != null) NOVA.p3.setRung(rung, true); if (pure) NOVA.p3.setMeta(false); }   // Phase 3 · A
@@ -132,7 +135,7 @@ const onVictory = args.onVictory === 'continue' ? 'continue' : 'extract';   // w
     const h = NOVA.p35.hp(); ['w', 'p', 'a'].forEach((t, i) => { for (let n = h[t] | 0; n < p35.hp[i]; n++) NOVA.p35.give('hp', t); });
     p35.abil.forEach(([k, L], i) => { NOVA.p35.give('ability', k); NOVA.p35.level(k, L); NOVA.p35.equip(i, k); });
     return { pool: NOVA.p35.pool(), hp: NOVA.p35.hp(), abil: NOVA.p35.abil().map(a => a.key + ':' + a.abil) };
-  }, { LV, ship, map, lineNums, wide, rung, pure, pool, mutator, rackN, variants, ults, p35, overflowOff });
+  }, { LV, ship, map, lineNums, wide, rung, pure, pool, mutator, rackN, variants, ults, p35, overflowOff, solved });
   await page.evaluate(() => new Promise(r => window.__raf(() => r(0))));      // the one real frame that was already on its way falls into the menu, not into the flight: a weekly starts at once and took it along now and then
   await page.evaluate(() => window.__reseed && window.__reseed());      // the same numbers for every flight of this seed, however long the menu took
   if (weekly) { if (!await page.evaluate((id) => NOVA.p4.weekly.start(id), weekly)) throw new Error('no such week: ' + weekly); } else await page.click('#playBtn');
@@ -179,7 +182,7 @@ const onVictory = args.onVictory === 'continue' ? 'continue' : 'extract';   // w
   }).catch(e => ({ err: String(e.message) }));
   // Phase 3 block (B adds pool / mutator options): rung, mutator, pure, meta level, module pool, the run's p3 state at start
   const p3 = { rung: p3state ? p3state.rung : rung, mut: p3state ? p3state.mut : mutator, pure: p3state ? p3state.pure : pure,
-               lv: LV, pool, rack: rackN, variants, ults, ultPolicy, wpnFill, know, taste, life, rule: p3state ? p3state.rule : null, hand: p3state ? p3state.hand : null };
+               lv: LV, pool, rack: rackN, variants, ults, ultPolicy, wpnFill, know, solved, taste, life, rule: p3state ? p3state.rule : null, hand: p3state ? p3state.hand : null };
   const p35out = Object.assign({}, p35, { got: p35got, run: p35run });   // asked (fleet, wpool, hp, abil), set, and live at the start
   const result = { map: map || 'frontier', weekly: weekly ? ((p2.rec || {}).wk || { id: weekly }) : null, onVictory, expedition, p2, p3, p35: p35out, build, tune: args.tune || null, aim: args.aim || undefined, overflow: overflowOff ? 'off' : 'on', policy: +(args.policy || 4), root, profile, LV, seed, dt, view: wide ? 1 : 0, ship, start, dead, stalled, deathWave: dead ? waves[waves.length - 1].wave : null,
                    lastWave: waves[waves.length - 1].wave, cleared: waves.some(w => w.victory), clearTime: (waves.find(w => w.victory) || {}).clearTime || null, gameTime: waves[waves.length - 1].time, wallSec: (Date.now() - t0) / 1000, errors, waves };
