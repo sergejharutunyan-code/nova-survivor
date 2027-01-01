@@ -37,6 +37,7 @@ their own. Now every row of `SECTOR_BOSSES` names a body:
 | Poses | `anim.js` `POSE` | one function per creature: puts its layers where they belong at this moment |
 | The state | `e.an` | what a pose needs to remember: its clock, the way covered, wind-up `up` 0…1, `kick` 1→0 after a shot, the boss phase, the hit, the damage, where the pilot is |
 | The game | `game.js` `render()` | `Anim.begin` → `Anim.wrecks` → for each hostile `Anim.pose`, shadow, `Anim.draw`, `Anim.mask` (a hit, frost); `Anim.down(e)` when it falls |
+| A boss comes in, a boss falls | `stage.js` | since 4.0.2 `Stage.pose` has the last word on a boss that is on its way, and `Stage.plan(e)` tells `Anim.down` which part leaves when (`docs/boss-moments.md`) |
 
 - **Reading the game, not telling it.** A pose looks at the fields the game keeps anyway: cooldowns (`CD`), the dash and boss phases, health,
   speed. Nothing is written back, and nothing takes from `Math.random()`.

@@ -42,9 +42,13 @@ There are five ways to get something:
 
 | Slot | Free | To buy |
 |---|---|---|
-| Weapons | 4 | 5th 3,000 · 6th 20,000 |
-| Passives | 4 | 5th 1,500 · 6th 12,000 |
+| Weapons | 3 | 4th 9,000 |
+| Passives | 3 | 4th 4,000 |
 | Ultimates | 1 | 2nd 6,000 |
+
+**4.0.2:** three weapons and three passives at the start, four of each at most. A flight with a fourth slot is **not a clean run**; the Loadout's switch *Fourth slots* leaves
+them at home. Until 4.0.1 it was four and four, and up to six and six for 36,500 coins. Whoever had flown before keeps four and four for free and got the price of every
+slot they had bought back.
 
 **3.5:** a pilot carries at most **one weapon ultimate and one utility ultimate**. Until 3.4 there was a third slot for 40,000 coins and any
 mix was allowed. Whoever had bought the third slot got the 40,000 coins back.
