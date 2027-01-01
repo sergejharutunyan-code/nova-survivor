@@ -1,5 +1,8 @@
 # Sketch: how a boss comes, and how it falls
 
+**Built for all nineteen bosses since release 4.0.2:** `stage.js` in the main folder, the rules in `game.js` (`ARR`, `BOSS_WAY`), everything about it in `docs/boss-moments.md`. What follows is the
+sketch of 2026-12-31 as it was shown.
+
 A sketch, not a part of the game. Nothing here is loaded by `index.html`, and no rule of a release depends on it. It shows three bosses (Crimson Ram, Horizon Eye,
 The Colossus) with a sign at the edge, an entrance and a fall, for the owner to judge (shown on 2026-12-31). Measurements and reasons: `docs/boss-moments.md`.
 

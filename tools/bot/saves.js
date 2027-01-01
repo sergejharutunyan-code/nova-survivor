@@ -209,11 +209,11 @@ const EXP35 = {   // coins after boot 1; pool size; hp w/p/a; equipped abilities
 };
 const fxRaw = (fx) => fx.store[KEY] ? JSON.stringify(fx.store[KEY]) : fx.store[KEY_V1] ? JSON.stringify(fx.store[KEY_V1]) : null;
 // ---- Phase 3.5 · B (spec 14.2): NOVA.p35b.caps() on the menu = what the next run starts with. Since release 4.0.2: weapon cap 3 + hp.w (+ the ship
-// rule's slotDelta: Reaper −1), passive cap 3 + hp.p; pool = weapons in the account's pool (fresh: Vanguard's 3, else grandfathered 7).
+// rule: the Reaper three at most), passive cap 3 + hp.p; pool = weapons in the account's pool (fresh: Vanguard's 3, else grandfathered 7).
 const EXP35B = {   // [w, p, pool] per fixture after migration (10.5): ship, hp w/p
   fresh:     [3, 3, 3],   // vanguard, hp 0/0
   p2mid:     [4, 4, 7],   // bastion, hp 1/1
-  p1a:       [3, 4, 7],   // reaper (slotDelta −1), hp 1/1
+  p1a:       [3, 4, 7],   // reaper (three at most), hp 1/1
   v1:        [4, 4, 7],   // vanguard, hp 1/1
   sovereign: [4, 4, 7],   // sovereign, hp 1/1
   veteran:   [4, 4, 7],   // specter, hp 1/1
@@ -625,7 +625,7 @@ async function slots(browser) {
     ['one more weapon', mk(3, { w: 1, p: 0, a: 1 }), [1, 1, 1], 3000, 1, [4, 4, 3, 3]],
     ['six and six', mk(90, { w: 2, p: 2, a: 1 }), [1, 1, 1], 36500, 1, [4, 4, 3, 3]],
     ['five and six', mk(90, { w: 1, p: 2, a: 0 }), [1, 1, 0], 16500, 1, [4, 4, 3, 3]],
-    ['six and six, the Reaper', Object.assign({ ships: ['vanguard', 'reaper'], ship: 'reaper' }, mk(90, { w: 2, p: 2, a: 1 })), [1, 1, 1], 36500, 1, [3, 4, 2, 3]],
+    ['six and six, the Reaper', Object.assign({ ships: ['vanguard', 'reaper'], ship: 'reaper' }, mk(90, { w: 2, p: 2, a: 1 })), [1, 1, 1], 36500, 1, [3, 4, 3, 3]],
     ['never flown', mk(0, { w: 0, p: 0, a: 0 }), [0, 0, 0], 0, 0, [3, 3, 3, 3]],
     ['junk in the slots', mk(5, { w: 'x', p: -3, a: 9 }), [1, 1, 1], 40000, 1, [4, 4, 3, 3]],
     ['a later start of 4.0.2, nothing bought', mk(9, { w: 0, p: 0, a: 0 }, { s4: 1 }), [0, 0, 0], 0, 0, [3, 3, 3, 3]],

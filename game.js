@@ -4365,7 +4365,8 @@ function renderReviveButtons() {
 // boosts are refunded and zeroed by migrateSave.
 const PAID_COMBAT_KEYS = ['megaDmg', 'vip', 'guardian', 'arsenal'];
 function paidCombatBoostsActive() { const p = save.p2w || {}; return PAID_COMBAT_KEYS.filter(k => (p[k] | 0) > 0); }
-const slotsOwned = () => { const hp = P35().hp || {}; return (hp.w | 0) + (hp.p | 0) > 0; };
+const slotsBought = () => { const hp = P35().hp || {}; return ['w', 'p'].filter(t => hp[t] && !(t === 'w' && p3Rule().slotMax)); };      // the fourth slots this ship can use
+const slotsOwned = () => slotsBought().length > 0;
 const slotsActive = () => slotsOwned() && save.useSlots !== false && save.useMeta !== false && !p4Lent();
 function isCleanLoadout() { return !relicsActive() && !coinDoublerActive() && !slotsActive() && paidCombatBoostsActive().length === 0; }
 const andList = (L) => (L.length < 2 ? L.join('') : L.slice(0, -1).join(', ') + ' and ' + L[L.length - 1]);
@@ -4374,7 +4375,7 @@ function applyCleanRuleText() {                    // the switches of the Loadou
   const purist = QUEST_FIELDS.find(q => q.id === 'purist');
   if (purist) purist.unit = 'in a clean run (' + cleanOff() + ')';
   const sw = (id, own, on) => { const el = $(id), row = el && el.closest('label'); if (row) row.hidden = !own; if (el) el.checked = on !== false; };
-  const hp = P35().hp || {}, st = document.querySelector('#slotsToggle + span small'); if (st) st.textContent = ['w', 'p'].filter(t => hp[t]).map(t => 'one more ' + (t === 'w' ? 'weapon' : 'passive')).join(', ').replace(/^o/, 'O');
+  const st = document.querySelector('#slotsToggle + span small'); if (st) st.textContent = slotsBought().map(t => 'one more ' + (t === 'w' ? 'weapon' : 'passive')).join(', ').replace(/^o/, 'O');
   sw('slotsToggle', slotsOwned(), save.useSlots); sw('coinDoublerToggle', !!(save.p2w && save.p2w.coinDoubler), save.useCoinDoubler);
   const note = $('cleanNote'); if (note) note.innerHTML = isCleanLoadout() ? '<b>The next run is CLEAN.</b>' : 'A <b>CLEAN</b> run: ' + cleanOff() + '.';
 }
@@ -6170,8 +6171,8 @@ const SHIP_RULES = {
   vanguard:  { id:'quartermaster', name:'Quartermaster', icon:'chest', say:'Every run starts with +1 of each charge.',
                desc:'Launch with +1 of every charge. Charges cap at 7.', trade:'No stat edge.',
                chargeStart:{ banish:1, lock:1, skip:1, reroll:1 }, chargeCap:7 },
-  reaper:    { id:'onegunshort', name:'One Gun Short', icon:'sword', say:'Stat cards count double. One weapon slot fewer.',
-               desc:'Stat cards count double: twice the effect, two stacks toward the cap. Rail Coil, Reinforce, Nanobots and Revive count once.', trade:'One weapon slot fewer.', slotDelta:-1,
+  reaper:    { id:'onegunshort', name:'One Gun Short', icon:'sword', say:'Stat cards count double. No fourth weapon slot.',
+               desc:'Stat cards count double: twice the effect, two stacks toward the cap. Rail Coil, Reinforce, Nanobots and Revive count once.', trade:'Three weapon slots at most.', slotMax:3,      // release 4.0.2: one fewer than the others at the top. One fewer at the start as well would be two weapons, and the level-ups run dry from level 40 on
                statStep:2, statOnce:['hp', 'regen', 'ampLaser', 'life'] },   // Phase 3 tuning: doubling everything cleared 100% of mid runs
   bastion:   { id:'bulwarkcore', name:'Bulwark Core', icon:'shield', say:'Orbs grow stronger with max HP.',
                desc:'Orbs deal +10% damage per 100 max HP.', trade:'All damage −15%.', orbHpK:0.10 },
@@ -7915,7 +7916,7 @@ const p35Ord = (n) => n + (n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 't
 function p35HpStep(t, n) { const b = t === 'a' ? 0 : P35B_CAP[t] - 1; return (b + n) + ' → ' + (b + n + 1); }   // 'w', 1 → "3 → 4"; 'a', 1 → "1 → 2"
 function p35HpTitle(t, n) { return (t === 'w' ? 'Weapon' : t === 'p' ? 'Passive' : 'Ultimate') + ' slots <span class="lvltag">' + p35HpStep(t, n) + '</span>'; }
 function p35HpNote(t, n) {                         // the line under each row (7.2)
-  if (t !== 'a') { const pool = p35PoolKeys().length; return (t === 'w' && pool <= P35B_CAP.w ? 'You own ' + pool + ' weapons. A new ship brings more. ' : '') + 'A run that uses it is not <b>CLEAN</b>.'; }
+  if (t !== 'a') { const pool = p35PoolKeys().length; return (t === 'w' && p3Rule().slotMax ? 'The ' + SHIPS[save.ship].name + ' carries three at most. ' : t === 'w' && pool <= P35B_CAP.w ? 'You own ' + pool + ' weapons. A new ship brings more. ' : '') + 'A run that uses it is not <b>CLEAN</b>.'; }
   const own = P35_KINDS.filter(kd => P35_ABIL_KEYS.some(k => P35_KIND[k] === kd && p35AbilUnlocked(k)));
   return 'One weapon and one utility at once.' + (own.length > 1 ? '' : own.length ? ' You have no ' + P35_KIND_NAME[own[0] === 'w' ? 'u' : 'w'].toLowerCase() + ' yet.' : ' You have none yet.');
 }
@@ -8156,10 +8157,10 @@ setTimeout(() => { try { p35ShowNotice(); } catch (_) {} }, 1500);   // 9.5: the
 // ---- 7.1 / 7.6 per-run caps. Owner, 2027-01-01 (release 4.0.2): 3 + 3, and a Hardpoint each for the fourth; before that 4 + 4, up to 6 + 6.
 const P35B_CAP = { w: 3, p: 3 }, P35B_CAP_MAX = 4;  // what every run has (★ PURE and CLEAN runs stay at it), and the most a run ever has
 const P35B_CAP_WEEKLY = 4;                         // Phase 4.3 weekly (G.p4Lend): a fixed 4 + 4
-const P35B_CAP_MIN_W = 2;                          // neither a ship rule nor Twin Core takes the weapon cap below 2
-function p35bCapsFor(rule, pure, weekly) {        // → { w, p } at run start: base + Hardpoints (unless the Loadout leaves them at home), then the ship rule's slotDelta
+const P35B_CAP_MIN_W = 2;                          // Twin Core doesn't take the weapon cap below 2
+function p35bCapsFor(rule, pure, weekly) {        // → { w, p } at run start: base + Hardpoints (unless the Loadout leaves them at home); a ship rule's slotMax is the most weapons it carries
   const hp = P35().hp || {}, cap = (t) => (weekly ? P35B_CAP_WEEKLY : P35B_CAP[t] + (!pure && save.useSlots !== false ? clamp(hp[t] | 0, 0, 1) : 0));
-  return { w: Math.max(P35B_CAP_MIN_W, cap('w') + ((rule && rule.slotDelta) | 0)), p: cap('p') };
+  return { w: Math.min(cap('w'), (rule && rule.slotMax) || P35B_CAP_MAX), p: cap('p') };
 }
 function p35bCaps(player) {                        // p35ApplyPlayer (newPlayer, after p3ApplyPlayer): the run's caps
   const c = p35bCapsFor(p3RunRule(), G.metaOn === false, !!G.p4Lend);

@@ -63,7 +63,8 @@ T.lives = async () => {
 T.slots = async () => {
   const CASES = [   // [name, the save, the slots of the next run, is it clean]
     ['a new pilot', mk({}), [3, 3], true], ['both bought', mk({}, { w: 1, p: 1 }), [4, 4], false], ['both bought, switched off', mk({ useSlots: false }, { w: 1, p: 1 }), [3, 3], true], ['only the weapon slot', mk({}, { w: 1 }), [4, 3], false], ['only the passive slot', mk({}, { p: 1 }), [3, 4], false],
-    ['both bought, ★ PURE', mk({ useMeta: false, useRelics: false, useCoinDoubler: false }, { w: 1, p: 1 }), [3, 3], true], ['the Reaper', mk({ ship: 'reaper' }), [2, 3], true], ['the Reaper, both bought', mk({ ship: 'reaper' }, { w: 1, p: 1 }), [3, 4], false] ];
+    ['both bought, ★ PURE', mk({ useMeta: false, useRelics: false, useCoinDoubler: false }, { w: 1, p: 1 }), [3, 3], true], ['the Reaper', mk({ ship: 'reaper' }), [3, 3], true], ['the Reaper, both bought', mk({ ship: 'reaper' }, { w: 1, p: 1 }), [3, 4], false],
+    ['the Reaper, only the weapon slot', mk({ ship: 'reaper' }, { w: 1 }), [3, 3], true] ];
   const one = async ([name, save, cap, clean]) => { const p = await open(save), r = await p.evaluate((cap) => { const c0 = NOVA.p35b.caps(), out = [], G = NOVA.G, P = R.fly(), yes = (w, ok) => { if (!ok) out.push(w); }; const o = { menu: [c0.w, c0.p], run: [P.slotCap, P.pCap], clean: !!G.cleanRun };
       // fill both, then look at 300 hands: levels of what is there, nothing new; one below, and something new is dealt
       const K = ['blaster', 'spread', 'missile', 'orbit'].slice(0, cap[0]), S = ['dmg', 'hp', 'speed', 'xp'].slice(0, cap[1]); P.weapons = K.map(key => ({ key, level: 2, _cd: 0 })); P.statLvl = Object.fromEntries(S.map(k => [k, 1])); let H = R.hands(300);
@@ -86,6 +87,11 @@ T.clean = async () => {
       const clean = !has.some(k => on[k]), say = /The next run is CLEAN/.test(r.note); if (say !== clean) fail(who + ' ' + J(on) + ': the note says "' + r.note + '"'); if (!clean) for (const [k, w] of [['relics', /relics/], ['slots', /fourth slots/], ['x2', /×2 Coins/]]) if (w.test(r.note) !== (k === 'relics' || has.includes(k))) fail(who + ' ' + J(on) + ': the note names the wrong things: "' + r.note + '"');
       if (!!r.seen.slots !== has.includes('slots')) fail(who + ': the switch for the slots is ' + (r.seen.slots ? 'there' : 'missing')); }
     await p.done(); }));
+  // the Reaper never carries a fourth weapon: with only that slot bought its flights are clean and there is nothing to switch off; another ship has both again at once
+  const p = await open(mk({ ship: 'reaper' }, { w: 1 })); for (const [ship, name, on] of [['reaper', '', 0], ['vanguard', 'Vanguard', 1], ['reaper', 'Reaper', 0]]) { n++;
+    const r = await p.evaluate((name) => { const $ = (x) => document.getElementById(x); if (name) { $('hangarBtn').click(); [...document.querySelectorAll('#shipList .shop-item')].find(e => e.querySelector('h4').textContent.startsWith(name)).querySelector('button').click(); }
+      $('statsBtn').click(); const o = { ship: NOVA.save.ship, sw: $('slotsToggle').closest('label').hidden ? 0 : 1, clean: /The next run is CLEAN/.test($('cleanNote').textContent), w: NOVA.p35b.caps().w }; return o; }, name);
+    if (r.ship !== ship || r.sw !== on || r.clean !== !on || r.w !== 3 + on) fail('only the weapon slot bought, ' + ship + ': ' + J(r)); } await p.done();
   return n + ' ways to set the switches';
 };
 
